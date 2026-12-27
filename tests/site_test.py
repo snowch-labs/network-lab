@@ -36,8 +36,8 @@ for page in SITE.rglob("*.html"):
             continue
         if not target.exists():
             fail.append(f"{page.relative_to(ROOT)} names {ref}, which does not exist")
-    # Every page has the shared header, and the source block that the header's links open.
-    for part in ('class="site-header"', 'id="source-and-licences"', 'shell/course-parts.css'):
+    # Every page has the shared header, the course's icon, and the source block that the header's links open.
+    for part in ('class="site-header"', 'id="source-and-licences"', 'shell/course-parts.css', '<link rel="icon" type="image/svg+xml"'):
         if part not in text:
             fail.append(f"{page.relative_to(ROOT)} has no {part}")
 # The lesson keeps the machine's protocol: framed commands, on HOST, lab-up, lab-check with a scale of 2.

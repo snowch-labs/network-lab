@@ -18,7 +18,7 @@ chapter's lessons:
     python3 -B contents.py          # rewrite <main> in site/index.html, and the lists below
     python3 -B contents.py --check  # fail if any of them is out of date
 
-It also writes two lists that must not drift from their sources: the rows of a
+It also writes two lists that must not drift from their sources: the titles of a
 chapter page's lessons, from the chapter's text in docs/chapters/ (CHAPTER_TEXTS),
 and the plain list of manual pages on site/manuals/index.html, from
 manuals/index.json, which a learner without scripts sees.
@@ -29,7 +29,7 @@ for byte, so the result is committed, not made at build time.
 C Foundry also writes site/course.json, the counts that the page of all courses
 shows. Network Lab writes none yet: no chapter has all its lessons online.
 """
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
 import json
@@ -228,32 +228,30 @@ def main_html(found, plan=None):
     return '\n'.join(out)
 
 
-# A chapter page's lessons come from the chapter's text: each "## N.M Title" heading,
-# and its sentence in the list "Each lesson's idea in one sentence" ("- **N.M** ...").
-# The task's heading is "## Chapter N task: Title"; its line on the page is here.
-CHAPTER_TEXTS = {'routers': ('docs/chapters/routers.md', 'Add the routes so that every host reaches every other.')}
+# A chapter page's lessons come from the chapter's text: each "## N.M Title" heading in
+# order, then "## Chapter N task: Title". So a title on the page cannot drift from the
+# text. The line under each title is the page's own (it says what the lesson asks
+# without giving the answer away), and every lesson must have one.
+CHAPTER_TEXTS = {'routers': 'docs/chapters/routers.md'}
 LESSONS_START, LESSONS_END = '<ol class="lessons">', '</ol>'
 
 
 def chapter_lessons(folder, number, root=Path(__file__).parent):
-    """[(number, title, objective)] for a chapter, from its text: its lessons, then its task."""
-    path, task_line = CHAPTER_TEXTS[folder]
+    """[(number, title)] for a chapter, from its text: its lessons, then its task."""
+    path = CHAPTER_TEXTS[folder]
     text = (root/path).read_text()
-    ideas = dict(re.findall(rf'^- \*\*({number}\.\d+)\*\* (.+)$', text, re.M))
-    rows = []
-    for n, title in re.findall(rf'^## ({number}\.\d+) (.+)$', text, re.M):
-        require(n in ideas, f'{path} has no sentence for lesson {n}')
-        rows.append((n, title.strip(), ideas[n].strip()))
+    rows = [(n, title.strip()) for n, title in re.findall(rf'^## ({number}\.\d+) (.+)$', text, re.M)]
     task = re.search(rf'^## Chapter {number} task: (.+)$', text, re.M)
     require(rows and task, f'{path} has no lessons or no task')
-    return rows + [('Task', task[1].strip(), task_line)]
+    return rows + [('Task', task[1].strip())]
 
 
-def lessons_html(folder, number, site=SITE):
+def lessons_html(folder, number, objectives, site=SITE):
     """The chapter page's rows: a lesson with a folder in site/lessons/ is a link."""
     out = [LESSONS_START]
-    for n, title, objective in chapter_lessons(folder, number):
-        what = f'<span class="what"><span class="name">{escape(title, quote=False)}</span> <span class="objective">{escape(objective, quote=False)}</span></span>'
+    for n, title in chapter_lessons(folder, number):
+        require(objectives.get(n), f'The page of {folder} has no line under {n}. Add one to its row')
+        what = f'<span class="what"><span class="name">{escape(title, quote=False)}</span> <span class="objective">{escape(objectives[n], quote=False)}</span></span>'
         lesson = n.replace('.', '-') if n != 'Task' else f'{number}-task'
         if (site/'lessons'/lesson/'index.html').is_file():
             out.append(f'<li data-lesson="{folder}-{n.split(".")[-1] if n != "Task" else "task"}"><a href="../../lessons/{lesson}/">'
@@ -268,7 +266,9 @@ def render_chapter(text, folder, number):
     start = text.find(LESSONS_START)
     end = text.find(LESSONS_END, start)
     require(start >= 0 and end > start, f'The page of {folder} has no list of lessons')
-    return text[:start] + lessons_html(folder, number) + text[end + len(LESSONS_END):]
+    rows = re.findall(r'<span class="n">([^<]+)</span>.*?<span class="objective">(.*?)</span>', text[start:end])
+    objectives = {n: unescape(line) for n, line in rows}
+    return text[:start] + lessons_html(folder, number, objectives) + text[end + len(LESSONS_END):]
 
 
 # The manual pages without scripts: one plain link to each page's file.

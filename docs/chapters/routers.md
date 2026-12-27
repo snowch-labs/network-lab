@@ -952,8 +952,8 @@ one, and the missing route is on a router between. The example's command is refu
 1. **Another question than the plan's.** The plan asked "does r1's ping reach r4?", with two choices. r1's
    output cannot show the answer. Now the question is what ping prints, so the run marks the guess, and
    tcpdump then shows that the requests arrived.
-2. **Another title.** "Replies need a route back" gives the answer away before the guess. The site's chapter
-   page (`site/chapters/routers/index.html`) still has the old title.
+2. **Another title.** "Replies need a route back" gives the answer away before the guess. For the same
+   reason, the site's chapter page does not say it in the line under the title.
 3. **The fault is on r3, not on r4.** With the fault on r4, the fix would be the example's again: give the
    last host a gateway. On r3 it tests that every router on the way back needs a route. The trace also looks
    just as in 5.4, so the learner sees that the same `*` can have another cause.
