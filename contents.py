@@ -1,0 +1,241 @@
+"""Write the home page's contents from plan.json and the chapter pages.
+
+The home page (site/index.html) lists every part and chapter in plan.json, in
+order, one row for each chapter. A chapter with a page in site/chapters/ is a
+link; its lessons are on the chapter page, which lists every lesson planned for
+the chapter. A lesson that is online is a link there; the others are plain rows,
+marked Planned. Any chapter without a page is plain text, marked Planned. A
+part's optional project is a plain row, Optional project, Planned, until it has
+a page. Every part is in the same list, in the same form, so the page shows the
+whole course. The parts with "optional": true stand last, under Optional.
+
+It follows C Foundry's contents.py. One difference: a chapter page may list
+lessons that are not online yet, and its row on the home page then says how
+many of its lessons are online. So the home page never calls a chapter ready
+before every lesson in it is online. Run this after changing plan.json or a
+chapter's lessons:
+
+    python3 -B contents.py          # rewrite <main> in site/index.html
+    python3 -B contents.py --check  # fail if site/index.html is out of date
+
+Then run build.py seal, as for any change to site/. The build copies site/ byte
+for byte, so the result is committed, not made at build time.
+
+C Foundry also writes site/course.json, the counts that the page of all courses
+shows. Network Lab writes none yet: no chapter has all its lessons online.
+"""
+from html import escape
+from html.parser import HTMLParser
+from pathlib import Path
+import json
+import re
+import sys
+
+SITE = Path('site')
+HOME = SITE/'index.html'
+START = '<main class="home-main" data-course-contents>'
+END = '</main>'
+PLAN = Path(__file__).parent/'plan.json'
+HEADING = 'Learn how networks work by building them'
+LEAD = ('Each lab is a small network of real Linux routers, running in your browser, on a phone too. '
+        'You type real commands, find out why a packet does not arrive, and mend it.')
+STATUS = 'The course is being written. One lesson is online so far; the other lessons and chapters are planned.'
+FACTS = ('Real Linux routers', 'Nothing to install', 'No sign-up', 'Works on a phone')
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+class ChapterPage(HTMLParser):
+    """The chapter's h1 and its list of lessons: link, number, title and saved-work id.
+    A row with data-planned is a lesson that is not online yet."""
+
+    def __init__(self, text):
+        super().__init__(convert_charrefs=True)
+        self.title, self.lessons = None, []
+        self.into = None
+        self.in_list = False
+        self.feed(text)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'h1' and self.title is None:
+            self.into, self.text = 'title', []
+        elif tag == 'ol' and 'lessons' in (attrs.get('class') or '').split():
+            self.in_list = True
+        elif self.in_list and tag == 'li':
+            self.lessons.append({'id': attrs.get('data-lesson'), 'planned': 'data-planned' in attrs})
+        elif self.in_list and tag == 'a':
+            require(self.lessons and 'href' not in self.lessons[-1], 'A row with no lesson, or with two links')
+            self.lessons[-1]['href'] = attrs.get('href')
+        elif self.in_list and tag == 'span' and attrs.get('class') in ('n', 'name'):
+            self.into, self.text = attrs['class'], []
+
+    def handle_endtag(self, tag):
+        if self.into == 'title' and tag == 'h1':
+            self.title, self.into = ' '.join(''.join(self.text).split()), None
+        elif self.into in ('n', 'name') and tag == 'span':
+            self.lessons[-1][self.into] = ' '.join(''.join(self.text).split())
+            self.into = None
+        elif tag == 'ol':
+            self.in_list = False
+
+    def handle_data(self, data):
+        if self.into:
+            self.text.append(data)
+
+
+def read_plan(path=PLAN):
+    """The parts, each with its chapters. A chapter's number is its place in the plan."""
+    parts, folders, optional = json.loads(path.read_text())['parts'], set(), False
+    for part in parts:
+        require(part['title'] and part['summary'] and part['chapters'], 'A part without a title, summary or chapters')
+        require(part.get('optional', False) or not optional, f'The part {part["title"]} is not optional, but a part before it is')
+        optional = part.setdefault('optional', False)
+        for chapter in part['chapters']:
+            folder = chapter['folder']
+            require(re.fullmatch(r'[a-z][a-z0-9]*(-[a-z0-9]+)*', folder) and folder not in folders, f'Unusable or repeated folder {folder} in the plan')
+            require(chapter['title'] and chapter['summary'], f'No title or summary for {folder} in the plan')
+            folders.add(folder)
+            chapter['number'] = len(folders)
+    return parts
+
+
+def chapters(site=SITE, plan=None):
+    """Every chapter that has a page, in course order. Each must be in the plan."""
+    planned = {chapter['folder']: chapter for part in plan or read_plan() for chapter in part['chapters']}
+    found = []
+    for page in sorted((site/'chapters').glob('*/index.html')):
+        folder = page.parent.name
+        parsed = ChapterPage(page.read_text())
+        match = re.fullmatch(r'Chapter (\d+): (.+)', parsed.title or '')
+        require(match, f'No "Chapter N: title" heading in {page}')
+        require(folder in planned, f'Chapter {folder} is not in plan.json')
+        require((int(match[1]), match[2]) == (planned[folder]['number'], planned[folder]['title']),
+                f'{page} is "{parsed.title}", but plan.json has Chapter {planned[folder]["number"]}: {planned[folder]["title"]}')
+        lessons, total, planned_lessons = [], 0, 0
+        for lesson in parsed.lessons:
+            number, title = lesson.get('n'), lesson.get('name')
+            require(re.fullmatch(rf'{match[1]}\.\d+|Task', number or '') and title, f'A row without a number or a title in {page}')
+            total += 1
+            planned_lessons += number != 'Task'
+            if lesson['planned']:
+                require('href' not in lesson and not lesson['id'], f'The planned row {number} in {page} has a link')
+                continue
+            href = lesson.get('href')
+            require(re.fullmatch(r'(\.\./)*[a-z0-9/-]+/', href or '') and (page.parent/href/'index.html').is_file(),
+                    f'Unexpected lesson link {href} in {page}')
+            require(lesson.get('id'), f'No data-lesson for {href} in {page}')
+            # The lesson's own heading is its full name, and the row has to agree with it.
+            text = ChapterPage((page.parent/href/'index.html').read_text()).title or ''
+            require((number, title) == tuple(text.split(' ', 1)), f'The row "{number} {title}" in {page} leads to "{text}"')
+            path = (page.parent/href).resolve().relative_to(site.resolve()).as_posix() + '/'
+            lessons.append({'href': path, 'id': lesson['id'], 'number': number, 'title': title, 'text': text})
+        require(lessons, f'No lesson online in {page}')
+        found.append({'number': int(match[1]), 'title': match[2], 'folder': folder, 'total': total, 'planned': planned_lessons,
+                      'summary': planned[folder]['summary'], 'lessons': lessons})
+    found.sort(key=lambda chapter: chapter['number'])
+    require(found, 'No chapter has a page')
+    return found
+
+
+def online(chapter):
+    """What a chapter's row says before the learner has done any of it: nothing when
+    every lesson and the task are online, else how many of its lessons are online."""
+    count = sum(lesson['number'] != 'Task' for lesson in chapter['lessons'])
+    return '' if len(chapter['lessons']) == chapter['total'] else f'{count} of {chapter["planned"]} lessons online'
+
+
+def live_html(chapter):
+    """A chapter with a page: one row that leads to it, where the lessons are."""
+    return (f'<li><a href="chapters/{chapter["folder"]}/" data-chapter="{chapter["folder"]}">'
+            f'<span class="n"><span class="visually-hidden">Chapter </span>{chapter["number"]}</span> '
+            f'<span class="what">{escape(chapter["title"])}</span> '
+            f'<span class="state" data-state>{online(chapter)}</span></a></li>')
+
+
+def planned_html(chapter):
+    """A chapter without a page: the same row as plain text, marked Planned."""
+    return (f'<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>{chapter["number"]}</span> '
+            f'<span class="what">{escape(chapter["title"])}</span> <span class="state">Planned</span></span></li>')
+
+
+def project_html(project):
+    """The optional project at the end of a part. None has a page yet."""
+    return [] if not project else ['<li><span class="home-planned"><span class="n"></span> <span class="what">Optional project</span> '
+                                   '<span class="state">Planned</span></span></li>']
+
+
+def part_html(number, part, live, opened):
+    """A part of the course: one line. Opened, it has a row for each chapter."""
+    return [f'<details class="home-part"{" open" if opened else ""}>',
+            f'<summary><span><span class="home-label">Part {number}</span> <h3>{escape(part["title"])}</h3></span></summary>',
+            f'<p class="home-small">{escape(part["summary"])}</p>', '<ol class="home-rows">',
+            *(live_html(live[chapter['folder']]) if chapter['folder'] in live else planned_html(chapter) for chapter in part['chapters']),
+            *project_html(part.get('project')), '</ol>', '</details>']
+
+
+def parts_html(plan, live):
+    """Every part in the same form. The first part with a lesson online is open."""
+    out, extra = [], False
+    first = next(number for number, part in enumerate(plan, 1) if any(chapter['folder'] in live for chapter in part['chapters']))
+    for number, part in enumerate(plan, 1):
+        if part['optional'] and not extra:
+            out.append('<p class="home-label home-extra">Optional</p>')
+            extra = True
+        out += part_html(number, part, live, number == first)
+    return out
+
+
+def data_html(found):
+    """The lessons in course order: home.mjs needs them for the card and the counts."""
+    data = [{'folder': chapter['folder'], 'number': chapter['number'], 'title': chapter['title'], 'total': chapter['total'], 'planned': chapter['planned'],
+             'lessons': [{'id': lesson['id'], 'href': lesson['href'], 'text': lesson['text']} for lesson in chapter['lessons']]}
+            for chapter in found]
+    return ('<script type="application/json" data-course>' +
+            json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c') + '</script>')
+
+
+def main_html(found, plan=None):
+    """The home page's <main>: the scripts-off page is the one a new visitor sees."""
+    plan = plan or read_plan()
+    live = {chapter['folder']: chapter for chapter in found}
+    first = found[0]['lessons'][0]
+    out = [START, f'<h1>{escape(HEADING)}</h1>', f'<p class="lead">{escape(LEAD)}</p>',
+           '<ul class="home-facts">' + ''.join(f'<li>{escape(fact)}</li>' for fact in FACTS) + '</ul>',
+           f'<p>{escape(STATUS)}</p>',
+           # home.mjs changes this card for a returning learner. Without scripts it starts the course.
+           '<section class="home-next" aria-labelledby="home-next-label">',
+           '<div>',
+           '<p class="home-label" id="home-next-label" data-next-label>Start</p>',
+           f'<p class="home-next-title" data-next-title>{escape(first["text"])}</p>',
+           '<div class="home-meter" data-next-meter hidden><span></span></div>',
+           '<p class="home-small" data-next-progress>Your progress is kept in this browser.</p>',
+           '</div>',
+           f'<a class="button primary" href="{first["href"]}" aria-label="Start: {escape(first["text"])}" data-next-link>Start</a>',
+           '</section>',
+           '<h2 id="contents">Contents</h2>']
+    out += parts_html(plan, live) + [data_html(found)]
+    out += ['<p class="place"><a href="/">All courses</a></p>', END]
+    return '\n'.join(out)
+
+
+def render(text, found):
+    start, end = text.find(START), text.find(END)
+    require(text.count(START) == 1 and text.count(END) == 1 and start < end, 'site/index.html has no single home <main>')
+    return text[:start] + main_html(found) + text[end + len(END):]
+
+
+if __name__ == '__main__':
+    current = HOME.read_text()
+    wanted = render(current, chapters())
+    if sys.argv[1:] == ['--check']:
+        require(current == wanted, 'site/index.html is out of date. Run python3 -B contents.py')
+    elif sys.argv[1:]:
+        raise SystemExit('Use contents.py [--check]')
+    elif current != wanted:
+        HOME.write_text(wanted)
+        print('Updated', HOME)
