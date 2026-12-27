@@ -150,8 +150,10 @@ async function manual(context, log) {
 }
 
 // What goes wrong in practice: a tab chosen while a network is built, a ping that nobody
-// stopped, and a download that fails.
-async function trouble(context, log) {
+// stopped, and a download that fails. In a browser profile of its own, so that no step is open
+// from another test.
+async function trouble(browser, options, log) {
+  const context = await browser.newContext(options);
   const say = (condition, message) => { if (!condition) throw new Error(message); log.push('  ok ' + message); };
   const page = await context.newPage(), out = () => page.locator('#term-fix .term-out').textContent();
   await page.goto(BASE + 'lessons/1-1/');
@@ -182,7 +184,7 @@ async function trouble(context, log) {
   await broken.click('#step-4');
   await broken.click('[data-check]');
   say(/did not start\. Reload the page/.test(await broken.locator('[data-fix-feedback]').textContent()), 'after a failed download, Run and Check say to reload the page');
-  await broken.close();
+  await context.close();
 }
 
 (async () => {
@@ -191,8 +193,9 @@ async function trouble(context, log) {
   let failed = 0;
   for (const label of runs.length ? runs : ['390-light', '1200-dark']) {
     const [width, theme] = label.split('-'), log = [label];
-    const context = await browser.newContext({viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme});
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(context, log)])];
+    const options = {viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme};
+    const context = await browser.newContext(options);
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log)])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });
