@@ -1,0 +1,30 @@
+# The example network for lesson 1.1: two hosts on one network, and nothing is wrong.
+#
+#   pc-a ---- net1 ---- pc-b
+#   10.0.1.10       10.0.1.20
+#
+# The lesson's question: which addresses does `ip addr` show on pc-a?
+# (127.0.0.1 on lo and 10.0.1.10 on eth0. It never shows pc-b's address.)
+version: 1
+name: first-addresses
+title: A host and its addresses
+description: Two hosts on one network. Each has one address on eth0.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "the network that joins pc-a and pc-b"}
+
+hosts:
+  pc-a:
+    description: the host you look at
+    networks: {net1: 10.0.1.10}
+  pc-b:
+    description: the other host on the network
+    networks: {net1: 10.0.1.20}
+
+checks:
+  pc-a-has-two-addresses:
+    description: pc-a has 127.0.0.1 on lo and 10.0.1.10 on eth0, and no others
+    host: pc-a
+    run: ip -4 -o addr show | awk '{print $2, $4}' | tr '\n' ' '
+    expect: {stdout: "lo 127.0.0.1/8 eth0 10.0.1.10/24 "}

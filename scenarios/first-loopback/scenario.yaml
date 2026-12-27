@@ -1,0 +1,43 @@
+# The example network for lesson 1.3: two hosts, and pc-a's cable is out.
+#
+#   pc-a --x-- net1 ---- pc-b
+#   10.0.1.10       10.0.1.20
+#
+# The lesson's question: pc-a pings 127.0.0.1. Does a reply come back?
+# (Yes: 127.0.0.1 is pc-a itself, so the packets never go near the cable.)
+version: 1
+name: first-loopback
+title: Loopback stays inside the host
+description: Two hosts on one network. The fault takes out pc-a's cable.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "the network that joins pc-a and pc-b"}
+
+hosts:
+  pc-a:
+    description: the host whose cable is out
+    networks: {net1: 10.0.1.10}
+  pc-b:
+    description: the other host on the network
+    networks: {net1: 10.0.1.20}
+
+faults:
+  cable-out:
+    description: the cable between pc-a and net1 is out
+    kind: link-down
+    host: pc-a
+    network: net1
+
+checks:
+  pc-a-reaches-itself:
+    description: pc-a gets a reply from 127.0.0.1
+    host: pc-a
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 127.0.0.1
+    expect: {regex: "1 (packets )?received"}
+  pc-a-cannot-reach-pc-b:
+    description: with the cable out, pc-a gets no reply from pc-b
+    host: pc-a
+    run: ping -c 1 -W $((5 * LAB_TIMEOUT_SCALE)) 10.0.1.20
+    timeout: 20
+    expect: {regex: "0 (packets )?received", status: 1}

@@ -1,0 +1,36 @@
+# The example network for lesson 1.2: two hosts on one network, and nothing is wrong.
+#
+#   pc-a ---- net1 ---- pc-b
+#   10.0.1.10       10.0.1.20
+#
+# The lesson's question: what does each line that ping prints on pc-a say?
+# (One line per reply, and the reply comes from pc-b.)
+version: 1
+name: first-ping
+title: Ask for a reply with ping
+description: Two hosts on one network. Each can reach the other.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "the network that joins pc-a and pc-b"}
+
+hosts:
+  pc-a:
+    description: the host that sends the pings
+    networks: {net1: 10.0.1.10}
+  pc-b:
+    description: the host that replies
+    networks: {net1: 10.0.1.20}
+
+checks:
+  three-replies-from-pc-b:
+    description: pc-a sends three pings to pc-b and prints one line for each reply
+    host: pc-a
+    run: ping -c 3 10.0.1.20 | grep -c '^64 bytes from 10.0.1.20:'
+    expect: {stdout: "3"}
+  no-reply-from-an-unused-address:
+    description: pc-a gets no reply from 10.0.1.99, which no host has
+    host: pc-a
+    run: ping -c 1 -W $((5 * LAB_TIMEOUT_SCALE)) 10.0.1.99
+    timeout: 20
+    expect: {regex: "0 (packets )?received", status: 1}

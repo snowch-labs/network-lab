@@ -1,0 +1,42 @@
+# The example network for lesson 1.4: two hosts, and pc-a's cable is out.
+#
+#   pc-a --x-- net1 ---- pc-b
+#   10.0.1.10       10.0.1.20
+#
+# The lesson's question: what does `ip addr` show for eth0 on pc-a?
+# (eth0 is there and still has its address; its first line says NO-CARRIER.)
+version: 1
+name: first-link-down
+title: A link that is down
+description: Two hosts on one network. The fault takes out pc-a's cable.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "the network that joins pc-a and pc-b"}
+
+hosts:
+  pc-a:
+    description: the host whose cable is out
+    networks: {net1: 10.0.1.10}
+  pc-b:
+    description: the other host on the network
+    networks: {net1: 10.0.1.20}
+
+faults:
+  cable-out:
+    description: the cable between pc-a and net1 is out
+    kind: link-down
+    host: pc-a
+    network: net1
+
+checks:
+  pc-a-keeps-its-address:
+    description: eth0 on pc-a still has 10.0.1.10/24
+    host: pc-a
+    run: ip -4 -o addr show dev {if:net1} | awk '{print $4}'
+    expect: {stdout: "10.0.1.10/24"}
+  pc-a-has-no-carrier:
+    description: eth0 on pc-a is on, and gets no signal
+    host: pc-a
+    run: ip -o link show dev {if:net1}
+    expect: {regex: '<NO-CARRIER,([A-Z_-]+,)*UP>'}
