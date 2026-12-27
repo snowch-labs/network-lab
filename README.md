@@ -17,7 +17,7 @@ Planning. No lesson page is built yet.
 - [`docs/course-plan.md`](docs/course-plan.md): the lessons planned for every chapter, how a network
   lesson uses the lesson form, what the runtime has to provide, and the decisions that are the owner's.
 - [`docs/chapters/routers.md`](docs/chapters/routers.md): chapter 5, "Routers and forwarding", with
-  all five lessons and the chapter task written out in full and checked in a real guest.
+  lesson 5.4 "Why can't r1 reach r4?" written out in full and checked in a real guest.
 - [`scenarios/`](scenarios/): the networks for those lessons, in the shared scenario format
   (hosts, networks, faults and checks in YAML, compiled by `course-and-lab-shared/platform/scenario`).
 - [`spike/`](spike/): the engine spike that came first: v86 and qemu-wasm compared, phone results,
