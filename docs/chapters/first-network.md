@@ -846,7 +846,8 @@ from the text above:
 
 `tests/chapter1-browser.cjs` does each lesson from the guess to the done mark in Chromium, with the real
 hosts: a wrong guess, the run, a command in the terminal, the first hint, a wrong answer and its hint, the
-fix, and a reload. It also tries the searches in the manual that 1.1, 1.2 and 1.4 ask for.
+fix, and a reload. It also covers a tab chosen while a network is built, a ping that nobody stopped and a
+failed download, and tries the searches in the manual that 1.1, 1.2 and 1.4 ask for.
 
 ---
 

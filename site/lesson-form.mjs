@@ -61,8 +61,9 @@ function mountFix(lab, record, save, {name, fix, changed, complete = () => true,
 
   async function check() {
     if (checking) return;
-    if (!lab.booted) return result('wrong', 'The hosts are still starting. Check again in a moment.');
+    if (!lab.booted) return result('wrong', lab.notReady());
     checking = true;
+    lab.interrupt();
     show();
     result('', 'Checking…');
     const answer = await lab.useNetwork(fix.network)
@@ -89,6 +90,7 @@ function mountFix(lab, record, save, {name, fix, changed, complete = () => true,
   async function reset() {
     if (!lab.booted || checking) return;
     resetButton.disabled = true;
+    lab.interrupt();
     lab.forget();
     await lab.useNetwork(fix.network);
     terminal.clear('The network was rebuilt.');
@@ -163,7 +165,7 @@ export function mountTask({id, name, machine, fix, question}) {
     : {name, fix, changed: show});
   if (question) mountQuestion(record, save, question, show);
   show();
-  lab.ready().then(() => lab.useNetwork(fix.network));
+  lab.ready().then(running => running && lab.useNetwork(fix.network));
   lab.boot();
 }
 
@@ -215,8 +217,13 @@ export function mountLesson({id, name, machine, right, example, fix}) {
     output.classList.remove('has-output');
     if (!lab.booted) {
       output.textContent = 'The hosts are still starting. The command runs as soon as they are ready…';
-      await lab.ready();
+      if (!(await lab.ready())) {
+        output.textContent = lab.notReady();
+        running = false;
+        return show();
+      }
     }
+    lab.interrupt();
     if (!lab.isUp(example.network)) output.textContent = 'Building the network…';
     if (!(await lab.useNetwork(example.network))) {
       output.textContent = 'The network could not be built. Reload the page to try again.';
@@ -278,6 +285,7 @@ export function mountLesson({id, name, machine, right, example, fix}) {
     // One main button: Run until the run has shown its output, then the way on.
     runButton.textContent = running ? 'Running…' : lab.booted ? 'Run' : 'Run (the hosts are starting)';
     runButton.disabled = running;
+    $('[data-try-again]').disabled = running;
     runButton.classList.toggle('primary', !ranHere);
     afterRun.hidden = !ranHere;
     verdict.hidden = !marked;
@@ -312,6 +320,6 @@ export function mountLesson({id, name, machine, right, example, fix}) {
   show();
   steps.open(['read', 'run', 'why', 'fix'].includes(record.step) ? record.step : 'read');
   // The network of the step that is open is ready before the learner needs it.
-  lab.ready().then(() => lab.useNetwork(record.step === 'fix' ? fix.network : example.network));
+  lab.ready().then(running => running && lab.useNetwork(record.step === 'fix' ? fix.network : example.network));
   lab.boot();
 }

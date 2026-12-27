@@ -1,14 +1,21 @@
 // Save the machine that the lessons of chapter 1 share: the phone guest with the network
 // first-loopback up and no fault. The examples of 1.1 to 1.4 all have this network (pc-a and
 // pc-b on net1); every other network is built in the running guest with lab-up.
-// Usage: node bench/server.mjs web 8086 &   node bench/coursesnap.mjs FILE.gz
+// Usage: node bench/server.mjs web 8086 &   node bench/coursesnap.mjs FILE.gz [STATE]
+// STATE, a saved state in web/ (such as a copy of site/lessons/5-4/lab.bin.gz), starts from that
+// machine in place of booting the image, so that both states hold the same build of the guest.
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import zlib from "node:zlib";
 const { chromium } = createRequire(import.meta.url)("playwright");
-const file = process.argv[2] || "out/lab.bin.gz";
+const file = process.argv[2] || "out/lab.bin.gz", from = process.argv[3];
 const browser = await chromium.launch(), page = await browser.newPage();
-await page.goto("http://localhost:8086/dev-index.html?mem=128");
+await page.goto("http://localhost:8086/dev-index.html?mem=128" + (from ? "&state=" + from : ""));
+if (from) {
+  await page.waitForFunction(() => window.lab?.marks.ready, null, { timeout: 60000 });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.lab.send(""));     // the line that the page types after a restore waits for a key
+}
 await page.waitForFunction(() => window.lab && /LAB-READY[^]*lab:~# $/.test(window.lab.serial), null, { timeout: 120000, polling: 250 });
 let k = 0;
 async function sh(cmd) {
