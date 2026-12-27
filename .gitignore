@@ -12,3 +12,6 @@ spike/qemu-wasm/dl/
 spike/qemu-wasm/www/
 *.log
 node_modules/
+
+# The pinned shared checkout and the built site (build.py)
+.work/

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 5: Routers and forwarding · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=e9ad6794e848">
+<link rel="stylesheet" href="../../shell/app-status.css?v=e9ad6794e848">
+<link rel="stylesheet" href="../../network-lab.css?v=e9ad6794e848">
+<script src="../../theme.js?v=e9ad6794e848"></script>
+<script type="module" src="../../app.mjs?v=e9ad6794e848"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 5: Routers and forwarding</h1>
+<p class="lead">Send packets to another network through a router, and find the router that stops them.</p>
+<p>Lesson 5.4 is online. The other lessons of this chapter are planned.</p>
+<ol class="lessons">
+<li data-planned><span class="lesson-planned"><span class="tick" aria-hidden="true"></span><span class="n">5.1</span> <span class="what"><span class="name">A router joins two networks</span> <span class="objective">A router has an address on each network that it joins.</span></span><span class="planned-note">Planned</span></span></li>
+<li data-planned><span class="lesson-planned"><span class="tick" aria-hidden="true"></span><span class="n">5.2</span> <span class="what"><span class="name">The default gateway</span> <span class="objective">A host sends anything that is not on its own network to its gateway.</span></span><span class="planned-note">Planned</span></span></li>
+<li data-planned><span class="lesson-planned"><span class="tick" aria-hidden="true"></span><span class="n">5.3</span> <span class="what"><span class="name">traceroute shows each router on the way</span> <span class="objective">Each router on the path answers once, in order.</span></span><span class="planned-note">Planned</span></span></li>
+<li data-lesson="routers-4"><a href="../../lessons/5-4/"><span class="tick" aria-hidden="true"></span><span class="n">5.4</span> <span class="what"><span class="name">Why can't r1 reach r4?</span> <span class="objective">A router passes packets on only when forwarding is on, but it still answers for its own addresses.</span></span><span class="state" data-state></span></a></li>
+<li data-planned><span class="lesson-planned"><span class="tick" aria-hidden="true"></span><span class="n">5.5</span> <span class="what"><span class="name">Replies need a route back</span> <span class="objective">A ping needs a route there and a route back.</span></span><span class="planned-note">Planned</span></span></li>
+<li data-planned><span class="lesson-planned"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Route three networks</span> <span class="objective">Add the routes so that every host reaches every other.</span></span><span class="planned-note">Planned</span></span></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/5-4/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/5-4/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
