@@ -41,6 +41,16 @@ the fault on a different host, so repeating the example's commands does not fix 
 **Use only what was shown.** Each command is taught before a fix step needs it. The first lesson
 that uses each command is listed under "New commands" for each chapter.
 
+**Explain every part of the output the learner reads, where it is first read.** A command's output
+is explained in the lesson that first shows it; later lessons explain only what is new to them. So
+ping's output is explained line by line in 1.2 (`icmp_seq`, `ttl`, `time`, the statistics line and
+`rtt min/avg/max/mdev`), with one sentence on ICMP (ping sends an echo request and gets an echo
+reply); chapter 7 teaches ICMP and TTL in full. Until 1.2 is online, lesson 5.4 has a short "How to
+read this output" note instead.
+
+**Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
+before a lesson is written. Chapter 5 has the list now; the others get it when they are written.
+
 ## What the runtime has to provide
 
 One Linux guest under v86, 32-bit (i386), with these packages. This is an exception to the shared
@@ -74,7 +84,7 @@ New commands: `ip addr`, `ip link`, `ping`.
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 1.1 A host and its addresses | Every host has interfaces; `lo` is the host itself and `eth0` is its link to the network | A host has no address on `eth0`: add the one given |
-| 1.2 Ask for a reply with ping | `ping` sends a request and waits for a reply; the time is the round trip | `ping` points at an address that no host has: find the right one in the picture |
+| 1.2 Ask for a reply with ping | `ping` sends a request and waits for a reply. Reading its output line by line: one line per reply, `icmp_seq`, `ttl` (routers left to pass; Linux starts at 64), `time` (the round trip), the statistics line, `rtt min/avg/max/mdev` | `ping` points at an address that no host has: find the right one in the picture |
 | 1.3 Loopback stays inside the host | `127.0.0.1` answers even with the cable out | The interface is down: bring it up |
 | 1.4 A link that is down | An interface that is down has its address but sends nothing (`NO-CARRIER`) | Two hosts, one link down: find which end |
 | Task | Two hosts on one link: give both addresses, and ping each way | |
@@ -125,6 +135,10 @@ router, joined over a link: routes both ways, NAT to an "internet" host, and one
 ### 5. Routers and forwarding
 
 New commands: `ip route`, `traceroute`, `sysctl`. **Drafted:** [chapters/routers.md](chapters/routers.md).
+
+Relies on: addresses and `ip addr` (1.1), ping and its output, including `ttl` (1.2), a link that is
+down (1.4), prefixes and "same subnet or through a router?" (3.1, 3.4). 5.3 first explains that each
+router takes one off the TTL; 5.4 uses that.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
