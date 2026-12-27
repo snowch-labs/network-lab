@@ -21,7 +21,7 @@ planned.
 - [`docs/chapters/first-network.md`](docs/chapters/first-network.md): chapter 1, "Your first
   network", with all four lessons and the chapter task written out in full and checked in a real guest.
 - [`docs/chapters/routers.md`](docs/chapters/routers.md): chapter 5, "Routers and forwarding", with
-  lesson 5.4 written out in full and checked in a real guest.
+  all five lessons and the chapter task written out in full and checked in a real guest.
 - [`site/`](site/): the course site, published byte for byte. It uses the shared app shell
   (`site/shell/`, copied by `shell_import.py`), as C Foundry does.
 - [`scenarios/`](scenarios/): the networks for those lessons, in the shared scenario format
