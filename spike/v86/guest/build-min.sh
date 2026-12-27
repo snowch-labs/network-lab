@@ -4,12 +4,12 @@ sed -i "s#http://#https://#g" /etc/apt/sources.list.d/debian.sources
 apt-get update -qq
 export DEBIAN_FRONTEND=noninteractive
 apt-get install -y -qq --no-install-recommends linux-image-686 kmod busybox-static coreutils \
-  iproute2 bird2 tcpdump iperf3 nftables iputils-ping traceroute ethtool procps cpio xz-utils >/dev/null
+  iproute2 bird2 tcpdump iperf3 nftables iputils-ping traceroute ethtool procps cpio xz-utils util-linux tini >/dev/null
 R=/min; mkdir -p $R/bin $R/lib $R/etc $R/root $R/proc $R/sys $R/dev $R/run $R/tmp $R/var/run
 ln -s bin $R/sbin; ln -s . $R/usr
 cp /bin/busybox $R/bin/; for a in $(/bin/busybox --list); do [ -e $R/bin/$a ] || ln -s busybox $R/bin/$a; done
 # real tools (override busybox applets where both exist)
-for b in dash bash ip bridge tc ss bird birdc tcpdump iperf3 nft ping traceroute ethtool ps free kmod date seq pgrep; do
+for b in dash bash ip bridge tc ss bird birdc tcpdump iperf3 nft ping traceroute ethtool ps free kmod date seq pgrep nsenter unshare mount umount setsid timeout tini sysctl hostname; do
   p=$(command -v $b); rm -f $R/bin/$b; cp -L $p $R/bin/$b
   ldd $p 2>/dev/null | awk '/=>/ {print $3} /ld-linux/ {print $1}' | while read l; do [ -f "$l" ] && cp -Ln "$l" $R/lib/ 2>/dev/null || true; done
 done
@@ -30,6 +30,8 @@ cp /lib/modules/$K/modules.order /lib/modules/$K/modules.builtin* $R/lib/modules
 depmod -b $R $K
 cp /src/init-min $R/init; chmod +x $R/init
 mkdir -p $R/root/lab; cp /src/lab/*.sh $R/root/lab/; chmod +x $R/root/lab/*.sh
+mkdir -p $R/root/scn $R/etc/netns; cp -r /src/scn/. $R/root/scn/
+cp /src/lesson/on /src/lesson/lab-up /src/lesson/lab-check $R/bin/; chmod +x $R/bin/on $R/bin/lab-up $R/bin/lab-check
 sed -i 's#^\#!/bin/sh#\#!/bin/sh#' $R/root/lab/*.sh
 du -sh $R; du -sh $R/lib/modules $R/lib $R/bin
 (cd $R && find . | cpio -o -H newc --quiet | xz --check=crc32 --lzma2=preset=9e,dict=1MiB) > /out/initrd-min.img

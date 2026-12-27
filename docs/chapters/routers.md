@@ -216,6 +216,8 @@ In the spike's guest (Debian 12, kernel 6.1, under v86), using the shared scenar
 - For 5.2: `ip route add default via 10.0.2.1` on a host whose only address is `10.0.1.10/24` prints
   `Error: Nexthop has invalid gateway.` and exits with status 2.
 
-Not yet verified: the amd64 guest under v64, a phone, and the lesson page itself (not built yet).
-The guest needed `tini`, which `up.sh` uses as each host's init; the shared guest is assumed to
-have it.
+The page itself is in `prototype/lesson-5-4/`. In the phone-sized guest (128 MiB) it was driven end
+to end in headless Chromium: the run marks the guess, the terminal runs on each router, Stop ends a
+ping, the first Check fails with the traceroute hint, and after the fix on r3 the Check passes.
+Building the fix network took 5.8 s; the guest used 46 of 95 MB. Not yet measured on a phone. The
+guest needs `tini`, which `up.sh` uses as each host's init.

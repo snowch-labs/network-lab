@@ -41,8 +41,8 @@ that uses each command is listed under "New commands" for each chapter.
 
 ## What the runtime has to provide
 
-One 64-bit Linux guest (the shared amd64 guest, under the v64 rule) with these packages. The amd64
-guest is not yet measured on a phone: see "Decisions for the owner" below.
+One Linux guest under v86, 32-bit (i386), with these packages. This is an exception to the shared
+v64 rule: see "The engine: an exception to the v64 rule" below.
 
 | Needed from | Packages |
 |---|---|
@@ -374,14 +374,23 @@ Needs a 64-bit guest with BTF; desktop only until measured on a phone.
 
 ---
 
+## The engine: an exception to the v64 rule
+
+The shared course design guide says every browser guest uses v64 with the amd64 guest, with no
+32-bit fallback. On 2026-12-27 the owner approved an exception for this course: it runs 32-bit v86
+with its own small Debian 12 guest (128 MiB, an initramfs of about 11 MB).
+
+Why: the course must work on a phone. The spike measured v86 on a Galaxy S22 Ultra: a six-router
+lab ready in 7 s from a snapshot, about 500 MB of browser memory. The shared docs record v64 at about
+1.6 to 1.9 GB of browser memory for a 512 MiB guest, never measured on a phone.
+
+What it costs: the optional eBPF part needs a 64-bit kernel with BTF, so it stays desktop-only and
+may need another guest. The shared runtime does not serve this guest; the course builds it from
+`spike/v86/guest`. The shared guide itself is unchanged.
+
 ## Decisions for the owner
 
-1. **The engine.** The course design guide requires v64 and the amd64 guest, and says not to add a
-   32-bit fallback. The spike measured 32-bit v86 on a Galaxy S22 Ultra (lab ready in 7 s, about
-   500 MB of browser memory). The shared docs record v64 at about 1.6 to 1.9 GB of browser memory for
-   a 512 MiB, multi-CPU guest, not measured on a phone. Recommendation: measure v64 with a small
-   guest (one CPU, 128 to 256 MiB) on the S22 with the same six-router lab. If it fits, use v64 and
-   the shared guest. If it does not, decide whether this course needs an exception.
+1. **The engine.** Decided on 2026-12-27: an exception (see below).
 2. **Host tabs above the terminal.** The one control the course adds to the lesson form.
 3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. "Write it
    yourself" pages are left out: this is a course about systems and tools, not about writing programs.

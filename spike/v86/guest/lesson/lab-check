@@ -1,0 +1,9 @@
+#!/bin/sh
+# lab-check CHECK...: run the named checks of the lab that is up; print one line of results.
+export LAB_TIMEOUT_SCALE=${LAB_TIMEOUT_SCALE:-10}
+S=$(cat /run/lab-current 2>/dev/null) || { echo "LAB-CHECK none"; exit 2; }
+out=""
+for c in "$@"; do
+  if sh /root/scn/$S/checks/$c.sh >/dev/null 2>&1; then out="$out $c=pass"; else out="$out $c=fail"; fi
+done
+echo "LAB-CHECK$out"

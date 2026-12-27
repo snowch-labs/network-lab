@@ -1,0 +1,7 @@
+#!/bin/sh
+# on HOST COMMAND...: run a command on one host of the lab that is up, as the learner's terminal does.
+h=$1; shift
+S=$(cat /run/lab-current 2>/dev/null) || { echo "no lab is up" >&2; exit 2; }
+[ -e /run/netns/$h ] || { echo "no host called $h in this lab" >&2; exit 2; }
+exec nsenter --net=/run/netns/$h --uts=/run/lab/$S/$h.uts --ipc=/run/lab/$S/$h.ipc \
+  --pid=/run/lab/$S/$h.pid --mount=/run/lab/$S/$h.mnt -- sh -c "$*"

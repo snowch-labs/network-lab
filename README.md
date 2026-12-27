@@ -23,12 +23,10 @@ Planning. No lesson page is built yet.
 - [`spike/`](spike/): the engine spike that came first: v86 and qemu-wasm compared, phone results,
   and the test pages. See [`spike/README.md`](spike/README.md).
 
-## Open decision: the engine
+## The engine
 
-The shared course design guide requires the v64 emulator with the amd64 guest for every browser OS,
-with no 32-bit fallback. The spike ran 32-bit v86, which worked well on a Galaxy S22 Ultra. v64 has
-not been measured on a phone. The next step is to run the same lab on v64 with a small guest on the
-same phone. See "Decisions for the owner" in the course plan.
+The course runs 32-bit v86 with a small Debian guest, so that it works on a phone. This is an
+exception to the shared v64 rule, approved on 2026-12-27: see "The engine" in the course plan.
 
 ## Check a scenario
 

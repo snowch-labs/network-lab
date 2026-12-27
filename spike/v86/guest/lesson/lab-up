@@ -1,0 +1,10 @@
+#!/bin/sh
+# lab-up SCENARIO [FAULT]: take down the lab that is up, build SCENARIO, and apply FAULT if given.
+export LAB_TIMEOUT_SCALE=${LAB_TIMEOUT_SCALE:-10}
+old=$(cat /run/lab-current 2>/dev/null)
+[ -n "$old" ] && sh /root/scn/$old/down.sh >/dev/null 2>&1
+rm -f /run/lab-current
+sh /root/scn/$1/up.sh >/tmp/lab-up.log 2>&1 || { tail -3 /tmp/lab-up.log; echo "LAB-UP-FAILED"; exit 1; }
+echo "$1" > /run/lab-current
+[ -n "$2" ] && { sh /root/scn/$1/faults/$2.apply.sh >/dev/null || { echo "LAB-UP-FAILED"; exit 1; }; }
+echo "LAB-UP $1 ${2:-}"
