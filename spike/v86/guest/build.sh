@@ -3,7 +3,7 @@ sed -i "s#http://#https://#g" /etc/apt/sources.list.d/debian.sources
 apt-get update -qq
 export DEBIAN_FRONTEND=noninteractive
 apt-get install -y -qq --no-install-recommends linux-image-686 initramfs-tools kmod \
-  iproute2 bird2 tcpdump iperf3 nftables iputils-ping traceroute ethtool procps less >/dev/null
+  iproute2 bird2 tcpdump iperf3 nftables iputils-ping traceroute ethtool procps less tini >/dev/null
 printf 'ata_piix\nsd_mod\next4\n' >> /etc/initramfs-tools/modules
 sed -i 's/^MODULES=.*/MODULES=list/' /etc/initramfs-tools/initramfs.conf
 update-initramfs -u -k all >/dev/null

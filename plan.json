@@ -1,0 +1,228 @@
+{
+ "parts": [
+  {
+   "title": "One network",
+   "project": {
+    "folder": "small-office",
+    "id": "part-1-project",
+    "title": "Wire up a small office"
+   },
+   "summary": "Give hosts addresses, send the first packets, and see the frames that carry them.",
+   "chapters": [
+    {
+     "folder": "first-network",
+     "title": "Your first network",
+     "summary": "Look at a host's interfaces and addresses, and ask another host for a reply."
+    },
+    {
+     "folder": "ethernet-arp",
+     "title": "Ethernet and ARP",
+     "summary": "See the frames on a link, and how a host finds the hardware address that goes with an IP address."
+    },
+    {
+     "folder": "subnets",
+     "title": "Addresses and subnets",
+     "summary": "Read a prefix length, and decide which hosts are on the same network."
+    },
+    {
+     "folder": "switches",
+     "title": "Switches and broadcasts",
+     "summary": "Join several hosts in one network, and see what a switch learns and what it floods."
+    }
+   ]
+  },
+  {
+   "title": "Between networks",
+   "project": {
+    "folder": "branch-offices",
+    "id": "part-2-project",
+    "title": "Connect two branch offices"
+   },
+   "summary": "Join networks with routers, follow a packet hop by hop, and control what gets through.",
+   "chapters": [
+    {
+     "folder": "routers",
+     "title": "Routers and forwarding",
+     "summary": "Send packets to another network through a router, and find the router that stops them."
+    },
+    {
+     "folder": "routing-tables",
+     "title": "Routing tables",
+     "summary": "Choose between routes by prefix length, and find a loop and a missing route back."
+    },
+    {
+     "folder": "icmp-mtu",
+     "title": "ICMP, TTL and packet size",
+     "summary": "Read the errors that routers send back, and find a link that drops large packets."
+    },
+    {
+     "folder": "dhcp-dns",
+     "title": "DHCP and DNS",
+     "summary": "Let hosts get their addresses by themselves, and turn names into addresses."
+    },
+    {
+     "folder": "nat",
+     "title": "Address translation",
+     "summary": "Share one address between many hosts, and let one service in from outside."
+    },
+    {
+     "folder": "firewalls",
+     "title": "Firewalls",
+     "summary": "Write rules that allow and drop packets, and see why the order of rules matters."
+    },
+    {
+     "folder": "ipv6",
+     "title": "IPv6",
+     "summary": "Use IPv6 addresses on a link and through a router, and see what replaces ARP."
+    }
+   ]
+  },
+  {
+   "title": "Connections",
+   "project": {
+    "folder": "slow-download",
+    "id": "part-3-project",
+    "title": "Find out why a download is slow"
+   },
+   "summary": "See how programs talk over the network, and what loss and delay do to a connection.",
+   "chapters": [
+    {
+     "folder": "ports-udp",
+     "title": "Ports and UDP",
+     "summary": "Send a message to a program on another host, and see which program is listening."
+    },
+    {
+     "folder": "tcp-connections",
+     "title": "TCP connections",
+     "summary": "Watch a connection open and close, and read the states that a connection goes through."
+    },
+    {
+     "folder": "tcp-loss",
+     "title": "Loss and retransmission",
+     "summary": "Drop packets on purpose, and watch TCP send them again."
+    },
+    {
+     "folder": "tcp-throughput",
+     "title": "Throughput and congestion control",
+     "summary": "Measure how fast a connection is, and see how delay and congestion control limit it."
+    },
+    {
+     "folder": "http-tls",
+     "title": "HTTP and TLS",
+     "summary": "Make a web request by hand, and check the certificate that proves who a server is."
+    }
+   ]
+  },
+  {
+   "title": "Routing that adapts",
+   "project": {
+    "folder": "three-networks",
+    "id": "part-4-project",
+    "title": "Join three independent networks"
+   },
+   "summary": "Let routers find routes by themselves, and see how they react when a link fails.",
+   "chapters": [
+    {
+     "folder": "ospf",
+     "title": "OSPF inside one network",
+     "summary": "Let routers share their links, and see the shortest paths that they choose."
+    },
+    {
+     "folder": "bgp-sessions",
+     "title": "BGP sessions",
+     "summary": "Connect two networks with BGP, and read why a session does not come up."
+    },
+    {
+     "folder": "bgp-paths",
+     "title": "BGP routes and paths",
+     "summary": "Follow a route through several networks, and see which path BGP chooses and why."
+    },
+    {
+     "folder": "bgp-policy",
+     "title": "BGP policy",
+     "summary": "Decide which routes to accept and announce, and stop a route leak."
+    },
+    {
+     "folder": "convergence",
+     "title": "Failure and convergence",
+     "summary": "Cut a link, time how long routing takes to recover, and make it recover faster."
+    }
+   ]
+  },
+  {
+   "title": "Inside Linux networking",
+   "project": {
+    "folder": "container-network",
+    "id": "part-5-project",
+    "title": "Build a container network by hand"
+   },
+   "summary": "Build the pieces that these labs are made of, and shape traffic in the kernel.",
+   "chapters": [
+    {
+     "folder": "namespaces",
+     "title": "Namespaces, veth and bridges",
+     "summary": "Make a host out of a network namespace, and wire it up as the labs in this course do."
+    },
+    {
+     "folder": "vlans",
+     "title": "VLANs and trunks",
+     "summary": "Split one link into several networks, and carry them all on one trunk."
+    },
+    {
+     "folder": "tunnels",
+     "title": "Tunnels",
+     "summary": "Carry one network inside another with GRE, WireGuard and VXLAN."
+    },
+    {
+     "folder": "traffic-control",
+     "title": "Traffic control",
+     "summary": "Limit, delay and prioritise traffic with tc, and see the queues that it makes."
+    },
+    {
+     "folder": "sockets-c",
+     "title": "Sockets from C",
+     "summary": "Write a small client and server in C, and trace the system calls that they make."
+    }
+   ]
+  },
+  {
+   "title": "Data-centre networks",
+   "optional": true,
+   "summary": "Build a small spine-and-leaf fabric, spread traffic over several paths, and stretch a network across it.",
+   "chapters": [
+    {
+     "folder": "spine-leaf",
+     "title": "Spine and leaf",
+     "summary": "Wire a small fabric, and spread traffic over equal paths."
+    },
+    {
+     "folder": "vxlan-evpn",
+     "title": "VXLAN with EVPN",
+     "summary": "Stretch one network across the fabric, and let BGP tell each switch where hosts are."
+    },
+    {
+     "folder": "load-balancing",
+     "title": "Anycast and load balancing",
+     "summary": "Give one address to several servers, and see how traffic finds the nearest one."
+    }
+   ]
+  },
+  {
+   "title": "eBPF and fast paths",
+   "optional": true,
+   "summary": "Run your own small programs inside the kernel's network path.",
+   "chapters": [
+    {
+     "folder": "ebpf-observe",
+     "title": "Watching the network with eBPF",
+     "summary": "Count and trace packets with small programs that the kernel runs."
+    },
+    {
+     "folder": "xdp",
+     "title": "Dropping packets early with XDP",
+     "summary": "Filter packets before the kernel's stack sees them, and measure the difference."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+# The example network for lesson 5.4: three routers in a line, and r2 does not forward.
+#
+#   r1 ---- net12 ---- r2 ---- net23 ---- r3
+#   10.0.12.1     .2       10.0.23.2     .3
+#
+# The lesson's question: r1 pings 10.0.23.2, r2's address on the far side.
+# Does a reply come back? (Yes: the packet is addressed to r2 itself, so r2
+# delivers it locally and never has to forward it.)
+version: 1
+name: r2-not-forwarding
+title: A router that does not forward
+description: Three routers in a line. r2 has every route but forwarding is off.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net12: {subnet: 10.0.12.0/24, description: "link between r1 and r2"}
+  net23: {subnet: 10.0.23.0/24, description: "link between r2 and r3"}
+
+hosts:
+  r1:
+    description: the router you test from
+    networks: {net12: 10.0.12.1}
+    gateway: 10.0.12.2
+  r2:
+    description: joins net12 and net23, but forwarding is off
+    networks: {net12: 10.0.12.2, net23: 10.0.23.2}
+    forwarding: false
+  r3:
+    description: the far router
+    networks: {net23: 10.0.23.3}
+    gateway: 10.0.23.2
+
+checks:
+  r1-reaches-r2-far-side:
+    description: r1 gets a reply from 10.0.23.2, r2's address on net23
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.23.2
+    expect: {regex: "1 (packets )?received"}
+  r1-cannot-reach-r3:
+    description: r1 gets no reply from r3, because r2 does not forward
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.23.3
+    expect: {regex: "0 (packets )?received", status: 1}
+  r2-does-not-forward:
+    description: forwarding is off on r2
+    host: r2
+    run: sysctl -n net.ipv4.ip_forward
+    expect: {stdout: "0"}

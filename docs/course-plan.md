@@ -1,0 +1,388 @@
+# Network Lab: course plan
+
+A course that teaches networking on real Linux, in the browser, on a phone as well as a computer.
+Every lab is a small network of real Linux hosts. They are built as network namespaces inside one
+guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
+
+`plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
+the lessons of each chapter. Chapter 5, "Routers and forwarding", is the first one drafted, in
+[chapters/routers.md](chapters/routers.md).
+
+"Network Lab" is a working title.
+
+## How a network lesson uses the lesson form
+
+The course follows the shared lesson form: read and guess, run it, what happened, then fix one fault
+and check it. In C Foundry the "program" is a C file. Here it is a **network and one command**:
+
+| Lesson form | C Foundry | Network Lab |
+|---|---|---|
+| The program | `main.c` in the editor | A picture of the network, and the command to run, with the host it runs on |
+| Build and run | Build and run | Run (the command runs on the named host) |
+| Output | What the program printed | What the command printed |
+| Fix this code | A program with one fault | The same kind of network with one fault, and what should work |
+| The check | Output matches | The scenario's checks pass, for example "r1 gets a reply from r4" |
+| Reset | Bring back the example | Rebuild the network (`down.sh`, then `up.sh`) |
+
+Each lab is a scenario in the shared format (`course-and-lab-shared/platform/scenario`): hosts,
+networks, faults and checks in YAML, compiled to shell scripts that run in the guest. A lesson's
+fix step applies one named fault; its check is a set of scenario checks; its hints are chosen by
+which checks pass and which fail.
+
+**The terminal runs on one host at a time.** Above the terminal is one tab per host (r1, r2, r3...).
+A command runs on the host whose tab is chosen. This is the one new control that the course needs
+beyond C Foundry's, so it needs the owner's approval as part of the lesson form.
+
+**The example is not the answer.** The fix step uses a different network, or the same network with
+the fault on a different host, so repeating the example's commands does not fix it.
+
+**Use only what was shown.** Each command is taught before a fix step needs it. The first lesson
+that uses each command is listed under "New commands" for each chapter.
+
+## What the runtime has to provide
+
+One 64-bit Linux guest (the shared amd64 guest, under the v64 rule) with these packages. The amd64
+guest is not yet measured on a phone: see "Decisions for the owner" below.
+
+| Needed from | Packages |
+|---|---|
+| Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
+| Part 2 | traceroute, nftables, dnsmasq (or busybox udhcpd/udhcpc), unbound and dig |
+| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server |
+| Part 4 | bird2 |
+| Part 5 | bridge (iproute2), wireguard-tools, kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
+| Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
+| eBPF (optional) | bpftool, a kernel with BTF; desktop only until it is measured on a phone |
+
+Each lab opens from a snapshot taken after its network is built, so a phone does not wait for
+`up.sh` (measured on a Galaxy S22 Ultra: 7 s to a ready six-router lab from a snapshot, against
+about 23 s when the lab is built after opening).
+
+---
+
+## Part 1: One network
+
+Project (optional): **Wire up a small office.** Four hosts and a switch: give each host an address,
+make every pair reach each other, and find the one host that has the wrong prefix.
+
+### 1. Your first network
+
+New commands: `ip addr`, `ip link`, `ping`.
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 1.1 A host and its addresses | Every host has interfaces; `lo` is the host itself and `eth0` is its link to the network | A host has no address on `eth0`: add the one given |
+| 1.2 Ask for a reply with ping | `ping` sends a request and waits for a reply; the time is the round trip | `ping` points at an address that no host has: find the right one in the picture |
+| 1.3 Loopback stays inside the host | `127.0.0.1` answers even with the cable out | The interface is down: bring it up |
+| 1.4 A link that is down | An interface that is down has its address but sends nothing (`NO-CARRIER`) | Two hosts, one link down: find which end |
+| Task | Two hosts on one link: give both addresses, and ping each way | |
+
+### 2. Ethernet and ARP
+
+New commands: `tcpdump`, `ip neigh`.
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 2.1 Frames carry hardware addresses | A frame has a source and destination MAC; `tcpdump -e` shows them | Read which host sent a frame |
+| 2.2 ARP asks who has an address | Before the first ping, the host asks the whole link for the MAC | A host's ARP entry is wrong (a static entry): remove it |
+| 2.3 Watching a ping in tcpdump | One ping is an ARP request, an ARP reply, an echo request and an echo reply | Find why the replies never arrive |
+| 2.4 Two hosts with one address | Duplicate addresses: replies go to whoever answered ARP last | Find and fix the duplicate |
+| Task | Capture a ping and name each frame | |
+
+### 3. Addresses and subnets
+
+New commands: none (reads `ip addr` and `ip route` output).
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 3.1 The prefix says who is local | `/24` means the first 24 bits name the network | A host with `/16` where the others have `/24` |
+| 3.2 Smaller subnets | `/25`, `/26`, `/30`: how many hosts fit | Two hosts on one link in different `/25`s |
+| 3.3 Network and broadcast addresses | The first and last address of a subnet are not for hosts | A host was given the broadcast address |
+| 3.4 Same subnet, or through a router? | The host compares the destination with its own prefix | A prediction-heavy lesson; the fix is a wrong prefix that makes a remote host look local |
+| Task | Plan addresses for three links of different sizes | |
+
+### 4. Switches and broadcasts
+
+New commands: `bridge fdb`, `bridge link`.
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 4.1 A switch joins several hosts | The labs' networks are Linux bridges, one per network | A host is plugged into the wrong network |
+| 4.2 A switch learns where hosts are | The forwarding table fills as frames arrive | Read the table to find which port a host is on |
+| 4.3 Broadcasts reach everyone | ARP requests are flooded; replies are not | Count who sees a broadcast |
+| 4.4 A loop between two switches | Without STP a loop floods forever | Turn STP on, or remove the extra link |
+| Task | Four hosts and a switch: make every pair reach each other | |
+
+---
+
+## Part 2: Between networks
+
+Project (optional): **Connect two branch offices.** Two offices, each with its own network and
+router, joined over a link: routes both ways, NAT to an "internet" host, and one firewall rule.
+
+### 5. Routers and forwarding
+
+New commands: `ip route`, `traceroute`, `sysctl`. **Drafted:** [chapters/routers.md](chapters/routers.md).
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 5.1 A router joins two networks | A router has an address on each network it joins | A host on net B cannot reach the router's address on net A: it has no gateway |
+| 5.2 The default gateway | Anything not local goes to the gateway | The gateway is set to an address on the wrong network |
+| 5.3 traceroute shows each router on the way | Each router on the path answers once, in order | Read a trace to find where a path goes wrong (a route sends traffic the long way) |
+| 5.4 Why can't r1 reach r4? | A router forwards only when forwarding is on; packets addressed to the router itself still get a reply | r3 has every route but does not forward |
+| 5.5 Replies need a route back | A ping needs a route there and a route back | r4 has no route back to r1's network |
+| Task | Three networks, two routers: add the routes so every host reaches every other | |
+
+### 6. Routing tables
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 6.1 The longest prefix wins | A `/24` route beats the default route | A specific route points the wrong way |
+| 6.2 Several routes to one place | Metrics choose between equal prefixes | The backup route has the better metric |
+| 6.3 A routing loop | Two routers point at each other until TTL runs out | Find the loop with traceroute |
+| 6.4 Summarising routes | One `/22` instead of four `/24`s | A summary that covers a network it should not |
+| Task | Route five networks with as few routes as possible | |
+
+### 7. ICMP, TTL and packet size
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 7.1 Messages that routers send back | Unreachable and time exceeded, in tcpdump | Read which router sent the error |
+| 7.2 TTL counts the routers | The TTL in a reply tells how far away the sender is | Predict the TTL of a reply |
+| 7.3 MTU and fragments | A large ping is split, or refused with "frag needed" | A link with a small MTU |
+| 7.4 A path that drops large packets | Path MTU discovery fails when ICMP is blocked | Find the link and the blocked message |
+| Task | Find the smallest MTU on a path | |
+
+### 8. DHCP and DNS
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 8.1 A host asks for an address | DHCP discover, offer, request, acknowledge | The client is on a network with no server |
+| 8.2 What DHCP hands out | Address, prefix, gateway and DNS server | The server hands out the wrong gateway |
+| 8.3 Names to addresses | A resolver asks a server; `dig` shows the answer | A host has no resolver |
+| 8.4 Asking the right server | Recursive and authoritative servers | A delegation points at the wrong server |
+| Task | Bring up a small network where every host gets its address and resolves names | |
+
+### 9. Address translation
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 9.1 Many hosts behind one address | Masquerade rewrites the source address | NAT on the wrong interface |
+| 9.2 What the far end sees | tcpdump on both sides of the NAT router | Predict the source address that the server sees |
+| 9.3 Letting one service in | A port forward rewrites the destination | The port forward points at the wrong host |
+| Task | Give an office internet access and publish one web server | |
+
+### 10. Firewalls
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 10.1 A rule that drops | An nftables table, chain and rule | A rule drops the wrong port |
+| 10.2 The order of rules | The first matching rule decides | An accept rule below a drop rule |
+| 10.3 Replies and connection state | Allow established traffic back in | Replies are dropped because state is not allowed |
+| 10.4 Default drop | Drop everything, then allow what is needed | The default drop also drops ping that should work |
+| Task | Write a firewall for a small server | |
+
+### 11. IPv6
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 11.1 Link-local addresses | Every interface has an `fe80::` address | Ping a link-local address without naming the interface |
+| 11.2 Neighbour discovery | What replaces ARP | Read the neighbour table |
+| 11.3 Global addresses and a router | Routes in IPv6 look the same | A missing IPv6 route |
+| Task | Give the branch offices IPv6 as well | |
+
+---
+
+## Part 3: Connections
+
+Project (optional): **Find out why a download is slow.** A client, a server and three links, one
+of which has loss and one a long delay: measure, find both, and explain the speed you get.
+
+### 12. Ports and UDP
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 12.1 Ports name programs | An address finds the host; a port finds the program | The client sends to the wrong port |
+| 12.2 Who is listening? | `ss -lun` shows listening programs | The server listens only on 127.0.0.1 |
+| 12.3 UDP does not notice loss | A message sent is not a message received | Messages vanish at a firewall |
+| Task | Send a message from one host to a program on another | |
+
+### 13. TCP connections
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 13.1 Three packets open a connection | SYN, SYN-ACK, ACK in tcpdump | Nothing listens: read the reset |
+| 13.2 The states of a connection | `ss -tan` shows ESTABLISHED, TIME-WAIT and others | Predict the state after the client closes |
+| 13.3 A firewall that drops, and one that rejects | A timeout and a reset look different | Tell which one a firewall does |
+| Task | Open a connection and name every packet | |
+
+### 14. Loss and retransmission
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 14.1 Losing packets on purpose | `tc netem loss` drops packets on a link | Find the lossy link |
+| 14.2 TCP sends again | Retransmissions in tcpdump and `ss -ti` | Count the retransmissions |
+| 14.3 Waiting longer each time | The retransmission timeout doubles | Predict when the next retry comes |
+| Task | Measure the loss on a path | |
+
+### 15. Throughput and congestion control
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 15.1 Measuring with iperf3 | Throughput is bytes per second over a run | A shaped link: find it |
+| 15.2 Delay limits speed | The window divided by the round-trip time | Predict the speed with a longer delay |
+| 15.3 CUBIC and BBR | Two congestion controls on a lossy link | Choose the one that suits the link |
+| Task | Explain the throughput of a path | |
+
+### 16. HTTP and TLS
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 16.1 A web request by hand | A request and response with curl -v | The client asks for the wrong host name |
+| 16.2 A certificate proves a name | The chain from server to a trusted root | The server sends the wrong certificate |
+| 16.3 When the check fails | Expired and wrong-name errors | Read which check failed |
+| Task | Serve a page over HTTPS with your own certificate authority | |
+
+---
+
+## Part 4: Routing that adapts
+
+Project (optional): **Join three independent networks.** Three autonomous systems with BGP between
+them, a policy for each, and a failure to survive. This is the six-router ring from the spike,
+grown into a design task.
+
+### 17. OSPF inside one network
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 17.1 Routers share their links | Neighbours, and the routes that OSPF installs | An interface left out of OSPF |
+| 17.2 Shortest paths | Costs decide the path | A cost that sends traffic the long way |
+| 17.3 A link fails | OSPF finds another path | Predict the new path |
+| Task | Run OSPF across five routers | |
+
+### 18. BGP sessions
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 18.1 Two networks agree to talk | A session between neighbours with their AS numbers | The neighbour's AS number is wrong |
+| 18.2 Reading session states | Idle, Connect, Active, Established | A session that stays in Active: the address is wrong |
+| 18.3 Announcing a network | A session can be up with no routes | Nothing is exported |
+| Task | Peer two networks and exchange one route each | |
+
+### 19. BGP routes and paths
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 19.1 The AS path | Each network adds its number | Read the path to a far network |
+| 19.2 The shortest AS path wins | The ring: two ways round | Predict which way traffic goes |
+| 19.3 Preferring one neighbour | Local preference | Traffic leaves by the expensive link |
+| Task | Make traffic to one network take the longer way | |
+
+### 20. BGP policy
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 20.1 Filtering what you accept | Import filters | A neighbour's bad route is accepted |
+| 20.2 Filtering what you announce | Export filters | A network announces routes it learned from another provider (a route leak) |
+| 20.3 Taking over someone's prefix | A more specific announcement wins | Find the hijack |
+| Task | Write the policy for a network with two providers | |
+
+### 21. Failure and convergence
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 21.1 Cutting a link | Measured: under a second when the link goes down | Predict the path afterwards |
+| 21.2 A silent failure | Hold timers: the link stays up but nothing passes | Shorten the timers |
+| 21.3 Faster detection | BFD | Turn BFD on |
+| Task | Make a network recover from a link failure within one second | |
+
+---
+
+## Part 5: Inside Linux networking
+
+Project (optional): **Build a container network by hand.** Three "containers" (namespaces) on a
+bridge, with NAT to the outside and one published port: what a container runtime does for you.
+
+### 22. Namespaces, veth and bridges
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 22.1 A host is a namespace | `ip netns` and what a namespace has of its own | A namespace with no loopback up |
+| 22.2 A cable is a veth pair | Two ends, two namespaces | One end is in the wrong namespace |
+| 22.3 A switch is a bridge | Plug veth ends into a bridge | A veth end not attached to the bridge |
+| 22.4 How this course builds its labs | Read a scenario's `up.sh` | Find the line that leaves one host off the network |
+| Task | Build a two-host network from nothing | |
+
+### 23. VLANs and trunks
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 23.1 Several networks on one link | A VLAN interface tags frames | A host in the wrong VLAN |
+| 23.2 A trunk carries them all | Tags in tcpdump | A trunk that drops one VLAN |
+| 23.3 Routing between VLANs | One router interface per VLAN | Missing VLAN interface on the router |
+| Task | Split an office into three VLANs | |
+
+### 24. Tunnels
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 24.1 GRE: a network inside a network | Two headers in tcpdump | The tunnel's far address is wrong |
+| 24.2 WireGuard | An encrypted tunnel with keys | A peer's allowed addresses leave out a network |
+| 24.3 VXLAN | A layer 2 network over a routed one | MTU too big for the tunnel |
+| Task | Join two sites with WireGuard | |
+
+### 25. Traffic control
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 25.1 Every interface has a queue | `tc qdisc show` | Read the queue on an interface |
+| 25.2 Limiting a rate | tbf | A limit on the wrong direction |
+| 25.3 Delay, jitter and loss | netem, as the course has used all along | Predict ping times with jitter |
+| Task | Make one link behave like a mobile network | |
+
+### 26. Sockets from C
+
+Uses the C toolchain from runtime-linux; links to C Foundry for C itself.
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 26.1 A UDP sender in C | `socket`, `sendto` | Wrong byte order for the port |
+| 26.2 A TCP server in C | `bind`, `listen`, `accept` | The server binds to the wrong address |
+| 26.3 The system calls underneath | `strace` on a client | Find the call that fails |
+| Task | Write a client and server that exchange one line | |
+
+---
+
+## Data-centre networks (optional)
+
+Needs validation in the guest first: ECMP, and EVPN (BIRD 3 or FRR).
+
+| Chapter | Lessons |
+|---|---|
+| 27. Spine and leaf | Wire a two-spine, three-leaf fabric · Equal-cost paths · A failed spine |
+| 28. VXLAN with EVPN | One network across the fabric · BGP tells each switch where hosts are · A host that moves |
+| 29. Anycast and load balancing | One address on several servers · The nearest one answers · A server that fails |
+
+## eBPF and fast paths (optional)
+
+Needs a 64-bit guest with BTF; desktop only until measured on a phone.
+
+| Chapter | Lessons |
+|---|---|
+| 30. Watching the network with eBPF | Count packets per protocol · Trace TCP connections · Measure latency in the kernel |
+| 31. Dropping packets early with XDP | Load an XDP program · Drop by address · Compare with nftables |
+
+---
+
+## Decisions for the owner
+
+1. **The engine.** The course design guide requires v64 and the amd64 guest, and says not to add a
+   32-bit fallback. The spike measured 32-bit v86 on a Galaxy S22 Ultra (lab ready in 7 s, about
+   500 MB of browser memory). The shared docs record v64 at about 1.6 to 1.9 GB of browser memory for
+   a 512 MiB, multi-CPU guest, not measured on a phone. Recommendation: measure v64 with a small
+   guest (one CPU, 128 to 256 MiB) on the S22 with the same six-router lab. If it fits, use v64 and
+   the shared guest. If it does not, decide whether this course needs an exception.
+2. **Host tabs above the terminal.** The one control the course adds to the lesson form.
+3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. "Write it
+   yourself" pages are left out: this is a course about systems and tools, not about writing programs.
+4. **The course name.** "Network Lab" is a working title.
