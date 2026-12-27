@@ -33,7 +33,7 @@ async function lesson(browser, {name, width, theme}) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(String(error)));
-  page.on('console', message => { if (message.type() === 'error' && !/favicon/.test(message.location()?.url ?? '')) errors.push(message.text()); });
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   const shot = async label => page.screenshot({path: path.join(SHOTS, `${name}-${label}.png`), fullPage: true});
   const started = Date.now();
   const text = selector => page.locator(selector).first().textContent();
