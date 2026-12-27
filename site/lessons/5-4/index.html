@@ -1,415 +1,156 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why can't r1 reach r4?</title>
-<meta name="claude:search" content="A networking lesson that runs real Linux routers in the browser. Guess what a ping prints, run it on a router, read why, then find the router that stops packets and fix it with a real terminal. Light page with four steps, a network picture and host tabs above a terminal.">
-<style>
-:root{color-scheme:light dark;--bg:#faf8f3;--card:#fffefb;--ink:#1d2b2a;--mute:#56625f;--line:#d9d4c8;--acc:#b03a16;--acc-ink:#fff;--ok:#1f7a4d;--warn:#9a5b00;--code:#f1eee6;--term:#14191c;--term-ink:#e4e9e7}
-@media (prefers-color-scheme:dark){:root{--bg:#141817;--card:#1b201f;--ink:#e6ebe8;--mute:#a3aeaa;--line:#323a38;--acc:#e2734e;--acc-ink:#1a0e08;--ok:#5cc58d;--warn:#e8b04a;--code:#222927;--term:#0b0e0f}}
-*{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-a{color:var(--acc)}
-code,kbd,pre,.mono{font-family:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace;font-size:.9em}
-p code,li code,td code{background:var(--code);padding:1px 5px;border-radius:5px}
-header{max-width:1180px;margin:0 auto;padding:16px 16px 6px}
-.crumb{font-size:14px;color:var(--mute);margin:0}
-h1{font-size:28px;line-height:1.15;margin:4px 0 8px}
-#machine{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);min-height:24px}
-#machine .bar{flex:0 0 120px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
-#machine .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
-#machine.ready .bar{display:none}
-main{max-width:1180px;margin:0 auto;padding:0 16px 40px;display:grid;gap:18px}
-@media (min-width:980px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}#program{position:sticky;top:12px}}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-#program h2{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
-svg.net{width:100%;height:auto;display:block}
-svg.net text{fill:var(--ink);font:14px ui-monospace,Menlo,monospace}
-svg.net .lbl{fill:var(--mute);font:13px system-ui,sans-serif}
-svg.net .box{fill:var(--code);stroke:var(--ink);stroke-width:1.5}
-svg.net .off{stroke:var(--warn);stroke-width:2.5;stroke-dasharray:5 4}
-svg.net .wire{stroke:var(--ink);stroke-width:2}
-.cmd{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--code);overflow-x:auto}
-.cmd .on{color:var(--mute)}
-.intro p{margin:0 0 10px;max-width:68ch}
-.intro p:last-child{margin-bottom:0}
-details.fold{border:1px dashed var(--line);border-radius:10px;padding:6px 12px}
-details.fold summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:var(--mute)}
-.steps{display:grid;gap:10px}
-.step{background:var(--card);border:1px solid var(--line);border-radius:14px}
-.step>h2{margin:0;font-size:18px}
-.step>h2 button{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;width:100%;min-height:52px;padding:10px 16px;cursor:pointer;border-radius:14px}
-.step>h2 button:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
-.num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;border:2px solid var(--line)}
-.num.done{background:var(--ok);border-color:var(--ok);color:var(--bg)}
-.num.cross{background:var(--warn);border-color:var(--warn);color:var(--bg)}
-.sum{margin-left:auto;font-size:14px;font-weight:400;color:var(--mute);text-align:right}
-.body{padding:0 16px 16px}
-.step:not(.open) .body{display:none}
-.body p{margin:0 0 10px;max-width:68ch}
-.body h3{font-size:16px;margin:16px 0 6px}
-.body ul{margin:0 0 10px;padding-left:22px}
-fieldset{border:0;margin:0 0 12px;padding:0}
-legend{font-weight:650;margin-bottom:8px;padding:0}
-.choice{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:0 0 8px;border:1px solid var(--line);border-radius:12px;cursor:pointer;min-height:44px}
-.choice input{margin-top:6px;width:20px;height:20px;accent-color:var(--acc)}
-.choice pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;background:var(--code);padding:6px 8px;border-radius:8px;flex:1}
-.choice .tag{display:block;font-size:13px;font-weight:650;margin-top:4px}
-.choice.answer{border-color:var(--ok)}
-.choice.answer .tag{color:var(--ok)}
-.choice.wrong{border-color:var(--warn)}
-.choice.wrong .tag{color:var(--warn)}
-fieldset:disabled .choice{cursor:default}
-.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
-button.b{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-button.b.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:650}
-button.b:disabled{opacity:.5;cursor:default}
-button.b:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.out{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--term);color:var(--term-ink);white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.45 ui-monospace,Menlo,monospace;max-height:45vh;overflow:auto;min-height:3.2em}
-.out .muted{color:#8b9894}
-.out .p{color:#e9a98f}
-.result{margin:10px 0;padding:10px 12px;border-radius:10px;border:2px solid var(--line)}
-.result.good{border-color:var(--ok)}
-.result.bad{border-color:var(--warn)}
-.result strong{display:block}
-.note{font-size:15px;color:var(--mute)}
-.term .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
-.term .tabs button{font:600 15px ui-monospace,Menlo,monospace;min-height:44px;min-width:56px;padding:6px 12px;border-radius:10px 10px 0 0;border:1px solid var(--line);border-bottom:0;background:var(--code);color:var(--ink);cursor:pointer}
-.term .tabs button[aria-pressed=true]{background:var(--term);color:var(--term-ink);border-color:var(--term)}
-.term .out{margin-top:0;border-top-left-radius:0}
-.term form{display:flex;gap:8px;margin-top:8px}
-.term input{flex:1;font:16px ui-monospace,Menlo,monospace;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
-.term .prompt{font:14px ui-monospace,Menlo,monospace;align-self:center;color:var(--mute)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.chips button{font:13px ui-monospace,Menlo,monospace;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--code);color:var(--ink);cursor:pointer}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-footer{max-width:1180px;margin:0 auto;padding:0 16px 30px;font-size:14px;color:var(--mute)}
-</style>
-</head>
-<body>
-<header>
-  <p class="crumb"><a href="../../">Network Lab</a> · Chapter 5, Routers and forwarding · Lesson 5.4</p>
-  <h1>Why can't r1 reach r4?</h1>
-  <div id="machine" role="status"><span class="bar"><i></i></span><span id="mstat">Starting the routers…</span></div>
-</header>
-
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>5.4 Why can't r1 reach r4? · Chapter 5 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=e9ad6794e848">
+<link rel="stylesheet" href="../../shell/app-status.css?v=e9ad6794e848">
+<link rel="stylesheet" href="../../network-lab.css?v=e9ad6794e848">
+<script src="../../theme.js?v=e9ad6794e848"></script>
+<script src="libv86.js?v=e9ad6794e848"></script>
+<script type="module" src="lesson.mjs?v=e9ad6794e848"></script>
+<script type="module" src="../../app.mjs?v=e9ad6794e848"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
-  <section id="program" class="panel" aria-labelledby="ph">
-    <h2 id="ph">The network</h2>
-    <div id="pic"></div>
-    <div id="cmdbox"></div>
-  </section>
+<p class="place" id="lesson-place"><a href="../../chapters/routers/">Chapter 5: Routers and forwarding</a> <span>Lesson 4 of 5</span></p>
+<article id="lesson" data-lesson="routers-4">
+<h1 aria-describedby="lesson-place">5.4 Why can't r1 reach r4?</h1>
+<div class="intro">
+<p>A router is a host that passes packets on from one network to the next. Linux does that only when <strong>forwarding</strong> is on, and here it is off on r2. r2 still has an address on each network.</p>
+<p>Below, r1 sends three pings to <code>10.0.23.2</code>.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The routers start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 128" role="img" aria-label="Three routers in a line. r1 at 10.0.12.1 joins net12. r2 has 10.0.12.2 on net12 and 10.0.23.2 on net23, and forwarding is off. r3 at 10.0.23.3 is on net23."><line class="net-wire" x1="100" y1="44" x2="148" y2="44"/><text class="net-label" x="124" y="34" text-anchor="middle">net12</text><rect class="net-box" x="24" y="24" width="76" height="40" rx="8"/><text class="net-name" x="62" y="50" text-anchor="middle">r1</text><text class="net-addr" x="62" y="88" text-anchor="middle">10.0.12.1</text><line class="net-wire" x1="224" y1="44" x2="272" y2="44"/><text class="net-label" x="248" y="34" text-anchor="middle">net23</text><rect class="net-box" x="148" y="24" width="76" height="40" rx="8"/><text class="net-name" x="186" y="50" text-anchor="middle">r2</text><text class="net-addr" x="186" y="88" text-anchor="middle">10.0.12.2</text><text class="net-addr" x="186" y="108" text-anchor="middle">10.0.23.2</text><rect class="net-box" x="272" y="24" width="76" height="40" rx="8"/><text class="net-name" x="310" y="50" text-anchor="middle">r3</text><text class="net-addr" x="310" y="88" text-anchor="middle">10.0.23.3</text></svg>
+<pre class="net-command"><span class="net-on">on r1:</span> ping -c 3 10.0.23.2</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does <code>ping</code> print on r1?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">3 packets transmitted, 0 received, 100% packet loss</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">ping: connect: Network is unreachable</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">3 packets transmitted, 3 received, 0% packet loss</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> <code>10.0.23.2</code> is r2's own address. A packet for r2 is delivered on r2, so r2 never has to forward it.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> r1 sends anything that is not on net12 to its gateway, r2. The packet leaves; the question is what r2 does with it.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The packet is addressed to r2 itself, so r2 answers. Forwarding only matters for packets that are for someone else.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The packet is addressed to r2 itself, so r2 answers, even though it does not forward.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on r1, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<section class="output-guide" aria-labelledby="read-output">
+<h3 id="read-output">How to read this output</h3>
+<p>This is the output of one run. Your times differ, because each run takes its own time.</p>
+<pre class="output has-output">PING 10.0.23.2 (10.0.23.2) 56(84) bytes of data.
+64 bytes from 10.0.23.2: icmp_seq=1 ttl=64 time=0.450 ms
+64 bytes from 10.0.23.2: icmp_seq=2 ttl=64 time=5.40 ms
+64 bytes from 10.0.23.2: icmp_seq=3 ttl=64 time=0.950 ms
 
-  <div>
-    <div id="introWrap" class="intro panel" style="margin-bottom:10px"></div>
-    <div class="steps" id="steps">
-
-      <section class="step open" id="s1">
-        <h2><button aria-expanded="true" aria-controls="b1"><span class="num" id="n1">1</span><span>Read and guess</span><span class="sum" id="sum1"></span></button></h2>
-        <div class="body" id="b1">
-          <fieldset id="guess">
-            <legend>What does <code>ping</code> print on r1?</legend>
-            <label class="choice" data-c="A"><input type="radio" name="g" value="A"><span style="flex:1"><pre>3 packets transmitted, 0 received, 100% packet loss</pre><span class="tag"></span></span></label>
-            <label class="choice" data-c="B"><input type="radio" name="g" value="B"><span style="flex:1"><pre>ping: connect: Network is unreachable</pre><span class="tag"></span></span></label>
-            <label class="choice" data-c="C"><input type="radio" name="g" value="C"><span style="flex:1"><pre>3 packets transmitted, 3 received, 0% packet loss</pre><span class="tag"></span></span></label>
-          </fieldset>
-          <div class="btns"><button class="b main" id="go1">Skip the guess, and run it</button></div>
-        </div>
-      </section>
-
-      <section class="step" id="s2">
-        <h2><button aria-expanded="false" aria-controls="b2"><span class="num" id="n2">2</span><span>Run it</span><span class="sum" id="sum2"></span></button></h2>
-        <div class="body" id="b2">
-          <p>The command runs on r1, in the network in the picture.</p>
-          <div class="btns"><button class="b main" id="run">Run</button></div>
-          <div class="out" id="out2" aria-label="Output"><span class="muted">Output appears here.</span></div>
-          <div id="mark" class="result" hidden aria-live="polite"></div>
-          <div class="btns" id="after2" hidden><button class="b main" id="next2">Next: what happened</button><button class="b" id="again">Try again</button></div>
-        </div>
-      </section>
-
-      <section class="step" id="s3">
-        <h2><button aria-expanded="false" aria-controls="b3"><span class="num" id="n3">3</span><span>What happened</span><span class="sum" id="sum3"></span></button></h2>
-        <div class="body" id="b3">
-          <p id="need3" class="note">Run the command first, in step 2. <button class="b" id="to2">Go to Run it</button></p>
-          <div id="why" hidden>
-          <p>A router gets two kinds of packet:</p>
-          <ul>
-            <li><strong>For itself.</strong> The destination is one of its own addresses, on any of its interfaces. It answers. <code>10.0.23.2</code> is one of r2's addresses, so r2 answers, even though that address is on the far network.</li>
-            <li><strong>For someone else.</strong> It passes the packet on, if forwarding is on. If forwarding is off, it drops the packet without a word.</li>
-          </ul>
-          <p>So a ping from r1 to r3 (<code>10.0.23.3</code>) gets nothing back, because r2 would have to forward it.</p>
-          <p>The reply's <code>ttl=64</code> says the same: no router passed it on, so nothing took one off its starting value of 64.</p>
-          <p>Forwarding is a setting of the kernel, and <code>sysctl</code> reads it. On r2, <code>sysctl net.ipv4.ip_forward</code> prints <code>net.ipv4.ip_forward = 0</code>. 1 means on.</p>
-          <p><strong>Watch for:</strong> a router that does not forward does not show up in <code>traceroute</code> either. It drops the probe before it would send the reply that traceroute lists. So the first <code>*</code> is the router that drops the packet.</p>
-          <p><strong>Remember:</strong> a router answers packets for its own addresses even when forwarding is off. Only packets for other hosts need forwarding.</p>
-          <h3>Try it (optional)</h3>
-          <p>The lesson is done when you mend the network in the last step. Choose a router, then type a command or tap one.</p>
-          <div class="term" id="t3"></div>
-          <div class="btns"><button class="b main" id="next3">Next: fix a network</button></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="step" id="s4">
-        <h2><button aria-expanded="false" aria-controls="b4"><span class="num" id="n4">4</span><span>Fix the network and check it</span><span class="sum" id="sum4"></span></button></h2>
-        <div class="body" id="b4">
-          <p><strong>This is another network: four routers in a line.</strong> r1 cannot reach r4. Every router has the routes it needs, and r1's route must stay as it is. One setting on one router is wrong.</p>
-          <p><strong>Should work:</strong> on r1, <code>ping -c 1 10.0.34.4</code> gets a reply.</p>
-          <p>Find the router and fix it, then choose <strong>Check</strong>.</p>
-          <div class="term" id="t4"></div>
-          <div class="btns"><button class="b main" id="check">Check</button><button class="b" id="reset4">Reset network</button></div>
-          <div id="res4" class="result" hidden aria-live="polite"></div>
-        </div>
-      </section>
-    </div>
-  </div>
+--- 10.0.23.2 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2005ms
+rtt min/avg/max/mdev = 0.450/2.266/5.400/2.224 ms</pre>
+<dl>
+<dt>The first line</dt><dd>ping sends each request with 56 bytes of data. With its headers a request is 84 bytes.</dd>
+<dt>The lines that start with 64 bytes</dt><dd>One line for each reply: its size, and the address that sent it.</dd>
+<dt><code>icmp_seq</code></dt><dd>The number of the request that the reply answers. ping sends ICMP echo request messages, and the other host sends back echo reply messages; chapter 7 teaches ICMP.</dd>
+<dt><code>ttl</code></dt><dd>How many more routers the reply may pass. Each router that passes a packet on takes one off. Linux starts its replies at 64.</dd>
+<dt><code>time</code></dt><dd>The round trip: how long it took from the request to its reply, in milliseconds (ms).</dd>
+<dt>The statistics line</dt><dd>How many requests went out, how many replies came back, how many were lost, and how long ping ran.</dd>
+<dt>The last line, <code>rtt</code></dt><dd>The round trips again: the fastest (min), the average (avg), the slowest (max), and how much they vary (mdev).</dd>
+</dl>
+<p class="output-guide-note">Lesson 1.2 will teach this output. This note moves there when that lesson is online.</p>
+</section>
+<p>A router gets two kinds of packet:</p>
+<ul>
+<li><strong>For itself.</strong> The destination is one of its own addresses, on any of its interfaces. It answers. <code>10.0.23.2</code> is one of r2's addresses, so r2 answers, even though that address is on the far network.</li>
+<li><strong>For someone else.</strong> It passes the packet on, if forwarding is on. If forwarding is off, it drops the packet without a word.</li>
+</ul>
+<p>So a ping from r1 to r3 (<code>10.0.23.3</code>) gets nothing back, because r2 would have to forward it.</p>
+<p>The replies say the same: their <code>ttl</code> is 64. No router passed them on, so nothing took one off the 64 that Linux starts with.</p>
+<p>Forwarding is a setting of the kernel, and <code>sysctl</code> reads it. On r2, this command:</p>
+<pre class="code-block">sysctl net.ipv4.ip_forward</pre>
+<p>prints this line. 0 means off, and 1 means on.</p>
+<pre class="output has-output">net.ipv4.ip_forward = 0</pre>
+<h3>Watch for</h3>
+<p>A router that does not forward does not show up in <code>traceroute</code> either. It drops the probe before it would send the reply that traceroute lists. So the first <code>*</code> is the router that drops the packet.</p>
+<p class="takeaway"><strong>Remember:</strong> a router answers packets for its own addresses even when forwarding is off. Only packets for other hosts need forwarding.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a router, then type a command or tap one.</p>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 496 128" role="img" aria-label="Four routers in a line: r1 10.0.12.1; r2 10.0.12.2 and 10.0.23.2; r3 10.0.23.3 and 10.0.34.3; r4 10.0.34.4."><line class="net-wire" x1="100" y1="44" x2="148" y2="44"/><text class="net-label" x="124" y="34" text-anchor="middle">net12</text><rect class="net-box" x="24" y="24" width="76" height="40" rx="8"/><text class="net-name" x="62" y="50" text-anchor="middle">r1</text><text class="net-addr" x="62" y="88" text-anchor="middle">10.0.12.1</text><line class="net-wire" x1="224" y1="44" x2="272" y2="44"/><text class="net-label" x="248" y="34" text-anchor="middle">net23</text><rect class="net-box" x="148" y="24" width="76" height="40" rx="8"/><text class="net-name" x="186" y="50" text-anchor="middle">r2</text><text class="net-addr" x="186" y="88" text-anchor="middle">10.0.12.2</text><text class="net-addr" x="186" y="108" text-anchor="middle">10.0.23.2</text><line class="net-wire" x1="348" y1="44" x2="396" y2="44"/><text class="net-label" x="372" y="34" text-anchor="middle">net34</text><rect class="net-box" x="272" y="24" width="76" height="40" rx="8"/><text class="net-name" x="310" y="50" text-anchor="middle">r3</text><text class="net-addr" x="310" y="88" text-anchor="middle">10.0.23.3</text><text class="net-addr" x="310" y="108" text-anchor="middle">10.0.34.3</text><rect class="net-box" x="396" y="24" width="76" height="40" rx="8"/><text class="net-name" x="434" y="50" text-anchor="middle">r4</text><text class="net-addr" x="434" y="88" text-anchor="middle">10.0.34.4</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network: four routers in a line.</strong> r1 cannot reach r4. Every router has the routes it needs, and r1's route must stay as it is. One setting on one router is wrong.</p>
+<p><strong>Should work:</strong> on r1, this command gets a reply:</p>
+<pre class="code-block">ping -c 1 10.0.34.4</pre>
+<p class="step-how">Find the router and fix it, then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 5.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/routers/">Back to Chapter 5</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/routers/">Chapter 5 lessons</a><a href="../../">Contents</a></nav>
 </main>
-<footer><p style="margin:0 0 8px"><a href="../../">All chapters</a> · <a href="NOTICE.txt">Licences of the software in this lesson</a></p>Real Linux: Debian 12's kernel in the v86 emulator, in this page. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</footer>
-
-<script src="libv86.js"></script>
-<script>
-{
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-
-/* ---------- pictures ---------- */
-// routers: [{name, addrs:[left,right]}], nets: names between them; off: index of router drawn with a dashed box
-function picture(routers, nets, caption) {
-  const n = routers.length, col = 124, bw = 76, W = n * col, H = 128;
-  let s = `<svg class="net" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(caption)}" style="max-width:${W * 1.25}px">`;
-  routers.forEach((r, i) => {
-    const cx = i * col + col / 2;
-    if (i < n - 1) {
-      const x1 = cx + bw / 2, x2 = cx + col - bw / 2;
-      s += `<line class="wire" x1="${x1}" y1="44" x2="${x2}" y2="44"/><text class="lbl" x="${(x1 + x2) / 2}" y="34" text-anchor="middle">${nets[i]}</text>`;
-    }
-    s += `<rect class="box" x="${cx - bw / 2}" y="24" width="${bw}" height="40" rx="8"/><text x="${cx}" y="50" text-anchor="middle" font-weight="700" style="font-size:16px">${r.name}</text>`;
-    r.addrs.forEach((a, j) => { s += `<text x="${cx}" y="${88 + j * 20}" text-anchor="middle">${a}</text>`; });
-  });
-  return s + "</svg>";
-}
-const PIC1 = picture(
-  [{ name: "r1", addrs: ["10.0.12.1"] }, { name: "r2", addrs: ["10.0.12.2", "10.0.23.2"] }, { name: "r3", addrs: ["10.0.23.3"] }],
-  ["net12", "net23"], "Three routers in a line. r1 at 10.0.12.1 joins net12. r2 has 10.0.12.2 on net12 and 10.0.23.2 on net23, and forwarding is off. r3 at 10.0.23.3 is on net23.");
-const PIC4 = picture(
-  [{ name: "r1", addrs: ["10.0.12.1"] }, { name: "r2", addrs: ["10.0.12.2", "10.0.23.2"] }, { name: "r3", addrs: ["10.0.23.3", "10.0.34.3"] }, { name: "r4", addrs: ["10.0.34.4"] }],
-  ["net12", "net23", "net34"], "Four routers in a line: r1 10.0.12.1; r2 10.0.12.2 and 10.0.23.2; r3 10.0.23.3 and 10.0.34.3; r4 10.0.34.4.");
-const INTRO = `<p>A router is a host that passes packets on from one network to the next. Linux does that only when <strong>forwarding</strong> is on, and here it is off on r2. r2 still has an address on each network.</p>
-<p>Below, r1 sends three pings to <code>10.0.23.2</code>.</p>`;
-
-/* ---------- the machine ---------- */
-const bar = document.querySelector("#machine .bar i"), mstat = $("mstat");
-let emulator = null, serial = "", booted = false, busy = Promise.resolve(), current = "r2-not-forwarding";
-const listeners = new Set();
-const BYTES = 24156396;
-async function fetchBytes(url, onBytes) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  const reader = r.body.getReader(), parts = [];
-  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); onBytes(value.length); }
-  return new Blob(parts);
-}
-async function boot() {
-  try {
-    let got = 0;
-    const tick = n => { got += n; bar.style.width = Math.min(100, 100 * got / BYTES) + "%"; mstat.textContent = `Downloading the routers… ${(got / 1048576).toFixed(0)} of ${(BYTES / 1048576).toFixed(0)} MB`; };
-    const [bb, vb, snap] = await Promise.all([fetchBytes("seabios.bin", () => {}), fetchBytes("vgabios.bin", () => {}), fetchBytes("lab.bin.gz", tick)]);
-    mstat.textContent = "Starting the routers…";
-    const state = await new Response(snap.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-    emulator = new V86({ wasm_path: "v86.wasm", memory_size: 128 << 20, vga_memory_size: 2 << 20, autostart: true,
-      disable_keyboard: true, disable_mouse: true, bios: { buffer: await bb.arrayBuffer() }, vga_bios: { buffer: await vb.arrayBuffer() }, initial_state: { buffer: state } });
-    emulator.add_listener("serial0-output-byte", b => { const c = String.fromCharCode(b); if (c !== "\r") { serial += c; for (const f of listeners) f(); } });
-    emulator.add_listener("emulator-ready", async () => {
-      await shell("true");
-      booted = true;
-      document.getElementById("machine").classList.add("ready");
-      mstat.textContent = "The routers are running.";
-      refresh();
-    });
-  } catch (e) { mstat.textContent = "Could not start the routers: " + e.message + ". Reload the page to try again."; }
-}
-// Wait until text matching re appears in the serial output after position from.
-function waitFor(re, from, ms = 120000) {
-  return new Promise((resolve, reject) => {
-    const t = setTimeout(() => { listeners.delete(f); reject(new Error("timeout")); }, ms);
-    const f = () => { const m = serial.slice(from).match(re); if (m) { clearTimeout(t); listeners.delete(f); resolve(m); } };
-    listeners.add(f); f();
-  });
-}
-let seq = 0;
-const clean = t => t.replace(/lab:~# /g, "");
-// Run a shell line in the guest; returns {text, code}. Calls onText with the output so far.
-function shell(line, onText) {
-  const job = busy.then(async () => {
-    const id = ++seq, from = serial.length;
-    emulator.serial0_send(`printf '\\036S%s\\n' ${id}; ${line}; printf '\\036E%s %s\\n' ${id} $?\n`);
-    const start = await waitFor(new RegExp(`\\x1eS${id}\\n`), from, 600000);
-    const at = from + start.index + start[0].length;
-    const live = onText ? () => { const s = serial.slice(at), e = s.indexOf("\x1eE" + id + " "); onText(clean(e < 0 ? s : s.slice(0, e))); } : null;
-    if (live) listeners.add(live);
-    try {
-      const end = await waitFor(new RegExp(`\\x1eE${id} (\\d+)\\n`), at, 600000);
-      return { text: clean(serial.slice(at, at + end.index)), code: +end[1] };
-    } finally { if (live) { listeners.delete(live); } }
-  });
-  busy = job.catch(() => {});
-  return job;
-}
-const enc = s => btoa(unescape(encodeURIComponent(s)));
-// A learner's command on one host, with a time limit so a ping without -c still ends.
-const onHost = (host, cmd) => `timeout -s INT 60 on ${host} "$(echo ${enc(cmd)} | base64 -d)"`;
-let stopping = null;
-function stop() { if (emulator) { emulator.serial0_send("\x03"); setTimeout(() => emulator.serial0_send(`printf '\\036E%s 130\\n' ${seq}\n`), 300); } }
-
-async function useNetwork(name, label) {
-  if (current === name) return true;
-  mstat.textContent = `Building ${label}…`; document.getElementById("machine").classList.remove("ready");
-  const fault = name === "r1-to-r4" ? " r3-not-forwarding" : "";
-  const r = await shell(`lab-up ${name}${fault}`);
-  document.getElementById("machine").classList.add("ready");
-  if (!/LAB-UP/.test(r.text)) { mstat.textContent = "The network could not be built. Choose Reset network to try again."; current = null; return false; }
-  current = name; mstat.textContent = `The routers are running: ${label}.`;
-  return true;
-}
-const NET1 = ["r2-not-forwarding", "the network of the example"], NET4 = ["r1-to-r4", "the network to fix"];
-
-/* ---------- a terminal with one tab per host ---------- */
-function terminal(el, hosts, net, chips) {
-  let host = hosts[0];
-  el.innerHTML = `<div class="tabs" role="group" aria-label="Run commands on">${hosts.map(h => `<button type="button" aria-pressed="${h === host}" data-h="${h}">${h}</button>`).join("")}</div>
-  <div class="out" aria-label="Terminal output" tabindex="0"><span class="muted">Commands run on the chosen router.</span></div>
-  <form><label class="prompt" for="${el.id}-in"><span>${host}</span>#</label><input id="${el.id}-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type a command"><button class="b">Run</button><button type="button" class="b" hidden>Stop</button></form>
-  <div class="chips">${chips.map(c => `<button type="button">${esc(c)}</button>`).join("")}</div>`;
-  const out = el.querySelector(".out"), input = el.querySelector("input"), form = el.querySelector("form"), runB = form.querySelector("button.b"), stopB = form.querySelector("button[type=button]"), pr = form.querySelector(".prompt span");
-  let log = "", running = false;
-  const paint = live => { out.innerHTML = log + (live == null ? "" : esc(live)); out.scrollTop = out.scrollHeight; };
-  el.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { host = b.dataset.h; el.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-pressed", x === b)); pr.textContent = host; input.focus(); });
-  el.querySelectorAll(".chips button").forEach(b => b.onclick = () => { input.value = b.textContent; form.requestSubmit(); });
-  stopB.onclick = () => stop();
-  form.onsubmit = async e => {
-    e.preventDefault();
-    const cmd = input.value.trim(); if (!cmd || running) return;
-    if (!booted) { mstat.textContent = "The routers are still starting. Try again in a moment."; return; }
-    running = true; runB.disabled = true; stopB.hidden = false; input.value = "";
-    if (!log) out.innerHTML = "";
-    if (!(await useNetwork(...net))) { running = false; runB.disabled = false; stopB.hidden = true; return; }
-    log += `<span class="p">${host}# ${esc(cmd)}</span>\n`;
-    const r = await shell(onHost(host, cmd), t => paint(t));
-    log += esc(r.text) + (r.code === 124 ? "(stopped after 60 seconds)\n" : "");
-    if (log.length > 60000) log = log.slice(-40000);
-    paint(); running = false; runB.disabled = false; stopB.hidden = true;
-  };
-  return { clear() { log = ""; out.innerHTML = '<span class="muted">The network was rebuilt.</span>'; } };
-}
-
-/* ---------- steps ---------- */
-const steps = [1, 2, 3, 4].map(i => $("s" + i));
-function open(i) {
-  steps.forEach((s, j) => { const on = j === i - 1; s.classList.toggle("open", on); s.querySelector("h2 button").setAttribute("aria-expanded", on); });
-  refresh();
-  steps[i - 1].scrollIntoView({ block: "nearest", behavior: "smooth" });
-}
-steps.forEach((s, j) => s.querySelector("h2 button").onclick = () => open(s.classList.contains("open") ? 0 : j + 1));
-
-let choice = null, ran = false, marked = false, checks = 0, fixed = false;
-const RIGHT = "C";
-const FEEDBACK = {
-  A: "<strong>Your guess was not right.</strong> <code>10.0.23.2</code> is r2's own address. A packet for r2 is delivered on r2, so r2 never has to forward it.",
-  B: "<strong>Your guess was not right.</strong> r1 sends anything that is not on net12 to its gateway, r2. The packet leaves; the question is what r2 does with it.",
-  C: "<strong>Your guess was right.</strong> The packet is addressed to r2 itself, so r2 answers. Forwarding only matters for packets that are for someone else.",
-  none: "<strong>The answer is C.</strong> The packet is addressed to r2 itself, so r2 answers, even though it does not forward.",
-};
-document.querySelectorAll('#guess input').forEach(r => r.onchange = () => { choice = r.value; refresh(); });
-
-function refresh() {
-  const inFix = steps[3].classList.contains("open");
-  $("pic").innerHTML = inFix ? PIC4 : PIC1;
-  $("cmdbox").innerHTML = inFix
-    ? `<p class="note" style="margin:10px 0 0">Should work: on r1, <code>ping -c 1 10.0.34.4</code></p>`
-    : `<pre class="cmd"><span class="on">on r1:</span> ping -c 3 10.0.23.2</pre>`;
-  $("ph").textContent = inFix ? "The network to fix" : "The network";
-  $("introWrap").innerHTML = inFix ? `<details class="fold"><summary>From the start of this lesson</summary>${INTRO}</details>` : INTRO;
-  $("go1").textContent = marked ? "Go to the result" : choice ? "Run it" : "Skip the guess, and run it";
-  $("sum1").textContent = marked ? (choice === RIGHT ? "Right" : choice ? "Not right" : "Answer: C") : choice ? `Your guess: ${choice}` : "";
-  const n1 = $("n1"); n1.className = "num" + (marked && choice ? (choice === RIGHT ? " done" : " cross") : ""); n1.textContent = marked && choice ? (choice === RIGHT ? "✓" : "✗") : "1";
-  $("n2").className = "num" + (ran ? " done" : ""); $("n2").textContent = ran ? "✓" : "2"; $("sum2").textContent = ran ? "Done" : "";
-  $("run").textContent = booted ? "Run" : "Run (the routers are starting)";
-  $("need3").hidden = ran; $("why").hidden = !ran;
-  $("n4").className = "num" + (fixed ? " done" : ""); $("n4").textContent = fixed ? "✓" : "4"; $("sum4").textContent = fixed ? "Fixed: lesson done" : "";
-  document.querySelectorAll("#guess .choice").forEach(l => {
-    const c = l.dataset.c, tag = l.querySelector(".tag");
-    l.classList.toggle("answer", marked && c === RIGHT); l.classList.toggle("wrong", marked && c === choice && c !== RIGHT);
-    tag.textContent = !marked ? "" : c === choice && c === RIGHT ? "Your guess was right" : c === RIGHT ? "This is the answer" : c === choice ? "Your guess" : "";
-  });
-  $("guess").disabled = marked;
-}
-
-$("go1").onclick = () => { open(2); if (!marked && !ran) runExample(); };
-$("to2").onclick = () => open(2);
-$("run").onclick = () => runExample();
-$("next2").onclick = () => open(3);
-$("next3").onclick = () => open(4);
-$("again").onclick = () => { marked = false; ran = false; choice = null; document.querySelectorAll('#guess input').forEach(r => r.checked = false); $("mark").hidden = true; $("after2").hidden = true; $("out2").innerHTML = '<span class="muted">Output appears here.</span>'; open(1); };
-
-async function runExample() {
-  const b = $("run"), out = $("out2");
-  if (!booted) { out.innerHTML = '<span class="muted">The routers are still starting. The command runs as soon as they are ready…</span>'; await new Promise(r => { const t = setInterval(() => { if (booted) { clearInterval(t); r(); } }, 200); }); }
-  b.disabled = true;
-  if (!(await useNetwork(...NET1))) { b.disabled = false; return; }
-  out.innerHTML = '<span class="p">r1# ping -c 3 10.0.23.2</span>\n';
-  const r = await shell(onHost("r1", "ping -c 3 10.0.23.2"), t => { out.innerHTML = '<span class="p">r1# ping -c 3 10.0.23.2</span>\n' + esc(t); });
-  b.disabled = false;
-  ran = true;
-  if (/3 received/.test(r.text)) {
-    marked = true;
-    const m = $("mark"); m.hidden = false; m.className = "result " + (choice && choice !== RIGHT ? "bad" : "good");
-    m.innerHTML = FEEDBACK[choice || "none"];
-  }
-  $("after2").hidden = false;
-  refresh();
-}
-
-terminal($("t3"), ["r1", "r2", "r3"], NET1, ["ping -c 3 -W 1 10.0.23.3", "sysctl net.ipv4.ip_forward", "sysctl -w net.ipv4.ip_forward=1", "traceroute -n -q 1 -w 1 -m 4 10.0.23.3", "ip route", "ip -br addr"]);
-const t4 = terminal($("t4"), ["r1", "r2", "r3", "r4"], NET4, ["ping -c 1 -W 1 10.0.34.4", "traceroute -n -q 1 -w 1 -m 4 10.0.34.4", "ip route", "ip -br addr", "sysctl net.ipv4.ip_forward"]);
-
-const res4 = $("res4");
-$("reset4").onclick = async () => {
-  if (!booted) return;
-  $("reset4").disabled = true; current = null;
-  await useNetwork(...NET4); t4.clear(); res4.hidden = true;
-  $("reset4").disabled = false;
-};
-$("check").onclick = async () => {
-  if (!booted) { res4.hidden = false; res4.className = "result"; res4.textContent = "The routers are still starting. Check again in a moment."; return; }
-  const b = $("check"); b.disabled = true;
-  res4.hidden = false; res4.className = "result"; res4.textContent = "Checking…";
-  if (!(await useNetwork(...NET4))) { b.disabled = false; return; }
-  const r = await shell("LAB_TIMEOUT_SCALE=2 lab-check reaches-r4 r1-route-unchanged r3-forwards r2-forwards");
-  b.disabled = false;
-  const m = r.text.match(/LAB-CHECK(.*)/); const ok = {};
-  if (m) for (const p of m[1].trim().split(/\s+/)) { const [k, v] = p.split("="); ok[k] = v === "pass"; }
-  if (ok["reaches-r4"] && ok["r1-route-unchanged"] && ok["r3-forwards"] && ok["r2-forwards"]) {
-    fixed = true; res4.className = "result good";
-    res4.innerHTML = "<strong>Fixed. Lesson 5.4 is done.</strong> r3 forwards again, so r1's ping crosses r2 and r3 to reach r4.";
-    refresh(); return;
-  }
-  checks++;
-  let hint;
-  if (ok["r1-route-unchanged"] === false) hint = "r1's route changed. The fault is not on r1: choose Reset network and look at the routers between r1 and r4.";
-  else if (ok["r2-forwards"] === false) hint = "r2 was forwarding, and now it is not. Run <code>sysctl -w net.ipv4.ip_forward=1</code> on r2 to put it back, then look further along the line.";
-  else if (ok["r3-forwards"] && !ok["reaches-r4"]) hint = "r3 forwards now. Something else changed on the way: choose Reset network and change only one setting.";
-  else if (!ok["r3-forwards"] && ok["r2-forwards"] && checks === 1) hint = "Run <code>traceroute -n -q 1 -w 1 -m 4 10.0.34.4</code> on r1. The first <code>*</code> is the router that drops the packet.";
-  else hint = "One router between r1 and r4 is not passing packets on. Which one answers for itself, but not for others?";
-  res4.className = "result bad";
-  res4.innerHTML = `<strong>Not fixed yet: r1 still cannot reach r4.</strong> ${hint}` +
-    (checks >= 3 ? `<details style="margin-top:8px"><summary>Show the answer</summary><p style="margin-top:6px">On r3: <code>sysctl -w net.ipv4.ip_forward=1</code>. traceroute from r1 lists r2 and then a <code>*</code>, so r3 is the router that drops the packets. r3 has the routes, but forwarding was off.</p></details>` : "");
-};
-
-refresh();
-boot();
-}
-</script>
-</body>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/5-4/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
 </html>

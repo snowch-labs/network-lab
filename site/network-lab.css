@@ -1,0 +1,58 @@
+/* Network Lab's own parts. All else is in shell/course-parts.css, which every course shares. */
+.header-subtitle{color:var(--muted);font-size:.88rem}
+@media(max-width:40rem){.header-subtitle{display:none}}
+.home-extra{margin-top:1.3rem}
+.source-block{scroll-margin-top:4.5rem}
+
+/* A lesson of a chapter that is not online yet: the row of a lesson, without a link. */
+.lesson-planned{display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:center;min-height:48px;padding:.5rem 0;color:var(--muted)}
+.planned-note{flex:none;font-size:var(--small)}
+
+/* The routers' state, above the steps: what they are doing, and how much is downloaded. */
+.machine{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .8rem;min-height:2rem;margin:.6rem 0 0;font-size:var(--small);color:var(--muted)}
+.machine-meter{flex:0 0 8rem;height:.5rem;border-radius:1rem;background:var(--soft);overflow:hidden}
+.machine-meter span{display:block;height:100%;width:var(--part,0);background:var(--accent)}
+
+/* The network in a picture: routers as boxes, networks as lines, each address under its router. */
+.net-figure{margin:0 0 .8rem;border:1px solid var(--soft);border-radius:var(--round);background:var(--paper);padding:.6rem .8rem}
+.steps-bench .net-figure{margin:0;border:0;padding:0}
+.net-caption{margin:0 0 .4rem;font-size:var(--small);font-weight:700;color:var(--muted)}
+.net-picture{display:block;width:100%;height:auto;margin:0 auto}
+.net-3{max-width:29rem}
+.net-4{max-width:39rem}
+.net-box{fill:var(--page);stroke:var(--ink);stroke-width:1.5}
+.net-wire{stroke:var(--ink);stroke-width:2}
+.net-name{font:700 16px var(--mono);fill:var(--ink)}
+.net-addr{font:14px var(--mono);fill:var(--ink)}
+.net-label{font:13px system-ui,sans-serif;fill:var(--muted)}
+.net-command{margin:.6rem 0 0;padding:.6rem .8rem;border-radius:var(--round-s);background:var(--code-bg);color:var(--code-ink);overflow-x:auto}
+.net-on{color:var(--code-dim)}
+
+/* A choice that is output: a small output block, whose lines wrap on a phone. */
+.choice-output{display:inline-block;max-width:100%;margin-top:-.3rem;padding:.3rem .55rem;background:var(--paper);border:1px solid var(--soft);border-radius:.4rem;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top}
+
+/* Output, and what each part of it means. */
+.output-title{font-size:1rem;margin:.9rem 0 0}
+.output-guide{border:1px solid var(--soft);border-radius:var(--round-s);background:var(--page);padding:.2rem .9rem .6rem;margin:0 0 1rem}
+.output-guide h3{margin-top:.6rem}
+.output-guide dl{margin:.6rem 0}
+.output-guide dt{font-weight:700;margin-top:.5rem}
+.output-guide dd{margin:0 0 0 1rem}
+.output-guide-note{font-size:var(--small);color:var(--muted)}
+.lesson-again{margin:.6rem 0 0}
+
+/* A terminal with one tab for each router (lab.mjs). The pressed tab is the router that runs the commands. */
+.term{margin:.6rem 0}
+.term-tabs{display:flex;flex-wrap:wrap;gap:.4rem}
+.term-tabs button{min-width:3.5rem;min-height:44px;border-radius:var(--round-s) var(--round-s) 0 0;border-bottom:0;font:600 .95rem var(--mono);background:var(--page)}
+.term-tabs button[aria-pressed=true]{background:var(--code-bg);color:var(--code-ink);border-color:var(--code-bg)}
+.term-out{margin:0;padding:.6rem .8rem;border-radius:0 var(--round-s) var(--round-s) var(--round-s);background:var(--code-bg);color:var(--code-ink);font:.85rem/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;min-height:4.5rem;max-height:45vh;overflow:auto}
+.term-muted{color:var(--code-dim)}
+.term-cmd{color:var(--code-mark)}
+.term-form{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem}
+.term-prompt{font:.9rem var(--mono);color:var(--muted)}
+.term-input{flex:1 1 10rem;min-width:0;min-height:48px;padding:.5rem .65rem;border:1.5px solid var(--line);border-radius:var(--round-s);background:var(--page);color:var(--ink);font:1rem var(--mono)}
+.term-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+.term-chips button{min-height:44px;padding:.3rem .6rem;font:.85rem var(--mono);font-weight:400}
+@media print{.term-form,.term-chips,.machine{display:none}}
+.output .term-cmd{color:var(--accent)}

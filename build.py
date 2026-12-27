@@ -1,0 +1,168 @@
+"""Build the course site: exactly the reviewed pages, the lesson's machine files
+and the shared shell copies.
+
+    python3 -B build.py            # check the inputs, then build .work/web/network-lab
+    python3 -B build.py preflight  # only check the inputs
+    python3 -B build.py verify     # check the inputs and the built site again
+    python3 -B build.py seal       # after a change of site/: write the pins again
+
+The build downloads nothing and changes nothing: it copies site/ byte for byte.
+It follows C Foundry's build.py. Network Lab pins no runtime release: each lesson
+carries its own machine files (site/lessons/<id>/files.sha256)."""
+from pathlib import Path
+import hashlib
+import re
+import shutil
+import sys
+
+SHARED = Path('.work/shared')
+REV = 'dd8802bb3b5ed35d2e881672f672af83ff5e6b15'
+SITE = Path('.work/web/network-lab')
+COURSE = Path('site')
+# The shared app shell is copied unchanged into site/shell/ beside a course notice
+# and the shared project's licence, which covers the shell code.
+SHELL_NOTICE = 'README.txt'
+SHELL_LICENCE = 'LICENSE.txt'
+# No file may come near GitHub's 50 MB warning, and the site stays small.
+LARGEST, TOTAL = 50 << 20, 60 << 20
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def pins(path):
+    values = {}
+    for row in path.read_text().splitlines():
+        sha, name = row.split('  ', 1)
+        require(name not in values and not Path(name).is_absolute() and '..' not in Path(name).parts, name)
+        values[name] = sha
+    return values
+
+
+def files(root):
+    result = {}
+    for path in sorted(root.rglob('*')):
+        require(not path.is_symlink(), 'Symlink ' + str(path))
+        if not path.is_dir():
+            require(path.is_file(), 'Nonregular file ' + str(path))
+            result[path.relative_to(root).as_posix()] = digest(path)
+    return result
+
+
+def version():
+    """The version of the course's styles and scripts: twelve signs, the same for all of them."""
+    known = ''.join(f'{sha}  {name}\n' for name, sha in files(COURSE).items() if name.endswith(('.css', '.js', '.mjs')))
+    return hashlib.sha256(known.encode()).hexdigest()[:12]
+
+
+def with_version(text, mark):
+    """A page that names its styles and its own scripts with the version, so that no
+    browser uses earlier ones that it still has (GitHub Pages lets it, for ten minutes)."""
+    return re.sub(r'(<(?:link rel="stylesheet" href|script(?: type="module")? src)="[^":?]+\.(?:css|m?js))(?:\?v=\w+)?"',
+                  rf'\g<1>?v={mark}"', text)
+
+
+def seal():
+    """Write the pins again after a change of the course."""
+    mark = version()
+    for page in COURSE.rglob('*.html'):
+        page.write_text(with_version(page.read_text(), mark))
+    Path('course.sha256').write_text(''.join(f'{sha}  {name}\n' for name, sha in sorted(files(COURSE).items())))
+    shutil.rmtree('.work/web', ignore_errors=True)
+    build()
+    Path('pages.sha256').write_text(digest(Path('.work/SHA256SUMS')) + '  .work/SHA256SUMS\n')
+
+
+def check_shell(pinned):
+    """Each copy in site/shell/ is the pinned shared file at REV, byte for byte."""
+    copies = {}
+    for path, sha in pinned.items():
+        require(Path(path).parent == Path('platform/shell/src'), 'Unexpected shell pin ' + path)
+        actual = SHARED / path
+        require(not actual.is_symlink() and digest(actual) == sha, 'Changed shared file ' + path)
+        copies[Path(path).name] = sha
+    present = files(COURSE/'shell')
+    require(present.pop(SHELL_NOTICE, None) is not None, 'Missing site/shell/' + SHELL_NOTICE)
+    require(present.pop(SHELL_LICENCE, None) == digest(SHARED/'LICENSE'), 'site/shell/' + SHELL_LICENCE + ' is not the shared licence')
+    require(present == copies, 'site/shell/ differs from the shared shell at ' + REV)
+
+
+def check_machines():
+    """Each lesson's machine files are the ones that were checked in the guest."""
+    for listing in sorted(COURSE.glob('lessons/*/files.sha256')):
+        for name, sha in pins_spaces(listing).items():
+            require(digest(listing.parent/name) == sha, f'{listing.parent/name} does not match {listing}')
+
+
+def pins_spaces(path):
+    """files.sha256 as sha256sum writes it: the digest, one or two spaces, the name."""
+    values = {}
+    for row in path.read_text().splitlines():
+        sha, name = row.split()
+        values[name] = sha
+    return values
+
+
+def preflight():
+    """The shared checkout is at REV and every input matches its reviewed pin."""
+    import subprocess
+    rev = subprocess.check_output(['git', '-C', SHARED, 'rev-parse', 'HEAD'], text=True).strip()
+    require(rev == REV, 'Unexpected shared revision')
+    for path, sha in pins(Path('shared.sha256')).items():
+        actual = SHARED / path
+        require(not actual.is_symlink() and digest(actual) == sha, 'Changed shared file ' + path)
+    check_shell(pins(Path('shell.sha256')))
+    require(Path('LICENSE').read_bytes() == (COURSE/'LICENSE.txt').read_bytes(), 'Shipped course licence differs from repository licence')
+    check_machines()
+    mark = version()
+    for page in COURSE.rglob('*.html'):
+        text = page.read_text()
+        require(text == with_version(text, mark), f'{page} names another version of the styles and scripts. Run build.py seal')
+    require(files(COURSE) == pins(Path('course.sha256')), 'Unreviewed course files. Run build.py seal and review the change')
+
+
+def verify():
+    preflight()
+    return inventory()
+
+
+def inventory():
+    """The built site must be the reviewed course files, nothing else."""
+    require(SITE.is_dir(), 'No built site at '+str(SITE)+'. Run build.py first')
+    expected = pins(Path('course.sha256'))
+    actual = files(SITE)
+    require(actual == expected, 'Site differs from the reviewed inventory')
+    sizes = [(SITE/name).stat().st_size for name in actual]
+    require(max(sizes) < LARGEST and sum(sizes) < TOTAL, 'The site\'s files are too large')
+    manifest = ''.join(sha+'  '+name+'\n' for name, sha in actual.items())
+    print(len(actual), 'files,', sum(sizes), 'bytes. SHA-256', hashlib.sha256(manifest.encode()).hexdigest())
+    return manifest
+
+
+def build():
+    preflight()
+    SITE.mkdir(parents=True, exist_ok=False)
+    for name in files(COURSE):
+        (SITE/name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(COURSE/name, SITE/name)
+    Path('.work/SHA256SUMS').write_text(verify())
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['verify']:
+        require(verify() == Path('.work/SHA256SUMS').read_text(), 'Build changed after sealing')
+    elif sys.argv[1:] == ['preflight']:
+        preflight()
+    elif sys.argv[1:] == ['seal']:
+        seal()
+    elif len(sys.argv) == 1:
+        build()
+    else:
+        raise SystemExit('Use build.py [preflight|verify|seal]')
