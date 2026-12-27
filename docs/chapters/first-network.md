@@ -820,9 +820,9 @@ and the `man` command separately, as text pages for Debian 12; the guest in this
 The decisions about one lesson stand at the end of that lesson.
 
 1. **Where the lesson on reading a manual page goes.** The guide asks for one short lesson, at the point
-   where a manual is first needed. No chapter plans it yet. This chapter says that the manual is there,
-   and asks three small optional questions of it (1.1, 1.2 and 1.4). I suggest chapter 2, before `tcpdump`, whose
-   manual is hard to use without help.
+   where a manual is first needed. Decided on 2026-12-27: it is lesson 2.1, before
+   `tcpdump`, whose manual is hard to use without help. This chapter says that the manual is there, and
+   asks three small optional questions of it (1.1, 1.2 and 1.4).
 2. **A change to the guest.** Without it, removing an address also removed the other addresses in the same
    subnet, so a learner in 1.2 who added the right address and then deleted the wrong one lost both. A
    Debian machine with systemd keeps the others (`promote_secondaries`), and now the guest does too.
