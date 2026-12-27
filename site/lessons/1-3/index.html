@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>1.3 Loopback stays inside the host · Chapter 1 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=747e907f7679">
+<link rel="stylesheet" href="../../shell/app-status.css?v=747e907f7679">
+<link rel="stylesheet" href="../../network-lab.css?v=747e907f7679">
+<script src="../../theme.js?v=747e907f7679"></script>
+<script src="../5-4/libv86.js?v=747e907f7679"></script>
+<script type="module" src="lesson.mjs?v=747e907f7679"></script>
+<script type="module" src="../../app.mjs?v=747e907f7679"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/first-network/">Chapter 1: Your first network</a> <span>Lesson 3 of 4</span></p>
+<article id="lesson" data-lesson="first-network-3">
+<h1 aria-describedby="lesson-place">1.3 Loopback stays inside the host</h1>
+<div class="intro">
+<p>The cable between pc-a and net1 is out, so pc-a cannot reach pc-b.</p>
+<p>pc-a has one more address, <code>127.0.0.1</code>, on the interface <code>lo</code>. Below, <code>ping</code> asks that address for a reply three times.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts and the network net1. The cable between pc-a, 10.0.1.10, and net1 is out. pc-b, 10.0.1.20, is joined to net1."><line class="net-wire" x1="104" y1="44" x2="120" y2="44"/><line class="net-wire" x1="136" y1="44" x2="152" y2="44"/><path class="net-cut" d="M122 38l12 12M134 38l-12 12"/><text class="net-label" x="128" y="18" text-anchor="middle">cable out</text><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net1</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">pc-b</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command"><span class="net-on">on pc-a:</span> ping -c 3 127.0.0.1</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does ping count at the end?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">3 packets transmitted, 0 received</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">3 packets transmitted, 3 received</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The address <code>127.0.0.1</code> is pc-a itself. The packets stay inside pc-a, so the cable makes no difference.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The address <code>127.0.0.1</code> is pc-a itself, so the packets never go near the cable.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The address <code>127.0.0.1</code> is pc-a itself, so the packets never go near the cable.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-a, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>The address <code>127.0.0.1</code> always means <em>this host</em>. What a host sends there goes into the interface <code>lo</code> and comes straight back in. That is why it is called loopback. It never reaches <code>eth0</code> or the cable.</p>
+<p>On pc-b, the same address means pc-b. So no host can reach another one at <code>127.0.0.1</code>. The name <code>localhost</code> stands for this address.</p>
+<p>Programs use it to talk to other programs on the same host.</p>
+<h3>Watch for</h3>
+<p>A reply from <code>127.0.0.1</code> says nothing about the cable, the network or any other host. The same goes for the host's own address on <code>eth0</code>: with the cable out, pc-a still gets replies from <code>10.0.1.10</code>. To test the network, ping another host.</p>
+<p class="takeaway"><strong>Remember:</strong> the address <code>127.0.0.1</code> is the host itself, and works without a network.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
+<ol>
+<li>On pc-a, ping pc-b. The cable is out, so you get no reply:<pre class="code-block">ping -c 1 10.0.1.20</pre></li>
+<li>On pc-a, ping pc-a's own address on <code>eth0</code>. Does the cable matter?<pre class="code-block">ping -c 1 10.0.1.10</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts, laptop at 10.0.4.10 and server at 10.0.4.20, joined by the network net4."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">laptop</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.4.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net4</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">server</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.4.20</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network: a laptop and a server.</strong> The laptop gets replies from the server, so the network works. But the server gets no reply from itself: programs on it cannot talk to each other at <code>127.0.0.1</code>.</p>
+<p><strong>Should work:</strong> on the server, this command gets a reply. Until it is mended, ping waits about ten seconds before it gives up.</p>
+<pre class="code-block">ping -c 1 127.0.0.1</pre>
+<p class="step-how">An interface can be on or off. This command lists them, and one that is on has the word <code>UP</code> between <code>&lt;</code> and <code>&gt;</code> on its first line:</p>
+<pre class="code-block">ip addr</pre>
+<p>Find the interface that is off on the server, and turn it on:</p>
+<pre class="code-block">ip link set INTERFACE up</pre>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 1.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../1-4/">Next: 1.4 A link that is down</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","anchor":"ip-link-set-change-device-attributes","note":"ip link set changes an interface. up turns it on, and down turns it off."},{"page":"ping.8","anchor":"c","note":"-c sets how many requests ping sends."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../1-2/">1.2 Ask for a reply with ping</a><a rel="next" href="../1-4/">1.4 A link that is down</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/5-4/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

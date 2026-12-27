@@ -46,8 +46,8 @@ that uses each command is listed under "New commands" for each chapter.
 is explained in the lesson that first shows it; later lessons explain only what is new to them. So
 ping's output is explained line by line in 1.2 (`icmp_seq`, `ttl`, `time`, the statistics line and
 `rtt min/avg/max/mdev`), with one sentence on ICMP (ping sends an echo request and gets an echo
-reply); chapter 7 teaches ICMP and TTL in full. Until 1.2 is online, lesson 5.4 has a short "How to
-read this output" note instead.
+reply); chapter 7 teaches ICMP and TTL in full.
+Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
 before a lesson is written. Chapters 1 and 5 have the list now; the others get it when they are written.
@@ -80,7 +80,7 @@ make every pair reach each other, and find the one host that has the wrong prefi
 
 ### 1. Your first network
 
-New commands: `ip addr`, `ping`, `ip link`. **Drafted:** [chapters/first-network.md](chapters/first-network.md).
+New commands: `ip addr`, `ping`, `ip link`. **Online**, from [chapters/first-network.md](chapters/first-network.md).
 
 Relies on: nothing earlier.
 

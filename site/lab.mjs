@@ -1,5 +1,5 @@
-// The routers of a lesson: one v86 machine in this tab, restored from the lesson's
-// saved state (lab.bin.gz), and a terminal with one tab for each router.
+// The routers or hosts of a lesson: one v86 machine in this tab, restored from a saved
+// state (lab.bin.gz), and a terminal with one tab for each router or host.
 //
 // The page talks to the guest's shell over the serial line. Each command is
 // framed by \x1eS<id> and \x1eE<id> <status> markers, so the page knows where its
@@ -13,17 +13,22 @@
 // opens the manual in the Manuals reader (manuals.mjs) and says so in the terminal.
 import { manCommand, manReply } from './manuals.mjs';
 
+// How long a learner's command may run, in ms, when something else waits for the machine.
+const PATIENCE = 5000;
+
 const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-// Everything one lesson needs from its machine. base is the folder of the machine files.
-// status(text, part) shows the machine's state: part is the share downloaded, or null.
-export function createLab({base, bytes, status, start}) {
-  let emulator = null, serial = '', booted = false, busy = Promise.resolve(), current = start, seq = 0;
+// Everything one lesson needs from its machine. base is the folder of the saved state, and
+// engine the folder of the emulator's files. status(text, part) shows the machine's state:
+// part is the share downloaded, or null. start is the network that is up in the saved
+// state, and noun what the learner calls the machines in it.
+export function createLab({base, engine = base, bytes, status, start, noun = 'routers'}) {
+  let emulator = null, serial = '', booted = false, failed = false, active = 0, busy = Promise.resolve(), turn = Promise.resolve(), current = start, seq = 0;
   const listeners = new Set(), waiting = new Set();
-  const url = name => new URL(name, base).href;
+  const url = (name, folder = engine) => new URL(name, folder).href;
 
-  async function fetchBytes(name, onBytes) {
-    const response = await fetch(url(name));
+  async function fetchBytes(name, onBytes, folder) {
+    const response = await fetch(url(name, folder));
     if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
     const reader = response.body.getReader(), parts = [];
     for (;;) {
@@ -35,16 +40,22 @@ export function createLab({base, bytes, status, start}) {
     return new Blob(parts);
   }
 
+  // Tell everything that waits for the machine whether it runs.
+  function settle(running) {
+    for (const resolve of waiting) resolve(running);
+    waiting.clear();
+  }
+
   async function boot() {
     try {
       let got = 0;
       const tick = count => {
         got += count;
-        status(`Downloading the routers… ${(got / 1048576).toFixed(0)} of ${(bytes / 1048576).toFixed(0)} MB`, Math.min(1, got / bytes));
+        status(`Downloading the ${noun}… ${(got / 1048576).toFixed(0)} of ${(bytes / 1048576).toFixed(0)} MB`, Math.min(1, got / bytes));
       };
-      status('Downloading the routers…', 0);
-      const [bios, vga, snap] = await Promise.all([fetchBytes('seabios.bin', () => {}), fetchBytes('vgabios.bin', () => {}), fetchBytes('lab.bin.gz', tick)]);
-      status('Starting the routers…', 1);
+      status(`Downloading the ${noun}…`, 0);
+      const [bios, vga, snap] = await Promise.all([fetchBytes('seabios.bin', () => {}), fetchBytes('vgabios.bin', () => {}), fetchBytes('lab.bin.gz', tick, base)]);
+      status(`Starting the ${noun}…`, 1);
       const state = await new Response(snap.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       emulator = new globalThis.V86({wasm_path: url('v86.wasm'), memory_size: 128 << 20, vga_memory_size: 2 << 20, autostart: true,
         disable_keyboard: true, disable_mouse: true, bios: {buffer: await bios.arrayBuffer()}, vga_bios: {buffer: await vga.arrayBuffer()},
@@ -59,12 +70,13 @@ export function createLab({base, bytes, status, start}) {
       emulator.add_listener('emulator-ready', async () => {
         await shell('true');
         booted = true;
-        status('The routers are running.', null);
-        for (const resolve of waiting) resolve();
-        waiting.clear();
+        status(`The ${noun} are running.`, null);
+        settle(true);
       });
     } catch (error) {
-      status('Could not start the routers: ' + error.message + '. Reload the page to try again.', null);
+      failed = true;
+      settle(false);
+      status(`Could not start the ${noun}: ` + error.message + '. Reload the page to try again.', null);
     }
   }
 
@@ -83,7 +95,8 @@ export function createLab({base, bytes, status, start}) {
 
   const clean = text => text.replace(/lab:~# /g, '');
   // Run a shell line in the guest: {text, code}. onText gets the output so far.
-  function shell(line, onText) {
+  // started is called with the line's number when the guest begins it.
+  function shell(line, onText, started) {
     const job = busy.then(async () => {
       const id = ++seq, from = serial.length;
       emulator.serial0_send(`printf '\\036S%s\\n' ${id}; ${line}; printf '\\036E%s %s\\n' ${id} $?\n`);
@@ -93,11 +106,14 @@ export function createLab({base, bytes, status, start}) {
         const text = serial.slice(at), end = text.indexOf('\x1eE' + id + ' ');
         onText(clean(end < 0 ? text : text.slice(0, end)));
       } : null;
+      active = id;
+      started?.(id);
       if (live) listeners.add(live);
       try {
         const end = await waitFor(new RegExp(`\\x1eE${id} (\\d+)\\n`), at, 600000);
         return {text: clean(serial.slice(at, at + end.index)), code: +end[1]};
       } finally {
+        active = 0;
         if (live) listeners.delete(live);
       }
     });
@@ -108,43 +124,94 @@ export function createLab({base, bytes, status, start}) {
   const encode = text => btoa(unescape(encodeURIComponent(text)));
   // A learner's command on one host, with a time limit so that a ping without -c still ends.
   const onHost = (host, command) => `timeout -s INT 60 on ${host} "$(echo ${encode(command)} | base64 -d)"`;
+  // The learner's commands that wait or run: {id, began, hurried}. id is 0 until the command runs.
+  const jobs = new Set();
+  // Ends the learner's command that runs. It never touches a check or the building of a network.
+  // Ctrl+C also drops the end marker of the line, so that marker is sent again.
   function stop() {
-    if (!emulator) return;
+    const id = active;
+    if (!id || ![...jobs].some(job => job.id === id)) return;
     emulator.serial0_send('\x03');
-    setTimeout(() => emulator.serial0_send(`printf '\\036E%s 130\\n' ${seq}\n`), 300);
+    setTimeout(() => { if (active === id) emulator.serial0_send(`printf '\\036E%s 130\\n' ${id}\n`); }, 300);
+  }
+  // Runs a command that the learner typed. started() is called when the guest begins it.
+  async function typed(host, command, onText, started = () => {}) {
+    const job = {id: 0, began: 0, hurried: false, timer: 0};
+    jobs.add(job);
+    try {
+      return await shell(onHost(host, command), onText, id => {
+        job.id = id;
+        job.began = Date.now();
+        if (job.hurried) endSoon(job);
+        started();
+      });
+    } finally {
+      clearTimeout(job.timer);
+      jobs.delete(job);
+    }
+  }
+  function endSoon(job) {
+    job.timer = setTimeout(() => { if (active === job.id) stop(); }, Math.max(0, job.began + PATIENCE - Date.now()));
+  }
+  // The machine runs one command at a time, so something else that has to run, such as a check,
+  // waits for the learner's command. A command that was just typed, often the fix itself, runs to
+  // its end; one that has run for PATIENCE, such as a ping without -c, is ended.
+  function interrupt() {
+    for (const job of jobs) {
+      if (job.hurried) continue;
+      job.hurried = true;
+      if (job.id) endSoon(job);
+    }
   }
 
-  // Build a network ([name, label, fault]) unless it is the one that runs.
-  async function useNetwork([name, label, fault = '']) {
-    if (current === name) return true;
+  // A network with a fault is another network than the same one without it.
+  const key = ([name, , fault = '']) => fault ? `${name} ${fault}` : name;
+  // Build a network ([name, label, fault]) unless it is the one that runs. One at a time, so
+  // that a network asked for while another is being built is not taken for the one that runs.
+  function useNetwork(network) {
+    const job = turn.then(() => build(network));
+    turn = job.catch(() => {});
+    return job;
+  }
+  async function build(network) {
+    const [name, label, fault = ''] = network;
+    if (current === key(network)) return true;
     status(`Building ${label}…`, null);
-    const result = await shell(`lab-up ${name}${fault ? ' ' + fault : ''}`);
-    if (!/LAB-UP/.test(result.text)) {
+    // The network is up without its fault, as in the saved state: add the fault to it.
+    const result = await shell(fault && current === name
+      ? `sh /root/scn/${name}/faults/${fault}.apply.sh >/dev/null && echo LAB-UP ${name} ${fault}`
+      : `lab-up ${name}${fault ? ' ' + fault : ''}`);
+    if (!/LAB-UP /.test(result.text)) {
       current = null;
       status('The network could not be built. Choose Reset network to try again.', null);
       return false;
     }
-    current = name;
-    status(`The routers are running: ${label}.`, null);
+    current = key(network);
+    status(`The ${noun} are running: ${label}.`, null);
     return true;
   }
 
   return {
-    boot, shell, onHost, stop, useNetwork,
+    boot, shell, onHost, typed, interrupt, stop, useNetwork,
     get booted() { return booted; },
-    ready: () => booted ? Promise.resolve() : new Promise(resolve => waiting.add(resolve)),
+    get failed() { return failed; },
+    // True when the machine runs, false when it could not start.
+    ready: () => booted || failed ? Promise.resolve(booted) : new Promise(resolve => waiting.add(resolve)),
+    // What to say to a learner who asks for something before the machine runs.
+    notReady: () => failed ? `The ${noun} did not start. Reload the page to try again.` : `The ${noun} are still starting. Try again in a moment.`,
+    isUp: network => current === key(network),
     forget() { current = null; },
   };
 }
 
 // A terminal with one tab for each host. The tabs are buttons; the pressed one is the
 // host that runs the commands, and the prompt names it. chips are commands to tap.
-export function mountTerminal(element, {lab, hosts, network, chips, label}) {
+export function mountTerminal(element, {lab, hosts, network, chips, label, noun = 'router'}) {
   let host = hosts[0], log = '', running = false;
   const id = element.id || (element.id = 'terminal-' + Math.random().toString(36).slice(2, 8));
   element.innerHTML = `<div class="term-tabs" role="group" aria-label="Run commands on">${hosts.map(name =>
     `<button type="button" aria-pressed="${name === host}" data-host="${name}">${name}</button>`).join('')}</div>
-<pre class="term-out" tabindex="0" aria-label="${esc(label)}"><span class="term-muted">Commands run on the chosen router.</span></pre>
+<pre class="term-out" tabindex="0" aria-label="${esc(label)}"><span class="term-muted">Commands run on the chosen ${noun}.</span></pre>
 <form class="term-form"><label class="term-prompt" for="${id}-input"><span>${host}</span>#<span class="visually-hidden"> command</span></label><input class="term-input" id="${id}-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type a command"><button type="submit" data-term-run>Run</button><button type="button" data-term-stop hidden>Stop</button></form>
 <div class="term-chips" role="group" aria-label="Commands to run">${chips.map(chip => `<button type="button">${esc(chip)}</button>`).join('')}</div>`;
   const out = element.querySelector('.term-out'), input = element.querySelector('input'), form = element.querySelector('form');
@@ -167,25 +234,29 @@ export function mountTerminal(element, {lab, hosts, network, chips, label}) {
   const idle = () => { running = false; runButton.disabled = false; stopButton.hidden = true; };
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    const command = input.value.trim();
+    // The host is the one whose tab is chosen now, also when a network has to be built first.
+    const command = input.value.trim(), on = host;
     if (!command || running) return;
     const man = await manCommand(command).catch(() => ({kind: 'failed'}));
     if (man) {
       input.value = '';
-      log += `<span class="term-cmd">${host}# ${esc(command)}</span>\n` + esc(man.kind === 'failed'
+      log += `<span class="term-cmd">${on}# ${esc(command)}</span>\n` + esc(man.kind === 'failed'
         ? 'The manual pages did not load. Open Manuals at the top of the page.' : manReply(man)) + '\n';
       paint();
       if (man.page) dispatchEvent(new CustomEvent('network-lab:open-manual', {detail: {page: man.page.id}}));
       return;
     }
     if (!lab.booted) {
-      out.innerHTML = log + '<span class="term-muted">The routers are still starting. Try again in a moment.</span>';
+      out.innerHTML = log + `<span class="term-muted">${lab.notReady()}</span>`;
       return;
     }
-    running = true; runButton.disabled = true; stopButton.hidden = false; input.value = '';
+    running = true; runButton.disabled = true; input.value = '';
+    lab.interrupt();
+    if (!lab.isUp(network)) paint('Building the network…\n');
     if (!(await lab.useNetwork(network))) return idle();
-    log += `<span class="term-cmd">${host}# ${esc(command)}</span>\n`;
-    const result = await lab.shell(lab.onHost(host, command), text => paint(text));
+    log += `<span class="term-cmd">${on}# ${esc(command)}</span>\n`;
+    // Stop shows once the command itself runs: not while a network is built or a check runs before it.
+    const result = await lab.typed(on, command, text => paint(text), () => { stopButton.hidden = false; });
     log += esc(result.text) + (result.code === 124 ? '(stopped after 60 seconds)\n' : '');
     if (log.length > 60000) log = log.slice(-40000);
     paint();

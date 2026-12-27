@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task: Set up two hosts · Chapter 1 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=747e907f7679">
+<link rel="stylesheet" href="../../shell/app-status.css?v=747e907f7679">
+<link rel="stylesheet" href="../../network-lab.css?v=747e907f7679">
+<script src="../../theme.js?v=747e907f7679"></script>
+<script src="../5-4/libv86.js?v=747e907f7679"></script>
+<script type="module" src="lesson.mjs?v=747e907f7679"></script>
+<script type="module" src="../../app.mjs?v=747e907f7679"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/first-network/">Chapter 1: Your first network</a> <span>Chapter task</span></p>
+<article id="lesson" data-lesson="first-network-task">
+<h1 aria-describedby="lesson-place">Task Set up two hosts</h1>
+<div class="intro">
+<p>Two new hosts, studio and office, are on a network called home. Neither is set up yet. You choose the commands and their order.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form">
+<section class="lesson-card" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to set up</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts, studio, which should have 192.168.7.10, and office, which should have 192.168.7.20, joined by the network home."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">studio</text><text class="net-addr" x="58" y="88" text-anchor="middle">192.168.7.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">home</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">office</text><text class="net-addr" x="314" y="88" text-anchor="middle">192.168.7.20</text></svg>
+</figure>
+<h2 id="task-goal">What to do</h2>
+<p data-fix-goal>Give each host the address in the picture, on <code>eth0</code>, with <code>/24</code> after it. One of the two hosts needs something more before it can send.</p>
+<p><strong>Done when:</strong> the studio gets a reply from the office, and the office gets a reply from the studio.</p>
+<h3>Where to look</h3>
+<ul>
+<li>Adding an address: <a href="../1-1/">1.1 A host and its addresses</a></li>
+<li>Reading ping: <a href="../1-2/">1.2 Ask for a reply with ping</a></li>
+<li>An interface that does not work: <a href="../1-4/">1.4 A link that is down</a></li>
+</ul>
+</section>
+<section class="lesson-card lesson-fix" data-fix aria-label="Set up the network">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 1 task done.</strong> The contents page now shows it as done.</p><a class="button primary" href="../../chapters/first-network/">Back to Chapter 1</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-address.8","anchor":"ip-address-add-add-new-protocol-address","note":"ip addr add gives an interface an address."},{"page":"ip-link.8","anchor":"ip-link-set-change-device-attributes","note":"ip link set changes an interface. up turns it on."},{"page":"ping.8","anchor":"c","note":"-c sets how many requests ping sends."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../1-4/">1.4 A link that is down</a><a rel="next" href="../../chapters/first-network/">Chapter 1 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/5-4/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

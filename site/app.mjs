@@ -32,7 +32,7 @@ function mountSettings(actions) {
   dialog.setAttribute('aria-labelledby', 'app-status-title');
   // A course without a complete offline copy says so in Settings (header-and-controls.md).
   dialog.innerHTML = `<div class="status-heading"><h2 id="app-status-title">Settings</h2><button type="button" data-status-close>Close</button></div>
-<p>Network Lab has no offline copy of its lessons yet. Each lesson downloads its routers, about 24 MB, when it opens, and needs a connection. Your progress is kept in this browser.</p>
+<p>Network Lab has no offline copy of its lessons yet. A lesson downloads its hosts, about 24 MB, when it opens, and needs a connection. The lessons of chapter 1 share one download. Your progress is kept in this browser.</p>
 <p data-manuals-offline>Manuals saves the manual pages in this browser the first time it opens with a connection. After that it works without one.</p>`;
   document.body.append(dialog);
   const close = dialog.querySelector('[data-status-close]'), manuals = dialog.querySelector('[data-manuals-offline]');

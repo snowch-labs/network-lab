@@ -45,11 +45,31 @@ lab = (SITE / "lab.mjs").read_text() + (SITE / "lessons/5-4/lesson.mjs").read_te
 for part in (r"\\036S%s", r"\\036E%s %s", "timeout -s INT 60 on ${host}", "lab-up ${name}", "LAB_TIMEOUT_SCALE=2 lab-check reaches-r4 r1-route-unchanged r3-forwards r2-forwards"):
     if part not in lab:
         fail.append(f"the lesson's machine code no longer has {part}")
-# No inline code in the lesson's text holds a space or an operator (course design guide).
-lesson = (SITE / "lessons/5-4/index.html").read_text()
-for code in re.findall(r"<code>([^<]*)</code>", re.sub(r"<template\b[^>]*>.*?</template>", "", lesson, flags=re.S)):
-    if re.search(r"[ |=()\[\]]", code):
-        fail.append(f"inline code with a space or an operator in lesson 5.4: {code}")
+# No inline code in a lesson's text holds a space or an operator (course design guide). In chapter 1
+# that goes for the feedback and the hints too; words to search a manual for are the exception.
+SEARCH = {"new protocol address", "change the state"}
+for page in sorted(SITE.glob("lessons/*/index.html")):
+    text = page.read_text()
+    if page.parent.name == "5-4":
+        text = re.sub(r"<template\b[^>]*>.*?</template>", "", text, flags=re.S)
+    else:
+        text += (page.parent / "lesson.mjs").read_text()
+    for code in re.findall(r"<code>([^<]*)</code>", text):
+        if re.search(r"[ |=()\[\]]", code) and code not in SEARCH:
+            fail.append(f"inline code with a space or an operator in {page.relative_to(ROOT)}: {code}")
+# The size that chapter 1's download shows is the size of its file.
+size = (SITE / "lessons/machine/lab.bin.gz").stat().st_size
+if f"bytes: {size}," not in (SITE / "lessons/machine/machine.mjs").read_text():
+    fail.append(f"lessons/machine/machine.mjs does not give the size of lab.bin.gz, {size}")
+# Every network, fault and check that a lesson of chapter 1 names is in the scenarios.
+for page in sorted(SITE.glob("lessons/1-*/lesson.mjs")):
+    text = page.read_text()
+    name, fault = re.search(r"network: \['([a-z0-9-]+)', '[^']+', '([a-z0-9-]+)'\]", text).groups()
+    scenario = (ROOT / "scenarios" / name / "scenario.yaml").read_text()
+    checks = re.findall(r"'([a-z0-9-]+)'", " ".join(re.findall(r"(?:checks|hintChecks): \[([^\]]*)\]", text)))
+    for key in [fault, *checks]:
+        if not re.search(rf"^  {key}:$", scenario, re.M):
+            fail.append(f"{page.relative_to(ROOT)} names {key}, which scenario {name} does not have")
 # A lesson's Manuals list names pages and parts of them that the manual set has.
 pages = {page["id"]: {a["id"] for a in page["anchors"]} for page in json.loads((ROOT / "manuals/index.json").read_text())["pages"]}
 for page in SITE.rglob("lessons/*/index.html"):

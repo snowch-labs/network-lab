@@ -27,7 +27,7 @@ Then run build.py seal, as for any change to site/. The build copies site/ byte
 for byte, so the result is committed, not made at build time.
 
 C Foundry also writes site/course.json, the counts that the page of all courses
-shows. Network Lab writes none yet: no chapter has all its lessons online.
+shows. Network Lab writes none yet.
 """
 from html import escape, unescape
 from html.parser import HTMLParser
@@ -44,7 +44,7 @@ PLAN = Path(__file__).parent/'plan.json'
 HEADING = 'Learn how networks work by building them'
 LEAD = ('Each lab is a small network of real Linux routers, running in your browser, on a phone too. '
         'You type real commands, find out why a packet does not arrive, and mend it.')
-STATUS = 'The course is being written. One lesson is online so far; the other lessons and chapters are planned.'
+STATUS = 'The course is being written. Chapter 1 and one lesson of chapter 5 are online so far; the rest is planned.'
 FACTS = ('Real Linux routers', 'Nothing to install', 'No sign-up', 'Works on a phone')
 
 
@@ -232,7 +232,7 @@ def main_html(found, plan=None):
 # order, then "## Chapter N task: Title". So a title on the page cannot drift from the
 # text. The line under each title is the page's own (it says what the lesson asks
 # without giving the answer away), and every lesson must have one.
-CHAPTER_TEXTS = {'routers': 'docs/chapters/routers.md'}
+CHAPTER_TEXTS = {'first-network': 'docs/chapters/first-network.md', 'routers': 'docs/chapters/routers.md'}
 LESSONS_START, LESSONS_END = '<ol class="lessons">', '</ol>'
 
 

@@ -7,13 +7,13 @@
 <title>5.4 Why can't r1 reach r4? · Chapter 5 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=0694f1931dcb">
-<link rel="stylesheet" href="../../shell/app-status.css?v=0694f1931dcb">
-<link rel="stylesheet" href="../../network-lab.css?v=0694f1931dcb">
-<script src="../../theme.js?v=0694f1931dcb"></script>
-<script src="libv86.js?v=0694f1931dcb"></script>
-<script type="module" src="lesson.mjs?v=0694f1931dcb"></script>
-<script type="module" src="../../app.mjs?v=0694f1931dcb"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=747e907f7679">
+<link rel="stylesheet" href="../../shell/app-status.css?v=747e907f7679">
+<link rel="stylesheet" href="../../network-lab.css?v=747e907f7679">
+<script src="../../theme.js?v=747e907f7679"></script>
+<script src="libv86.js?v=747e907f7679"></script>
+<script type="module" src="lesson.mjs?v=747e907f7679"></script>
+<script type="module" src="../../app.mjs?v=747e907f7679"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/routers/">Chapter 5: Routers and forwarding</a> <span>Lesson 4 of 5</span></p>
@@ -70,28 +70,6 @@
 <div class="step-body">
 <div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
-<section class="output-guide" aria-labelledby="read-output">
-<h3 id="read-output">How to read this output</h3>
-<p>This is the output of one run. Your times differ, because each run takes its own time.</p>
-<pre class="output">PING 10.0.23.2 (10.0.23.2) 56(84) bytes of data.
-64 bytes from 10.0.23.2: icmp_seq=1 ttl=64 time=0.450 ms
-64 bytes from 10.0.23.2: icmp_seq=2 ttl=64 time=5.40 ms
-64 bytes from 10.0.23.2: icmp_seq=3 ttl=64 time=0.950 ms
-
---- 10.0.23.2 ping statistics ---
-3 packets transmitted, 3 received, 0% packet loss, time 2005ms
-rtt min/avg/max/mdev = 0.450/2.266/5.400/2.224 ms</pre>
-<dl>
-<dt>The first line</dt><dd>ping sends each request with 56 bytes of data. With its headers a request is 84 bytes.</dd>
-<dt>The lines that start with 64 bytes</dt><dd>One line for each reply: its size, and the address that sent it.</dd>
-<dt><code>icmp_seq</code></dt><dd>The number of the request that the reply answers. ping sends ICMP echo request messages, and the other host sends back echo reply messages; chapter 7 teaches ICMP.</dd>
-<dt><code>ttl</code></dt><dd>How many more routers the reply may pass. Each router that passes a packet on takes one off. Linux starts its replies at 64.</dd>
-<dt><code>time</code></dt><dd>The round trip: how long it took from the request to its reply, in milliseconds (ms).</dd>
-<dt>The statistics line</dt><dd>How many requests went out, how many replies came back, how many were lost, and how long ping ran.</dd>
-<dt>The last line, <code>rtt</code></dt><dd>The round trips again: the fastest (min), the average (avg), the slowest (max), and how much they vary (mdev).</dd>
-</dl>
-<p class="output-guide-note">Lesson 1.2 will teach this output. This note moves there when that lesson is online.</p>
-</section>
 <p>A router gets two kinds of packet:</p>
 <ul>
 <li><strong>For itself.</strong> The destination is one of its own addresses, on any of its interfaces. It answers. <code>10.0.23.2</code> is one of r2's addresses, so r2 answers, even though that address is on the far network.</li>

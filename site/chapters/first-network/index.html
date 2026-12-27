@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 1: Your first network · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=747e907f7679">
+<link rel="stylesheet" href="../../shell/app-status.css?v=747e907f7679">
+<link rel="stylesheet" href="../../network-lab.css?v=747e907f7679">
+<script src="../../theme.js?v=747e907f7679"></script>
+<script type="module" src="../../app.mjs?v=747e907f7679"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 1: Your first network</h1>
+<p class="lead">Look at a host's interfaces and addresses, and ask another host for a reply.</p>
+<p>You need no networking knowledge. Do the lessons in order: each one uses the ones before it.</p>
+<ol class="lessons">
+<li data-lesson="first-network-1"><a href="../../lessons/1-1/"><span class="tick" aria-hidden="true"></span><span class="n">1.1</span> <span class="what"><span class="name">A host and its addresses</span> <span class="objective">See which addresses a host has, and give one to a host that has none.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="first-network-2"><a href="../../lessons/1-2/"><span class="tick" aria-hidden="true"></span><span class="n">1.2</span> <span class="what"><span class="name">Ask for a reply with ping</span> <span class="objective">Read what ping prints, line by line, and find the host that does not reply.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="first-network-3"><a href="../../lessons/1-3/"><span class="tick" aria-hidden="true"></span><span class="n">1.3</span> <span class="what"><span class="name">Loopback stays inside the host</span> <span class="objective">Find out what the address 127.0.0.1 is for, and when it works.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="first-network-4"><a href="../../lessons/1-4/"><span class="tick" aria-hidden="true"></span><span class="n">1.4</span> <span class="what"><span class="name">A link that is down</span> <span class="objective">See what a host shows when its cable is out, and find the end that is off.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="first-network-task"><a href="../../lessons/1-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Set up two hosts</span> <span class="objective">Give two new hosts their addresses, and get a reply each way.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/5-4/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -1,6 +1,6 @@
 # Chapter 1: Your first network
 
-Draft, for the owner's review. Written in the shared lesson form (read and guess, run it, what
+Online since 2026-12-27. Written in the shared lesson form (read and guess, run it, what
 happened, fix one fault and check it), like lesson 5.4 in [routers.md](routers.md). The networks are
 scenarios in the shared format, in `scenarios/first-*`. Every command and output below was run in a
 real guest: see "What I verified".
@@ -143,10 +143,11 @@ Output (verified). The page marks lines 1, 3, 7 and 9:
 >    man ip-address
 >    ```
 >
->    It is long, and you do not need to read it. The part called NAME, near the top, says what the
->    page is about. Then search the page for `ip address add`. What does it say that this command does?
+>    It opens in **Manuals**. It is long, and you do not need to read it. In **Find in this page**, type
+>    `new protocol address`. Which command adds an address?
 
-For the reviewer: the page says "add new protocol address". The fix step uses this command.
+For the reviewer: the search leads to `ip address add`, "add new protocol address". The fix step uses this
+command.
 
 ### Fix the network and check it (scenario `first-no-address`, fault `printer-no-address`)
 
@@ -668,7 +669,8 @@ Output for `eth0` (verified). The page marks `NO-CARRIER`:
 >
 > 1. Run `ip link` on pc-a and then on pc-b. Which word on pc-a is not on pc-b?
 > 2. The manual page for `ip link` is `man ip-link`. It is very long, and nobody reads
->    it from start to end. Search it for `up and down` to see what those two words do.
+>    it from start to end. In **Find in this page**, type
+>    `change the state` to see what the words up and down do.
 
 For the reviewer: the page says "change the state of the device to UP or DOWN".
 
@@ -812,8 +814,8 @@ page in the terminal and the official page.
 | `ip link set INTERFACE up` | Turns an interface on. With `down` in place of `up`, it turns it off. | `man ip-link` | the same page |
 | `ping -c 3 ADDRESS` | Asks an address for a reply, three times. Without `-c`, it goes on until you stop it. | `man ping` | [ping(8)](https://manpages.debian.org/bookworm/iputils-ping/ping.8.en.html) |
 
-The guest has iproute2 6.1.0-3 and iputils-ping 3:20221126-1+deb12u1. The course adds the manual pages
-and the `man` command separately, as text pages for Debian 12; the guest in this branch has neither.
+The guest has iproute2 6.1.0-3 and iputils-ping 3:20221126-1+deb12u1. The guest has no
+`man`: typed in a lesson's terminal, it opens the page in the course's Manuals reader.
 
 ## Owner decisions for the chapter
 
@@ -826,6 +828,26 @@ The decisions about one lesson stand at the end of that lesson.
 2. **A change to the guest.** Without it, removing an address also removed the other addresses in the same
    subnet, so a learner in 1.2 who added the right address and then deleted the wrong one lost both. A
    Debian machine with systemd keeps the others (`promote_secondaries`), and now the guest does too.
+
+---
+
+## The pages
+
+`site/lessons/1-1/` to `1-4/` and `1-task/`, with `site/chapters/first-network/`. Where the pages differ
+from the text above:
+
+- **One saved machine for the chapter.** The examples of 1.1 to 1.4 have the same hosts and addresses, so
+  every page opens with the network `first-loopback` already up, and the browser downloads it once (about
+  24 MB). 1.3 and 1.4 then take out the cable. The networks to fix are built when they are needed.
+- **No commands with spaces inside a sentence.** They stand in blocks, as the shared guide asks, so some
+  sentences say "this command" where the text above names it.
+- **net1 is drawn as a small box** between the hosts, because 1.4 says that every host's cable goes into it.
+- Lesson 5.4's note on reading ping's output is gone, as planned: 1.2 teaches it.
+
+`tests/chapter1-browser.cjs` does each lesson from the guess to the done mark in Chromium, with the real
+hosts: a wrong guess, the run, a command in the terminal, the first hint, a wrong answer and its hint, the
+fix, and a reload. It also covers a tab chosen while a network is built, a ping that nobody stopped and a
+failed download, and tries the searches in the manual that 1.1, 1.2 and 1.4 ask for.
 
 ---
 
@@ -900,7 +922,7 @@ earlier one of the same commands in the same guest. Hardware addresses, `@if` nu
 
 **Changed in the guest** (`init-min`): `promote_secondaries` is on. No package was added.
 
-**The manual pages: checked outside the guest.** The guest has no `man` yet. The pages were read in a
+**The manual pages: checked outside the guest.** The guest has no `man`. The pages were read in a
 Debian 12 container, from the same package versions as in the guest:
 
 - `ip-address(8)`: NAME is "ip-address - protocol address management", and `ip address add` is "add new
@@ -915,6 +937,4 @@ Debian 12 container, from the same package versions as in the guest:
 - The `DOWN` that a real network card shows with its cable out, and that some systems remove the address when
   the link goes. No real hardware was used.
 - The links to manpages.debian.org: this session's network does not allow that host.
-- `man` in the lesson's terminal, because the course adds it later. The searches in 1.1 and 1.4 have to be
-  tried again with those pages.
-- Nothing was run on a phone, and no lesson page was built. No learner has tried the text.
+- Nothing was run on a real phone. No learner has tried the text.

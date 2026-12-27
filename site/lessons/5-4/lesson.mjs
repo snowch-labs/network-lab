@@ -78,8 +78,13 @@ async function runExample() {
   show();
   if (!lab.booted) {
     output.textContent = 'The routers are still starting. The command runs as soon as they are ready…';
-    await lab.ready();
+    if (!(await lab.ready())) {
+      output.textContent = lab.notReady();
+      running = false;
+      return show();
+    }
   }
+  lab.interrupt();
   if (!(await lab.useNetwork(EXAMPLE))) {
     running = false;
     return show();
@@ -134,8 +139,9 @@ const PASSED = '<strong>Fixed. Lesson 5.4 is done.</strong> r3 forwards again, s
 
 async function check() {
   if (checking) return;
-  if (!lab.booted) return result(false, 'The routers are still starting. Check again in a moment.');
+  if (!lab.booted) return result(false, lab.notReady());
   checking = true;
+  lab.interrupt();
   show();
   result(true, 'Checking…');
   fixFeedback.classList.remove('is-wrong');
@@ -172,6 +178,7 @@ async function check() {
 async function resetNetwork() {
   if (!lab.booted || checking) return;
   resetButton.disabled = true;
+  lab.interrupt();
   lab.forget();
   await lab.useNetwork(FIX);
   terminals.fix.clear('The network was rebuilt.');
@@ -189,8 +196,9 @@ function show() {
   markChoices();
   $('[data-go-run]').textContent = marked ? 'Go to the result' : guess ? 'Run it' : 'Skip the guess, and run it';
   // One main button: Run until the run has shown its output, then the way on.
-  runButton.textContent = running ? 'Running…' : lab?.booted ? 'Run' : 'Run (the routers are starting)';
+  runButton.textContent = running ? 'Running…' : lab?.booted || lab?.failed ? 'Run' : 'Run (the routers are starting)';
   runButton.disabled = running;
+  $('[data-try-again]').disabled = running;
   runButton.classList.toggle('primary', !ranHere);
   afterRun.hidden = !ranHere;
   verdict.hidden = !marked;

@@ -1,0 +1,248 @@
+// The lessons and the task of chapter 1 end to end in a real browser, with the real hosts:
+//
+//   node tests/chapter1-browser.cjs .work/web [1-1 1-task ...] [390-light 1200-dark ...]
+//
+// For each lesson: a wrong guess and its marks, the run, the explanation, a command in the
+// example's terminal, a first Check that fails with the hint for a network that nobody has
+// touched, a wrong answer with its own hint (and in 1.1 the answer after three), the fix, a Check that passes, and a reload that
+// keeps it all. Then a tab chosen too early, a forgotten ping and a failed download, and the home and chapter pages show the chapter as done.
+// Screenshots go to $SHOTS (default .work/shots). Needs what lesson-browser.cjs needs.
+const {chromium} = require('playwright');
+const fs = require('node:fs');
+const path = require('node:path');
+const {serve} = require('./serve.cjs');
+
+const [root = '.work/web', ...wanted] = process.argv.slice(2);
+const SHOTS = process.env.SHOTS || '.work/shots', PORT = 8158, BASE = `http://127.0.0.1:${PORT}/network-lab/`, MINUTE = 60_000;
+// Steps in a terminal: [host, command, what its output must show].
+const LESSONS = {
+  '1-1': {id: 'first-network-1', wrongGuess: 'A', right: 'B', run: /127\.0\.0\.1\/8[^]*10\.0\.1\.10\/24/,
+    tryIt: ['pc-b', 'ip addr', /10\.0\.1\.20\/24/], untouched: /run this and look under eth0/,
+    wrong: [['printer', 'ip addr add 10.0.2.20 dev eth0']], wrongHint: /but without \/24/,
+    fix: [['printer', 'ip addr add 10.0.2.20/24 dev eth0'], ['printer', 'ip addr', /10\.0\.2\.20\/24/]]},
+  '1-2': {id: 'first-network-2', wrongGuess: 'C', right: 'B', run: /64 bytes from 10\.0\.1\.20: icmp_seq=3[^]*3 received/,
+    tryIt: ['pc-a', 'ping -c 1 10.0.1.99', /From 10\.0\.1\.10 icmp_seq=1 Destination Host Unreachable/], stop: ['pc-a', 'ping 10.0.1.20'],
+    untouched: /Which one prints no line that begins with 64 bytes from/,
+    wrong: [['printer', 'ip addr add 10.0.3.30/24 dev eth0']], wrongHint: /A host that was right has a different address/, reset: true,
+    fix: [['laptop', 'ping -c 1 10.0.3.30', /Destination Host Unreachable/], ['camera', 'ip addr', /10\.0\.3\.3\/24/], ['camera', 'ip addr add 10.0.3.30/24 dev eth0']]},
+  '1-3': {id: 'first-network-3', wrongGuess: 'A', right: 'B', run: /from 127\.0\.0\.1[^]*3 received/,
+    tryIt: ['pc-a', 'ping -c 1 10.0.1.20', /Destination Host Unreachable/], untouched: /Which one has no UP between/,
+    wrong: [['server', 'ip link set eth0 down']], wrongHint: /The laptop reached the server before/, reset: true,
+    fix: [['server', 'ip addr', /lo: <LOOPBACK>/], ['server', 'ip link set lo up'], ['server', 'ping -c 1 127.0.0.1', /1 received/]]},
+  '1-4': {id: 'first-network-4', wrongGuess: 'B', right: 'C', run: /NO-CARRIER[^]*10\.0\.1\.10\/24/,
+    tryIt: ['pc-b', 'ip link', /BROADCAST,MULTICAST,UP,LOWER_UP/], untouched: /At which end does eth0 have no UP/,
+    wrong: [['laptop', 'ip link set eth0 down']], wrongHint: /The laptop's eth0 is off now/,
+    fix: [['laptop', 'ip link set eth0 up'], ['printer', 'ip link set eth0 up'], ['laptop', 'ping -c 1 10.0.5.20', /1 received/]]},
+  '1-task': {id: 'first-network-task', task: true, untouched: /At least one is not there yet/,
+    wrong: [['studio', 'ip addr add 192.168.7.10/24 dev eth0'], ['office', 'ip addr add 192.168.7.20/24 dev eth0']], wrongHint: /On the office, ping says Network is unreachable/,
+    fix: [['office', 'ip link set eth0 up'], ['office', 'ping -c 1 192.168.7.10', /1 received/]]},
+};
+const names = wanted.filter(name => LESSONS[name]), only = names.length ? names : Object.keys(LESSONS);
+const runs = wanted.filter(name => /^\d+-(light|dark)$/.test(name));
+
+async function lesson(context, name, label, log) {
+  const L = LESSONS[name], page = await context.newPage(), errors = [];
+  const check = (condition, message) => { if (!condition) throw new Error(`${name}: ${message}`); log.push(`  ok ${name} ${message}`); };
+  page.on('pageerror', error => errors.push(String(error)));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  const text = selector => page.locator(selector).first().textContent();
+  const shot = part => page.screenshot({path: path.join(SHOTS, `${label}-${name}-${part}.png`), fullPage: true});
+  const fits = async part => check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${part}: no sideways scroll of the page`);
+  // Runs a command in a terminal and waits for its end.
+  async function run(term, [host, command, want], stopAfter) {
+    await page.click(`${term} .term-tabs button[data-host=${host}]`);
+    check((await text(`${term} .term-prompt span`)) === host, `the prompt names ${host}`);
+    await page.fill(`${term} input`, command);
+    await page.press(`${term} input`, 'Enter');
+    if (stopAfter) {
+      await page.waitForFunction(selector => /icmp_seq=2/.test(document.querySelector(selector).textContent), `${term} .term-out`, {timeout: MINUTE});
+      await page.click(`${term} [data-term-stop]`);
+    }
+    await page.waitForFunction(([selector, line]) => {
+      const box = document.querySelector(selector);
+      return box.querySelector('[data-term-stop]').hidden && box.querySelector('.term-out').textContent.includes(line);
+    }, [term, `${host}# ${command}`], {timeout: 2 * MINUTE});
+    const out = await text(`${term} .term-out`), last = out.slice(out.lastIndexOf(`${host}# ${command}`));
+    if (want) check(want.test(last), `on ${host}, ${command} prints what the lesson says`);
+    return last;
+  }
+  async function press(want, message) {
+    await page.click('[data-check]');
+    await page.waitForFunction(() => /^(Not|Fixed|The check)/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: 3 * MINUTE});
+    const said = (await text('[data-fix-feedback]')).replace(/\s+/g, ' ');
+    check(want.test(said), `${message}: ${said.slice(0, 130)}`);
+  }
+
+  await page.goto(`${BASE}lessons/${name}/`);
+  if (!L.task) {
+    await shot('1-read');
+    await fits('step 1');
+    await page.locator('.lesson-choice', {has: page.locator(`input[value=${L.wrongGuess}]`)}).click();
+    await page.click('[data-go-run]');
+    await page.waitForSelector('[data-verdict]:not([hidden])', {timeout: 3 * MINUTE});
+    check(L.run.test(await text('[data-output]')), 'the run prints what the lesson says');
+    check(/Your guess was not right/.test(await text('[data-verdict]')), 'the verdict says the guess was not right');
+    check(await page.locator(`.lesson-choice.is-answer input[value=${L.right}]`).count() === 1, `${L.right} is marked as the answer`);
+    check(await page.locator('[data-step=read].is-missed').count() === 1, 'step 1 has a cross');
+    await shot('2-run');
+    await fits('step 2');
+    await page.click('[data-go-why]');
+    check(await page.locator('[data-explain] .takeaway').isVisible(), 'step 3 explains what happened');
+    await run('#term-example', L.tryIt);
+    if (L.stop) check(/packets transmitted/.test(await run('#term-example', L.stop, true)), 'Stop ends ping, which then prints its statistics');
+    await shot('3-why');
+    await fits('step 3');
+    await page.click('[data-go-fix]');
+    check(await page.locator('[data-net=fix]').isVisible(), 'the fix step shows its network');
+  } else {
+    await page.waitForFunction(() => /running: the network to set up/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 3 * MINUTE});
+    await shot('1-task');
+  }
+  await press(L.untouched, 'the first Check fails with the hint for an untouched network');
+  for (const step of L.wrong) await run('#term-fix', step);
+  await press(L.wrongHint, 'a wrong answer gets its own hint');
+  if (name === '1-1') {
+    check(await page.locator('[data-fix-feedback] summary').count() === 0, 'two wrong checks do not offer the answer');
+    await press(L.wrongHint, 'a third wrong check');
+    check((await text('[data-fix-feedback] summary')) === 'Show the answer', 'the third wrong check offers the answer');
+  }
+  if (L.reset) {
+    await page.click('[data-reset-network]');
+    await page.waitForFunction(() => /The network was rebuilt/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 2 * MINUTE});
+  }
+  if (!L.reset) await shot('4-hint');
+  for (const step of L.fix) await run('#term-fix', step);
+  await press(/^Fixed\./, 'the Check passes after the fix');
+  check(await page.locator('[data-donebar]').isVisible(), 'the page says that it is done');
+  await shot('5-fixed');
+  await fits('the last step');
+  await page.reload();
+  await page.waitForSelector('[data-donebar]:not([hidden])');
+  check(/^Fixed\./.test(await text('[data-fix-feedback]')), 'after a reload the result still says Fixed');
+  if (!L.task) check((await text('[data-output]')) === '', 'after a reload no earlier output shows');
+  check(!errors.length, 'no script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await page.close();
+}
+
+async function manual(context, log) {
+  const page = await context.newPage();
+  await page.goto(BASE + 'lessons/1-1/');
+  await page.waitForFunction(() => /are running/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 3 * MINUTE});
+  await page.click('#step-3');
+  // The searches that the lessons ask for find what they say.
+  for (const [command, words, near] of [['man ip-address', 'new protocol address', /address add/], ['man ip-link', 'change the state', /up and down/i], ['man ping', 'between sending each packet', /-i/]]) {
+    await page.keyboard.press('Escape');
+    await page.fill('#term-example input', command);
+    await page.press('#term-example input', 'Enter');
+    const id = command.slice(4);
+    await page.waitForFunction(id => document.querySelector('#manuals-dialog')?.matches(':popover-open') && document.querySelector(`#manuals-dialog article[data-page^="${id}"]`), id);
+    await page.fill('#manuals-dialog [data-man-find] input', words);
+    await page.press('#manuals-dialog [data-man-find] input', 'Enter');
+    await page.waitForFunction(() => /^1 of \d+$/.test(document.querySelector('#manuals-dialog [data-man-found]').textContent));
+    const around = await page.evaluate(() => {
+      const hit = document.querySelector('#manuals-dialog mark.man-hit.is-current'), block = hit.closest('h2, h3, dd, p, .Bd-indent');
+      return `${block.previousElementSibling?.textContent ?? ''} ${block.textContent} ${block.parentElement.previousElementSibling?.textContent ?? ''}`;
+    });
+    if (!near.test(around)) throw new Error(`${command}: "${words}" was found in: ${around.slice(0, 200)}`);
+    log.push(`  ok ${command}: "${words}" leads to the right place`);
+  }
+  await page.close();
+}
+
+// What goes wrong in practice: a tab chosen while a network is built, a ping that nobody
+// stopped, and a download that fails. In a browser profile of its own, so that no step is open
+// from another test.
+async function trouble(browser, options, log) {
+  const context = await browser.newContext(options);
+  const say = (condition, message) => { if (!condition) throw new Error(message); log.push('  ok ' + message); };
+  const page = await context.newPage(), out = () => page.locator('#term-fix .term-out').textContent();
+  await page.goto(BASE + 'lessons/1-1/');
+  await page.waitForFunction(() => /are running/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 3 * MINUTE});
+  await page.click('#step-4');
+  await page.fill('#term-fix input', 'ip addr show dev eth0');
+  await page.press('#term-fix input', 'Enter');
+  await page.waitForFunction(() => /Building the network/.test(document.querySelector('#term-fix .term-out').textContent));
+  say(await page.locator('#term-fix [data-term-stop]').isHidden(), 'no Stop while a network is built');
+  await page.click('#term-fix .term-tabs button[data-host=printer]');
+  await page.waitForFunction(() => /inet/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 2 * MINUTE});
+  say(/laptop# ip addr show dev eth0[^]*10\.0\.2\.10\/24/.test(await out()), 'a command runs on the host it was typed on, also when another tab is chosen meanwhile');
+  // A ping that nobody stops: the laptop pings itself, because the printer has no address yet.
+  await page.click('#term-fix .term-tabs button[data-host=laptop]');
+  await page.fill('#term-fix input', 'ping 10.0.2.10');
+  await page.press('#term-fix input', 'Enter');
+  await page.waitForSelector('#term-fix [data-term-stop]:not([hidden])');
+  await page.waitForFunction(() => /icmp_seq=6/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: MINUTE});
+  const started = Date.now();
+  await page.click('[data-check]');
+  await page.waitForFunction(() => /^Not fixed/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: MINUTE});
+  say(Date.now() - started < 40_000, `Check ends a ping that still runs (${((Date.now() - started) / 1000).toFixed(0)} s)`);
+  // The right command and Check straight after it: the check waits for the command.
+  await page.click('#term-fix .term-tabs button[data-host=printer]');
+  for (const wait of [0, 20, 120, 400]) {
+    await page.click('[data-reset-network]');
+    await page.waitForFunction(() => /The network was rebuilt/.test(document.querySelector('#term-fix .term-out').textContent) && !document.querySelector('[data-reset-network]').disabled, null, {timeout: 2 * MINUTE});
+    await page.fill('#term-fix input', 'ip addr add 10.0.2.20/24 dev eth0');
+    // Both in the page, so that the time between them is what it says.
+    await page.evaluate(wait => {
+      document.querySelector('#term-fix form').requestSubmit();
+      setTimeout(() => document.querySelector('[data-check]').click(), wait);
+    }, wait);
+    await page.waitForTimeout(wait + 50);
+    await page.waitForFunction(() => /^(Not|Fixed|The check)/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: MINUTE});
+    say(/^Fixed\./.test(await page.locator('[data-fix-feedback]').textContent()), `Check ${wait} ms after the right command finds it fixed`);
+  }
+  // A command typed while a check runs waits for it, and has no Stop until it runs.
+  await page.click('[data-check]');
+  await page.fill('#term-fix input', 'ping -c 1 10.0.2.10');
+  await page.press('#term-fix input', 'Enter');
+  say(await page.locator('#term-fix [data-term-stop]').isHidden(), 'no Stop while a check runs before the command');
+  await page.waitForFunction(() => /1 received/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: MINUTE});
+  say(/^Fixed\./.test(await page.locator('[data-fix-feedback]').textContent()), 'a command typed during a check does not disturb it');
+  await page.close();
+  const broken = await context.newPage();
+  await broken.route('**/lab.bin.gz', route => route.fulfill({status: 404, body: ''}));
+  await broken.goto(BASE + 'lessons/1-2/');
+  await broken.waitForFunction(() => /Could not start the hosts/.test(document.querySelector('[data-machine-text]').textContent));
+  await broken.click('#step-2');
+  await broken.click('[data-run]');
+  await broken.waitForFunction(() => /did not start\. Reload the page/.test(document.querySelector('[data-output]').textContent));
+  await broken.click('#step-4');
+  await broken.click('[data-check]');
+  say(/did not start\. Reload the page/.test(await broken.locator('[data-fix-feedback]').textContent()), 'after a failed download, Run and Check say to reload the page');
+  await context.close();
+}
+
+(async () => {
+  fs.mkdirSync(SHOTS, {recursive: true});
+  const server = await serve(root, PORT), browser = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {});
+  let failed = 0;
+  for (const label of runs.length ? runs : ['390-light', '1200-dark']) {
+    const [width, theme] = label.split('-'), log = [label];
+    const options = {viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme};
+    const context = await browser.newContext(options);
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log)])];
+    // Each page is a whole machine: two at a time.
+    await Promise.all([0, 1].map(async () => {
+      for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });
+    }));
+    if (!names.length && !failed) {
+      const page = await context.newPage();
+      await page.goto(BASE);
+      const state = await page.locator('[data-chapter="first-network"] [data-state]').textContent();
+      const next = await page.locator('[data-next-title]').textContent();
+      await page.screenshot({path: path.join(SHOTS, `${label}-home.png`), fullPage: true});
+      if (state !== 'Done' || !/^Lesson 5\.4/.test(next)) { failed++; log.push(`  FAILED the home page says "${state}" and goes on with "${next}"`); }
+      else log.push('  ok the home page shows chapter 1 as done and goes on with 5.4');
+      await page.goto(BASE + 'chapters/first-network/');
+      const done = await page.locator('.lessons li.is-done').count();
+      await page.screenshot({path: path.join(SHOTS, `${label}-chapter.png`), fullPage: true});
+      if (done !== 5) { failed++; log.push(`  FAILED the chapter page shows ${done} of 5 done`); } else log.push('  ok the chapter page shows all five done');
+    }
+    await context.close();
+    console.log(log.join('\n'));
+  }
+  await browser.close();
+  server.close();
+  console.log(failed ? `${failed} failed` : 'All passed');
+  process.exitCode = failed ? 1 : 0;
+})();
