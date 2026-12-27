@@ -3,8 +3,8 @@
 import { createRequire } from "node:module";
 import fs from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
-const browser = await chromium.launch(); const page = await browser.newPage();
-await page.goto("http://localhost:8086/?mem=128");
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined }); const page = await browser.newPage();
+await page.goto("http://localhost:8086/dev-index.html?mem=128");
 await page.waitForFunction(() => window.lab && window.lab.serial.includes("LAB-READY"), null, { timeout: 300000, polling: 250 });
 let k = 0;
 async function sh(cmd, quiet) {

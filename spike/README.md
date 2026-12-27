@@ -81,7 +81,8 @@ Needs Docker with 32-bit (linux/386) images, and HTTPS access to deb.debian.org.
 
 ```sh
 cd v86
-./run386.sh -v $PWD/guest:/src debian:bookworm sh /src/build-min.sh   # writes out/bzImage, out/initrd-min.img
+guest/scenarios.sh   # compiles every network in ../../scenarios/ into guest/scn/, which the guest gets as /root/scn
+./run386.sh -v $PWD/guest:/src debian:bookworm sh /src/build-min.sh   # writes out/bzImage, out/initrd-min.img, out/packages.txt
 # fetch v86 itself (BSD-2-Clause): npm pack v86, plus bios/seabios.bin and bios/vgabios.bin from github.com/copy/v86
 # then put libv86.js, v86.wasm, the BIOS files, bzImage and initrd-min.img in web/ and run:
 node bench/server.mjs web 8086 &
@@ -89,6 +90,17 @@ node bench/drive.mjs 128 min
 ```
 
 `run386.sh` passes an HTTPS proxy into the container; edit it for your own network.
+
+`out/packages.txt` lists the Debian packages in that image and the date of each archive the build
+used. Commit it as `guest/packages.txt` together with snapshots made from the same image: the
+lessons' `NOTICE.txt` names its build time, and `tests/site_test.py` checks that they agree. To repeat
+a build from the archive as it was, add `-e DEBIAN_SNAPSHOT=YYYYMMDDTHHMMSSZ` (a snapshot.debian.org
+time) to `run386.sh`; this needs access to snapshot.debian.org.
+
+A lesson's snapshot: with the image in `web/` and `node bench/server.mjs web 8086 &`, run
+`node bench/lessonsnap.mjs` (`CHROMIUM` names the browser if Playwright has none). It boots the guest
+with 128 MiB, brings up the lesson's networks, checks them, and saves `out/lesson-example.bin`; then
+`gzip -9 -k out/lesson-example.bin` makes the lesson's `lab.bin.gz`.
 
 ## Licences
 

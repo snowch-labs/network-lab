@@ -82,5 +82,11 @@ for page in SITE.rglob("lessons/*/index.html"):
             fail.append(f"{page.relative_to(ROOT)} names {entry['page']}#{entry.get('anchor')}, which the manual set does not have")
         if not 0 < len(entry["note"]) <= 200:
             fail.append(f"{page.relative_to(ROOT)}: the note on {entry['page']} must be one or two short lines")
+# A lesson's saved machine and the guest's package list come from one build: the notice names
+# the build time that build-min.sh wrote into packages.txt. Rebuild both together (spike/README.md).
+built = re.search(r"^# Built at (\d{8}T\d{6}Z)", (ROOT / "spike/v86/guest/packages.txt").read_text(), re.M)
+for notice in SITE.rglob("lessons/*/NOTICE.txt"):
+    if (notice.parent / "lab.bin.gz").exists() and not (built and f"(at {built[1]})" in notice.read_text()):
+        fail.append(f"{notice.relative_to(ROOT)} does not name the build of spike/v86/guest/packages.txt")
 print("\n".join(fail) or "ok")
 sys.exit(1 if fail else 0)
