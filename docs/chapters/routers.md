@@ -1165,10 +1165,11 @@ What was checked for 5.1, 5.2, 5.3, 5.5 and the task stands at the end of each. 
 
 - The guest is the spike's (Debian 12, kernel 6.1, 128 MiB, under v86 in headless Chromium), built from
   `spike/v86/guest/build-min.sh`. For these runs it also had chapter 1's `man` command, which is not part of
-  this branch. A last run without it gave the same results. The commands ran through
+  this branch. The examples and fixes of 5.1, 5.3, 5.5 and the task (part 1) ran once more on this branch's own
+  build, without `man`, with the same results. The commands ran through
   `on HOST COMMAND`, `lab-up` and `lab-check`, as the page runs them.
   `spike/v86/bench/run-lesson.mjs` runs such a list of commands and records what each prints.
-- On the last build of the guest, every example, fix, "Try it" command and wrong try ran, and the revert of
+- On the build with `man`, every example, fix, "Try it" command and wrong try ran, and the revert of
   every fault. The outputs quoted here come from those runs and from the builds just before it, so times, hardware
   addresses and `id` numbers differ from one run to the next.
 - In one guest on a cloud machine, a network with its fault takes 6 to 10 s to build. The guest uses 47 of
