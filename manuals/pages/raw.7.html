@@ -1,0 +1,227 @@
+<article class="man-page" data-page="raw.7" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">raw(7)</td>
+    <td class="head-vol">Miscellaneous Information Manual</td>
+    <td class="head-rtitle">raw(7)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">raw - Linux IPv4 raw sockets</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<pre><b>#include &lt;sys/socket.h&gt;</b>
+<b>#include &lt;netinet/in.h&gt;</b>
+<b>raw_socket = socket(AF_INET, SOCK_RAW, int </b><i>protocol</i><b>);</b></pre>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp">Raw sockets allow new IPv4 protocols to be implemented in user
+    space. A raw socket receives or sends the raw datagram not including link
+    level headers.</p>
+<p class="Pp">The IPv4 layer generates an IP header when sending a packet unless
+    the <b>IP_HDRINCL</b> socket option is enabled on the socket. When it is
+    enabled, the packet must contain an IP header. For receiving, the IP header
+    is always included in the packet.</p>
+<p class="Pp">In order to create a raw socket, a process must have the
+    <b>CAP_NET_RAW</b> capability in the user namespace that governs its network
+    namespace.</p>
+<p class="Pp">All packets or errors matching the <i>protocol</i> number
+    specified for the raw socket are passed to this socket. For a list of the
+    allowed protocols, see the IANA list of assigned protocol numbers at
+    <a class="Lk" href="http://www.iana.org/assignments/protocol-numbers/">http://www.iana.org/assignments/protocol-numbers/</a>
+    and <b>getprotobyname</b>(3).</p>
+<p class="Pp">A protocol of <b>IPPROTO_RAW</b> implies enabled <b>IP_HDRINCL</b>
+    and is able to send any IP protocol that is specified in the passed header.
+    Receiving of all IP protocols via <b>IPPROTO_RAW</b> is not possible using
+    raw sockets.</p>
+<div class="Bd-indent">
+<div class="table-wrap"><table class="tbl" border="1" style="border-style: solid;">
+  <tr>
+    <td colspan="2" style="text-align: center;">IP Header fields modified on
+      sending by <b>IP_HDRINCL</b></td>
+  </tr>
+  <tr>
+    <td>IP Checksum</td>
+    <td>Always filled in</td>
+  </tr>
+  <tr>
+    <td>Source Address</td>
+    <td>Filled in when zero</td>
+  </tr>
+  <tr>
+    <td>Packet ID</td>
+    <td>Filled in when zero</td>
+  </tr>
+  <tr>
+    <td>Total Length</td>
+    <td>Always filled in</td>
+  </tr>
+</table></div>
+</div>
+<p class="Pp">If <b>IP_HDRINCL</b> is specified and the IP header has a nonzero
+    destination address, then the destination address of the socket is used to
+    route the packet. When <b>MSG_DONTROUTE</b> is specified, the destination
+    address should refer to a local interface, otherwise a routing table lookup
+    is done anyway but gatewayed routes are ignored.</p>
+<p class="Pp">If <b>IP_HDRINCL</b> isn't set, then IP header options can be set
+    on raw sockets with <b>setsockopt</b>(2); see <a class="xr" href="ip.7.html"><b>ip</b>(7)</a> for more
+    information.</p>
+<p class="Pp">Starting with Linux 2.2, all IP header fields and options can be
+    set using IP socket options. This means raw sockets are usually needed only
+    for new protocols or protocols with no user interface (like ICMP).</p>
+<p class="Pp">When a packet is received, it is passed to any raw sockets which
+    have been bound to its protocol before it is passed to other protocol
+    handlers (e.g., kernel protocol modules).</p>
+<section class="Ss">
+<h2 class="Ss" id="address-format">Address
+  format</h2>
+<p class="Pp">For sending and receiving datagrams (<b>sendto</b>(2),
+    <b>recvfrom</b>(2), and similar), raw sockets use the standard
+    <i>sockaddr_in</i> address structure defined in <a class="xr" href="ip.7.html"><b>ip</b>(7)</a>. The
+    <i>sin_port</i> field could be used to specify the IP protocol number, but
+    it is ignored for sending in Linux 2.2 and later, and should be always set
+    to 0 (see BUGS). For incoming packets, <i>sin_port</i> is set to zero.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="socket-options">Socket
+  options</h2>
+<p class="Pp">Raw socket options can be set with <b>setsockopt</b>(2) and read
+    with <b>getsockopt</b>(2) by passing the <b>IPPROTO_RAW</b> family flag.</p>
+<dl class="Bl-tag">
+  <dt id="ICMP_FILTER"><b>ICMP_FILTER</b></dt>
+  <dd>Enable a special filter for raw sockets bound to the <b>IPPROTO_ICMP</b>
+      protocol. The value has a bit set for each ICMP message type which should
+      be filtered out. The default is to filter no ICMP messages.</dd>
+</dl>
+<p class="Pp">In addition, all <a class="xr" href="ip.7.html"><b>ip</b>(7)</a> <b>IPPROTO_IP</b> socket options
+    valid for datagram sockets are supported.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="error-handling">Error
+  handling</h2>
+<p class="Pp">Errors originating from the network are passed to the user only
+    when the socket is connected or the <b>IP_RECVERR</b> flag is enabled. For
+    connected sockets, only <b>EMSGSIZE</b> and <b>EPROTO</b> are passed for
+    compatibility. With <b>IP_RECVERR</b>, all network errors are saved in the
+    error queue.</p>
+</section>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="errors">ERRORS</h1>
+<dl class="Bl-tag">
+  <dt id="EACCES"><b>EACCES</b></dt>
+  <dd>User tried to send to a broadcast address without having the broadcast
+      flag set on the socket.</dd>
+  <dt id="EFAULT"><b>EFAULT</b></dt>
+  <dd>An invalid memory address was supplied.</dd>
+  <dt id="EINVAL"><b>EINVAL</b></dt>
+  <dd>Invalid argument.</dd>
+  <dt id="EMSGSIZE"><b>EMSGSIZE</b></dt>
+  <dd>Packet too big. Either Path MTU Discovery is enabled (the
+      <b>IP_MTU_DISCOVER</b> socket flag) or the packet size exceeds the maximum
+      allowed IPv4 packet size of 64&#x00A0;kB.</dd>
+  <dt id="EOPNOTSUPP"><b>EOPNOTSUPP</b></dt>
+  <dd>Invalid flag has been passed to a socket call (like <b>MSG_OOB</b>).</dd>
+  <dt id="EPERM"><b>EPERM</b></dt>
+  <dd>The user doesn't have permission to open raw sockets. Only processes with
+      an effective user ID of 0 or the <b>CAP_NET_RAW</b> attribute may do
+    that.</dd>
+  <dt id="EPROTO"><b>EPROTO</b></dt>
+  <dd>An ICMP error has arrived reporting a parameter problem.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="versions">VERSIONS</h1>
+<p class="Pp"><b>IP_RECVERR</b> and <b>ICMP_FILTER</b> are new in Linux 2.2.
+    They are Linux extensions and should not be used in portable programs.</p>
+<p class="Pp">Linux 2.0 enabled some bug-to-bug compatibility with BSD in the
+    raw socket code when the <b>SO_BSDCOMPAT</b> socket option was set; since
+    Linux 2.2, this option no longer has that effect.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="notes">NOTES</h1>
+<p class="Pp">By default, raw sockets do path MTU (Maximum Transmission Unit)
+    discovery. This means the kernel will keep track of the MTU to a specific
+    target IP address and return <b>EMSGSIZE</b> when a raw packet write exceeds
+    it. When this happens, the application should decrease the packet size. Path
+    MTU discovery can be also turned off using the <b>IP_MTU_DISCOVER</b> socket
+    option or the <i>/proc/sys/net/ipv4/ip_no_pmtu_disc</i> file, see
+    <a class="xr" href="ip.7.html"><b>ip</b>(7)</a> for details. When turned off, raw sockets will fragment
+    outgoing packets that exceed the interface MTU. However, disabling it is not
+    recommended for performance and reliability reasons.</p>
+<p class="Pp">A raw socket can be bound to a specific local address using the
+    <b>bind</b>(2) call. If it isn't bound, all packets with the specified IP
+    protocol are received. In addition, a raw socket can be bound to a specific
+    network device using <b>SO_BINDTODEVICE</b>; see <a class="xr" href="socket.7.html"><b>socket</b>(7)</a>.</p>
+<p class="Pp">An <b>IPPROTO_RAW</b> socket is send only. If you really want to
+    receive all IP packets, use a <a class="xr" href="packet.7.html"><b>packet</b>(7)</a> socket with the
+    <b>ETH_P_IP</b> protocol. Note that packet sockets don't reassemble IP
+    fragments, unlike raw sockets.</p>
+<p class="Pp">If you want to receive all ICMP packets for a datagram socket, it
+    is often better to use <b>IP_RECVERR</b> on that particular socket; see
+    <a class="xr" href="ip.7.html"><b>ip</b>(7)</a>.</p>
+<p class="Pp">Raw sockets may tap all IP protocols in Linux, even protocols like
+    ICMP or TCP which have a protocol module in the kernel. In this case, the
+    packets are passed to both the kernel module and the raw socket(s). This
+    should not be relied upon in portable programs, many other BSD socket
+    implementation have limitations here.</p>
+<p class="Pp">Linux never changes headers passed from the user (except for
+    filling in some zeroed fields as described for <b>IP_HDRINCL</b>). This
+    differs from many other implementations of raw sockets.</p>
+<p class="Pp">Raw sockets are generally rather unportable and should be avoided
+    in programs intended to be portable.</p>
+<p class="Pp">Sending on raw sockets should take the IP protocol from
+    <i>sin_port</i>; this ability was lost in Linux 2.2. The workaround is to
+    use <b>IP_HDRINCL</b>.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="bugs">BUGS</h1>
+<p class="Pp">Transparent proxy extensions are not described.</p>
+<p class="Pp">When the <b>IP_HDRINCL</b> option is set, datagrams will not be
+    fragmented and are limited to the interface MTU.</p>
+<p class="Pp">Setting the IP protocol for sending in <i>sin_port</i> got lost in
+    Linux 2.2. The protocol that the socket was bound to or that was specified
+    in the initial <a class="xr" href="socket.7.html"><b>socket</b>(2)</a> call is always used.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><b>recvmsg</b>(2), <b>sendmsg</b>(2), <b>capabilities</b>(7),
+    <a class="xr" href="ip.7.html"><b>ip</b>(7)</a>, <a class="xr" href="socket.7.html"><b>socket</b>(7)</a></p>
+<p class="Pp"><b>RFC&#x00A0;1191</b> for path MTU discovery.
+    <b>RFC&#x00A0;791</b> and the <i>&lt;linux/ip.h&gt;</i> header file for the
+    IP protocol.</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">2022-12-15</td>
+    <td class="foot-os">Linux man-pages 6.03</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>manpages</b> version <b>6.03-2</b> (source package manpages 6.03-2).</p>
+<p>Licence: <a class="licence" href="../licences/Linux-man-pages-1-para.txt">Linux man-pages one-paragraph licence (VERBATIM_ONE_PARA)</a> (SPDX: <code>Linux-man-pages-1-para</code>), as stated in the page&#x27;s own header (%%%LICENSE_START(VERBATIM_ONE_PARA) block).</p>
+<p>The page's original header, reproduced verbatim:</p>
+<pre class="notice-header">&#x27;\&quot; t
+.\&quot; This man page is Copyright (C) 1999 Andi Kleen &lt;ak@muc.de&gt;.
+.\&quot;
+.\&quot; %%%LICENSE_START(VERBATIM_ONE_PARA)
+.\&quot; Permission is granted to distribute possibly modified copies
+.\&quot; of this page provided the header is included verbatim,
+.\&quot; and in case of nontrivial modification author and date
+.\&quot; of the modification is added to the header.
+.\&quot; %%%LICENSE_END
+.\&quot;
+.\&quot; $Id: raw.7,v 1.6 1999/06/05 10:32:08 freitag Exp $
+.\&quot;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/manpages-6.03-2/installed/usr/share/man/man7/raw.7">usr/share/man/man7/raw.7</a> (as installed by the .deb). Online: <a href="https://sources.debian.org/src/manpages/6.03-2/man7/raw.7/">sources.debian.org/src/manpages/6.03-2/man7/raw.7</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

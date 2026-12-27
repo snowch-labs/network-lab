@@ -1,0 +1,513 @@
+<article class="man-page" data-page="iperf3.1" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">IPERF3(1)</td>
+    <td class="head-vol">User Manuals</td>
+    <td class="head-rtitle">IPERF3(1)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">iperf3 - perform network throughput tests</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<p class="Pp"><b>iperf3 -s [</b> <i>options</i> <b>]</b>
+  <br/>
+  <b>iperf3 -c</b> <i>server</i> <b>[</b> <i>options</i> <b>]</b></p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp">iperf3 is a tool for performing network throughput measurements.
+    It can test TCP, UDP, or SCTP throughput. To perform an iperf3 test the user
+    must establish both a server and a client.</p>
+<p class="Pp">The iperf3 executable contains both client and server
+    functionality. An iperf3 server can be started using either of the -s or
+    --server command-line parameters, for example:</p>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>iperf3 -s</dd>
+  <dt></dt>
+  <dd>iperf3 --server </dd>
+</dl>
+<p class="Pp">Note that many iperf3 parameters have both short (-s) and long
+    (--server) forms. In this section we will generally use the short form of
+    command-line flags, unless only the long form of a flag is available.</p>
+<p class="Pp">By default, the iperf3 server listens on TCP port 5201 for
+    connections from an iperf3 client. A custom port can be specified by using
+    the -p flag, for example:</p>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>iperf3 -s -p 5002</dd>
+</dl>
+<p class="Pp">After the server is started, it will listen for connections from
+    iperf3 clients (in other words, the iperf3 program run in client mode). The
+    client mode can be started using the -c command-line option, which also
+    requires a host to which iperf3 should connect. The host can by specified by
+    hostname, IPv4 literal, or IPv6 literal:</p>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>iperf3 -c iperf3.example.com</dd>
+  <dt></dt>
+  <dd>iperf3 -c 192.0.2.1</dd>
+  <dt></dt>
+  <dd>iperf3 -c 2001:db8::1</dd>
+</dl>
+<p class="Pp">If the iperf3 server is running on a non-default TCP port, that
+    port number needs to be specified on the client as well:</p>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>iperf3 -c iperf3.example.com -p 5002</dd>
+</dl>
+<p class="Pp">The initial TCP connection is used to exchange test parameters,
+    control the start and end of the test, and to exchange test results. This is
+    sometimes referred to as the &quot;control connection&quot;. The actual test
+    data is sent over a separate TCP connection, as a separate flow of UDP
+    packets, or as an independent SCTP connection, depending on what protocol
+    was specified by the client.</p>
+<p class="Pp">Normally, the test data is sent from the client to the server, and
+    measures the upload speed of the client. Measuring the download speed from
+    the server can be done by specifying the -R flag on the client. This causes
+    data to be sent from the server to the client.</p>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>iperf3 -c iperf3.example.com -p 5202 -R</dd>
+</dl>
+<p class="Pp">Results are displayed on both the client and server. There will be
+    at least one line of output per measurement interval (by default a
+    measurement interval lasts for one second, but this can be changed by the -i
+    option). Each line of output includes (at least) the time since the start of
+    the test, amount of data transferred during the interval, and the average
+    bitrate over that interval. Note that the values for each measurement
+    interval are taken from the point of view of the endpoint process emitting
+    that output (in other words, the output on the client shows the measurement
+    interval data for the client.</p>
+<p class="Pp">At the end of the test is a set of statistics that shows (at least
+    as much as possible) a summary of the test as seen by both the sender and
+    the receiver, with lines tagged accordingly. Recall that by default the
+    client is the sender and the server is the receiver, although as indicated
+    above, use of the -R flag will reverse these roles.</p>
+<p class="Pp">The client can be made to retrieve the server-side output for a
+    given test by specifying the --get-server-output flag.</p>
+<p class="Pp">Either the client or the server can produce its output in a JSON
+    structure, useful for integration with other programs, by passing it the -J
+    flag. Because the contents of the JSON structure are only completely known
+    after the test has finished, no JSON output will be emitted until the end of
+    the test.</p>
+<p class="Pp">iperf3 has a (overly) large set of command-line options that can
+    be used to set the parameters of a test. They are given in the &quot;GENERAL
+    OPTIONS&quot; section of the manual page below, as well as summarized in
+    iperf3's help output, which can be viewed by running iperf3 with the -h
+    flag.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="general-options">GENERAL
+  OPTIONS</h1>
+<dl class="Bl-tag">
+  <dt id="p"><b>-p</b>, <b>--port</b>
+    <i>n</i></dt>
+  <dd>set server port to listen on/connect to to <i>n</i> (default 5201)</dd>
+  <dt id="f"><b>-f</b>, <b>--format</b> </dt>
+  <dd>[kmgtKMGT] format to report: Kbits/Mbits/Gbits/Tbits</dd>
+  <dt id="i"><b>-i</b>, <b>--interval</b>
+    <i>n</i></dt>
+  <dd>pause <i>n</i> seconds between periodic throughput reports; default is 1,
+      use 0 to disable</dd>
+  <dt id="I"><b>-I</b>, <b>--pidfile</b>
+    <i>file</i></dt>
+  <dd>write a file with the process ID, most useful when running as a
+    daemon.</dd>
+  <dt id="F"><b>-F</b>, <b>--file</b>
+    <i>name</i></dt>
+  <dd>Use a file as the source (on the sender) or sink (on the receiver) of
+      data, rather than just generating random data or throwing it away. This
+      feature is used for finding whether or not the storage subsystem is the
+      bottleneck for file transfers. It does not turn iperf3 into a file
+      transfer tool. The length, attributes, and in some cases contents of the
+      received file may not match those of the original file.</dd>
+  <dt id="A"><b>-A</b>, <b>--affinity</b>
+    <i>n/n,m</i></dt>
+  <dd>Set the CPU affinity, if possible (Linux, FreeBSD, and Windows only). On
+      both the client and server you can set the local affinity by using the
+      <i>n</i> form of this argument (where <i>n</i> is a CPU number). In
+      addition, on the client side you can override the server's affinity for
+      just that one test, using the <i>n,m</i> form of argument. Note that when
+      using this feature, a process will only be bound to a single CPU (as
+      opposed to a set containing potentially multiple CPUs).</dd>
+  <dt id="B"><b>-B</b>, <b>--bind</b>
+    <i>host</i>[<b>%</b><i>dev</i>]</dt>
+  <dd>bind to the specific interface associated with address <i>host</i>. If an
+      optional interface is specified, it is treated as a shortcut for
+      <b>--bind-dev </b><i>dev</i>. Note that a percent sign and interface
+      device name are required for IPv6 link-local address literals.</dd>
+  <dt id="bind-dev"><b>--bind-dev</b>
+    <i>dev</i></dt>
+  <dd>bind to the specified network interface. This option uses SO_BINDTODEVICE,
+      and may require root permissions. (Available on Linux and possibly other
+      systems.)</dd>
+  <dt id="V"><b>-V</b>, <b>--verbose</b>
+    </dt>
+  <dd>give more detailed output</dd>
+  <dt id="J"><b>-J</b>, <b>--json</b> </dt>
+  <dd>output in JSON format</dd>
+  <dt id="logfile"><b>--logfile</b>
+    <i>file</i></dt>
+  <dd>send output to a log file.</dd>
+  <dt id="forceflush"><b>--forceflush</b>
+    </dt>
+  <dd>force flushing output at every interval. Used to avoid buffering when
+      sending output to pipe.</dd>
+  <dt id="timestamps"><b>--timestamps</b>[<b>=</b><i>format</i>]</dt>
+  <dd>prepend a timestamp at the start of each output line. By default,
+      timestamps have the format emitted by <b>ctime</b>(<b>1</b>). Optionally,
+      = followed by a format specification can be passed to customize the
+      timestamps, see <b>strftime</b>(<b>3</b>). If this optional format is
+      given, the = must immediately follow the <b>--timestamps</b> option with
+      no whitespace intervening.</dd>
+  <dt id="rcv-timeout"><b>--rcv-timeout</b>
+    <i>#</i></dt>
+  <dd>set idle timeout for receiving data during active tests. The receiver will
+      halt a test if no data is received from the sender for this number of ms
+      (default to 12000 ms, or 2 minutes).</dd>
+  <dt id="snd-timeout"><b>--snd-timeout</b>
+    <i>#</i></dt>
+  <dd>set timeout for unacknowledged TCP data (on both test and control
+      connections) This option can be used to force a faster test timeout in
+      case of a network partition during a test. The required parameter is
+      specified in ms, and defaults to the system settings. This functionality
+      depends on the TCP_USER_TIMEOUT socket option, and will not work on
+      systems that do not support it.</dd>
+  <dt id="d"><b>-d</b>, <b>--debug</b> </dt>
+  <dd>emit debugging output. Primarily (perhaps exclusively) of use to
+      developers.</dd>
+  <dt id="v"><b>-v</b>, <b>--version</b>
+    </dt>
+  <dd>show version information and quit</dd>
+  <dt id="h"><b>-h</b>, <b>--help</b> </dt>
+  <dd>show a help synopsis
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="server-specific-options">SERVER
+  SPECIFIC OPTIONS</h1>
+<dl class="Bl-tag">
+  <dt id="s"><b>-s</b>, <b>--server</b> </dt>
+  <dd>run in server mode</dd>
+  <dt id="D"><b>-D</b>, <b>--daemon</b> </dt>
+  <dd>run the server in background as a daemon</dd>
+  <dt id="1"><b>-1</b>, <b>--one-off</b></dt>
+  <dd>handle one client connection, then exit. If an idle time is set, the
+      server will exit after that amount of time with no connection.</dd>
+  <dt id="idle-timeout"><b>--idle-timeout</b>
+    <i>n</i></dt>
+  <dd>restart the server after <i>n</i> seconds in case it gets stuck. In
+      one-off mode, this is the number of seconds the server will wait before
+      exiting.</dd>
+  <dt id="server-bitrate-limit"><b>--server-bitrate-limit</b>
+    <i>n</i>[KMGT]</dt>
+  <dd>set a limit on the server side, which will cause a test to abort if the
+      client specifies a test of more than <i>n</i> bits per second, or if the
+      average data sent or received by the client (including all data streams)
+      is greater than <i>n</i> bits per second. The default limit is zero, which
+      implies no limit. The interval over which to average the data rate is 5
+      seconds by default, but can be specified by adding a '/' and a number to
+      the bitrate specifier.</dd>
+  <dt id="rsa-private-key-path"><b>--rsa-private-key-path</b>
+    <i>file</i></dt>
+  <dd>path to the RSA private key (not password-protected) used to decrypt
+      authentication credentials from the client (if built with OpenSSL
+      support).</dd>
+  <dt id="authorized-users-path"><b>--authorized-users-path</b>
+    <i>file</i></dt>
+  <dd>path to the configuration file containing authorized users credentials to
+      run iperf tests (if built with OpenSSL support). The file is a comma
+      separated list of usernames and password hashes; more information on the
+      structure of the file can be found in the EXAMPLES section.</dd>
+  <dt id="time-skew-thresholdsecond"><b>--time-skew-threshold</b>second<b>
+    <i>seconds</i></b></dt>
+  <dd>time skew threshold (in seconds) between the server and client during the
+      authentication process.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="client-specific-options">CLIENT
+  SPECIFIC OPTIONS</h1>
+<dl class="Bl-tag">
+  <dt id="c"><b>-c</b>, <b>--client</b>
+    <i>host</i>[<b>%</b><i>dev</i>]</dt>
+  <dd>run in client mode, connecting to the specified server. By default, a test
+      consists of sending data from the client to the server, unless the -R flag
+      is specified. If an optional interface is specified, it is treated as a
+      shortcut for <b>--bind-dev </b><i>dev</i>. Note that a percent sign and
+      interface device name are required for IPv6 link-local address
+    literals.</dd>
+  <dt id="sctp"><b>--sctp</b></dt>
+  <dd>use SCTP rather than TCP (FreeBSD and Linux)</dd>
+  <dt id="u"><b>-u</b>, <b>--udp</b></dt>
+  <dd>use UDP rather than TCP</dd>
+  <dt id="connect-timeout"><b>--connect-timeout</b>
+    <i>n</i></dt>
+  <dd>set timeout for establishing the initial control connection to the server,
+      in milliseconds. The default behavior is the operating system's timeout
+      for TCP connection establishment. Providing a shorter value may speed up
+      detection of a down iperf3 server.</dd>
+  <dt id="b"><b>-b</b>, <b>--bitrate</b>
+    <i>n</i>[KMGT]</dt>
+  <dd>set target bitrate to <i>n</i> bits/sec (default 1 Mbit/sec for UDP,
+      unlimited for TCP/SCTP). If there are multiple streams (-P flag), the
+      throughput limit is applied separately to each stream. You can also add a
+      '/' and a number to the bitrate specifier. This is called &quot;burst
+      mode&quot;. It will send the given number of packets without pausing, even
+      if that temporarily exceeds the specified throughput limit. Setting the
+      target bitrate to 0 will disable bitrate limits (particularly useful for
+      UDP tests). This throughput limit is implemented internally inside iperf3,
+      and is available on all platforms. Compare with the --fq-rate flag. This
+      option replaces the --bandwidth flag, which is now deprecated but (at
+      least for now) still accepted.</dd>
+  <dt id="pacing-timer"><b>--pacing-timer</b>
+    <i>n</i>[KMGT]</dt>
+  <dd>set pacing timer interval in microseconds (default 1000 microseconds, or 1
+      ms). This controls iperf3's internal pacing timer for the -b/--bitrate
+      option. The timer fires at the interval set by this parameter. Smaller
+      values of the pacing timer parameter smooth out the traffic emitted by
+      iperf3, but potentially at the cost of performance due to more frequent
+      timer processing.</dd>
+  <dt id="fq-rate"><b>--fq-rate</b>
+    <i>n</i>[KMGT]</dt>
+  <dd>Set a rate to be used with fair-queueing based socket-level pacing, in
+      bits per second. This pacing (if specified) will be in addition to any
+      pacing due to iperf3's internal throughput pacing (-b/--bitrate flag), and
+      both can be specified for the same test. Only available on platforms
+      supporting the SO_MAX_PACING_RATE socket option (currently only Linux).
+      The default is no fair-queueing based pacing.</dd>
+  <dt id="no-fq-socket-pacing"><b>--no-fq-socket-pacing</b></dt>
+  <dd>This option is deprecated and will be removed. It is equivalent to
+      specifying --fq-rate=0.</dd>
+  <dt id="t"><b>-t</b>, <b>--time</b>
+    <i>n</i></dt>
+  <dd>time in seconds to transmit for (default 10 secs)</dd>
+  <dt id="n"><b>-n</b>, <b>--bytes</b>
+    <i>n</i>[KMGT]</dt>
+  <dd>number of bytes to transmit (instead of -t)</dd>
+  <dt id="k"><b>-k</b>, <b>--blockcount</b>
+    <i>n</i>[KMGT]</dt>
+  <dd>number of blocks (packets) to transmit (instead of -t or -n)</dd>
+  <dt id="l"><b>-l</b>, <b>--length</b>
+    <i>n</i>[KMGT]</dt>
+  <dd>length of buffer to read or write. For TCP tests, the default value is
+      128KB. In the case of UDP, iperf3 tries to dynamically determine a
+      reasonable sending size based on the path MTU; if that cannot be
+      determined it uses 1460 bytes as a sending size. For SCTP tests, the
+      default size is 64KB.</dd>
+  <dt id="cport"><b>--cport</b>
+    <i>port</i></dt>
+  <dd>bind data streams to a specific client port (for TCP and UDP only, default
+      is to use an ephemeral port)</dd>
+  <dt id="P"><b>-P</b>, <b>--parallel</b>
+    <i>n</i></dt>
+  <dd>number of parallel client streams to run. Note that iperf3 is single
+      threaded, so if you are CPU bound, this will not yield higher
+    throughput.</dd>
+  <dt id="R"><b>-R</b>, <b>--reverse</b></dt>
+  <dd>reverse the direction of a test, so that the server sends data to the
+      client</dd>
+  <dt id="bidir"><b>--bidir</b></dt>
+  <dd>test in both directions (normal and reverse), with both the client and
+      server sending and receiving data simultaneously</dd>
+  <dt id="w"><b>-w</b>, <b>--window</b>
+    <i>n</i>[KMGT]</dt>
+  <dd>set socket buffer size / window size. This value gets sent to the server
+      and used on that side too; on both sides this option sets both the sending
+      and receiving socket buffer sizes. This option can be used to set
+      (indirectly) the maximum TCP window size. Note that on Linux systems, the
+      effective maximum window size is approximately double what is specified by
+      this option (this behavior is not a bug in iperf3 but a
+      &quot;feature&quot; of the Linux kernel, as documented by <a class="xr" href="tcp.7.html">tcp(7)</a> and
+      <a class="xr" href="socket.7.html">socket(7)</a>).</dd>
+  <dt id="M"><b>-M</b>, <b>--set-mss</b>
+    <i>n</i></dt>
+  <dd>set TCP/SCTP maximum segment size (MTU - 40 bytes)</dd>
+  <dt id="N"><b>-N</b>, <b>--no-delay</b>
+    </dt>
+  <dd>set TCP/SCTP no delay, disabling Nagle's Algorithm</dd>
+  <dt id="4"><b>-4</b>, <b>--version4</b> </dt>
+  <dd>only use IPv4</dd>
+  <dt id="6"><b>-6</b>, <b>--version6</b> </dt>
+  <dd>only use IPv6</dd>
+  <dt id="S"><b>-S</b>, <b>--tos</b>
+    <i>n</i></dt>
+  <dd>set the IP type of service. The usual prefixes for octal and hex can be
+      used, i.e. 52, 064 and 0x34 all specify the same value.</dd>
+  <dt id="dscp"><b>--dscp
+    </b><i>dscp</i></dt>
+  <dd>set the IP DSCP bits. Both numeric and symbolic values are accepted.
+      Numeric values can be specified in decimal, octal and hex (see --tos
+      above). To set both the DSCP bits and the ECN bits, use --tos.</dd>
+  <dt id="L"><b>-L</b>, <b>--flowlabel</b>
+    <i>n</i></dt>
+  <dd>set the IPv6 flow label (currently only supported on Linux)</dd>
+  <dt id="X"><b>-X</b>, <b>--xbind</b>
+    <i>name</i></dt>
+  <dd>Bind SCTP associations to a specific subset of links using sctp_bindx(3).
+      The <b>--B</b> flag will be ignored if this flag is specified. Normally
+      SCTP will include the protocol addresses of all active links on the local
+      host when setting up an association. Specifying at least one <b>--X</b>
+      name will disable this behaviour. This flag must be specified for each
+      link to be included in the association, and is supported for both iperf
+      servers and clients (the latter are supported by passing the first
+      <b>--X</b> argument to bind(2)). Hostnames are accepted as arguments and
+      are resolved using getaddrinfo(3). If the <b>--4</b> or <b>--6</b> flags
+      are specified, names which do not resolve to addresses within the
+      specified protocol family will be ignored.</dd>
+  <dt id="nstreams"><b>--nstreams</b>
+    <i>n</i></dt>
+  <dd>Set number of SCTP streams.</dd>
+  <dt id="Z"><b>-Z</b>, <b>--zerocopy</b>
+    </dt>
+  <dd>Use a &quot;zero copy&quot; method of sending data, such as sendfile(2),
+      instead of the usual write(2).</dd>
+  <dt id="O"><b>-O</b>, <b>--omit</b>
+    <i>n</i></dt>
+  <dd>Perform pre-test for N seconds and omit the pre-test statistics, to skip
+      past the TCP slow-start period.</dd>
+  <dt id="T"><b>-T</b>, <b>--title</b>
+    <i>str</i></dt>
+  <dd>Prefix every output line with this string.</dd>
+  <dt id="extra-data"><b>--extra-data</b>
+    <i>str</i></dt>
+  <dd>Specify an extra data string field to be included in JSON output.</dd>
+  <dt id="C"><b>-C</b>, <b>--congestion</b>
+    <i>algo</i></dt>
+  <dd>Set the congestion control algorithm (Linux and FreeBSD only). An older
+      <b>--linux-congestion</b> synonym for this flag is accepted but is
+      deprecated.</dd>
+  <dt id="get-server-output"><b>--get-server-output</b></dt>
+  <dd>Get the output from the server. The output format is determined by the
+      server (in particular, if the server was invoked with the <b>--json</b>
+      flag, the output will be in JSON format, otherwise it will be in
+      human-readable format). If the client is run with <b>--json</b>, the
+      server output is included in a JSON object; otherwise it is appended at
+      the bottom of the human-readable output.</dd>
+  <dt id="udp-counters-64bit"><b>--udp-counters-64bit</b></dt>
+  <dd>Use 64-bit counters in UDP test packets. The use of this option can help
+      prevent counter overflows during long or high-bitrate UDP tests. Both
+      client and server need to be running at least version 3.1 for this option
+      to work. It may become the default behavior at some point in the
+    future.</dd>
+  <dt id="repeating-payload"><b>--repeating-payload</b></dt>
+  <dd>Use repeating pattern in payload, instead of random bytes. The same
+      payload is used in iperf2 (ASCII '0..9' repeating). It might help to test
+      and reveal problems in networking gear with hardware compression
+      (including some WiFi access points), where iperf2 and iperf3 perform
+      differently, just based on payload entropy.</dd>
+  <dt id="dont-fragment"><b>--dont-fragment</b></dt>
+  <dd>Set the IPv4 Don't Fragment (DF) bit on outgoing packets. Only applicable
+      to tests doing UDP over IPv4.</dd>
+  <dt id="username"><b>--username</b>
+    <i>username</i></dt>
+  <dd>username to use for authentication to the iperf server (if built with
+      OpenSSL support). The password will be prompted for interactively when the
+      test is run. Note, the password to use can also be specified via the
+      IPERF3_PASSWORD environment variable. If this variable is present, the
+      password prompt will be skipped.</dd>
+  <dt id="rsa-public-key-path"><b>--rsa-public-key-path</b>
+    <i>file</i></dt>
+  <dd>path to the RSA public key used to encrypt authentication credentials (if
+      built with OpenSSL support)
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="examples">EXAMPLES</h1>
+<section class="Ss">
+<h2 class="Ss" id="authentication-rsa-keypair">Authentication
+  - RSA Keypair</h2>
+<p class="Pp">The authentication feature of iperf3 requires an RSA public
+    keypair. The public key is used to encrypt the authentication token
+    containing the user credentials, while the private key is used to decrypt
+    the authentication token. The private key must be in PEM format and
+    additionally must not have a password set. The public key must be in PEM
+    format and use SubjectPrefixKeyInfo encoding. An example of a set of
+    UNIX/Linux commands using OpenSSL to generate a correctly-formed keypair
+    follows:</p>
+<p class="Pp">
+  <br/>
+  &gt; openssl genrsa -des3 -out private.pem 2048</p>
+<p class="Pp">&gt; openssl rsa -in private.pem -outform PEM -pubout -out
+    public.pem</p>
+<p class="Pp">&gt; openssl rsa -in private.pem -out private_not_protected.pem
+    -outform PEM
+  <br/>
+</p>
+<p class="Pp">After these commands, the public key will be contained in the file
+    public.pem and the private key will be contained in the file
+    private_not_protected.pem.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="authentication-authorized-users-configuration-file">Authentication
+  - Authorized users configuration file</h2>
+<p class="Pp">A simple plaintext file must be provided to the iperf3 server in
+    order to specify the authorized user credentials. The file is a simple list
+    of comma-separated pairs of a username and a corresponding password hash.
+    The password hash is a SHA256 hash of the string
+    &quot;{$user}$password&quot;. The file can also contain commented lines
+    (starting with the # character). An example of commands to generate the
+    password hash on a UNIX/Linux system is given below:</p>
+<p class="Pp">
+  <br/>
+  &gt; S_USER=mario S_PASSWD=rossi</p>
+<p class="Pp">&gt; echo -n &quot;{$S_USER}$S_PASSWD&quot; | sha256sum | awk '{
+    print $1 }'
+  <br/>
+</p>
+<p class="Pp">An example of a password file (with an entry corresponding to the
+    above username and password) is given below:</p>
+<p class="Pp">
+  <br/>
+  &gt; cat credentials.csv</p>
+<p class="Pp"># file format: username,sha256</p>
+<p class="Pp">mario,bf7a49a846d44b454a5d11e7acfaf13d138bbe0b7483aa3e050879700572709b
+  <br/>
+</p>
+<p class="Pp"></p>
+<p class="Pp"></p>
+</section>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="authors">AUTHORS</h1>
+<p class="Pp">A list of the contributors to iperf3 can be found within the
+    documentation located at https://software.es.net/iperf/dev.html#authors.</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp">libiperf(3), https://software.es.net/iperf</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">September 2022</td>
+    <td class="foot-os">ESnet</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>iperf3</b> version <b>3.12-1+deb12u2</b> (source package iperf3 3.12-1+deb12u2).</p>
+<p>Licence: <a class="licence" href="../licences/iperf3-LICENSE.txt">Lawrence Berkeley National Labs BSD variant licence</a> (SPDX: <code>BSD-3-Clause-LBNL</code>), as stated in upstream LICENSE; debian/copyright &#x27;Files: *&#x27; stanza (BSD-3-clause-iperf).</p>
+<p>See also: <a class="licence" href="../licences/iperf3-LICENSE.txt">iperf3-LICENSE.txt</a>.</p>
+<p>Authors and copyright as stated in the page: <a href="#authors">AUTHORS</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/iperf3_3.12-1+deb12u2.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">2014-2022, The Regents of the University of California,
+ through Lawrence Berkeley National Laboratory (subject to receipt of any
+ required approvals from the U.S. Dept. of Energy).  All rights reserved.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/iperf3-3.12-1+deb12u2/installed/usr/share/man/man1/iperf3.1">usr/share/man/man1/iperf3.1</a> (as installed by the .deb). Online: <a href="https://sources.debian.org/src/iperf3/3.12-1+deb12u2/src/iperf3.1/">sources.debian.org/src/iperf3/3.12-1+deb12u2/src/iperf3.1</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

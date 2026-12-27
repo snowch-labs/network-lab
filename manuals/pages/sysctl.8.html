@@ -1,0 +1,196 @@
+<article class="man-page" data-page="sysctl.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">SYSCTL(8)</td>
+    <td class="head-vol">System Administration</td>
+    <td class="head-rtitle">SYSCTL(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">sysctl - configure kernel parameters at runtime</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<p class="Pp"><b>sysctl</b> [<i>options</i>]
+    [<i>variable</i>[<b>=</b><i>value</i>]] [...]
+  <br/>
+  <b>sysctl -p</b> [<i>file</i> or <i>regexp</i>] [...]</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp"><b>sysctl</b> is used to modify kernel parameters at runtime. The
+    parameters available are those listed under /proc/sys/. Procfs is required
+    for <b>sysctl</b> support in Linux. You can use <b>sysctl</b> to both read
+    and write sysctl data.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="parameters">PARAMETERS</h1>
+<dl class="Bl-tag">
+  <dt id="variable"><i>variable</i></dt>
+  <dd>The name of a key to read from. An example is kernel.ostype. The '/'
+      separator is also accepted in place of a '.'.</dd>
+  <dt id="parameters-variable"><i>variable</i>=<i>value</i></dt>
+  <dd>To set a key, use the form <i>variable</i>=<i>value</i> where
+      <i>variable</i> is the key and <i>value</i> is the value to set it to. If
+      the value contains quotes or characters which are parsed by the shell, you
+      may need to enclose the value in double quotes.</dd>
+  <dt id="n"><b>-n</b>, <b>--values</b></dt>
+  <dd>Use this option to disable printing of the key name when printing
+    values.</dd>
+  <dt id="e"><b>-e</b>, <b>--ignore</b></dt>
+  <dd>Use this option to ignore errors about unknown keys.</dd>
+  <dt id="N"><b>-N</b>, <b>--names</b></dt>
+  <dd>Use this option to only print the names. It may be useful with shells that
+      have programmable completion.</dd>
+  <dt id="q"><b>-q</b>, <b>--quiet</b></dt>
+  <dd>Use this option to not display the values set to stdout.</dd>
+  <dt id="w"><b>-w</b>, <b>--write</b></dt>
+  <dd>Use this option when all arguments prescribe a key to be set.</dd>
+  <dt id="p"><b>-p</b>[<i>FILE</i>],
+    <b>--load</b>[=<i>FILE</i>]</dt>
+  <dd>Load in sysctl settings from the file specified or /etc/sysctl.conf if
+      none given. Specifying - as filename means reading data from standard
+      input. Using this option will mean arguments to <b>sysctl</b> are files,
+      which are read in the order they are specified. The file argument may be
+      specified as regular expression.</dd>
+  <dt id="a"><b>-a</b>, <b>--all</b></dt>
+  <dd>Display all values currently available.</dd>
+  <dt id="deprecated"><b>--deprecated</b></dt>
+  <dd>Include deprecated parameters to <b>--all</b> values listing.</dd>
+  <dt id="b"><b>-b</b>, <b>--binary</b></dt>
+  <dd>Print value without new line.</dd>
+  <dt id="system"><b>--system</b></dt>
+  <dd>Load settings from all system configuration files. See the <b>SYSTEM FILE
+      PRECEDENCE</b> section below.</dd>
+  <dt id="r"><b>-r</b>, <b>--pattern</b>
+    <i>pattern</i></dt>
+  <dd>Only apply settings that match <i>pattern</i>. The <i>pattern</i> uses
+      extended regular expression syntax.</dd>
+  <dt id="A"><b>-A</b></dt>
+  <dd>Alias of <b>-a</b></dd>
+  <dt id="d"><b>-d</b></dt>
+  <dd>Alias of <b>-h</b></dd>
+  <dt id="f"><b>-f</b></dt>
+  <dd>Alias of <b>-p</b></dd>
+  <dt id="X"><b>-X</b></dt>
+  <dd>Alias of <b>-a</b></dd>
+  <dt id="o"><b>-o</b></dt>
+  <dd>Does nothing, exists for BSD compatibility.</dd>
+  <dt id="x"><b>-x</b></dt>
+  <dd>Does nothing, exists for BSD compatibility.</dd>
+  <dt id="h"><b>-h</b>, <b>--help</b></dt>
+  <dd>Display help text and exit.</dd>
+  <dt id="V"><b>-V</b>, <b>--version</b></dt>
+  <dd>Display version information and exit.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="system-file-precedence">SYSTEM
+  FILE PRECEDENCE</h1>
+<p class="Pp">When using the <b>--system</b> option, <b>sysctl</b> will read
+    files from directories in the following list in given order from top to
+    bottom. Once a file of a given filename is loaded, any file of the same name
+    in subsequent directories is ignored.</p>
+<p class="Pp">/etc/sysctl.d/*.conf
+  <br/>
+  /run/sysctl.d/*.conf
+  <br/>
+  /usr/local/lib/sysctl.d/*.conf
+  <br/>
+  /usr/lib/sysctl.d/*.conf
+  <br/>
+  /lib/sysctl.d/*.conf
+  <br/>
+  /etc/sysctl.conf</p>
+<p class="Pp">All configuration files are sorted in lexicographic order,
+    regardless of the directory they reside in. Configuration files can either
+    be completely replaced (by having a new configuration file with the same
+    name in a directory of higher priority) or partially replaced (by having a
+    configuration file that is ordered later).</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="examples">EXAMPLES</h1>
+<p class="Pp">/sbin/sysctl -a
+  <br/>
+  /sbin/sysctl -n kernel.hostname
+  <br/>
+  /sbin/sysctl -w kernel.domainname=&quot;example.com&quot;
+  <br/>
+  /sbin/sysctl -p/etc/sysctl.conf
+  <br/>
+  /sbin/sysctl -a --pattern forward
+  <br/>
+  /sbin/sysctl -a --pattern forward$
+  <br/>
+  /sbin/sysctl -a --pattern 'net.ipv4.conf.(eth|wlan)0.arp'
+  <br/>
+  /sbin/sysctl --pattern '^net.ipv6' --system</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="deprecated-parameters">DEPRECATED
+  PARAMETERS</h1>
+<p class="Pp">The <b>base_reachable_time</b> and <b>retrans_time</b> are
+    deprecated. The <b>sysctl</b> command does not allow changing values of
+    these parameters. Users who insist to use deprecated kernel interfaces
+    should push values to /proc file system by other means. For example:</p>
+<p class="Pp">echo 256 &gt;
+  /proc/sys/net/ipv6/neigh/eth0/base_reachable_time</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="files">FILES</h1>
+<p class="Pp"><i>/proc/sys</i>
+  <br/>
+  <i>/etc/sysctl.d/*.conf</i>
+  <br/>
+  <i>/run/sysctl.d/*.conf</i>
+  <br/>
+  <i>/usr/local/lib/sysctl.d/*.conf</i>
+  <br/>
+  <i>/usr/lib/sysctl.d/*.conf</i>
+  <br/>
+  <i>/lib/sysctl.d/*.conf</i>
+  <br/>
+  <i>/etc/sysctl.conf</i></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><a class="xr" href="sysctl.conf.5.html"><b>sysctl.conf</b>(5)</a> <b>regex</b>(7)</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="author">AUTHOR</h1>
+<p class="Pp"><a class="Lk" href="mailto:staikos@0wned.org">George Staikos</a></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="reporting-bugs">REPORTING
+  BUGS</h1>
+<p class="Pp">Please send bug reports to
+    <a class="Lk" href="mailto:procps@freelists.org">procps@freelists.org</a></p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">2021-03-29</td>
+    <td class="foot-os">procps-ng</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>procps</b> version <b>2:4.0.2-3</b> (source package procps 2:4.0.2-3).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in the page&#x27;s own header (lines 1-8).</p>
+<p>The page's original header, reproduced verbatim:</p>
+<pre class="notice-header">.\&quot; Copyright 1999, George Staikos (staikos@0wned.org)
+.\&quot; This file may be used subject to the terms and conditions of the
+.\&quot; GNU General Public License Version 2, or any later version
+.\&quot; at your option, as published by the Free Software Foundation.
+.\&quot; This program is distributed in the hope that it will be useful,
+.\&quot; but WITHOUT ANY WARRANTY; without even the implied warranty of
+.\&quot; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+.\&quot; GNU General Public License for more details.&quot;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/procps-4.0.2-3/installed/usr/share/man/man8/sysctl.8">usr/share/man/man8/sysctl.8</a> (as installed by the .deb). Online: <a href="https://sources.debian.org/src/procps/4.0.2-3/man/sysctl.8/">sources.debian.org/src/procps/4.0.2-3/man/sysctl.8</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

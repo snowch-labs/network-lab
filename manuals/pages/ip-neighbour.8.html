@@ -1,0 +1,292 @@
+<article class="man-page" data-page="ip-neighbour.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">IP-NEIGHBOUR(8)</td>
+    <td class="head-vol">Linux</td>
+    <td class="head-rtitle">IP-NEIGHBOUR(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">ip-neighbour - neighbour/arp tables management.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<br/>
+<p class="Pp"><b>ip</b> [ <i>OPTIONS</i> ] <b>neigh</b> { <i>COMMAND</i> |
+    <b>help</b> }</p>
+<p class="Pp"></p>
+<p class="Pp"><b>ip neigh</b> { <b>add</b> | <b>del</b> | <b>change</b> |
+    <b>replace</b> } { <i>ADDR</i> [ <b>lladdr</b> <i>LLADDR</i> ] [ <b>nud</b>
+    <i>STATE</i> ] | <b>proxy</b> <i>ADDR</i> } [ <b>dev</b> <i>DEV</i> ] [
+    <b>router</b> ] [ <b>use</b> ] [ <b>managed</b> ] [ <b>extern_learn</b>
+  ]</p>
+<p class="Pp"><b>ip neigh</b> { <b>show</b> | <b>flush</b> } [ <b>proxy</b> ] [
+    <b>to</b> <i>PREFIX</i> ] [ <b>dev</b> <i>DEV</i> ] [ <b>nud</b>
+    <i>STATE</i> ] [ <b>vrf</b> <i>NAME</i> ] [ <b>nomaster</b> ]</p>
+<p class="Pp"><b>ip neigh get</b> <i>ADDR</i> <b>dev</b> <i>DEV</i></p>
+<p class="Pp"><i>STATE</i> := { <b>permanent</b> | <b>noarp</b> | <b>stale</b> |
+    <b>reachable</b> | <b>none</b> | <b>incomplete</b> | <b>delay</b> |
+    <b>probe</b> | <b>failed</b> }</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp">The <b>ip neigh</b> command manipulates <i>neighbour</i> objects
+    that establish bindings between protocol addresses and link layer addresses
+    for hosts sharing the same link. Neighbour entries are organized into
+    tables. The IPv4 neighbour table is also known by another name - the ARP
+    table.</p>
+<p class="Pp"></p>
+<p class="Pp">The corresponding commands display neighbour bindings and their
+    properties, add new neighbour entries and delete old ones.</p>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="ip">ip neighbour add</dt>
+  <dd>add a new neighbour entry</dd>
+  <dt id="description-ip">ip neighbour change</dt>
+  <dd>change an existing entry</dd>
+  <dt id="description-ip-2">ip neighbour replace</dt>
+  <dd>add a new entry or change an existing one</dd>
+</dl>
+<div class="Bd-indent">
+<p class="Pp">These commands create new neighbour records or update existing
+    ones.</p>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="to"><b>to</b><i> ADDRESS
+    </i><b>(default)</b></dt>
+  <dd>the protocol address of the neighbour. It is either an IPv4 or IPv6
+      address.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="dev"><b>dev</b><i> NAME</i></dt>
+  <dd>the interface to which this neighbour is attached.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="proxy"><b>proxy</b></dt>
+  <dd>indicates whether we are proxying for this neighbour entry
+    <p class="Pp"></p>
+  </dd>
+  <dt id="router"><b>router</b></dt>
+  <dd>indicates whether neighbour is a router
+    <p class="Pp"></p>
+  </dd>
+  <dt id="use"><b>use</b></dt>
+  <dd>this neigh entry is in &quot;use&quot;. This option can be used to
+      indicate to the kernel that a controller is using this dynamic entry. If
+      the entry does not exist, the kernel will resolve it. If it exists, an
+      attempt to refresh the neighbor entry will be triggered.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="managed"><b>managed</b></dt>
+  <dd>this neigh entry is &quot;managed&quot;. This option can be used to
+      indicate to the kernel that a controller is using this dynamic entry. In
+      contrast to &quot;use&quot;, if the entry does not exist, the kernel will
+      resolve it and periodically attempt to auto-refresh the neighbor entry
+      such that it remains in resolved state when possible.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="extern_learn"><b>extern_learn</b></dt>
+  <dd>this neigh entry was learned externally. This option can be used to
+      indicate to the kernel that this is a controller learnt dynamic entry.
+      Kernel will not gc such an entry.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="lladdr"><b>lladdr</b><i>
+    LLADDRESS</i></dt>
+  <dd>the link layer address of the neighbour. <i>LLADDRESS</i> can also be
+      <b>null</b>.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="nud"><b>nud</b><i> STATE</i></dt>
+  <dd>the state of the neighbour entry. <b>nud</b> is an abbreviation for
+      'Neighbour Unreachability Detection'. The state can take one of the
+      following values:
+    <p class="Pp"></p>
+  </dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="permanent"><b>permanent</b></dt>
+  <dd>the neighbour entry is valid forever and can be only be removed
+      administratively.</dd>
+  <dt id="noarp"><b>noarp</b></dt>
+  <dd>the neighbour entry is valid. No attempts to validate this entry will be
+      made but it can be removed when its lifetime expires.</dd>
+  <dt id="reachable"><b>reachable</b></dt>
+  <dd>the neighbour entry is valid until the reachability timeout expires.</dd>
+  <dt id="stale"><b>stale</b></dt>
+  <dd>the neighbour entry is valid but suspicious. This option to <b>ip
+      neigh</b> does not change the neighbour state if it was valid and the
+      address is not changed by this command.</dd>
+  <dt id="none"><b>none</b></dt>
+  <dd>this is a pseudo state used when initially creating a neighbour entry or
+      after trying to remove it before it becomes free to do so.</dd>
+  <dt id="incomplete"><b>incomplete</b></dt>
+  <dd>the neighbour entry has not (yet) been validated/resolved.</dd>
+  <dt id="delay"><b>delay</b></dt>
+  <dd>neighbor entry validation is currently delayed.</dd>
+  <dt id="probe"><b>probe</b></dt>
+  <dd>neighbor is being probed.</dd>
+  <dt id="failed"><b>failed</b></dt>
+  <dd>max number of probes exceeded without success, neighbor validation has
+      ultimately failed.</dd>
+</dl>
+</div>
+</div>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="description-ip-3">ip neighbour delete</dt>
+  <dd>delete a neighbour entry</dd>
+</dl>
+<div class="Bd-indent">
+<p class="Pp">The arguments are the same as with <b>ip neigh add</b>, except
+    that <b>lladdr</b> and <b>nud</b> are ignored.</p>
+<p class="Pp"></p>
+<p class="Pp"><b>Warning:</b> Attempts to delete or manually change a
+    <b>noarp</b> entry created by the kernel may result in unpredictable
+    behaviour. Particularly, the kernel may try to resolve this address even on
+    a <b>NOARP</b> interface or if the address is multicast or broadcast.</p>
+</div>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="description-ip-4">ip neighbour show</dt>
+  <dd>list neighbour entries</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="description-to"><b>to</b><i> ADDRESS
+    </i><b>(default)</b></dt>
+  <dd>the prefix selecting the neighbours to list.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-dev"><b>dev</b><i>
+    NAME</i></dt>
+  <dd>only list the neighbours attached to this device.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="vrf"><b>vrf</b><i> NAME</i></dt>
+  <dd>only list the neighbours for given VRF.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="nomaster"><b>nomaster</b></dt>
+  <dd>only list neighbours attached to an interface with no master.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-proxy"><b>proxy</b></dt>
+  <dd>list neighbour proxies.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="unused"><b>unused</b></dt>
+  <dd>only list neighbours which are not currently in use.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-nud"><b>nud</b><i>
+    STATE</i></dt>
+  <dd>only list neighbour entries in this state. <i>NUD_STATE</i> takes values
+      listed below or the special value <b>all</b> which means all states. This
+      option may occur more than once. If this option is absent, <b>ip</b> lists
+      all entries except for <b>none</b> and <b>noarp</b>.</dd>
+</dl>
+</div>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="description-ip-5">ip neighbour flush</dt>
+  <dd>flush neighbour entries</dd>
+</dl>
+<div class="Bd-indent">This command has the same arguments as <b>show.</b> The
+  differences are that it does not run when no arguments are given, and that the
+  default neighbour states to be flushed do not include <b>permanent</b> and
+  <b>noarp</b>.
+<p class="Pp"></p>
+<p class="Pp">With the <b>-statistics</b> option, the command becomes verbose.
+    It prints out the number of deleted neighbours and the number of rounds made
+    to flush the neighbour table. If the option is given twice, <b>ip neigh
+    flush</b> also dumps all the deleted neighbours.</p>
+</div>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="description-ip-6">ip neigh get</dt>
+  <dd>lookup a neighbour entry to a destination given a device</dd>
+</dl>
+<div class="Bd-indent">
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="description-proxy-2"><b>proxy</b></dt>
+  <dd>indicates whether we should lookup a proxy neighbour entry
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-to-2"><b>to</b><i> ADDRESS
+    </i><b>(default)</b></dt>
+  <dd>the prefix selecting the neighbour to query.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-dev-2"><b>dev</b><i>
+    NAME</i></dt>
+  <dd>get neighbour entry attached to this device.</dd>
+</dl>
+</div>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="examples">EXAMPLES</h1>
+<p class="Pp">ip neighbour</p>
+<div class="Bd-indent">Shows the current neighbour table in kernel.</div>
+<p class="Pp">ip neigh flush dev eth0</p>
+<div class="Bd-indent">Removes entries in the neighbour table on device
+  eth0.</div>
+<p class="Pp">ip neigh get 10.0.1.10 dev eth0</p>
+<div class="Bd-indent">Performs a neighbour lookup in the kernel and returns a
+  neighbour entry.</div>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><a class="xr" href="ip.8.html"><b>ip</b>(8)</a></p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="author">AUTHOR</h1>
+<p class="Pp">Original Manpage by Michail Litvak
+  &lt;mci@owl.openwall.com&gt;</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">20 Dec 2011</td>
+    <td class="foot-os">iproute2</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>iproute2</b> version <b>6.1.0-3</b> (source package iproute2 6.1.0-3).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2</a> (SPDX: <code>GPL-2.0-only</code>), as stated in debian/copyright, &#x27;Files: *&#x27; stanza; upstream COPYING.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/iproute2_6.1.0-3.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">1996-2001 Alexey Kuznetsov &lt;kuznet@ms2.inr.ac.ru&gt;
+           1996-2017 Stephen Hemminger &lt;stephen@networkplumber.org&gt;
+           1999 Pavel Golubev &lt;pg@ksi-linux.com&gt;
+           2001-2004 Lubomir Bulej &lt;pallas@kadan.cz&gt;
+           2001 Robert Olsson &lt;robert.olsson@its.uu.se&gt;
+           2000-2002 Joakim Axelsson &lt;gozem@linux.nu&gt;
+           2000-2002 J Hadi Salim &lt;hadi@cyberus.ca&gt;
+           2002-2007 Volkswagen Group Electronic Research
+           2003-2010 Jozsef Kadlecsik &lt;kadlec@blackhole.kfki.hu&gt;
+           2004 Harald Welte &lt;laforge@gnumonks.org&gt;
+           2004-2007 USAGI/WIDE Project
+           2006,2008 Junio C Hamano
+           2008 Intel Corporation.
+           2009 Wolfgang Grandegger &lt;wg@grandegger.com&gt;
+           2011 Czech Technical University in Prague
+           2011 Volkswagen Group Research
+           2011-2012 Kathleen Nichols &lt;nichols@pollere.com&gt;
+           2011-2012 Van Jacobson &lt;van@pollere.com&gt;
+           2012 Michael D. Taht &lt;dave.taht@bufferbloat.net&gt;
+           2012 Eric Dumazet &lt;edumazet@google.com&gt;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/iproute2-6.1.0-3/installed/usr/share/man/man8/ip-neighbour.8">usr/share/man/man8/ip-neighbour.8</a> (as installed by the .deb). Online: <a href="https://sources.debian.org/src/iproute2/6.1.0-3/man/man8/ip-neighbour.8/">sources.debian.org/src/iproute2/6.1.0-3/man/man8/ip-neighbour.8</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

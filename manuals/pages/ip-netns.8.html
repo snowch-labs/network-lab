@@ -1,0 +1,263 @@
+<article class="man-page" data-page="ip-netns.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">IP-NETNS(8)</td>
+    <td class="head-vol">Linux</td>
+    <td class="head-rtitle">IP-NETNS(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">ip-netns - process network namespace management</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<br/>
+<p class="Pp"><b>ip</b> [ <i>OPTIONS</i> ] <b>netns</b> { <i>COMMAND</i> |
+    <b>help</b> }</p>
+<p class="Pp"><b>ip netns</b> [ <b>list</b> ]</p>
+<p class="Pp"><b>ip netns add</b> <i>NETNSNAME</i></p>
+<p class="Pp"><b>ip netns attach</b> <i>NETNSNAME PID</i></p>
+<p class="Pp"><b>ip [-all] netns del</b> [ <i>NETNSNAME</i> ]</p>
+<p class="Pp"><b>ip netns set</b> <i>NETNSNAME NETNSID</i></p>
+<p class="Pp"><i>NETNSID</i> := <i>auto</i> | <i>POSITIVE-INT</i></p>
+<p class="Pp"><b>ip netns identify</b> [ <i>PID</i> ]</p>
+<p class="Pp"><b>ip netns pids</b> <i>NETNSNAME</i></p>
+<p class="Pp"><b>ip [-all] netns exec </b> [ <i>NETNSNAME</i> ]
+    <i>command</i>...</p>
+<p class="Pp"><b>ip netns monitor</b></p>
+<p class="Pp"><b>ip netns list-id</b> [ target-nsid <i>POSITIVE-INT</i> ] [ nsid
+    <i>POSITIVE-INT</i> ]</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp">A network namespace is logically another copy of the network
+    stack, with its own routes, firewall rules, and network devices.</p>
+<p class="Pp">By default a process inherits its network namespace from its
+    parent. Initially all the processes share the same default network namespace
+    from the init process.</p>
+<p class="Pp">By convention a named network namespace is an object at
+    <b>/run/netns/</b>NAME that can be opened. The file descriptor resulting
+    from opening <b>/run/netns/</b>NAME refers to the specified network
+    namespace. Holding that file descriptor open keeps the network namespace
+    alive. The file descriptor can be used with the <b>setns(2)</b> system call
+    to change the network namespace associated with a task.</p>
+<p class="Pp">For applications that are aware of network namespaces, the
+    convention is to look for global network configuration files first in
+    <b>/etc/netns/</b>NAME<b>/</b> then in <b>/etc/</b>. For example, if you
+    want a different version of <b>/etc/resolv.conf</b> for a network namespace
+    used to isolate your vpn you would name it
+    <b>/etc/netns/myvpn/resolv.conf.</b></p>
+<p class="Pp"><b>ip netns exec</b> automates handling of this configuration,
+    file convention for network namespace unaware applications, by creating a
+    mount namespace and bind mounting all of the per network namespace configure
+    files into their traditional location in /etc.</p>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="ip"><b>ip netns list - show all of the
+    named network namespaces</b></dt>
+  <dd>
+    <p class="Pp">This command displays all of the network namespaces in
+        /run/netns</p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-ip"><b>ip netns add NAME - create
+    a new named network namespace</b></dt>
+  <dd>
+    <p class="Pp">If NAME is available in /run/netns this command creates a new
+        network namespace and assigns NAME.</p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-ip-2"><b>ip netns attach NAME PID -
+    create a new named network namespace</b></dt>
+  <dd>
+    <p class="Pp">If NAME is available in /run/netns this command attaches the
+        network namespace of the process PID to NAME as if it were created with
+        ip netns.</p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-ip-3"><b>ip [-all] netns delete [
+    NAME ] - delete the name of a network namespace(s)</b></dt>
+  <dd>
+    <p class="Pp">If NAME is present in /run/netns it is umounted and the mount
+        point is removed. If this is the last user of the network namespace the
+        network namespace will be freed and all physical devices will be moved
+        to the default one, otherwise the network namespace persists until it
+        has no more users. ip netns delete may fail if the mount point is in use
+        in another mount namespace.</p>
+    <p class="Pp">If <b>-all</b> option was specified then all the network
+        namespace names will be removed.</p>
+    <p class="Pp">It is possible to lose the physical device when it was moved
+        to netns and then this netns was deleted with a running process:</p>
+    <p class="Pp"></p>
+  </dd>
+</dl>
+<div class="Bd-indent">$ ip netns add net0</div>
+<div class="Bd-indent">$ ip link set dev eth0 netns net0</div>
+<div class="Bd-indent">$ ip netns exec net0 SOME_PROCESS_IN_BACKGROUND</div>
+<div class="Bd-indent">$ ip netns del net0</div>
+<p class="Pp"></p>
+<div class="Bd-indent">and eth0 will appear in the default netns only after
+  SOME_PROCESS_IN_BACKGROUND will exit or will be killed. To prevent this the
+  processes running in net0 should be killed before deleting the netns:
+<p class="Pp"></p>
+</div>
+<div class="Bd-indent">$ ip netns pids net0 | xargs kill</div>
+<div class="Bd-indent">$ ip netns del net0</div>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="description-ip-4"><b>ip netns set NAME NETNSID -
+    assign an id to a peer network namespace</b></dt>
+  <dd>
+    <p class="Pp">This command assigns a id to a peer network namespace. This id
+        is valid only in the current network namespace. If the keyword
+        &quot;auto&quot; is specified an available nsid will be chosen. This id
+        will be used by the kernel in some netlink messages. If no id is
+        assigned when the kernel needs it, it will be automatically assigned by
+        the kernel. Once it is assigned, it's not possible to change it.</p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-ip-5"><b>ip netns identify [PID] -
+    Report network namespaces names for process</b></dt>
+  <dd>
+    <p class="Pp">This command walks through /run/netns and finds all the
+        network namespace names for network namespace of the specified process,
+        if PID is not specified then the current process will be used.</p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-ip-6"><b>ip netns pids NAME - Report
+    processes in the named network namespace</b></dt>
+  <dd>
+    <p class="Pp">This command walks through proc and finds all of the process
+        who have the named network namespace as their primary network
+      namespace.</p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-ip-7"><b>ip [-all] netns exec [ NAME
+    ] cmd ... - Run cmd in the named network namespace</b></dt>
+  <dd>
+    <p class="Pp">This command allows applications that are network namespace
+        unaware to be run in something other than the default network namespace
+        with all of the configuration for the specified network namespace
+        appearing in the customary global locations. A network namespace and
+        bind mounts are used to move files from their network namespace specific
+        location to their default locations without affecting other
+      processes.</p>
+    <p class="Pp">If <b>-all</b> option was specified then <b>cmd</b> will be
+        executed synchronously on the each named network namespace even if
+        <b>cmd</b> fails on some of them. Network namespace name is printed on
+        each <b>cmd</b> executing.</p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-ip-8"><b>ip netns monitor - Report
+    as network namespace names are added and deleted</b></dt>
+  <dd>
+    <p class="Pp">This command watches network namespace name addition and
+        deletion events and prints a line for each event it sees.</p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="description-ip-9"><b>ip netns list-id
+    [target-nsid POSITIVE-INT] [nsid POSITIVE-INT] - list network namespace ids
+    (nsid)</b></dt>
+  <dd>
+    <p class="Pp">Network namespace ids are used to identify a peer network
+        namespace. This command displays nsids of the current network namespace
+        and provides the corresponding iproute2 netns name (from /run/netns) if
+        any.</p>
+    <p class="Pp">The <b>target-nsid</b> option enables to display nsids of the
+        specified network namespace instead of the current network namespace.
+        This <b>target-nsid</b> is a nsid from the current network
+      namespace.</p>
+    <p class="Pp">The <b>nsid</b> option enables to display only this nsid. It
+        is a nsid from the current network namespace. In combination with the
+        <b>target-nsid</b> option, it enables to convert a specific nsid from
+        the current network namespace to a nsid of the <b>target-nsid</b>
+        network namespace.</p>
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="examples">EXAMPLES</h1>
+<p class="Pp">ip netns list</p>
+<div class="Bd-indent">Shows the list of current named network namespaces</div>
+<p class="Pp">ip netns add vpn</p>
+<div class="Bd-indent">Creates a network namespace and names it vpn</div>
+<p class="Pp">ip netns exec vpn ip link set lo up</p>
+<div class="Bd-indent">Bring up the loopback interface in the vpn network
+  namespace.</div>
+<p class="Pp">ip netns add foo
+  <br/>
+  ip netns add bar
+  <br/>
+  ip netns set foo 12
+  <br/>
+  ip netns set bar 13
+  <br/>
+  ip -n foo netns set foo 22
+  <br/>
+  ip -n foo netns set bar 23
+  <br/>
+  ip -n bar netns set foo 32
+  <br/>
+  ip -n bar netns set bar 33
+  <br/>
+  ip netns list-id target-nsid 12</p>
+<div class="Bd-indent">Shows the list of nsids from the network namespace
+  foo.</div>
+ip netns list-id target-nsid 12 nsid 13
+<div class="Bd-indent">Get nsid of bar from the network namespace foo (result is
+  23).</div>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><a class="xr" href="ip.8.html"><b>ip</b>(8)</a></p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="author">AUTHOR</h1>
+<p class="Pp">Original Manpage by Eric W. Biederman
+  <br/>
+  Manpage revised by Nicolas Dichtel &lt;nicolas.dichtel@6wind.com&gt;</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">16 Jan 2013</td>
+    <td class="foot-os">iproute2</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>iproute2</b> version <b>6.1.0-3</b> (source package iproute2 6.1.0-3).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2</a> (SPDX: <code>GPL-2.0-only</code>), as stated in debian/copyright, &#x27;Files: *&#x27; stanza; upstream COPYING.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/iproute2_6.1.0-3.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">1996-2001 Alexey Kuznetsov &lt;kuznet@ms2.inr.ac.ru&gt;
+           1996-2017 Stephen Hemminger &lt;stephen@networkplumber.org&gt;
+           1999 Pavel Golubev &lt;pg@ksi-linux.com&gt;
+           2001-2004 Lubomir Bulej &lt;pallas@kadan.cz&gt;
+           2001 Robert Olsson &lt;robert.olsson@its.uu.se&gt;
+           2000-2002 Joakim Axelsson &lt;gozem@linux.nu&gt;
+           2000-2002 J Hadi Salim &lt;hadi@cyberus.ca&gt;
+           2002-2007 Volkswagen Group Electronic Research
+           2003-2010 Jozsef Kadlecsik &lt;kadlec@blackhole.kfki.hu&gt;
+           2004 Harald Welte &lt;laforge@gnumonks.org&gt;
+           2004-2007 USAGI/WIDE Project
+           2006,2008 Junio C Hamano
+           2008 Intel Corporation.
+           2009 Wolfgang Grandegger &lt;wg@grandegger.com&gt;
+           2011 Czech Technical University in Prague
+           2011 Volkswagen Group Research
+           2011-2012 Kathleen Nichols &lt;nichols@pollere.com&gt;
+           2011-2012 Van Jacobson &lt;van@pollere.com&gt;
+           2012 Michael D. Taht &lt;dave.taht@bufferbloat.net&gt;
+           2012 Eric Dumazet &lt;edumazet@google.com&gt;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/iproute2-6.1.0-3/installed/usr/share/man/man8/ip-netns.8">usr/share/man/man8/ip-netns.8</a> (as installed by the .deb); <a class="source" href="../source/iproute2-6.1.0-3/upstream/man/man8/ip-netns.8.in">man/man8/ip-netns.8.in</a> (source package). Online: <a href="https://sources.debian.org/src/iproute2/6.1.0-3/man/man8/ip-netns.8.in/">sources.debian.org/src/iproute2/6.1.0-3/man/man8/ip-netns.8.in</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

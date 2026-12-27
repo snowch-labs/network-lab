@@ -12,3 +12,6 @@ spike/qemu-wasm/dl/
 spike/qemu-wasm/www/
 *.log
 node_modules/
+
+# manual set build output (manuals/build.sh)
+manuals/out/

@@ -1,0 +1,405 @@
+<article class="man-page" data-page="ip-address.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">IP-ADDRESS(8)</td>
+    <td class="head-vol">Linux</td>
+    <td class="head-rtitle">IP-ADDRESS(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">ip-address - protocol address management</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<br/>
+<p class="Pp"><b>ip</b> [ <i>OPTIONS</i> ] <b>address</b> { <i>COMMAND</i> |
+    <b>help</b> }</p>
+<p class="Pp"></p>
+<p class="Pp"><b>ip address</b> { <b>add</b> | <b>change</b> | <b>replace</b> }
+    <i>IFADDR</i><b> dev </b><i>IFNAME</i> [ <i>LIFETIME</i> ] [
+    <i>CONFFLAG-LIST</i> ]</p>
+<p class="Pp"><b>ip address del</b> <i>IFADDR</i><b> dev </b><i>IFNAME</i><b> [
+    </b><i>mngtmpaddr</i><b> ]</b></p>
+<p class="Pp"><b>ip address</b> { <b>save</b> | <b>flush</b> } [ <b>dev</b>
+    <i>IFNAME</i> ] [ <b>scope</b> <i>SCOPE-ID</i> ] [ <b>metric</b>
+    <i>METRIC</i> ] [ <b>to</b> <i>PREFIX</i> ] [ <i>FLAG-LIST</i> ] [
+    <b>label</b> <i>PATTERN</i> ] [ <i>up</i> ]</p>
+<p class="Pp"><b>ip address</b> [ <b>show</b> [ <b>dev</b> <i>IFNAME</i> ] [
+    <b>scope</b> <i>SCOPE-ID</i> ] [ <b>to</b> <i>PREFIX</i> ] [
+    <i>FLAG-LIST</i> ] [ <b>label</b> <i>PATTERN</i> ] [ <b>master</b>
+    <i>DEVICE</i> ] [ <b>type</b> <i>TYPE</i> ] [ <b>vrf</b> <i>NAME</i> ] [
+    <b>up</b> ] [ <b>nomaster</b> ] ]</p>
+<p class="Pp"><b>ip address</b> { <b>showdump</b> | <b>restore</b> }</p>
+<p class="Pp"><i>IFADDR</i> := <i>PREFIX</i> | <i>ADDR</i> <b>peer</b>
+    <i>PREFIX</i> [ <b>broadcast</b> <i>ADDR</i> ] [ <b>anycast</b> <i>ADDR</i>
+    ] [ <b>label</b> <i>LABEL</i> ] [ <b>scope</b> <i>SCOPE-ID</i> ]</p>
+<p class="Pp"><i>SCOPE-ID</i> := [ <b>host</b> | <b>link</b> | <b>global</b> |
+    <i>NUMBER</i> ]</p>
+<p class="Pp"><i>FLAG-LIST</i> := [ <i>FLAG-LIST</i> ] <i>FLAG</i></p>
+<p class="Pp"><i>FLAG</i> := [ [<b>-</b>]<b>permanent</b> |
+    [<b>-</b>]<b>dynamic</b> | [<b>-</b>]<b>secondary</b> |
+    [<b>-</b>]<b>primary</b> | [<b>-</b>]<b>tentative</b> |
+    [<b>-</b>]<b>deprecated</b> | [<b>-</b>]<b>dadfailed</b> |
+    [<b>-</b>]<b>temporary</b> | <i>CONFFLAG-LIST</i> ]</p>
+<p class="Pp"><i>CONFFLAG-LIST</i> := [ <i>CONFFLAG-LIST</i> ]
+  <i>CONFFLAG</i></p>
+<p class="Pp"><i>CONFFLAG</i> := [ <b>home</b> | <b>mngtmpaddr</b> |
+    <b>nodad</b> | <b>optimistic</b> | <b>noprefixroute</b> | <b>autojoin</b>
+  ]</p>
+<p class="Pp"><i>LIFETIME</i> := [ <b>valid_lft</b><i> LFT</i> ] [
+    <b>preferred_lft</b> <i>LFT</i> ]</p>
+<p class="Pp"><i>LFT</i> := [ <b>forever</b> | <i>SECONDS</i> ]</p>
+<p class="Pp"><i>TYPE</i> := [ <b>bridge</b> | <b>bridge_slave</b> | <b>bond</b>
+    | <b>bond_slave</b> | <b>can</b> | <b>dummy</b> | <b>hsr</b> | <b>ifb</b> |
+    <b>ipoib</b> | <b>macvlan</b> | <b>macvtap</b> | <b>vcan</b> | <b>veth</b> |
+    <b>vlan</b> | <b>vxlan</b> | <b>ip6tnl</b> | <b>ipip</b> | <b>sit</b> |
+    <b>gre</b> | <b>gretap</b> | <b>erspan</b> | <b>ip6gre</b> |
+    <b>ip6gretap</b> | <b>ip6erspan</b> | <b>vti</b> | <b>vrf</b> | <b>nlmon</b>
+    | <b>ipvlan</b> | <b>lowpan</b> | <b>geneve</b> | <b>macsec</b> ]</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp">The <b>address</b> is a protocol (IPv4 or IPv6) address attached
+    to a network device. Each device must have at least one address to use the
+    corresponding protocol. It is possible to have several different addresses
+    attached to one device. These addresses are not discriminated, so that the
+    term <b>alias</b> is not quite appropriate for them and we do not use it in
+    this document.</p>
+<p class="Pp">The <b>ip address</b> command displays addresses and their
+    properties, adds new addresses and deletes old ones.</p>
+<p class="Pp"></p>
+<section class="Ss">
+<h2 class="Ss" id="ip-address-add-add-new-protocol-address">ip
+  address add - add new protocol address.</h2>
+<dl class="Bl-tag">
+  <dt id="dev"><b>dev</b><i> IFNAME
+    </i></dt>
+  <dd>the name of the device to add the address to.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="local"><b>local</b><i> ADDRESS
+    </i><b>(default)</b></dt>
+  <dd>the address of the interface. The format of the address depends on the
+      protocol. It is a dotted quad for IP and a sequence of hexadecimal
+      halfwords separated by colons for IPv6. The <i>ADDRESS</i> may be followed
+      by a slash and a decimal number which encodes the network prefix length.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="peer"><b>peer</b><i>
+    ADDRESS</i></dt>
+  <dd>the address of the remote endpoint for pointopoint interfaces. Again, the
+      <i>ADDRESS</i> may be followed by a slash and a decimal number, encoding
+      the network prefix length. If a peer address is specified, the local
+      address cannot have a prefix length. The network prefix is associated with
+      the peer rather than with the local address.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="broadcast"><b>broadcast</b><i>
+    ADDRESS</i></dt>
+  <dd>the broadcast address on the interface.
+    <p class="Pp">It is possible to use the special symbols <b>'+'</b> and
+        <b>'-'</b> instead of the broadcast address. In this case, the broadcast
+        address is derived by setting/resetting the host bits of the interface
+        prefix.</p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="label"><b>label</b><i>
+    LABEL</i></dt>
+  <dd>Each address may be tagged with a label string. The maximum allowed total
+      length of label is 15 characters.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="scope"><b>scope</b><i>
+    SCOPE_VALUE</i></dt>
+  <dd>the scope of the area where this address is valid. The available scopes
+      are listed in file <b>/etc/iproute2/rt_scopes</b>. Predefined scope values
+      are:
+    <p class="Pp">
+      <br/>
+      <b>global</b> - the address is globally valid.</p>
+    <p class="Pp"><b>site</b> - (IPv6 only, deprecated) the address is site
+        local, i.e. it is valid inside this site.</p>
+    <p class="Pp"><b>link</b> - the address is link local, i.e. it is valid only
+        on this device.</p>
+    <p class="Pp"><b>host</b> - the address is valid only inside this host.
+      <br/>
+    </p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="metric"><b>metric</b><i>
+    NUMBER</i></dt>
+  <dd>priority of prefix route associated with address.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="valid_lft"><b>valid_lft</b><i>
+    LFT</i></dt>
+  <dd>the valid lifetime of this address; see section 5.5.4 of RFC 4862. When it
+      expires, the address is removed by the kernel. Defaults to <b>forever</b>.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="preferred_lft"><b>preferred_lft</b><i>
+    LFT</i></dt>
+  <dd>the preferred lifetime of this address; see section 5.5.4 of RFC 4862.
+      When it expires, the address is no longer used for new outgoing
+      connections. Defaults to <b>forever</b>.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="home"><b>home</b></dt>
+  <dd>(IPv6 only) designates this address the &quot;home address&quot; as
+      defined in RFC 6275.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="mngtmpaddr"><b>mngtmpaddr</b></dt>
+  <dd>(IPv6 only) make the kernel manage temporary addresses created from this
+      one as template on behalf of Privacy Extensions (RFC3041). For this to
+      become active, the <b>use_tempaddr</b> sysctl setting has to be set to a
+      value greater than zero. The given address needs to have a prefix length
+      of 64. This flag allows to use privacy extensions in a manually configured
+      network, just like if stateless auto-configuration was active.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="nodad"><b>nodad</b></dt>
+  <dd>(IPv6 only) do not perform Duplicate Address Detection (RFC 4862) when
+      adding this address.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="optimistic"><b>optimistic</b></dt>
+  <dd>(IPv6 only) When performing Duplicate Address Detection, use the RFC 4429
+      optimistic variant.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="noprefixroute"><b>noprefixroute</b></dt>
+  <dd>Do not automatically create a route for the network prefix of the added
+      address, and don't search for one to delete when removing the address.
+      Changing an address to add this flag will remove the automatically added
+      prefix route, changing it to remove this flag will create the prefix route
+      automatically.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="autojoin"><b>autojoin</b></dt>
+  <dd>Joining multicast groups on Ethernet level via <b>ip maddr</b> command
+      does not work if connected to an Ethernet switch that does IGMP snooping
+      since the switch would not replicate multicast packets on ports that did
+      not have IGMP reports for the multicast addresses.
+    <p class="Pp">Linux VXLAN interfaces created via <b>ip link add vxlan</b>
+        have the <b>group</b> option that enables them to do the required
+      join.</p>
+    <p class="Pp">Using the <b>autojoin</b> flag when adding a multicast address
+        enables similar functionality for Openvswitch VXLAN interfaces as well
+        as other tunneling mechanisms that need to receive multicast
+      traffic.</p>
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="ip-address-delete-delete-protocol-address">ip
+  address delete - delete protocol address</h2>
+<p class="Pp"><b>Arguments:</b> coincide with the arguments of <b>ip addr
+    add.</b> The device name is a required argument. The rest are optional. If
+    no arguments are given, the first address is deleted.</p>
+<p class="Pp"></p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="ip-address-show-look-at-protocol-addresses">ip
+  address show - look at protocol addresses</h2>
+<dl class="Bl-tag">
+  <dt id="ip-address-show-look-at-protocol-addresses-dev"><b>dev</b><i> IFNAME
+    </i><b>(default)</b></dt>
+  <dd>name of device.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="ip-address-show-look-at-protocol-addresses-scope"><b>scope</b><i>
+    SCOPE_VAL</i></dt>
+  <dd>only list addresses with this scope.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="to"><b>to</b><i> PREFIX</i></dt>
+  <dd>only list addresses matching this prefix.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="ip-address-show-look-at-protocol-addresses-label"><b>label</b><i>
+    PATTERN</i></dt>
+  <dd>only list addresses with labels matching the <i>PATTERN</i>.
+      <i>PATTERN</i> is a usual shell style pattern.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="master"><b>master</b><i>
+    DEVICE</i></dt>
+  <dd>only list interfaces enslaved to this master device.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="vrf"><b>vrf</b><i> NAME </i></dt>
+  <dd>only list interfaces enslaved to this vrf.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="type"><b>type</b><i>
+    TYPE</i></dt>
+  <dd>only list interfaces of the given type.
+    <p class="Pp">Note that the type name is not checked against the list of
+        supported types - instead it is sent as-is to the kernel. Later it is
+        used to filter the returned interface list by comparing it with the
+        relevant attribute in case the kernel didn't filter already. Therefore
+        any string is accepted, but may lead to empty output.</p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="up"><b>up</b></dt>
+  <dd>only list running interfaces.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="nomaster"><b>nomaster</b></dt>
+  <dd>only list interfaces with no master.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="dynamic"><b>dynamic</b> and
+    <b>permanent</b></dt>
+  <dd>(IPv6 only) only list addresses installed due to stateless address
+      configuration or only list permanent (not dynamic) addresses. These two
+      flags are inverses of each other, so <b>-dynamic</b> is equal to
+      <b>permanent</b> and <b>-permanent</b> is equal to <b>dynamic</b>.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="tentative"><b>tentative</b></dt>
+  <dd>(IPv6 only) only list addresses which have not yet passed duplicate
+      address detection.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="ip-address-show-look-at-protocol-addresses-tentative"><b>-tentative</b></dt>
+  <dd>(IPv6 only) only list addresses which are not in the process of duplicate
+      address detection currently.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="deprecated"><b>deprecated</b></dt>
+  <dd>(IPv6 only) only list deprecated addresses.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="ip-address-show-look-at-protocol-addresses-deprecated"><b>-deprecated</b></dt>
+  <dd>(IPv6 only) only list addresses not being deprecated.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="dadfailed"><b>dadfailed</b></dt>
+  <dd>(IPv6 only) only list addresses which have failed duplicate address
+      detection.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="ip-address-show-look-at-protocol-addresses-dadfailed"><b>-dadfailed</b></dt>
+  <dd>(IPv6 only) only list addresses which have not failed duplicate address
+      detection.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="temporary"><b>temporary</b> or
+    <b>secondary</b></dt>
+  <dd>List temporary IPv6 or secondary IPv4 addresses only. The Linux kernel
+      shares a single bit for those, so they are actually aliases for each other
+      although the meaning differs depending on address family.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="ip-address-show-look-at-protocol-addresses-temporary"><b>-temporary</b>
+    or <b>-secondary</b></dt>
+  <dd>These flags are aliases for <b>primary</b>.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="primary"><b>primary</b></dt>
+  <dd>List only primary addresses, in IPv6 exclude temporary ones. This flag is
+      the inverse of <b>temporary</b> and <b>secondary</b>.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="ip-address-show-look-at-protocol-addresses-primary"><b>-primary</b></dt>
+  <dd>This is an alias for <b>temporary</b> or <b>secondary</b>.
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="ip-address-flush-flush-protocol-addresses">ip
+  address flush - flush protocol addresses</h2>
+<p class="Pp">This command flushes the protocol addresses selected by some
+    criteria.</p>
+<p class="Pp"></p>
+<p class="Pp">This command has the same arguments as <b>show</b> except that
+    <b>type</b> and <b>master</b> selectors are not supported. Another
+    difference is that it does not run when no arguments are given.</p>
+<p class="Pp"></p>
+<p class="Pp"><b>Warning:</b> This command and other <b>flush</b> commands are
+    unforgiving. They will cruelly purge all the addresses.</p>
+<p class="Pp"></p>
+<p class="Pp">With the <b>-statistics</b> option, the command becomes verbose.
+    It prints out the number of deleted addresses and the number of rounds made
+    to flush the address list. If this option is given twice, <b>ip address
+    flush</b> also dumps all the deleted addresses in the format described in
+    the previous subsection.</p>
+<p class="Pp"></p>
+</section>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="examples">EXAMPLES</h1>
+<p class="Pp">ip address show</p>
+<div class="Bd-indent">Shows IPv4 and IPv6 addresses assigned to all network
+  interfaces. The 'show' subcommand can be omitted.</div>
+<p class="Pp">ip address show up</p>
+<div class="Bd-indent">Same as above except that only addresses assigned to
+  active network interfaces are shown.</div>
+<p class="Pp">ip address show dev eth0</p>
+<div class="Bd-indent">Shows IPv4 and IPv6 addresses assigned to network
+  interface eth0.</div>
+<p class="Pp">ip address add 2001:0db8:85a3::0370:7334/64 dev eth1</p>
+<div class="Bd-indent">Adds an IPv6 address to network interface eth1.</div>
+<p class="Pp">ip address delete 2001:0db8:85a3::0370:7334/64 dev eth1</p>
+<div class="Bd-indent">Delete the IPv6 address added above.</div>
+<p class="Pp">ip address flush dev eth4 scope global</p>
+<div class="Bd-indent">Removes all global IPv4 and IPv6 addresses from device
+  eth4. Without 'scope global' it would remove all addresses including IPv6
+  link-local ones.</div>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><a class="xr" href="ip.8.html"><b>ip</b>(8)</a></p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="author">AUTHOR</h1>
+<p class="Pp">Original Manpage by Michail Litvak
+  &lt;mci@owl.openwall.com&gt;</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">20 Dec 2011</td>
+    <td class="foot-os">iproute2</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>iproute2</b> version <b>6.1.0-3</b> (source package iproute2 6.1.0-3).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2</a> (SPDX: <code>GPL-2.0-only</code>), as stated in debian/copyright, &#x27;Files: *&#x27; stanza; upstream COPYING.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/iproute2_6.1.0-3.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">1996-2001 Alexey Kuznetsov &lt;kuznet@ms2.inr.ac.ru&gt;
+           1996-2017 Stephen Hemminger &lt;stephen@networkplumber.org&gt;
+           1999 Pavel Golubev &lt;pg@ksi-linux.com&gt;
+           2001-2004 Lubomir Bulej &lt;pallas@kadan.cz&gt;
+           2001 Robert Olsson &lt;robert.olsson@its.uu.se&gt;
+           2000-2002 Joakim Axelsson &lt;gozem@linux.nu&gt;
+           2000-2002 J Hadi Salim &lt;hadi@cyberus.ca&gt;
+           2002-2007 Volkswagen Group Electronic Research
+           2003-2010 Jozsef Kadlecsik &lt;kadlec@blackhole.kfki.hu&gt;
+           2004 Harald Welte &lt;laforge@gnumonks.org&gt;
+           2004-2007 USAGI/WIDE Project
+           2006,2008 Junio C Hamano
+           2008 Intel Corporation.
+           2009 Wolfgang Grandegger &lt;wg@grandegger.com&gt;
+           2011 Czech Technical University in Prague
+           2011 Volkswagen Group Research
+           2011-2012 Kathleen Nichols &lt;nichols@pollere.com&gt;
+           2011-2012 Van Jacobson &lt;van@pollere.com&gt;
+           2012 Michael D. Taht &lt;dave.taht@bufferbloat.net&gt;
+           2012 Eric Dumazet &lt;edumazet@google.com&gt;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/iproute2-6.1.0-3/installed/usr/share/man/man8/ip-address.8">usr/share/man/man8/ip-address.8</a> (as installed by the .deb); <a class="source" href="../source/iproute2-6.1.0-3/upstream/man/man8/ip-address.8.in">man/man8/ip-address.8.in</a> (source package). Online: <a href="https://sources.debian.org/src/iproute2/6.1.0-3/man/man8/ip-address.8.in/">sources.debian.org/src/iproute2/6.1.0-3/man/man8/ip-address.8.in</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>
