@@ -145,8 +145,5 @@
 @media print{.man-search,.man-find,.man-panel-top{display:none}}
 .man-main .man-reader{max-width:56rem}
 
-/* Commands print long lines, so the steps get the width. Below 70rem the picture stands in the
-   step, as on a phone (steps.mjs); from there on it keeps a narrow column of its own. */
-.lesson-form.is-steps.is-wide{grid-template-columns:20rem minmax(0,1fr)}
-.lesson-form:not(.is-steps){grid-template-columns:minmax(0,1fr)}
-@media(min-width:70rem){.lesson-form:not(.is-steps){grid-template-columns:24rem minmax(0,1fr)}}
+/* Room for the whole of `ip addr`, where the screen has it. */
+@media(min-width:48rem){.output-tall{max-height:26rem}}

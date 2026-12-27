@@ -134,11 +134,15 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
     emulator.serial0_send('\x03');
     setTimeout(() => { if (active === id) emulator.serial0_send(`printf '\\036E%s 130\\n' ${id}\n`); }, 300);
   }
-  // Runs a command that the learner typed. started() is called when the guest begins it.
-  async function typed(host, command, onText, started = () => {}) {
+  // Runs a command that the learner typed on a host of a network, which is built first unless it
+  // is up. The command counts as waiting from the start, so that interrupt() also reaches one
+  // whose network is still being built. started() is called when the guest begins the command.
+  // null when the network could not be built.
+  async function typed(network, host, command, onText, started = () => {}) {
     const job = {id: 0, began: 0, hurried: false, timer: 0};
     jobs.add(job);
     try {
+      if (!(await useNetwork(network))) return null;
       return await shell(onHost(host, command), onText, id => {
         job.id = id;
         job.began = Date.now();
@@ -253,10 +257,17 @@ export function mountTerminal(element, {lab, hosts, network, chips, label, noun 
     running = true; runButton.disabled = true; input.value = '';
     lab.interrupt();
     if (!lab.isUp(network)) paint('Building the network…\n');
-    if (!(await lab.useNetwork(network))) return idle();
-    log += `<span class="term-cmd">${on}# ${esc(command)}</span>\n`;
-    // Stop shows once the command itself runs: not while a network is built or a check runs before it.
-    const result = await lab.typed(on, command, text => paint(text), () => { stopButton.hidden = false; });
+    // The command's line and Stop show once the command itself runs: not while a network is built
+    // or a check runs before it.
+    const result = await lab.typed(network, on, command, text => paint(text), () => {
+      log += `<span class="term-cmd">${on}# ${esc(command)}</span>\n`;
+      stopButton.hidden = false;
+      paint('');
+    });
+    if (!result) {
+      paint('The network could not be built. Run the command again to try once more.\n');
+      return idle();
+    }
     log += esc(result.text) + (result.code === 124 ? '(stopped after 60 seconds)\n' : '');
     if (log.length > 60000) log = log.slice(-40000);
     paint();

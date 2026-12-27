@@ -176,6 +176,15 @@ async function trouble(browser, options, log) {
   await page.click('[data-check]');
   await page.waitForFunction(() => /^Not fixed/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: MINUTE});
   say(Date.now() - started < 40_000, `Check ends a ping that still runs (${((Date.now() - started) / 1000).toFixed(0)} s)`);
+  // The same ping, typed while a network is built, and Check before the network is there.
+  await page.click('[data-reset-network]');
+  await page.fill('#term-fix input', 'ping 10.0.2.10');
+  await page.press('#term-fix input', 'Enter');
+  await page.waitForFunction(() => /Building the network/.test(document.querySelector('#term-fix .term-out').textContent));
+  const early = Date.now();
+  await page.click('[data-check]');
+  await page.waitForFunction(() => /^Not fixed/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: 2 * MINUTE});
+  say(Date.now() - early < 40_000, `Check ends a ping that was typed while a network was built (${((Date.now() - early) / 1000).toFixed(0)} s)`);
   // The right command and Check straight after it: the check waits for the command.
   await page.click('#term-fix .term-tabs button[data-host=printer]');
   for (const wait of [0, 20, 120, 400]) {
@@ -212,6 +221,25 @@ async function trouble(browser, options, log) {
   await context.close();
 }
 
+// Commands print long lines, so on a tablet there is one column, and on a desktop a narrow
+// one for the picture. The output shows every line, and all but the ends of the longest two.
+async function layout(browser, log) {
+  for (const [width, height, bench] of [[835, 1200, false], [1200, 900, true]]) {
+    const page = await browser.newPage({viewport: {width, height}});
+    await page.goto(BASE + 'lessons/1-1/');
+    await page.click('[data-go-run]');
+    await page.waitForSelector('[data-verdict]:not([hidden])', {timeout: 3 * MINUTE});
+    const seen = await page.evaluate(() => {
+      const box = document.querySelector('[data-output]');
+      return {bench: document.querySelector('.steps-bench').getBoundingClientRect().width > 0, width: box.clientWidth, cut: box.scrollHeight - box.clientHeight,
+        sideways: document.documentElement.scrollWidth > innerWidth + 1};
+    });
+    if (seen.bench !== bench || seen.width < 640 || seen.cut > 20 || seen.sideways) throw new Error(`the layout at ${width} px: ${JSON.stringify(seen)}`);
+    log.push(`  ok at ${width} px the picture ${bench ? 'has a narrow column' : 'stands in the step'}, and the output is ${seen.width} px wide and shows every line`);
+    await page.close();
+  }
+}
+
 (async () => {
   fs.mkdirSync(SHOTS, {recursive: true});
   const server = await serve(root, PORT), browser = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {});
@@ -220,7 +248,7 @@ async function trouble(browser, options, log) {
     const [width, theme] = label.split('-'), log = [label];
     const options = {viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme};
     const context = await browser.newContext(options);
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log)])];
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log), ...(theme === 'light' ? [() => layout(browser, log)] : [])])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });

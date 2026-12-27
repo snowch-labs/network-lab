@@ -4,7 +4,7 @@
 // opens or closes by itself, nothing is locked, and a tap on any row opens that
 // step. It follows C Foundry's chapters/steps.mjs, without its editor.
 //
-// From 48rem the lesson's picture stays on the left in the bench, and the steps
+// From 70rem the lesson's picture stays on the left in the bench, and the steps
 // change beside it (the lesson moves its picture: changed(step, wide)).
 
 const WIDE = '(min-width: 70rem)';
