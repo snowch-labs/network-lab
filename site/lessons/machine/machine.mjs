@@ -8,7 +8,7 @@ export const machine = {
   // The emulator is the one that lesson 5.4 brings.
   engine: new URL('../5-4/', import.meta.url),
   // The size of lab.bin.gz, for the download's progress.
-  bytes: 24885084,
+  bytes: 24916940,
   start: 'first-loopback',
 };
 export const EXAMPLE = ['first-loopback', 'the network of the example'];

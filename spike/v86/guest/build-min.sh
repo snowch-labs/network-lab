@@ -1,6 +1,18 @@
 # Build a minimal initramfs-only lab guest: busybox + real networking tools + only the network modules.
+# Run it as the README says: spike/v86/guest/scenarios.sh first, then this script in a debian:bookworm
+# (linux/386) container with this folder at /src. It writes /out/initrd-min.img, /out/bzImage and
+# /out/packages.txt (commit that as spike/v86/guest/packages.txt, from the same build as the image).
 set -e
-sed -i "s#http://#https://#g" /etc/apt/sources.list.d/debian.sources
+[ -f /src/scn/r1-to-r4/up.sh ] || { echo "no compiled scenarios in /src/scn: run spike/v86/guest/scenarios.sh first" >&2; exit 1; }
+# DEBIAN_SNAPSHOT=YYYYMMDDTHHMMSSZ installs from snapshot.debian.org as the archive was at that time,
+# so that a build can be repeated. Without it the build uses deb.debian.org as it is today.
+if [ -n "${DEBIAN_SNAPSHOT:-}" ]; then
+  sed -i -e "s#http://deb.debian.org/debian-security#https://snapshot.debian.org/archive/debian-security/$DEBIAN_SNAPSHOT#" \
+    -e "s#http://deb.debian.org/debian#https://snapshot.debian.org/archive/debian/$DEBIAN_SNAPSHOT#" /etc/apt/sources.list.d/debian.sources
+  echo 'Acquire::Check-Valid-Until "false";' > /etc/apt/apt.conf.d/99snapshot
+else
+  sed -i "s#http://#https://#g" /etc/apt/sources.list.d/debian.sources
+fi
 apt-get update -qq
 export DEBIAN_FRONTEND=noninteractive
 apt-get install -y -qq --no-install-recommends linux-image-686 kmod busybox-static coreutils \
@@ -18,9 +30,21 @@ mkdir -p $R/lib/i386-linux-gnu; cp -L /lib/ld-linux.so.2 $R/lib/; for l in $R/li
 # checks that each manual page marked in_guest comes from the same version (spike/v86/guest/packages.txt).
 # Each line: binary package, its version, its source package, the source version.
 echo /bin/busybox /lib/ld-linux.so.2 /boot/vmlinuz-* | tr ' ' '\n' >> /tmp/guest-files
+{
+  echo "# The Debian packages whose files are in the guest. Each line: binary package, its version, its source"
+  echo "# package, the source version. Written by spike/v86/guest/build-min.sh in the same build as the guest"
+  echo "# image (initrd-min.img and bzImage), from these archives (the Date of each archive's InRelease file):"
+  for f in /var/lib/apt/lists/*_InRelease; do
+    echo "#   $(basename "$f" _InRelease | sed 's#_dists_# #; s#_#/#g'): $(sed -n 's/^Date: //p' "$f")"
+  done
+  echo "# Base image: debian:bookworm (linux/386), Debian $(cat /etc/debian_version)."
+  echo "# Built at $(date -u +%Y%m%dT%H%M%SZ)${DEBIAN_SNAPSHOT:+, from snapshot.debian.org at $DEBIAN_SNAPSHOT}. To repeat the build, run it with"
+  echo "# DEBIAN_SNAPSHOT set to a snapshot.debian.org time that has all the archive dates above, such as the"
+  echo "# build time. Each source package is at https://snapshot.debian.org/package/SOURCE/VERSION/"
+} > /out/packages.txt
 sort -u /tmp/guest-files | while read f; do
   for g in "$f" "$(readlink -f "$f")" "${f#/usr}" "/usr$f"; do dpkg -S "$g" 2>/dev/null && break; done
-done | cut -d: -f1 | tr ', ' '\n\n' | grep -v '^$' | sort -u | xargs dpkg-query -W -f='${Package} ${Version} ${source:Package} ${source:Version}\n' | sort > /out/packages.txt
+done | cut -d: -f1 | tr ', ' '\n\n' | grep -v '^$' | sort -u | xargs dpkg-query -W -f='${Package} ${Version} ${source:Package} ${source:Version}\n' | sort >> /out/packages.txt
 for m in modprobe insmod lsmod depmod; do rm -f $R/bin/$m; ln -s kmod $R/bin/$m; done
 rm -f $R/bin/sh; ln -s dash $R/bin/sh
 echo 'export PS1="\h:\w# "' > $R/root/.bashrc
