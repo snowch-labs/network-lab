@@ -65,9 +65,10 @@ async function lesson(context, name, label, log) {
     }
     await page.waitForFunction(([selector, line]) => {
       const box = document.querySelector(selector);
-      return box.querySelector('[data-term-stop]').hidden && box.querySelector('.term-out').textContent.includes(line);
-    }, [term, `${host}# ${command}`], {timeout: 2 * MINUTE});
-    const out = await text(`${term} .term-out`), last = out.slice(out.lastIndexOf(`${host}# ${command}`));
+      // The whole line: a command can begin with another one, such as an address with one digit more.
+      return !box.querySelector('[data-term-run]').disabled && box.querySelector('.term-out').textContent.includes(line);
+    }, [term, `${host}# ${command}\n`], {timeout: 2 * MINUTE});
+    const out = await text(`${term} .term-out`), last = out.slice(out.lastIndexOf(`${host}# ${command}\n`));
     if (want) check(want.test(last), `on ${host}, ${command} prints what the lesson says`);
     return last;
   }
@@ -156,7 +157,9 @@ function threeRequests(seen) {
 }
 
 // What can go wrong around the run of 5.5, which starts tcpdump on another host.
-async function around(context, log) {
+async function around(shared, log) {
+  // A profile of its own: the lesson's own test keeps its progress in the shared one.
+  const context = await shared.browser().newContext({viewport: {width: +log[0].split('-')[0], height: 844}, colorScheme: log[0].split('-')[1]});
   const page = await context.newPage(), text = selector => page.locator(selector).first().textContent();
   const check = (condition, message) => { if (!condition) throw new Error('5-5: ' + message); log.push('  ok 5-5 ' + message); };
   const runs = async () => page.waitForFunction(() => !document.querySelector('[data-run]').disabled && !document.querySelector('[data-after-run]').hidden, null, {timeout: 3 * MINUTE});
@@ -196,7 +199,7 @@ async function around(context, log) {
   await page.waitForFunction(() => /0 received/.test(document.querySelector('[data-output]').textContent), null, {timeout: 3 * MINUTE});
   await runs();
   check(await page.locator('[data-verdict]').isVisible() && await page.getByText('This run shows something else').isHidden(), 'the network can be put back');
-  await page.close();
+  await context.close();
 }
 
 async function manual(context, log) {
