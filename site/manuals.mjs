@@ -101,8 +101,8 @@ export function manReply(result) {
   const near = result.near?.length ? ` Pages with a similar name: ${result.near.map(page => page.title).join(', ')}.` : '';
   switch (result.kind) {
     case 'page': return `${result.page.title} is open in Manuals, the reader at the top of the page. Close it, or press Escape, to come back here.`;
-    case 'piped': return 'The manual pages of this course open in Manuals, the reader at the top of the page, so they cannot go through a pipe here. '
-      + 'To find words in a page, use "Find in this page" in the reader, or "Search all manual pages".' + (result.page ? ` ${result.page.title} is open there now.` : near);
+    case 'piped': return 'Manual pages open in Manuals, the reader at the top of the page, so they cannot go through a pipe here. '
+      + 'To find words, use "Find in this page" in the reader.' + (result.page ? ` ${result.page.title} is open there now.` : near);
     case 'unknown': return `No manual page for ${result.name} in this course.${near} Manuals lists every page.`;
     default: return 'Which page? For example: man ip-route. Manuals lists every page.';
   }
@@ -154,7 +154,7 @@ export function createReader(root, {mode = 'panel', lesson = null, heading = 'h2
 <div class="man-row"><input class="man-input" id="${uid}-search" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="A word, an option or a setting"><button type="submit">Search</button></div>
 </form>
 <div class="man-results" data-man-results hidden></div>
-<p class="man-status" role="status" data-man-status></p>
+<p class="visually-hidden" role="status" data-man-status></p>
 <div class="man-view" data-man-view></div>`;
   const $ = selector => root.querySelector(selector);
   const view = $('[data-man-view]'), results = $('[data-man-results]'), status = $('[data-man-status]');
@@ -295,7 +295,9 @@ ${groups.map(([name, test]) => `<${sub} class="man-group">${esc(name)}</${sub}><
       return null;
     }
     target.classList.add('is-target');
-    if (target.matches('dt') && target.nextElementSibling?.matches('dd')) target.nextElementSibling.classList.add('is-target');
+    // An option's text follows its name: a dd after a dt, or an indented block after a paragraph.
+    const next = target.nextElementSibling;
+    if (target.matches('dt') && next?.matches('dd') || target.matches('.Pp') && next?.matches('.Bd-indent')) next.classList.add('is-target');
     if (target.matches('h1, h2, h3')) target.closest('section')?.classList.add('is-target');
     target.closest('details')?.setAttribute('open', '');
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
@@ -334,7 +336,11 @@ ${groups.map(([name, test]) => `<${sub} class="man-group">${esc(name)}</${sub}><
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return hideResults();
     let data;
-    try { data = await loadSearch(); } catch (error) { status.textContent = 'The search did not load: ' + error.message; return; }
+    try { data = await loadSearch(); } catch (error) {
+      results.hidden = false;
+      results.textContent = `The search did not load: ${error.message}. Without a connection, it works only after Manuals has been opened once with one.`;
+      return;
+    }
     const has = text => { const low = text.toLowerCase(); return words.every(word => low.includes(word)); };
     const plain = text => text.replace(/<[^>]*>?/g, ' ').replace(/\s+/g, ' ').trim();
     const hits = [], whole = query.trim().toLowerCase();

@@ -10,9 +10,9 @@ faults.
 
 ## Status
 
-The course site is online at <https://snowch-labs.github.io/network-lab/>: the home page with the
-whole plan, the page of chapter 5, and lesson 5.4 "Why can't r1 reach r4?". The other lessons are
-planned.
+Chapters 1 and 5 are drafted in full in `docs/chapters/`. The course site is online at
+<https://snowch-labs.github.io/network-lab/>: the home page with the whole plan, the page of chapter 5,
+lesson 5.4 "Why can't r1 reach r4?", and the manual reader. The other lessons are not online yet.
 
 - [`plan.json`](plan.json): every part and chapter in order, in C Foundry's form. Five parts, plus two
   optional ones (data-centre networks; eBPF and fast paths).
@@ -21,7 +21,11 @@ planned.
 - [`docs/chapters/first-network.md`](docs/chapters/first-network.md): chapter 1, "Your first
   network", with all four lessons and the chapter task written out in full and checked in a real guest.
 - [`docs/chapters/routers.md`](docs/chapters/routers.md): chapter 5, "Routers and forwarding", with
-  lesson 5.4 written out in full and checked in a real guest.
+  all five lessons and the chapter task written out in full and checked in a real guest. 5.4 is online.
+- [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by
+  `manuals/build.sh` and checked by `manuals/check.py`. The site's **Manuals** control, its page
+  [`manuals/`](https://snowch-labs.github.io/network-lab/manuals/) and `man PAGE` in a lesson's terminal
+  show each page whole, with its licence; they work offline once opened (`site/manuals.mjs`, `site/sw.js`).
 - [`site/`](site/): the course site, published byte for byte. It uses the shared app shell
   (`site/shell/`, copied by `shell_import.py`), as C Foundry does.
 - [`scenarios/`](scenarios/): the networks for those lessons, in the shared scenario format
@@ -36,8 +40,10 @@ The site is made the way C Foundry's is:
 - `site/shell/` holds copies of the shared app shell (`course-and-lab-shared/platform/shell/src`) at
   one commit. `shell.sha256` pins each copy, `shared.sha256` the other shared files the checks use.
   `python3 -B shell_import.py COMMIT` moves the course to another shared commit.
-- `contents.py` writes the home page's contents from `plan.json` and the chapter pages.
-- `build.py` checks every input against its pin and copies `site/` to `.work/web/network-lab/`.
+- `contents.py` writes the home page's contents from `plan.json` and the chapter pages, chapter 5's
+  lesson rows from `docs/chapters/routers.md`, and the plain list of pages on `site/manuals/`.
+- `build.py` checks every input against its pin and copies `site/`, and the manual set to `manuals/`,
+  into `.work/web/network-lab/`.
   `course.sha256` lists every file of the site, and `pages.sha256` the digest of the built inventory.
   After any change of `site/`, run `python3 -B build.py seal` and review the diff.
 - `.github/workflows/pages.yml` runs the checks below on every pull request, and on main deploys the
@@ -55,6 +61,7 @@ git clone --no-checkout https://github.com/snowch-labs/course-and-lab-shared.git
 git -C .work/shared checkout --detach dd8802bb3b5ed35d2e881672f672af83ff5e6b15
 python3 -B build.py preflight
 python3 -B tests/site_test.py
+python3 -B manuals/check.py
 python3 -B build.py
 node .work/shared/platform/shell/scripts/course-style.mjs --own network-lab.css .work/web/network-lab
 sha256sum --check pages.sha256
@@ -62,7 +69,7 @@ python3 -B build.py verify
 npm ci --prefix .work/shared/templates/minimal-lab/tests --ignore-scripts --no-audit --no-fund
 export NODE_PATH="$PWD/.work/shared/templates/minimal-lab/tests/node_modules"
 export CHROMIUM=/usr/bin/chromium
-node tests/lesson-browser.cjs .work/web    # the lesson at 390 and 1200 px, light and dark
+node tests/lesson-browser.cjs .work/web    # the lesson and Manuals at 390 and 1200 px, light and dark
 ~~~
 
 Adjust CHROMIUM for the installed browser. `node tests/serve.cjs .work/web` serves the built site at
