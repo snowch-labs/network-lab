@@ -154,8 +154,8 @@ on where it was off in the example (r2) changes nothing, because r2 already forw
 
 ### Owner decisions for 5.4
 
-1. **Host tabs above the terminal** (one per router), as the course plan proposes. The first lesson
-   that needs them is 5.1; this lesson assumes they exist.
+1. **Host tabs above the terminal** (one per router). Approved on 2026-12-27, after the owner tried
+   them on a phone. The first lesson that needs them is 5.1.
 2. **A typed command rather than a fixed Run button.** The prediction step runs one given command
    with Run. The fix step needs a free terminal, because finding the router is the skill. The page
    still has one main button: Check.

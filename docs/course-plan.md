@@ -30,8 +30,10 @@ fix step applies one named fault; its check is a set of scenario checks; its hin
 which checks pass and which fail.
 
 **The terminal runs on one host at a time.** Above the terminal is one tab per host (r1, r2, r3...).
-A command runs on the host whose tab is chosen. This is the one new control that the course needs
-beyond C Foundry's, so it needs the owner's approval as part of the lesson form.
+A command runs on the host whose tab is chosen. This is the one control that the course adds to the
+lesson form. The owner approved it on 2026-12-27, after trying it in the lesson 5.4 page on a phone.
+Each tab is a button at least 44 px square that says whether it is chosen (`aria-pressed`), and the
+prompt beside the input names the chosen host.
 
 **The example is not the answer.** The fix step uses a different network, or the same network with
 the fault on a different host, so repeating the example's commands does not fix it.
@@ -391,7 +393,7 @@ may need another guest. The shared runtime does not serve this guest; the course
 ## Decisions for the owner
 
 1. **The engine.** Decided on 2026-12-27: an exception (see below).
-2. **Host tabs above the terminal.** The one control the course adds to the lesson form.
+2. **Host tabs above the terminal.** Approved on 2026-12-27.
 3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. "Write it
    yourself" pages are left out: this is a course about systems and tools, not about writing programs.
 4. **The course name.** "Network Lab" is a working title.
