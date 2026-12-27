@@ -17,22 +17,22 @@ const [root = '.work/web', ...wanted] = process.argv.slice(2);
 const SHOTS = process.env.SHOTS || '.work/shots', PORT = 8159, BASE = `http://127.0.0.1:${PORT}/network-lab/`, MINUTE = 60_000;
 // Steps in a terminal: [host, command, what its output must show].
 const LESSONS = {
-  '5-1': {id: 'routers-1', wrongGuess: 'A', right: 'B', run: /inet 10\.0\.1\.1\/24[^]*inet 10\.0\.2\.1\/24/,
+  '5-1': {id: 'routers-1', wrongGuess: 'A', right: 'B', begins: /^1: lo:/, run: /inet 10\.0\.1\.1\/24[^]*inet 10\.0\.2\.1\/24/,
     tryIt: ['pc-a', 'ip route', /default via 10\.0\.1\.1 dev eth0/], untouched: /compare the inet line of each interface/,
     wrong: [['router', 'ip addr add 10.1.3.1 dev eth2']], wrongHint: /but without \/24/, answerAfterThree: true, reset: true,
     fix: [['pc-3', 'ping -c 1 10.1.1.10', /Destination Host Unreachable/], ['router', 'ip addr add 10.1.3.1/24 dev eth2']]},
-  '5-2': {id: 'routers-2', wrongGuess: 'A', right: 'C', run: /Error: Nexthop has invalid gateway\./,
+  '5-2': {id: 'routers-2', wrongGuess: 'A', right: 'C', begins: /^Error:/, run: /Error: Nexthop has invalid gateway\./,
     tryIt: ['pc-a', 'ip route add default via 10.0.1.1; ping -c 1 10.0.2.10', /1 received/], untouched: /No line sends default through the router yet/,
     // A default route to the link itself: the hint must be true for that too.
     firstWrong: [['pc-2', 'ip route add default dev eth0'], /No line sends default through the router yet.*use replace in place of add/],
     wrong: [['pc-2', 'ip route replace default via 10.1.2.10']], wrongHint: /it is not the router/,
     fix: [['pc-2', 'ip route add default via 10.1.1.1', /Nexthop has invalid gateway/], ['pc-2', 'ip route replace default via 10.1.2.1'], ['pc-2', 'ping -c 1 10.1.3.10', /1 received/]]},
-  '5-3': {id: 'routers-3', wrongGuess: 'C', right: 'B', run: /1\s+10\.0\.12\.2[^]*2\s+10\.0\.23\.3[^]*3\s+10\.0\.34\.4/,
+  '5-3': {id: 'routers-3', wrongGuess: 'C', right: 'B', begins: /^traceroute to 10\.0\.34\.4/, runTwice: true, run: /1\s+10\.0\.12\.2[^]*2\s+10\.0\.23\.3[^]*3\s+10\.0\.34\.4/,
     tryIt: ['r1', 'ping -c 1 10.0.34.4', /ttl=62/], fixFirst: ['r1', 'traceroute -n -q 1 -w 1 10.0.35.5', /2\s+10\.0\.24\.4/], untouched: /Find the first line with a router that should not be there/,
     firstWrong: [['r2', 'ip route del 10.0.35.0/24'], /through another router now\. Set one on r2, with replace/],
     wrong: [['r2', 'ip route replace 10.0.35.0/24 dev eth1']], wrongHint: /through another router now\. Set one on r2, with replace/,
     fix: [['r2', 'ip route replace 10.0.35.0/24 via 10.0.23.3'], ['r1', 'sleep 1; traceroute -n -q 1 -w 1 10.0.35.5', /2\s+10\.0\.23\.3/]]},
-  '5-5': {id: 'routers-5', wrongGuess: 'B', right: 'A', run: /3 packets transmitted, 0 received/, seen: true,
+  '5-5': {id: 'routers-5', wrongGuess: 'B', right: 'A', begins: /^PING 10\.0\.2\.10/, run: /3 packets transmitted, 0 received/, seen: true,
     tryIt: ['pc-b', 'ping -c 1 10.0.1.10', /Network is unreachable/], untouched: /look at the way back/,
     wrong: [['r3', 'ip route add 10.0.12.0/24 via 10.0.34.4']], wrongHint: /does not go through r2/, reset: true,
     fix: [['r4', 'ping -c 1 10.0.12.1', /From 10\.0\.34\.3 icmp_seq=1 Destination Net Unreachable/], ['r3', 'ip route add 10.0.12.0/24 via 10.0.23.2']]},
@@ -89,6 +89,12 @@ async function lesson(context, name, label, log) {
     await page.click('[data-go-run]');
     await page.waitForSelector('[data-verdict]:not([hidden])', {timeout: 3 * MINUTE});
     check(L.run.test(await text('[data-output]')), 'the run prints what the lesson says');
+    check(L.begins.test((await text('[data-output]')).split('\n')[1]), 'the output begins with the first line of the command, and nothing of the page\'s own');
+    if (L.runTwice) {
+      await page.click('[data-run]');
+      await page.waitForFunction(() => !document.querySelector('[data-run]').disabled, null, {timeout: MINUTE});
+      check(L.run.test(await text('[data-output]')) && await page.locator('[data-verdict]').isVisible(), 'a second run at once prints the same');
+    }
     check(/Your guess was not right/.test(await text('[data-verdict]')), 'the verdict says the guess was not right');
     if (L.seen) {
       const seen = await text('[data-seen]');
@@ -151,9 +157,10 @@ async function lesson(context, name, label, log) {
   await page.close();
 }
 
-// Three requests and no reply: what lesson 5.5 says under the output of tcpdump.
+// Three requests and no other line: what lesson 5.5 says under the output of tcpdump.
 function threeRequests(seen) {
-  return ['seq 1,', 'seq 2,', 'seq 3,'].every(seq => seen.split(seq).length === 2) && seen.split('echo request').length === 4 && !seen.includes('echo reply');
+  const lines = seen.trim().split('\n');
+  return lines.length === 3 && lines.every((line, i) => /^[\d:.]+ IP 10\.0\.1\.10 > 10\.0\.2\.10: ICMP echo request, id \d+, seq \d, length 64$/.test(line.trim()) && line.includes(`seq ${i + 1},`));
 }
 
 // What can go wrong around the run of 5.5, which starts tcpdump on another host.
@@ -172,7 +179,7 @@ async function around(shared, log) {
   await page.click('#step-4');
   await page.click('[data-check]');
   await runs();
-  check(/0 received/.test(await text('[data-output]')) && !/no host called/.test(await text('[data-output]')), 'a Check during the run leaves its output whole');
+  check(/^pc-a# ping [^\n]*\nPING 10\.0\.2\.10 [^\n]*\n\s*--- 10\.0\.2\.10 ping statistics ---\n3 packets transmitted, 0 received[^\n]*\s*$/.test(await text('[data-output]')), 'a Check during the run leaves its output whole, and nothing else in it');
   check(threeRequests(await text('[data-seen]')) && (await text('[data-seen]')) !== shipped, 'and what tcpdump saw');
   await page.waitForFunction(() => /^Not fixed/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: 3 * MINUTE});
   // Run again straight after a run: the packets of one run only.
@@ -193,12 +200,12 @@ async function around(shared, log) {
   await page.click('[data-run]');
   await runs();
   check(/3 received/.test(await text('[data-output]')), 'with a gateway on pc-b the run gets three replies');
-  check(await page.locator('[data-verdict]').isHidden() && await page.getByText('This run shows something else').isVisible(), 'the page does not judge the guess by that run, and says why');
+  check(await page.locator('[data-verdict]').isHidden() && await page.getByText('This run does not show what the question is about').isVisible(), 'the page does not judge the guess by that run, and says why');
   check(threeRequests(await text('[data-seen]')), 'step 3 keeps output that fits its text');
   await page.click('text=Put the network back, and run again');
   await page.waitForFunction(() => /0 received/.test(document.querySelector('[data-output]').textContent), null, {timeout: 3 * MINUTE});
   await runs();
-  check(await page.locator('[data-verdict]').isVisible() && await page.getByText('This run shows something else').isHidden(), 'the network can be put back');
+  check(await page.locator('[data-verdict]').isVisible() && await page.getByText('This run does not show what the question is about').isHidden(), 'the network can be put back');
   await context.close();
 }
 

@@ -13,6 +13,8 @@ mountLesson({
     network: ['r1-to-r4', 'the network of the example'], hosts: ['r1', 'r2', 'r3', 'r4'], host: 'r1',
     command: 'traceroute -n -q 1 -w 1 10.0.34.4', wide: true,
     ran: /\n\s*1\s+10\.0\.12\.2 [^]*\n\s*2\s+10\.0\.23\.3 [^]*\n\s*3\s+10\.0\.34\.4 /,
+    // Linux limits how often a host answers a probe: a second run at once would print stars.
+    also: {before: 'sleep 1'},
     chips: ['traceroute -n -q 1 -w 1 10.0.12.1', 'traceroute 10.0.34.4', 'ping -c 1 10.0.34.4', 'man traceroute'],
   },
   fix: {

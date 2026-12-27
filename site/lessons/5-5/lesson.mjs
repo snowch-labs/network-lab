@@ -13,15 +13,20 @@ mountLesson({
   example: {
     network: ['two-lans', 'the network of the example', 'pc-b-no-gateway'], hosts: ['pc-a', 'router', 'pc-b'], host: 'pc-a',
     command: 'ping -c 3 -W 1 10.0.2.10',
-    ran: /3 packets transmitted, 0 received/,
+    ran: /^PING 10\.0\.2\.10 [^]*3 packets transmitted, 0 received/,
     also: {
       // End a tcpdump of an earlier run, start one with files of its own, and wait until it listens.
-      before: `on pc-b 'pkill -x tcpdump; rm -f /tmp/seen.txt /tmp/said.txt; timeout 60 tcpdump -n -l -i eth0 icmp > /tmp/seen.txt 2>/tmp/said.txt & for i in $(seq 100); do grep -q "listening on" /tmp/said.txt 2>/dev/null && break; sleep 0.1; done'`,
-      after: `on pc-b 'sleep 0.5; pkill -x tcpdump; cat /tmp/seen.txt'`,
+      // It prints nothing: what it printed would stand in the output of ping.
+      before: `on pc-b 'kill $(cat /tmp/dump.pid); rm -f /tmp/seen.txt /tmp/said.txt; timeout 60 tcpdump -n -l -i eth0 icmp > /tmp/seen.txt 2>/tmp/said.txt & echo $! > /tmp/dump.pid; for i in $(seq 100); do grep -q "listening on" /tmp/said.txt && break; sleep 0.1; done' >/dev/null 2>&1`,
+      after: `on pc-b 'sleep 0.5; kill $(cat /tmp/dump.pid); cat /tmp/seen.txt' 2>/dev/null`,
       into: '[data-seen]',
       label: '[data-seen-run]',
-      // What the text under it says: three requests, and no reply.
-      shows: text => (text.match(/ICMP echo request/g) ?? []).length === 3 && !/echo reply/.test(text),
+      // What the text under it says: three requests, and nothing else.
+      shows: text => {
+        const lines = text.trim().split('\n');
+        return lines.length === 3 && lines.every((line, i) =>
+          new RegExp(`^[\\d:.]+ IP 10\\.0\\.1\\.10 > 10\\.0\\.2\\.10: ICMP echo request, id \\d+, seq ${i + 1}, length 64$`).test(line.trim()));
+      },
     },
     chips: ['ping -c 1 10.0.1.10', 'ping -c 1 10.0.2.10', 'ip route add default via 10.0.2.1', 'ping -c 3 -W 1 10.0.2.10', 'ip route', 'man tcpdump'],
   },
