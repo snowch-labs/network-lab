@@ -143,8 +143,10 @@ Output (verified). The page marks lines 1, 3, 7 and 9:
 >    man ip-address
 >    ```
 >
->    It is long, and you do not need to read it. Look at the part called NAME near the top, which says
->    what the page is about.
+>    It is long, and you do not need to read it. The part called NAME, near the top, says what the
+>    page is about. Then search the page for `ip address add`. What does it say that this command does?
+
+For the reviewer: the page says "add new protocol address". The fix step uses this command.
 
 ### Fix the network and check it (scenario `first-no-address`, fault `printer-no-address`)
 
@@ -665,8 +667,10 @@ Output for `eth0` (verified). The page marks `NO-CARRIER`:
 > The lesson is done when you mend the network in the last step.
 >
 > 1. Run `ip link` on pc-a and then on pc-b. Which word on pc-a is not on pc-b?
-> 2. The manual page for `ip link` is `man ip-link`. It is very long: nearly 2,000 lines. Nobody reads
->    it from start to end.
+> 2. The manual page for `ip link` is `man ip-link`. It is very long, and nobody reads
+>    it from start to end. Search it for `up and down` to see what those two words do.
+
+For the reviewer: the page says "change the state of the device to UP or DOWN".
 
 ### Fix the network and check it (scenario `first-link-off`, fault `printer-eth0-off`)
 
@@ -808,26 +812,20 @@ page in the terminal and the official page.
 | `ip link set INTERFACE up` | Turns an interface on. With `down` in place of `up`, it turns it off. | `man ip-link` | the same page |
 | `ping -c 3 ADDRESS` | Asks an address for a reply, three times. Without `-c`, it goes on until you stop it. | `man ping` | [ping(8)](https://manpages.debian.org/bookworm/iputils-ping/ping.8.en.html) |
 
-Checked against iproute2 6.1.0-3 and iputils-ping 3:20221126-1+deb12u1, the versions in the guest. The
-pages in the terminal are Debian's own.
+The guest has iproute2 6.1.0-3 and iputils-ping 3:20221126-1+deb12u1. The course adds the manual pages
+and the `man` command separately, as text pages for Debian 12; the guest in this branch has neither.
 
 ## Owner decisions for the chapter
 
 The decisions about one lesson stand at the end of that lesson.
 
-1. **`man` prints the whole page at once.** In the lesson's terminal, each command runs to its end and
-   the page scrolls the output, so a pager (one screen at a time, with search) would only hang. The
-   guest's `man` is a small wrapper around the real `mandoc`. The learner searches with the browser's
-   own search, or scrolls. A real pager needs a terminal that takes single keys.
-2. **Where the lesson on reading a manual page goes.** The guide asks for one short lesson, at the point
-   where a manual is first needed. No chapter plans it yet. This chapter only says that the manual is
-   there, and asks one optional question of it (1.2). I suggest chapter 2, before `tcpdump`, whose
+1. **Where the lesson on reading a manual page goes.** The guide asks for one short lesson, at the point
+   where a manual is first needed. No chapter plans it yet. This chapter says that the manual is there,
+   and asks three small optional questions of it (1.1, 1.2 and 1.4). I suggest chapter 2, before `tcpdump`, whose
    manual is hard to use without help.
-3. **A change to the guest.** Without it, removing an address also removed the other addresses in the same
+2. **A change to the guest.** Without it, removing an address also removed the other addresses in the same
    subnet, so a learner in 1.2 who added the right address and then deleted the wrong one lost both. A
    Debian machine with systemd keeps the others (`promote_secondaries`), and now the guest does too.
-4. **The page session has to rebuild the lesson snapshots** from the new guest to have `man` in them. Lesson 5.4's
-   published snapshot is unchanged.
 
 ---
 
@@ -836,7 +834,7 @@ The decisions about one lesson stand at the end of that lesson.
 In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), built
 with `spike/v86/guest/build-min.sh` from this branch and with the scenarios compiled by
 `course-and-lab-shared/platform/scenario`. `spike/v86/bench/first-network.mjs` runs every command below
-and compares the result; all 144 steps were as expected. Each lesson had a guest of its own.
+and compares the result; all 140 steps were as expected. Each lesson had a guest of its own.
 
 All nine scenarios validate with no errors. The outputs quoted in the lessons come from this run or an
 earlier one of the same commands in the same guest. Hardware addresses, `@if` numbers and times change from run to run.
@@ -844,8 +842,7 @@ earlier one of the same commands in the same guest. Hardware addresses, `@if` nu
 **1.1**
 
 - `first-addresses`: `ip addr` on pc-a prints the 12 lines quoted, and nowhere `10.0.1.20`. On pc-b it
-  shows `127.0.0.1/8` and `10.0.1.20/24`. `man ip-address` prints 336 lines, and its NAME part reads
-  `ip-address - protocol address management`.
+  shows `127.0.0.1/8` and `10.0.1.20/24`.
 - `first-no-address` with the fault: `eth0` on the printer has no `inet` line. After the answer,
   `ip addr show dev eth0` has `inet 10.0.2.20/24 scope global eth0` and all needed checks pass.
 - Right answers accepted: the command above; `ip address add` in full; `ip addr replace` with the mask
@@ -867,8 +864,6 @@ earlier one of the same commands in the same guest. Hardware addresses, `@if` nu
   because the camera then does reply.
 - Wrong answers refused: old address deleted and the new one added without `/24`; the camera's address
   put on the printer; only deleting the old address; only pinging 10.0.3.3.
-- `man ping`: `-c count` is "Stop after sending count ECHO_REQUEST packets", and `-i interval` is "Wait
-  interval seconds between sending each packet".
 
 **1.3**
 
@@ -886,7 +881,6 @@ earlier one of the same commands in the same guest. Hardware addresses, `@if` nu
 
 - `first-link-down` with the cable out: pc-a's `eth0` as quoted, with its address. `ip link` prints no
   `inet` lines, and on pc-b it shows `UP,LOWER_UP`. `ip link set eth0 up` on pc-a changes nothing.
-  `man ip-link` prints 1,945 lines.
 - `first-link-off` with the fault: the laptop's `eth0` shows `UP,LOWER_UP`, and the printer's shows
   `<BROADCAST,MULTICAST>` and `state DOWN` with its address still there. Ping from the laptop gives
   `Destination Host Unreachable`; from the printer, `ping: connect: Network is unreachable`.
@@ -904,13 +898,23 @@ earlier one of the same commands in the same guest. Hardware addresses, `@if` nu
 - Wrong answers refused: only the interface turned on; the two addresses swapped; both without `/24`.
 - The guest used 45 of 95 MB with the task's network up.
 
-**Added to the guest** (`build-min.sh`): the packages `mandoc` and `bsdextrautils`, and the manual pages
-of `ip`, `ip-address`, `ip-link` and `ping`. The initramfs is 11.6 MB.
+**Changed in the guest** (`init-min`): `promote_secondaries` is on. No package was added.
+
+**The manual pages: checked outside the guest.** The guest has no `man` yet. The pages were read in a
+Debian 12 container, from the same package versions as in the guest:
+
+- `ip-address(8)`: NAME is "ip-address - protocol address management", and `ip address add` is "add new
+  protocol address".
+- `ip-link(8)`: `up and down` is "change the state of the device to UP or DOWN".
+- `ping(8)`: `-c count` is "Stop after sending count ECHO_REQUEST packets", and `-i interval` is "Wait
+  interval seconds between sending each packet". It also gives the sizes that 1.2 explains (56 bytes of
+  data, 8 of ICMP header, 20 of IP header), and says that `mdev` is a standard deviation.
 
 **Not verified**
 
 - The `DOWN` that a real network card shows with its cable out, and that some systems remove the address when
   the link goes. No real hardware was used.
-- The links to manpages.debian.org: this session's network does not allow that host. The pages in the
-  guest are the same versions.
+- The links to manpages.debian.org: this session's network does not allow that host.
+- `man` in the lesson's terminal, because the course adds it later. The searches in 1.1 and 1.4 have to be
+  tried again with those pages.
 - Nothing was run on a phone, and no lesson page was built. No learner has tried the text.

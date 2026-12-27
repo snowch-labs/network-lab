@@ -59,7 +59,7 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 
 | Needed from | Packages |
 |---|---|
-| Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini, mandoc and bsdextrautils (for `man`), and the manual pages of the tools taught |
+| Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
 | Part 2 | traceroute, nftables, dnsmasq (or busybox udhcpd/udhcpc), unbound and dig |
 | Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server |
 | Part 4 | bird2 |

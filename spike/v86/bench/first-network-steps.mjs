@@ -22,8 +22,6 @@ export const sections = {
     ["on pc-a ip addr", no("10\\.0\\.1\\.20")],
     ["on pc-b ip addr", /inet 127\.0\.0\.1\/8[\s\S]*inet 10\.0\.1\.20\/24/],
     ["on pc-a ip addr show dev eth0", no("lo:")],
-    ["on pc-a 'man ip-address | head -20'", "ip-address - protocol address management"],
-    ["on pc-a 'man ip-address | grep -n -A3 \"ip address add\"'", "ip address add - add new protocol address"],
   ],
   "1.1-fix": [
     up("first-no-address", "printer-no-address"), chk(c11, "ffp"), ["on printer ip addr", no("inet 10\\.")],
@@ -47,8 +45,6 @@ export const sections = {
     ["on pc-a ping -c 3 10.0.1.20", "3 received"],
     ["on pc-a ping -c 1 10.0.1.99", /From 10\.0\.1\.10 icmp_seq=1 Destination Host Unreachable\n\n--- 10\.0\.1\.99 ping statistics ---\n1 packets transmitted, 0 received, \+1 errors, 100% packet loss/],
     ["on pc-a ping 10.0.1.20", "packets transmitted", 4500],
-    ["on pc-a 'man ping | grep -n -A3 -e \"^       -c count\"'", "Stop after sending count"],
-    ["on pc-a 'man ping | grep -n -A2 -e \"^       -i interval\"'", "Wait interval seconds"],
     chk(["three-replies-from-pc-b", "no-reply-from-an-unused-address"], "pp"),
   ],
   "1.2-fix": [
@@ -90,7 +86,6 @@ export const sections = {
     ["on pc-a ip link", /<NO-CARRIER,BROADCAST,MULTICAST,UP>/], ["on pc-a ip link", no("inet")], ["on pc-b ip link", /eth0@if\d+: <BROADCAST,MULTICAST,UP,LOWER_UP>/],
     ["on pc-a ip link set eth0 up"], ["on pc-a ip link show dev eth0", "NO-CARRIER"],
     chk(["pc-a-keeps-its-address", "pc-a-has-no-carrier"], "pp"),
-    ["on pc-a 'man ip-link | grep -n -A2 -e \"^       up and down\\|^       ip link set\\|^   ip link set\"'"],
   ],
   "1.4-fix": [
     up("first-link-off", "printer-eth0-off"), chk(c14, "ffppp"),
