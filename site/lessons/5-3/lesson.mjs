@@ -22,7 +22,7 @@ mountLesson({
     hintChecks: ['r2-has-route-to-r5', 'r2-sends-to-r3'],
     notYet: 'Not fixed yet: the trace from r1 to r5 is not r2, r3 and r5.',
     hint(ok) {
-      if (!ok['r2-has-route-to-r5']) return '<p>r2 has no route to r5\'s network now. Add one on r2. After <code>via</code> goes the router that r2 should send to.</p>';
+      if (!ok['r2-has-route-to-r5']) return '<p>r2 has no route to r5\'s network through another router now. Set one on r2, with <code>replace</code>. After <code>via</code> goes the address of the router that r2 should send to.</p>';
       if (ok['r2-sends-to-r3']) return '<p>r2 sends packets for r5 straight to r3 now. Something else changed: choose <strong>Reset network</strong>, and change only one route.</p>';
       if (!ok['reaches-r5']) return '<p>r1 could reach r5 before, and now it cannot. Choose <strong>Reset network</strong>, and change only the one wrong route.</p>';
       return `<p>On r1, run this. Find the first line with a router that should not be there. The router on the line above sent the packet to it.</p>${block('traceroute -n -q 1 -w 1 10.0.35.5')}`;

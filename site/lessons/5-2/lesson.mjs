@@ -25,7 +25,7 @@ mountLesson({
       if (ok['pc-2-sends-to-router']) return '<p>pc-2\'s gateway is right now. Something else changed on the way: choose <strong>Reset network</strong>, and give only pc-2 a gateway.</p>';
       if (ok['pc-2-has-default-route']) return `<p>pc-2 has a gateway now, but it is not the router. On pc-2, run this and compare the address after <code>via</code> with the picture:</p>${block('ip route')}<p>To change it, use <code>replace</code> in place of <code>add</code>.</p>`;
       if (ok['pc-2-reaches-pc-1'] !== ok['pc-2-reaches-pc-3']) return '<p>pc-2 has a way to one network now, but not to the other. A route for <code>default</code> covers both.</p>';
-      return `<p>On pc-2, run this: no line begins with <code>default</code>.</p>${block('ip route')}<p>The router has three addresses. Which one is on pc-2's own network?</p>`;
+      return `<p>On pc-2, run this. No line sends <code>default</code> through the router yet.</p>${block('ip route')}<p>The router has three addresses. Which one is on pc-2's own network? If a line begins with <code>default</code> already, use <code>replace</code> in place of <code>add</code>.</p>`;
     },
     answer: `<p>pc-2 is on net2, where the router has the address <code>10.1.2.1</code>. On pc-2:</p>${block('ip route add default via 10.1.2.1')}<p>If pc-2 already has another gateway, use <code>replace</code> in place of <code>add</code>.</p>`,
     passed: 'pc-2 sends everything for other networks to <code>10.1.2.1</code>, the router\'s address on its own network.',

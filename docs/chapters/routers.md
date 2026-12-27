@@ -392,7 +392,7 @@ Hints:
 | `pc-2-sends-to-router` passes, but a ping fails | pc-2's gateway is right now. Something else changed on the way: choose **Reset network**, and give only pc-2 a gateway. |
 | `pc-2-has-default-route` passes, but `pc-2-sends-to-router` fails | pc-2 has a gateway now, but it is not the router. On pc-2, run `ip route` and compare the address after `via` with the picture. To change it, use `replace` in place of `add`. |
 | One of the two pings passes, and `pc-2-has-default-route` fails | pc-2 has a way to one network now, but not to the other. A route for `default` covers both. |
-| Any other result | On pc-2, run `ip route`: no line begins with `default`. The router has three addresses. Which one is on pc-2's own network? |
+| Any other result | On pc-2, run `ip route`. No line sends `default` through the router yet. The router has three addresses. Which one is on pc-2's own network? If a line begins with `default` already, use `replace` in place of `add`. |
 
 Done: "Lesson 5.2 done. pc-2 sends everything for other networks to 10.1.2.1, the router's address on
 its own network."
@@ -596,7 +596,7 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| `r2-has-route-to-r5` fails | r2 has no route to r5's network now. Add one on r2. After `via` goes the router that r2 should send to. |
+| `r2-has-route-to-r5` fails | r2 has no route to r5's network through another router now. Set one on r2, with `replace`. After `via` goes the address of the router that r2 should send to. |
 | `r2-sends-to-r3` passes, but another check fails | r2 sends packets for r5 straight to r3 now. Something else changed: choose **Reset network**, and change only one route. |
 | `reaches-r5` fails | r1 could reach r5 before, and now it cannot. Choose **Reset network**, and change only the one wrong route. |
 | Any other result | On r1, run `traceroute -n -q 1 -w 1 10.0.35.5`. Find the first line with a router that should not be there. The router on the line above sent the packet to it. |
@@ -849,7 +849,7 @@ PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
 ```
 
 > From pc-a, it looks as if the packets never arrived. While ping ran, the page also ran `tcpdump` on
-> pc-b, to list the ping packets that came and went there:
+> pc-b, to list the ping packets that came and went there. This is what it printed in one run:
 
 ```text
 21:14:42.878999 IP 10.0.1.10 > 10.0.2.10: ICMP echo request, id 19, seq 1, length 64
@@ -879,10 +879,16 @@ PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
 >
 > 1. On pc-b, run `ping -c 1 10.0.1.10`. Why does pc-b print another message than pc-a did?
 > 2. On the router, run `ping -c 1 10.0.2.10`. Why can pc-b reply to the router?
-> 3. Give pc-b its gateway, and then run the example's ping on pc-a again:
+> 3. In the terminal below, give pc-b its gateway:
 >
 >    ```sh
 >    ip route add default via 10.0.2.1
+>    ```
+>
+>    Then choose the tab **pc-a**, and ping pc-b again:
+>
+>    ```sh
+>    ping -c 3 -W 1 10.0.2.10
 >    ```
 >
 > 4. Reload this page to put the example back.
@@ -973,6 +979,8 @@ one, and the missing route is on a router between. The example's command is refu
   ```
 
   With pc-b's gateway in place, tcpdump lists three requests and three replies, in turn.
+  The page does the same in one piece, so that a check cannot come in between. It waits until tcpdump listens, and
+  ends it after the ping (`site/lessons/5-5/lesson.mjs`).
 - `r1-to-r4` with `r3-no-route-back`: r1's ping gets no reply, and the trace from r1 prints `1 10.0.12.2` and
   then `*`, as with 5.4's fault. On r3, `sysctl net.ipv4.ip_forward` prints 1, and `ip route` prints only
   net23 and net34. On r4, `ping -c 1 10.0.12.1` prints `From 10.0.34.3 icmp_seq=1 Destination Net

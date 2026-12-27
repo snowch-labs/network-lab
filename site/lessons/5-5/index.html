@@ -7,13 +7,13 @@
 <title>5.5 When only one side has a route · Chapter 5 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=771653ef4ad2">
-<link rel="stylesheet" href="../../shell/app-status.css?v=771653ef4ad2">
-<link rel="stylesheet" href="../../network-lab.css?v=771653ef4ad2">
-<script src="../../theme.js?v=771653ef4ad2"></script>
-<script src="../5-4/libv86.js?v=771653ef4ad2"></script>
-<script type="module" src="lesson.mjs?v=771653ef4ad2"></script>
-<script type="module" src="../../app.mjs?v=771653ef4ad2"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=40377d05fd37">
+<link rel="stylesheet" href="../../shell/app-status.css?v=40377d05fd37">
+<link rel="stylesheet" href="../../network-lab.css?v=40377d05fd37">
+<script src="../../theme.js?v=40377d05fd37"></script>
+<script src="../5-4/libv86.js?v=40377d05fd37"></script>
+<script type="module" src="lesson.mjs?v=40377d05fd37"></script>
+<script type="module" src="../../app.mjs?v=40377d05fd37"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/routers/">Chapter 5: Routers and forwarding</a> <span>Lesson 5 of 5</span></p>
@@ -75,7 +75,7 @@
 
 --- 10.0.2.10 ping statistics ---
 3 packets transmitted, 0 received, 100% packet loss, time 2045ms</pre>
-<p>From pc-a, it looks as if the packets never arrived. While ping ran, the page also ran <code>tcpdump</code> on pc-b, to list the ping packets that came and went there. This is what it printed in your run:</p>
+<p>From pc-a, it looks as if the packets never arrived. While ping ran, the page also ran <code>tcpdump</code> on pc-b, to list the ping packets that came and went there. This is what it printed in <span data-seen-run>one run</span>:</p>
 <pre class="output output-fixed" data-seen tabindex="0" aria-label="What tcpdump printed on pc-b">21:14:42.878999 IP 10.0.1.10 > 10.0.2.10: ICMP echo request, id 19, seq 1, length 64
 21:14:43.888199 IP 10.0.1.10 > 10.0.2.10: ICMP echo request, id 19, seq 2, length 64
 21:14:44.908499 IP 10.0.1.10 > 10.0.2.10: ICMP echo request, id 19, seq 3, length 64</pre>
@@ -95,7 +95,7 @@ ip route</pre>
 <ol>
 <li>On pc-b, ping pc-a. Why does pc-b print another message than pc-a did?<pre class="code-block">ping -c 1 10.0.1.10</pre></li>
 <li>On the router, ping pc-b. Why can pc-b reply to the router?<pre class="code-block">ping -c 1 10.0.2.10</pre></li>
-<li>Give pc-b its gateway, and then run the example's ping on pc-a again:<pre class="code-block">ip route add default via 10.0.2.1</pre></li>
+<li>In the terminal below, give pc-b its gateway:<pre class="code-block">ip route add default via 10.0.2.1</pre>Then choose the tab <strong>pc-a</strong>, and ping pc-b again:<pre class="code-block">ping -c 3 -W 1 10.0.2.10</pre></li>
 <li>Reload this page to put the example back.</li>
 </ol>
 <div class="step-slot" data-slot="why"></div>

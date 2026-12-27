@@ -15,8 +15,10 @@
 //   right     the letter of the answer
 //   example   {network, hosts, chips, host, command, ran, wide, also}: ran matches the output of a
 //             run that shows the answer; wide keeps long lines of output whole, with a scroll;
-//             also (optional) {before, after, into}: guest lines run before and after the
-//             command, and the element (a selector) that shows what after printed
+//             also (optional) {before, after, into, shows, label}: guest lines run before and
+//             after the command, in one piece with it. When shows(text) is true for what after
+//             printed, the element into (a selector) shows it, and the element label, which says
+//             "one run" for the output that the page came with, says "your run"
 // A task may also take:
 //   question  a one-word answer that the page checks, as a second part of the task (see mountQuestion).
 //             The task is done when both parts are.
@@ -153,7 +155,8 @@ function mountQuestion(record, save, question, changed) {
 export function mountTask({id, name, machine, fix, question}) {
   const record = {...read(id)}, save = () => write(id, record);
   let part = null;
-  const again = mountAgain(id, `Start this task again? This clears the done mark of ${name[0].toLowerCase()}${name.slice(1)}.`);
+  const task = name[0].toLowerCase() + name.slice(1);
+  const again = mountAgain(id, `Start this task again? This clears ${question ? 'both parts' : 'the done mark'} of ${task}.`);
   function show() {
     part?.show();
     again.hidden = !(record.done || record.fixed || record.answered);
@@ -209,7 +212,21 @@ export function mountLesson({id, name, machine, right, example, fix}) {
 
   // Step 2: the run of the example.
   const output = $('[data-output]'), verdict = $('[data-verdict]'), runButton = $('[data-run]'), afterRun = $('[data-after-run]');
-  let ranHere = false, running = false;
+  let ranHere = false, running = false, other = false;
+  // A run after the learner changed the network prints something else than the question is about.
+  // The page says so, and offers the network as the lesson gave it.
+  const otherRun = document.createElement('div');
+  otherRun.className = 'lesson-feedback is-wrong';
+  otherRun.setAttribute('role', 'status');
+  otherRun.hidden = true;
+  otherRun.innerHTML = '<p>The question is about the network as the lesson gave it. This run shows something else.</p><button type="button">Put the network back, and run again</button>';
+  otherRun.querySelector('button').addEventListener('click', () => {
+    if (running) return;
+    lab.forget();
+    output.focus();
+    runExample();
+  });
+  verdict.after(otherRun);
   async function runExample() {
     if (running) return;
     running = true;
@@ -233,18 +250,22 @@ export function mountLesson({id, name, machine, right, example, fix}) {
     const prompt = `<span class="term-cmd">${example.host}# ${esc(example.command)}</span>\n`;
     output.innerHTML = prompt;
     output.classList.toggle('has-output', Boolean(example.wide));
-    if (example.also?.before) await lab.shell(example.also.before);
-    const result = await lab.shell(lab.onHost(example.host, example.command), text => { output.innerHTML = prompt + esc(text); });
-    output.innerHTML = prompt + esc(result.text);
-    if (example.also?.after) {
-      const seen = await lab.shell(example.also.after), into = $(example.also.into);
-      into.textContent = seen.text.trimEnd() || '(nothing)';
-      into.hidden = false;
+    // One line for the guest, so that nothing else, such as a check, can come in between.
+    // \x1eA stands between what the command prints and what the line after it prints.
+    const {also} = example, command = lab.onHost(example.host, example.command);
+    const result = await lab.shell(also ? `${also.before}; ${command}; printf '\\036A\\n'; ${also.after}` : command,
+      text => { output.innerHTML = prompt + esc(text.split('\x1eA')[0]); });
+    const [printed, seen = ''] = result.text.split('\x1eA\n');
+    output.innerHTML = prompt + esc(printed);
+    other = !example.ran.test(printed);
+    if (also && !other && also.shows(seen)) {
+      $(also.into).textContent = seen.trimEnd();
+      $(also.label).textContent = 'your run';
     }
     running = false;
     ranHere = true;
     record.ran = true;
-    if (example.ran.test(result.text)) record.marked = true;
+    if (!other) record.marked = true;
     save();
     show();
   }
@@ -288,7 +309,8 @@ export function mountLesson({id, name, machine, right, example, fix}) {
     $('[data-try-again]').disabled = running;
     runButton.classList.toggle('primary', !ranHere);
     afterRun.hidden = !ranHere;
-    verdict.hidden = !marked;
+    verdict.hidden = !marked || (ranHere && other);
+    otherRun.hidden = !(ranHere && other) || running;
     verdict.classList.toggle('is-wrong', Boolean(guess) && guess !== right);
     if (marked) verdict.innerHTML = feedback(guess);
     $('[data-need-run]').hidden = Boolean(record.ran);

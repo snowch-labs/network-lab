@@ -16,7 +16,7 @@ mountLesson({
   },
   fix: {
     network: ['three-lans', 'the network to fix', 'router-no-net3-address'], hosts: ['pc-3', 'router', 'pc-1', 'pc-2'],
-    chips: ['ping -c 1 10.1.1.10', 'ip addr', 'ip -br addr'],
+    chips: ['ping -c 1 10.1.1.10', 'ip addr'],
     checks: ['pc-3-reaches-pc-1', 'net3-address-has-prefix', 'router-keeps-net1-net2'],
     hintChecks: ['router-has-net3-address', 'net3-address-on-eth2'],
     notYet: 'Not fixed yet: pc-3 still cannot reach pc-1, or the router\'s addresses are not as in the picture.',
@@ -39,6 +39,9 @@ const reveal = () => {
     if (!text.dataset.before) text.dataset.before = text.textContent;
     text.textContent = verdict.hidden ? text.dataset.before : text.dataset.after;
   }
+  const picture = document.querySelector('[data-net=example] [data-after-label]');
+  picture.dataset.beforeLabel ??= picture.getAttribute('aria-label');
+  picture.setAttribute('aria-label', verdict.hidden ? picture.dataset.beforeLabel : picture.dataset.afterLabel);
 };
 new MutationObserver(reveal).observe(verdict, {attributes: true, attributeFilter: ['hidden']});
 reveal();

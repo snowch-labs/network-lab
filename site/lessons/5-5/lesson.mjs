@@ -15,11 +15,15 @@ mountLesson({
     command: 'ping -c 3 -W 1 10.0.2.10',
     ran: /3 packets transmitted, 0 received/,
     also: {
-      before: `on pc-b 'timeout -s INT 8 tcpdump -n -l -i eth0 icmp > /tmp/seen.txt 2>/dev/null &'; sleep 1`,
-      after: 'sleep 1; on pc-b cat /tmp/seen.txt',
+      // End a tcpdump of an earlier run, start one with files of its own, and wait until it listens.
+      before: `on pc-b 'pkill -x tcpdump; rm -f /tmp/seen.txt /tmp/said.txt; timeout 60 tcpdump -n -l -i eth0 icmp > /tmp/seen.txt 2>/tmp/said.txt & for i in $(seq 100); do grep -q "listening on" /tmp/said.txt 2>/dev/null && break; sleep 0.1; done'`,
+      after: `on pc-b 'sleep 0.5; pkill -x tcpdump; cat /tmp/seen.txt'`,
       into: '[data-seen]',
+      label: '[data-seen-run]',
+      // What the text under it says: three requests, and no reply.
+      shows: text => (text.match(/ICMP echo request/g) ?? []).length === 3 && !/echo reply/.test(text),
     },
-    chips: ['ping -c 1 10.0.1.10', 'ping -c 1 10.0.2.10', 'ip route add default via 10.0.2.1', 'ip route', 'man tcpdump'],
+    chips: ['ping -c 1 10.0.1.10', 'ping -c 1 10.0.2.10', 'ip route add default via 10.0.2.1', 'ping -c 3 -W 1 10.0.2.10', 'ip route', 'man tcpdump'],
   },
   fix: {
     network: ['r1-to-r4', 'the network to fix', 'r3-no-route-back'], hosts: ['r1', 'r2', 'r3', 'r4'],

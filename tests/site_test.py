@@ -61,13 +61,23 @@ for page in sorted(SITE.glob("lessons/*/index.html")):
 size = (SITE / "lessons/machine/lab.bin.gz").stat().st_size
 if f"bytes: {size}," not in (SITE / "lessons/machine/machine.mjs").read_text():
     fail.append(f"lessons/machine/machine.mjs does not give the size of lab.bin.gz, {size}")
-# Every network, fault and check that a lesson of chapter 1 names is in the scenarios.
-for page in sorted(SITE.glob("lessons/1-*/lesson.mjs")):
+# Every network, fault and check that a lesson on lesson-form.mjs names is in the scenarios.
+# The network to fix is the last one that the lesson names, and the checks are its checks.
+for page in sorted(SITE.glob("lessons/*/lesson.mjs")):
     text = page.read_text()
-    name, fault = re.search(r"network: \['([a-z0-9-]+)', '[^']+', '([a-z0-9-]+)'\]", text).groups()
-    scenario = (ROOT / "scenarios" / name / "scenario.yaml").read_text()
+    if "lesson-form.mjs" not in text:
+        continue
+    networks = re.findall(r"\['([a-z0-9-]+)', 'the network [^']+'(?:, '([a-z0-9-]+)')?\]", text)
     checks = re.findall(r"'([a-z0-9-]+)'", " ".join(re.findall(r"(?:checks|hintChecks): \[([^\]]*)\]", text)))
-    for key in [fault, *checks]:
+    if not networks or not networks[-1][1] or not checks:
+        fail.append(f"{page.relative_to(ROOT)} names no network to fix with a fault and checks")
+        continue
+    for name, fault in networks:
+        if fault and not re.search(rf"^  {fault}:$", (ROOT / "scenarios" / name / "scenario.yaml").read_text(), re.M):
+            fail.append(f"{page.relative_to(ROOT)} names the fault {fault}, which scenario {name} does not have")
+    name = networks[-1][0]
+    scenario = (ROOT / "scenarios" / name / "scenario.yaml").read_text()
+    for key in checks:
         if not re.search(rf"^  {key}:$", scenario, re.M):
             fail.append(f"{page.relative_to(ROOT)} names {key}, which scenario {name} does not have")
 # A lesson's Manuals list names pages and parts of them that the manual set has.

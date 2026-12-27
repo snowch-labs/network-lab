@@ -6,7 +6,7 @@
 // For each lesson: a wrong guess and its marks, the run, the explanation, a command in the
 // example's terminal, a first Check that fails with the hint for a network that nobody has
 // touched, a wrong answer with its own hint (and in 5.1 the answer after three), the fix, a Check that passes, and a reload that
-// keeps it all. Then the home and chapter pages show the chapter as done.
+// keeps it all. For 5.5 also a Check during the run, two runs in a row, and a run on a changed network. Then the home and chapter pages show the chapter as done.
 // Screenshots go to $SHOTS (default .work/shots). Needs what lesson-browser.cjs needs.
 const {chromium} = require('playwright');
 const fs = require('node:fs');
@@ -22,14 +22,17 @@ const LESSONS = {
     wrong: [['router', 'ip addr add 10.1.3.1 dev eth2']], wrongHint: /but without \/24/, answerAfterThree: true, reset: true,
     fix: [['pc-3', 'ping -c 1 10.1.1.10', /Destination Host Unreachable/], ['router', 'ip addr add 10.1.3.1/24 dev eth2']]},
   '5-2': {id: 'routers-2', wrongGuess: 'A', right: 'C', run: /Error: Nexthop has invalid gateway\./,
-    tryIt: ['pc-a', 'ip route add default via 10.0.1.1; ping -c 1 10.0.2.10', /1 received/], untouched: /no line begins with default/,
-    wrong: [['pc-2', 'ip route add default via 10.1.2.10']], wrongHint: /it is not the router/,
+    tryIt: ['pc-a', 'ip route add default via 10.0.1.1; ping -c 1 10.0.2.10', /1 received/], untouched: /No line sends default through the router yet/,
+    // A default route to the link itself: the hint must be true for that too.
+    firstWrong: [['pc-2', 'ip route add default dev eth0'], /No line sends default through the router yet.*use replace in place of add/],
+    wrong: [['pc-2', 'ip route replace default via 10.1.2.10']], wrongHint: /it is not the router/,
     fix: [['pc-2', 'ip route add default via 10.1.1.1', /Nexthop has invalid gateway/], ['pc-2', 'ip route replace default via 10.1.2.1'], ['pc-2', 'ping -c 1 10.1.3.10', /1 received/]]},
   '5-3': {id: 'routers-3', wrongGuess: 'C', right: 'B', run: /1\s+10\.0\.12\.2[^]*2\s+10\.0\.23\.3[^]*3\s+10\.0\.34\.4/,
     tryIt: ['r1', 'ping -c 1 10.0.34.4', /ttl=62/], fixFirst: ['r1', 'traceroute -n -q 1 -w 1 10.0.35.5', /2\s+10\.0\.24\.4/], untouched: /Find the first line with a router that should not be there/,
-    wrong: [['r2', 'ip route del 10.0.35.0/24']], wrongHint: /r2 has no route to r5's network now/,
-    fix: [['r2', 'ip route add 10.0.35.0/24 via 10.0.23.3'], ['r1', 'sleep 1; traceroute -n -q 1 -w 1 10.0.35.5', /2\s+10\.0\.23\.3/]]},
-  '5-5': {id: 'routers-5', wrongGuess: 'B', right: 'A', run: /3 packets transmitted, 0 received/, seen: /ICMP echo request[^]*seq 3/,
+    firstWrong: [['r2', 'ip route del 10.0.35.0/24'], /through another router now\. Set one on r2, with replace/],
+    wrong: [['r2', 'ip route replace 10.0.35.0/24 dev eth1']], wrongHint: /through another router now\. Set one on r2, with replace/,
+    fix: [['r2', 'ip route replace 10.0.35.0/24 via 10.0.23.3'], ['r1', 'sleep 1; traceroute -n -q 1 -w 1 10.0.35.5', /2\s+10\.0\.23\.3/]]},
+  '5-5': {id: 'routers-5', wrongGuess: 'B', right: 'A', run: /3 packets transmitted, 0 received/, seen: true,
     tryIt: ['pc-b', 'ping -c 1 10.0.1.10', /Network is unreachable/], untouched: /look at the way back/,
     wrong: [['r3', 'ip route add 10.0.12.0/24 via 10.0.34.4']], wrongHint: /does not go through r2/, reset: true,
     fix: [['r4', 'ping -c 1 10.0.12.1', /From 10\.0\.34\.3 icmp_seq=1 Destination Net Unreachable/], ['r3', 'ip route add 10.0.12.0/24 via 10.0.23.2']]},
@@ -76,6 +79,8 @@ async function lesson(context, name, label, log) {
   }
 
   await page.goto(`${BASE}lessons/${name}/`);
+  const shipped = L.seen && await text('[data-seen]');
+  if (L.seen) check((await text('[data-seen-run]')) === 'one run', 'before a run, step 3 calls its output one run');
   if (!L.task) {
     await shot('1-read');
     await fits('step 1');
@@ -84,7 +89,13 @@ async function lesson(context, name, label, log) {
     await page.waitForSelector('[data-verdict]:not([hidden])', {timeout: 3 * MINUTE});
     check(L.run.test(await text('[data-output]')), 'the run prints what the lesson says');
     check(/Your guess was not right/.test(await text('[data-verdict]')), 'the verdict says the guess was not right');
-    if (L.seen) check(L.seen.test(await text('[data-seen]')), 'step 3 shows what tcpdump saw in this run');
+    if (L.seen) {
+      const seen = await text('[data-seen]');
+      check(seen !== shipped && threeRequests(seen), 'step 3 shows what tcpdump saw in this run, and not the output that the page came with');
+      check((await text('[data-seen-run]')) === 'your run', 'step 3 calls it your run');
+    }
+    if (name === '5-1') check(/eth1 10\.0\.2\.1/.test(await text('[data-net=example] svg')) && /10\.0\.2\.1 on lan-b/.test(await page.locator('[data-net=example] svg').getAttribute('aria-label')),
+      'after the run the picture and its text alternative have the addresses of the router');
     check(await page.locator(`.lesson-choice.is-answer input[value=${L.right}]`).count() === 1, `${L.right} is marked as the answer`);
     check(await page.locator('[data-step=read].is-missed').count() === 1, 'step 1 has a cross');
     await shot('2-run');
@@ -109,6 +120,10 @@ async function lesson(context, name, label, log) {
   }
   if (L.fixFirst) await run('#term-fix', L.fixFirst);
   await press(L.untouched, 'the first Check fails with the hint for an untouched network');
+  if (L.firstWrong) {
+    await run('#term-fix', L.firstWrong[0]);
+    await press(L.firstWrong[1], 'another wrong answer gets a hint that is true for it');
+  }
   for (const step of L.wrong) await run('#term-fix', step);
   await press(L.wrongHint, 'a wrong answer gets its own hint');
   if (L.answerAfterThree) {
@@ -130,7 +145,57 @@ async function lesson(context, name, label, log) {
   await page.waitForSelector('[data-donebar]:not([hidden])');
   check(/^Fixed\./.test(await text('[data-fix-feedback]')), 'after a reload the result still says Fixed');
   if (!L.task) check((await text('[data-output]')) === '', 'after a reload no earlier output shows');
+  if (L.seen) check((await text('[data-seen-run]')) === 'one run' && (await text('[data-seen]')) === shipped, 'after a reload step 3 calls its output one run again');
   check(!errors.length, 'no script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await page.close();
+}
+
+// Three requests and no reply: what lesson 5.5 says under the output of tcpdump.
+function threeRequests(seen) {
+  return ['seq 1,', 'seq 2,', 'seq 3,'].every(seq => seen.split(seq).length === 2) && seen.split('echo request').length === 4 && !seen.includes('echo reply');
+}
+
+// What can go wrong around the run of 5.5, which starts tcpdump on another host.
+async function around(context, log) {
+  const page = await context.newPage(), text = selector => page.locator(selector).first().textContent();
+  const check = (condition, message) => { if (!condition) throw new Error('5-5: ' + message); log.push('  ok 5-5 ' + message); };
+  const runs = async () => page.waitForFunction(() => !document.querySelector('[data-run]').disabled && !document.querySelector('[data-after-run]').hidden, null, {timeout: 3 * MINUTE});
+  await page.goto(BASE + 'lessons/5-5/');
+  await page.waitForFunction(() => /are running/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 3 * MINUTE});
+  const shipped = await text('[data-seen]');
+  // A Check in the middle of the run waits for it, and does not take the hosts away from it.
+  await page.click('[data-go-run]');
+  await page.waitForTimeout(500);
+  await page.click('#step-4');
+  await page.click('[data-check]');
+  await runs();
+  check(/0 received/.test(await text('[data-output]')) && !/no host called/.test(await text('[data-output]')), 'a Check during the run leaves its output whole');
+  check(threeRequests(await text('[data-seen]')) && (await text('[data-seen]')) !== shipped, 'and what tcpdump saw');
+  await page.waitForFunction(() => /^Not fixed/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: 3 * MINUTE});
+  // Run again straight after a run: the packets of one run only.
+  await page.click('#step-2');
+  await page.click('[data-run]');
+  await runs();
+  const first = await text('[data-seen]');
+  await page.click('[data-run]');
+  await runs();
+  check(threeRequests(await text('[data-seen]')) && (await text('[data-seen]')) !== first, 'a second run at once shows its own three packets');
+  // Give pc-b its gateway, as Try it says. Then Run shows something else than the question is about.
+  await page.click('#step-3');
+  await page.click('#term-example .term-tabs button[data-host=pc-b]');
+  await page.fill('#term-example input', 'ip route add default via 10.0.2.1');
+  await page.press('#term-example input', 'Enter');
+  await page.waitForFunction(() => /pc-b# ip route add/.test(document.querySelector('#term-example .term-out').textContent) && !document.querySelector('#term-example [data-term-run]').disabled, null, {timeout: 2 * MINUTE});
+  await page.click('#step-2');
+  await page.click('[data-run]');
+  await runs();
+  check(/3 received/.test(await text('[data-output]')), 'with a gateway on pc-b the run gets three replies');
+  check(await page.locator('[data-verdict]').isHidden() && await page.getByText('This run shows something else').isVisible(), 'the page does not judge the guess by that run, and says why');
+  check(threeRequests(await text('[data-seen]')), 'step 3 keeps output that fits its text');
+  await page.click('text=Put the network back, and run again');
+  await page.waitForFunction(() => /0 received/.test(document.querySelector('[data-output]').textContent), null, {timeout: 3 * MINUTE});
+  await runs();
+  check(await page.locator('[data-verdict]').isVisible() && await page.getByText('This run shows something else').isHidden(), 'the network can be put back');
   await page.close();
 }
 
@@ -143,10 +208,11 @@ async function manual(context, log) {
   await page.press('#term-fix input', 'Enter');
   await page.waitForFunction(() => document.querySelector('#manuals-dialog')?.matches(':popover-open') && document.querySelector('#manuals-dialog article[data-page^="ip-route"]'));
   if (!/ip-route/.test(await page.locator('#term-fix .term-out').textContent())) throw new Error('man ip-route: the terminal does not say where the page opened');
-  await page.fill('#manuals-dialog [data-man-find] input', 'get a single route');
+  await page.fill('#manuals-dialog [data-man-find] input', 'ip route');
   await page.press('#manuals-dialog [data-man-find] input', 'Enter');
   await page.waitForFunction(() => /^1 of \d+$/.test(document.querySelector('#manuals-dialog [data-man-found]').textContent));
-  log.push('  ok man ip-route opens Manuals, and the page has get a single route');
+  if (!/ip route get\s+get a single route/.test((await page.locator('#manuals-dialog article').textContent()).replace(/\s+/g, ' '))) throw new Error('man ip-route: no line under ip route get says what it does');
+  log.push('  ok man ip-route opens Manuals, where ip route is found, and the line under ip route get says what it does');
   await page.screenshot({path: path.join(SHOTS, `${log[0]}-5-task-man.png`), fullPage: false});
   await page.close();
 }
@@ -158,7 +224,7 @@ async function manual(context, log) {
   for (const label of runs.length ? runs : ['390-light', '1200-dark']) {
     const [width, theme] = label.split('-'), log = [label];
     const context = await browser.newContext({viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme});
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log)])];
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log)]), ...(only.includes('5-5') ? [() => around(context, log)] : [])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });
