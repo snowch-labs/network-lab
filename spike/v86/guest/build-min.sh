@@ -16,10 +16,11 @@ done
 mkdir -p $R/lib/i386-linux-gnu; cp -L /lib/ld-linux.so.2 $R/lib/; for l in $R/lib/*.so*; do ln -sf ../$(basename $l) $R/lib/i386-linux-gnu/; done
 # The Debian packages whose files are now in the guest, with their versions. manuals/check.py
 # checks that each manual page marked in_guest comes from the same version (spike/v86/guest/packages.txt).
+# Each line: binary package, its version, its source package, the source version.
 echo /bin/busybox /lib/ld-linux.so.2 /boot/vmlinuz-* | tr ' ' '\n' >> /tmp/guest-files
 sort -u /tmp/guest-files | while read f; do
   for g in "$f" "$(readlink -f "$f")" "${f#/usr}" "/usr$f"; do dpkg -S "$g" 2>/dev/null && break; done
-done | cut -d: -f1 | tr ', ' '\n\n' | grep -v '^$' | sort -u | xargs dpkg-query -W -f='${Package} ${Version}\n' | sort > /out/packages.txt
+done | cut -d: -f1 | tr ', ' '\n\n' | grep -v '^$' | sort -u | xargs dpkg-query -W -f='${Package} ${Version} ${source:Package} ${source:Version}\n' | sort > /out/packages.txt
 for m in modprobe insmod lsmod depmod; do rm -f $R/bin/$m; ln -s kmod $R/bin/$m; done
 rm -f $R/bin/sh; ln -s dash $R/bin/sh
 echo 'export PS1="\h:\w# "' > $R/root/.bashrc

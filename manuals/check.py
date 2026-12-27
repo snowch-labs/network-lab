@@ -116,7 +116,7 @@ def main():
     versions = {}
     for row in open(guest):
         if row.strip() and not row.startswith("#"):
-            name, version = row.split()
+            name, version = row.split()[:2]
             versions[name] = version
     in_guest = [p for p in pages if p.get("in_guest")]
     for p in in_guest:

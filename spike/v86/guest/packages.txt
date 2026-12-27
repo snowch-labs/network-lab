@@ -1,65 +1,66 @@
-# The Debian packages whose files are in the guest, and their versions: package version.
-# Written by build-min.sh. This copy came from build-min.sh run on 2026-12-27 in a fresh debian:bookworm
-# (linux/386) container against the bookworm archive; the guest image itself was not rebuilt. Its kernel,
-# linux-image-6.1.0-59-686 6.1.195-1, is the one in site/lessons/5-4/lab.bin.gz.
-bash 5.2.15-2+b13
-bird2 2.0.12-7
-busybox-static 1:1.35.0-4+deb12u1+b1
-coreutils 9.1-1
-dash 0.5.12-2
-ethtool 1:6.1-1
-hostname 3.23+nmu1
-iperf3 3.12-1+deb12u2
-iproute2 6.1.0-3
-iputils-ping 3:20221126-1+deb12u1
-kmod 30+20221128-1
-libblkid1 2.38.1-5+deb12u4
-libbpf1 1:1.1.2-0+deb12u1
-libbsd0 0.11.7-2
-libc6 2.36-9+deb12u15
-libcap2 1:2.66-4+deb12u3+b1
-libcom-err2 1.47.0-2+b2
-libdbus-1-3 1.14.10-1~deb12u2
-libedit2 3.1-20221030-2
-libelf1 0.188-2.1
-libgcrypt20 1.10.1-3+deb12u1
-libgmp10 2:6.2.1+dfsg1-1.1
-libgpg-error0 1.46-1
-libgssapi-krb5-2 1.20.1-2+deb12u5
-libidn2-0 2.3.3-1+b1
-libiperf0 3.12-1+deb12u2
-libjansson4 2.14-2
-libk5crypto3 1.20.1-2+deb12u5
-libkeyutils1 1.6.3-2
-libkrb5-3 1.20.1-2+deb12u5
-libkrb5support0 1.20.1-2+deb12u5
-liblz4-1 1.9.4-1
-liblzma5 5.4.1-1+deb12u2
-libmd0 1.0.4-2
-libmnl0 1.0.4-3
-libmount1 2.38.1-5+deb12u4
-libnftables1 1.0.6-2+deb12u2
-libnftnl11 1.2.4-2
-libpcap0.8 1.10.3-1
-libpcre2-8-0 10.42-1+deb12u2
-libproc2-0 2:4.0.2-3
-libreadline8 8.2-1.3
-libsctp1 1.0.19+dfsg-2
-libselinux1 3.4-1+b6
-libssh-gcrypt-4 0.10.6-0+deb12u3
-libssl3 3.0.22-1~deb12u2
-libsystemd0 252.39-1~deb12u2
-libtinfo6 6.4-4
-libtirpc3 1.3.3+ds-1
-libunistring2 1.0-2
-libxtables12 1.8.9-2
-libzstd1 1.5.4+dfsg2-5+deb12u1
-linux-image-6.1.0-59-686 6.1.195-1
-mount 2.38.1-5+deb12u4
-nftables 1.0.6-2+deb12u2
-procps 2:4.0.2-3
-tcpdump 4.99.3-1
-tini 0.19.0-1+b3
-traceroute 1:2.1.2-1
-util-linux 2.38.1-5+deb12u4
-zlib1g 1:1.2.13.dfsg-1+deb12u1
+# The Debian packages whose files are in the guest. Each line: binary package, its version, its source
+# package, the source version. Written by build-min.sh. This copy came from build-min.sh run on 2026-12-27
+# in a fresh debian:bookworm (linux/386) container against the bookworm archive of that day; the guest
+# image itself was not rebuilt. Its kernel, linux-image-6.1.0-59-686 6.1.195-1, is the one in
+# site/lessons/5-4/lab.bin.gz. Each source package is at https://snapshot.debian.org/package/SOURCE/VERSION/
+bash 5.2.15-2+b13 bash 5.2.15-2
+bird2 2.0.12-7 bird2 2.0.12-7
+busybox-static 1:1.35.0-4+deb12u1+b1 busybox 1:1.35.0-4+deb12u1
+coreutils 9.1-1 coreutils 9.1-1
+dash 0.5.12-2 dash 0.5.12-2
+ethtool 1:6.1-1 ethtool 1:6.1-1
+hostname 3.23+nmu1 hostname 3.23+nmu1
+iperf3 3.12-1+deb12u2 iperf3 3.12-1+deb12u2
+iproute2 6.1.0-3 iproute2 6.1.0-3
+iputils-ping 3:20221126-1+deb12u1 iputils 3:20221126-1+deb12u1
+kmod 30+20221128-1 kmod 30+20221128-1
+libblkid1 2.38.1-5+deb12u4 util-linux 2.38.1-5+deb12u4
+libbpf1 1:1.1.2-0+deb12u1 libbpf 1.1.2-0+deb12u1
+libbsd0 0.11.7-2 libbsd 0.11.7-2
+libc6 2.36-9+deb12u15 glibc 2.36-9+deb12u15
+libcap2 1:2.66-4+deb12u3+b1 libcap2 1:2.66-4+deb12u3
+libcom-err2 1.47.0-2+b2 e2fsprogs 1.47.0-2
+libdbus-1-3 1.14.10-1~deb12u2 dbus 1.14.10-1~deb12u2
+libedit2 3.1-20221030-2 libedit 3.1-20221030-2
+libelf1 0.188-2.1 elfutils 0.188-2.1
+libgcrypt20 1.10.1-3+deb12u1 libgcrypt20 1.10.1-3+deb12u1
+libgmp10 2:6.2.1+dfsg1-1.1 gmp 2:6.2.1+dfsg1-1.1
+libgpg-error0 1.46-1 libgpg-error 1.46-1
+libgssapi-krb5-2 1.20.1-2+deb12u5 krb5 1.20.1-2+deb12u5
+libidn2-0 2.3.3-1+b1 libidn2 2.3.3-1
+libiperf0 3.12-1+deb12u2 iperf3 3.12-1+deb12u2
+libjansson4 2.14-2 jansson 2.14-2
+libk5crypto3 1.20.1-2+deb12u5 krb5 1.20.1-2+deb12u5
+libkeyutils1 1.6.3-2 keyutils 1.6.3-2
+libkrb5-3 1.20.1-2+deb12u5 krb5 1.20.1-2+deb12u5
+libkrb5support0 1.20.1-2+deb12u5 krb5 1.20.1-2+deb12u5
+liblz4-1 1.9.4-1 lz4 1.9.4-1
+liblzma5 5.4.1-1+deb12u2 xz-utils 5.4.1-1+deb12u2
+libmd0 1.0.4-2 libmd 1.0.4-2
+libmnl0 1.0.4-3 libmnl 1.0.4-3
+libmount1 2.38.1-5+deb12u4 util-linux 2.38.1-5+deb12u4
+libnftables1 1.0.6-2+deb12u2 nftables 1.0.6-2+deb12u2
+libnftnl11 1.2.4-2 libnftnl 1.2.4-2
+libpcap0.8 1.10.3-1 libpcap 1.10.3-1
+libpcre2-8-0 10.42-1+deb12u2 pcre2 10.42-1+deb12u2
+libproc2-0 2:4.0.2-3 procps 2:4.0.2-3
+libreadline8 8.2-1.3 readline 8.2-1.3
+libsctp1 1.0.19+dfsg-2 lksctp-tools 1.0.19+dfsg-2
+libselinux1 3.4-1+b6 libselinux 3.4-1
+libssh-gcrypt-4 0.10.6-0+deb12u3 libssh 0.10.6-0+deb12u3
+libssl3 3.0.22-1~deb12u2 openssl 3.0.22-1~deb12u2
+libsystemd0 252.39-1~deb12u2 systemd 252.39-1~deb12u2
+libtinfo6 6.4-4 ncurses 6.4-4
+libtirpc3 1.3.3+ds-1 libtirpc 1.3.3+ds-1
+libunistring2 1.0-2 libunistring 1.0-2
+libxtables12 1.8.9-2 iptables 1.8.9-2
+libzstd1 1.5.4+dfsg2-5+deb12u1 libzstd 1.5.4+dfsg2-5+deb12u1
+linux-image-6.1.0-59-686 6.1.195-1 linux-signed-i386 6.1.195+1
+mount 2.38.1-5+deb12u4 util-linux 2.38.1-5+deb12u4
+nftables 1.0.6-2+deb12u2 nftables 1.0.6-2+deb12u2
+procps 2:4.0.2-3 procps 2:4.0.2-3
+tcpdump 4.99.3-1 tcpdump 4.99.3-1
+tini 0.19.0-1+b3 tini 0.19.0-1
+traceroute 1:2.1.2-1 traceroute 1:2.1.2-1
+util-linux 2.38.1-5+deb12u4 util-linux 2.38.1-5+deb12u4
+zlib1g 1:1.2.13.dfsg-1+deb12u1 zlib 1:1.2.13.dfsg-1+deb12u1
