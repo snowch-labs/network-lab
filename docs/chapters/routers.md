@@ -1133,8 +1133,15 @@ A short reference in plain words. Each entry names the manual page in the termin
 | `sysctl net.ipv4.ip_forward` | Shows whether this host passes packets on: 1 is on, 0 is off. | `man sysctl` | [sysctl(8)](https://manpages.debian.org/bookworm/procps/sysctl.8.en.html) |
 | `sysctl -w net.ipv4.ip_forward=1` | Turns forwarding on, until the host restarts. | `man sysctl` | the same page |
 
-Checked against iproute2 6.1.0-3, traceroute 2.1.2-1 and procps 4.0.2-3, the versions in the guest. The pages in
-the terminal are Debian's own. The links are not tested: this session's network does not reach that site.
+Checked against iproute2 6.1.0-3, traceroute 2.1.2-1 and procps 4.0.2-3, the versions in the guest. The links are not tested: this session's network does not reach that site.
+
+## Man pages used
+
+| Page | Where | What the learner looks for |
+|---|---|---|
+| `ip-route(8)` | Task, part 2; Manuals panel | The word that shows the one route for an address: `ip route get`, "get a single route" |
+| `traceroute(1)` | Manuals panel | The options `-n`, `-q`, `-w` and `-m` |
+| `sysctl(8)` | Manuals panel | Reading a setting, and `-w` to change it |
 
 ## Owner decisions for the chapter
 
@@ -1157,7 +1164,8 @@ The decisions about one lesson stand at the end of that lesson.
 What was checked for 5.1, 5.2, 5.3, 5.5 and the task stands at the end of each. For all of them:
 
 - The guest is the spike's (Debian 12, kernel 6.1, 128 MiB, under v86 in headless Chromium), built from
-  `spike/v86/guest/build-min.sh` on this branch. It has chapter 1's `man` command. The commands ran through
+  `spike/v86/guest/build-min.sh`. For these runs it also had chapter 1's `man` command, which is not part of
+  this branch. A last run without it gave the same results. The commands ran through
   `on HOST COMMAND`, `lab-up` and `lab-check`, as the page runs them.
   `spike/v86/bench/run-lesson.mjs` runs such a list of commands and records what each prints.
 - On the last build of the guest, every example, fix, "Try it" command and wrong try ran, and the revert of
@@ -1165,8 +1173,11 @@ What was checked for 5.1, 5.2, 5.3, 5.5 and the task stands at the end of each. 
   addresses and `id` numbers differ from one run to the next.
 - In one guest on a cloud machine, a network with its fault takes 6 to 10 s to build. The guest uses 47 of
   95 MB with the largest one up (`long-way-round`, five routers). Nothing here was measured on a phone.
-- Added to the guest for this chapter: the manual pages of `ip route`, `traceroute` and `sysctl`, and the user
-  `tcpdump`. Without that user, tcpdump stops with `Couldn't find user 'tcpdump'`.
+- Added to the guest for this chapter: the user `tcpdump`. Without it, tcpdump stops with `Couldn't find user
+  'tcpdump'`.
+- Not in this branch: `man`. The course adds the manual pages and a `man` command separately. What the lessons say
+  about the pages was checked against the pages in Debian 12's own packages, printed by mandoc at 80 columns. The
+  line counts (1,001 and 28) can change with the course's own pages, so check part 2 of the task again then.
 - Not checked: the lesson pages, which do not exist yet, and how long the texts are on a phone.
 
 For lesson 5.4, in the spike's guest (Debian 12, kernel 6.1, under v86), using the shared scenario compiler

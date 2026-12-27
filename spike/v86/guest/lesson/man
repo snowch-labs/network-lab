@@ -1,5 +1,0 @@
-#!/bin/sh
-# man PAGE: print a manual page as plain text, from start to end. The lesson page scrolls its own
-# output and runs one command at a time, so there is no pager. The pages are Debian's own, set by mandoc.
-mman -c "$@" >/tmp/man.$$ || { e=$?; rm -f /tmp/man.$$; exit $e; }
-col -bx </tmp/man.$$; rm -f /tmp/man.$$
