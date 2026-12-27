@@ -6,8 +6,8 @@ are scenarios in the shared format, in `scenarios/`. Every command and output be
 guest: see "What I verified" in each lesson and at the end.
 
 **Relies on:** addresses, `ip addr` and `ip addr add` (1.1), ping and its output, including `ttl`
-(1.2), a link that is down (1.4), tcpdump (2.3), prefixes and "same subnet or through a router?" (3.1,
-3.4).
+(1.2), a link that is down (1.4), reading a manual page (2.1), tcpdump (2.4), prefixes and "same subnet or
+through a router?" (3.1, 3.4).
 
 ## Summary
 
@@ -1151,9 +1151,8 @@ The decisions about one lesson stand at the end of that lesson.
    one picture once. It has the hosts and addresses of the shared example `routed-lan`. 5.5 needs a fault that
    the shared one does not have, and this course does not change the shared repository.
 2. **The manual question.** The guide asks for one task in each chapter whose answer is in the manual, and for
-   one short lesson on reading a manual page before the first. No chapter has that lesson yet, so part 2
-   explains `grep` in one sentence. If chapter 2 gets the lesson, as chapter 1's draft suggests, that sentence
-   can go.
+   one short lesson on reading a manual page before the first. That lesson is now planned as 2.1, but is not
+   written yet, so part 2 explains `grep` in one sentence. The sentence can go if 2.1 teaches `grep`.
 3. **One router does not forward in the task.** The text says that one router *may* not be passing packets on, so
    that the learner looks. The plan had only the routes.
 
