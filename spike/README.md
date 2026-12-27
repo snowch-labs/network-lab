@@ -72,6 +72,8 @@ Raw numbers: `v86/bench/result-phone-s22-ultra.json` and `v86/bench/result-phone
 - `v86/bench/` holds the static server with Range support and the Playwright drivers (`drive.mjs` runs cold boot, snapshot, lab and restore, then writes `result-*.json`; `make-lab-snapshot.mjs` saves a snapshot of the built lab; `phonetest.mjs` and `phonetest2.mjs` drive the two phone pages with phone emulation).
 - `qemu-wasm/` holds the comparison: `REPORT.md`, the agent's `HANDOFF.md`, and its build and benchmark scripts.
 
+`v86/bench/run-lesson.mjs` runs a file of guest commands and records what each prints; it checked the commands that chapter 5 quotes. Its header says how to start it.
+
 ## Rebuilding the v86 image
 
 Needs Docker with 32-bit (linux/386) images, and HTTPS access to deb.debian.org.

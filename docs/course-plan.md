@@ -134,20 +134,21 @@ router, joined over a link: routes both ways, NAT to an "internet" host, and one
 
 ### 5. Routers and forwarding
 
-New commands: `ip route`, `traceroute`, `sysctl`. **Drafted:** [chapters/routers.md](chapters/routers.md).
+New commands: `ip route` (5.1), `ip route add` and `ip route replace` (5.2), `traceroute` (5.3), `sysctl`
+(5.4). **Drafted:** [chapters/routers.md](chapters/routers.md).
 
-Relies on: addresses and `ip addr` (1.1), ping and its output, including `ttl` (1.2), a link that is
-down (1.4), prefixes and "same subnet or through a router?" (3.1, 3.4). 5.3 first explains that each
+Relies on: addresses, `ip addr` and `ip addr add` (1.1), ping and its output, including `ttl` (1.2), a
+link that is down (1.4), tcpdump (2.3), prefixes and "same subnet or through a router?" (3.1, 3.4). 5.3 first explains that each
 router takes one off the TTL; 5.4 uses that.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 5.1 A router joins two networks | A router has an address on each network it joins | A host on net B cannot reach the router's address on net A: it has no gateway |
-| 5.2 The default gateway | Anything not local goes to the gateway | The gateway is set to an address on the wrong network |
+| 5.1 A router joins two networks | A router has an address on each network it joins | The router has no address on one of its three networks |
+| 5.2 The default gateway | Anything not local goes to the gateway, which must be on the host's own network | A host has no gateway: give it the right one of the router's three addresses |
 | 5.3 traceroute shows each router on the way | Each router on the path answers once, in order | Read a trace to find where a path goes wrong (a route sends traffic the long way) |
 | 5.4 Why can't r1 reach r4? | A router forwards only when forwarding is on; packets addressed to the router itself still get a reply | r3 has every route but does not forward |
-| 5.5 Replies need a route back | A ping needs a route there and a route back | r4 has no route back to r1's network |
-| Task | Three networks, two routers: add the routes so every host reaches every other | |
+| 5.5 When only one side has a route | A ping needs a route there and a route back | r3, on the way, has no route back to r1's network |
+| Task | Three networks, two routers: set the gateways and routes, and turn forwarding on, so that both hosts reach each other. Then find one `ip route` command in the manual | |
 
 ### 6. Routing tables
 
