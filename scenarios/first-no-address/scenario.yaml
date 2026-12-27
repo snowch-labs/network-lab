@@ -1,0 +1,52 @@
+# The fix step of lesson 1.1: the printer has no address on eth0.
+#
+#   laptop ---- net2 ---- printer
+#   10.0.2.10         10.0.2.20 (missing)
+#
+# The learner adds 10.0.2.20/24 to eth0 on the printer.
+version: 1
+name: first-no-address
+title: A host with no address
+description: Two hosts on one network. The printer should have 10.0.2.20 on eth0.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net2: {subnet: 10.0.2.0/24, description: "the network that joins the laptop and the printer"}
+
+hosts:
+  laptop:
+    description: works, and must stay as it is
+    networks: {net2: 10.0.2.10}
+  printer:
+    description: the host that needs an address
+    networks: {net2: 10.0.2.20}
+
+faults:
+  printer-no-address:
+    description: the printer has no address on eth0
+    apply:
+      - {host: printer, run: "ip addr del 10.0.2.20/24 dev {if:net2}"}
+    revert:
+      - {host: printer, run: "ip addr replace 10.0.2.20/24 dev {if:net2}"}
+
+checks:
+  printer-has-address:
+    description: the printer has 10.0.2.20/24 on eth0
+    host: printer
+    run: ip -4 -o addr show dev {if:net2} | awk '{print $4}'
+    expect: {regex: '^10\.0\.2\.20/24$'}
+  printer-address-has-no-24:
+    description: a common slip, used to choose a hint - 10.0.2.20 was added without /24, so ip made it /32
+    host: printer
+    run: ip -4 -o addr show dev {if:net2} | awk '{print $4}'
+    expect: {regex: '^10\.0\.2\.20/32$'}
+  laptop-address-unchanged:
+    description: the laptop still has 10.0.2.10/24 on eth0, and nothing else
+    host: laptop
+    run: ip -4 -o addr show dev {if:net2} | awk '{print $4}'
+    expect: {stdout: "10.0.2.10/24"}
+  laptop-reaches-printer:
+    description: the laptop gets a reply from the printer
+    host: laptop
+    run: ip neigh flush dev {if:net2} nud failed; ip neigh flush dev {if:net2} nud incomplete; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.2.20
+    expect: {regex: "1 (packets )?received"}

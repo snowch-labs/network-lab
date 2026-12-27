@@ -9,5 +9,7 @@ mkdir -p /dev/pts /run /tmp; mount -t devpts devpts /dev/pts; mount -t tmpfs tmp
 hostname lab
 for m in veth bridge 8021q vxlan sch_netem tcp_bbr wireguard mpls_router mpls_iptunnel vrf nf_tables; do modprobe -q $m; done
 ip link set lo up
+# As on a Debian machine with systemd: removing an address keeps the others in its subnet. New hosts inherit this.
+sysctl -qw net.ipv4.conf.all.promote_secondaries=1 net.ipv4.conf.default.promote_secondaries=1
 echo "LAB-READY"
 while true; do cd /root; HOME=/root setsid -c bash -l </dev/ttyS0 >/dev/ttyS0 2>&1; done

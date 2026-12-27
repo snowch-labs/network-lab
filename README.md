@@ -18,6 +18,8 @@ planned.
   optional ones (data-centre networks; eBPF and fast paths).
 - [`docs/course-plan.md`](docs/course-plan.md): the lessons planned for every chapter, how a network
   lesson uses the lesson form, what the runtime has to provide, and the decisions that are the owner's.
+- [`docs/chapters/first-network.md`](docs/chapters/first-network.md): chapter 1, "Your first
+  network", with all four lessons and the chapter task written out in full and checked in a real guest.
 - [`docs/chapters/routers.md`](docs/chapters/routers.md): chapter 5, "Routers and forwarding", with
   lesson 5.4 written out in full and checked in a real guest.
 - [`site/`](site/): the course site, published byte for byte. It uses the shared app shell

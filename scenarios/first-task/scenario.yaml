@@ -1,0 +1,79 @@
+# The chapter 1 task: set up two hosts from nothing.
+#
+#   studio ---- home ---- office
+#   192.168.7.10      192.168.7.20
+#
+# Neither host has an address on eth0, and eth0 is off on the office host.
+version: 1
+name: first-task
+title: Set up two hosts
+description: Two new hosts on one network. Give each its address, and get a reply each way.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  home: {subnet: 192.168.7.0/24, description: "the network that joins the studio and the office"}
+
+hosts:
+  studio:
+    description: the host in the studio
+    networks: {home: 192.168.7.10}
+  office:
+    description: the host in the office
+    networks: {home: 192.168.7.20}
+
+faults:
+  not-set-up:
+    description: neither host has an address on eth0, and eth0 is off on the office host
+    apply:
+      - {host: studio, run: "ip addr del 192.168.7.10/24 dev {if:home}"}
+      - {host: office, run: "ip addr del 192.168.7.20/24 dev {if:home} && ip link set {if:home} down"}
+    revert:
+      - {host: studio, run: "ip addr replace 192.168.7.10/24 dev {if:home}"}
+      - {host: office, run: "ip link set {if:home} up && ip addr replace 192.168.7.20/24 dev {if:home}"}
+
+checks:
+  studio-has-address:
+    description: the studio has 192.168.7.10/24 on eth0
+    host: studio
+    run: ip -4 -o addr show dev {if:home} | awk '{print $4}'
+    expect: {regex: '^192\.168\.7\.10/24$'}
+  office-has-address:
+    description: the office has 192.168.7.20/24 on eth0
+    host: office
+    run: ip -4 -o addr show dev {if:home} | awk '{print $4}'
+    expect: {regex: '^192\.168\.7\.20/24$'}
+  studio-eth0-on:
+    description: the interface eth0 is on, on the studio host
+    host: studio
+    run: ip -o link show dev {if:home}
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>)'}
+  office-eth0-on:
+    description: the interface eth0 is on, on the office host
+    host: office
+    run: ip -o link show dev {if:home}
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>)'}
+  studio-reaches-office:
+    description: the studio gets a reply from the office
+    host: studio
+    run: ip neigh flush dev {if:home} nud failed; ip neigh flush dev {if:home} nud incomplete; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 192.168.7.20
+    expect: {regex: "1 (packets )?received"}
+  office-reaches-studio:
+    description: the office gets a reply from the studio
+    host: office
+    run: ip neigh flush dev {if:home} nud failed; ip neigh flush dev {if:home} nud incomplete; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 192.168.7.10
+    expect: {regex: "1 (packets )?received"}
+  studio-address-has-no-24:
+    description: a common slip, used to choose a hint - 192.168.7.10 was added without /24
+    host: studio
+    run: ip -4 -o addr show dev {if:home} | awk '{print $4}'
+    expect: {regex: '^192\.168\.7\.10/32$'}
+  office-address-has-no-24:
+    description: a common slip, used to choose a hint - 192.168.7.20 was added without /24
+    host: office
+    run: ip -4 -o addr show dev {if:home} | awk '{print $4}'
+    expect: {regex: '^192\.168\.7\.20/32$'}
+  studio-has-the-office-address:
+    description: a common slip, used to choose a hint - the addresses are on the wrong hosts
+    host: studio
+    run: ip -4 -o addr show dev {if:home} | awk '{print $4}'
+    expect: {regex: '^192\.168\.7\.20/'}

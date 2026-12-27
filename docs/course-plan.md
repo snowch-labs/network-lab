@@ -5,7 +5,8 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Chapter 5, "Routers and forwarding", is the first one drafted, in
+the lessons of each chapter. Two are drafted: chapter 1, "Your first network", in
+[chapters/first-network.md](chapters/first-network.md), and chapter 5, "Routers and forwarding", in
 [chapters/routers.md](chapters/routers.md).
 
 "Network Lab" is a working title.
@@ -49,7 +50,7 @@ reply); chapter 7 teaches ICMP and TTL in full. Until 1.2 is online, lesson 5.4 
 read this output" note instead.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapter 5 has the list now; the others get it when they are written.
+before a lesson is written. Chapters 1 and 5 have the list now; the others get it when they are written.
 
 ## What the runtime has to provide
 
@@ -79,15 +80,17 @@ make every pair reach each other, and find the one host that has the wrong prefi
 
 ### 1. Your first network
 
-New commands: `ip addr`, `ip link`, `ping`.
+New commands: `ip addr`, `ping`, `ip link`. **Drafted:** [chapters/first-network.md](chapters/first-network.md).
+
+Relies on: nothing earlier.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 1.1 A host and its addresses | Every host has interfaces; `lo` is the host itself and `eth0` is its link to the network | A host has no address on `eth0`: add the one given |
-| 1.2 Ask for a reply with ping | `ping` sends a request and waits for a reply. Reading its output line by line: one line per reply, `icmp_seq`, `ttl` (routers left to pass; Linux starts at 64), `time` (the round trip), the statistics line, `rtt min/avg/max/mdev` | `ping` points at an address that no host has: find the right one in the picture |
-| 1.3 Loopback stays inside the host | `127.0.0.1` answers even with the cable out | The interface is down: bring it up |
-| 1.4 A link that is down | An interface that is down has its address but sends nothing (`NO-CARRIER`) | Two hosts, one link down: find which end |
-| Task | Two hosts on one link: give both addresses, and ping each way | |
+| 1.1 A host and its addresses | A host has an address on each of its interfaces: `lo` is the host itself, and `eth0` is its link to the network | A host has no address on `eth0`: add the one given |
+| 1.2 Ask for a reply with ping | `ping` prints one line for each reply that comes back. Reading its output line by line: `icmp_seq`, `ttl` (routers left to pass; Linux starts at 64), `time` (the round trip), the statistics line, `rtt min/avg/max/mdev` | One of three hosts has a different address from the picture: find the one that does not reply, and give it the right address |
+| 1.3 Loopback stays inside the host | `127.0.0.1` answers even with the cable out, because it is the host itself | Loopback is off on one host, so it cannot reach itself: turn `lo` on |
+| 1.4 A link that is down | An interface keeps its address when its link is down: no signal shows as `NO-CARRIER`, and turned off shows as no `UP` | Two hosts, one interface off: find which end |
+| Task | Two hosts with nothing set up, and one interface off: give both addresses, and ping each way | |
 
 ### 2. Ethernet and ARP
 
