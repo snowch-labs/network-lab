@@ -94,14 +94,18 @@ Relies on: nothing earlier.
 
 ### 2. Ethernet and ARP
 
-New commands: `tcpdump`, `ip neigh`.
+New commands: `man` (2.1; chapter 1 only shows that the manual is there), `tcpdump`, `ip neigh`.
+
+2.1 is the guide's one short lesson on reading a manual page. The owner put it here on 2026-12-27, before
+`tcpdump`, whose manual is hard to use without help. It reads a page of a command that the learner knows.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 2.1 Frames carry hardware addresses | A frame has a source and destination MAC; `tcpdump -e` shows them | Read which host sent a frame |
-| 2.2 ARP asks who has an address | Before the first ping, the host asks the whole link for the MAC | A host's ARP entry is wrong (a static entry): remove it |
-| 2.3 Watching a ping in tcpdump | One ping is an ARP request, an ARP reply, an echo request and an echo reply | Find why the replies never arrive |
-| 2.4 Two hosts with one address | Duplicate addresses: replies go to whoever answered ARP last | Find and fix the duplicate |
+| 2.1 Find an answer in the manual | A manual page is for searching, not for reading through: SYNOPSIS shows how to write the command, OPTIONS says what each part does, and the rest can be skipped | A host has a wrong address beside the right one: find in `man ip-address` how to take an address away |
+| 2.2 Frames carry hardware addresses | A frame has a source and destination MAC; `tcpdump -e` shows them | Read which host sent a frame |
+| 2.3 ARP asks who has an address | Before the first ping, the host asks the whole link for the MAC | A host's ARP entry is wrong (a static entry): remove it |
+| 2.4 Watching a ping in tcpdump | One ping is an ARP request, an ARP reply, an echo request and an echo reply | Find why the replies never arrive |
+| 2.5 Two hosts with one address | Duplicate addresses: replies go to whoever answered ARP last | Find and fix the duplicate |
 | Task | Capture a ping and name each frame | |
 
 ### 3. Addresses and subnets
@@ -141,8 +145,8 @@ New commands: `ip route` (5.1), `ip route add` and `ip route replace` (5.2), `tr
 (5.4). **Drafted:** [chapters/routers.md](chapters/routers.md).
 
 Relies on: addresses, `ip addr` and `ip addr add` (1.1), ping and its output, including `ttl` (1.2), a
-link that is down (1.4), tcpdump (2.3), prefixes and "same subnet or through a router?" (3.1, 3.4). 5.3 first explains that each
-router takes one off the TTL; 5.4 uses that.
+link that is down (1.4), reading a manual page (2.1), tcpdump (2.4), prefixes and "same subnet or
+through a router?" (3.1, 3.4). 5.3 first explains that each router takes one off the TTL; 5.4 uses that.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
