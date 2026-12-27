@@ -176,6 +176,15 @@ async function trouble(browser, options, log) {
   await page.click('[data-check]');
   await page.waitForFunction(() => /^Not fixed/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: MINUTE});
   say(Date.now() - started < 40_000, `Check ends a ping that still runs (${((Date.now() - started) / 1000).toFixed(0)} s)`);
+  // The same ping, typed while a network is built, and Check before the network is there.
+  await page.click('[data-reset-network]');
+  await page.fill('#term-fix input', 'ping 10.0.2.10');
+  await page.press('#term-fix input', 'Enter');
+  await page.waitForFunction(() => /Building the network/.test(document.querySelector('#term-fix .term-out').textContent));
+  const early = Date.now();
+  await page.click('[data-check]');
+  await page.waitForFunction(() => /^Not fixed/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: 2 * MINUTE});
+  say(Date.now() - early < 40_000, `Check ends a ping that was typed while a network was built (${((Date.now() - early) / 1000).toFixed(0)} s)`);
   // The right command and Check straight after it: the check waits for the command.
   await page.click('#term-fix .term-tabs button[data-host=printer]');
   for (const wait of [0, 20, 120, 400]) {
