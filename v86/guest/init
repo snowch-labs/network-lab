@@ -1,0 +1,13 @@
+#!/bin/sh
+# Minimal PID 1 for the lab guest: no systemd, just mount, load modules, shell on serial.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs dev /dev 2>/dev/null
+mkdir -p /dev/pts /run /tmp; mount -t devpts devpts /dev/pts; mount -t tmpfs tmpfs /run; mount -t tmpfs tmpfs /tmp
+mount -o remount,rw /
+hostname lab
+for m in veth bridge 8021q vxlan sch_netem tcp_bbr wireguard mpls_router mpls_iptunnel vrf nf_tables; do modprobe -q $m; done
+ip link set lo up
+echo "LAB-READY"
+while true; do setsid -c sh -l </dev/ttyS0 >/dev/ttyS0 2>&1; done

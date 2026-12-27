@@ -1,0 +1,7 @@
+[{"name":"init_ready","wait":"QINIT-READY","timeout":400000,"fromStart":true},
+ {"wait":"lab# ","name":"shell","timeout":60000},
+ {"send":"echo R$((1+1))DY\n","wait":"R2DY","name":"echo_rtt"},
+ {"send":"uname -a; free -m; ls -la /sys/kernel/btf/vmlinux; nproc; bird --version; echo D$((0+1))X\n","wait":"D1X","name":"info"},
+ {"send":"modprobe veth && ip netns add a && ip link add v0 type veth peer name v1 && ip link set v1 netns a && ip addr add 10.0.0.1/30 dev v0 && ip link set v0 up && ip -n a addr add 10.0.0.2/30 dev v1 && ip -n a link set v1 up && ping -c1 -W2 10.0.0.2 | grep -c 'bytes from' && echo NS$((1+1))OK; echo D$((1+1))X\n","wait":"D2X","name":"ns","timeout":60000},
+ {"send":"bpftool btf dump file /sys/kernel/btf/vmlinux format raw | head -3; bpftool prog list | head -5; echo D$((2+1))X\n","wait":"D3X","name":"btf","timeout":120000},
+ {"send":"time sh -c 'i=0; while [ $i -lt 2000 ]; do i=$((i+1)); done'; echo D$((3+1))X\n","wait":"D4X","name":"shloop2000"}]

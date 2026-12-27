@@ -1,0 +1,12 @@
+[{"name":"init_ready","wait":"QINIT-READY","timeout":400000,"fromStart":true},
+ {"wait":"lab# ","name":"shell","timeout":60000},
+ {"send":"time sh -c 'for i in $(seq 50); do /bin/true; done'; echo D$((0+1))X\n","wait":"D1X","name":"true50","timeout":120000},
+ {"send":"time sh -c 'for i in $(seq 50); do /bin/true; done'; echo D$((0+2))X\n","wait":"D2X","name":"true50_again","timeout":120000},
+ {"send":"time sh -c 'for i in $(seq 20); do ip link show lo >/dev/null; done'; echo D$((0+3))X\n","wait":"D3X","name":"ip20","timeout":120000},
+ {"send":"time sh -c 'for i in $(seq 20); do ip link show lo >/dev/null; done'; echo D$((0+4))X\n","wait":"D4X","name":"ip20_again","timeout":120000},
+ {"send":"/root/lab/bgp-ring.sh 6; echo D$((1+4))X\n","wait":"D5X","name":"ring1","timeout":180000},
+ {"send":"/root/lab/fail-link.sh 6; echo D$((1+5))X\n","wait":"D6X","name":"fail1","timeout":120000},
+ {"send":"/root/lab/teardown.sh 6; echo D$((1+6))X\n","wait":"D7X","name":"teardown","timeout":120000},
+ {"send":"/root/lab/bgp-ring.sh 6; echo D$((1+7))X\n","wait":"D8X","name":"ring2","timeout":180000},
+ {"send":"/root/lab/fail-link.sh 6; echo D$((1+8))X\n","wait":"D9X","name":"fail2","timeout":120000},
+ {"send":"/root/lab/mem.sh; echo E$((1+0))X\n","wait":"E1X","name":"mem","timeout":60000}]

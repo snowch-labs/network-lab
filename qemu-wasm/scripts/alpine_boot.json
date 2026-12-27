@@ -1,0 +1,6 @@
+[{"name":"login_prompt","wait":"login:","timeout":300000,"fromStart":true},
+ {"send":"root\n","wait":"~# ","name":"shell","timeout":120000},
+ {"send":"echo R$((1+1))DY\n","wait":"R2DY","name":"echo_rtt"},
+ {"send":"uname -a; head -3 /proc/meminfo; ls -la /sys/kernel/btf/vmlinux; nproc; free -m; echo D$((0+1))X\n","wait":"D1X","name":"info"},
+ {"send":"modprobe veth; ip netns add a && ip link add v0 type veth peer name v1 && ip link set v1 netns a && echo NS$((1+1))OK; ip -br link; ls /lib/modules/*/kernel/drivers/net | head -30; which bird ip; echo D$((1+1))X\n","wait":"D2X","name":"ns","timeout":60000},
+ {"send":"time sh -c 'i=0; while [ $i -lt 2000 ]; do i=$((i+1)); done'; echo D$((2+1))X\n","wait":"D3X","name":"shloop2000"}]

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network lab spike — v86</title>
+<style>
+  body { margin:0; font:14px/1.4 system-ui,sans-serif; background:#11151b; color:#e8edf4; }
+  header { padding:10px 12px; border-bottom:1px solid #303946; }
+  #status { color:#8ab4ff; }
+  pre { margin:0; padding:10px 12px; height:calc(100vh - 140px); overflow:auto; white-space:pre-wrap; word-break:break-all; font:12px/1.35 ui-monospace,monospace; }
+  form { display:flex; gap:6px; padding:8px 12px; border-top:1px solid #303946; }
+  input { flex:1; font:16px ui-monospace,monospace; background:#1a212b; color:inherit; border:1px solid #303946; border-radius:6px; padding:8px; }
+  button { font:inherit; padding:8px 12px; border-radius:6px; border:1px solid #8ab4ff; background:transparent; color:#8ab4ff; }
+</style>
+</head>
+<body>
+<header><strong>Real Linux in the browser</strong> · <span id="status">loading…</span>
+  <div><button id="bgp">Run 6-router BGP lab</button> <button id="fail">Cut a link</button> <button id="mem">Memory</button></div>
+</header>
+<pre id="out"></pre>
+<form id="f"><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type a command, e.g. ip -n r1 route"><button>Run</button></form>
+<script src="libv86.js"></script>
+<script type="module">
+const params = new URLSearchParams(location.search);
+const memMB = +(params.get("mem") || 256);
+const out = document.getElementById("out"), status = document.getElementById("status");
+const t0 = performance.now();
+window.lab = { marks: {}, serial: "" };
+function mark(name) { lab.marks[name] = Math.round(performance.now() - t0); }
+
+async function loadState(url) {
+  const r = await fetch(url);
+  return await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+const stateBuf = params.get("state") ? await loadState(params.get("state")) : null;
+if (stateBuf) mark("state-downloaded");
+const emulator = new V86({
+  ...(stateBuf ? { initial_state: { buffer: stateBuf } } : {}),
+  wasm_path: "v86.wasm",
+  bios: { url: "seabios.bin" },
+  vga_bios: { url: "vgabios.bin" },
+  ...(stateBuf ? {} : { bzimage: { url: "bzImage" } }),
+  ...(params.get("img") === "disk" ? {
+    initrd: { url: "initrd.img" },
+    cmdline: "root=/dev/sda rw init=/sbin/lab-init console=ttyS0 tsc=reliable mitigations=off random.trust_cpu=on",
+    hda: { url: "disk.img", async: true, size: 335544320 },
+  } : stateBuf ? {} : {
+    initrd: { url: "initrd-min.img" },
+    cmdline: "rdinit=/init init_on_free=1 console=ttyS0 tsc=reliable mitigations=off random.trust_cpu=on quiet loglevel=3",
+  }),
+  memory_size: memMB * 1024 * 1024,
+  vga_memory_size: 2 * 1024 * 1024,
+  autostart: true,
+  disable_keyboard: true,
+  disable_mouse: true,
+});
+window.emulator = emulator;
+if (stateBuf) emulator.add_listener("emulator-ready", () => { mark("ready"); status.textContent = `restored in ${(lab.marks.ready/1000).toFixed(1)} s · guest RAM ${memMB} MB`; send("echo LAB-READY"); });
+
+let pending = "";
+emulator.add_listener("serial0-output-byte", b => {
+  const c = String.fromCharCode(b);
+  lab.serial += c; pending += c;
+  if (!lab.marks.ready && lab.serial.includes("LAB-READY")) { mark("ready"); status.textContent = `booted in ${(lab.marks.ready/1000).toFixed(1)} s · guest RAM ${memMB} MB`; }
+});
+setInterval(() => { if (pending) { out.textContent += pending.replace(/\r/g, ""); pending = ""; out.scrollTop = out.scrollHeight; } }, 100);
+
+function send(line) { emulator.serial0_send(line + "\n"); }
+window.lab.send = send;
+document.getElementById("f").onsubmit = e => { e.preventDefault(); const c = document.getElementById("cmd"); send(c.value); c.value = ""; };
+document.getElementById("bgp").onclick = () => send("/root/lab/bgp-ring.sh 6");
+document.getElementById("fail").onclick = () => send("/root/lab/fail-link.sh 6");
+document.getElementById("mem").onclick = () => send("/root/lab/mem.sh");
+</script>
+</body>
+</html>

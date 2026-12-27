@@ -1,0 +1,14 @@
+# build outputs and downloaded binaries (rebuild with the scripts)
+out/
+v86/out/
+v86/web/*.wasm
+v86/web/libv86*.js
+v86/web/*.bin
+v86/web/*.img
+v86/web/bzImage
+v86/web/state-*
+qemu-wasm/build/out/
+qemu-wasm/dl/
+qemu-wasm/www/
+*.log
+node_modules/

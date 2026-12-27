@@ -1,0 +1,43 @@
+{
+ "mem": 128,
+ "img": "min",
+ "cold": {
+  "bootMs": 22289,
+  "downloadMB": 18.3,
+  "rendererMB": 410,
+  "wasmMB": 142
+ },
+ "snapshot": {
+  "rawMB": 60.6,
+  "gzipMB": 23
+ },
+ "coldLab": {
+  "setupMs": 4569,
+  "convergeMs": 4172,
+  "ping": "OK",
+  "guestTotalMB": 95,
+  "guestUsedMB": 47,
+  "birdKB": 14356,
+  "birdProcs": 6,
+  "reconvergeMs": 171,
+  "rerouted": "10.2.0.1 via 172.16.6.1 dev r1-r6 src 172.16.6.2 uid 0",
+  "rendererMB": 628
+ },
+ "restore": {
+  "readyMs": 309,
+  "downloadMB": 25.4,
+  "rendererMB": 414
+ },
+ "restoreLab": {
+  "setupMs": 6931,
+  "convergeMs": 4282,
+  "ping": "OK",
+  "guestTotalMB": 95,
+  "guestUsedMB": 47,
+  "birdKB": 14216,
+  "birdProcs": 6,
+  "reconvergeMs": 263,
+  "rerouted": "10.2.0.1 via 172.16.6.1 dev r1-r6 src 172.16.6.2 uid 0",
+  "rendererMB": 504
+ }
+}

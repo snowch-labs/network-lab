@@ -1,0 +1,6 @@
+[{"name":"init_ready","wait":"QINIT-READY","timeout":200000,"fromStart":true},
+ {"wait":"lab# ","name":"shell","timeout":60000},
+ {"send":"ls -la /sys/kernel/btf/vmlinux; uname -m; echo D$((0+1))X\n","wait":"D1X","name":"info"},
+ {"send":"/root/lab/bgp-ring.sh 6; echo D$((1+1))X\n","wait":"D2X","name":"ring","timeout":180000},
+ {"send":"/root/lab/mem.sh; echo D$((2+1))X\n","wait":"D3X","name":"mem","timeout":60000},
+ {"send":"/root/lab/fail-link.sh 6; echo D$((3+1))X\n","wait":"D4X","name":"faillink","timeout":120000}]
