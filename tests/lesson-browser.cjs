@@ -44,7 +44,7 @@ async function lesson(browser, {name, width, theme}) {
   // The home page starts the course at the one lesson that is online.
   await page.goto(BASE);
   check(await page.locator('[data-next-link]').getAttribute('href') === 'lessons/1-1/', 'the home page starts at lesson 1.1');
-  check((await text('[data-chapter="routers"] [data-state]')) === '1 of 5 lessons online', 'chapter 5 says 1 of 5 lessons online');
+  check((await text('[data-chapter="routers"] [data-state]')) === '', 'chapter 5 has every lesson online, so its row says nothing more');
   check(await page.locator('.home-planned').count() > 30, 'the other chapters are Planned rows');
   await shot('1-home');
   await page.goto(BASE + 'chapters/routers/');

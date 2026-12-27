@@ -59,7 +59,7 @@ Text before the choices:
 > than one network, and it passes packets from one to the other. Its links are called `eth0` (to lan-a)
 > and `eth1` (to lan-b).
 >
-> **Run** lists the router's addresses.
+> Below, **Run** lists the router's addresses.
 
 The command, on the router:
 
@@ -254,7 +254,7 @@ in view, each beside its network.
 Text before the choices:
 
 > pc-a wants to send to pc-b, which is on another network. For that it needs a **default gateway**: the
-> router that takes its packets for all other networks. pc-a has none yet, and this command sets one.
+> router that takes its packets for all other networks. pc-a has none yet, and the command below sets one.
 >
 > In it, `default` means every address that has no route of its own, and `via` means *through*.
 > **Run** runs it on pc-a.
@@ -351,7 +351,7 @@ From 10.0.1.10 icmp_seq=1 Destination Host Unreachable
 >    ping -c 1 10.0.2.10
 >    ```
 >
-> 3. Choose **Reset network** to put the example back.
+> 3. Reload this page to put the example back.
 
 ### Fix the network and check it (scenario `three-lans`, fault `pc-2-no-gateway`)
 
@@ -463,7 +463,7 @@ traceroute -n -q 1 -w 1 10.0.34.4
 
 ### Prediction
 
-**Which numbered lines does it print?** (The page leaves out the times.)
+**Which numbered lines does it print?** (The times are left out.)
 
 | Choice | Shown as output | Real mistake it names |
 |---|---|---|
@@ -812,7 +812,7 @@ Text before the choices:
 > pc-a has the router as its gateway, so it has a route to pc-b. pc-b has no gateway. Its only route is to
 > its own network, lan-b. The router passes packets on.
 >
-> **Run** sends three pings from pc-a to pc-b. The option `-W 1` waits at most one second for a reply.
+> **Run** sends three pings from pc-a to pc-b. The option `-W` with 1 waits at most one second for a reply.
 
 The command, on pc-a:
 
@@ -885,7 +885,7 @@ PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
 >    ip route add default via 10.0.2.1
 >    ```
 >
-> 4. Choose **Reset network** to put the example back.
+> 4. Reload this page to put the example back.
 
 For the reviewer: 1 prints `ping: connect: Network is unreachable`, because here the host that asks has no
 route. 2 works, because the router asks from `10.0.2.1`, on pc-b's own network. 3 gives three replies.
@@ -1173,7 +1173,8 @@ What was checked for 5.1, 5.2, 5.3, 5.5 and the task stands at the end of each. 
 - Not in this branch: `man`. The course adds the manual pages and a `man` command separately. What the lessons say
   about the pages was checked against the pages in Debian 12's own packages, printed by mandoc at 80 columns. The
   line counts (1,001 and 28) can change with the course's own pages, so check part 2 of the task again then.
-- Not checked: the lesson pages, which do not exist yet, and how long the texts are on a phone.
+- The lesson pages are online, and `tests/chapter5-browser.cjs` (5.1, 5.2, 5.3, 5.5, the task) and
+  `tests/lesson-browser.cjs` (5.4) drive them in the real guest. Not checked: how long the texts are on a real phone.
 
 For lesson 5.4, in the spike's guest (Debian 12, kernel 6.1, under v86), using the shared scenario compiler
 (`course-and-lab-shared/platform/scenario`) with `LAB_TIMEOUT_SCALE=10`:

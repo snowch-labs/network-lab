@@ -167,8 +167,8 @@ async function manual(context, log) {
       const state = await page.locator('[data-chapter="first-network"] [data-state]').textContent();
       const next = await page.locator('[data-next-title]').textContent();
       await page.screenshot({path: path.join(SHOTS, `${label}-home.png`), fullPage: true});
-      if (state !== 'Done' || !/^Lesson 5\.4/.test(next)) { failed++; log.push(`  FAILED the home page says "${state}" and goes on with "${next}"`); }
-      else log.push('  ok the home page shows chapter 1 as done and goes on with 5.4');
+      if (state !== 'Done' || !/^Lesson 5\.1/.test(next)) { failed++; log.push(`  FAILED the home page says "${state}" and goes on with "${next}"`); }
+      else log.push('  ok the home page shows chapter 1 as done and goes on with 5.1');
       await page.goto(BASE + 'chapters/first-network/');
       const done = await page.locator('.lessons li.is-done').count();
       await page.screenshot({path: path.join(SHOTS, `${label}-chapter.png`), fullPage: true});
