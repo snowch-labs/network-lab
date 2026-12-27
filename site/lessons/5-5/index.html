@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>5.5 When only one side has a route · Chapter 5 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=2f3220417ddd">
+<link rel="stylesheet" href="../../shell/app-status.css?v=2f3220417ddd">
+<link rel="stylesheet" href="../../network-lab.css?v=2f3220417ddd">
+<script src="../../theme.js?v=2f3220417ddd"></script>
+<script src="../5-4/libv86.js?v=2f3220417ddd"></script>
+<script type="module" src="lesson.mjs?v=2f3220417ddd"></script>
+<script type="module" src="../../app.mjs?v=2f3220417ddd"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/routers/">Chapter 5: Routers and forwarding</a> <span>Lesson 5 of 5</span></p>
+<article id="lesson" data-lesson="routers-5">
+<h1 aria-describedby="lesson-place">5.5 When only one side has a route</h1>
+<div class="intro">
+<p>pc-a has the router as its gateway, so it has a route to pc-b. pc-b has no gateway. Its only route is to its own network, lan-b. The router passes packets on.</p>
+<p><strong>Run</strong> sends three pings from pc-a to pc-b. The option <code>-W</code> with 1 waits at most one second for a reply.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The routers start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 120" role="img" aria-label="Two networks and a router. pc-a at 10.0.1.10 is on lan-a, pc-b at 10.0.2.10 is on lan-b, and the router is on both, with 10.0.1.1 on lan-a and 10.0.2.1 on lan-b. pc-a has the gateway 10.0.1.1. pc-b has no gateway."><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><text class="net-addr" x="58" y="108" text-anchor="middle">gateway 10.0.1.1</text><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">lan-a</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">router</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.2.1</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">lan-b</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">pc-b</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.10</text><text class="net-addr" x="354" y="108" text-anchor="middle">no gateway</text></svg>
+<pre class="net-command"><span class="net-on">on pc-a:</span> ping -c 3 -W 1 10.0.2.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="A">
+<p><span class="lesson-question" id="question">What does ping print on pc-a?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">3 packets transmitted, 0 received, 100% packet loss</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">3 packets transmitted, 3 received, 0% packet loss</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">ping: connect: Network is unreachable</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was right.</strong> The requests arrive at pc-b, but pc-b has no route to pc-a's network, so it cannot send a reply.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The requests do arrive. But the reply is a new packet, and pc-b has no route to pc-a's network to send it with.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> pc-a has a route, so it sends. The missing route is on pc-b, and pc-a is never told about it.</template>
+<template data-feedback=""><strong>The answer is A.</strong> The requests arrive at pc-b, but pc-b has no route to pc-a's network, so it cannot send a reply.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-a, in the network in the picture. While it runs, the page also runs tcpdump on pc-b, and step 3 shows what tcpdump saw.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p>
+<pre class="output output-fixed">PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
+
+--- 10.0.2.10 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2045ms</pre>
+<p>From pc-a, it looks as if the packets never arrived. While ping ran, the page also ran <code>tcpdump</code> on pc-b, to list the ping packets that came and went there. This is what it printed in your run:</p>
+<pre class="output output-fixed" data-seen tabindex="0" aria-label="What tcpdump printed on pc-b">21:14:42.878999 IP 10.0.1.10 > 10.0.2.10: ICMP echo request, id 19, seq 1, length 64
+21:14:43.888199 IP 10.0.1.10 > 10.0.2.10: ICMP echo request, id 19, seq 2, length 64
+21:14:44.908499 IP 10.0.1.10 > 10.0.2.10: ICMP echo request, id 19, seq 3, length 64</pre>
+<p>Each line is one packet, from the address before <code>&gt;</code> to the address after it. All three requests arrived. There is no line with <em>echo reply</em>, so pc-b sent none.</p>
+<h3>A reply is a new packet</h3>
+<p>It goes from <code>10.0.2.10</code> to <code>10.0.1.10</code>, and pc-b looks for a route to <code>10.0.1.10</code>, as for any other packet. It does not remember which way the request came. pc-b knows only its own network, so it drops the reply, and no message goes to pc-a.</p>
+<p><strong>The same is true for every router on the way back.</strong> Each one needs a route to the network of the host that asked. So when a ping gets no reply, look at the routes in both directions.</p>
+<h3>Watch for</h3>
+<p>In <code>traceroute</code>, a <code>*</code> can mean two things. The router may drop the packet because it does not forward. Or it may have no route back to the host that asks, so that its answer cannot get there. On that router, these two tell you which:</p>
+<pre class="code-block">sysctl net.ipv4.ip_forward
+ip route</pre>
+<p class="takeaway"><strong>Remember:</strong> a ping needs a route there, and a route back.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On pc-b, ping pc-a. Why does pc-b print another message than pc-a did?<pre class="code-block">ping -c 1 10.0.1.10</pre></li>
+<li>On the router, ping pc-b. Why can pc-b reply to the router?<pre class="code-block">ping -c 1 10.0.2.10</pre></li>
+<li>Give pc-b its gateway, and then run the example's ping on pc-a again:<pre class="code-block">ip route add default via 10.0.2.1</pre></li>
+<li>Choose <strong>Reset network</strong> in the last step, or reload this page, to put the example back.</li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 120" role="img" aria-label="Four routers in a line: r1 10.0.12.1; r2 10.0.12.2 and 10.0.23.2; r3 10.0.23.3 and 10.0.34.3; r4 10.0.34.4."><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">r1</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.12.1</text><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">net12</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r2</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.12.2</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.23.2</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">net23</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r3</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.23.3</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.34.3</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">net34</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">r4</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.0.34.4</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network: four routers in a line.</strong> r1 pings r4, and gets no reply. Every router forwards, and the requests reach r4. One router is missing one route.</p>
+<p><strong>Should work:</strong> on r1, this command gets a reply:</p>
+<pre class="code-block">ping -c 1 10.0.34.4</pre>
+<p class="step-how">Find that router and add the route. The network goes in place of <code>default</code>, with <code>/24</code>:</p>
+<pre class="code-block code-form">ip route add NETWORK via ADDRESS</pre>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 5.5 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/routers/">Back to Chapter 5</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"W","note":"-W sets how long ping waits for each reply, in seconds."},{"page":"tcpdump.8","anchor":"n","note":"tcpdump lists the packets on an interface. -n shows addresses, -i names the interface."},{"page":"ip-route.8","anchor":"via","note":"ip route add NETWORK via ADDRESS adds a route to one network."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../5-4/">5.4 Why can't r1 reach r4?</a><a rel="next" href="../5-task/">Task: Route three networks</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/5-4/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

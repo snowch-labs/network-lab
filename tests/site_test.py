@@ -47,7 +47,7 @@ for part in (r"\\036S%s", r"\\036E%s %s", "timeout -s INT 60 on ${host}", "lab-u
         fail.append(f"the lesson's machine code no longer has {part}")
 # No inline code in a lesson's text holds a space or an operator (course design guide). In chapter 1
 # that goes for the feedback and the hints too; words to search a manual for are the exception.
-SEARCH = {"new protocol address", "change the state"}
+SEARCH = {"new protocol address", "change the state", "ip route"}
 for page in sorted(SITE.glob("lessons/*/index.html")):
     text = page.read_text()
     if page.parent.name == "5-4":

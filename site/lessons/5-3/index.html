@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>5.3 traceroute shows each router on the way · Chapter 5 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=2f3220417ddd">
+<link rel="stylesheet" href="../../shell/app-status.css?v=2f3220417ddd">
+<link rel="stylesheet" href="../../network-lab.css?v=2f3220417ddd">
+<script src="../../theme.js?v=2f3220417ddd"></script>
+<script src="../5-4/libv86.js?v=2f3220417ddd"></script>
+<script type="module" src="lesson.mjs?v=2f3220417ddd"></script>
+<script type="module" src="../../app.mjs?v=2f3220417ddd"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/routers/">Chapter 5: Routers and forwarding</a> <span>Lesson 3 of 5</span></p>
+<article id="lesson" data-lesson="routers-3">
+<h1 aria-describedby="lesson-place">5.3 traceroute shows each router on the way</h1>
+<div class="intro">
+<p><code>traceroute</code> shows the way that packets take to another host. It prints numbered lines, one after the other, along the way.</p>
+<p>The options keep the output short: addresses in place of names, and one time on each line. <strong>Run</strong> traces the way from r1 to r4.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The routers start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 120" role="img" aria-label="Four routers in a line: r1 10.0.12.1; r2 10.0.12.2 and 10.0.23.2; r3 10.0.23.3 and 10.0.34.3; r4 10.0.34.4."><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">r1</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.12.1</text><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">net12</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r2</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.12.2</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.23.2</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">net23</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r3</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.23.3</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.34.3</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">net34</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">r4</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.0.34.4</text></svg>
+<pre class="net-command"><span class="net-on">on r1:</span> traceroute -n -q 1 -w 1 10.0.34.4</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which numbered lines does it print? (The times are left out.)</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">1 10.0.12.2<br>2 10.0.23.3</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">1 10.0.12.2<br>2 10.0.23.3<br>3 10.0.34.4</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">1 10.0.12.1<br>2 10.0.12.2<br>3 10.0.23.3<br>4 10.0.34.4</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The last line is the destination itself, r4. That line shows that the packets got there.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> Each line is a host that answered r1: the two routers on the way, and then r4.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> Each line is a host that answered r1. r1 is the one asking, so it is not in the list.</template>
+<template data-feedback=""><strong>The answer is B.</strong> Each line is a host that answered r1: the two routers on the way, and then r4.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on r1, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run. Your times differ.</p>
+<pre class="output output-fixed">traceroute to 10.0.34.4 (10.0.34.4), 30 hops max, 60 byte packets
+ 1  10.0.12.2  1.600 ms
+ 2  10.0.23.3  2.000 ms
+ 3  10.0.34.4  2.557 ms</pre>
+<h3>How it finds the routers</h3>
+<p>Every packet carries a number called the <strong>TTL</strong>, short for <em>time to live</em>. Each router that passes the packet on takes one off. A router that gets to 0 drops the packet, and tells the sender: <em>time exceeded</em>. This stops a lost packet from going round for ever.</p>
+<p>traceroute uses this on purpose. It sends small test packets, called probes:</p>
+<ol>
+<li>A probe with TTL 1. r2 takes one off, gets to 0, drops it, and tells r1. That is line 1.</li>
+<li>A probe with TTL 2. r2 passes it on, r3 gets to 0, and r3 tells r1. That is line 2.</li>
+<li>A probe with TTL 3. It reaches r4. The probe is for r4 itself, so r4 answers in another way, and traceroute knows that it has arrived. That is line 3.</li>
+</ol>
+<p><strong>The first line</strong> says what traceroute is about to do:</p>
+<dl class="flag-list">
+<dt>10.0.34.4 (10.0.34.4)</dt><dd>What you typed, and then its address.</dd>
+<dt>30 hops max</dt><dd>It gives up after line 30. A <em>hop</em> is one step on the way, from one router to the next.</dd>
+<dt>60 byte packets</dt><dd>The size of each probe.</dd>
+</dl>
+<p><strong>Each numbered line</strong> has three parts:</p>
+<ul>
+<li>The number is the probe's TTL: how many steps away the host is.</li>
+<li>The address is the one that the answer came from. A router has several, and it answers from the one on the link that leads back to r1. So r2 shows as <code>10.0.12.2</code>, and not as <code>10.0.23.2</code>.</li>
+<li>The time is the round trip in milliseconds: the probe there, and the answer back. Each line is a probe of its own, so a later line can have a shorter time.</li>
+</ul>
+<p><strong>A star means no answer.</strong> When nothing comes back in time, the line has a <code>*</code> in place of the address and the time.</p>
+<p><strong>The options:</strong></p>
+<dl class="flag-list">
+<dt><code>-n</code></dt><dd>Shows addresses only. Without it, it looks for a name for each address.</dd>
+<dt>-q 1</dt><dd>Sends one probe for each line. Without it, three probes, so three times on a line.</dd>
+<dt>-w 1</dt><dd>Waits at most one second for an answer. Without it, it can wait up to five seconds.</dd>
+<dt>-m 4</dt><dd>Gives up after line 4. Without it, it gives up after line 30.</dd>
+</dl>
+<h3>Watch for</h3>
+<p>If you run traceroute again within a second, the last lines can be stars, even when nothing is wrong. A Linux host limits how often it sends these answers. Wait a moment, and run it again.</p>
+<p class="takeaway"><strong>Remember:</strong> line 1 is the first router, and the last line is the destination. The sender is not in the list.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>Choose the tab <strong>r4</strong> and trace the way back to r1. Before you run it, say which three addresses you expect.<pre class="code-block">traceroute -n -q 1 -w 1 10.0.12.1</pre></li>
+<li>On r1, run traceroute without options. What is new on each line?<pre class="code-block">traceroute 10.0.34.4</pre></li>
+<li>On r1, ping r4 and find <code>ttl</code> in the reply. r4 sent it with 64. How many routers took one off?<pre class="code-block">ping -c 1 10.0.34.4</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 260" role="img" aria-label="Five routers. r1 10.0.12.1 joins r2 on net12. r2 has 10.0.12.2, 10.0.23.2 and 10.0.24.2. r3 has 10.0.23.3, 10.0.34.3 and 10.0.35.3. r5 10.0.35.5 is on net35 with r3. r2 and r3 are joined directly by net23, and also through r4, which has 10.0.24.4 on net24 and 10.0.34.4 on net34."><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">r1</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.12.1</text><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">net12</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r2</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.12.2</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.23.2</text><text class="net-addr" x="206" y="128" text-anchor="middle">10.0.24.2</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">net23</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r3</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.23.3</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.34.3</text><text class="net-addr" x="354" y="128" text-anchor="middle">10.0.35.3</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">net35</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">r5</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.0.35.5</text><line class="net-wire" x1="206" y1="140" x2="206" y2="184"/><line class="net-wire" x1="206" y1="184" x2="234" y2="184"/><text class="net-label" x="196" y="168" text-anchor="middle">net24</text><line class="net-wire" x1="354" y1="140" x2="354" y2="184"/><line class="net-wire" x1="326" y1="184" x2="354" y2="184"/><text class="net-label" x="366" y="168" text-anchor="middle">net34</text><rect class="net-box" x="234" y="164" width="92" height="40" rx="8"/><text class="net-name" x="280" y="190" text-anchor="middle">r4</text><text class="net-addr" x="280" y="228" text-anchor="middle">10.0.24.4</text><text class="net-addr" x="280" y="248" text-anchor="middle">10.0.34.4</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network, with five routers.</strong> r2 and r3 are joined directly. There is also a longer way between them, through r4. Packets from r1 to r5 should go straight from r2 to r3, but they take the longer way. One route on one router is wrong.</p>
+<p><strong>Should work:</strong> a trace from r1 to <code>10.0.35.5</code> has three lines: r2, r3 and r5.</p>
+<ol class="step-how">
+<li>On r1, trace the way to <code>10.0.35.5</code>, and follow the lines in the picture.<pre class="code-block">traceroute -n -q 1 -w 1 10.0.35.5</pre></li>
+<li>Find the router that sends the packets the wrong way, and look at its routes:<pre class="code-block">ip route</pre></li>
+<li>Change the wrong route. This works like changing a gateway, with the network in place of <code>default</code>. Write the network as the routes show it, with <code>/24</code>:<pre class="code-block code-form">ip route replace NETWORK via ADDRESS</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 5.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/routers/">Back to Chapter 5</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"traceroute.1","anchor":"n","note":"-n shows addresses only. -q, -w and -m, further down, set the probes on each line, the wait and the last line."},{"page":"traceroute.1","anchor":"description","note":"How traceroute uses the TTL to find each router on the way."},{"page":"ip-route.8","anchor":"via","note":"ip route replace NETWORK via ADDRESS changes where a route sends packets."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../5-2/">5.2 The default gateway</a><a rel="next" href="../5-4/">5.4 Why can't r1 reach r4?</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/5-4/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
