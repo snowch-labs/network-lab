@@ -1,0 +1,95 @@
+# Three networks and two routers: the chapter 5 task.
+#
+#   left ---- lan-l ---- r1 ---- mid ---- r2 ---- lan-r ---- right
+#   10.0.5.10    10.0.5.1  10.0.6.1  10.0.6.2  10.0.7.1    10.0.7.10
+#
+# The fault only-addresses takes away both gateways and both routes, and turns forwarding
+# off on r2. The learner puts all five back, each with a command that chapter 5 taught.
+version: 1
+name: two-routers
+title: Join three networks
+description: Three networks in a line, joined by two routers.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  lan-l: {subnet: 10.0.5.0/24, description: "left's network"}
+  mid: {subnet: 10.0.6.0/24, description: "link between r1 and r2"}
+  lan-r: {subnet: 10.0.7.0/24, description: "right's network"}
+
+hosts:
+  left:
+    description: a host on the left-hand network
+    networks: {lan-l: 10.0.5.10}
+    gateway: 10.0.5.1
+  r1:
+    description: joins lan-l and mid
+    networks: {lan-l: 10.0.5.1, mid: 10.0.6.1}
+    forwarding: true
+    routes: [{to: 10.0.7.0/24, via: 10.0.6.2}]
+  r2:
+    description: joins mid and lan-r
+    networks: {mid: 10.0.6.2, lan-r: 10.0.7.1}
+    forwarding: true
+    routes: [{to: 10.0.5.0/24, via: 10.0.6.1}]
+  right:
+    description: a host on the right-hand network
+    networks: {lan-r: 10.0.7.10}
+    gateway: 10.0.7.1
+
+faults:
+  only-addresses:
+    description: no gateways, no routes, and r2 does not forward
+    apply:
+      - {host: left, run: "ip route del default"}
+      - {host: right, run: "ip route del default"}
+      - {host: r1, run: "ip route del 10.0.7.0/24"}
+      - {host: r2, run: "ip route del 10.0.5.0/24"}
+      - {host: r2, run: "sysctl -qw net.ipv4.ip_forward=0"}
+    revert:
+      - {host: left, run: "ip route replace default via 10.0.5.1"}
+      - {host: right, run: "ip route replace default via 10.0.7.1"}
+      - {host: r1, run: "ip route replace 10.0.7.0/24 via 10.0.6.2"}
+      - {host: r2, run: "ip route replace 10.0.5.0/24 via 10.0.6.1"}
+      - {host: r2, run: "sysctl -qw net.ipv4.ip_forward=1"}
+
+checks:
+  left-reaches-right:
+    description: left gets a reply from right
+    host: left
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.7.10
+    expect: {regex: "1 (packets )?received"}
+  right-reaches-left:
+    description: right gets a reply from left
+    host: right
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.5.10
+    expect: {regex: "1 (packets )?received"}
+  left-has-gateway:
+    description: left sends packets for lan-r to r1
+    host: left
+    run: ip route get 10.0.7.10
+    expect: {contains: "via 10.0.5.1"}
+  right-has-gateway:
+    description: right sends packets for lan-l to r2
+    host: right
+    run: ip route get 10.0.5.10
+    expect: {contains: "via 10.0.7.1"}
+  r1-has-route:
+    description: r1 sends packets for lan-r to r2
+    host: r1
+    run: ip route get 10.0.7.10
+    expect: {contains: "via 10.0.6.2"}
+  r2-has-route:
+    description: r2 sends packets for lan-l to r1
+    host: r2
+    run: ip route get 10.0.5.10
+    expect: {contains: "via 10.0.6.1"}
+  r1-forwards:
+    description: r1 forwards IPv4
+    host: r1
+    run: sysctl -n net.ipv4.ip_forward
+    expect: {stdout: "1"}
+  r2-forwards:
+    description: r2 forwards IPv4
+    host: r2
+    run: sysctl -n net.ipv4.ip_forward
+    expect: {stdout: "1"}

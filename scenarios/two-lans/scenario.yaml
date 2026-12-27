@@ -1,0 +1,67 @@
+# Two networks and the router that joins them: the example network of lessons 5.1, 5.2 and 5.5.
+#
+#   pc-a ---- lan-a ---- router ---- lan-b ---- pc-b
+#   10.0.1.10       10.0.1.1  10.0.2.1       10.0.2.10
+#
+# Hosts and addresses are those of the shared example routed-lan. This copy has the
+# faults and checks that the three lessons need:
+#   5.1  no fault: the router has an address on each network
+#   5.2  pc-a-no-gateway: the learner's command tries to add a gateway on the wrong network
+#   5.5  pc-b-no-gateway: pc-a's request arrives, but pc-b has no route for the reply
+version: 1
+name: two-lans
+title: Two networks and a router
+description: Two hosts on separate networks that can only talk through a router.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  lan-a: {subnet: 10.0.1.0/24, description: "pc-a's network"}
+  lan-b: {subnet: 10.0.2.0/24, description: "pc-b's network"}
+
+hosts:
+  pc-a:
+    description: a host on lan-a
+    networks: {lan-a: 10.0.1.10}
+    gateway: 10.0.1.1
+  router:
+    description: joins lan-a and lan-b
+    networks: {lan-a: 10.0.1.1, lan-b: 10.0.2.1}
+    forwarding: true
+  pc-b:
+    description: a host on lan-b
+    networks: {lan-b: 10.0.2.10}
+    gateway: 10.0.2.1
+
+faults:
+  pc-a-no-gateway:
+    description: pc-a has no default gateway
+    kind: route-removed
+    host: pc-a
+    to: default
+  pc-b-no-gateway:
+    description: pc-b has no default gateway, so it cannot answer pc-a
+    kind: route-removed
+    host: pc-b
+    to: default
+
+checks:
+  pc-a-reaches-pc-b:
+    description: pc-a gets a reply from pc-b
+    host: pc-a
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.2.10
+    expect: {regex: "1 (packets )?received"}
+  router-has-both-addresses:
+    description: the router has 10.0.1.1 on eth0 and 10.0.2.1 on eth1
+    host: router
+    run: ip -4 -o addr show scope global | awk '{print $2, $4}' | tr '\n' ' '
+    expect: {stdout: "eth0 10.0.1.1/24 eth1 10.0.2.1/24 "}
+  pc-a-has-gateway:
+    description: pc-a sends packets for lan-b to the router
+    host: pc-a
+    run: ip route get 10.0.2.10
+    expect: {contains: "via 10.0.1.1"}
+  pc-b-has-gateway:
+    description: pc-b sends packets for lan-a to the router
+    host: pc-b
+    run: ip route get 10.0.1.10
+    expect: {contains: "via 10.0.2.1"}

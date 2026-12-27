@@ -4,7 +4,7 @@ sed -i "s#http://#https://#g" /etc/apt/sources.list.d/debian.sources
 apt-get update -qq
 export DEBIAN_FRONTEND=noninteractive
 apt-get install -y -qq --no-install-recommends linux-image-686 kmod busybox-static coreutils \
-  iproute2 bird2 tcpdump iperf3 nftables iputils-ping traceroute ethtool procps cpio xz-utils util-linux tini >/dev/null
+  iproute2 bird2 tcpdump iperf3 nftables iputils-ping traceroute ethtool procps cpio xz-utils util-linux tini mandoc >/dev/null
 R=/min; mkdir -p $R/bin $R/lib $R/etc $R/root $R/proc $R/sys $R/dev $R/run $R/tmp $R/var/run
 ln -s bin $R/sbin; ln -s . $R/usr
 cp /bin/busybox $R/bin/; for a in $(/bin/busybox --list); do [ -e $R/bin/$a ] || ln -s busybox $R/bin/$a; done
@@ -17,9 +17,22 @@ mkdir -p $R/lib/i386-linux-gnu; cp -L /lib/ld-linux.so.2 $R/lib/; for l in $R/li
 for m in modprobe insmod lsmod depmod; do rm -f $R/bin/$m; ln -s kmod $R/bin/$m; done
 rm -f $R/bin/sh; ln -s dash $R/bin/sh
 echo 'export PS1="\h:\w# "' > $R/root/.bashrc
+# man: mandoc and the manual pages of the commands the lessons teach. Debian's mandoc acts as man only
+# when it is called mman. No pager and no overstrikes (bold as x, backspace, x), so the page's terminal
+# shows plain text and grep can search it.
+rm -f $R/bin/man; cp -L /usr/bin/mandoc $R/bin/mandoc; ln -s mandoc $R/bin/mman
+printf '#!/bin/sh\nmman "$@" 2>&1 | sed "s/.\\x08//g"\n' > $R/bin/man; chmod +x $R/bin/man
+ldd /usr/bin/mandoc | awk '/=>/ {print $3}' | while read l; do cp -Ln "$l" $R/lib/ 2>/dev/null || true; done
+echo 'export MANPAGER=cat MANWIDTH=80' >> $R/root/.bashrc
+for p in ip-address ip-link ip-route ping traceroute sysctl; do
+  f=$(ls /usr/share/man/man[18]/$p.*.gz | head -1); d=$R/share/man/$(basename $(dirname $f)); mkdir -p $d; cp -L $f $d/$(basename $f)
+done
+makewhatis $R/share/man
 printf 'export HOME=/root\n. /root/.bashrc\n' > $R/root/.profile
 cp -r /usr/lib/tc $R/lib/ 2>/dev/null || true; cp -r /etc/iproute2 $R/etc/ 2>/dev/null || true
 echo 'root:x:0:0:root:/root:/bin/sh' > $R/etc/passwd; echo 'root:x:0:' > $R/etc/group
+# tcpdump gives up root for this user, and does not start without it
+echo 'tcpdump:x:100:102::/nonexistent:/usr/sbin/nologin' >> $R/etc/passwd; echo 'tcpdump:x:102:' >> $R/etc/group
 printf 'hosts: files\n' > $R/etc/nsswitch.conf; printf '127.0.0.1 localhost\n' > $R/etc/hosts
 # only the kernel modules the labs need, with dependencies
 K=$(ls /lib/modules); mkdir -p $R/lib/modules/$K

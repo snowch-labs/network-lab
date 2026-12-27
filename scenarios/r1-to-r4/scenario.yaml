@@ -6,6 +6,9 @@
 # Lesson: "Why can't r1 reach r4?" Every route is in place. The fault
 # turns IPv4 forwarding off on r3, so r3 drops packets that are not for
 # r3 itself. The learner finds r3 with traceroute and turns forwarding on.
+#
+# Lesson 5.3 uses the network without a fault, as its example. Lesson 5.5 uses the fault
+# r3-no-route-back: requests reach r4, but r3 has no route for the replies to r1.
 version: 1
 name: r1-to-r4
 title: Why can't r1 reach r4?
@@ -45,6 +48,11 @@ faults:
       - {host: r3, run: "sysctl -qw net.ipv4.ip_forward=0"}
     revert:
       - {host: r3, run: "sysctl -qw net.ipv4.ip_forward=1"}
+  r3-no-route-back:
+    description: r3 has no route to r1's network, so replies to r1 stop at r3
+    kind: route-removed
+    host: r3
+    to: 10.0.12.0/24
 
 checks:
   reaches-r4:
@@ -77,3 +85,13 @@ checks:
     host: r1
     run: traceroute -n -q 1 -w $((2 * LAB_TIMEOUT_SCALE)) 10.0.34.4 | tail -n +2 | awk '{print $2}' | tr '\n' ' '
     expect: {stdout: "10.0.12.2 10.0.23.3 10.0.34.4 "}
+  r3-has-route-to-r1:
+    description: r3 has some route to r1's network
+    host: r3
+    run: ip route get 10.0.12.1
+    expect: {contains: "via"}
+  r3-sends-back-to-r2:
+    description: r3 sends packets for r1 to r2
+    host: r3
+    run: ip route get 10.0.12.1
+    expect: {contains: "via 10.0.23.2"}
