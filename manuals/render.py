@@ -342,6 +342,24 @@ LICENCE_FILE = {
 }
 
 
+# mandoc writes the look of a few table cells as style attributes. The course's pages allow no
+# style attribute (its Content-Security-Policy and its shared style check), so the same look is
+# named by a class, which the reader styles. Only these three are expected.
+STYLE_CLASSES = (
+    ('<table class="tbl" border="1" style="border-style: solid;"', '<table class="tbl tbl-box" border="1"'),
+    ('<td style="vertical-align: top;"', '<td class="td-top"'),
+    (' style="text-align: center;"', ' class="td-center"'),
+)
+
+
+def classes_for_styles(frag):
+    for old, new in STYLE_CLASSES:
+        frag = frag.replace(old, new)
+    if " style=" in frag:
+        die("an unexpected style attribute: " + frag[frag.index(" style="):][:80])
+    return frag
+
+
 def licence_file(page):
     spdx = page["licence"]["spdx"]
     if spdx == "BSD-4-Clause-Shortened":
@@ -515,6 +533,7 @@ def main():
         frag, anchors = add_ids(frag)
         frag, links = link_xrefs(frag, targets, p["id"])
         frag = nested_wrap(frag)
+        frag = classes_for_styles(frag)
         if text_of(frag) != conv_text:
             die(p["id"] + ": post-processing changed the text")
         header = leading_comments(roff) if p["copyright"].get("header") else ""
