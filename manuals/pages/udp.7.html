@@ -1,0 +1,227 @@
+<article class="man-page" data-page="udp.7" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">udp(7)</td>
+    <td class="head-vol">Miscellaneous Information Manual</td>
+    <td class="head-rtitle">udp(7)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">udp - User Datagram Protocol for IPv4</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<pre><b>#include &lt;sys/socket.h&gt;</b>
+<b>#include &lt;netinet/in.h&gt;</b>
+<b>#include &lt;netinet/udp.h&gt;</b></pre>
+<pre><i>udp_socket</i><b> = socket(AF_INET, SOCK_DGRAM, 0);</b></pre>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp">This is an implementation of the User Datagram Protocol described
+    in RFC&#x00A0;768. It implements a connectionless, unreliable datagram
+    packet service. Packets may be reordered or duplicated before they arrive.
+    UDP generates and checks checksums to catch transmission errors.</p>
+<p class="Pp">When a UDP socket is created, its local and remote addresses are
+    unspecified. Datagrams can be sent immediately using <b>sendto</b>(2) or
+    <b>sendmsg</b>(2) with a valid destination address as an argument. When
+    <b>connect</b>(2) is called on the socket, the default destination address
+    is set and datagrams can now be sent using <b>send</b>(2) or <b>write</b>(2)
+    without specifying a destination address. It is still possible to send to
+    other destinations by passing an address to <b>sendto</b>(2) or
+    <b>sendmsg</b>(2). In order to receive packets, the socket can be bound to a
+    local address first by using <b>bind</b>(2). Otherwise, the socket layer
+    will automatically assign a free local port out of the range defined by
+    <i>/proc/sys/net/ipv4/ip_local_port_range</i> and bind the socket to
+    <b>INADDR_ANY</b>.</p>
+<p class="Pp">All receive operations return only one packet. When the packet is
+    smaller than the passed buffer, only that much data is returned; when it is
+    bigger, the packet is truncated and the <b>MSG_TRUNC</b> flag is set.
+    <b>MSG_WAITALL</b> is not supported.</p>
+<p class="Pp">IP options may be sent or received using the socket options
+    described in <a class="xr" href="ip.7.html"><b>ip</b>(7)</a>. They are processed by the kernel only when the
+    appropriate <i>/proc</i> parameter is enabled (but still passed to the user
+    even when it is turned off). See <a class="xr" href="ip.7.html"><b>ip</b>(7)</a>.</p>
+<p class="Pp">When the <b>MSG_DONTROUTE</b> flag is set on sending, the
+    destination address must refer to a local interface address and the packet
+    is sent only to that interface.</p>
+<p class="Pp">By default, Linux UDP does path MTU (Maximum Transmission Unit)
+    discovery. This means the kernel will keep track of the MTU to a specific
+    target IP address and return <b>EMSGSIZE</b> when a UDP packet write exceeds
+    it. When this happens, the application should decrease the packet size. Path
+    MTU discovery can be also turned off using the <b>IP_MTU_DISCOVER</b> socket
+    option or the <i>/proc/sys/net/ipv4/ip_no_pmtu_disc</i> file; see
+    <a class="xr" href="ip.7.html"><b>ip</b>(7)</a> for details. When turned off, UDP will fragment outgoing UDP
+    packets that exceed the interface MTU. However, disabling it is not
+    recommended for performance and reliability reasons.</p>
+<section class="Ss">
+<h2 class="Ss" id="address-format">Address
+  format</h2>
+<p class="Pp">UDP uses the IPv4 <i>sockaddr_in</i> address format described in
+    <a class="xr" href="ip.7.html"><b>ip</b>(7)</a>.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="error-handling">Error
+  handling</h2>
+<p class="Pp">All fatal errors will be passed to the user as an error return
+    even when the socket is not connected. This includes asynchronous errors
+    received from the network. You may get an error for an earlier packet that
+    was sent on the same socket. This behavior differs from many other BSD
+    socket implementations which don't pass any errors unless the socket is
+    connected. Linux's behavior is mandated by <b>RFC&#x00A0;1122</b>.</p>
+<p class="Pp">For compatibility with legacy code, in Linux 2.0 and 2.2 it was
+    possible to set the <b>SO_BSDCOMPAT</b> <b>SOL_SOCKET</b> option to receive
+    remote errors only when the socket has been connected (except for
+    <b>EPROTO</b> and <b>EMSGSIZE</b>). Locally generated errors are always
+    passed. Support for this socket option was removed in later kernels; see
+    <a class="xr" href="socket.7.html"><b>socket</b>(7)</a> for further information.</p>
+<p class="Pp">When the <b>IP_RECVERR</b> option is enabled, all errors are
+    stored in the socket error queue, and can be received by <b>recvmsg</b>(2)
+    with the <b>MSG_ERRQUEUE</b> flag set.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="proc-interfaces">/proc
+  interfaces</h2>
+<p class="Pp">System-wide UDP parameter settings can be accessed by files in the
+    directory <i>/proc/sys/net/ipv4/</i>.</p>
+<dl class="Bl-tag">
+  <dt id="udp_mem"><i>udp_mem</i> (since
+    Linux 2.6.25)</dt>
+  <dd>This is a vector of three integers governing the number of pages allowed
+      for queueing by all UDP sockets.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="min"><i>min</i></dt>
+  <dd>Below this number of pages, UDP is not bothered about its memory appetite.
+      When the amount of memory allocated by UDP exceeds this number, UDP starts
+      to moderate memory usage.</dd>
+  <dt id="pressure"><i>pressure</i></dt>
+  <dd>This value was introduced to follow the format of <i>tcp_mem</i> (see
+      <a class="xr" href="tcp.7.html"><b>tcp</b>(7)</a>).</dd>
+  <dt id="max"><i>max</i></dt>
+  <dd>Number of pages allowed for queueing by all UDP sockets.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt></dt>
+  <dd>Defaults values for these three items are calculated at boot time from the
+      amount of available memory.</dd>
+</dl>
+<dl class="Bl-tag">
+  <dt id="udp_rmem_min"><i>udp_rmem_min</i>
+    (integer; default value: PAGE_SIZE; since Linux 2.6.25)</dt>
+  <dd>Minimal size, in bytes, of receive buffers used by UDP sockets in
+      moderation. Each UDP socket is able to use the size for receiving data,
+      even if total pages of UDP sockets exceed <i>udp_mem</i> pressure.</dd>
+  <dt id="udp_wmem_min"><i>udp_wmem_min</i>
+    (integer; default value: PAGE_SIZE; since Linux 2.6.25)</dt>
+  <dd>Minimal size, in bytes, of send buffer used by UDP sockets in moderation.
+      Each UDP socket is able to use the size for sending data, even if total
+      pages of UDP sockets exceed <i>udp_mem</i> pressure.</dd>
+</dl>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="socket-options">Socket
+  options</h2>
+<p class="Pp">To set or get a UDP socket option, call <b>getsockopt</b>(2) to
+    read or <b>setsockopt</b>(2) to write the option with the option level
+    argument set to <b>IPPROTO_UDP</b>. Unless otherwise noted, <i>optval</i> is
+    a pointer to an <i>int</i>.</p>
+<p class="Pp">Following is a list of UDP-specific socket options. For details of
+    some other socket options that are also applicable for UDP sockets, see
+    <a class="xr" href="socket.7.html"><b>socket</b>(7)</a>.</p>
+<dl class="Bl-tag">
+  <dt id="UDP_CORK"><b>UDP_CORK</b> (since
+    Linux 2.5.44)</dt>
+  <dd>If this option is enabled, then all data output on this socket is
+      accumulated into a single datagram that is transmitted when the option is
+      disabled. This option should not be used in code intended to be
+    portable.</dd>
+</dl>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="ioctls">Ioctls</h2>
+<p class="Pp">These ioctls can be accessed using <b>ioctl</b>(2). The correct
+    syntax is:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<pre><b>int</b><i> value</i><b>;</b>
+<i>error</i><b> = ioctl(</b><i>udp_socket</i><b>, </b><i>ioctl_type</i><b>, &amp;</b><i>value</i><b>);</b></pre>
+</div>
+<dl class="Bl-tag">
+  <dt id="FIONREAD"><b>FIONREAD</b>
+    (<b>SIOCINQ</b>)</dt>
+  <dd>Gets a pointer to an integer as argument. Returns the size of the next
+      pending datagram in the integer in bytes, or 0 when no datagram is
+      pending. <b>Warning:</b> Using <b>FIONREAD</b>, it is impossible to
+      distinguish the case where no datagram is pending from the case where the
+      next pending datagram contains zero bytes of data. It is safer to use
+      <b>select</b>(2), <b>poll</b>(2), or <b>epoll</b>(7) to distinguish these
+      cases.</dd>
+  <dt id="TIOCOUTQ"><b>TIOCOUTQ</b>
+    (<b>SIOCOUTQ</b>)</dt>
+  <dd>Returns the number of data bytes in the local send queue. Supported only
+      with Linux 2.4 and above.</dd>
+</dl>
+<p class="Pp">In addition, all ioctls documented in <a class="xr" href="ip.7.html"><b>ip</b>(7)</a> and
+    <a class="xr" href="socket.7.html"><b>socket</b>(7)</a> are supported.</p>
+</section>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="errors">ERRORS</h1>
+<p class="Pp">All errors documented for <a class="xr" href="socket.7.html"><b>socket</b>(7)</a> or <a class="xr" href="ip.7.html"><b>ip</b>(7)</a> may be
+    returned by a send or receive on a UDP socket.</p>
+<dl class="Bl-tag">
+  <dt id="ECONNREFUSED"><b>ECONNREFUSED</b></dt>
+  <dd>No receiver was associated with the destination address. This might be
+      caused by a previous packet sent over the socket.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="versions">VERSIONS</h1>
+<p class="Pp"><b>IP_RECVERR</b> is a new feature in Linux 2.2.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><a class="xr" href="ip.7.html"><b>ip</b>(7)</a>, <a class="xr" href="raw.7.html"><b>raw</b>(7)</a>, <a class="xr" href="socket.7.html"><b>socket</b>(7)</a>,
+  <b>udplite</b>(7)</p>
+<p class="Pp">The kernel source file
+    <i>Documentation/networking/ip-sysctl.txt</i>.</p>
+<p class="Pp">RFC&#x00A0;768 for the User Datagram Protocol.
+  <br/>
+  RFC&#x00A0;1122 for the host requirements.
+  <br/>
+  RFC&#x00A0;1191 for a description of path MTU discovery.</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">2022-12-04</td>
+    <td class="foot-os">Linux man-pages 6.03</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>manpages</b> version <b>6.03-2</b> (source package manpages 6.03-2).</p>
+<p>Licence: <a class="licence" href="../licences/Linux-man-pages-1-para.txt">Linux man-pages one-paragraph licence (VERBATIM_ONE_PARA)</a> (SPDX: <code>Linux-man-pages-1-para</code>), as stated in the page&#x27;s own header (%%%LICENSE_START(VERBATIM_ONE_PARA) block).</p>
+<p>The page's original header, reproduced verbatim:</p>
+<pre class="notice-header">.\&quot; This man page is Copyright (C) 1999 Andi Kleen &lt;ak@muc.de&gt;.
+.\&quot;
+.\&quot; %%%LICENSE_START(VERBATIM_ONE_PARA)
+.\&quot; Permission is granted to distribute possibly modified copies
+.\&quot; of this page provided the header is included verbatim,
+.\&quot; and in case of nontrivial modification author and date
+.\&quot; of the modification is added to the header.
+.\&quot; %%%LICENSE_END
+.\&quot;
+.\&quot; $Id: udp.7,v 1.7 2000/01/22 01:55:05 freitag Exp $
+.\&quot;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/manpages-6.03-2/installed/usr/share/man/man7/udp.7">usr/share/man/man7/udp.7</a> (as installed by the .deb). Online: <a href="https://sources.debian.org/src/manpages/6.03-2/man7/udp.7/">sources.debian.org/src/manpages/6.03-2/man7/udp.7</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

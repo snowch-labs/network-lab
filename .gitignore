@@ -13,5 +13,8 @@ spike/qemu-wasm/www/
 *.log
 node_modules/
 
+# manual set build output (manuals/build.sh)
+manuals/out/
+
 # The pinned shared checkout and the built site (build.py)
 .work/

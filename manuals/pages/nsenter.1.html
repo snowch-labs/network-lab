@@ -1,0 +1,259 @@
+<article class="man-page" data-page="nsenter.1" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">NSENTER(1)</td>
+    <td class="head-vol">User Commands</td>
+    <td class="head-rtitle">NSENTER(1)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">nsenter - run program in different namespaces</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<p class="Pp"><b>nsenter</b> [options] [<i>program</i> [<i>arguments</i>]]</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp">The <b>nsenter</b> command executes <i>program</i> in the
+    namespace(s) that are specified in the command-line options (described
+    below). If <i>program</i> is not given, then &quot;${SHELL}&quot; is run
+    (default: <i>/bin/sh</i>).</p>
+<p class="Pp">Enterable namespaces are:</p>
+<p class="Pp" id="mount"><b>mount namespace</b></p>
+<div class="Bd-indent">Mounting and unmounting filesystems will not affect the
+  rest of the system, except for filesystems which are explicitly marked as
+  shared (with <b>mount --make-shared</b>; see <i>/proc/self/mountinfo</i> for
+  the <b>shared</b> flag). For further details, see <b>mount_namespaces</b>(7)
+  and the discussion of the <b>CLONE_NEWNS</b> flag in <b>clone</b>(2).</div>
+<p class="Pp" id="UTS"><b>UTS namespace</b></p>
+<div class="Bd-indent">Setting hostname or domainname will not affect the rest
+  of the system. For further details, see <b>uts_namespaces</b>(7).</div>
+<p class="Pp" id="IPC"><b>IPC namespace</b></p>
+<div class="Bd-indent">The process will have an independent namespace for POSIX
+  message queues as well as System V message queues, semaphore sets and shared
+  memory segments. For further details, see <b>ipc_namespaces</b>(7).</div>
+<p class="Pp" id="network"><b>network namespace</b></p>
+<div class="Bd-indent">The process will have independent IPv4 and IPv6 stacks,
+  IP routing tables, firewall rules, the <i>/proc/net</i> and
+  <i>/sys/class/net</i> directory trees, sockets, etc. For further details, see
+  <b>network_namespaces</b>(7).</div>
+<p class="Pp" id="PID"><b>PID namespace</b></p>
+<div class="Bd-indent">Children will have a set of PID to process mappings
+  separate from the <b>nsenter</b> process. <b>nsenter</b> will fork by default
+  if changing the PID namespace, so that the new program and its children share
+  the same PID namespace and are visible to each other. If <b>--no-fork</b> is
+  used, the new program will be exec&#x2019;ed without forking. For further
+  details, see <b>pid_namespaces</b>(7).</div>
+<p class="Pp" id="user"><b>user namespace</b></p>
+<div class="Bd-indent">The process will have a distinct set of UIDs, GIDs and
+  capabilities. For further details, see <b>user_namespaces</b>(7).</div>
+<p class="Pp" id="cgroup"><b>cgroup namespace</b></p>
+<div class="Bd-indent">The process will have a virtualized view of
+  <i>/proc/self/cgroup</i>, and new cgroup mounts will be rooted at the
+  namespace cgroup root. For further details, see
+  <b>cgroup_namespaces</b>(7).</div>
+<p class="Pp" id="time"><b>time namespace</b></p>
+<div class="Bd-indent">The process can have a distinct view of
+  <b>CLOCK_MONOTONIC</b> and/or <b>CLOCK_BOOTTIME</b> which can be changed using
+  <i>/proc/self/timens_offsets</i>. For further details, see
+  <b>time_namespaces</b>(7).</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="options">OPTIONS</h1>
+<p class="Pp">Various of the options below that relate to namespaces take an
+    optional <i>file</i> argument. This should be one of the
+    <i>/proc/[pid]/ns/*</i> files described in <b>namespaces</b>(7), or the
+    pathname of a bind mount that was created on one of those files.</p>
+<p class="Pp" id="a"><b>-a</b>, <b>--all</b></p>
+<div class="Bd-indent">Enter all namespaces of the target process by the default
+  <i>/proc/[pid]/ns/*</i> namespace paths. The default paths to the target
+  process namespaces may be overwritten by namespace specific options (e.g.,
+  <b>--all --mount</b>=[<i>path</i>]).
+<p class="Pp">The user namespace will be ignored if the same as the
+    caller&#x2019;s current user namespace. It prevents a caller that has
+    dropped capabilities from regaining those capabilities via a call to
+    setns(). See <b>setns</b>(2) for more details.</p>
+</div>
+<p class="Pp" id="t"><b>-t</b>, <b>--target</b> <i>PID</i></p>
+<div class="Bd-indent">Specify a target process to get contexts from. The paths
+  to the contexts specified by <i>pid</i> are:
+<p class="Pp"><i>/proc/pid/ns/mnt</i></p>
+<div class="Bd-indent">the mount namespace</div>
+<p class="Pp"><i>/proc/pid/ns/uts</i></p>
+<div class="Bd-indent">the UTS namespace</div>
+<p class="Pp"><i>/proc/pid/ns/ipc</i></p>
+<div class="Bd-indent">the IPC namespace</div>
+<p class="Pp"><i>/proc/pid/ns/net</i></p>
+<div class="Bd-indent">the network namespace</div>
+<p class="Pp"><i>/proc/pid/ns/pid</i></p>
+<div class="Bd-indent">the PID namespace</div>
+<p class="Pp"><i>/proc/pid/ns/user</i></p>
+<div class="Bd-indent">the user namespace</div>
+<p class="Pp"><i>/proc/pid/ns/cgroup</i></p>
+<div class="Bd-indent">the cgroup namespace</div>
+<p class="Pp"><i>/proc/pid/ns/time</i></p>
+<div class="Bd-indent">the time namespace</div>
+<p class="Pp"><i>/proc/pid/root</i></p>
+<div class="Bd-indent">the root directory</div>
+<p class="Pp"><i>/proc/pid/cwd</i></p>
+<div class="Bd-indent">the working directory respectively</div>
+</div>
+<p class="Pp" id="m"><b>-m</b>, <b>--mount</b>[=<i>file</i>]</p>
+<div class="Bd-indent">Enter the mount namespace. If no file is specified, enter
+  the mount namespace of the target process. If <i>file</i> is specified, enter
+  the mount namespace specified by <i>file</i>.</div>
+<p class="Pp" id="u"><b>-u</b>, <b>--uts</b>[=<i>file</i>]</p>
+<div class="Bd-indent">Enter the UTS namespace. If no file is specified, enter
+  the UTS namespace of the target process. If <i>file</i> is specified, enter
+  the UTS namespace specified by <i>file</i>.</div>
+<p class="Pp" id="i"><b>-i</b>, <b>--ipc</b>[=<i>file</i>]</p>
+<div class="Bd-indent">Enter the IPC namespace. If no file is specified, enter
+  the IPC namespace of the target process. If <i>file</i> is specified, enter
+  the IPC namespace specified by <i>file</i>.</div>
+<p class="Pp" id="n"><b>-n</b>, <b>--net</b>[=<i>file</i>]</p>
+<div class="Bd-indent">Enter the network namespace. If no file is specified,
+  enter the network namespace of the target process. If <i>file</i> is
+  specified, enter the network namespace specified by <i>file</i>.</div>
+<p class="Pp" id="p"><b>-p</b>, <b>--pid</b>[=<i>file</i>]</p>
+<div class="Bd-indent">Enter the PID namespace. If no file is specified, enter
+  the PID namespace of the target process. If <i>file</i> is specified, enter
+  the PID namespace specified by <i>file</i>.</div>
+<p class="Pp" id="U"><b>-U</b>, <b>--user</b>[=<i>file</i>]</p>
+<div class="Bd-indent">Enter the user namespace. If no file is specified, enter
+  the user namespace of the target process. If <i>file</i> is specified, enter
+  the user namespace specified by <i>file</i>. See also the <b>--setuid</b> and
+  <b>--setgid</b> options.</div>
+<p class="Pp" id="C"><b>-C</b>, <b>--cgroup</b>[=<i>file</i>]</p>
+<div class="Bd-indent">Enter the cgroup namespace. If no file is specified,
+  enter the cgroup namespace of the target process. If <i>file</i> is specified,
+  enter the cgroup namespace specified by <i>file</i>.</div>
+<p class="Pp" id="T"><b>-T</b>, <b>--time</b>[=<i>file</i>]</p>
+<div class="Bd-indent">Enter the time namespace. If no file is specified, enter
+  the time namespace of the target process. If <i>file</i> is specified, enter
+  the time namespace specified by <i>file</i>.</div>
+<p class="Pp" id="G"><b>-G</b>, <b>--setgid</b> <i>gid</i></p>
+<div class="Bd-indent">Set the group ID which will be used in the entered
+  namespace and drop supplementary groups. <b>nsenter</b> always sets GID for
+  user namespaces, the default is 0.</div>
+<p class="Pp" id="S"><b>-S</b>, <b>--setuid</b> <i>uid</i></p>
+<div class="Bd-indent">Set the user ID which will be used in the entered
+  namespace. <b>nsenter</b> always sets UID for user namespaces, the default is
+  0.</div>
+<p class="Pp" id="preserve-credentials"><b>--preserve-credentials</b></p>
+<div class="Bd-indent">Don&#x2019;t modify UID and GID when enter user
+  namespace. The default is to drops supplementary groups and sets GID and UID
+  to 0.</div>
+<p class="Pp" id="r"><b>-r</b>, <b>--root</b>[=<i>directory</i>]</p>
+<div class="Bd-indent">Set the root directory. If no directory is specified, set
+  the root directory to the root directory of the target process. If directory
+  is specified, set the root directory to the specified directory. The specified
+  <i>directory</i> is open before it switches to the requested namespaces.</div>
+<p class="Pp" id="w"><b>-w</b>, <b>--wd</b>[=<i>directory</i>]</p>
+<div class="Bd-indent">Set the working directory. If no directory is specified,
+  set the working directory to the working directory of the target process. If
+  directory is specified, set the working directory to the specified directory.
+  The specified <i>directory</i> is open before it switches to the requested
+  namespaces, it means the specified directory works as &quot;tunnel&quot; to
+  the current namespace. See also <b>--wdns</b>.</div>
+<p class="Pp" id="W"><b>-W</b>, <b>--wdns</b>[=<i>directory</i>]</p>
+<div class="Bd-indent">Set the working directory. The <i>directory</i> is open
+  after switch to the requested namespaces and after <b>chroot</b>(2) call. The
+  options <b>--wd</b> and <b>--wdns</b> are mutually exclusive.</div>
+<p class="Pp" id="F"><b>-F</b>, <b>--no-fork</b></p>
+<div class="Bd-indent">Do not fork before exec&#x2019;ing the specified program.
+  By default, when entering a PID namespace, <b>nsenter</b> calls <b>fork</b>
+  before calling <b>exec</b> so that any children will also be in the newly
+  entered PID namespace.</div>
+<p class="Pp" id="Z"><b>-Z</b>, <b>--follow-context</b></p>
+<div class="Bd-indent">Set the SELinux security context used for executing a new
+  process according to already running process specified by <b>--target</b> PID.
+  (The util-linux has to be compiled with SELinux support otherwise the option
+  is unavailable.)</div>
+<p class="Pp" id="h"><b>-h</b>, <b>--help</b></p>
+<div class="Bd-indent">Display help text and exit.</div>
+<p class="Pp" id="V"><b>-V</b>, <b>--version</b></p>
+<div class="Bd-indent">Print version and exit.</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="authors">AUTHORS</h1>
+<p class="Pp"><i>Eric Biederman</i> &lt;biederm@xmission.com&gt;, <i>Karel
+    Zak</i> &lt;kzak@redhat.com&gt;</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><b>clone</b>(2), <b>setns</b>(2), <b>namespaces</b>(7)</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="reporting-bugs">REPORTING
+  BUGS</h1>
+<p class="Pp">For bug reports, use the issue tracker at <i></i>
+    &lt;https://github.com/util-linux/util-linux/issues&gt;.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="availability">AVAILABILITY</h1>
+<p class="Pp">The <b>nsenter</b> command is part of the util-linux package which
+    can be downloaded from <i>Linux Kernel Archive</i>
+    &lt;https://www.kernel.org/pub/linux/utils/util-linux/&gt;.</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">2022-05-11</td>
+    <td class="foot-os">util-linux 2.38.1</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>util-linux</b> version <b>2.38.1-5+deb12u4</b> (source package util-linux 2.38.1-5+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in upstream README.licensing (default licence for files without one); debian/copyright &#x27;Files: *&#x27; stanza (GPL-2+).</p>
+<p>Authors and copyright as stated in the page: <a href="#authors">AUTHORS</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/util-linux_2.38.1-5+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Michal Luscon &lt;mluscon@redhat.com&gt;
+           1986 Gary S. Brown
+           1990 Gordon Irlam (gordoni@cs.ua.oz.au)
+           1991, 1992 Linus Torvalds
+           1991-2004 Miquel van Smoorenburg
+           1992  A. V. Le Blanc (LeBlanc@mcc.ac.uk)
+           1992-1997 Michael K. Johnson, johnsonm@redhat.com
+           1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002,
+                 2003, 2004, 2005, 2008 Theodore Ts&#x27;o &lt;tytso@mit.edu&gt;
+           1994 Kevin E. Martin (martin@cs.unc.edu)
+           1994 Salvatore Valente &lt;svalente@mit.edu&gt;
+           1994,1996 Alessandro Rubini (rubini@ipvvis.unipv.it)
+           1994-2005 Jeff Tranter (tranter@pobox.com)
+           1995, 1999, 2000 Andries E. Brouwer &lt;aeb@cwi.nl&gt;
+           1997-2005 Frodo Looijaard &lt;frodo@frodo.looijaard.name&gt;
+           1998 Danek Duvall &lt;duvall@alumni.princeton.edu&gt;
+           1999 Andreas Dilger
+           1999-2002 Transmeta Corporation
+           1999, 2000, 2002-2009, 2010, 2011, 2012, 2014 Red Hat, Inc.
+           2000 Werner Almesberger
+           2004-2006 Michael Holzt, kju -at- fqdn.org
+           2005 Adrian Bunk
+           2007-2020 Karel Zak &lt;kzak@redhat.com&gt;
+           2007, 2011, 2012, 2016 SuSE LINUX Products GmbH
+           2008 Cai Qian &lt;qcai@redhat.com&gt;
+           2008 Hayden A. James (hayden.james@gmail.com)
+           2008 James Youngman &lt;jay@gnu.org&gt;
+           2008 Roy Peled, the.roy.peled  -at-  gmail.com
+           2009 Mikhail Gusarov &lt;dottedmag@dottedmag.net&gt;
+           2010, 2011, 2012 Davidlohr Bueso &lt;dave@gnu.org&gt;
+           2010 Jason Borden &lt;jborden@bluehost.com&gt;A
+           2010 Hajime Taira &lt;htaira@redhat.com&gt;
+           2010 Masatake Yamato &lt;yamato@redhat.com&gt;
+           2011 IBM Corp.
+           2012 Andy Lutomirski &lt;luto@amacapital.net&gt;
+           2012 Lennart Poettering
+           2012 Sami Kerola &lt;kerolasa@iki.fi&gt;
+           2012 Cody Maloney &lt;cmaloney@theoreticalchaos.com&gt;
+           2012 Werner Fink &lt;werner@suse.de&gt;
+           2013,2014 Ondrej Oprala &lt;ooprala@redhat.com&gt;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/util-linux-2.38.1-5+deb12u4/installed/usr/share/man/man1/nsenter.1">usr/share/man/man1/nsenter.1</a> (as installed by the .deb); <a class="source" href="../source/util-linux-2.38.1-5+deb12u4/upstream/sys-utils/nsenter.1.adoc">sys-utils/nsenter.1.adoc</a> (source package); <a class="source" href="../source/util-linux-2.38.1-5+deb12u4/upstream/man-common/help-version.adoc">man-common/help-version.adoc</a> (source package); <a class="source" href="../source/util-linux-2.38.1-5+deb12u4/upstream/man-common/bugreports.adoc">man-common/bugreports.adoc</a> (source package); <a class="source" href="../source/util-linux-2.38.1-5+deb12u4/upstream/man-common/footer.adoc">man-common/footer.adoc</a> (source package); <a class="source" href="../source/util-linux-2.38.1-5+deb12u4/upstream/man-common/translation.adoc">man-common/translation.adoc</a> (source package). Online: <a href="https://sources.debian.org/src/util-linux/2.38.1-5+deb12u4/sys-utils/nsenter.1.adoc/">sources.debian.org/src/util-linux/2.38.1-5+deb12u4/sys-utils/nsenter.1.adoc</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

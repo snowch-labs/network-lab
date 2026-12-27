@@ -1,0 +1,793 @@
+<article class="man-page" data-page="tc.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">TC(8)</td>
+    <td class="head-vol">Linux</td>
+    <td class="head-rtitle">TC(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">tc - show / manipulate traffic control settings</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] <b>qdisc [ add | change | replace |
+    link | delete ] dev</b> <i>DEV</i> <b>[ parent</b> <i>qdisc-id</i> <b>| root
+    ]</b> <b>[ handle</b> <i>qdisc-id</i> ] <b>[ ingress_block</b>
+    <i>BLOCK_INDEX</i> ] <b>[ egress_block</b> <i>BLOCK_INDEX</i> ] qdisc [
+    qdisc specific parameters ]</p>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] <b>class [ add | change | replace |
+    delete | show ] dev</b> <i>DEV</i> <b>parent</b> <i>qdisc-id</i> <b>[
+    classid</b> <i>class-id</i> ] qdisc [ qdisc specific parameters ]</p>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] <b>filter [ add | change | replace |
+    delete | get ] dev</b> <i>DEV</i> <b>[ parent</b> <i>qdisc-id</i> <b>| root
+    ] [ handle <i>filter-id</i> ]</b> <b>protocol</b> <i>protocol</i>
+    <b>prio</b> <i>priority</i> filtertype [ filtertype specific parameters ]
+    <b>flowid</b> <i>flow-id</i></p>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] <b>filter [ add | change | replace |
+    delete | get ] block</b> <i>BLOCK_INDEX</i> <b>[ handle <i>filter-id</i>
+    ]</b> <b>protocol</b> <i>protocol</i> <b>prio</b> <i>priority</i> filtertype
+    [ filtertype specific parameters ] <b>flowid</b> <i>flow-id</i></p>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] <b>chain [ add | delete | get ]
+    dev</b> <i>DEV</i> <b>[ parent</b> <i>qdisc-id</i> <b>| root ]
+    filtertype</b> [ filtertype specific parameters ]</p>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] <b>chain [ add | delete | get ]
+    block</b> <i>BLOCK_INDEX</i> filtertype [ filtertype specific parameters
+  ]</p>
+<p class="Pp"></p>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] [ <i>FORMAT</i> ] <b>qdisc { show |
+    list } [ dev</b> <i>DEV</i> <b>] [ root | ingress | handle</b>
+    <i>QHANDLE</i> <b>| parent</b> <i>CLASSID</i> <b>] [ invisible ]</b></p>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] [ <i>FORMAT</i> ] <b>class show
+    dev</b> <i>DEV</i></p>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] <b>filter show dev</b> <i>DEV</i></p>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] <b>filter show block</b>
+    <i>BLOCK_INDEX</i></p>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] <b>chain show dev</b> <i>DEV</i></p>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] <b>chain show block</b>
+    <i>BLOCK_INDEX</i></p>
+<p class="Pp"></p>
+<p class="Pp"><b>tc</b> [ <i>OPTIONS</i> ] <b>monitor [ file</b> <i>FILENAME</i>
+    <b>]</b></p>
+<p class="Pp"></p>
+<p class="Pp"><i>OPTIONS</i> := { <b>[ -force ] -b</b>[<i>atch</i>] <b>[
+    filename ] </b>| <b>[ </b><b>-n</b>[<i>etns</i>] name <b>] </b>| <b>[
+    </b><b>-N</b>[<i>umeric</i>] <b>] </b>| <b>[ </b><b>-nm </b>|
+    <b>-nam</b>[<i>es</i>] <b>] </b>| <b>[ </b>{ <b>-cf </b>|
+    <b>-c</b>[<i>onf</i>] } <b>[ filename ] </b><b>] </b> <b>[ -t</b>[imestamp]
+    <b>] </b>| <b>[ -t</b>[short] | <b>[</b> <b>-o</b>[neline] <b>]</b> }</p>
+<p class="Pp"><i>FORMAT</i> := { <b>-s</b>[<i>tatistics</i>] |
+    <b>-d</b>[<i>etails</i>] | <b>-r</b>[<i>aw</i>] | <b>-i</b>[<i>ec</i>] |
+    <b>-g</b>[<i>raph</i>] | <b>-j</b>[<i>json</i>] | <b>-p</b>[<i>retty</i>] |
+    <b>-col</b>[<i>or</i>] }</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp"><b>Tc</b> is used to configure Traffic Control in the Linux
+    kernel. Traffic Control consists of the following:</p>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="SHAPING">SHAPING</dt>
+  <dd>When traffic is shaped, its rate of transmission is under control. Shaping
+      may be more than lowering the available bandwidth - it is also used to
+      smooth out bursts in traffic for better network behaviour. Shaping occurs
+      on egress.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="SCHEDULING">SCHEDULING</dt>
+  <dd>By scheduling the transmission of packets it is possible to improve
+      interactivity for traffic that needs it while still guaranteeing bandwidth
+      to bulk transfers. Reordering is also called prioritizing, and happens
+      only on egress.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="POLICING">POLICING</dt>
+  <dd>Whereas shaping deals with transmission of traffic, policing pertains to
+      traffic arriving. Policing thus occurs on ingress.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="DROPPING">DROPPING</dt>
+  <dd>Traffic exceeding a set bandwidth may also be dropped forthwith, both on
+      ingress and on egress.
+    <p class="Pp"></p>
+  </dd>
+</dl>
+<p class="Pp">Processing of traffic is controlled by three kinds of objects:
+    qdiscs, classes and filters.</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="qdiscs">QDISCS</h1>
+<p class="Pp"><b>qdisc</b> is short for 'queueing discipline' and it is
+    elementary to understanding traffic control. Whenever the kernel needs to
+    send a packet to an interface, it is <b>enqueued</b> to the qdisc configured
+    for that interface. Immediately afterwards, the kernel tries to get as many
+    packets as possible from the qdisc, for giving them to the network adaptor
+    driver.</p>
+<p class="Pp">A simple QDISC is the 'pfifo' one, which does no processing at all
+    and is a pure First In, First Out queue. It does however store traffic when
+    the network interface can't handle it momentarily.</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="classes">CLASSES</h1>
+<p class="Pp">Some qdiscs can contain classes, which contain further qdiscs -
+    traffic may then be enqueued in any of the inner qdiscs, which are within
+    the <b>classes.</b> When the kernel tries to dequeue a packet from such a
+    <b>classful qdisc</b> it can come from any of the classes. A qdisc may for
+    example prioritize certain kinds of traffic by trying to dequeue from
+    certain classes before others.</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="filters">FILTERS</h1>
+<p class="Pp">A <b>filter</b> is used by a classful qdisc to determine in which
+    class a packet will be enqueued. Whenever traffic arrives at a class with
+    subclasses, it needs to be classified. Various methods may be employed to do
+    so, one of these are the filters. All filters attached to the class are
+    called, until one of them returns with a verdict. If no verdict was made,
+    other criteria may be available. This differs per qdisc.</p>
+<p class="Pp">It is important to notice that filters reside <b>within</b> qdiscs
+    - they are not masters of what happens.</p>
+<p class="Pp">The available filters are:</p>
+<dl class="Bl-tag">
+  <dt id="basic">basic</dt>
+  <dd>Filter packets based on an ematch expression. See <b>tc-ematch</b>(8) for
+      details.</dd>
+  <dt id="bpf">bpf</dt>
+  <dd>Filter packets using (e)BPF, see <b>tc-bpf</b>(8) for details.</dd>
+  <dt id="cgroup">cgroup</dt>
+  <dd>Filter packets based on the control group of their process. See
+      <b>tc-cgroup</b>(8) for details.</dd>
+  <dt id="flow">flow, flower</dt>
+  <dd>Flow-based classifiers, filtering packets based on their flow (identified
+      by selectable keys). See <b>tc-flow</b>(8) and <b>tc-flower</b>(8) for
+      details.</dd>
+  <dt id="fw">fw</dt>
+  <dd>Filter based on fwmark. Directly maps fwmark value to traffic class. See
+      <b>tc-fw</b>(8).</dd>
+  <dt id="route">route</dt>
+  <dd>Filter packets based on routing table. See <b>tc-route</b>(8) for
+    details.</dd>
+  <dt id="rsvp">rsvp</dt>
+  <dd>Match Resource Reservation Protocol (RSVP) packets.</dd>
+  <dt id="tcindex">tcindex</dt>
+  <dd>Filter packets based on traffic control index. See
+    <b>tc-tcindex</b>(8).</dd>
+  <dt id="u32">u32</dt>
+  <dd>Generic filtering on arbitrary packet data, assisted by syntax to abstract
+      common operations. See <b>tc-u32</b>(8) for details.</dd>
+  <dt id="matchall">matchall</dt>
+  <dd>Traffic control filter that matches every packet. See
+      <b>tc-matchall</b>(8) for details.
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="qevents">QEVENTS</h1>
+<p class="Pp">Qdiscs may invoke user-configured actions when certain interesting
+    events take place in the qdisc. Each qevent can either be unused, or can
+    have a block attached to it. To this block are then attached filters using
+    the &quot;tc block BLOCK_IDX&quot; syntax. The block is executed when the
+    qevent associated with the attachment point takes place. For example, packet
+    could be dropped, or delayed, etc., depending on the qdisc and the qevent in
+    question.</p>
+<p class="Pp">For example:</p>
+<p class="Pp"></p>
+<div class="Bd-indent">tc qdisc add dev eth0 root handle 1: red limit 500K avpkt
+  1K \
+<br/>
+ qevent early_drop block 10</div>
+<div class="Bd-indent">tc filter add block 10 matchall action mirred egress
+  mirror dev eth1</div>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="classless-qdiscs">CLASSLESS
+  QDISCS</h1>
+<p class="Pp">The classless qdiscs are:</p>
+<dl class="Bl-tag">
+  <dt id="choke">choke</dt>
+  <dd>CHOKe (CHOose and Keep for responsive flows, CHOose and Kill for
+      unresponsive flows) is a classless qdisc designed to both identify and
+      penalize flows that monopolize the queue. CHOKe is a variation of RED, and
+      the configuration is similar to RED.</dd>
+  <dt id="codel">codel</dt>
+  <dd>CoDel (pronounced &quot;coddle&quot;) is an adaptive &quot;no-knobs&quot;
+      active queue management algorithm (AQM) scheme that was developed to
+      address the shortcomings of RED and its variants.</dd>
+  <dt id="p-b-fifo">[p|b]fifo</dt>
+  <dd>Simplest usable qdisc, pure First In, First Out behaviour. Limited in
+      packets or in bytes.</dd>
+  <dt id="fq">fq</dt>
+  <dd>Fair Queue Scheduler realises TCP pacing and scales to millions of
+      concurrent flows per qdisc.</dd>
+  <dt id="fq_codel">fq_codel</dt>
+  <dd>Fair Queuing Controlled Delay is queuing discipline that combines Fair
+      Queuing with the CoDel AQM scheme. FQ_Codel uses a stochastic model to
+      classify incoming packets into different flows and is used to provide a
+      fair share of the bandwidth to all the flows using the queue. Each such
+      flow is managed by the CoDel queuing discipline. Reordering within a flow
+      is avoided since Codel internally uses a FIFO queue.</dd>
+  <dt id="fq_pie">fq_pie</dt>
+  <dd>FQ-PIE (Flow Queuing with Proportional Integral controller Enhanced) is a
+      queuing discipline that combines Flow Queuing with the PIE AQM scheme.
+      FQ-PIE uses a Jenkins hash function to classify incoming packets into
+      different flows and is used to provide a fair share of the bandwidth to
+      all the flows using the qdisc. Each such flow is managed by the PIE
+      algorithm.</dd>
+  <dt id="gred">gred</dt>
+  <dd>Generalized Random Early Detection combines multiple RED queues in order
+      to achieve multiple drop priorities. This is required to realize Assured
+      Forwarding (RFC 2597).</dd>
+  <dt id="hhf">hhf</dt>
+  <dd>Heavy-Hitter Filter differentiates between small flows and the opposite,
+      heavy-hitters. The goal is to catch the heavy-hitters and move them to a
+      separate queue with less priority so that bulk traffic does not affect the
+      latency of critical traffic.</dd>
+  <dt id="ingress">ingress</dt>
+  <dd>This is a special qdisc as it applies to incoming traffic on an interface,
+      allowing for it to be filtered and policed.</dd>
+  <dt id="mqprio">mqprio</dt>
+  <dd>The Multiqueue Priority Qdisc is a simple queuing discipline that allows
+      mapping traffic flows to hardware queue ranges using priorities and a
+      configurable priority to traffic class mapping. A traffic class in this
+      context is a set of contiguous qdisc classes which map 1:1 to a set of
+      hardware exposed queues.</dd>
+  <dt id="multiq">multiq</dt>
+  <dd>Multiqueue is a qdisc optimized for devices with multiple Tx queues. It
+      has been added for hardware that wishes to avoid head-of-line blocking. It
+      will cycle though the bands and verify that the hardware queue associated
+      with the band is not stopped prior to dequeuing a packet.</dd>
+  <dt id="netem">netem</dt>
+  <dd>Network Emulator is an enhancement of the Linux traffic control facilities
+      that allow one to add delay, packet loss, duplication and more other
+      characteristics to packets outgoing from a selected network
+    interface.</dd>
+  <dt id="pfifo_fast">pfifo_fast</dt>
+  <dd>Standard qdisc for 'Advanced Router' enabled kernels. Consists of a
+      three-band queue which honors Type of Service flags, as well as the
+      priority that may be assigned to a packet.</dd>
+  <dt id="pie">pie</dt>
+  <dd>Proportional Integral controller-Enhanced (PIE) is a control theoretic
+      active queue management scheme. It is based on the proportional integral
+      controller but aims to control delay.</dd>
+  <dt id="red">red</dt>
+  <dd>Random Early Detection simulates physical congestion by randomly dropping
+      packets when nearing configured bandwidth allocation. Well suited to very
+      large bandwidth applications.</dd>
+  <dt id="rr">rr</dt>
+  <dd>Round-Robin qdisc with support for multiqueue network devices. Removed
+      from Linux since kernel version 2.6.27.</dd>
+  <dt id="sfb">sfb</dt>
+  <dd>Stochastic Fair Blue is a classless qdisc to manage congestion based on
+      packet loss and link utilization history while trying to prevent
+      non-responsive flows (i.e. flows that do not react to congestion marking
+      or dropped packets) from impacting performance of responsive flows. Unlike
+      RED, where the marking probability has to be configured, BLUE tries to
+      determine the ideal marking probability automatically.</dd>
+  <dt id="sfq">sfq</dt>
+  <dd>Stochastic Fairness Queueing reorders queued traffic so each 'session'
+      gets to send a packet in turn.</dd>
+  <dt id="tbf">tbf</dt>
+  <dd>The Token Bucket Filter is suited for slowing traffic down to a precisely
+      configured rate. Scales well to large bandwidths.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="configuring-classless-qdiscs">CONFIGURING
+  CLASSLESS QDISCS</h1>
+<p class="Pp">In the absence of classful qdiscs, classless qdiscs can only be
+    attached at the root of a device. Full syntax:</p>
+<p class="Pp"><b>tc qdisc add dev</b> <i>DEV</i> <b>root</b> QDISC
+    QDISC-PARAMETERS</p>
+<p class="Pp">To remove, issue</p>
+<p class="Pp"><b>tc qdisc del dev</b> <i>DEV</i> <b>root</b></p>
+<p class="Pp">The <b>pfifo_fast</b> qdisc is the automatic default in the
+    absence of a configured qdisc.</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="classful-qdiscs">CLASSFUL
+  QDISCS</h1>
+<p class="Pp">The classful qdiscs are:</p>
+<dl class="Bl-tag">
+  <dt id="ATM">ATM</dt>
+  <dd>Map flows to virtual circuits of an underlying asynchronous transfer mode
+      device.</dd>
+  <dt id="CBQ">CBQ</dt>
+  <dd>Class Based Queueing implements a rich linksharing hierarchy of classes.
+      It contains shaping elements as well as prioritizing capabilities. Shaping
+      is performed using link idle time calculations based on average packet
+      size and underlying link bandwidth. The latter may be ill-defined for some
+      interfaces.</dd>
+  <dt id="DRR">DRR</dt>
+  <dd>The Deficit Round Robin Scheduler is a more flexible replacement for
+      Stochastic Fairness Queuing. Unlike SFQ, there are no built-in queues --
+      you need to add classes and then set up filters to classify packets
+      accordingly. This can be useful e.g. for using RED qdiscs with different
+      settings for particular traffic. There is no default class -- if a packet
+      cannot be classified, it is dropped.</dd>
+  <dt id="DSMARK">DSMARK</dt>
+  <dd>Classify packets based on TOS field, change TOS field of packets based on
+      classification.</dd>
+  <dt id="ETS">ETS</dt>
+  <dd>The ETS qdisc is a queuing discipline that merges functionality of PRIO
+      and DRR qdiscs in one scheduler. ETS makes it easy to configure a set of
+      strict and bandwidth-sharing bands to implement the transmission selection
+      described in 802.1Qaz.</dd>
+  <dt id="HFSC">HFSC</dt>
+  <dd>Hierarchical Fair Service Curve guarantees precise bandwidth and delay
+      allocation for leaf classes and allocates excess bandwidth fairly. Unlike
+      HTB, it makes use of packet dropping to achieve low delays which
+      interactive sessions benefit from.</dd>
+  <dt id="HTB">HTB</dt>
+  <dd>The Hierarchy Token Bucket implements a rich linksharing hierarchy of
+      classes with an emphasis on conforming to existing practices. HTB
+      facilitates guaranteeing bandwidth to classes, while also allowing
+      specification of upper limits to inter-class sharing. It contains shaping
+      elements, based on TBF and can prioritize classes.</dd>
+  <dt id="PRIO">PRIO</dt>
+  <dd>The PRIO qdisc is a non-shaping container for a configurable number of
+      classes which are dequeued in order. This allows for easy prioritization
+      of traffic, where lower classes are only able to send if higher ones have
+      no packets available. To facilitate configuration, Type Of Service bits
+      are honored by default.</dd>
+  <dt id="QFQ">QFQ</dt>
+  <dd>Quick Fair Queueing is an O(1) scheduler that provides near-optimal
+      guarantees, and is the first to achieve that goal with a constant cost
+      also with respect to the number of groups and the packet length. The QFQ
+      algorithm has no loops, and uses very simple instructions and data
+      structures that lend themselves very well to a hardware
+    implementation.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="theory-of-operation">THEORY
+  OF OPERATION</h1>
+<p class="Pp">Classes form a tree, where each class has a single parent. A class
+    may have multiple children. Some qdiscs allow for runtime addition of
+    classes (CBQ, HTB) while others (PRIO) are created with a static number of
+    children.</p>
+<p class="Pp">Qdiscs which allow dynamic addition of classes can have zero or
+    more subclasses to which traffic may be enqueued.</p>
+<p class="Pp">Furthermore, each class contains a <b>leaf qdisc</b> which by
+    default has <b>pfifo</b> behaviour, although another qdisc can be attached
+    in place. This qdisc may again contain classes, but each class can have only
+    one leaf qdisc.</p>
+<p class="Pp">When a packet enters a classful qdisc it can be <b>classified</b>
+    to one of the classes within. Three criteria are available, although not all
+    qdiscs will use all three:</p>
+<dl class="Bl-tag">
+  <dt id="tc">tc filters</dt>
+  <dd>If tc filters are attached to a class, they are consulted first for
+      relevant instructions. Filters can match on all fields of a packet header,
+      as well as on the firewall mark applied by iptables.</dd>
+  <dt id="Type">Type of Service</dt>
+  <dd>Some qdiscs have built in rules for classifying packets based on the TOS
+      field.</dd>
+  <dt id="skb-priority">skb-&gt;priority</dt>
+  <dd>Userspace programs can encode a <i>class-id</i> in the 'skb-&gt;priority'
+      field using the SO_PRIORITY option.</dd>
+</dl>
+<p class="Pp">Each node within the tree can have its own filters but higher
+    level filters may also point directly to lower classes.</p>
+<p class="Pp">If classification did not succeed, packets are enqueued to the
+    leaf qdisc attached to that class. Check qdisc specific manpages for
+    details, however.</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="naming">NAMING</h1>
+<p class="Pp">All qdiscs, classes and filters have IDs, which can either be
+    specified or be automatically assigned.</p>
+<p class="Pp">IDs consist of a <b>major</b> number and a <b>minor</b> number,
+    separated by a colon - <b>major</b>:<b>minor</b>. Both <b>major</b> and
+    <b>minor</b> are hexadecimal numbers and are limited to 16 bits. There are
+    two special values: root is signified by <b>major</b> and <b>minor</b> of
+    all ones, and unspecified is all zeros.</p>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="QDISCS">QDISCS</dt>
+  <dd>A qdisc, which potentially can have children, gets assigned a <b>major</b>
+      number, called a 'handle', leaving the <b>minor</b> number namespace
+      available for classes. The handle is expressed as '10:'. It is customary
+      to explicitly assign a handle to qdiscs expected to have children.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="CLASSES">CLASSES</dt>
+  <dd>Classes residing under a qdisc share their qdisc <b>major</b> number, but
+      each have a separate <b>minor</b> number called a 'classid' that has no
+      relation to their parent classes, only to their parent qdisc. The same
+      naming custom as for qdiscs applies.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="FILTERS">FILTERS</dt>
+  <dd>Filters have a three part ID, which is only needed when using a hashed
+      filter hierarchy.
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="parameters">PARAMETERS</h1>
+<p class="Pp">The following parameters are widely used in TC. For other
+    parameters, see the man pages for individual qdiscs.</p>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="RATES">RATES</dt>
+  <dd>Bandwidths or rates. These parameters accept a floating point number,
+      possibly followed by either a unit (both SI and IEC units supported), or a
+      float followed by a '%' character to specify the rate as a percentage of
+      the device's speed (e.g. 5%, 99.5%). Warning: specifying the rate as a
+      percentage means a fraction of the current speed; if the speed changes,
+      the value will not be recalculated.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="bit">bit or a bare number</dt>
+  <dd>Bits per second</dd>
+  <dt id="kbit">kbit</dt>
+  <dd>Kilobits per second</dd>
+  <dt id="mbit">mbit</dt>
+  <dd>Megabits per second</dd>
+  <dt id="gbit">gbit</dt>
+  <dd>Gigabits per second</dd>
+  <dt id="tbit">tbit</dt>
+  <dd>Terabits per second</dd>
+  <dt id="bps">bps</dt>
+  <dd>Bytes per second</dd>
+  <dt id="kbps">kbps</dt>
+  <dd>Kilobytes per second</dd>
+  <dt id="mbps">mbps</dt>
+  <dd>Megabytes per second</dd>
+  <dt id="gbps">gbps</dt>
+  <dd>Gigabytes per second</dd>
+  <dt id="tbps">tbps</dt>
+  <dd>Terabytes per second
+    <p class="Pp"></p>
+  </dd>
+</dl>
+<p class="Pp">To specify in IEC units, replace the SI prefix (k-, m-, g-, t-)
+    with IEC prefix (ki-, mi-, gi- and ti-) respectively.</p>
+<p class="Pp"></p>
+<p class="Pp">TC store rates as a 32-bit unsigned integer in bps internally, so
+    we can specify a max rate of 4294967295 bps.</p>
+</div>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="TIMES">TIMES</dt>
+  <dd>Length of time. Can be specified as a floating point number followed by an
+      optional unit:</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="s">s, sec or secs</dt>
+  <dd>Whole seconds</dd>
+  <dt id="ms">ms, msec or msecs</dt>
+  <dd>Milliseconds</dd>
+  <dt id="us">us, usec, usecs or a bare
+    number</dt>
+  <dd>Microseconds.
+    <p class="Pp"></p>
+  </dd>
+</dl>
+<p class="Pp">TC defined its own time unit (equal to microsecond) and stores
+    time values as 32-bit unsigned integer, thus we can specify a max time value
+    of 4294967295 usecs.</p>
+</div>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="SIZES">SIZES</dt>
+  <dd>Amounts of data. Can be specified as a floating point number followed by
+      an optional unit:</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="b">b or a bare number</dt>
+  <dd>Bytes.</dd>
+  <dt id="parameters-kbit">kbit</dt>
+  <dd>Kilobits</dd>
+  <dt id="kb">kb or k</dt>
+  <dd>Kilobytes</dd>
+  <dt id="parameters-mbit">mbit</dt>
+  <dd>Megabits</dd>
+  <dt id="mb">mb or m</dt>
+  <dd>Megabytes</dd>
+  <dt id="parameters-gbit">gbit</dt>
+  <dd>Gigabits</dd>
+  <dt id="gb">gb or g</dt>
+  <dd>Gigabytes
+    <p class="Pp"></p>
+  </dd>
+</dl>
+<p class="Pp">TC stores sizes internally as 32-bit unsigned integer in byte, so
+    we can specify a max size of 4294967295 bytes.</p>
+</div>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="VALUES">VALUES</dt>
+  <dd>Other values without a unit. These parameters are interpreted as decimal
+      by default, but you can indicate TC to interpret them as octal and
+      hexadecimal by adding a '0' or '0x' prefix respectively.
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="tc-commands">TC
+  COMMANDS</h1>
+<p class="Pp">The following commands are available for qdiscs, classes and
+    filter:</p>
+<dl class="Bl-tag">
+  <dt id="add">add</dt>
+  <dd>Add a qdisc, class or filter to a node. For all entities, a <b>parent</b>
+      must be passed, either by passing its ID or by attaching directly to the
+      root of a device. When creating a qdisc or a filter, it can be named with
+      the <b>handle</b> parameter. A class is named with the
+      <b><b>classid</b></b> parameter.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="delete">delete</dt>
+  <dd>A qdisc can be deleted by specifying its handle, which may also be 'root'.
+      All subclasses and their leaf qdiscs are automatically deleted, as well as
+      any filters attached to them.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="change">change</dt>
+  <dd>Some entities can be modified 'in place'. Shares the syntax of 'add', with
+      the exception that the handle cannot be changed and neither can the
+      parent. In other words, <b>change</b> cannot move a node.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="replace">replace</dt>
+  <dd>Performs a nearly atomic remove/add on an existing node id. If the node
+      does not exist yet it is created.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="get">get</dt>
+  <dd>Displays a single filter given the interface <i>DEV</i>, <i>qdisc-id</i>,
+      <i>priority</i>, <i>protocol</i> and <i>filter-id</i>.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="show">show</dt>
+  <dd>Displays all filters attached to the given interface. A valid parent ID
+      must be passed.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="link">link</dt>
+  <dd>Only available for qdiscs and performs a replace where the node must exist
+      already.
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="monitor">MONITOR</h1>
+<p class="Pp">The<b>&#x00A0;tc</b>&#x00A0;utility can monitor events generated
+    by the kernel such as adding/deleting qdiscs, filters or actions, or
+    modifying existing ones.</p>
+<p class="Pp">The following command is available
+    for<b>&#x00A0;monitor</b>&#x00A0;:</p>
+<dl class="Bl-tag">
+  <dt id="file"><b>file</b></dt>
+  <dd>If the file option is given, the <b>tc</b> does not listen to kernel
+      events, but opens the given file and dumps its contents. The file has to
+      be in binary format and contain netlink messages.
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="options">OPTIONS</h1>
+<dl class="Bl-tag">
+  <dt id="options-b"><b>-b</b>,<b> -b filename</b>,<b>
+    -batch</b>,<b> -batch filename</b></dt>
+  <dd>read commands from provided file or standard input and invoke them. First
+      failure will cause termination of tc.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="force"><b>-force</b></dt>
+  <dd>don't terminate tc on errors in batch mode. If there were any errors
+      during execution of the commands, the application return code will be non
+      zero.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="o"><b>-o</b>,<b> -oneline</b></dt>
+  <dd>output each record on a single line, replacing line feeds with the
+      <b>'\'</b> character. This is convenient when you want to count records
+      with <b>wc</b>(1) or to <b>grep</b>(1) the output.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="n"><b>-n</b>,<b> -net</b>,<b> -netns
+    </b>&lt;NETNS&gt;</dt>
+  <dd>switches <b>tc</b> to the specified network namespace <i>NETNS</i>.
+      Actually it just simplifies executing of:
+    <p class="Pp"><b>ip netns exec</b> <i>NETNS</i> <b>tc</b> [ <i>OPTIONS</i> ]
+        <i>OBJECT</i> { <i>COMMAND</i> | <b>help</b> }</p>
+    <p class="Pp">to</p>
+    <p class="Pp"><b>tc</b> -n[etns] <i>NETNS</i> [ <i>OPTIONS</i> ]
+        <i>OBJECT</i> { <i>COMMAND</i> | <b>help</b> }</p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="N"><b>-N</b>,<b> -Numeric</b></dt>
+  <dd>Print the number of protocol, scope, dsfield, etc directly instead of
+      converting it to human readable name.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="cf"><b>-cf</b>,<b> -conf
+    </b>&lt;FILENAME&gt;</dt>
+  <dd>specifies path to the config file. This option is used in conjunction with
+      other options (e.g. <b>-nm</b>).
+    <p class="Pp"></p>
+  </dd>
+  <dt id="t"><b>-t</b>,<b>
+    -timestamp</b></dt>
+  <dd>When<b>&#x00A0;tc monitor</b>&#x00A0;runs, print timestamp before the
+      event message in format:
+    <br/>
+     Timestamp: &lt;Day&gt; &lt;Month&gt; &lt;DD&gt; &lt;hh:mm:ss&gt;
+      &lt;YYYY&gt; &lt;usecs&gt; usec
+    <p class="Pp"></p>
+  </dd>
+  <dt id="ts"><b>-ts</b>,<b>
+    -tshort</b></dt>
+  <dd>When<b>&#x00A0;tc monitor</b>&#x00A0;runs, prints short timestamp before
+      the event message in format:
+    <br/>
+     [&lt;YYYY&gt;-&lt;MM&gt;-&lt;DD&gt;T&lt;hh:mm:ss&gt;.&lt;ms&gt;]
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="format">FORMAT</h1>
+<p class="Pp">The show command has additional formatting options:</p>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="format-s"><b>-s</b>,<b> -stats</b>,<b>
+    -statistics</b></dt>
+  <dd>output more statistics about packet usage.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="d"><b>-d</b>,<b> -details</b></dt>
+  <dd>output more detailed information about rates and cell sizes.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="r"><b>-r</b>,<b> -raw</b></dt>
+  <dd>output raw hex values for handles.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="p"><b>-p</b>,<b> -pretty</b></dt>
+  <dd>for u32 filter, decode offset and mask values to equivalent filter
+      commands based on TCP/IP. In JSON output, add whitespace to improve
+      readability.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="iec"><b>-iec</b></dt>
+  <dd>print rates in IEC units (ie. 1K = 1024).
+    <p class="Pp"></p>
+  </dd>
+  <dt id="g"><b>-g</b>,<b> -graph</b></dt>
+  <dd>shows classes as ASCII graph. Prints generic stats info under each class
+      if <b>-s</b> option was specified. Classes can be filtered only by
+      <b>dev</b> option.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="c"><b>-c</b>[<b>color</b>][<b>=</b>{<b>always</b>|<b>auto</b>|<b>never</b>}</dt>
+  <dd>Configure color output. If parameter is omitted or <b>always</b>, color
+      output is enabled regardless of stdout state. If parameter is <b>auto</b>,
+      stdout is checked to be a terminal before enabling color output. If
+      parameter is <b>never</b>, color output is disabled. If specified multiple
+      times, the last one takes precedence. This flag is ignored if <b>-json</b>
+      is also given.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="j"><b>-j</b>,<b> -json</b></dt>
+  <dd>Display results in JSON format.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="nm"><b>-nm</b>,<b> -name</b></dt>
+  <dd>resolve class name from <b>/etc/iproute2/tc_cls</b> file or from file
+      specified by <b>-cf</b> option. This file is just a mapping of
+      <b>classid</b> to class name:
+    <p class="Pp"></p>
+  </dd>
+</dl>
+<div class="Bd-indent"># Here is comment</div>
+<div class="Bd-indent">1:40 voip # Here is another comment</div>
+<div class="Bd-indent">1:50 web</div>
+<div class="Bd-indent">1:60 ftp</div>
+<div class="Bd-indent">1:2 home</div>
+<p class="Pp"></p>
+<div class="Bd-indent"><b>tc</b> will not fail if <b>-nm</b> was specified
+  without <b>-cf</b> option but <b>/etc/iproute2/tc_cls</b> file does not exist,
+  which makes it possible to pass <b>-nm</b> option for creating <b>tc</b>
+  alias.</div>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="br"><b>-br</b>,<b> -brief</b></dt>
+  <dd>Print only essential data needed to identify the filter and action
+      (handle, cookie, etc.) and stats. This option is currently only supported
+      by <b>tc filter show </b>and<b> tc actions ls </b>commands.
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="examples">EXAMPLES</h1>
+<p class="Pp">tc -g class show dev eth0</p>
+<div class="Bd-indent">Shows classes as ASCII graph on eth0 interface.</div>
+<p class="Pp">tc -g -s class show dev eth0</p>
+<div class="Bd-indent">Shows classes as ASCII graph with stats info under each
+  class.</div>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="history">HISTORY</h1>
+<p class="Pp"><b>tc</b> was written by Alexey N. Kuznetsov and added in Linux
+    2.2.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><b>tc-basic</b>(8), <b>tc-bfifo</b>(8), <b>tc-bpf</b>(8),
+    <b>tc-cake</b>(8), <b>tc-cbq</b>(8), <b>tc-cgroup</b>(8),
+    <b>tc-choke</b>(8), <b>tc-codel</b>(8), <b>tc-drr</b>(8),
+    <b>tc-ematch</b>(8), <b>tc-ets</b>(8), <b>tc-flow</b>(8),
+    <b>tc-flower</b>(8), <b>tc-fq</b>(8), <b>tc-fq_codel</b>(8),
+    <b>tc-fq_pie</b>(8), <b>tc-fw</b>(8), <b>tc-hfsc</b>(7), <b>tc-hfsc</b>(8),
+    <b>tc-htb</b>(8), <b>tc-mqprio</b>(8), <b>tc-pfifo</b>(8),
+    <b>tc-pfifo_fast</b>(8), <b>tc-pie</b>(8), <b>tc-red</b>(8),
+    <b>tc-route</b>(8), <b>tc-sfb</b>(8), <b>tc-sfq</b>(8), <b>tc-stab</b>(8),
+    <a class="xr" href="tc-tbf.8.html"><b>tc-tbf</b>(8)</a>, <b>tc-tcindex</b>(8), <b>tc-u32</b>(8),
+  <br/>
+  User documentation at <b>http://lartc.org/</b>, but please direct bugreports
+    and patches to: <b>&lt;netdev@vger.kernel.org&gt;</b></p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="author">AUTHOR</h1>
+<p class="Pp">Manpage maintained by bert hubert (ahu@ds9a.nl)</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">16 December 2001</td>
+    <td class="foot-os">iproute2</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>iproute2</b> version <b>6.1.0-3</b> (source package iproute2 6.1.0-3).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2</a> (SPDX: <code>GPL-2.0-only</code>), as stated in debian/copyright, &#x27;Files: *&#x27; stanza; upstream COPYING.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/iproute2_6.1.0-3.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">1996-2001 Alexey Kuznetsov &lt;kuznet@ms2.inr.ac.ru&gt;
+           1996-2017 Stephen Hemminger &lt;stephen@networkplumber.org&gt;
+           1999 Pavel Golubev &lt;pg@ksi-linux.com&gt;
+           2001-2004 Lubomir Bulej &lt;pallas@kadan.cz&gt;
+           2001 Robert Olsson &lt;robert.olsson@its.uu.se&gt;
+           2000-2002 Joakim Axelsson &lt;gozem@linux.nu&gt;
+           2000-2002 J Hadi Salim &lt;hadi@cyberus.ca&gt;
+           2002-2007 Volkswagen Group Electronic Research
+           2003-2010 Jozsef Kadlecsik &lt;kadlec@blackhole.kfki.hu&gt;
+           2004 Harald Welte &lt;laforge@gnumonks.org&gt;
+           2004-2007 USAGI/WIDE Project
+           2006,2008 Junio C Hamano
+           2008 Intel Corporation.
+           2009 Wolfgang Grandegger &lt;wg@grandegger.com&gt;
+           2011 Czech Technical University in Prague
+           2011 Volkswagen Group Research
+           2011-2012 Kathleen Nichols &lt;nichols@pollere.com&gt;
+           2011-2012 Van Jacobson &lt;van@pollere.com&gt;
+           2012 Michael D. Taht &lt;dave.taht@bufferbloat.net&gt;
+           2012 Eric Dumazet &lt;edumazet@google.com&gt;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/iproute2-6.1.0-3/installed/usr/share/man/man8/tc.8">usr/share/man/man8/tc.8</a> (as installed by the .deb). Online: <a href="https://sources.debian.org/src/iproute2/6.1.0-3/man/man8/tc.8/">sources.debian.org/src/iproute2/6.1.0-3/man/man8/tc.8</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

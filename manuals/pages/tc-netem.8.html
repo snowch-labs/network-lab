@@ -1,0 +1,293 @@
+<article class="man-page" data-page="tc-netem.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">NETEM(8)</td>
+    <td class="head-vol">Linux</td>
+    <td class="head-rtitle">NETEM(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">NetEm - Network Emulator</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<p class="Pp"><b>tc qdisc ... dev</b> <i>DEVICE</i> ] <b>add netem</b>
+    <i>OPTIONS</i></p>
+<p class="Pp"><i>OPTIONS</i> := [ <i>LIMIT</i> ] [ <i>DELAY</i> ] [ <i>LOSS</i>
+    ] [ <i>CORRUPT</i> ] [ <i>DUPLICATION</i> ] [ <i>REORDERING</i> ] [
+    <i>RATE</i> ] [ <i>SLOT</i> ]</p>
+<p class="Pp"><i>LIMIT</i> := <b>limit</b> <i>packets</i></p>
+<p class="Pp"><i>DELAY</i> := <b>delay</b> <i>TIME</i> [ <i>JITTER</i> [
+    <i>CORRELATION</i> ]]]
+  <br/>
+   [ <b>distribution</b> { <b>uniform</b> | <b>normal</b> | <b>pareto</b> |
+    <b>paretonormal</b> } ]</p>
+<p class="Pp"><i>LOSS</i> := <b>loss</b> { <b>random</b> <i>PERCENT</i> [
+    <i>CORRELATION</i> ] |
+  <br/>
+   <b>state</b> <i>p13</i> [ <i>p31</i> [ <i>p32</i> [ <i>p23</i> [
+    <i>p14</i>]]]] |
+  <br/>
+   <b>gemodel</b> <i>p</i> [ <i>r</i> [ <i>1-h</i> [ <i>1-k</i> ]]] } [
+    <b>ecn</b> ] </p>
+<p class="Pp"><i>CORRUPT</i> := <b>corrupt</b> <i>PERCENT</i> [
+    <i>CORRELATION</i> ]]</p>
+<p class="Pp"><i>DUPLICATION</i> := <b>duplicate</b> <i>PERCENT</i> [
+    <i>CORRELATION</i> ]]</p>
+<p class="Pp"><i>REORDERING</i> := <b>reorder</b> <i>PERCENT</i> [
+    <i>CORRELATION</i> ] [ <b>gap</b> <i>DISTANCE</i> ]</p>
+<p class="Pp"><i>RATE</i> := <b>rate</b> <i>RATE</i> [ <i>PACKETOVERHEAD</i> [
+    <i>CELLSIZE</i> [ <i>CELLOVERHEAD</i> ]]]]</p>
+<p class="Pp"><i>SLOT</i> := <b>slot</b> { <i>MIN_DELAY</i> [ <i>MAX_DELAY</i> ]
+    |
+  <br/>
+   <b>distribution</b> { <b>uniform</b> | <b>normal</b> | <b>pareto</b> |
+    <b>paretonormal</b> | <i>FILE</i> } <i>DELAY</i> <i>JITTER</i> }
+  <br/>
+   [ <b>packets</b> <i>PACKETS</i> ] [ <b>bytes</b> <i>BYTES</i> ]</p>
+<p class="Pp"></p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp">NetEm is an enhancement of the Linux traffic control facilities
+    that allow one to add delay, packet loss, duplication and more other
+    characteristics to packets outgoing from a selected network interface. NetEm
+    is built using the existing Quality Of Service (QOS) and Differentiated
+    Services (diffserv) facilities in the Linux kernel.</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="netem-options">netem
+  OPTIONS</h1>
+<p class="Pp">netem has the following options:</p>
+<p class="Pp"></p>
+<section class="Ss">
+<h2 class="Ss" id="limit-packets">limit
+  packets</h2>
+<p class="Pp">maximum number of packets the qdisc may hold queued at a time.</p>
+<p class="Pp"></p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="delay">delay</h2>
+<p class="Pp">adds the chosen delay to the packets outgoing to chosen network
+    interface. The optional parameters allows one to introduce a delay variation
+    and a correlation. Delay and jitter values are expressed in ms while
+    correlation is percentage.</p>
+<p class="Pp"></p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="distribution">distribution</h2>
+<p class="Pp">allow the user to choose the delay distribution. If not specified,
+    the default distribution is Normal. Additional parameters allow one to
+    consider situations in which network has variable delays depending on
+    traffic flows concurring on the same path, that causes several delay peaks
+    and a tail.</p>
+<p class="Pp"></p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="loss-random">loss
+  random</h2>
+<p class="Pp">adds an independent loss probability to the packets outgoing from
+    the chosen network interface. It is also possible to add a correlation, but
+    this option is now deprecated due to the noticed bad behavior.</p>
+<p class="Pp"></p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="loss-state">loss
+  state</h2>
+<p class="Pp">adds packet losses according to the 4-state Markov using the
+    transition probabilities as input parameters. The parameter p13 is mandatory
+    and if used alone corresponds to the Bernoulli model. The optional
+    parameters allows one to extend the model to 2-state (p31), 3-state (p23 and
+    p32) and 4-state (p14). State 1 corresponds to good reception, State 4 to
+    independent losses, State 3 to burst losses and State 2 to good reception
+    within a burst.</p>
+<p class="Pp"></p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="loss-gemodel">loss
+  gemodel</h2>
+<p class="Pp">adds packet losses according to the Gilbert-Elliot loss model or
+    its special cases (Gilbert, Simple Gilbert and Bernoulli). To use the
+    Bernoulli model, the only needed parameter is p while the others will be set
+    to the default values r=1-p, 1-h=1 and 1-k=0. The parameters needed for the
+    Simple Gilbert model are two (p and r), while three parameters (p, r, 1-h)
+    are needed for the Gilbert model and four (p, r, 1-h and 1-k) are needed for
+    the Gilbert-Elliot model. As known, p and r are the transition probabilities
+    between the bad and the good states, 1-h is the loss probability in the bad
+    state and 1-k is the loss probability in the good state.</p>
+<p class="Pp"></p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="ecn">ecn</h2>
+<p class="Pp">can be used optionally to mark packets instead of dropping them. A
+    loss model has to be used for this to be enabled.</p>
+<p class="Pp"></p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="corrupt">corrupt</h2>
+<p class="Pp">allows the emulation of random noise introducing an error in a
+    random position for a chosen percent of packets. It is also possible to add
+    a correlation through the proper parameter.</p>
+<p class="Pp"></p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="duplicate">duplicate</h2>
+<p class="Pp">using this option the chosen percent of packets is duplicated
+    before queuing them. It is also possible to add a correlation through the
+    proper parameter.</p>
+<p class="Pp"></p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="reorder">reorder</h2>
+<p class="Pp">to use reordering, a delay option must be specified. There are two
+    ways to use this option (assuming 'delay 10ms' in the options list).</p>
+<p class="Pp"><b>reorder </b> <i>25% 50%</i> <b>gap</b> <i>5</i>
+  <br/>
+  in this first example, the first 4 (gap - 1) packets are delayed by 10ms and
+    subsequent packets are sent immediately with a probability of 0.25 (with
+    correlation of 50% ) or delayed with a probability of 0.75. After a packet
+    is reordered, the process restarts i.e. the next 4 packets are delayed and
+    subsequent packets are sent immediately or delayed based on reordering
+    probability. To cause a repeatable pattern where every 5th packet is
+    reordered reliably, a reorder probability of 100% can be used.</p>
+<p class="Pp"><b>reorder</b> <i>25% 50%</i>
+  <br/>
+  in this second example 25% of packets are sent immediately (with correlation
+    of 50%) while the others are delayed by 10 ms.</p>
+<p class="Pp"></p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="rate">rate</h2>
+<p class="Pp">delay packets based on packet size and is a replacement for
+    <i>TBF</i>. Rate can be specified in common units (e.g. 100kbit). Optional
+    <i>PACKETOVERHEAD</i> (in bytes) specify an per packet overhead and can be
+    negative. A positive value can be used to simulate additional link layer
+    headers. A negative value can be used to artificial strip the Ethernet
+    header (e.g. -14) and/or simulate a link layer header compression scheme.
+    The third parameter - an unsigned value - specify the cellsize. Cellsize can
+    be used to simulate link layer schemes. ATM for example has an payload
+    cellsize of 48 bytes and 5 byte per cell header. If a packet is 50 byte then
+    ATM must use two cells: 2 * 48 bytes payload including 2 * 5 byte header,
+    thus consume 106 byte on the wire. The last optional value
+    <i>CELLOVERHEAD</i> can be used to specify per cell overhead - for our ATM
+    example 5. <i>CELLOVERHEAD</i> can be negative, but use negative values with
+    caution.</p>
+<p class="Pp">Note that rate throttling is limited by several factors: the
+    kernel clock granularity avoid a perfect shaping at a specific level. This
+    will show up in an artificial packet compression (bursts). Another influence
+    factor are network adapter buffers which can also add artificial delay.</p>
+<p class="Pp"></p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="slot">slot</h2>
+<p class="Pp">defer delivering accumulated packets to within a slot. Each
+    available slot can be configured with a minimum delay to acquire, and an
+    optional maximum delay. Alternatively it can be configured with the
+    distribution similar to <b>distribution</b> for <b>delay</b> option. Slot
+    delays can be specified in nanoseconds, microseconds, milliseconds or
+    seconds (e.g. 800us). Values for the optional parameters <i>BYTES</i> will
+    limit the number of bytes delivered per slot, and/or <i>PACKETS</i> will
+    limit the number of packets delivered per slot.</p>
+<p class="Pp">These slot options can provide a crude approximation of bursty
+    MACs such as DOCSIS, WiFi, and LTE.</p>
+<p class="Pp">Note that slotting is limited by several factors: the kernel clock
+    granularity, as with a rate, and attempts to deliver many packets within a
+    slot will be smeared by the timer resolution, and by the underlying native
+    bandwidth also.</p>
+<p class="Pp">It is possible to combine slotting with a rate, in which case
+    complex behaviors where either the rate, or the slot limits on bytes or
+    packets per slot, govern the actual delivered rate.</p>
+<p class="Pp"></p>
+</section>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="limitations">LIMITATIONS</h1>
+<p class="Pp">The main known limitation of Netem are related to timer
+    granularity, since Linux is not a real-time operating system.</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="examples">EXAMPLES</h1>
+<p class="Pp">tc qdisc add dev eth0 root netem rate 5kbit 20 100 5</p>
+<div class="Bd-indent">delay all outgoing packets on device eth0 with a rate of
+  5kbit, a per packet overhead of 20 byte, a cellsize of 100 byte and a per
+  celloverhead of 5 byte:</div>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="sources">SOURCES</h1>
+<dl class="Bl-tag">
+  <dt id="1"> 1. </dt>
+  <dd>Hemminger S. , &quot;Network Emulation with NetEm&quot;, Open Source
+      Development Lab, April 2005
+      (http://devresources.linux-foundation.org/shemminger/netem/LCA2005_paper.pdf)
+    <p class="Pp"></p>
+  </dd>
+  <dt id="2"> 2. </dt>
+  <dd>Netem page from Linux foundation,
+      (https://wiki.linuxfoundation.org/networking/netem)
+    <p class="Pp"></p>
+  </dd>
+  <dt id="3"> 3. </dt>
+  <dd>Salsano S., Ludovici F., Ordine A., &quot;Definition of a general and
+      intuitive loss model for packet networks and its implementation in the
+      Netem module in the Linux kernel&quot;, available at
+      http://netgroup.uniroma2.it/NetemCLG
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><a class="xr" href="tc.8.html"><b>tc</b>(8)</a>, <a class="xr" href="tc-tbf.8.html"><b>tc-tbf</b>(8)</a></p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="author">AUTHOR</h1>
+<p class="Pp">Netem was written by Stephen Hemminger at Linux foundation and is
+    based on NISTnet. This manpage was created by Fabio Ludovici
+    &lt;fabio.ludovici at yahoo dot it&gt; and Hagen Paul Pfeifer
+    &lt;hagen@jauu.net&gt;</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">25 November 2011</td>
+    <td class="foot-os">iproute2</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>iproute2</b> version <b>6.1.0-3</b> (source package iproute2 6.1.0-3).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2</a> (SPDX: <code>GPL-2.0-only</code>), as stated in debian/copyright, &#x27;Files: *&#x27; stanza; upstream COPYING.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/iproute2_6.1.0-3.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">1996-2001 Alexey Kuznetsov &lt;kuznet@ms2.inr.ac.ru&gt;
+           1996-2017 Stephen Hemminger &lt;stephen@networkplumber.org&gt;
+           1999 Pavel Golubev &lt;pg@ksi-linux.com&gt;
+           2001-2004 Lubomir Bulej &lt;pallas@kadan.cz&gt;
+           2001 Robert Olsson &lt;robert.olsson@its.uu.se&gt;
+           2000-2002 Joakim Axelsson &lt;gozem@linux.nu&gt;
+           2000-2002 J Hadi Salim &lt;hadi@cyberus.ca&gt;
+           2002-2007 Volkswagen Group Electronic Research
+           2003-2010 Jozsef Kadlecsik &lt;kadlec@blackhole.kfki.hu&gt;
+           2004 Harald Welte &lt;laforge@gnumonks.org&gt;
+           2004-2007 USAGI/WIDE Project
+           2006,2008 Junio C Hamano
+           2008 Intel Corporation.
+           2009 Wolfgang Grandegger &lt;wg@grandegger.com&gt;
+           2011 Czech Technical University in Prague
+           2011 Volkswagen Group Research
+           2011-2012 Kathleen Nichols &lt;nichols@pollere.com&gt;
+           2011-2012 Van Jacobson &lt;van@pollere.com&gt;
+           2012 Michael D. Taht &lt;dave.taht@bufferbloat.net&gt;
+           2012 Eric Dumazet &lt;edumazet@google.com&gt;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/iproute2-6.1.0-3/installed/usr/share/man/man8/tc-netem.8">usr/share/man/man8/tc-netem.8</a> (as installed by the .deb). Online: <a href="https://sources.debian.org/src/iproute2/6.1.0-3/man/man8/tc-netem.8/">sources.debian.org/src/iproute2/6.1.0-3/man/man8/tc-netem.8</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

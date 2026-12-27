@@ -1,0 +1,539 @@
+<article class="man-page" data-page="ss.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">SS(8)</td>
+    <td class="head-vol">System Manager's Manual</td>
+    <td class="head-rtitle">SS(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">ss - another utility to investigate sockets</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<p class="Pp"><b>ss</b> [<i>options</i>]<i> [ FILTER ]</i></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp"><b>ss</b> is used to dump socket statistics. It allows showing
+    information similar to <i>netstat</i>. It can display more TCP and state
+    information than other tools.</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="options">OPTIONS</h1>
+<p class="Pp">When no option is used ss displays a list of open non-listening
+    sockets (e.g. TCP/UNIX/UDP) that have established connection.</p>
+<dl class="Bl-tag">
+  <dt id="h"><b>-h, --help</b></dt>
+  <dd>Show summary of options.</dd>
+  <dt id="V"><b>-V, --version</b></dt>
+  <dd>Output version information.</dd>
+  <dt id="H"><b>-H, --no-header</b></dt>
+  <dd>Suppress header line.</dd>
+  <dt id="O"><b>-O, --oneline</b></dt>
+  <dd>Print each socket's data on a single line.</dd>
+  <dt id="n"><b>-n, --numeric</b></dt>
+  <dd>Do not try to resolve service names. Show exact bandwidth values, instead
+      of human-readable.</dd>
+  <dt id="r"><b>-r, --resolve</b></dt>
+  <dd>Try to resolve numeric address/ports.</dd>
+  <dt id="a"><b>-a, --all</b></dt>
+  <dd>Display both listening and non-listening (for TCP this means established
+      connections) sockets.</dd>
+  <dt id="l"><b>-l, --listening</b></dt>
+  <dd>Display only listening sockets (these are omitted by default).</dd>
+  <dt id="o"><b>-o, --options</b></dt>
+  <dd>Show timer information. For TCP protocol, the output format is:</dd>
+</dl>
+<div class="Bd-indent">
+<p class="Pp">timer:(&lt;timer_name&gt;,&lt;expire_time&gt;,&lt;retrans&gt;)</p>
+<dl class="Bl-tag">
+  <dt id="timer_name"><b>&lt;timer_name&gt;</b></dt>
+  <dd>the name of the timer, there are five kind of timer names:</dd>
+</dl>
+<div class="Bd-indent">
+<p class="Pp"><b>on</b> : means one of these timers: TCP retrans timer, TCP
+    early retrans timer and tail loss probe timer</p>
+<p class="Pp"><b>keepalive</b>: tcp keep alive timer</p>
+<p class="Pp"><b>timewait</b>: timewait stage timer</p>
+<p class="Pp"><b>persist</b>: zero window probe timer</p>
+<p class="Pp"><b>unknown</b>: none of the above timers</p>
+</div>
+<dl class="Bl-tag">
+  <dt id="expire_time"><b>&lt;expire_time&gt;</b></dt>
+  <dd>how long time the timer will expire</dd>
+  <dt id="retrans"><b>&lt;retrans&gt;</b></dt>
+  <dd>how many times the retransmission occurred</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="e"><b>-e, --extended</b></dt>
+  <dd>Show detailed socket information. The output format is:</dd>
+</dl>
+<div class="Bd-indent">
+<p class="Pp">uid:&lt;uid_number&gt; ino:&lt;inode_number&gt;
+  sk:&lt;cookie&gt;</p>
+<dl class="Bl-tag">
+  <dt id="uid_number"><b>&lt;uid_number&gt;</b></dt>
+  <dd>the user id the socket belongs to</dd>
+  <dt id="inode_number"><b>&lt;inode_number&gt;</b></dt>
+  <dd>the socket's inode number in VFS</dd>
+  <dt id="cookie"><b>&lt;cookie&gt;</b></dt>
+  <dd>an uuid of the socket</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="m"><b>-m, --memory</b></dt>
+  <dd>Show socket memory usage. The output format is:</dd>
+</dl>
+<div class="Bd-indent">
+<p class="Pp">skmem:(r&lt;rmem_alloc&gt;,rb&lt;rcv_buf&gt;,t&lt;wmem_alloc&gt;,tb&lt;snd_buf&gt;,
+  <br/>
+</p>
+<div class="Bd-indent">
+<div class="Bd-indent">f&lt;fwd_alloc&gt;,w&lt;wmem_queued&gt;,o&lt;opt_mem&gt;,</div>
+</div>
+<br/>
+<div class="Bd-indent">
+<div class="Bd-indent">bl&lt;back_log&gt;,d&lt;sock_drop&gt;)</div>
+</div>
+<dl class="Bl-tag">
+  <dt id="rmem_alloc"><b>&lt;rmem_alloc&gt;</b></dt>
+  <dd>the memory allocated for receiving packet</dd>
+  <dt id="rcv_buf"><b>&lt;rcv_buf&gt;</b></dt>
+  <dd>the total memory can be allocated for receiving packet</dd>
+  <dt id="wmem_alloc"><b>&lt;wmem_alloc&gt;</b></dt>
+  <dd>the memory used for sending packet (which has been sent to layer 3)</dd>
+  <dt id="snd_buf"><b>&lt;snd_buf&gt;</b></dt>
+  <dd>the total memory can be allocated for sending packet</dd>
+  <dt id="fwd_alloc"><b>&lt;fwd_alloc&gt;</b></dt>
+  <dd>the memory allocated by the socket as cache, but not used for
+      receiving/sending packet yet. If need memory to send/receive packet, the
+      memory in this cache will be used before allocate additional memory.</dd>
+  <dt id="wmem_queued"><b>&lt;wmem_queued&gt;</b></dt>
+  <dd>The memory allocated for sending packet (which has not been sent to layer
+      3)</dd>
+  <dt id="opt_mem"><b>&lt;opt_mem&gt;</b></dt>
+  <dd>The memory used for storing socket option, e.g., the key for TCP MD5
+      signature</dd>
+  <dt id="back_log"><b>&lt;back_log&gt;</b></dt>
+  <dd>The memory used for the sk backlog queue. On a process context, if the
+      process is receiving packet, and a new packet is received, it will be put
+      into the sk backlog queue, so it can be received by the process
+      immediately</dd>
+  <dt id="sock_drop"><b>&lt;sock_drop&gt;</b></dt>
+  <dd>the number of packets dropped before they are de-multiplexed into the
+      socket</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="p"><b>-p, --processes</b></dt>
+  <dd>Show process using socket.</dd>
+  <dt id="T"><b>-T, --threads</b></dt>
+  <dd>Show thread using socket. Implies -p. <b>-p</b>.</dd>
+  <dt id="i"><b>-i, --info</b></dt>
+  <dd>Show internal TCP information. Below fields may appear:</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="ts"><b>ts</b></dt>
+  <dd>show string &quot;ts&quot; if the timestamp option is set</dd>
+  <dt id="sack"><b>sack</b></dt>
+  <dd>show string &quot;sack&quot; if the sack option is set</dd>
+  <dt id="ecn"><b>ecn</b></dt>
+  <dd>show string &quot;ecn&quot; if the explicit congestion notification option
+      is set</dd>
+  <dt id="ecnseen"><b>ecnseen</b></dt>
+  <dd>show string &quot;ecnseen&quot; if the saw ecn flag is found in received
+      packets</dd>
+  <dt id="fastopen"><b>fastopen</b></dt>
+  <dd>show string &quot;fastopen&quot; if the fastopen option is set</dd>
+  <dt id="cong_alg"><b>cong_alg</b></dt>
+  <dd>the congestion algorithm name, the default congestion algorithm is
+      &quot;cubic&quot;</dd>
+  <dt id="wscale:snd_wscale:rcv_wscale"><b>wscale:&lt;snd_wscale&gt;:&lt;rcv_wscale&gt;</b></dt>
+  <dd>if window scale option is used, this field shows the send scale factor and
+      receive scale factor</dd>
+  <dt id="rto:icsk_rto"><b>rto:&lt;icsk_rto&gt;</b></dt>
+  <dd>tcp re-transmission timeout value, the unit is millisecond</dd>
+  <dt id="backoff:icsk_backoff"><b>backoff:&lt;icsk_backoff&gt;</b></dt>
+  <dd>used for exponential backoff re-transmission, the actual re-transmission
+      timeout value is icsk_rto &lt;&lt; icsk_backoff</dd>
+  <dt id="rtt:rtt.rttvar"><b>rtt:&lt;rtt&gt;/&lt;rttvar&gt;</b></dt>
+  <dd>rtt is the average round trip time, rttvar is the mean deviation of rtt,
+      their units are millisecond</dd>
+  <dt id="ato:ato"><b>ato:&lt;ato&gt;</b></dt>
+  <dd>ack timeout, unit is millisecond, used for delay ack mode</dd>
+  <dt id="mss:mss"><b>mss:&lt;mss&gt;</b></dt>
+  <dd>max segment size</dd>
+  <dt id="cwnd:cwnd"><b>cwnd:&lt;cwnd&gt;</b></dt>
+  <dd>congestion window size</dd>
+  <dt id="pmtu:pmtu"><b>pmtu:&lt;pmtu&gt;</b></dt>
+  <dd>path MTU value</dd>
+  <dt id="ssthresh:ssthresh"><b>ssthresh:&lt;ssthresh&gt;</b></dt>
+  <dd>tcp congestion window slow start threshold</dd>
+  <dt id="bytes_acked:bytes_acked"><b>bytes_acked:&lt;bytes_acked&gt;</b></dt>
+  <dd>bytes acked</dd>
+  <dt id="bytes_received:bytes_received"><b>bytes_received:&lt;bytes_received&gt;</b></dt>
+  <dd>bytes received</dd>
+  <dt id="segs_out:segs_out"><b>segs_out:&lt;segs_out&gt;</b></dt>
+  <dd>segments sent out</dd>
+  <dt id="segs_in:segs_in"><b>segs_in:&lt;segs_in&gt;</b></dt>
+  <dd>segments received</dd>
+  <dt id="send"><b>send
+    &lt;send_bps&gt;bps</b></dt>
+  <dd>egress bps</dd>
+  <dt id="lastsnd:lastsnd"><b>lastsnd:&lt;lastsnd&gt;</b></dt>
+  <dd>how long time since the last packet sent, the unit is millisecond</dd>
+  <dt id="lastrcv:lastrcv"><b>lastrcv:&lt;lastrcv&gt;</b></dt>
+  <dd>how long time since the last packet received, the unit is millisecond</dd>
+  <dt id="lastack:lastack"><b>lastack:&lt;lastack&gt;</b></dt>
+  <dd>how long time since the last ack received, the unit is millisecond</dd>
+  <dt id="pacing_rate"><b>pacing_rate
+    &lt;pacing_rate&gt;bps/&lt;max_pacing_rate&gt;bps</b></dt>
+  <dd>the pacing rate and max pacing rate</dd>
+  <dt id="rcv_space:rcv_space"><b>rcv_space:&lt;rcv_space&gt;</b></dt>
+  <dd>a helper variable for TCP internal auto tuning socket receive buffer</dd>
+  <dt id="tcp-ulp-mptcp"><b>tcp-ulp-mptcp
+    flags:[MmBbJjecv] token:&lt;rem_token(rem_id)/loc_token(loc_id)&gt;
+    seq:&lt;sn&gt; sfseq:&lt;ssn&gt; ssnoff:&lt;off&gt;
+    maplen:&lt;maplen&gt;</b></dt>
+  <dd>MPTCP subflow information</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="tos"><b>--tos</b></dt>
+  <dd>Show ToS and priority information. Below fields may appear:</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="options-tos"><b>tos</b></dt>
+  <dd>IPv4 Type-of-Service byte</dd>
+  <dt id="tclass"><b>tclass</b></dt>
+  <dd>IPv6 Traffic Class byte</dd>
+  <dt id="class_id"><b>class_id</b></dt>
+  <dd>Class id set by net_cls cgroup. If class is zero this shows priority set
+      by SO_PRIORITY.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="cgroup"><b>--cgroup</b></dt>
+  <dd>Show cgroup information. Below fields may appear:</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="options-cgroup"><b>cgroup</b></dt>
+  <dd>Cgroup v2 pathname. This pathname is relative to the mount point of the
+      hierarchy.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="tipcinfo"><b>--tipcinfo</b></dt>
+  <dd>Show internal tipc socket information.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="K"><b>-K, --kill</b></dt>
+  <dd>Attempts to forcibly close sockets. This option displays sockets that are
+      successfully closed and silently skips sockets that the kernel does not
+      support closing. It supports IPv4 and IPv6 sockets only.</dd>
+  <dt id="s"><b>-s, --summary</b></dt>
+  <dd>Print summary statistics. This option does not parse socket lists
+      obtaining summary from various sources. It is useful when amount of
+      sockets is so huge that parsing /proc/net/tcp is painful.</dd>
+  <dt id="E"><b>-E, --events</b></dt>
+  <dd>Continually display sockets as they are destroyed</dd>
+  <dt id="Z"><b>-Z, --context</b></dt>
+  <dd>As the <b>-p</b> option but also shows process security context. If the
+      <b>-T</b> option is used, also shows thread security context.
+    <p class="Pp">For <b>netlink</b>(7) sockets the initiating process context
+        is displayed as follows:</p>
+  </dd>
+</dl>
+<div class="Bd-indent">
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="1">1.</dt>
+  <dd>If valid pid show the process context.</dd>
+  <dt id="2">2.</dt>
+  <dd>If destination is kernel (pid = 0) show kernel initial context.</dd>
+  <dt id="3">3.</dt>
+  <dd>If a unique identifier has been allocated by the kernel or netlink user,
+      show context as &quot;unavailable&quot;. This will generally indicate that
+      a process has more than one netlink socket active.</dd>
+</dl>
+</div>
+</div>
+<dl class="Bl-tag">
+  <dt id="z"><b>-z, --contexts</b></dt>
+  <dd>As the <b>-Z</b> option but also shows the socket context. The socket
+      context is taken from the associated inode and is not the actual socket
+      context held by the kernel. Sockets are typically labeled with the context
+      of the creating process, however the context shown will reflect any policy
+      role, type and/or range transition rules applied, and is therefore a
+      useful reference.</dd>
+  <dt id="N"><b>-N NSNAME,
+    --net=NSNAME</b></dt>
+  <dd>Switch to the specified network namespace name.</dd>
+  <dt id="b"><b>-b, --bpf</b></dt>
+  <dd>Show socket classic BPF filters (only administrators are allowed to get
+      these information).</dd>
+  <dt id="4"><b>-4, --ipv4</b></dt>
+  <dd>Display only IP version 4 sockets (alias for -f inet).</dd>
+  <dt id="6"><b>-6, --ipv6</b></dt>
+  <dd>Display only IP version 6 sockets (alias for -f inet6).</dd>
+  <dt id="0"><b>-0, --packet</b></dt>
+  <dd>Display PACKET sockets (alias for -f link).</dd>
+  <dt id="t"><b>-t, --tcp</b></dt>
+  <dd>Display TCP sockets.</dd>
+  <dt id="u"><b>-u, --udp</b></dt>
+  <dd>Display UDP sockets.</dd>
+  <dt id="d"><b>-d, --dccp</b></dt>
+  <dd>Display DCCP sockets.</dd>
+  <dt id="w"><b>-w, --raw</b></dt>
+  <dd>Display RAW sockets.</dd>
+  <dt id="x"><b>-x, --unix</b></dt>
+  <dd>Display Unix domain sockets (alias for -f unix).</dd>
+  <dt id="S"><b>-S, --sctp</b></dt>
+  <dd>Display SCTP sockets.</dd>
+  <dt id="tipc"><b>--tipc</b></dt>
+  <dd>Display tipc sockets (alias for -f tipc).</dd>
+  <dt id="vsock"><b>--vsock</b></dt>
+  <dd>Display vsock sockets (alias for -f vsock).</dd>
+  <dt id="xdp"><b>--xdp</b></dt>
+  <dd>Display XDP sockets (alias for -f xdp).</dd>
+  <dt id="M"><b>-M, --mptcp</b></dt>
+  <dd>Display MPTCP sockets.</dd>
+  <dt id="inet-sockopt"><b>--inet-sockopt</b></dt>
+  <dd>Display inet socket options.</dd>
+  <dt id="f"><b>-f FAMILY,
+    --family=FAMILY</b></dt>
+  <dd>Display sockets of type FAMILY. Currently the following families are
+      supported: unix, inet, inet6, link, netlink, vsock, tipc, xdp.</dd>
+  <dt id="A"><b>-A QUERY, --query=QUERY,
+    --socket=QUERY</b></dt>
+  <dd>List of socket tables to dump, separated by commas. The following
+      identifiers are understood: all, inet, tcp, udp, raw, unix, packet,
+      netlink, unix_dgram, unix_stream, unix_seqpacket, packet_raw,
+      packet_dgram, dccp, sctp, tipc, vsock_stream, vsock_dgram, xdp, mptcp. Any
+      item in the list may optionally be prefixed by an exclamation mark
+      (<b>!</b>) to exclude that socket table from being dumped.</dd>
+  <dt id="D"><b>-D FILE, --diag=FILE</b></dt>
+  <dd>Do not display anything, just dump raw information about TCP sockets to
+      FILE after applying filters. If FILE is - stdout is used.</dd>
+  <dt id="F"><b>-F FILE,
+    --filter=FILE</b></dt>
+  <dd>Read filter information from FILE. Each line of FILE is interpreted like
+      single command line option. If FILE is - stdin is used.</dd>
+  <dt id="FILTER"><b>FILTER := [ state
+    STATE-FILTER ] [ EXPRESSION ]</b></dt>
+  <dd>Please take a look at the official documentation for details regarding
+      filters.
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="state-filter">STATE-FILTER</h1>
+<p class="Pp"><b>STATE-FILTER</b> allows one to construct arbitrary set of
+    states to match. Its syntax is sequence of keywords state and exclude
+    followed by identifier of state.</p>
+<dl class="Bl-tag">
+  <dt id="Available">Available
+    identifiers are:</dt>
+  <dd>
+    <p class="Pp">All standard TCP states: <b>established</b>, <b>syn-sent</b>,
+        <b>syn-recv</b>, <b>fin-wait-1</b>, <b>fin-wait-2</b>, <b>time-wait</b>,
+        <b>closed</b>, <b>close-wait</b>, <b>last-ack</b>, <b>listening</b> and
+        <b>closing.</b></p>
+    <p class="Pp"><b>all</b> - for all the states</p>
+    <p class="Pp"><b>connected</b> - all the states except for <b>listening</b>
+        and <b>closed</b></p>
+    <p class="Pp"><b>synchronized</b> - all the <b>connected</b> states except
+        for <b>syn-sent</b></p>
+    <p class="Pp"><b>bucket</b> - states, which are maintained as minisockets,
+        i.e. <b>time-wait</b> and <b>syn-recv</b></p>
+    <p class="Pp"><b>big</b> - opposite to <b>bucket</b></p>
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="expression">EXPRESSION</h1>
+<p class="Pp"><b>EXPRESSION</b> allows filtering based on specific criteria.
+    <b>EXPRESSION</b> consists of a series of predicates combined by boolean
+    operators. The possible operators in increasing order of precedence are
+    <b>or</b> (or | or ||), <b>and</b> (or &amp; or &amp;&amp;), and <b>not</b>
+    (or !). If no operator is between consecutive predicates, an implicit
+    <b>and</b> operator is assumed. Subexpressions can be grouped with
+    &quot;(&quot; and &quot;)&quot;.</p>
+<p class="Pp">The following predicates are supported:</p>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="dst-src-host"><b>{dst|src} [=] HOST</b></dt>
+  <dd>Test if the destination or source matches HOST. See HOST SYNTAX for
+      details.</dd>
+  <dt id="dport-sport-op-family-port"><b>{dport|sport} [OP] [FAMILY:]:PORT</b></dt>
+  <dd>Compare the destination or source port to PORT. OP can be any of
+      &quot;&lt;&quot;, &quot;&lt;=&quot;, &quot;=&quot;, &quot;!=&quot;,
+      &quot;&gt;=&quot; and &quot;&gt;&quot;. Following normal arithmetic rules.
+      FAMILY and PORT are as described in HOST SYNTAX below.</dd>
+  <dt id="dev"><b>dev [=|!=]
+    DEVICE</b></dt>
+  <dd>Match based on the device the connection uses. DEVICE can either be a
+      device name or the index of the interface.</dd>
+  <dt id="fwmark"><b>fwmark [=|!=]
+    MASK</b></dt>
+  <dd>Matches based on the fwmark value for the connection. This can either be a
+      specific mark value or a mark value followed by a &quot;/&quot; and a
+      bitmask of which bits to use in the comparison. For example &quot;fwmark =
+      0x01/0x03&quot; would match if the two least significant bits of the
+      fwmark were 0x01.</dd>
+  <dt id="expression-cgroup"><b>cgroup [=|!=] PATH</b></dt>
+  <dd>Match if the connection is part of a cgroup at the given path.</dd>
+  <dt id="autobound"><b>autobound</b></dt>
+  <dd>Match if the port or path of the source address was automatically
+      allocated (rather than explicitly specified).</dd>
+</dl>
+<p class="Pp">Most operators have aliases. If no operator is supplied
+    &quot;=&quot; is assumed. Each of the following groups of operators are all
+    equivalent:</p>
+<div class="Bd-indent">
+<ul class="Bl-bullet">
+  <li>= == eq</li>
+  <li>!= ne neq</li>
+  <li>&gt; gt</li>
+  <li>&lt; lt</li>
+  <li>&gt;= ge geq</li>
+  <li>&lt;= le leq</li>
+  <li>! not</li>
+  <li>| || or</li>
+  <li>&amp; &amp;&amp; and</li>
+</ul>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="host-syntax">HOST
+  SYNTAX</h1>
+<p class="Pp">The general host syntax is [FAMILY:]ADDRESS[:PORT].</p>
+<p class="Pp">FAMILY must be one of the families supported by the -f option. If
+    not given it defaults to the family given with the -f option, and if that is
+    also missing, will assume either inet or inet6. Note that all host
+    conditions in the expression should either all be the same family or be only
+    inet and inet6. If there is some other mixture of families, the results will
+    probably be unexpected.</p>
+<p class="Pp">The form of ADDRESS and PORT depends on the family used.
+    &quot;*&quot; can be used as a wildcard for either the address or port. The
+    details for each family are as follows:</p>
+<dl class="Bl-tag">
+  <dt id="unix"><b>unix</b></dt>
+  <dd>ADDRESS is a glob pattern (see <b>fnmatch</b>(3)) that will be matched
+      case-insensitively against the unix socket's address. Both path and
+      abstract names are supported. Unix addresses do not support a port, and
+      &quot;*&quot; cannot be used as a wildcard.</dd>
+  <dt id="link"><b>link</b></dt>
+  <dd>ADDRESS is the case-insensitive name of an Ethernet protocol to match.
+      PORT is either a device name or a device index for the desired link
+      device, as seen in the output of ip link.</dd>
+  <dt id="netlink"><b>netlink</b></dt>
+  <dd>ADDRESS is a descriptor of the netlink family. Possible values come from
+      /etc/iproute2/nl_protos. PORT is the port id of the socket, which is
+      usually the same as the owning process id. The value &quot;kernel&quot;
+      can be used to represent the kernel (port id of 0).</dd>
+  <dt id="host-syntax-vsock"><b>vsock</b></dt>
+  <dd>ADDRESS is an integer representing the CID address, and PORT is the
+    port.</dd>
+  <dt id="inet"><b>inet</b>&#x00A0;and&#x00A0;<b>inet6</b></dt>
+  <dd>ADDRESS is an ip address (either v4 or v6 depending on the family) or a
+      DNS hostname that resolves to an ip address of the required version. An
+      ipv6 address must be enclosed in &quot;[&quot; and &quot;]&quot; to
+      disambiguate the port separator. The address may additionally have a
+      prefix length given in CIDR notation (a slash followed by the prefix
+      length in bits). PORT is either the numerical socket port, or the service
+      name for the port to match.
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="usage-examples">USAGE
+  EXAMPLES</h1>
+<dl class="Bl-tag">
+  <dt id="ss"><b>ss -t -a</b></dt>
+  <dd>Display all TCP sockets.</dd>
+  <dt id="usage-examples-ss"><b>ss -t -a -Z</b></dt>
+  <dd>Display all TCP sockets with process SELinux security contexts.</dd>
+  <dt id="usage-examples-ss-2"><b>ss -u -a</b></dt>
+  <dd>Display all UDP sockets.</dd>
+  <dt id="usage-examples-ss-3"><b>ss -o state established '(
+    dport = :ssh or sport = :ssh )'</b></dt>
+  <dd>Display all established ssh connections.</dd>
+  <dt id="usage-examples-ss-4"><b>ss -x src
+    /tmp/.X11-unix/*</b></dt>
+  <dd>Find all local processes connected to X server.</dd>
+  <dt id="usage-examples-ss-5"><b>ss -o state fin-wait-1 '(
+    sport = :http or sport = :https )' dst 193.233.7/24</b></dt>
+  <dd>List all the tcp sockets in state FIN-WAIT-1 for our apache to network
+      193.233.7/24 and look at their timers.</dd>
+  <dt id="usage-examples-ss-6"><b>ss -a -A
+    'all,!tcp'</b></dt>
+  <dd>List sockets in all states from all socket tables but TCP.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><a class="xr" href="ip.8.html"><b>ip</b>(8)</a>,
+  <br/>
+  <b>RFC</b> 793 - https://tools.ietf.org/rfc/rfc793.txt (TCP states)</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="author">AUTHOR</h1>
+<p class="Pp"><i>ss</i> was written by Alexey Kuznetsov,
+    &lt;kuznet@ms2.inr.ac.ru&gt;.</p>
+<p class="Pp">This manual page was written by Michael Prokop
+    &lt;mika@grml.org&gt; for the Debian project (but may be used by
+  others).</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date"></td>
+    <td class="foot-os"></td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>iproute2</b> version <b>6.1.0-3</b> (source package iproute2 6.1.0-3).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2</a> (SPDX: <code>GPL-2.0-only</code>), as stated in debian/copyright, &#x27;Files: *&#x27; stanza; upstream COPYING.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/iproute2_6.1.0-3.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">1996-2001 Alexey Kuznetsov &lt;kuznet@ms2.inr.ac.ru&gt;
+           1996-2017 Stephen Hemminger &lt;stephen@networkplumber.org&gt;
+           1999 Pavel Golubev &lt;pg@ksi-linux.com&gt;
+           2001-2004 Lubomir Bulej &lt;pallas@kadan.cz&gt;
+           2001 Robert Olsson &lt;robert.olsson@its.uu.se&gt;
+           2000-2002 Joakim Axelsson &lt;gozem@linux.nu&gt;
+           2000-2002 J Hadi Salim &lt;hadi@cyberus.ca&gt;
+           2002-2007 Volkswagen Group Electronic Research
+           2003-2010 Jozsef Kadlecsik &lt;kadlec@blackhole.kfki.hu&gt;
+           2004 Harald Welte &lt;laforge@gnumonks.org&gt;
+           2004-2007 USAGI/WIDE Project
+           2006,2008 Junio C Hamano
+           2008 Intel Corporation.
+           2009 Wolfgang Grandegger &lt;wg@grandegger.com&gt;
+           2011 Czech Technical University in Prague
+           2011 Volkswagen Group Research
+           2011-2012 Kathleen Nichols &lt;nichols@pollere.com&gt;
+           2011-2012 Van Jacobson &lt;van@pollere.com&gt;
+           2012 Michael D. Taht &lt;dave.taht@bufferbloat.net&gt;
+           2012 Eric Dumazet &lt;edumazet@google.com&gt;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/iproute2-6.1.0-3/installed/usr/share/man/man8/ss.8">usr/share/man/man8/ss.8</a> (as installed by the .deb). Online: <a href="https://sources.debian.org/src/iproute2/6.1.0-3/man/man8/ss.8/">sources.debian.org/src/iproute2/6.1.0-3/man/man8/ss.8</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

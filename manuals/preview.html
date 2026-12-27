@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual set preview</title>
+<style>
+  /* A plain preview to check the content; the course's reader is built later on the shared shell. */
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1b1b1b; background: #fff; }
+  header { position: sticky; top: 0; z-index: 1; display: flex; gap: .5rem; align-items: center;
+           padding: .5rem .75rem; background: #f3f4f6; border-bottom: 1px solid #d1d5db; }
+  header h1 { font-size: 1rem; margin: 0; white-space: nowrap; }
+  #q { flex: 1; min-width: 0; font: inherit; padding: .5rem; min-height: 44px; border: 1px solid #9ca3af; border-radius: 6px; }
+  #listbtn { min-height: 44px; min-width: 44px; font: inherit; }
+  main { display: grid; grid-template-columns: 17rem minmax(0, 1fr); }
+  nav { border-right: 1px solid #e5e7eb; padding: .5rem; height: calc(100vh - 61px); overflow-y: auto; position: sticky; top: 61px; }
+  nav ul { list-style: none; margin: 0; padding: 0; }
+  nav a { display: block; padding: .35rem .5rem; border-radius: 4px; color: inherit; text-decoration: none; min-height: 44px; }
+  nav a[aria-current="page"] { background: #e0e7ff; }
+  nav small { display: block; color: #4b5563; font-size: .8rem; }
+  #view { min-width: 0; padding: .75rem 1rem 3rem; }
+  #results li { margin: .5rem 0; }
+  #results small { color: #4b5563; }
+  @media (max-width: 760px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    nav { display: none; position: static; height: auto; border-right: 0; border-bottom: 1px solid #e5e7eb; }
+    body.show-list nav { display: block; }
+  }
+  @media (min-width: 761px) { #listbtn { display: none; } }
+
+  /* The page fragments. Long lines wrap; tables and code scroll inside their own box. */
+  .man-page { max-width: 52rem; overflow-wrap: anywhere; }
+  .man-page h1 { font-size: 1.15rem; margin: 1.5rem 0 .5rem; }
+  .man-page h2 { font-size: 1.05rem; margin: 1.25rem 0 .5rem; }
+  .man-page pre { overflow-x: auto; white-space: pre; overflow-wrap: normal; background: #f9fafb; padding: .5rem; border-radius: 4px; font-size: .9rem; }
+  .man-page code, .man-page pre { font-family: ui-monospace, monospace; }
+  .man-page .table-wrap { overflow-x: auto; max-width: 100%; margin: .5rem 0; }
+  .man-page table { border-collapse: collapse; }
+  .man-page .table-wrap table td { padding: .15rem .5rem; vertical-align: top; overflow-wrap: normal; }
+  .man-page table.head, .man-page table.foot { width: 100%; font-size: .85rem; color: #4b5563; }
+  .man-page dl { margin: .5rem 0; }
+  .man-page dt { font-weight: normal; margin-top: .6rem; }
+  .man-page dd { margin-left: 1.5rem; }
+  @media (max-width: 760px) { .man-page dd, .man-page .Bd-indent { margin-left: .75rem; } }
+  .man-page .Bd-indent { margin-left: 1.5rem; }
+  .man-page :target { background: #fef3c7; }
+  .man-page [id] { scroll-margin-top: 70px; }
+  .man-page .man-notice { margin-top: 2.5rem; padding-top: 1rem; border-top: 2px solid #d1d5db; font-size: .9rem; color: #374151; }
+  .man-page .man-notice pre { font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header>
+  <button id="listbtn" type="button" aria-expanded="false" aria-controls="list">Pages</button>
+  <h1>Manuals</h1>
+  <input id="q" type="search" placeholder="Search pages, options, settings" aria-label="Search the manuals">
+</header>
+<main>
+  <nav id="list" aria-label="Pages"><ul id="pages"></ul></nav>
+  <div id="view" aria-live="polite"></div>
+</main>
+<script>
+const view = document.getElementById('view');
+const q = document.getElementById('q');
+let index = null, search = null;
+
+function esc(s) { return s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]); }
+
+async function load() {
+  index = await (await fetch('index.json')).json();
+  const ul = document.getElementById('pages');
+  ul.innerHTML = index.pages.map(p =>
+    `<li><a href="#${p.id}" data-id="${p.id}">${esc(p.title)}<small>${esc(p.description)}</small></a></li>`).join('');
+  route();
+}
+
+async function show(id, anchor) {
+  const p = index.pages.find(x => x.id === id);
+  if (!p) { view.textContent = 'No such page: ' + id; return; }
+  const html = await (await fetch(p.file)).text();
+  view.innerHTML = html;
+  // Links in a fragment are relative to pages/: links to other pages open here; others resolve from pages/.
+  const base = new URL(p.file, location.href);
+  view.querySelectorAll('a[href]').forEach(a => {
+    const href = a.getAttribute('href');
+    if (/^[a-z]+:/i.test(href)) return;
+    if (href.startsWith('#')) { a.setAttribute('href', '#' + id + '/' + href.slice(1)); return; }
+    const m = href.match(/^([^/#]+)\.html(?:#(.*))?$/);
+    if (m && index.pages.some(x => x.id === m[1])) { a.setAttribute('href', '#' + m[1] + (m[2] ? '/' + m[2] : '')); return; }
+    a.setAttribute('href', new URL(href, base).href);
+  });
+  document.querySelectorAll('nav a').forEach(a => {
+    if (a.dataset.id === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  document.title = p.title + ' - manual set preview';
+  if (anchor) {
+    const el = document.getElementById(anchor);
+    if (el) { el.scrollIntoView(); el.setAttribute('tabindex', '-1'); el.style.background = '#fef3c7'; }
+  } else window.scrollTo(0, 0);
+}
+
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('search=')) { q.value = h.slice(7); runSearch(q.value); return; }
+  const [id, ...rest] = h.split('/');
+  show(id || index.pages[0].id, rest.join('/'));
+}
+
+async function runSearch(term) {
+  term = term.trim().toLowerCase();
+  if (!term) { route(); return; }
+  if (!search) search = await (await fetch('search.json')).json();
+  const hits = [];
+  for (const p of search.pages) {
+    if (p.t.toLowerCase().includes(term) || p.d.toLowerCase().includes(term)) hits.push([0, p, null, p.d]);
+    for (const [label, a] of p.o) if (label.toLowerCase().includes(term)) hits.push([1, p, a, label]);
+    for (const [label, a] of p.h) if (label.toLowerCase().includes(term)) hits.push([2, p, a, label]);
+    for (const [a, text] of p.c) if (text.toLowerCase().includes(term)) hits.push([3, p, a, text]);
+  }
+  hits.sort((x, y) => x[0] - y[0]);
+  const shown = hits.slice(0, 60);
+  view.innerHTML = `<h2>${hits.length} results for “${esc(term)}”</h2><ol id="results">` + shown.map(([k, p, a, text]) =>
+    `<li><a href="#${p.id}${a ? '/' + a : ''}">${esc(p.t)}${a ? ' #' + esc(a) : ''}</a><br><small>${esc(text)}</small></li>`).join('') + '</ol>';
+}
+
+let timer = null;
+q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => runSearch(q.value), 150); });
+window.addEventListener('hashchange', () => { document.body.classList.remove('show-list'); route(); });
+document.getElementById('listbtn').addEventListener('click', e => {
+  const open = document.body.classList.toggle('show-list');
+  e.currentTarget.setAttribute('aria-expanded', open);
+});
+load();
+</script>
+</body>
+</html>

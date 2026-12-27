@@ -1,0 +1,1658 @@
+<article class="man-page" data-page="ethtool.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">ETHTOOL(8)</td>
+    <td class="head-vol">System Manager's Manual</td>
+    <td class="head-rtitle">ETHTOOL(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">ethtool - query or control network driver and hardware
+  settings</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<p class="Pp HP"><b>ethtool</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool -h|--help</b></p>
+<p class="Pp HP"><b>ethtool --version</b></p>
+<p class="Pp HP"><b>ethtool</b> [<b>--debug</b>&#x00A0;<i>N</i>] <i>args</i></p>
+<p class="Pp HP"><b>ethtool [--json]</b> <i>args</i></p>
+<p class="Pp HP"><b>ethtool [-I | --include-statistics]</b> <i>args</i></p>
+<p class="Pp HP"><b>ethtool --monitor</b> [ <i>command</i> ] [ <i>devname</i>
+  ]</p>
+<p class="Pp HP"><b>ethtool -a|--show-pause</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool -A|--pause</b> <i>devname</i>
+    [<b>autoneg</b>&#x00A0;<b>on</b>|<b>off</b>]
+    [<b>rx</b>&#x00A0;<b>on</b>|<b>off</b>]
+    [<b>tx</b>&#x00A0;<b>on</b>|<b>off</b>]</p>
+<p class="Pp HP"><b>ethtool -c|--show-coalesce</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool -C|--coalesce</b> <i>devname</i>
+    [<b>adaptive-rx</b>&#x00A0;<b>on</b>|<b>off</b>]
+    [<b>adaptive-tx</b>&#x00A0;<b>on</b>|<b>off</b>]
+    [<b>rx-usecs</b>&#x00A0;<i>N</i>] [<b>rx-frames</b>&#x00A0;<i>N</i>]
+    [<b>rx-usecs-irq</b>&#x00A0;<i>N</i>] [<b>rx-frames-irq</b>&#x00A0;<i>N</i>]
+    [<b>tx-usecs</b>&#x00A0;<i>N</i>] [<b>tx-frames</b>&#x00A0;<i>N</i>]
+    [<b>tx-usecs-irq</b>&#x00A0;<i>N</i>] [<b>tx-frames-irq</b>&#x00A0;<i>N</i>]
+    [<b>stats-block-usecs</b>&#x00A0;<i>N</i>]
+    [<b>pkt-rate-low</b>&#x00A0;<i>N</i>] [<b>rx-usecs-low</b>&#x00A0;<i>N</i>]
+    [<b>rx-frames-low</b>&#x00A0;<i>N</i>] [<b>tx-usecs-low</b>&#x00A0;<i>N</i>]
+    [<b>tx-frames-low</b>&#x00A0;<i>N</i>]
+    [<b>pkt-rate-high</b>&#x00A0;<i>N</i>]
+    [<b>rx-usecs-high</b>&#x00A0;<i>N</i>]
+    [<b>rx-frames-high</b>&#x00A0;<i>N</i>]
+    [<b>tx-usecs-high</b>&#x00A0;<i>N</i>]
+    [<b>tx-frames-high</b>&#x00A0;<i>N</i>]
+    [<b>sample-interval</b>&#x00A0;<i>N</i>]
+    [<b>cqe-mode-rx</b>&#x00A0;<b>on</b>|<b>off</b>]
+    [<b>cqe-mode-tx</b>&#x00A0;<b>on</b>|<b>off</b>]</p>
+<p class="Pp HP"><b>ethtool -g|--show-ring</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool -G|--set-ring</b> <i>devname</i>
+    [<b>rx</b>&#x00A0;<i>N</i>] [<b>rx-mini</b>&#x00A0;<i>N</i>]
+    [<b>rx-jumbo</b>&#x00A0;<i>N</i>] [<b>tx</b>&#x00A0;<i>N</i>]
+    [<b>rx-buf-len</b>&#x00A0;<i>N</i>] [<b>cqe-size</b>&#x00A0;<i>N</i>]
+    [<b>tx-push</b>&#x00A0;<i>N</i>]</p>
+<p class="Pp HP"><b>ethtool -i|--driver</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool -d|--register-dump</b> <i>devname</i>
+    [<b>raw</b>&#x00A0;<b>on</b>|<b>off</b>]
+    [<b>hex</b>&#x00A0;<b>on</b>|<b>off</b>] [<b>file</b> <i>name</i>]</p>
+<p class="Pp HP"><b>ethtool -e|--eeprom-dump</b> <i>devname</i>
+    [<b>raw</b>&#x00A0;<b>on</b>|<b>off</b>] [<b>offset</b>&#x00A0;<i>N</i>]
+    [<b>length</b>&#x00A0;<i>N</i>]</p>
+<p class="Pp HP"><b>ethtool -E|--change-eeprom</b> <i>devname</i>
+    [<b>magic</b>&#x00A0;<i>N</i>] [<b>offset</b>&#x00A0;<i>N</i>]
+    [<b>length</b>&#x00A0;<i>N</i>] [<b>value</b>&#x00A0;<i>N</i>]</p>
+<p class="Pp HP"><b>ethtool -k|--show-features|--show-offload</b>
+  <i>devname</i></p>
+<p class="Pp HP"><b>ethtool -K|--features|--offload</b> <i>devname feature</i>
+    <b>on</b>|<b>off</b> ...</p>
+<p class="Pp HP"><b>ethtool -p|--identify</b> <i>devname</i> [<i>N</i>]</p>
+<p class="Pp HP"><b>ethtool -P|--show-permaddr</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool -r|--negotiate</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool -S|--statistics</b> <i>devname</i>
+    [<b>--all-groups</b>|<b>--groups</b> [<b>eth-phy</b>] [<b>eth-mac</b>]
+    [<b>eth-ctrl</b>] [<b>rmon</b>] ]</p>
+<p class="Pp HP"><b>ethtool --phy-statistics</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool -t|--test</b> <i>devname</i>
+    [<b>offline</b>|<b>online</b>|<b>external_lb</b>]</p>
+<p class="Pp HP"><b>ethtool -s</b> <i>devname</i> [<b>speed</b>&#x00A0;<i>N</i>]
+    [<b>lanes</b>&#x00A0;<i>N</i>]
+    [<b>duplex</b>&#x00A0;<b>half</b>|<b>full</b>]
+    [<b>port</b>&#x00A0;<b>tp</b>|<b>aui</b>|<b>bnc</b>|<b>mii</b>]
+    [<b>mdix</b>&#x00A0;<b>auto</b>|<b>on</b>|<b>off</b>]
+    [<b>autoneg</b>&#x00A0;<b>on</b>|<b>off</b>]
+    [<b>advertise</b>&#x00A0;<i>N</i>[<b>/</b><i>M</i>] |
+    <b>advertise</b><i>&#x00A0;mode</i> <b>on</b>|<b>off</b> ...]
+    [<b>phyad</b>&#x00A0;<i>N</i>]
+    [<b>xcvr</b>&#x00A0;<b>internal</b>|<b>external</b>]
+    [<b>wol</b>&#x00A0;<i>N</i>[<b>/</b><i>M</i>]
+    |<b>&#x00A0;wol</b>&#x00A0;<b>p</b>|<b>u</b>|<b>m</b>|<b>b</b>|<b>a</b>|<b>g</b>|<b>s</b>|<b>f|</b><b>d</b><b>...]</b>
+    [<b>sopass</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>]
+    [<b>master-slave</b>&#x00A0;<b>preferred-master</b>|<b>preferred-slave</b>|<b>forced-master</b>|<b>forced-slave</b>]
+    [<b>msglvl</b> <i>N<b>[/</b><i>M</i><b>]</b></i><b>&#x00A0;|</b>
+    <b>msglvl</b><i>&#x00A0;type</i> <b>on</b>|<b>off</b> ...]</p>
+<p class="Pp HP"><b>ethtool -n|-u|--show-nfc|--show-ntuple</b> <i>devname</i>
+    [&#x00A0;<b>rx-flow-hash</b>&#x00A0;<b>tcp4</b>|<b>udp4</b>|<b>ah4</b>|<b>esp4</b>|<b>sctp4</b>|<b>tcp6</b>|<b>udp6</b>|<b>ah6</b>|<b>esp6</b>|<b>sctp6</b><b>&#x00A0;|</b>
+  <br/>
+  <b>rule</b><i>&#x00A0;N</i> ]</p>
+<p class="Pp HP"><b>ethtool -N|-U|--config-nfc|--config-ntuple</b>
+    <i>devname</i>
+    <b>rx-flow-hash</b>&#x00A0;<b>tcp4</b>|<b>udp4</b>|<b>ah4</b>|<b>esp4</b>|<b>sctp4</b>|<b>tcp6</b>|<b>udp6</b>|<b>ah6</b>|<b>esp6</b>|<b>sctp6</b><b>&#x00A0;</b><b>m</b>|<b>v</b>|<b>t</b>|<b>s</b>|<b>d</b>|<b>f</b>|<b>n</b>|<b>r</b>...<b>&#x00A0;|</b>
+  <br/>
+  <b>flow-type
+    <b>ether</b>|<b>ip4</b>|<b>tcp4</b>|<b>udp4</b>|<b>sctp4</b>|<b>ah4</b>|<b>esp4</b>|<b>ip6</b>|<b>tcp6</b>|<b>udp6</b>|<b>ah6</b>|<b>esp6</b>|<b>sctp6</b></b>
+    [<b>src</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>&#x00A0;[<b>m</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>]]
+    [<b>dst</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>&#x00A0;[<b>m</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>]]
+    [<b>proto</b>&#x00A0;<i>N</i>&#x00A0;[<b>m</b>&#x00A0;<i>N</i>]]
+    [<b>src-ip</b>&#x00A0;<i>ip-address</i>&#x00A0;[<b>m</b>&#x00A0;<i>ip-address</i>]]
+    [<b>dst-ip</b>&#x00A0;<i>ip-address</i>&#x00A0;[<b>m</b>&#x00A0;<i>ip-address</i>]]
+    [<b>tos</b>&#x00A0;<i>N</i>&#x00A0;[<b>m</b>&#x00A0;<i>N</i>]]
+    [<b>tclass</b>&#x00A0;<i>N</i>&#x00A0;[<b>m</b>&#x00A0;<i>N</i>]]
+    [<b>l4proto</b>&#x00A0;<i>N</i>&#x00A0;[<b>m</b>&#x00A0;<i>N</i>]]
+    [<b>src-port</b>&#x00A0;<i>N</i>&#x00A0;[<b>m</b>&#x00A0;<i>N</i>]]
+    [<b>dst-port</b>&#x00A0;<i>N</i>&#x00A0;[<b>m</b>&#x00A0;<i>N</i>]]
+    [<b>spi</b>&#x00A0;<i>N</i>&#x00A0;[<b>m</b>&#x00A0;<i>N</i>]]
+    [<b>l4data</b>&#x00A0;<i>N</i>&#x00A0;[<b>m</b>&#x00A0;<i>N</i>]]
+    [<b>vlan-etype</b>&#x00A0;<i>N</i>&#x00A0;[<b>m</b>&#x00A0;<i>N</i>]]
+    [<b>vlan</b>&#x00A0;<i>N</i>&#x00A0;[<b>m</b>&#x00A0;<i>N</i>]]
+    [<b>user-def</b>&#x00A0;<i>N</i>&#x00A0;[<b>m</b>&#x00A0;<i>N</i>]]
+    [<b>dst-mac</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>&#x00A0;[<b>m</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>]]
+    [<b>action</b>&#x00A0;<i>N</i>] [<b>context</b>&#x00A0;<i>N</i>]
+    [<b>loc</b>&#x00A0;<i>N</i>] |
+  <br/>
+  <b>delete</b><i>&#x00A0;N</i></p>
+<p class="Pp HP"><b>ethtool -w|--get-dump</b> <i>devname</i> [<b>data</b>
+    <i>filename</i>]</p>
+<p class="Pp HP"><b>ethtool&#x00A0;-W|--set-dump</b> <i>devname N</i></p>
+<p class="Pp HP"><b>ethtool -T|--show-time-stamping</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool -x|--show-rxfh-indir|--show-rxfh</b>
+  <i>devname</i></p>
+<p class="Pp HP"><b>ethtool -X|--set-rxfh-indir|--rxfh</b> <i>devname</i>
+    [<b>hkey</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>:...]
+    [<b>start</b> <i>N</i>] [&#x00A0;<b>equal</b> <i>N</i>&#x00A0;|
+    <b>weight&#x00A0;</b><i>W0</i> <i>W1</i>
+    ...&#x00A0;|<b>&#x00A0;default</b>&#x00A0;] [<b>hfunc</b> <i>FUNC</i>]
+    [<b>context</b> <i>CTX</i> |&#x00A0;<b>new</b>] [<b>delete</b>]</p>
+<p class="Pp HP"><b>ethtool -f|--flash</b> <i>devname file</i> [<i>N</i>]</p>
+<p class="Pp HP"><b>ethtool -l|--show-channels</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool -L|--set-channels</b> <i>devname</i>
+    [<b>rx</b>&#x00A0;<i>N</i>] [<b>tx</b>&#x00A0;<i>N</i>]
+    [<b>other</b>&#x00A0;<i>N</i>] [<b>combined</b>&#x00A0;<i>N</i>]</p>
+<p class="Pp HP"><b>ethtool -m|--dump-module-eeprom|--module-info</b>
+    <i>devname</i> [<b>raw</b>&#x00A0;<b>on</b>|<b>off</b>]
+    [<b>hex</b>&#x00A0;<b>on</b>|<b>off</b>] [<b>offset</b>&#x00A0;<i>N</i>]
+    [<b>length</b>&#x00A0;<i>N</i>] [<b>page</b>&#x00A0;<i>N</i>]
+    [<b>bank</b>&#x00A0;<i>N</i>] [<b>i2c</b>&#x00A0;<i>N</i>]</p>
+<p class="Pp HP"><b>ethtool --show-priv-flags</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool --set-priv-flags</b> <i>devname flag</i>
+    <b>on</b>|<b>off</b> ...</p>
+<p class="Pp HP"><b>ethtool --show-eee</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool --set-eee</b> <i>devname</i>
+    [<b>eee</b>&#x00A0;<b>on</b>|<b>off</b>]
+    [<b>tx-lpi</b>&#x00A0;<b>on</b>|<b>off</b>]
+    [<b>tx-timer</b>&#x00A0;<i>N</i>] [<b>advertise</b>&#x00A0;<i>N</i>]</p>
+<p class="Pp HP"><b>ethtool --set-phy-tunable</b> <i>devname</i> [
+    <b>downshift</b> <b>on</b>|<b>off</b> [<b>count</b>&#x00A0;<i>N</i>] ] [
+    <b>fast-link-down</b> <b>on</b>|<b>off</b> [<b>msecs</b>&#x00A0;<i>N</i>] ]
+    [ <b>energy-detect-power-down</b> <b>on</b>|<b>off</b>
+    [<b>msecs</b>&#x00A0;<i>N</i>] ]</p>
+<p class="Pp HP"><b>ethtool --get-phy-tunable</b> <i>devname</i>
+    [<b>downshift</b>] [<b>fast-link-down</b>]
+  [<b>energy-detect-power-down</b>]</p>
+<p class="Pp HP"><b>ethtool --get-tunable</b> <i>devname</i>
+    [<b>rx-copybreak</b>] [<b>tx-copybreak</b>] [<b>tx-buf-size</b>]
+    [<b>pfc-prevention-tout</b>]</p>
+<p class="Pp HP"><b>ethtool --set-tunable</b> <i>devname</i>
+    [<b>rx-copybreak</b>&#x00A0;<i>N</i>] [<b>tx-copybreak</b>&#x00A0;<i>N</i>]
+    [<b>tx-buf-size</b>&#x00A0;<i>N</i>]
+    [<b>pfc-prevention-tout</b>&#x00A0;<i>N</i>]</p>
+<p class="Pp HP"><b>ethtool --reset</b> <i>devname</i>
+    [<b>flags</b>&#x00A0;<i>N</i>] [<b>mgmt</b>] [<b>mgmt-shared</b>]
+    [<b>irq</b>] [<b>irq-shared</b>] [<b>dma</b>] [<b>dma-shared</b>]
+    [<b>filter</b>] [<b>filter-shared</b>] [<b>offload</b>]
+    [<b>offload-shared</b>] [<b>mac</b>] [<b>mac-shared</b>] [<b>phy</b>]
+    [<b>phy-shared</b>] [<b>ram</b>] [<b>ram-shared</b>] [<b>ap</b>]
+    [<b>ap-shared</b>] [<b>dedicated</b>] [<b>all</b>]</p>
+<p class="Pp HP"><b>ethtool --show-fec</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool --set-fec</b> <i>devname</i> <b>encoding</b>
+    <b>auto</b>|<b>off</b>|<b>rs</b>|<b>baser</b>|<b>llrs</b>&#x00A0;[...]</p>
+<p class="Pp HP"><b>ethtool -Q|--per-queue</b> <i>devname</i> [<b>queue_mask</b>
+    <i>%x</i>] <i>sub_command</i> ...
+  <br/>
+   .</p>
+<p class="Pp HP"><b>ethtool --cable-test</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool --cable-test-tdr</b> <i>devname</i>
+    [<b>first</b>&#x00A0;<i>N</i>] [<b>last</b>&#x00A0;<i>N</i>]
+    [<b>step</b>&#x00A0;<i>N</i>] [<b>pair</b>&#x00A0;<i>N</i>]</p>
+<p class="Pp HP"><b>ethtool --show-tunnels</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool --show-module</b> <i>devname</i></p>
+<p class="Pp HP"><b>ethtool --set-module</b> <i>devname</i>
+    [<b>power-mode-policy</b> <b>high</b>|<b>auto</b>]</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp"><b>ethtool</b> is used to query and control network device driver
+    and hardware settings, particularly for wired Ethernet devices.</p>
+<p class="Pp"><i>devname</i> is the name of the network device on which ethtool
+    should operate.</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="options">OPTIONS</h1>
+<p class="Pp"><b>ethtool</b> with a single argument specifying the device name
+    prints current settings of the specified device.</p>
+<dl class="Bl-tag">
+  <dt id="h"><b>-h --help</b></dt>
+  <dd>Shows a short help message.</dd>
+  <dt id="version"><b>--version</b></dt>
+  <dd>Shows the ethtool version number.</dd>
+  <dt id="debug"><b>--debug</b><i>&#x00A0;N</i></dt>
+  <dd>Turns on debugging messages. Argument is interpreted as a mask:
+    <div class="table-wrap"><table class="tbl">
+      <tr>
+        <td><b>0x01 Parser information</b></td>
+      </tr>
+    </table></div>
+  </dd>
+  <dt id="json"><b>--json</b></dt>
+  <dd>Output results in JavaScript Object Notation (JSON). Only a subset of
+      options support this. Those which do not will continue to output plain
+      text in the presence of this option.</dd>
+  <dt id="I"><b>-I
+    --include-statistics</b></dt>
+  <dd>Include command-related statistics in the output. This option allows
+      displaying relevant device statistics for selected get commands.</dd>
+  <dt id="a"><b>-a --show-pause</b></dt>
+  <dd>Queries the specified Ethernet device for pause parameter
+    information.</dd>
+  <dt id="A"><b>-A --pause</b></dt>
+  <dd>Changes the pause parameters of the specified Ethernet device.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="autoneg"><b>autoneg</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether pause autonegotiation should be enabled.</dd>
+  <dt id="rx"><b>rx</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether RX pause should be enabled.</dd>
+  <dt id="tx"><b>tx</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether TX pause should be enabled.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="c"><b>-c --show-coalesce</b></dt>
+  <dd>Queries the specified network device for coalescing information.</dd>
+  <dt id="C"><b>-C --coalesce</b></dt>
+  <dd>Changes the coalescing settings of the specified network device.</dd>
+  <dt id="g"><b>-g --show-ring</b></dt>
+  <dd>Queries the specified network device for rx/tx ring parameter
+    information.</dd>
+  <dt id="G"><b>-G --set-ring</b></dt>
+  <dd>Changes the rx/tx ring parameters of the specified network device.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="options-rx"><b>rx</b><i>&#x00A0;N</i></dt>
+  <dd>Changes the number of ring entries for the Rx ring.</dd>
+  <dt id="rx-mini"><b>rx-mini</b><i>&#x00A0;N</i></dt>
+  <dd>Changes the number of ring entries for the Rx Mini ring.</dd>
+  <dt id="rx-jumbo"><b>rx-jumbo</b><i>&#x00A0;N</i></dt>
+  <dd>Changes the number of ring entries for the Rx Jumbo ring.</dd>
+  <dt id="options-tx"><b>tx</b><i>&#x00A0;N</i></dt>
+  <dd>Changes the number of ring entries for the Tx ring.</dd>
+  <dt id="rx-buf-len"><b>rx-buf-len</b><i>&#x00A0;N</i></dt>
+  <dd>Changes the size of a buffer in the Rx ring.</dd>
+  <dt id="cqe-size"><b>cqe-size</b><i>&#x00A0;N</i></dt>
+  <dd>Changes the size of completion queue event.</dd>
+  <dt id="tx-push"><b>tx-push</b><i>&#x00A0;on|off</i></dt>
+  <dd>Specifies whether TX push should be enabled.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="i"><b>-i --driver</b></dt>
+  <dd>Queries the specified network device for associated driver
+    information.</dd>
+  <dt id="d"><b>-d --register-dump</b></dt>
+  <dd>Retrieves and prints a register dump for the specified network device. The
+      register format for some devices is known and decoded others are printed
+      in hex. When <i>raw</i> is enabled, then ethtool dumps the raw register
+      data to stdout. If <i>file</i> is specified, then use contents of previous
+      raw register dump, rather than reading from the device.</dd>
+  <dt id="e"><b>-e --eeprom-dump</b></dt>
+  <dd>Retrieves and prints an EEPROM dump for the specified network device. When
+      raw is enabled, then it dumps the raw EEPROM data to stdout. The length
+      and offset parameters allow dumping certain portions of the EEPROM.
+      Default is to dump the entire EEPROM.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="raw"><b>raw</b><i>&#x00A0;on|off</i></dt>
+  <dd></dd>
+  <dt id="offset"><b>offset</b><i>&#x00A0;N</i></dt>
+  <dd></dd>
+  <dt id="length"><b>length</b><i>&#x00A0;N</i></dt>
+  <dd></dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="E"><b>-E --change-eeprom</b></dt>
+  <dd>If value is specified, changes EEPROM byte for the specified network
+      device. offset and value specify which byte and it's new value. If value
+      is not specified, stdin is read and written to the EEPROM. The length and
+      offset parameters allow writing to certain portions of the EEPROM. Because
+      of the persistent nature of writing to the EEPROM, a device-specific magic
+      key must be specified to prevent the accidental writing to the
+    EEPROM.</dd>
+  <dt id="k"><b>-k --show-features
+    --show-offload</b></dt>
+  <dd>Queries the specified network device for the state of protocol offload and
+      other features.</dd>
+  <dt id="K"><b>-K --features
+    --offload</b></dt>
+  <dd>Changes the offload parameters and other features of the specified network
+      device. The following feature names are built-in and others may be defined
+      by the kernel.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="options-rx-2"><b>rx</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether RX checksumming should be enabled.</dd>
+  <dt id="options-tx-2"><b>tx</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether TX checksumming should be enabled.</dd>
+  <dt id="sg"><b>sg</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether scatter-gather should be enabled.</dd>
+  <dt id="tso"><b>tso</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether TCP segmentation offload should be enabled.</dd>
+  <dt id="ufo"><b>ufo</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether UDP fragmentation offload should be enabled</dd>
+  <dt id="gso"><b>gso</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether generic segmentation offload should be enabled</dd>
+  <dt id="gro"><b>gro</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether generic receive offload should be enabled</dd>
+  <dt id="lro"><b>lro</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether large receive offload should be enabled</dd>
+  <dt id="rxvlan"><b>rxvlan</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether RX VLAN acceleration should be enabled</dd>
+  <dt id="txvlan"><b>txvlan</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether TX VLAN acceleration should be enabled</dd>
+  <dt id="ntuple"><b>ntuple</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether Rx ntuple filters and actions should be enabled</dd>
+  <dt id="rxhash"><b>rxhash</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether receive hashing offload should be enabled</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="p"><b>-p --identify</b></dt>
+  <dd>Initiates adapter-specific action intended to enable an operator to easily
+      identify the adapter by sight. Typically this involves blinking one or
+      more LEDs on the specific network port.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="n">[<b></b>&#x00A0;<i>N</i>]</dt>
+  <dd>Length of time to perform phys-id, in seconds.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="P"><b>-P --show-permaddr</b></dt>
+  <dd>Queries the specified network device for permanent hardware address.</dd>
+  <dt id="r"><b>-r --negotiate</b></dt>
+  <dd>Restarts auto-negotiation on the specified Ethernet device, if
+      auto-negotiation is enabled.</dd>
+  <dt id="S"><b>-S --statistics</b></dt>
+  <dd>Queries the specified network device for standard (IEEE, IETF, etc.), or
+      NIC- and driver-specific statistics. NIC- and driver-specific statistics
+      are requested when no group of statistics is specified.
+    <p class="Pp">NIC- and driver-specific statistics and standard statistics
+        are independent, devices may implement either, both or none. There is
+        little commonality between naming of NIC- and driver-specific statistics
+        across vendors.</p>
+  </dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="all-groups"><b><b>--all-groups</b></b></dt>
+  <dd></dd>
+  <dt id="groups"><b><b>--groups
+    [</b><b>eth-phy</b><b>] [</b><b>eth-mac</b><b>] [</b><b>eth-ctrl</b><b>]
+    [</b><b>rmon</b><b>]</b></b></dt>
+  <dd>Request groups of standard device statistics.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="phy-statistics"><b>--phy-statistics</b></dt>
+  <dd>Queries the specified network device for PHY specific statistics.</dd>
+  <dt id="t"><b>-t --test</b></dt>
+  <dd>Executes adapter selftest on the specified network device. Possible test
+      modes are:</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="offline"><b>offline</b></dt>
+  <dd>Perform full set of tests, possibly interrupting normal operation during
+      the tests,</dd>
+  <dt id="online"><b>online</b></dt>
+  <dd>Perform limited set of tests, not interrupting normal operation,</dd>
+  <dt id="external_lb"><b>external_lb</b></dt>
+  <dd>Perform full set of tests, as for <b>offline</b>, and additionally an
+      external-loopback test.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="s"><b>-s --change</b></dt>
+  <dd>Allows changing some or all settings of the specified network device. All
+      following options only apply if <b>-s</b> was specified.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="speed"><b>speed</b><i>&#x00A0;N</i></dt>
+  <dd>Set speed in Mb/s. <b>ethtool</b> with just the device name as an argument
+      will show you the supported device speeds.</dd>
+  <dt id="lanes"><b>lanes</b><i>&#x00A0;N</i></dt>
+  <dd>Set number of lanes.</dd>
+  <dt id="duplex"><b>duplex</b>&#x00A0;<b>half</b>|<b>full</b></dt>
+  <dd>Sets full or half duplex mode.</dd>
+  <dt id="port"><b>port</b>&#x00A0;<b>tp</b>|<b>aui</b>|<b>bnc</b>|<b>mii</b></dt>
+  <dd>Selects device port.</dd>
+  <dt id="master-slave"><b>master-slave</b>&#x00A0;<b>preferred-master</b>|<b>preferred-slave</b>|<b>forced-master</b>|<b>forced-slave</b></dt>
+  <dd>Configure MASTER/SLAVE role of the PHY. When the PHY is configured as
+      MASTER, the PMA Transmit function shall source TX_TCLK from a local clock
+      source. When configured as SLAVE, the PMA Transmit function shall source
+      TX_TCLK from the clock recovered from data stream provided by MASTER. Not
+      all devices support this.
+    <div class="table-wrap"><table class="tbl">
+      <tr>
+        <td><b>preferred-master</b></td>
+        <td>Prefer MASTER role on autonegotiation</td>
+      </tr>
+      <tr>
+        <td><b>preferred-slave</b></td>
+        <td>Prefer SLAVE role on autonegotiation</td>
+      </tr>
+      <tr>
+        <td><b>forced-master</b></td>
+        <td>Force the PHY in MASTER role. Can be used without
+          autonegotiation</td>
+      </tr>
+      <tr>
+        <td><b>forced-slave</b></td>
+        <td>Force the PHY in SLAVE role. Can be used without
+          autonegotiation</td>
+      </tr>
+    </table></div>
+  </dd>
+  <dt id="mdix"><b>mdix</b>&#x00A0;<b>auto</b>|<b>on</b>|<b>off</b></dt>
+  <dd>Selects MDI-X mode for port. May be used to override the automatic
+      detection feature of most adapters. An argument of <b>auto</b> means
+      automatic detection of MDI status, <b>on</b> forces MDI-X (crossover)
+      mode, while <b>off</b> means MDI (straight through) mode. The driver
+      should guarantee that this command takes effect immediately, and if
+      necessary may reset the link to cause the change to take effect.</dd>
+  <dt id="options-autoneg"><b>autoneg</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether autonegotiation should be enabled. Autonegotiation is
+      enabled by default, but in some network devices may have trouble with it,
+      so you can disable it if really necessary.</dd>
+  <dt id="advertise"><b>advertise</b><i>&#x00A0;N</i></dt>
+  <dd>Sets the speed and duplex advertised by autonegotiation. The argument is a
+      hexadecimal value using one or a combination of the following values:
+    <div class="table-wrap"><table class="tbl">
+      <tr>
+        <td><b>0x001</b></td>
+        <td>10baseT Half</td>
+      </tr>
+      <tr>
+        <td><b>0x002</b></td>
+        <td>10baseT Full</td>
+      </tr>
+      <tr>
+        <td><b>0x100000000000000000000000</b></td>
+        <td>10baseT1L Full</td>
+      </tr>
+      <tr>
+        <td><b>0x004</b></td>
+        <td>100baseT Half</td>
+      </tr>
+      <tr>
+        <td><b>0x008</b></td>
+        <td>100baseT Full</td>
+      </tr>
+      <tr>
+        <td><b>0x80000000000000000</b></td>
+        <td>100baseT1 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x40000000000000000000000</b></td>
+        <td>100baseFX Half</td>
+      </tr>
+      <tr>
+        <td><b>0x80000000000000000000000</b></td>
+        <td>100baseFX Full</td>
+      </tr>
+      <tr>
+        <td><b>0x010</b></td>
+        <td>1000baseT Half</td>
+        <td><b>(not supported by IEEE standards)</b></td>
+      </tr>
+      <tr>
+        <td><b>0x020</b></td>
+        <td>1000baseT Full</td>
+      </tr>
+      <tr>
+        <td><b>0x20000</b></td>
+        <td>1000baseKX Full</td>
+      </tr>
+      <tr>
+        <td><b>0x20000000000</b></td>
+        <td>1000baseX Full</td>
+      </tr>
+      <tr>
+        <td><b>0x100000000000000000</b></td>
+        <td>1000baseT1 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x8000</b></td>
+        <td>2500baseX Full</td>
+        <td><b>(not supported by IEEE standards)</b></td>
+      </tr>
+      <tr>
+        <td><b>0x800000000000</b></td>
+        <td>2500baseT Full</td>
+      </tr>
+      <tr>
+        <td><b>0x1000000000000</b></td>
+        <td>5000baseT Full</td>
+      </tr>
+      <tr>
+        <td><b>0x1000</b></td>
+        <td>10000baseT Full</td>
+      </tr>
+      <tr>
+        <td><b>0x40000</b></td>
+        <td>10000baseKX4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x80000</b></td>
+        <td>10000baseKR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x100000</b></td>
+        <td>10000baseR_FEC</td>
+      </tr>
+      <tr>
+        <td><b>0x40000000000</b></td>
+        <td>10000baseCR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x80000000000</b></td>
+        <td>10000baseSR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x100000000000</b></td>
+        <td>10000baseLR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x200000000000</b></td>
+        <td>10000baseLRM Full</td>
+      </tr>
+      <tr>
+        <td><b>0x400000000000</b></td>
+        <td>10000baseER Full</td>
+      </tr>
+      <tr>
+        <td><b>0x200000</b></td>
+        <td>20000baseMLD2 Full</td>
+        <td><b>(not supported by IEEE standards)</b></td>
+      </tr>
+      <tr>
+        <td><b>0x400000</b></td>
+        <td>20000baseKR2 Full</td>
+        <td><b>(not supported by IEEE standards)</b></td>
+      </tr>
+      <tr>
+        <td><b>0x80000000</b></td>
+        <td>25000baseCR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x100000000</b></td>
+        <td>25000baseKR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x200000000</b></td>
+        <td>25000baseSR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x800000</b></td>
+        <td>40000baseKR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x1000000</b></td>
+        <td>40000baseCR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x2000000</b></td>
+        <td>40000baseSR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x4000000</b></td>
+        <td>40000baseLR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x400000000</b></td>
+        <td>50000baseCR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x800000000</b></td>
+        <td>50000baseKR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x10000000000</b></td>
+        <td>50000baseSR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x10000000000000</b></td>
+        <td>50000baseKR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x20000000000000</b></td>
+        <td>50000baseSR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x40000000000000</b></td>
+        <td>50000baseCR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x80000000000000</b></td>
+        <td>50000baseLR_ER_FR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x100000000000000</b></td>
+        <td>50000baseDR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x8000000</b></td>
+        <td>56000baseKR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x10000000</b></td>
+        <td>56000baseCR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x20000000</b></td>
+        <td>56000baseSR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x40000000</b></td>
+        <td>56000baseLR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x1000000000</b></td>
+        <td>100000baseKR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x2000000000</b></td>
+        <td>100000baseSR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x4000000000</b></td>
+        <td>100000baseCR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x8000000000</b></td>
+        <td>100000baseLR4_ER4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x200000000000000</b></td>
+        <td>100000baseKR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x400000000000000</b></td>
+        <td>100000baseSR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x800000000000000</b></td>
+        <td>100000baseCR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x1000000000000000</b></td>
+        <td>100000baseLR2_ER2_FR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x2000000000000000</b></td>
+        <td>100000baseDR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x8000000000000000000</b></td>
+        <td>100000baseKR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x10000000000000000000</b></td>
+        <td>100000baseSR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x20000000000000000000</b></td>
+        <td>100000baseLR_ER_FR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x40000000000000000000</b></td>
+        <td>100000baseCR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x80000000000000000000</b></td>
+        <td>100000baseDR Full</td>
+      </tr>
+      <tr>
+        <td><b>0x4000000000000000</b></td>
+        <td>200000baseKR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x8000000000000000</b></td>
+        <td>200000baseSR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x10000000000000000</b></td>
+        <td>200000baseLR4_ER4_FR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x20000000000000000</b></td>
+        <td>200000baseDR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x40000000000000000</b></td>
+        <td>200000baseCR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x100000000000000000000</b></td>
+        <td>200000baseKR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x200000000000000000000</b></td>
+        <td>200000baseSR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x400000000000000000000</b></td>
+        <td>200000baseLR2_ER2_FR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x800000000000000000000</b></td>
+        <td>200000baseDR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x1000000000000000000000</b></td>
+        <td>200000baseCR2 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x200000000000000000</b></td>
+        <td>400000baseKR8 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x400000000000000000</b></td>
+        <td>400000baseSR8 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x800000000000000000</b></td>
+        <td>400000baseLR8_ER8_FR8 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x1000000000000000000</b></td>
+        <td>400000baseDR8 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x2000000000000000000</b></td>
+        <td>400000baseCR8 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x2000000000000000000000</b></td>
+        <td>400000baseKR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x4000000000000000000000</b></td>
+        <td>400000baseSR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x8000000000000000000000</b></td>
+        <td>400000baseLR4_ER4_FR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x10000000000000000000000</b></td>
+        <td>400000baseDR4 Full</td>
+      </tr>
+      <tr>
+        <td><b>0x20000000000000000000000</b></td>
+        <td>400000baseCR4 Full</td>
+      </tr>
+    </table></div>
+  </dd>
+  <dt id="phyad"><b>phyad</b><i>&#x00A0;N</i></dt>
+  <dd>PHY address.</dd>
+  <dt id="xcvr"><b>xcvr</b>&#x00A0;<b>internal</b>|<b>external</b></dt>
+  <dd>Selects transceiver type. Currently only internal and external can be
+      specified, in the future further types might be added.</dd>
+  <dt id="wol"><b>wol</b>&#x00A0;<b>p</b>|<b>u</b>|<b>m</b>|<b>b</b>|<b>a</b>|<b>g</b>|<b>s</b>|<b>f|</b><b>d</b><b>...</b></dt>
+  <dd>Sets Wake-on-LAN options. Not all devices support this. The argument to
+      this option is a string of characters specifying which options to enable.
+    <div class="table-wrap"><table class="tbl">
+      <tr>
+        <td><b>p</b></td>
+        <td>Wake on PHY activity</td>
+      </tr>
+      <tr>
+        <td><b>u</b></td>
+        <td>Wake on unicast messages</td>
+      </tr>
+      <tr>
+        <td><b>m</b></td>
+        <td>Wake on multicast messages</td>
+      </tr>
+      <tr>
+        <td><b>b</b></td>
+        <td>Wake on broadcast messages</td>
+      </tr>
+      <tr>
+        <td><b>a</b></td>
+        <td>Wake on ARP</td>
+      </tr>
+      <tr>
+        <td><b>g</b></td>
+        <td>Wake on MagicPacket&#x2122;</td>
+      </tr>
+      <tr>
+        <td><b>s</b></td>
+        <td>Enable SecureOn&#x2122; password for MagicPacket&#x2122;</td>
+      </tr>
+      <tr>
+        <td><b>f</b></td>
+        <td>Wake on filter(s)</td>
+      </tr>
+      <tr>
+        <td><b>d</b></td>
+        <td>Disable (wake on nothing). This option clears all previous
+          options.</td>
+      </tr>
+    </table></div>
+  </dd>
+  <dt id="sopass"><b>sopass
+    <i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i></b></dt>
+  <dd>Sets the SecureOn&#x2122; password. The argument to this option must be 6
+      bytes in Ethernet MAC hex format
+      (<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>).</dd>
+</dl>
+<p class="Pp" id="msglvl"><b>msglvl</b><i>&#x00A0;N</i>
+  <br/>
+  <b>msglvl</b><i>&#x00A0;type</i> <b>on</b>|<b>off</b> ...</p>
+<div class="Bd-indent">Sets the driver message type flags by name or number.
+  <i>type</i> names the type of message to enable or disable; <i>N</i> specifies
+  the new flags numerically. The defined type names and numbers are:
+<div class="table-wrap"><table class="tbl">
+  <tr>
+    <td><b>drv</b></td>
+    <td>0x0001 General driver status</td>
+  </tr>
+  <tr>
+    <td><b>probe</b></td>
+    <td>0x0002 Hardware probing</td>
+  </tr>
+  <tr>
+    <td><b>link</b></td>
+    <td>0x0004 Link state</td>
+  </tr>
+  <tr>
+    <td><b>timer</b></td>
+    <td>0x0008 Periodic status check</td>
+  </tr>
+  <tr>
+    <td><b>ifdown</b></td>
+    <td>0x0010 Interface being brought down</td>
+  </tr>
+  <tr>
+    <td><b>ifup</b></td>
+    <td>0x0020 Interface being brought up</td>
+  </tr>
+  <tr>
+    <td><b>rx_err</b></td>
+    <td>0x0040 Receive error</td>
+  </tr>
+  <tr>
+    <td><b>tx_err</b></td>
+    <td>0x0080 Transmit error</td>
+  </tr>
+  <tr>
+    <td><b>tx_queued</b></td>
+    <td>0x0100 Transmit queueing</td>
+  </tr>
+  <tr>
+    <td><b>intr</b></td>
+    <td>0x0200 Interrupt handling</td>
+  </tr>
+  <tr>
+    <td><b>tx_done</b></td>
+    <td>0x0400 Transmit completion</td>
+  </tr>
+  <tr>
+    <td><b>rx_status</b></td>
+    <td>0x0800 Receive completion</td>
+  </tr>
+  <tr>
+    <td><b>pktdata</b></td>
+    <td>0x1000 Packet contents</td>
+  </tr>
+  <tr>
+    <td><b>hw</b></td>
+    <td>0x2000 Hardware status</td>
+  </tr>
+  <tr>
+    <td><b>wol</b></td>
+    <td>0x4000 Wake-on-LAN status</td>
+  </tr>
+</table></div>
+<p class="Pp">The precise meanings of these type flags differ between
+  drivers.</p>
+</div>
+</div>
+<dl class="Bl-tag">
+  <dt id="options-n"><b>-n -u --show-nfc
+    --show-ntuple</b></dt>
+  <dd>Retrieves receive network flow classification options or rules.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="rx-flow-hash"><b>rx-flow-hash</b>&#x00A0;<b>tcp4</b>|<b>udp4</b>|<b>ah4</b>|<b>esp4</b>|<b>sctp4</b>|<b>tcp6</b>|<b>udp6</b>|<b>ah6</b>|<b>esp6</b>|<b>sctp6</b></dt>
+  <dd>Retrieves the hash options for the specified flow type.
+    <div class="table-wrap"><table class="tbl">
+      <tr>
+        <td><b>tcp4</b></td>
+        <td>TCP over IPv4</td>
+      </tr>
+      <tr>
+        <td><b>udp4</b></td>
+        <td>UDP over IPv4</td>
+      </tr>
+      <tr>
+        <td><b>ah4</b></td>
+        <td>IPSEC AH over IPv4</td>
+      </tr>
+      <tr>
+        <td><b>esp4</b></td>
+        <td>IPSEC ESP over IPv4</td>
+      </tr>
+      <tr>
+        <td><b>sctp4</b></td>
+        <td>SCTP over IPv4</td>
+      </tr>
+      <tr>
+        <td><b>tcp6</b></td>
+        <td>TCP over IPv6</td>
+      </tr>
+      <tr>
+        <td><b>udp6</b></td>
+        <td>UDP over IPv6</td>
+      </tr>
+      <tr>
+        <td><b>ah6</b></td>
+        <td>IPSEC AH over IPv6</td>
+      </tr>
+      <tr>
+        <td><b>esp6</b></td>
+        <td>IPSEC ESP over IPv6</td>
+      </tr>
+      <tr>
+        <td><b>sctp6</b></td>
+        <td>SCTP over IPv6</td>
+      </tr>
+    </table></div>
+  </dd>
+  <dt id="rule"><b>rule</b><i>&#x00A0;N</i></dt>
+  <dd>Retrieves the RX classification rule with the given ID.</dd>
+</dl>
+</div>
+<br/>
+<dl class="Bl-tag">
+  <dt id="N"><b>-N -U --config-nfc --config-ntuple</b></dt>
+  <dd>Configures receive network flow classification options or rules.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="options-rx-flow-hash"><b>rx-flow-hash</b>&#x00A0;<b>tcp4</b>|<b>udp4</b>|<b>ah4</b>|<b>esp4</b>|<b>sctp4</b>|<b>tcp6</b>|<b>udp6</b>|<b>ah6</b>|<b>esp6</b>|<b>sctp6</b><b></b><b>m</b>|<b>v</b>|<b>t</b>|<b>s</b>|<b>d</b>|<b>f</b>|<b>n</b>|<b>r</b>...</dt>
+  <dd>Configures the hash options for the specified flow type.
+    <div class="table-wrap"><table class="tbl">
+      <tr>
+        <td><b>m</b></td>
+        <td>Hash on the Layer 2 destination address of the rx packet.</td>
+      </tr>
+      <tr>
+        <td><b>v</b></td>
+        <td>Hash on the VLAN tag of the rx packet.</td>
+      </tr>
+      <tr>
+        <td><b>t</b></td>
+        <td>Hash on the Layer 3 protocol field of the rx packet.</td>
+      </tr>
+      <tr>
+        <td><b>s</b></td>
+        <td>Hash on the IP source address of the rx packet.</td>
+      </tr>
+      <tr>
+        <td><b>d</b></td>
+        <td>Hash on the IP destination address of the rx packet.</td>
+      </tr>
+      <tr>
+        <td><b>f</b></td>
+        <td>Hash on bytes 0 and 1 of the Layer 4 header of the rx packet.</td>
+      </tr>
+      <tr>
+        <td><b>n</b></td>
+        <td>Hash on bytes 2 and 3 of the Layer 4 header of the rx packet.</td>
+      </tr>
+      <tr>
+        <td><b>r</b></td>
+        <td>Discard all packets of this flow type. When this option is set, all
+          other options are ignored.</td>
+      </tr>
+    </table></div>
+  </dd>
+  <dt id="flow-type"><b>flow-type
+    <b>ether</b>|<b>ip4</b>|<b>tcp4</b>|<b>udp4</b>|<b>sctp4</b>|<b>ah4</b>|<b>esp4</b>|<b>ip6</b>|<b>tcp6</b>|<b>udp6</b>|<b>ah6</b>|<b>esp6</b>|<b>sctp6</b></b></dt>
+  <dd>Inserts or updates a classification rule for the specified flow type.
+    <div class="table-wrap"><table class="tbl">
+      <tr>
+        <td><b>ether</b></td>
+        <td>Ethernet</td>
+      </tr>
+      <tr>
+        <td><b>ip4</b></td>
+        <td>Raw IPv4</td>
+      </tr>
+      <tr>
+        <td><b>tcp4</b></td>
+        <td>TCP over IPv4</td>
+      </tr>
+      <tr>
+        <td><b>udp4</b></td>
+        <td>UDP over IPv4</td>
+      </tr>
+      <tr>
+        <td><b>sctp4</b></td>
+        <td>SCTP over IPv4</td>
+      </tr>
+      <tr>
+        <td><b>ah4</b></td>
+        <td>IPSEC AH over IPv4</td>
+      </tr>
+      <tr>
+        <td><b>esp4</b></td>
+        <td>IPSEC ESP over IPv4</td>
+      </tr>
+      <tr>
+        <td><b>ip6</b></td>
+        <td>Raw IPv6</td>
+      </tr>
+      <tr>
+        <td><b>tcp6</b></td>
+        <td>TCP over IPv6</td>
+      </tr>
+      <tr>
+        <td><b>udp6</b></td>
+        <td>UDP over IPv6</td>
+      </tr>
+      <tr>
+        <td><b>sctp6</b></td>
+        <td>SCTP over IPv6</td>
+      </tr>
+      <tr>
+        <td><b>ah6</b></td>
+        <td>IPSEC AH over IPv6</td>
+      </tr>
+      <tr>
+        <td><b>esp6</b></td>
+        <td>IPSEC ESP over IPv6</td>
+      </tr>
+    </table></div>
+  </dd>
+</dl>
+<p class="Pp">For all fields that allow both a value and a mask to be specified,
+    the mask may be specified immediately after the value using the <b>m</b>
+    keyword, or separately using the field name keyword with <b>-mask</b>
+    appended, e.g. <b>src-mask</b>.</p>
+<dl class="Bl-tag">
+  <dt id="src"><b>src</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>&#x00A0;[<b>m</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>]</dt>
+  <dd>Includes the source MAC address, specified as 6 bytes in hexadecimal
+      separated by colons, along with an optional mask. Valid only for flow-type
+      ether.</dd>
+  <dt id="dst"><b>dst</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>&#x00A0;[<b>m</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>]</dt>
+  <dd>Includes the destination MAC address, specified as 6 bytes in hexadecimal
+      separated by colons, along with an optional mask. Valid only for flow-type
+      ether.</dd>
+  <dt id="proto"><b>proto</b><i>&#x00A0;N</i><b>\[m</b><i>&#x00A0;N</i><b>]</b></dt>
+  <dd>Includes the Ethernet protocol number (ethertype) and an optional mask.
+      Valid only for flow-type ether.</dd>
+  <dt id="src-ip"><b>src-ip</b>&#x00A0;<i>ip-address</i>&#x00A0;[<b>m</b>&#x00A0;<i>ip-address</i>]</dt>
+  <dd>Specify the source IP address of the incoming packet to match along with
+      an optional mask. Valid for all IP based flow-types.</dd>
+  <dt id="dst-ip"><b>dst-ip</b>&#x00A0;<i>ip-address</i>&#x00A0;[<b>m</b>&#x00A0;<i>ip-address</i>]</dt>
+  <dd>Specify the destination IP address of the incoming packet to match along
+      with an optional mask. Valid for all IP based flow-types.</dd>
+  <dt id="tos"><b>tos</b><i>&#x00A0;N</i><b>\[m</b><i>&#x00A0;N</i><b>]</b></dt>
+  <dd>Specify the value of the Type of Service field in the incoming packet to
+      match along with an optional mask. Applies to all IPv4 based
+    flow-types.</dd>
+  <dt id="tclass"><b>tclass</b><i>&#x00A0;N</i><b>\[m</b><i>&#x00A0;N</i><b>]</b></dt>
+  <dd>Specify the value of the Traffic Class field in the incoming packet to
+      match along with an optional mask. Applies to all IPv6 based
+    flow-types.</dd>
+  <dt id="l4proto"><b>l4proto</b><i>&#x00A0;N</i><b>\[m</b><i>&#x00A0;N</i><b>]</b></dt>
+  <dd>Includes the layer 4 protocol number and optional mask. Valid only for
+      flow-types ip4 and ip6.</dd>
+  <dt id="src-port"><b>src-port</b><i>&#x00A0;N</i><b>\[m</b><i>&#x00A0;N</i><b>]</b></dt>
+  <dd>Specify the value of the source port field (applicable to TCP/UDP packets)
+      in the incoming packet to match along with an optional mask. Valid for
+      flow-types ip4, tcp4, udp4, and sctp4 and their IPv6 equivalents.</dd>
+  <dt id="dst-port"><b>dst-port</b><i>&#x00A0;N</i><b>\[m</b><i>&#x00A0;N</i><b>]</b></dt>
+  <dd>Specify the value of the destination port field (applicable to TCP/UDP
+      packets)in the incoming packet to match along with an optional mask. Valid
+      for flow-types ip4, tcp4, udp4, and sctp4 and their IPv6 equivalents.</dd>
+  <dt id="spi"><b>spi</b><i>&#x00A0;N</i><b>\[m</b><i>&#x00A0;N</i><b>]</b></dt>
+  <dd>Specify the value of the security parameter index field (applicable to
+      AH/ESP packets)in the incoming packet to match along with an optional
+      mask. Valid for flow-types ip4, ah4, and esp4 and their IPv6
+    equivalents.</dd>
+  <dt id="l4data"><b>l4data</b><i>&#x00A0;N</i><b>\[m</b><i>&#x00A0;N</i><b>]</b></dt>
+  <dd>Specify the value of the first 4 Bytes of Layer 4 in the incoming packet
+      to match along with an optional mask. Valid for ip4 and ip6
+    flow-types.</dd>
+  <dt id="vlan-etype"><b>vlan-etype</b><i>&#x00A0;N</i><b>\[m</b><i>&#x00A0;N</i><b>]</b></dt>
+  <dd>Includes the VLAN tag Ethertype and an optional mask.</dd>
+  <dt id="vlan"><b>vlan</b><i>&#x00A0;N</i><b>\[m</b><i>&#x00A0;N</i><b>]</b></dt>
+  <dd>Includes the VLAN tag and an optional mask.</dd>
+  <dt id="user-def"><b>user-def</b><i>&#x00A0;N</i><b>\[m</b><i>&#x00A0;N</i><b>]</b></dt>
+  <dd>Includes 64-bits of user-specific data and an optional mask.</dd>
+  <dt id="dst-mac"><b>dst-mac</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>&#x00A0;[<b>m</b>&#x00A0;<i>xx</i><b>:</b><i>yy</i><b>:</b><i>zz</i><b>:</b><i>aa</i><b>:</b><i>bb</i><b>:</b><i>cc</i>]</dt>
+  <dd>Includes the destination MAC address, specified as 6 bytes in hexadecimal
+      separated by colons, along with an optional mask. Valid for all IP based
+      flow-types.</dd>
+  <dt id="action"><b>action</b><i>&#x00A0;N</i></dt>
+  <dd>Specifies the Rx queue to send packets to, or some other action.
+    <div class="table-wrap"><table class="tbl">
+      <tr>
+        <td><b>-1</b></td>
+        <td>Drop the matched flow</td>
+      </tr>
+      <tr>
+        <td><b>-2</b></td>
+        <td>Use the matched flow as a Wake-on-LAN filter</td>
+      </tr>
+      <tr>
+        <td><b>0 or higher</b></td>
+        <td>Rx queue to route the flow</td>
+      </tr>
+    </table></div>
+  </dd>
+  <dt id="context"><b>context</b><i>&#x00A0;N</i></dt>
+  <dd>Specifies the RSS context to spread packets over multiple queues; either
+      <b>0</b> for the default RSS context, or a value returned by
+      <b>ethtool&#x00A0;-X&#x00A0;</b><i>...</i><b>&#x00A0;context</b>
+      <b>new</b>.</dd>
+  <dt id="vf"><b>vf</b><i>&#x00A0;N</i></dt>
+  <dd>Specifies the Virtual Function the filter applies to. Not compatible with
+      action.</dd>
+  <dt id="queue"><b>queue</b><i>&#x00A0;N</i></dt>
+  <dd>Specifies the Rx queue to send packets to. Not compatible with
+    action.</dd>
+  <dt id="loc"><b>loc</b><i>&#x00A0;N</i></dt>
+  <dd>Specify the location/ID to insert the rule. This will overwrite any rule
+      present in that location and will not go through any of the rule ordering
+      process.</dd>
+  <dt id="delete"><b>delete</b><i>&#x00A0;N</i></dt>
+  <dd>Deletes the RX classification rule with the given ID.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="w"><b>-w --get-dump</b></dt>
+  <dd>Retrieves and prints firmware dump for the specified network device. By
+      default, it prints out the dump flag, version and length of the dump data.
+      When <i>data</i> is indicated, then ethtool fetches the dump data and
+      directs it to a <i>file.</i></dd>
+  <dt id="W"><b>-W --set-dump</b></dt>
+  <dd>Sets the dump flag for the device.</dd>
+  <dt id="T"><b>-T
+    --show-time-stamping</b></dt>
+  <dd>Show the device's time stamping capabilities and associated PTP hardware
+      clock.</dd>
+  <dt id="x"><b>-x --show-rxfh-indir
+    --show-rxfh</b></dt>
+  <dd>Retrieves the receive flow hash indirection table and/or RSS hash
+    key.</dd>
+  <dt id="X"><b>-X --set-rxfh-indir
+    --rxfh</b></dt>
+  <dd>Configures the receive flow hash indirection table and/or RSS hash
+    key.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="hkey"><b>hkey</b></dt>
+  <dd>Sets RSS hash key of the specified network device. RSS hash key should be
+      of device supported length. Hash key format must be in xx:yy:zz:aa:bb:cc
+      format meaning both the nibbles of a byte should be mentioned even if a
+      nibble is zero.</dd>
+  <dt id="hfunc"><b>hfunc</b></dt>
+  <dd>Sets RSS hash function of the specified network device. List of RSS hash
+      functions which kernel supports is shown as a part of the --show-rxfh
+      command output.</dd>
+  <dt id="start"><b>start&#x00A0;</b><i>N</i></dt>
+  <dd>For the <b>equal</b> and <b>weight</b> options, sets the starting receive
+      queue for spreading flows to <i>N</i>.</dd>
+  <dt id="equal"><b>equal&#x00A0;</b><i>N</i></dt>
+  <dd>Sets the receive flow hash indirection table to spread flows evenly
+      between the first <i>N</i> receive queues.</dd>
+  <dt id="weight"><b>weight</b> <i>W0 W1</i>
+    ...</dt>
+  <dd>Sets the receive flow hash indirection table to spread flows between
+      receive queues according to the given weights. The sum of the weights must
+      be non-zero and must not exceed the size of the indirection table.</dd>
+  <dt id="default"><b>default</b></dt>
+  <dd>Sets the receive flow hash indirection table to its default value.</dd>
+  <dt id="options-context"><b>context </b><i>CTX</i> | <b>new</b></dt>
+  <dd>Specifies an RSS context to act on; either <b>new</b> to allocate a new
+      RSS context, or <i>CTX</i>, a value returned by a previous
+      <i>...</i><b>&#x00A0;context</b> <b>new</b>.</dd>
+  <dt id="options-delete"><b>delete</b></dt>
+  <dd>Delete the specified RSS context. May only be used in conjunction with
+      <b>context</b> and a non-zero <i>CTX</i> value.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="f"><b>-f --flash</b></dt>
+  <dd>Write a firmware image to flash or other non-volatile memory on the
+      device.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="file"><i>file</i></dt>
+  <dd>Specifies the filename of the firmware image. The firmware must first be
+      installed in one of the directories where the kernel firmware loader or
+      firmware agent will look, such as /lib/firmware.</dd>
+  <dt id="options-N"><i>N</i></dt>
+  <dd>If the device stores multiple firmware images in separate regions of
+      non-volatile memory, this parameter may be used to specify which region is
+      to be written. The default is 0, requesting that all regions are written.
+      All other values are driver-dependent.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="l"><b>-l --show-channels</b></dt>
+  <dd>Queries the specified network device for the numbers of channels it has. A
+      channel is an IRQ and the set of queues that can trigger that IRQ.</dd>
+  <dt id="L"><b>-L --set-channels</b></dt>
+  <dd>Changes the numbers of channels of the specified network device.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="options-rx-3"><b>rx</b><i>&#x00A0;N</i></dt>
+  <dd>Changes the number of channels with only receive queues.</dd>
+  <dt id="options-tx-3"><b>tx</b><i>&#x00A0;N</i></dt>
+  <dd>Changes the number of channels with only transmit queues.</dd>
+  <dt id="other"><b>other</b><i>&#x00A0;N</i></dt>
+  <dd>Changes the number of channels used only for other purposes e.g. link
+      interrupts or SR-IOV co-ordination.</dd>
+  <dt id="combined"><b>combined</b><i>&#x00A0;N</i></dt>
+  <dd>Changes the number of multi-purpose channels.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="m"><b>-m --dump-module-eeprom
+    --module-info</b></dt>
+  <dd>Retrieves and if possible decodes the EEPROM from plugin modules, e.g
+      SFP+, QSFP. If the driver and module support it, the optical diagnostic
+      information is also read and decoded. When either one of <i>page,</i>
+      <i>bank</i> or <i>i2c</i> parameters is specified, dumps only of a single
+      page or its portion is allowed. In such a case <i>offset</i> and
+      <i>length</i> parameters are treated relatively to EEPROM page
+    boundaries.</dd>
+  <dt id="show-priv-flags"><b>--show-priv-flags</b></dt>
+  <dd>Queries the specified network device for its private flags. The names and
+      meanings of private flags (if any) are defined by each network device
+      driver.</dd>
+  <dt id="set-priv-flags"><b>--set-priv-flags</b></dt>
+  <dd>Sets the device's private flags as specified.</dd>
+</dl>
+<div class="Bd-indent">
+<p class="Pp"><i>flag</i> <b>on</b>|<b>off</b> Sets the state of the named
+    private flag.</p>
+</div>
+<dl class="Bl-tag">
+  <dt id="show-eee"><b>--show-eee</b></dt>
+  <dd>Queries the specified network device for its support of Energy-Efficient
+      Ethernet (according to the IEEE 802.3az specifications)</dd>
+  <dt id="set-eee"><b>--set-eee</b></dt>
+  <dd>Sets the device EEE behaviour.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="eee"><b>eee</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Enables/disables the device support of EEE.</dd>
+  <dt id="tx-lpi"><b>tx-lpi</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Determines whether the device should assert its Tx LPI.</dd>
+  <dt id="options-advertise"><b>advertise</b><i>&#x00A0;N</i></dt>
+  <dd>Sets the speeds for which the device should advertise EEE capabilities.
+      Values are as for <b>--change advertise</b></dd>
+  <dt id="tx-timer"><b>tx-timer</b><i>&#x00A0;N</i></dt>
+  <dd>Sets the amount of time the device should stay in idle mode prior to
+      asserting its Tx LPI (in microseconds). This has meaning only when Tx LPI
+      is enabled.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="set-phy-tunable"><b>--set-phy-tunable</b></dt>
+  <dd>Sets the PHY tunable parameters.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="downshift"><b>downshift</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether downshift should be enabled.
+    <div class="table-wrap"><table class="tbl">
+      <tr>
+        <td><b></b><b>count</b><i>&#x00A0;N</i></td>
+      </tr>
+      <tr>
+        <td><b></b></td>
+        <td>Sets the PHY downshift re-tries count.</td>
+      </tr>
+    </table></div>
+  </dd>
+  <dt id="fast-link-down"><b>fast-link-down</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether Fast Link Down should be enabled and time until link
+      down (if supported).
+    <div class="table-wrap"><table class="tbl">
+      <tr>
+        <td><b></b><b>msecs</b><i>&#x00A0;N</i></td>
+      </tr>
+      <tr>
+        <td><b></b></td>
+        <td>Sets the period after which the link is reported as down. Note that
+          the PHY may choose</td>
+      </tr>
+      <tr>
+        <td><b></b></td>
+        <td>the closest supported value. Only on reading back the tunable do you
+          get the actual value.</td>
+      </tr>
+    </table></div>
+  </dd>
+  <dt id="energy-detect-power-down"><b>energy-detect-power-down</b>&#x00A0;<b>on</b>|<b>off</b></dt>
+  <dd>Specifies whether Energy Detect Power Down (EDPD) should be enabled (if
+      supported). This will put the RX and TX circuit blocks into a low power
+      mode, and the PHY will wake up periodically to send link pulses to avoid
+      any lock-up situation with a peer PHY that may also have EDPD enabled. By
+      default, this setting will also enable the periodic transmission of TX
+      pulses.
+    <div class="table-wrap"><table class="tbl">
+      <tr>
+        <td><b></b><b>msecs</b><i>&#x00A0;N</i></td>
+      </tr>
+      <tr>
+        <td><b></b></td>
+        <td>Some PHYs support configuration of the wake-up interval to send TX
+          pulses.</td>
+      </tr>
+      <tr>
+        <td><b></b></td>
+        <td>This setting allows the control of this interval, and 0 disables TX
+          pulses</td>
+      </tr>
+      <tr>
+        <td><b></b></td>
+        <td>if the PHY supports this. Disabling TX pulses can create a lock-up
+          situation</td>
+      </tr>
+      <tr>
+        <td><b></b></td>
+        <td>where neither of the PHYs wakes the other one. If unspecified the
+          default</td>
+      </tr>
+      <tr>
+        <td><b></b></td>
+        <td>value (in milliseconds) will be used by the PHY.</td>
+      </tr>
+    </table></div>
+  </dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="get-phy-tunable"><b>--get-phy-tunable</b></dt>
+  <dd>Gets the PHY tunable parameters.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="options-downshift"><b>downshift</b></dt>
+  <dd>For operation in cabling environments that are incompatible with
+      1000BASE-T, PHY device provides an automatic link speed downshift
+      operation. Link speed downshift after N failed 1000BASE-T auto-negotiation
+      attempts. Downshift is useful where cable does not have the 4 pairs
+      instance.
+    <p class="Pp">Gets the PHY downshift count/status.</p>
+  </dd>
+  <dt id="options-fast-link-down"><b>fast-link-down</b></dt>
+  <dd>Depending on the mode it may take 0.5s - 1s until a broken link is
+      reported as down. In certain use cases a link-down event needs to be
+      reported as soon as possible. Some PHYs support a Fast Link Down Feature
+      and may allow configuration of the delay before a broken link is reported
+      as being down.
+    <p class="Pp">Gets the PHY Fast Link Down status / period.</p>
+  </dd>
+  <dt id="options-energy-detect-power-down"><b>energy-detect-power-down</b></dt>
+  <dd>Gets the current configured setting for Energy Detect Power Down (if
+      supported).
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="get-tunable"><b>--get-tunable</b></dt>
+  <dd>Get the tunable parameters.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="rx-copybreak"><b>rx-copybreak</b></dt>
+  <dd>Get the current rx copybreak value in bytes.</dd>
+  <dt id="tx-copybreak"><b>tx-copybreak</b></dt>
+  <dd>Get the current tx copybreak value in bytes.</dd>
+  <dt id="tx-buf-size"><b>tx-buf-size</b></dt>
+  <dd>Get the current tx copybreak buffer size in bytes.</dd>
+  <dt id="pfc-prevention-tout"><b>pfc-prevention-tout</b></dt>
+  <dd>Get the current pfc prevention timeout value in msecs.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="set-tunable"><b>--set-tunable</b></dt>
+  <dd>Set driver's tunable parameters.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="options-rx-copybreak"><b>rx-copybreak</b><i>&#x00A0;N</i></dt>
+  <dd>Set the rx copybreak value in bytes.</dd>
+  <dt id="options-tx-copybreak"><b>tx-copybreak</b><i>&#x00A0;N</i></dt>
+  <dd>Set the tx copybreak value in bytes.</dd>
+  <dt id="options-tx-buf-size"><b>tx-buf-size</b><i>&#x00A0;N</i></dt>
+  <dd>Set the tx copybreak buffer size in bytes.</dd>
+  <dt id="options-pfc-prevention-tout"><b>pfc-prevention-tout</b><i>&#x00A0;N</i></dt>
+  <dd>Set pfc prevention timeout in msecs. Value of 0 means disable and 65535
+      means auto.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="reset"><b>--reset</b></dt>
+  <dd>Reset hardware components specified by flags and components listed
+    below</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="flags"><b>flags</b><i>&#x00A0;N</i></dt>
+  <dd>Resets the components based on direct flags mask</dd>
+  <dt id="mgmt"><b>mgmt</b></dt>
+  <dd>Management processor</dd>
+  <dt id="irq"><b>irq</b></dt>
+  <dd>Interrupt requester</dd>
+  <dt id="dma"><b>dma</b></dt>
+  <dd>DMA engine</dd>
+  <dt id="filter"><b>filter</b></dt>
+  <dd>Filtering/flow direction</dd>
+  <dt id="offload"><b>offload</b></dt>
+  <dd>Protocol offload</dd>
+  <dt id="mac"><b>mac</b></dt>
+  <dd>Media access controller</dd>
+  <dt id="phy"><b>phy</b></dt>
+  <dd>Transceiver/PHY</dd>
+  <dt id="ram"><b>ram</b></dt>
+  <dd>RAM shared between multiple components <b>ap</b> Application
+    Processor</dd>
+  <dt id="dedicated"><b>dedicated</b></dt>
+  <dd>All components dedicated to this interface</dd>
+  <dt id="all"><b>all</b></dt>
+  <dd>All components used by this interface, even if shared</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="show-fec"><b>--show-fec</b></dt>
+  <dd>Queries the specified network device for its support of Forward Error
+      Correction.</dd>
+  <dt id="set-fec"><b>--set-fec</b></dt>
+  <dd>Configures Forward Error Correction for the specified network device.
+    <p class="Pp">Forward Error Correction modes selected by a user are expected
+        to be persisted after any hotplug events. If a module is swapped that
+        does not support the current FEC mode, the driver or firmware must take
+        the link down administratively and report the problem in the system logs
+        for users to correct.</p>
+  </dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="encoding"><b>encoding&#x00A0;auto</b>|<b>off</b>|<b>rs</b>|<b>baser</b>|<b>llrs</b>&#x00A0;[...]</dt>
+  <dd>
+    <p class="Pp">Sets the FEC encoding for the device. Combinations of options
+        are specified as e.g. <b>encoding auto rs</b> ; the semantics of such
+        combinations vary between drivers.</p>
+    <div class="table-wrap"><table class="tbl">
+      <tr>
+        <td><b>auto</b></td>
+        <td>Use the driver's default encoding</td>
+      </tr>
+      <tr>
+        <td><b>off</b></td>
+        <td>Turn off FEC</td>
+      </tr>
+      <tr>
+        <td><b>RS</b></td>
+        <td>Force RS-FEC encoding</td>
+      </tr>
+      <tr>
+        <td><b>BaseR</b></td>
+        <td>Force BaseR encoding</td>
+      </tr>
+      <tr>
+        <td><b>LLRS</b></td>
+        <td>Force LLRS-FEC encoding</td>
+      </tr>
+    </table></div>
+  </dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="Q"><b>-Q|--per-queue</b></dt>
+  <dd>Applies provided sub command to specific queues.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="queue_mask"><b>queue_mask
+    %x</b></dt>
+  <dd>Sets the specific queues which the sub command is applied to. If
+      queue_mask is not set, the sub command will be applied to all queues.</dd>
+  <dt id="sub_command"><b>sub_command</b></dt>
+  <dd>Sub command to apply. The supported sub commands include --show-coalesce
+      and --coalesce.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="cable-test"><b>--cable-test</b></dt>
+  <dd>Perform a cable test and report the results. What results are returned
+      depends on the capabilities of the network interface. Typically open pairs
+      and shorted pairs can be reported, along with pairs being O.K. When a
+      fault is detected the approximate distance to the fault may be
+    reported.</dd>
+  <dt id="cable-test-tdr"><b>--cable-test-tdr</b></dt>
+  <dd>Perform a cable test and report the raw Time Domain Reflectometer data. A
+      pulse is sent down a cable pair and the amplitude of the reflection, for a
+      given distance, is reported. A break in the cable returns a big
+      reflection. Minor damage to the cable returns a small reflection. If the
+      cable is shorted, the amplitude of the reflection can be negative. By
+      default, data is returned for lengths between 0 and 150m at 1m steps, for
+      all pairs. However parameters can be passed to restrict the collection of
+      data. It should be noted, that the interface will round the distances to
+      whatever granularity is actually implemented. This is often 0.8 of a
+      meter. The results should include the actual rounded first and last
+      distance and step size.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="first"><b>first
+    &#x00A0;N</b></dt>
+  <dd>Distance along the cable, in meters, where the first measurement should be
+      made.</dd>
+  <dt id="last"><b>last &#x00A0;N</b></dt>
+  <dd>Distance along the cable, in meters, where the last measurement should be
+      made.</dd>
+  <dt id="step"><b>step &#x00A0;N</b></dt>
+  <dd>Distance, in meters, between each measurement.</dd>
+  <dt id="pair"><b>pair &#x00A0;N</b></dt>
+  <dd>Which pair should be measured. Typically a cable has 4 pairs. 0 = Pair A,
+      1 = Pair B, ...</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="monitor"><b>--monitor</b></dt>
+  <dd>Listens to netlink notification and displays them.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="command"><i>command</i></dt>
+  <dd>If argument matching a command is used, ethtool only shows notifications
+      of this type. Without such argument or with --all, all notification types
+      are shown.</dd>
+  <dt id="devname"><i>devname</i></dt>
+  <dd>If a device name is used as argument, only notification for this device
+      are shown. Default is to show notifications for all devices.</dd>
+</dl>
+</div>
+<dl class="Bl-tag">
+  <dt id="show-tunnels"><b>--show-tunnels</b></dt>
+  <dd>Show tunnel-related device capabilities and state. List UDP ports kernel
+      has programmed the device to parse as VxLAN, or GENEVE tunnels.</dd>
+</dl>
+<br/>
+<dl class="Bl-tag">
+  <dt id="show-module"><b>--show-module</b></dt>
+  <dd>Show the transceiver module's parameters.</dd>
+</dl>
+<br/>
+<dl class="Bl-tag">
+  <dt id="set-module"><b>--set-module</b></dt>
+  <dd>Set the transceiver module's parameters.</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="power-mode-policy"><b>power-mode-policy</b>&#x00A0;<b>high</b>|<b>auto</b></dt>
+  <dd>Set the power mode policy for the module. When set to <b>high</b>, the
+      module always operates at high power mode. When set to <b>auto</b>, the
+      module is transitioned by the host to high power mode when the first port
+      using it is put administratively up and to low power mode when the last
+      port using it is put administratively down. The power mode policy can be
+      set before a module is plugged-in.</dd>
+</dl>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="bugs">BUGS</h1>
+<p class="Pp">Not supported (in part or whole) on all network drivers.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="author">AUTHOR</h1>
+<p class="Pp"><b>ethtool</b> was written by David Miller.</p>
+<p class="Pp">Modifications by Jeff Garzik, Tim Hockin, Jakub Jelinek, Andre
+    Majorel, Eli Kupermann, Scott Feldman, Andi Kleen, Alexander Duyck, Sucheta
+    Chakraborty, Jesse Brandeburg, Ben Hutchings, Scott Branden.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="availability">AVAILABILITY</h1>
+<p class="Pp"><b>ethtool</b> is available from
+    <a class="Lk" href="http://www.kernel.org/pub/software/network/ethtool/">http://www.kernel.org/pub/software/network/ethtool/</a></p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">December 2022</td>
+    <td class="foot-os">Ethtool version 6.1</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>ethtool</b> version <b>1:6.1-1</b> (source package ethtool 1:6.1-1).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2</a> (SPDX: <code>GPL-2.0-only</code>), as stated in the page&#x27;s own header (line 5) and debian/copyright &#x27;Files: ethtool.8.in&#x27; stanza.</p>
+<p>The page's original header, reproduced verbatim:</p>
+<pre class="notice-header">.\&quot; -*- nroff -*-
+.\&quot; Copyright 1999 by David S. Miller.  All Rights Reserved.
+.\&quot; Portions Copyright 2001 Sun Microsystems
+.\&quot; Portions Copyright 2007, 2009 Free Software Foundation, Inc.
+.\&quot; This file may be copied under the terms of the GNU Public License.
+.\&quot; 
+.\&quot; There must be no text lines before .TH.  Use &#x27;.&#x27; for vertical spacing.
+.\&quot;
+.\&quot;	.An - list of n alternative values as in &quot;flav vanilla|strawberry&quot;
+.\&quot;</pre>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/ethtool_6.1-1.copyright.txt">debian/copyright</a>, "Files: ethtool.8.in"):</p>
+<pre class="notice-copyright">1999, David S. Miller
+           2001, Sun Microsystems
+           2007, 2009, Free Software Foundation, Inc.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/ethtool-6.1-1/installed/usr/share/man/man8/ethtool.8">usr/share/man/man8/ethtool.8</a> (as installed by the .deb); <a class="source" href="../source/ethtool-6.1-1/upstream/ethtool.8.in">ethtool.8.in</a> (source package). Online: <a href="https://sources.debian.org/src/ethtool/6.1-1/ethtool.8.in/">sources.debian.org/src/ethtool/6.1-1/ethtool.8.in</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>line 1262: the .BI macro inside a table was written as inline font escapes, so its text stays in its table cell</li><li>line 1271: the .BI macro inside a table was written as inline font escapes, so its text stays in its table cell</li><li>line 1285: the .BI macro inside a table was written as inline font escapes, so its text stays in its table cell</li></ul>
+</footer>
+</article>

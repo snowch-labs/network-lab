@@ -1,0 +1,158 @@
+<article class="man-page" data-page="bird.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">BIRD(8)</td>
+    <td class="head-vol">BIRD User Manual</td>
+    <td class="head-rtitle">BIRD(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">bird - BIRD Internet Routing Daemon
+  <br/>
+  birdc - BIRD Internet Routing Daemon remote control
+  <br/>
+  birdcl - BIRD Internet Routing Daemon remote control light</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<p class="Pp HP"><b>bird</b> [<b>-c&#x00A0;</b><b></b><i>config-file</i>]
+    [<b>-d</b>] [<b>-D&#x00A0;</b><b></b><i>debug-file</i>] [<b>-f</b>]
+    [<b>-g&#x00A0;</b><b></b><i>group</i>] [<b>-l</b>] [<b>-p</b>]
+    [<b>-P&#x00A0;</b><b></b><i>pid-file</i>] [<b>-R</b>]
+    [<b>-s&#x00A0;</b><b></b><i>control-socket</i>]
+    [<b>-u&#x00A0;</b><b></b><i>user</i>]</p>
+<p class="Pp HP"><b>birdc</b> [<b>-l</b>] [<b>-r</b>]
+    [<b>-s&#x00A0;</b><b></b><i>control-socket</i>] [<b>-v</b>]</p>
+<p class="Pp HP"><b>birdcl</b> [<b>-l</b>] [<b>-r</b>]
+    [<b>-s&#x00A0;</b><b></b><i>control-socket</i>] [<b>-v</b>]</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp"><b>bird</b> is an Internet Routing Daemon. That is, it sends and
+    receives messages using different protocols in order to discover and
+    exchange routing information with other routing daemons present on the same
+    network. It is able to talk the most widely known routing protocols (such as
+    BGPv4, RIPv2, OSPFv2 and OSPFv3), both on IPv4 and IPv6 and it features a
+    very powerful language for route filtering.</p>
+<p class="Pp"><b>birdc</b> is a remote control for <b>bird</b>. While
+    <b>bird</b> is running, the system administrator can connect to it using
+    <b>birdc</b>, to inspect its internal status and reconfigure it. The two
+    processes use a Unix socket to communicate. Once started, <b>bird</b> will
+    give access to an interactive shell: commands can be completed with TAB and
+    help can be requested by pressing the key `?'. More documentation on the
+    available commands can be found on the website, see below.</p>
+<p class="Pp"><b>birdcl</b> is a light version of <b>birdc</b> remote control
+    for <b>bird</b> without readline/ncurses support. TAB completion isn't
+    available.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="options">OPTIONS</h1>
+<p class="Pp">The <b>bird</b> accepts these options:</p>
+<p class="Pp" id="c"><b>-c </b><b></b><i>config-file</i></p>
+<div class="Bd-indent">Use given configuration file instead of the default
+  /etc/bird/bird.conf.</div>
+<p class="Pp" id="d"><b>-d</b></p>
+<div class="Bd-indent">Enable debug messages to stderr, and run bird in
+  foreground.</div>
+<p class="Pp" id="D"><b>-D </b><b></b><i>debug-file</i></p>
+<div class="Bd-indent">Enable debug messages to given file.</div>
+<p class="Pp" id="f"><b>-f</b></p>
+<div class="Bd-indent">Run bird in foreground.</div>
+<p class="Pp" id="g"><b>-g </b><b></b><i>group</i></p>
+<div class="Bd-indent">Run bird with given group ID.</div>
+<p class="Pp" id="help"><b>--help</b></p>
+<div class="Bd-indent">Display command-line options to bird.</div>
+<p class="Pp" id="l"><b>-l</b></p>
+<div class="Bd-indent">Look for a configuration file and a communication socket
+  in the current working directory instead of in default system locations.
+  However, paths specified by options <b>-c</b>, <b>-s</b> have higher
+  priority.</div>
+<p class="Pp" id="p"><b>-p</b></p>
+<div class="Bd-indent">Just parse the config file and exit. Return value is zero
+  if the config file is valid, nonzero if there are some errors.</div>
+<p class="Pp" id="P"><b>-P </b><b></b><i>pid-file</i></p>
+<div class="Bd-indent">Create a PID file with given filename.</div>
+<p class="Pp" id="R"><b>-R</b></p>
+<div class="Bd-indent">Apply graceful restart recovery after start.</div>
+<p class="Pp" id="s"><b>-s </b><b></b><i>control-socket</i></p>
+<div class="Bd-indent">Use given filename for a socket for communications with
+  the client (remote control), default is /run/bird/bird.ctl.</div>
+<p class="Pp" id="u"><b>-u </b><b></b><i>user</i></p>
+<div class="Bd-indent">Drop privileges and run as given user instead of root.
+  The bird would keep CAP_NET_ADMIN and other network-related capabilities
+  necessary for its function.</div>
+<p class="Pp" id="version"><b>--version</b></p>
+<div class="Bd-indent">Display bird version.</div>
+<p class="Pp"><b>birdc</b> and <b>birdcl</b> accept these options:</p>
+<p class="Pp" id="options-l"><b>-l</b></p>
+<div class="Bd-indent">Look for a communication socket in the current working
+  directory.</div>
+<p class="Pp" id="r"><b>-r</b></p>
+<div class="Bd-indent">Run <b>birdc</b> in restricted mode: only the `show ...'
+  commands are allowed.</div>
+<p class="Pp" id="options-s"><b>-s </b><b></b><i>control-socket</i></p>
+<div class="Bd-indent">Use given filename for a socket for communications with
+  the server, default is /run/bird/bird.ctl.</div>
+<p class="Pp" id="v"><b>-v</b></p>
+<div class="Bd-indent">Numeric return codes are dumped along with messages,
+  making them easily parsable by a program. See the programmer's documentation
+  for information about their meanings.</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="files">FILES</h1>
+<p class="Pp">/etc/bird/bird.conf</p>
+<div class="Bd-indent">The system-wide configuration file to control the
+  behaviour of bird. See the website for more documentation.</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp">More documentation can be found on the website:
+    https://bird.network.cz/.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="authors">AUTHORS</h1>
+<p class="Pp" id="Giovanni"><b>Giovanni Mascellani</b>
+  &lt;mascellani@poisson.phc.unipi.it&gt;</p>
+<div class="Bd-indent">Wrote this manpage for the Debian system.</div>
+<p class="Pp" id="Jakub"><b>Jakub Rui&#x010D;ka</b> &lt;jakub.ruzicka@nic.cz&gt;</p>
+<div class="Bd-indent">Updated this manpage for birdcl.</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="copyright">COPYRIGHT</h1>
+<p class="Pp">Copyright &#x00A9; 2010 Giovanni Mascellani
+  <br/>
+  Copyright &#x00A9; 2022 Jakub Rui&#x010D;ka
+  <br/>
+</p>
+<p class="Pp">This manual page was written for the Debian system (and may be
+    used by others).</p>
+<p class="Pp">Permission is granted to copy, distribute and/or modify this
+    document under the terms of the GNU General Public License, Version 2 or (at
+    your option) any later version published by the Free Software
+  Foundation.</p>
+<p class="Pp">On Debian systems, the complete text of the GNU General Public
+    License can be found in /usr/share/common-licenses/GPL.</p>
+<p class="Pp"></p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">04/26/2023</td>
+    <td class="foot-os">bird</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>bird2</b> version <b>2.0.12-7</b> (source package bird2 2.0.12-7).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in the page&#x27;s own COPYRIGHT section; debian/copyright &#x27;Files: debian/*&#x27; stanza.</p>
+<p>Authors and copyright as stated in the page: <a href="#authors">AUTHORS</a>, <a href="#copyright">COPYRIGHT</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/bird2_2.0.12-7.copyright.txt">debian/copyright</a>, "Files: debian/*"):</p>
+<pre class="notice-copyright">2010-2013 Ondřej Surý &lt;ondrej@debian.org&gt;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/bird2-2.0.12-7/installed/usr/share/man/man8/bird.8">usr/share/man/man8/bird.8</a> (as installed by the .deb); <a class="source" href="../source/bird2-2.0.12-7/upstream/debian/bird.xml">debian/bird.xml</a> (source package). Online: <a href="https://sources.debian.org/src/bird2/2.0.12-7/debian/bird.xml/">sources.debian.org/src/bird2/2.0.12-7/debian/bird.xml</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

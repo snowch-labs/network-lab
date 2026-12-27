@@ -1,0 +1,183 @@
+<article class="man-page" data-page="tc-tbf.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">TC(8)</td>
+    <td class="head-vol">Linux</td>
+    <td class="head-rtitle">TC(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">tbf - Token Bucket Filter</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<p class="Pp"><b>tc qdisc ... tbf rate</b> rate <b>burst</b> bytes/cell <b>(
+    latency</b> ms <b>| limit</b> bytes <b>) [ mpu</b> bytes <b>[ peakrate</b>
+    rate <b>mtu</b> bytes/cell <b>] ]</b></p>
+<p class="Pp">burst is also known as buffer and maxburst. mtu is also known as
+    minburst.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp">The Token Bucket Filter is a classful queueing discipline
+    available for traffic control with the <a class="xr" href="tc.8.html"><b>tc</b>(8)</a> command.</p>
+<p class="Pp">TBF is a pure shaper and never schedules traffic. It is
+    non-work-conserving and may throttle itself, although packets are available,
+    to ensure that the configured rate is not exceeded. It is able to shape up
+    to 1mbit/s of normal traffic with ideal minimal burstiness, sending out data
+    exactly at the configured rates.</p>
+<p class="Pp">Much higher rates are possible but at the cost of losing the
+    minimal burstiness. In that case, data is on average dequeued at the
+    configured rate but may be sent much faster at millisecond timescales.
+    Because of further queues living in network adaptors, this is often not a
+    problem.</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="algorithm">ALGORITHM</h1>
+<p class="Pp">As the name implies, traffic is filtered based on the expenditure
+    of <b>tokens.</b> Tokens roughly correspond to bytes, with the additional
+    constraint that each packet consumes some tokens, no matter how small it is.
+    This reflects the fact that even a zero-sized packet occupies the link for
+    some time.</p>
+<p class="Pp">On creation, the TBF is stocked with tokens which correspond to
+    the amount of traffic that can be burst in one go. Tokens arrive at a steady
+    rate, until the bucket is full.</p>
+<p class="Pp">If no tokens are available, packets are queued, up to a configured
+    limit. The TBF now calculates the token deficit, and throttles until the
+    first packet in the queue can be sent.</p>
+<p class="Pp">If it is not acceptable to burst out packets at maximum speed, a
+    peakrate can be configured to limit the speed at which the bucket empties.
+    This peakrate is implemented as a second TBF with a very small bucket, so
+    that it doesn't burst.</p>
+<p class="Pp">To achieve perfection, the second bucket may contain only a single
+    packet, which leads to the earlier mentioned 1mbit/s limit.</p>
+<p class="Pp">This limit is caused by the fact that the kernel can only throttle
+    for at minimum 1 'jiffy', which depends on HZ as 1/HZ. For perfect shaping,
+    only a single packet can get sent per jiffy - for HZ=100, this means 100
+    packets of on average 1000 bytes each, which roughly corresponds to
+  1mbit/s.</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="parameters">PARAMETERS</h1>
+<p class="Pp">See <a class="xr" href="tc.8.html"><b>tc</b>(8)</a> for how to specify the units of these values.</p>
+<dl class="Bl-tag">
+  <dt id="limit">limit or latency</dt>
+  <dd>Limit is the number of bytes that can be queued waiting for tokens to
+      become available. You can also specify this the other way around by
+      setting the latency parameter, which specifies the maximum amount of time
+      a packet can sit in the TBF. The latter calculation takes into account the
+      size of the bucket, the rate and possibly the peakrate (if set). These two
+      parameters are mutually exclusive.</dd>
+  <dt id="burst">burst</dt>
+  <dd>Also known as buffer or maxburst. Size of the bucket, in bytes. This is
+      the maximum amount of bytes that tokens can be available for
+      instantaneously. In general, larger shaping rates require a larger buffer.
+      For 10mbit/s on Intel, you need at least 10kbyte buffer if you want to
+      reach your configured rate!
+    <p class="Pp">If your buffer is too small, packets may be dropped because
+        more tokens arrive per timer tick than fit in your bucket. The minimum
+        buffer size can be calculated by dividing the rate by HZ.</p>
+    <p class="Pp">Token usage calculations are performed using a table which by
+        default has a resolution of 8 packets. This resolution can be changed by
+        specifying the <b>cell</b> size with the burst. For example, to specify
+        a 6000 byte buffer with a 16 byte cell size, set a burst of 6000/16. You
+        will probably never have to set this. Must be an integral power of
+      2.</p>
+  </dd>
+  <dt id="mpu">mpu</dt>
+  <dd>A zero-sized packet does not use zero bandwidth. For ethernet, no packet
+      uses less than 64 bytes. The Minimum Packet Unit determines the minimal
+      token usage (specified in bytes) for a packet. Defaults to zero.</dd>
+  <dt id="rate">rate</dt>
+  <dd>The speed knob. See remarks above about limits! See <a class="xr" href="tc.8.html"><b>tc</b>(8)</a> for
+      units.</dd>
+</dl>
+<p class="Pp">Furthermore, if a peakrate is desired, the following parameters
+    are available:</p>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="peakrate">peakrate</dt>
+  <dd>Maximum depletion rate of the bucket. The peakrate does not need to be
+      set, it is only necessary if perfect millisecond timescale shaping is
+      required.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="mtu.minburst">mtu/minburst</dt>
+  <dd>Specifies the size of the peakrate bucket. For perfect accuracy, should be
+      set to the MTU of the interface. If a peakrate is needed, but some
+      burstiness is acceptable, this size can be raised. A 3000 byte minburst
+      allows around 3mbit/s of peakrate, given 1000 byte packets.
+    <p class="Pp">Like the regular burstsize you can also specify a <b>cell</b>
+        size.</p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="example-usage">EXAMPLE
+  &amp; USAGE</h1>
+<p class="Pp">To attach a TBF with a sustained maximum rate of 0.5mbit/s, a
+    peakrate of 1.0mbit/s, a 5kilobyte buffer, with a pre-bucket queue size
+    limit calculated so the TBF causes at most 70ms of latency, with perfect
+    peakrate behaviour, issue:</p>
+<p class="Pp"># tc qdisc add dev eth0 handle 10: root tbf rate 0.5mbit \
+  <br/>
+   burst 5kb latency 70ms peakrate 1mbit \
+  <br/>
+   minburst 1540</p>
+<p class="Pp">To attach an inner qdisc, for example sfq, issue:</p>
+<p class="Pp"># tc qdisc add dev eth0 parent 10:1 handle 100: sfq</p>
+<p class="Pp">Without inner qdisc TBF queue acts as bfifo. If the inner qdisc is
+    changed the limit/latency is not effective anymore.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><a class="xr" href="tc.8.html"><b>tc</b>(8)</a></p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="author">AUTHOR</h1>
+<p class="Pp">Alexey N. Kuznetsov, &lt;kuznet@ms2.inr.ac.ru&gt;. This manpage
+    maintained by bert hubert &lt;ahu@ds9a.nl&gt;</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">13 December 2001</td>
+    <td class="foot-os">iproute2</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>iproute2</b> version <b>6.1.0-3</b> (source package iproute2 6.1.0-3).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2</a> (SPDX: <code>GPL-2.0-only</code>), as stated in debian/copyright, &#x27;Files: *&#x27; stanza; upstream COPYING.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/iproute2_6.1.0-3.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">1996-2001 Alexey Kuznetsov &lt;kuznet@ms2.inr.ac.ru&gt;
+           1996-2017 Stephen Hemminger &lt;stephen@networkplumber.org&gt;
+           1999 Pavel Golubev &lt;pg@ksi-linux.com&gt;
+           2001-2004 Lubomir Bulej &lt;pallas@kadan.cz&gt;
+           2001 Robert Olsson &lt;robert.olsson@its.uu.se&gt;
+           2000-2002 Joakim Axelsson &lt;gozem@linux.nu&gt;
+           2000-2002 J Hadi Salim &lt;hadi@cyberus.ca&gt;
+           2002-2007 Volkswagen Group Electronic Research
+           2003-2010 Jozsef Kadlecsik &lt;kadlec@blackhole.kfki.hu&gt;
+           2004 Harald Welte &lt;laforge@gnumonks.org&gt;
+           2004-2007 USAGI/WIDE Project
+           2006,2008 Junio C Hamano
+           2008 Intel Corporation.
+           2009 Wolfgang Grandegger &lt;wg@grandegger.com&gt;
+           2011 Czech Technical University in Prague
+           2011 Volkswagen Group Research
+           2011-2012 Kathleen Nichols &lt;nichols@pollere.com&gt;
+           2011-2012 Van Jacobson &lt;van@pollere.com&gt;
+           2012 Michael D. Taht &lt;dave.taht@bufferbloat.net&gt;
+           2012 Eric Dumazet &lt;edumazet@google.com&gt;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/iproute2-6.1.0-3/installed/usr/share/man/man8/tc-tbf.8">usr/share/man/man8/tc-tbf.8</a> (as installed by the .deb). Online: <a href="https://sources.debian.org/src/iproute2/6.1.0-3/man/man8/tc-tbf.8/">sources.debian.org/src/iproute2/6.1.0-3/man/man8/tc-tbf.8</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>
