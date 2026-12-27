@@ -163,8 +163,30 @@ def mandoc(roff):
                        capture_output=True, check=True)
     lint = subprocess.run(["mandoc", "-T", "lint", "-W", "unsupp"], input=roff.encode(),
                           capture_output=True)
-    msgs = [re.sub(r"^mandoc: <stdin>:", "line ", l) for l in lint.stderr.decode().splitlines() if "UNSUPP" in l]
+    msgs = [re.sub(r"^mandoc: <stdin>:", "line ", l) for l in (lint.stdout + lint.stderr).decode().splitlines() if "UNSUPP" in l]
     return r.stdout.decode(), msgs
+
+
+def summarise_unsupp(msgs):
+    """Group mandoc's UNSUPP notes: 'line 260:4: UNSUPP: ignoring macro in table: sp' x N."""
+    groups = {}
+    for m in msgs:
+        mm = re.match(r"^line (\d+):\d+: UNSUPP: (.*)$", m)
+        if not mm:
+            groups.setdefault(m, []).append(None)
+            continue
+        groups.setdefault(mm.group(2), []).append(int(mm.group(1)))
+    out = []
+    for what, lines in sorted(groups.items()):
+        lines = [l for l in lines if l is not None]
+        where = ""
+        if lines:
+            where = f" at line {lines[0]}" if len(lines) == 1 else f" {len(lines)} times, lines {min(lines)} to {max(lines)}"
+        why = ""
+        if re.search(r"ignoring macro in table: (sp|br)$", what):
+            why = " (vertical space or a line break inside a table cell; no text)"
+        out.append(f"mandoc: {what}{where}{why}")
+    return out
 
 
 # ---------------------------------------------------------------- HTML post-processing
@@ -503,7 +525,7 @@ def main():
             if not hit:
                 die(f"{p['id']}: section {want} not found")
             secs.append((hit[0]["id"], hit[0]["label"]))
-        extra = changes + ["mandoc: " + m for m in unsupp]
+        extra = changes + summarise_unsupp(unsupp)
         notice = notice_block(p, header, stanza, secs, extra, files, p["upstream"][0])
         name_line = ""
         m = re.search(r'<h1[^>]*id="name"[^>]*>.*?</h1>\s*(.*?)</section>', frag, re.S)
