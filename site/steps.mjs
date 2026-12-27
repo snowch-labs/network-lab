@@ -7,7 +7,7 @@
 // From 48rem the lesson's picture stays on the left in the bench, and the steps
 // change beside it (the lesson moves its picture: changed(step, wide)).
 
-const WIDE = '(min-width: 48rem)';
+const WIDE = '(min-width: 70rem)';
 export const STEPS = ['read', 'run', 'why', 'fix'];
 
 function make(tag, className = '', text = '') {
