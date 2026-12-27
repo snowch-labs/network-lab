@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six BGP routers, ready to explore</title>
+<meta name="claude:search" content="A real Linux kernel running in the browser through the v86 emulator, resumed from a snapshot with six BGP routers already running in network namespaces. Inspect routes and sessions, cut and restore a link, and run a benchmark that times start-up and failover on this device. Looks like a dark terminal with a status bar and command chips.">
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--panel:#161b22;--line:#2b3440;--ink:#e6edf3;--mute:#9aa7b4;--acc:#4cc38a;--warn:#f0b429}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100dvh}
+header{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+h1{font-size:22px;line-height:1.15;margin:0 0 4px}
+p{margin:0;color:var(--mute);font-size:14px;max-width:70ch}
+#status{margin-top:8px;font-size:14px;color:var(--acc)}
+#bar{height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+button.go{background:var(--acc);border-color:var(--acc);color:#04140c;font-weight:650}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45}
+#term{flex:1;margin:0;padding:10px 12px;min-height:40vh;max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.4 ui-monospace,"Cascadia Mono",Menlo,monospace;background:#05080c}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line)}
+#chips button{flex:none;font:13px ui-monospace,monospace;min-height:40px}
+form{display:flex;gap:8px;padding:8px 12px 12px}
+input{flex:1;font:16px ui-monospace,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+#results{display:none;margin:10px 12px;padding:12px;border:1px solid var(--acc);border-radius:12px;background:var(--panel)}
+#results table{width:100%;border-collapse:collapse;font-size:14px}
+#results td{padding:4px 0;border-bottom:1px solid var(--line)}
+#results td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#results h2{font-size:16px;margin:0 0 6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Six BGP routers, already running</h1>
+  <p>Debian's 6.1 kernel in the v86 emulator, 128 MB of guest RAM. Six routers, each a network namespace running BIRD with its own AS, are joined in a ring and have already converged. Open it and start exploring.</p>
+  <div class="row">
+    <button class="go" id="fast">Open the lab · 31 MB</button>
+  </div>
+  <div id="status">Downloads a 31 MB snapshot of the running lab and resumes it where it was saved.</div>
+  <div id="bar"><i></i></div>
+  <div class="row">
+    <button id="bench" disabled>Run benchmark</button>
+    <button id="cut" disabled>Cut link r1–r2</button>
+    <button id="heal" disabled>Restore link</button>
+  </div>
+</header>
+<section id="results">
+  <h2>Results on this device</h2>
+  <table><tbody id="rt"></tbody></table>
+  <div class="row"><button id="copy">Copy results</button></div>
+</section>
+<pre id="term" aria-live="off"></pre>
+<div id="chips"></div>
+<form id="f"><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Type a command"><button>Run</button></form>
+<script src="libv86.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const term = $("term"), status = $("status"), bar = $("bar").firstElementChild;
+const MEM = 128;
+const chips = [
+  "ip netns list",
+  "ip -n r1 link set r1-r2 up",
+  "ip -n r1 route",
+  "birdc -s /run/bird-r1/ctl show protocols",
+  "ip netns exec r1 ping -c3 -I 10.1.0.1 10.4.0.1",
+  "ip netns exec r1 traceroute -n -s 10.1.0.1 10.4.0.1",
+  "ip netns exec r2 tcpdump -c6 -ni r2-r1",
+  "ip -n r1 -s link",
+  "free -m",
+  "uname -a",
+];
+$("chips").innerHTML = chips.map((c, i) => `<button data-i="${i}">${c.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</button>`).join("");
+
+let emulator = null, serial = "", pending = "", t0 = 0;
+const res = { device: navigator.userAgent, deviceMemoryGB: navigator.deviceMemory ?? "n/a", cores: navigator.hardwareConcurrency ?? "n/a" };
+
+function progress(loaded, total) { bar.style.width = total ? Math.min(100, 100 * loaded / total) + "%" : "30%"; }
+function show() { if (pending) { term.textContent += pending; pending = ""; if (term.textContent.length > 200000) term.textContent = term.textContent.slice(-150000); term.scrollTop = term.scrollHeight; } }
+setInterval(show, 100);
+function send(line) { if (emulator) emulator.serial0_send(line + "\n"); }
+function waitFor(re, from) {
+  return new Promise(resolve => { const tick = () => { const m = serial.slice(from).match(re); m ? resolve(m) : setTimeout(tick, 100); }; tick(); });
+}
+async function run(cmd, re) { const n = serial.length; send(cmd); return waitFor(re, n); }
+
+// The snapshot (gzip) and BIOS images are stored as base64 strings inside JSON files.
+const b64 = t => { const bin = atob(t), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+async function fetchJSON(url, onBytes) {
+  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  const reader = r.body.getReader(), parts = [];
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); onBytes(value.length); }
+  return JSON.parse(await new Blob(parts).text());
+}
+const STATE_PARTS = ["lab-128-0.json", "lab-128-1.json", "lab-128-2.json"], STATE_BYTES = 32169168;
+async function fetchState() {
+  let got = 0;
+  const tick = n => { got += n; progress(got, STATE_BYTES); status.textContent = `Downloading snapshot… ${(got / 1048576).toFixed(1)} of ${(STATE_BYTES / 1048576).toFixed(0)} MB`; };
+  const parts = await Promise.all(STATE_PARTS.map(u => fetchJSON(u, tick).then(j => b64(j[0]))));
+  status.textContent = "Unpacking snapshot…";
+  return new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
+function ready(kind) {
+  const ms = Math.round(performance.now() - t0);
+  res[kind === "fast" ? "instantStartMs" : "coldBootMs"] = ms;
+  status.textContent = `Restored in ${(ms / 1000).toFixed(1)} s. Checking the routers…`;
+  progress(1, 1);
+  for (const b of ["bench", "cut", "heal"]) $(b).disabled = false;
+  if (kind === "fast") healthCheck();
+}
+
+async function start(kind) {
+  $("fast").disabled = true;
+  t0 = performance.now();
+  const cfg = {
+    wasm_path: "v86.wasm",
+    memory_size: MEM * 1048576, vga_memory_size: 2 * 1048576, autostart: true, disable_keyboard: true, disable_mouse: true,
+  };
+  try {
+    const [bios, vga] = (await fetchJSON("bios.json", () => {})).map(b64);
+    cfg.bios = { buffer: bios.buffer }; cfg.vga_bios = { buffer: vga.buffer };
+    if (kind === "fast") {
+      cfg.initial_state = { buffer: await fetchState() };
+      res.snapshotDownloadMs = Math.round(performance.now() - t0);
+      status.textContent = "Restoring the machine…";
+    } else {
+      cfg.bzimage = { url: "bzImage" }; cfg.initrd = { url: "initrd-min.img" };
+      cfg.cmdline = "rdinit=/init init_on_free=1 console=ttyS0 tsc=reliable mitigations=off random.trust_cpu=on quiet loglevel=3";
+      status.textContent = "Downloading kernel and filesystem…";
+    }
+    emulator = new V86(cfg);
+  } catch (e) { status.textContent = "Could not start: " + e.message; status.style.color = "var(--warn)"; return; }
+  emulator.add_listener("download-progress", e => { progress(e.loaded, e.total); status.textContent = `Downloading ${e.file_name || "files"}… ${(e.loaded / 1048576).toFixed(1)} MB`; });
+  emulator.add_listener("download-error", e => { status.textContent = "Download failed: " + (e.file_name || ""); status.style.color = "var(--warn)"; });
+  emulator.add_listener("serial0-output-byte", b => {
+    const c = String.fromCharCode(b); if (c === "\r") return;
+    serial += c; pending += c;
+    if (kind === "cold" && !res.coldBootMs && serial.includes("LAB-READY")) ready("cold");
+  });
+  if (kind === "fast") emulator.add_listener("emulator-ready", () => { status.textContent = "Booting kernel…"; setTimeout(() => { ready("fast"); send(""); }, 50); });
+  else emulator.add_listener("emulator-ready", () => { status.textContent = "Booting kernel… (this is the slow part)"; });
+}
+
+const rows = [
+  ["Snapshot download", r => r.snapshotDownloadMs && `${(r.snapshotDownloadMs / 1000).toFixed(1)} s`],
+  ["Lab restored", r => r.instantStartMs && `${(r.instantStartMs / 1000).toFixed(1)} s`],
+  ["Routes and sessions confirmed", r => r.labUsableMs && `${(r.labUsableMs / 1000).toFixed(1)} s`],
+  ["Routes on r1 / BGP sessions up", r => r.routes != null && `${r.routes} of 5 / ${r.sessions} of 12`],
+  ["Cold boot", r => r.coldBootMs && `${(r.coldBootMs / 1000).toFixed(1)} s`],
+  ["Build 6 routers", r => r.setupMs && `${(r.setupMs / 1000).toFixed(1)} s`],
+  ["BGP convergence", r => r.convergeMs && `${(r.convergeMs / 1000).toFixed(1)} s`],
+  ["End-to-end ping", r => r.ping],
+  ["Failover after link cut", r => r.reconvergeMs && `${r.reconvergeMs} ms`],
+  ["Guest RAM used", r => r.guestUsedMB && `${r.guestUsedMB} of ${r.guestTotalMB} MB`],
+  ["BIRD, 6 processes", r => r.birdKB && `${(r.birdKB / 1024).toFixed(1)} MB`],
+  ["Page JS heap", r => r.jsHeapMB && `${r.jsHeapMB} MB`],
+];
+function renderResults() {
+  $("results").style.display = "block";
+  $("rt").innerHTML = rows.map(([k, f]) => [k, f(res)]).filter(([, v]) => v).map(([k, v]) => `<tr><td>${k}</td><td>${String(v).replace(/</g, "&lt;")}</td></tr>`).join("");
+}
+
+// One command line that reports how many BGP routes r1 has and how many of the 12 sessions are Established.
+const CHECK = "n=$(ip -n r1 route | grep -c 'proto bird'); e=$(for i in 1 2 3 4 5 6; do birdc -s /run/bird-r$i/ctl show protocols; done | grep -c Established); echo CHECK routes=$n sessions=$e";
+async function healthCheck() {
+  for (let i = 0; i < 20; i++) {
+    const m = await run(CHECK, /CHECK routes=(\d+) sessions=(\d+)/);
+    res.routes = +m[1]; res.sessions = +m[2];
+    if (res.routes === 5 && res.sessions === 12) break;
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  res.labUsableMs = Math.round(performance.now() - t0);
+  status.textContent = res.routes === 5 && res.sessions === 12
+    ? `Lab ready in ${(res.labUsableMs / 1000).toFixed(1)} s: 5 routes on r1, 12 BGP sessions up. Tap a command below.`
+    : `Lab restored, but only ${res.routes} routes and ${res.sessions} sessions are up. It may still be converging.`;
+}
+async function bench() {
+  $("bench").disabled = true;
+  status.textContent = "Benchmark running: end-to-end ping…";
+  const p = await run("ip netns exec r1 ping -c1 -W2 -I 10.1.0.1 10.4.0.1 >/dev/null && echo PING_OK || echo PING_FAIL", /PING_(OK|FAIL)/);
+  res.ping = p[1];
+  status.textContent = "Benchmark running: measuring memory…";
+  const m = await run("/root/lab/mem.sh", /Mem:\s+(\d+)\s+(\d+)[\s\S]*BIRD_RSS_KB=(\d+)/);
+  Object.assign(res, { guestTotalMB: +m[1], guestUsedMB: +m[2], birdKB: +m[3] });
+  status.textContent = "Benchmark running: cutting a link…";
+  const f = await run("/root/lab/fail-link.sh 6", /RECONVERGE_MS=(\d+)/);
+  res.reconvergeMs = +f[1];
+  status.textContent = "Benchmark running: restoring the link…";
+  await run("ip -n r1 link set r1-r2 up; sleep 4; " + CHECK, /CHECK routes=(\d+) sessions=(\d+)/);
+  if (performance.memory) res.jsHeapMB = Math.round(performance.memory.usedJSHeapSize / 1048576);
+  status.textContent = "Benchmark done. Copy the results to share them.";
+  renderResults();
+}
+
+$("fast").onclick = () => start("fast");
+$("bench").onclick = bench;
+$("cut").onclick = () => send("/root/lab/fail-link.sh 6");
+$("heal").onclick = () => send("ip -n r1 link set r1-r2 up; sleep 4; ip -n r1 route get 10.2.0.1");
+$("chips").onclick = e => { const b = e.target.closest("button"); if (b) send(chips[+b.dataset.i]); };
+$("f").onsubmit = e => { e.preventDefault(); send($("cmd").value); $("cmd").value = ""; };
+$("copy").onclick = async () => {
+  const text = JSON.stringify(res, null, 1);
+  try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied"; }
+  catch { term.textContent += "\n" + text + "\n"; $("copy").textContent = "Copy blocked: results printed in the terminal"; }
+};
+}
+</script>
+</body>
+</html>

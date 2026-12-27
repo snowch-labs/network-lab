@@ -22,7 +22,24 @@ The design under test: **one real Linux kernel in the browser, with many routers
 | BTF / modern eBPF tooling | no | yes |
 | Hosting needs | plain static files (Range requests optional) | cross-origin isolation headers |
 
-Not yet measured on a real phone.
+### On a real phone
+
+Samsung Galaxy S22 Ultra (Exynos 2200, 8 GB), in the Claude Android app's web view, using `phone-index.html`:
+
+| Measure | S22 Ultra | Cloud VM | Phone vs VM |
+|---|---|---|---|
+| Instant start, total | 4.7 s (4.0 s to download 31 MB, 0.7 s to restore) | under 1 s (local files) | network time |
+| Build 6 routers | 14.0 s | 4–8 s | about 2–3× slower |
+| BGP convergence | 3.9 s | about 4.2 s | the same |
+| Failover after a link cut | 538 ms | 150–260 ms | about 2–3× slower |
+| Guest RAM used | 47 of 95 MB | 47 of 95 MB | the same |
+
+- The phone's CPU runs the emulator about 2–3× slower than the cloud VM, not 10×: phones are a workable target.
+- Convergence is bounded by BIRD's timers, not the CPU, so protocol behaviour looks the same on every device.
+- The slow step is building the topology, because the script launches about 150 short processes and process launch is the expensive part under emulation. The fix is a snapshot per lab with the topology already built: `lab-prebuilt-index.html` opens straight into the converged 6-router ring (`bench/make-lab-snapshot.mjs` makes that snapshot).
+- Not yet tested: a cold boot on a phone, a low-memory Android, an iPhone.
+
+Raw numbers: `v86/bench/result-phone-s22-ultra.json`.
 
 ### Findings worth keeping
 
@@ -36,8 +53,8 @@ Not yet measured on a real phone.
 
 - `v86/guest/` builds the guest. `build-min.sh` makes the phone image: kernel plus a 10.9 MB xz initramfs with BusyBox, bash/dash, iproute2, BIRD 2, tcpdump, iperf3, nftables and only the network kernel modules. `build.sh` makes a full Debian root on a 320 MB ext4 disk.
 - `v86/guest/lab/` holds the lab scripts: `bgp-ring.sh` (N routers in a ring, eBGP), `fail-link.sh`, `mem.sh`.
-- `v86/web/dev-index.html` is the test page (`?mem=128`, `?img=disk`, `?state=<snapshot>`). `phone-index.html` is the page used for the phone test, loading the snapshot and BIOS as base64 JSON.
-- `v86/bench/` holds the static server with Range support and the Playwright drivers (`drive.mjs` runs cold boot, snapshot, lab and restore, then writes `result-*.json`).
+- `v86/web/dev-index.html` is the test page (`?mem=128`, `?img=disk`, `?state=<snapshot>`). `phone-index.html` is the page used for the phone test: it resumes a booted machine, loading the snapshot and BIOS as base64 JSON. `lab-prebuilt-index.html` resumes a snapshot of the running 6-router lab and checks that all 12 BGP sessions are up.
+- `v86/bench/` holds the static server with Range support and the Playwright drivers (`drive.mjs` runs cold boot, snapshot, lab and restore, then writes `result-*.json`; `make-lab-snapshot.mjs` saves a snapshot of the built lab; `phonetest.mjs` and `phonetest2.mjs` drive the two phone pages with phone emulation).
 - `qemu-wasm/` holds the comparison: `REPORT.md`, the agent's `HANDOFF.md`, and its build and benchmark scripts.
 
 ## Rebuilding the v86 image
