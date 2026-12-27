@@ -8,6 +8,10 @@
 // `lab-check CHECK...` prints LAB-CHECK name=pass|fail for each check.
 //
 // The lesson page loads libv86.js before this module, which defines V86.
+//
+// The guest has no `man`. A `man PAGE` typed in a terminal never reaches it: the page
+// opens the manual in the Manuals reader (manuals.mjs) and says so in the terminal.
+import { manCommand, manReply } from './manuals.mjs';
 
 const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
@@ -165,6 +169,15 @@ export function mountTerminal(element, {lab, hosts, network, chips, label}) {
     event.preventDefault();
     const command = input.value.trim();
     if (!command || running) return;
+    const man = await manCommand(command).catch(() => ({kind: 'failed'}));
+    if (man) {
+      input.value = '';
+      log += `<span class="term-cmd">${host}# ${esc(command)}</span>\n` + esc(man.kind === 'failed'
+        ? 'The manual pages did not load. Open Manuals at the top of the page.' : manReply(man)) + '\n';
+      paint();
+      if (man.page) dispatchEvent(new CustomEvent('network-lab:open-manual', {detail: {page: man.page.id}}));
+      return;
+    }
     if (!lab.booted) {
       out.innerHTML = log + '<span class="term-muted">The routers are still starting. Try again in a moment.</span>';
       return;

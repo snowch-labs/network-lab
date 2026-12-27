@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Manuals · Network Lab</title>
+<meta name="network-lab-base" content="../">
+<link rel="stylesheet" href="../shell/course-parts.css?v=d3c3b1a519e0">
+<link rel="stylesheet" href="../shell/app-status.css?v=d3c3b1a519e0">
+<link rel="stylesheet" href="../network-lab.css?v=d3c3b1a519e0">
+<script src="../theme.js?v=d3c3b1a519e0"></script>
+<script type="module" src="../app.mjs?v=d3c3b1a519e0"></script>
+<header class="site-header"><a class="brand" href="../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main class="man-main">
+<p class="place"><a href="../">Contents</a></p>
+<h1>Manuals</h1>
+<p class="lead">The manual pages of the tools in this course, from Debian 12, the system in the labs. Each page is whole, as the system has it, with its licence at the end. After your first visit, they work without a connection.</p>
+<div class="man-reader" data-man-reader>
+<p>The reader needs JavaScript. Without it, each page is a plain file:</p>
+<ul class="man-pages" data-man-static>
+<li><a href="pages/ip.8.html">ip(8): show / manipulate routing, network devices, interfaces and tunnels</a></li>
+<li><a href="pages/ip-address.8.html">ip-address(8): protocol address management</a></li>
+<li><a href="pages/ip-link.8.html">ip-link(8): network device configuration</a></li>
+<li><a href="pages/ip-route.8.html">ip-route(8): routing table management</a></li>
+<li><a href="pages/ip-rule.8.html">ip-rule(8): routing policy database management</a></li>
+<li><a href="pages/ip-neighbour.8.html">ip-neighbour(8): neighbour/arp tables management.</a></li>
+<li><a href="pages/ip-netns.8.html">ip-netns(8): process network namespace management</a></li>
+<li><a href="pages/bridge.8.html">bridge(8): show / manipulate bridge addresses and devices</a></li>
+<li><a href="pages/tc.8.html">tc(8): show / manipulate traffic control settings</a></li>
+<li><a href="pages/tc-netem.8.html">tc-netem(8): Network Emulator</a></li>
+<li><a href="pages/tc-tbf.8.html">tc-tbf(8): Token Bucket Filter</a></li>
+<li><a href="pages/ss.8.html">ss(8): another utility to investigate sockets</a></li>
+<li><a href="pages/ping.8.html">ping(8): send ICMP ECHO_REQUEST to network hosts</a></li>
+<li><a href="pages/tracepath.8.html">tracepath(8): traces path to a network host discovering MTU along this path</a></li>
+<li><a href="pages/traceroute.1.html">traceroute(1): print the route packets trace to network host</a></li>
+<li><a href="pages/tcpdump.8.html">tcpdump(8): dump traffic on a network</a></li>
+<li><a href="pages/pcap-filter.7.html">pcap-filter(7): packet filter syntax</a></li>
+<li><a href="pages/nft.8.html">nft(8): Administration tool of the nftables framework for packet filtering and classification</a></li>
+<li><a href="pages/sysctl.8.html">sysctl(8): configure kernel parameters at runtime</a></li>
+<li><a href="pages/sysctl.conf.5.html">sysctl.conf(5): sysctl preload/configuration file</a></li>
+<li><a href="pages/ethtool.8.html">ethtool(8): query or control network driver and hardware settings</a></li>
+<li><a href="pages/iperf3.1.html">iperf3(1): perform network throughput tests</a></li>
+<li><a href="pages/bird.8.html">bird(8): BIRD Internet Routing Daemon birdc - BIRD Internet Routing Daemon remote control birdcl - BIRD Internet Routing Daemon remote control light</a></li>
+<li><a href="pages/nsenter.1.html">nsenter(1): run program in different namespaces</a></li>
+<li><a href="pages/unshare.1.html">unshare(1): run program in new namespaces</a></li>
+<li><a href="pages/ip.7.html">ip(7): Linux IPv4 protocol implementation</a></li>
+<li><a href="pages/icmp.7.html">icmp(7): Linux IPv4 ICMP kernel module.</a></li>
+<li><a href="pages/tcp.7.html">tcp(7): TCP protocol</a></li>
+<li><a href="pages/udp.7.html">udp(7): User Datagram Protocol for IPv4</a></li>
+<li><a href="pages/raw.7.html">raw(7): Linux IPv4 raw sockets</a></li>
+<li><a href="pages/packet.7.html">packet(7): packet interface on device level</a></li>
+<li><a href="pages/netdevice.7.html">netdevice(7): low-level access to Linux network devices</a></li>
+<li><a href="pages/socket.7.html">socket(7): Linux socket interface</a></li>
+<li><a href="pages/arp.7.html">arp(7): Linux ARP kernel module.</a></li>
+<li><a href="pages/ipv6.7.html">ipv6(7): Linux IPv6 protocol implementation</a></li>
+<li><a href="pages/ip-sysctl.html">IP Sysctl (Linux kernel documentation): Kernel settings under /proc/sys/net (sysctl net.*), for the guest&#x27;s kernel</a></li>
+</ul>
+</div>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../lessons/5-4/NOTICE.txt">Licences of the software in this lesson</a> <a href="../lessons/5-4/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../manuals/LICENCES.md">Their licences</a> <a href="../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../LICENSE.txt">MIT licence</a> <a href="../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

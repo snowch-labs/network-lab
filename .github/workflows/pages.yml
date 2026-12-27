@@ -35,7 +35,7 @@ jobs:
       - name: Check that every script parses
         run: |
           set -eu
-          for f in site/*.mjs site/shell/*.mjs site/lessons/*/*.mjs tests/*.cjs; do node --check "$f"; done
+          for f in site/*.mjs site/*.js site/shell/*.mjs site/lessons/*/*.mjs tests/*.cjs; do node --check "$f"; done
       - name: Build the course site
         run: python3 -B build.py
       - name: Check that the pages keep the shared course style

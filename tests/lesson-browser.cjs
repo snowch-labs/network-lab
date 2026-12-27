@@ -6,6 +6,9 @@
 // its marks, the terminal's router tabs and Stop, a first Check that fails with the
 // traceroute hint, the fix on r3, a Check that passes and marks the lesson done, and a
 // reload that keeps it all. Then the home and chapter pages show the done mark.
+// Then Manuals: the lesson's pages in the header's panel, a page whole with its licence
+// notice, a link to one option, a search of every page, `man` in the terminal, the
+// reader's own page, and the reader again without a connection.
 // Screenshots go to $SHOTS (default .work/shots). Needs playwright (NODE_PATH) and,
 // where Playwright has no browser of its own, CHROMIUM.
 const {chromium} = require('playwright');
@@ -134,6 +137,129 @@ async function lesson(browser, {name, width, theme}) {
   await context.close();
 }
 
+// The manual reader, in a fresh browser profile, so that the offline part starts with
+// nothing saved.
+async function manuals(browser, {name, width, theme}) {
+  const context = await browser.newContext({viewport: {width, height: width < 600 ? 844 : 900}, colorScheme: theme});
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(String(error)));
+  page.on('console', message => { if (message.type() === 'error' && !/favicon|ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(message.text() + (message.location()?.url ?? ''))) errors.push(message.text()); });
+  const shot = async label => page.screenshot({path: path.join(SHOTS, `${name}-manuals-${label}.png`)});
+  const panel = '#manuals-dialog';
+  const wide = async selector => page.evaluate(sel => {
+    const box = document.querySelector(sel);
+    return document.documentElement.scrollWidth > innerWidth + 1 || (box && box.scrollWidth > box.clientWidth + 1);
+  }, selector);
+  const target = () => page.evaluate(() => {
+    const node = document.querySelector('#manuals-dialog .is-target, [data-man-reader] .is-target');
+    if (!node) return null;
+    const box = node.getBoundingClientRect();
+    return {id: node.id, page: node.closest('[data-page]')?.dataset.page, inView: box.top >= 0 && box.top < innerHeight};
+  });
+
+  // The control is in the header, before Settings, and lists the lesson's pages.
+  await page.goto(BASE + 'lessons/5-4/');
+  const control = page.locator('header #manuals-open');
+  check(await control.getAttribute('aria-label') === 'Manuals', 'the header has the Manuals control');
+  check(await page.evaluate(() => document.querySelector('#manuals-open').nextElementSibling?.id === 'app-status-open'), 'Manuals stands before Settings');
+  const size = await control.boundingBox();
+  check(size.height >= 44 && size.width >= 44, 'the control is at least 44 px');
+  await control.click();
+  await page.waitForSelector(`${panel} .man-lesson-list li`);
+  check(await page.evaluate(() => document.activeElement?.matches('[data-man-close]')), 'opening the panel moves the focus to Close');
+  const listed = await page.locator(`${panel} .man-lesson-page`).allTextContents();
+  check(listed.join(' ').includes('sysctl(8)') && listed.join(' ').includes('ip-route(8)') && listed.length === 6, 'the panel lists the 6 pages the lesson uses');
+  await page.waitForSelector(`${panel} [data-man-body] .man-page`);
+  await shot('1-panel');
+
+  // A whole page: ip-route(8), then the link to via, which is marked and in view.
+  await page.locator(`${panel} .man-lesson-page`, {hasText: 'ip-route(8)'}).click();
+  await page.waitForSelector(`${panel} [data-man-body] article[data-page="ip-route.8"]`);
+  await page.locator(`${panel} .man-lesson-jump a[data-man-page="ip-route.8"]`).click();
+  await page.waitForFunction(() => document.querySelector('#manuals-dialog .is-target')?.id === 'via');
+  const via = await target();
+  check(via.id === 'via' && via.inView, 'the link to via scrolls to it and marks it');
+  check(await page.evaluate(() => document.activeElement?.id === 'via'), 'the focus moves to via');
+  await shot('2-via');
+  check(!(await wide(panel)), 'the panel and the page do not scroll sideways');
+
+  // The licence notice is shown whole at the end of the page.
+  const notice = page.locator(`${panel} article[data-page="ip-route.8"] footer.man-notice#licence-notice`);
+  await notice.scrollIntoViewIfNeeded();
+  check(await notice.isVisible() && /GNU General Public License/.test(await notice.textContent()), 'the licence notice is visible at the end of the page');
+  check(await page.evaluate(() => document.querySelector('#manuals-dialog article[data-page="ip-route.8"]').lastElementChild.matches('footer.man-notice')), 'the notice is the last part of the page');
+  await shot('3-notice');
+
+  // Find in this page.
+  await page.fill(`${panel} [data-man-find] input`, 'nexthop');
+  await page.press(`${panel} [data-man-find] input`, 'Enter');
+  await page.waitForFunction(() => /^1 of \d+$/.test(document.querySelector('#manuals-dialog [data-man-found]').textContent));
+  check(await page.locator(`${panel} mark.man-hit.is-current`).count() === 1, 'find in this page marks the first match');
+
+  // Search every page, and land on ip-sysctl at ip_forward.
+  await page.fill(`${panel} [data-man-search] input`, 'ip_forward');
+  await page.press(`${panel} [data-man-search] input`, 'Enter');
+  await page.waitForSelector(`${panel} .man-results-list a`);
+  const firstHit = page.locator(`${panel} .man-results-list a`).first();
+  check(await firstHit.getAttribute('data-man-page') === 'ip-sysctl', 'the first result for ip_forward is in ip-sysctl');
+  await shot('4-search');
+  await firstHit.click();
+  await page.waitForFunction(() => document.querySelector('#manuals-dialog .is-target')?.id === 'ip_forward');
+  check((await target()).page === 'ip-sysctl', 'the result opens ip-sysctl at ip_forward');
+  await shot('5-ip-sysctl');
+
+  // Escape closes the panel and gives the focus back to the control.
+  await page.keyboard.press('Escape');
+  check(!(await page.locator(panel).evaluate(node => node.matches(':popover-open'))), 'Escape closes the panel');
+  check(await page.evaluate(() => document.activeElement?.id === 'manuals-open'), 'the focus is back on the control');
+
+  // man in the terminal opens the reader; a page that does not exist gets a clear line.
+  await page.click('#step-3');
+  const term = '#term-example';
+  await page.fill(`${term} input`, 'man sysctl');
+  await page.press(`${term} input`, 'Enter');
+  await page.waitForFunction(() => document.querySelector('#manuals-dialog')?.matches(':popover-open') && document.querySelector('#manuals-dialog article[data-page="sysctl.8"]'));
+  check(/sysctl\(8\) is open in Manuals/.test(await page.locator(`${term} .term-out`).textContent()), 'man sysctl opens sysctl(8) in the reader, and the terminal says so');
+  await shot('6-man-sysctl');
+  await page.keyboard.press('Escape');
+  check(await page.evaluate(() => document.activeElement?.matches('#term-example input')), 'after man, Escape returns to the terminal');
+  await page.fill(`${term} input`, 'man nosuchpage');
+  await page.press(`${term} input`, 'Enter');
+  await page.waitForFunction(selector => /No manual page for nosuchpage/.test(document.querySelector(selector).textContent), `${term} .term-out`);
+  await page.fill(`${term} input`, 'man ip-route | grep get');
+  await page.press(`${term} input`, 'Enter');
+  await page.waitForFunction(selector => /cannot go through a pipe/.test(document.querySelector(selector).textContent), `${term} .term-out`);
+  check(true, 'man nosuchpage and a pipe each print a clear line');
+  await page.keyboard.press('Escape');
+  await shot('7-terminal');
+
+  // The reader's own page, at an address that names a page and a part of it.
+  await page.goto(BASE + 'manuals/?page=ping.8#c');
+  await page.waitForFunction(() => document.querySelector('[data-man-reader] .is-target')?.id === 'c');
+  check((await target()).inView, 'manuals/?page=ping.8#c opens ping(8) at -c');
+  check(!(await wide('[data-man-reader]')), 'the reader\'s page does not scroll sideways');
+  await shot('8-page');
+  await page.waitForFunction(() => document.querySelector('[data-man-reader]').dataset.offline === 'saved', null, {timeout: MINUTE});
+  check(true, 'the first visit saves the reader and the pages in this browser');
+
+  // Without a connection, the reader's page and another manual page still open.
+  await context.setOffline(true);
+  await page.goto(BASE + 'manuals/?page=traceroute.1#q');
+  await page.waitForFunction(() => document.querySelector('[data-man-reader] .is-target')?.id === 'q');
+  check(await page.locator('[data-man-reader] article[data-page="traceroute.1"] footer.man-notice').count() === 1, 'offline, the reader opens traceroute(1) at -q, with its notice');
+  await page.reload();
+  await page.waitForSelector('[data-man-reader] article[data-page="traceroute.1"]');
+  check(true, 'offline, a reload of the reader works');
+  await shot('9-offline');
+  await page.click('#app-status-open');
+  await page.waitForFunction(() => /all 36 manual pages are saved/.test(document.querySelector('[data-manuals-offline]').textContent));
+  check(/no offline copy of its lessons/.test(await page.locator('#app-status-dialog').textContent()), 'Settings says the manual pages are saved, and the lessons are not');
+  await context.setOffline(false);
+  check(!errors.length, 'no script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await context.close();
+}
+
 (async () => {
   fs.mkdirSync(SHOTS, {recursive: true});
   const server = await serve(root, PORT);
@@ -142,7 +268,8 @@ async function lesson(browser, {name, width, theme}) {
   for (const run of RUNS) {
     console.log(run.name);
     try {
-      await lesson(browser, run);
+      if (!process.env.ONLY_MANUALS) await lesson(browser, run);
+      await manuals(browser, run);
     } catch (error) {
       failed++;
       console.log('  FAILED', error.message);

@@ -2,7 +2,7 @@
 
 Run after `python3 -B build.py preflight`, with the shared checkout in .work/shared.
 """
-import pathlib, re, subprocess, sys
+import json, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -30,6 +30,10 @@ for page in SITE.rglob("*.html"):
         target = page.parent / ref
         if ref.endswith("/") or ref == "":
             target = target / "index.html"
+        # The build puts the manual set (manuals/ in the repository) at manuals/ in the site.
+        rel = target.resolve().relative_to(SITE.resolve()) if target.resolve().is_relative_to(SITE.resolve()) else None
+        if rel and rel.parts[:1] == ("manuals",) and (ROOT / rel).exists():
+            continue
         if not target.exists():
             fail.append(f"{page.relative_to(ROOT)} names {ref}, which does not exist")
     # Every page has the shared header, and the source block that the header's links open.
@@ -46,5 +50,17 @@ lesson = (SITE / "lessons/5-4/index.html").read_text()
 for code in re.findall(r"<code>([^<]*)</code>", re.sub(r"<template\b[^>]*>.*?</template>", "", lesson, flags=re.S)):
     if re.search(r"[ |=()\[\]]", code):
         fail.append(f"inline code with a space or an operator in lesson 5.4: {code}")
+# A lesson's Manuals list names pages and parts of them that the manual set has.
+pages = {page["id"]: {a["id"] for a in page["anchors"]} for page in json.loads((ROOT / "manuals/index.json").read_text())["pages"]}
+for page in SITE.rglob("lessons/*/index.html"):
+    found = re.search(r'<script type="application/json" data-lesson-manuals>(.*?)</script>', page.read_text(), re.S)
+    if not found:
+        fail.append(f"{page.relative_to(ROOT)} has no list of the manual pages it uses")
+        continue
+    for entry in json.loads(found[1])["pages"]:
+        if entry["page"] not in pages or entry.get("anchor") and entry["anchor"] not in pages[entry["page"]]:
+            fail.append(f"{page.relative_to(ROOT)} names {entry['page']}#{entry.get('anchor')}, which the manual set does not have")
+        if not 0 < len(entry["note"]) <= 200:
+            fail.append(f"{page.relative_to(ROOT)}: the note on {entry['page']} must be one or two short lines")
 print("\n".join(fail) or "ok")
 sys.exit(1 if fail else 0)
