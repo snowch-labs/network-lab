@@ -1,0 +1,272 @@
+// A lesson in the four steps (steps.mjs) with its hosts in this tab (lab.mjs): the guess,
+// the run of one command, the terminals, and the check of the network to fix with its hints.
+// A lesson's own module gives what is its own: mountLesson({...}). A chapter task has only
+// the network to fix: mountTask({...}).
+//
+// The learner's guess, step and done mark are kept in this browser (progress.mjs); the
+// output is not, so a later visit shows output only after a run.
+//
+// Both take:
+//   id        the lesson's id in progress.mjs, such as first-network-1
+//   name      what the page calls it: Lesson 1.1, The chapter 1 task
+//   machine   {base, engine, bytes, start}: the saved state (lab.mjs)
+//   fix       {network, hosts, chips, checks, hintChecks, notYet, hint, answer, passed}
+// A lesson also takes:
+//   right     the letter of the answer
+//   example   {network, hosts, chips, host, command, ran, wide}: ran matches the output of a
+//             run that shows the answer; wide keeps long lines of output whole, with a scroll
+// A network is [scenario, label, fault]. checks must all pass; hintChecks only choose a
+// hint. hint(ok) gives the hint for the result of the checks, {name: true or false}.
+import { mountSteps } from './steps.mjs';
+import { createLab, mountTerminal } from './lab.mjs';
+import { clear, read, write } from './progress.mjs';
+
+const article = document.querySelector('article[data-lesson]');
+const $ = selector => article.querySelector(selector);
+const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+// Wrong checks before the answer is offered.
+const TRIES = 3;
+
+// The hosts' state, above the steps.
+function mountMachine({base, engine, bytes, start}, changed) {
+  const machine = $('[data-machine]'), text = $('[data-machine-text]'), meter = $('[data-machine-meter]');
+  const lab = createLab({base, engine, bytes, start, noun: 'hosts', status(message, part) {
+    text.textContent = message;
+    meter.hidden = part == null;
+    if (part != null) meter.style.setProperty('--part', Math.round(100 * part) + '%');
+    machine.classList.toggle('is-ready', lab?.booted === true);
+    changed();
+  }});
+  return lab;
+}
+
+// The network to fix: its terminal, Check with its hints, and Reset network.
+function mountFix(lab, record, save, {name, fix, changed}) {
+  const feedback = $('[data-fix-feedback]'), checkButton = $('[data-check]'), resetButton = $('[data-reset-network]');
+  const terminal = mountTerminal($('[data-terminal=fix]'), {lab, hosts: fix.hosts, network: fix.network, chips: fix.chips, noun: 'host',
+    label: 'Terminal output, the network to fix'});
+  const passed = `<strong>Fixed. ${name} is done.</strong> ${fix.passed}`;
+  let wrong = 0, checking = false;
+
+  function result(state, html) {
+    feedback.hidden = false;
+    feedback.classList.toggle('is-wrong', state === 'wrong');
+    feedback.innerHTML = html;
+  }
+
+  async function check() {
+    if (checking) return;
+    if (!lab.booted) return result('wrong', 'The hosts are still starting. Check again in a moment.');
+    checking = true;
+    show();
+    result('', 'Checking…');
+    const answer = await lab.useNetwork(fix.network)
+      ? await lab.shell(`LAB_TIMEOUT_SCALE=2 lab-check ${[...fix.checks, ...(fix.hintChecks ?? [])].join(' ')}`) : null;
+    checking = false;
+    const line = answer?.text.match(/LAB-CHECK (.+)/);
+    if (!line) result('wrong', 'The check did not run. Choose <strong>Reset network</strong>, and try again.');
+    else {
+      const ok = Object.fromEntries(line[1].trim().split(/\s+/).map(pair => pair.split('=')).map(([key, value]) => [key, value === 'pass']));
+      if (fix.checks.every(key => ok[key])) {
+        record.done = true;
+        save();
+        result('', passed);
+      } else {
+        wrong++;
+        result('wrong', `<p><strong>${fix.notYet}</strong></p>${fix.hint(ok)}` +
+          (wrong >= TRIES ? `<details class="lesson-try"><summary>Show the answer</summary>${fix.answer}</details>` : ''));
+      }
+    }
+    changed();
+  }
+
+  async function reset() {
+    if (!lab.booted || checking) return;
+    resetButton.disabled = true;
+    lab.forget();
+    await lab.useNetwork(fix.network);
+    terminal.clear('The network was rebuilt.');
+    if (!record.done) feedback.hidden = true;
+    resetButton.disabled = false;
+  }
+
+  function show() {
+    checkButton.disabled = checking;
+    checkButton.textContent = checking ? 'Checking…' : 'Check';
+    $('[data-donebar]').hidden = !record.done;
+  }
+  checkButton.addEventListener('click', check);
+  resetButton.addEventListener('click', reset);
+  // A passed check still says so on a later visit.
+  if (record.done) result('', passed);
+  return {show};
+}
+
+function mountAgain(id, question) {
+  const again = $('[data-start-again]');
+  again.addEventListener('click', () => {
+    if (!confirm(question)) return;
+    clear(id);
+    location.reload();
+  });
+  return again;
+}
+
+export function mountTask({id, name, machine, fix}) {
+  const record = {...read(id)}, save = () => write(id, record);
+  let part = null;
+  const again = mountAgain(id, `Start this task again? This clears the done mark of ${name[0].toLowerCase()}${name.slice(1)}.`);
+  function show() {
+    part?.show();
+    again.hidden = !record.done;
+    article.querySelector('.lesson-form').classList.toggle('is-onward', Boolean(record.done));
+  }
+  const lab = mountMachine(machine, show);
+  part = mountFix(lab, record, save, {name, fix, changed: show});
+  show();
+  lab.ready().then(() => lab.useNetwork(fix.network));
+  lab.boot();
+}
+
+export function mountLesson({id, name, machine, right, example, fix}) {
+  const form = $('.lesson-form');
+  // What is kept: {step, guess, marked, ran, done}. marked: a run has shown the answer.
+  const record = {...read(id)}, save = () => write(id, record);
+  let steps = null, part = null;
+  const lab = mountMachine(machine, () => show());
+
+  // The pictures: on a wide screen in the bench beside the steps, on a phone in the step.
+  const exampleNet = $('[data-net=example]'), fixNet = $('[data-net=fix]');
+  const slot = key => $(`[data-slot=${key}]`);
+  steps = mountSteps(form, {
+    changed(step, wide) {
+      if (wide) {
+        steps?.bench.replaceChildren(step === 'fix' ? fixNet : exampleNet);
+        if (step !== 'fix') slot('fix').append(fixNet);
+      } else {
+        slot(['run', 'why'].includes(step) ? step : 'read').append(exampleNet);
+        slot('fix').append(fixNet);
+      }
+      if (step && step !== record.step) {
+        record.step = step;
+        save();
+      }
+    },
+  });
+
+  // Step 1: the guess.
+  const choices = [...article.querySelectorAll('[data-choices] input')];
+  const feedback = guess => article.querySelector(`template[data-feedback="${guess ?? ''}"]`).innerHTML;
+  for (const input of choices) {
+    input.checked = input.value === record.guess;
+    input.addEventListener('change', () => {
+      record.guess = input.value;
+      save();
+      show();
+    });
+  }
+
+  // Step 2: the run of the example.
+  const output = $('[data-output]'), verdict = $('[data-verdict]'), runButton = $('[data-run]'), afterRun = $('[data-after-run]');
+  let ranHere = false, running = false;
+  async function runExample() {
+    if (running) return;
+    running = true;
+    show();
+    output.classList.remove('has-output');
+    if (!lab.booted) {
+      output.textContent = 'The hosts are still starting. The command runs as soon as they are ready…';
+      await lab.ready();
+    }
+    if (!lab.isUp(example.network)) output.textContent = 'Building the network…';
+    if (!(await lab.useNetwork(example.network))) {
+      output.textContent = 'The network could not be built. Reload the page to try again.';
+      running = false;
+      return show();
+    }
+    const prompt = `<span class="term-cmd">${example.host}# ${esc(example.command)}</span>\n`;
+    output.innerHTML = prompt;
+    output.classList.toggle('has-output', Boolean(example.wide));
+    const result = await lab.shell(lab.onHost(example.host, example.command), text => { output.innerHTML = prompt + esc(text); });
+    output.innerHTML = prompt + esc(result.text);
+    running = false;
+    ranHere = true;
+    record.ran = true;
+    if (example.ran.test(result.text)) record.marked = true;
+    save();
+    show();
+  }
+
+  // The choices after the run: the answer, and the learner's own guess, in words.
+  function markChoices() {
+    for (const input of choices) {
+      const label = input.closest('.lesson-choice');
+      label.querySelector('.lesson-verdict')?.remove();
+      const answer = input.value === right, guess = input.value === record.guess;
+      label.classList.toggle('is-answer', Boolean(record.marked) && answer);
+      label.classList.toggle('is-guess', Boolean(record.marked) && guess && !answer);
+      input.disabled = Boolean(record.marked);
+      if (!record.marked || (!answer && !guess)) continue;
+      const line = document.createElement('span');
+      line.className = 'lesson-verdict';
+      line.textContent = answer && guess ? 'Your guess was right' : answer ? 'This is the answer' : 'Your guess';
+      label.append(line);
+    }
+  }
+
+  // Steps 3 and 4: the terminals and the check.
+  mountTerminal($('[data-terminal=example]'), {lab, hosts: example.hosts, network: example.network, chips: example.chips, noun: 'host',
+    label: 'Terminal output, the network of the example'});
+  part = mountFix(lab, record, save, {name, fix, changed: () => show()});
+  const again = mountAgain(id, `Start this lesson again? This clears your guess, your place in the lesson and the done mark of lesson ${name.replace(/^Lesson /, '')}.`);
+
+  // Everything that follows from the state: marks, texts and which button is the main one.
+  function show() {
+    if (!steps || !part) return;
+    const marked = Boolean(record.marked), guess = record.guess ?? null;
+    steps.mark('read', marked && guess ? (guess === right ? 'done' : 'missed') : '',
+      marked ? (guess === right ? 'Right' : guess ? 'Not right' : 'Answer: ' + right) : guess ? `Your guess: ${guess}` : '');
+    steps.mark('run', record.ran ? 'done' : '', record.ran ? 'Done' : '');
+    steps.mark('fix', record.done ? 'done' : '', record.done ? 'Fixed: lesson done' : '');
+    markChoices();
+    $('[data-go-run]').textContent = marked ? 'Go to the result' : guess ? 'Run it' : 'Skip the guess, and run it';
+    // One main button: Run until the run has shown its output, then the way on.
+    runButton.textContent = running ? 'Running…' : lab.booted ? 'Run' : 'Run (the hosts are starting)';
+    runButton.disabled = running;
+    runButton.classList.toggle('primary', !ranHere);
+    afterRun.hidden = !ranHere;
+    verdict.hidden = !marked;
+    verdict.classList.toggle('is-wrong', Boolean(guess) && guess !== right);
+    if (marked) verdict.innerHTML = feedback(guess);
+    $('[data-need-run]').hidden = Boolean(record.ran);
+    $('[data-explain]').hidden = !record.ran;
+    part.show();
+    form.classList.toggle('is-onward', Boolean(record.done));
+    again.hidden = !(record.guess || record.ran || record.done);
+  }
+
+  $('[data-go-run]').addEventListener('click', () => {
+    steps.open('run', {focus: true});
+    if (!record.marked && !ranHere) runExample();
+  });
+  runButton.addEventListener('click', runExample);
+  $('[data-go-why]').addEventListener('click', () => steps.open('why', {focus: true}));
+  $('[data-go-run-step]').addEventListener('click', () => steps.open('run', {focus: true}));
+  $('[data-go-fix]').addEventListener('click', () => steps.open('fix', {focus: true}));
+  $('[data-try-again]').addEventListener('click', () => {
+    record.marked = false;
+    record.guess = undefined;
+    ranHere = false;
+    for (const input of choices) input.checked = false;
+    output.textContent = '';
+    save();
+    show();
+    steps.open('read', {focus: true});
+  });
+
+  show();
+  steps.open(['read', 'run', 'why', 'fix'].includes(record.step) ? record.step : 'read');
+  // The network of the step that is open is ready before the learner needs it.
+  lab.ready().then(() => lab.useNetwork(record.step === 'fix' ? fix.network : example.network));
+  lab.boot();
+}

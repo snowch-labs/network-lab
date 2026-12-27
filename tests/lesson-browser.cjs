@@ -2,7 +2,7 @@
 //
 //   node tests/lesson-browser.cjs .work/web [390-light 1200-dark ...]
 //
-// For each width and theme: the home page starts the course, the guess, the run and
+// For each width and theme: the home and chapter pages, the guess, the run and
 // its marks, the terminal's router tabs and Stop, a first Check that fails with the
 // traceroute hint, the fix on r3, a Check that passes and marks the lesson done, and a
 // reload that keeps it all. Then the home and chapter pages show the done mark.
@@ -43,11 +43,12 @@ async function lesson(browser, {name, width, theme}) {
 
   // The home page starts the course at the one lesson that is online.
   await page.goto(BASE);
-  check(await page.locator('[data-next-link]').getAttribute('href') === 'lessons/5-4/', 'the home page starts at lesson 5.4');
+  check(await page.locator('[data-next-link]').getAttribute('href') === 'lessons/1-1/', 'the home page starts at lesson 1.1');
   check((await text('[data-chapter="routers"] [data-state]')) === '1 of 5 lessons online', 'chapter 5 says 1 of 5 lessons online');
   check(await page.locator('.home-planned').count() > 30, 'the other chapters are Planned rows');
   await shot('1-home');
-  await page.click('[data-next-link]');
+  await page.goto(BASE + 'chapters/routers/');
+  await page.click('li[data-lesson="routers-4"] a');
   await page.waitForURL(/lessons\/5-4\/$/);
   await shot('2-lesson-start');
 
@@ -66,9 +67,9 @@ async function lesson(browser, {name, width, theme}) {
   check(await page.locator('[data-step=run].is-done').count() === 1, 'step 2 has a tick');
   await shot('3-run');
 
-  // Step 3: the note on the output, the terminal's tabs and Stop.
+  // Step 3: the explanation, the terminal's tabs and Stop.
   await page.click('[data-go-why]');
-  check(await page.locator('#read-output').isVisible(), 'step 3 explains how to read the output');
+  check(await page.locator('[data-explain] .takeaway').isVisible(), 'step 3 explains what happened');
   const term = '#term-example';
   await page.click(`${term} .term-tabs button[data-host=r2]`);
   check(await page.locator(`${term} .term-tabs button[data-host=r2]`).getAttribute('aria-pressed') === 'true', 'the r2 tab is pressed');
@@ -126,7 +127,7 @@ async function lesson(browser, {name, width, theme}) {
   // The home page and the chapter page show the done mark.
   await page.goto(BASE);
   check((await text('[data-chapter="routers"] [data-state]')) === '1 of 5 lessons done', 'the home page says 1 of 5 lessons done for chapter 5');
-  check((await text('[data-next-label]')) === 'Every lesson so far is done', 'the card says every lesson so far is done');
+  check((await text('[data-next-title]')) === 'Lesson 1.1 A host and its addresses', 'the card goes on with lesson 1.1, the first that is not done');
   await shot('7-home-done');
   await page.goto(BASE + 'chapters/routers/');
   check(await page.locator('li[data-lesson="routers-4"].is-done').count() === 1, 'the chapter page marks 5.4 done');

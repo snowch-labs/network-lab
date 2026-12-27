@@ -1,0 +1,21 @@
+Third-party software in the lessons of chapter 1
+
+lab.bin.gz
+  A saved state of the emulated machine. It holds a running Debian 12 (bookworm) i386 system:
+  the Linux kernel 6.1.0-59-686 (GNU GPL version 2) and Debian packages including busybox-static,
+  bash, dash, iproute2, iputils-ping, traceroute, tcpdump, util-linux, tini, procps, kmod, bird2,
+  iperf3, nftables and ethtool, each under its own licence. The machine was built by
+  spike/v86/guest/build-min.sh in https://github.com/snowch-labs/network-lab, from Debian's
+  binary packages. Each package in it, with its version, its source package and the source
+  version, is listed in
+  https://github.com/snowch-labs/network-lab/blob/main/spike/v86/guest/packages.txt
+  The build of this machine wrote the same list.
+  To fetch the source of a package, open https://snapshot.debian.org/package/SOURCE/VERSION/
+  with the source package and source version from the list, for example
+  https://snapshot.debian.org/package/iproute2/6.1.0-3/ ; the same sources are also at
+  https://sources.debian.org/
+
+The v86 emulator and the SeaBIOS files that run the machine are the ones of lesson 5.4: see
+  ../5-4/NOTICE.txt and ../5-4/LICENSE-v86.txt
+
+The course's own files are under the MIT licence: https://github.com/snowch-labs/network-lab

@@ -7,39 +7,39 @@
 <title>Learn how networks work by building them · Network Lab</title>
 <meta name="network-lab-base" content="./">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
-<link rel="stylesheet" href="./shell/course-parts.css?v=05700d5d0f23">
-<link rel="stylesheet" href="./shell/app-status.css?v=05700d5d0f23">
-<link rel="stylesheet" href="./network-lab.css?v=05700d5d0f23">
-<script src="./theme.js?v=05700d5d0f23"></script>
-<script type="module" src="./app.mjs?v=05700d5d0f23"></script>
+<link rel="stylesheet" href="./shell/course-parts.css?v=d641c3dc2774">
+<link rel="stylesheet" href="./shell/app-status.css?v=d641c3dc2774">
+<link rel="stylesheet" href="./network-lab.css?v=d641c3dc2774">
+<script src="./theme.js?v=d641c3dc2774"></script>
+<script type="module" src="./app.mjs?v=d641c3dc2774"></script>
 <header class="site-header"><a class="brand" href="./" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main class="home-main" data-course-contents>
 <h1>Learn how networks work by building them</h1>
 <p class="lead">Each lab is a small network of real Linux routers, running in your browser, on a phone too. You type real commands, find out why a packet does not arrive, and mend it.</p>
 <ul class="home-facts"><li>Real Linux routers</li><li>Nothing to install</li><li>No sign-up</li><li>Works on a phone</li></ul>
-<p>The course is being written. One lesson is online so far; the other lessons and chapters are planned.</p>
+<p>The course is being written. Chapter 1 and one lesson of chapter 5 are online so far; the rest is planned.</p>
 <section class="home-next" aria-labelledby="home-next-label">
 <div>
 <p class="home-label" id="home-next-label" data-next-label>Start</p>
-<p class="home-next-title" data-next-title>5.4 Why can&#x27;t r1 reach r4?</p>
+<p class="home-next-title" data-next-title>1.1 A host and its addresses</p>
 <div class="home-meter" data-next-meter hidden><span></span></div>
 <p class="home-small" data-next-progress>Your progress is kept in this browser.</p>
 </div>
-<a class="button primary" href="lessons/5-4/" aria-label="Start: 5.4 Why can&#x27;t r1 reach r4?" data-next-link>Start</a>
+<a class="button primary" href="lessons/1-1/" aria-label="Start: 1.1 A host and its addresses" data-next-link>Start</a>
 </section>
 <h2 id="contents">Contents</h2>
-<details class="home-part">
+<details class="home-part" open>
 <summary><span><span class="home-label">Part 1</span> <h3>One network</h3></span></summary>
 <p class="home-small">Give hosts addresses, send the first packets, and see the frames that carry them.</p>
 <ol class="home-rows">
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>1</span> <span class="what">Your first network</span> <span class="state">Planned</span></span></li>
+<li><a href="chapters/first-network/" data-chapter="first-network"><span class="n"><span class="visually-hidden">Chapter </span>1</span> <span class="what">Your first network</span> <span class="state" data-state></span></a></li>
 <li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>2</span> <span class="what">Ethernet and ARP</span> <span class="state">Planned</span></span></li>
 <li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>3</span> <span class="what">Addresses and subnets</span> <span class="state">Planned</span></span></li>
 <li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>4</span> <span class="what">Switches and broadcasts</span> <span class="state">Planned</span></span></li>
 <li><span class="home-planned"><span class="n"></span> <span class="what">Optional project</span> <span class="state">Planned</span></span></li>
 </ol>
 </details>
-<details class="home-part" open>
+<details class="home-part">
 <summary><span><span class="home-label">Part 2</span> <h3>Between networks</h3></span></summary>
 <p class="home-small">Join networks with routers, follow a packet hop by hop, and control what gets through.</p>
 <ol class="home-rows">
@@ -107,7 +107,7 @@
 <li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>31</span> <span class="what">Dropping packets early with XDP</span> <span class="state">Planned</span></span></li>
 </ol>
 </details>
-<script type="application/json" data-course>[{"folder":"routers","number":5,"title":"Routers and forwarding","total":6,"planned":5,"lessons":[{"id":"routers-4","href":"lessons/5-4/","text":"5.4 Why can't r1 reach r4?"}]}]</script>
+<script type="application/json" data-course>[{"folder":"first-network","number":1,"title":"Your first network","total":5,"planned":4,"lessons":[{"id":"first-network-1","href":"lessons/1-1/","text":"1.1 A host and its addresses"},{"id":"first-network-2","href":"lessons/1-2/","text":"1.2 Ask for a reply with ping"},{"id":"first-network-3","href":"lessons/1-3/","text":"1.3 Loopback stays inside the host"},{"id":"first-network-4","href":"lessons/1-4/","text":"1.4 A link that is down"},{"id":"first-network-task","href":"lessons/1-task/","text":"Task Set up two hosts"}]},{"folder":"routers","number":5,"title":"Routers and forwarding","total":6,"planned":5,"lessons":[{"id":"routers-4","href":"lessons/5-4/","text":"5.4 Why can't r1 reach r4?"}]}]</script>
 <p class="place"><a href="/">All courses</a></p>
 </main>
 <footer>

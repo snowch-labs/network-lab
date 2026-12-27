@@ -11,15 +11,15 @@ faults.
 ## Status
 
 Chapters 1 and 5 are drafted in full in `docs/chapters/`. The course site is online at
-<https://snowch-labs.github.io/network-lab/>: the home page with the whole plan, the page of chapter 5,
-lesson 5.4 "Why can't r1 reach r4?", and the manual reader. The other lessons are not online yet.
+<https://snowch-labs.github.io/network-lab/>: the home page with the whole plan, all of
+chapter 1, lesson 5.4 "Why can't r1 reach r4?", and the manual reader. The other lessons are not online yet.
 
 - [`plan.json`](plan.json): every part and chapter in order, in C Foundry's form. Five parts, plus two
   optional ones (data-centre networks; eBPF and fast paths).
 - [`docs/course-plan.md`](docs/course-plan.md): the lessons planned for every chapter, how a network
   lesson uses the lesson form, what the runtime has to provide, and the decisions that are the owner's.
 - [`docs/chapters/first-network.md`](docs/chapters/first-network.md): chapter 1, "Your first
-  network", with all four lessons and the chapter task written out in full and checked in a real guest.
+  network", with all four lessons and the chapter task written out in full and checked in a real guest. All online.
 - [`docs/chapters/routers.md`](docs/chapters/routers.md): chapter 5, "Routers and forwarding", with
   all five lessons and the chapter task written out in full and checked in a real guest. 5.4 is online.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by
@@ -42,6 +42,9 @@ The site is made the way C Foundry's is:
   `python3 -B shell_import.py COMMIT` moves the course to another shared commit.
 - `contents.py` writes the home page's contents from `plan.json` and the chapter pages, chapter 5's
   lesson rows from `docs/chapters/routers.md`, and the plain list of pages on `site/manuals/`.
+- `site/lesson-form.mjs` runs a lesson of chapter 1 or its task; a lesson's own `lesson.mjs` has only its
+  networks, checks and hints. These lessons share one saved machine, `site/lessons/machine/`, which
+  `spike/v86/bench/coursesnap.mjs` saves. Lesson 5.4 still has its own.
 - `build.py` checks every input against its pin and copies `site/`, and the manual set to `manuals/`,
   into `.work/web/network-lab/`.
   `course.sha256` lists every file of the site, and `pages.sha256` the digest of the built inventory.
@@ -69,7 +72,8 @@ python3 -B build.py verify
 npm ci --prefix .work/shared/templates/minimal-lab/tests --ignore-scripts --no-audit --no-fund
 export NODE_PATH="$PWD/.work/shared/templates/minimal-lab/tests/node_modules"
 export CHROMIUM=/usr/bin/chromium
-node tests/lesson-browser.cjs .work/web    # the lesson and Manuals at 390 and 1200 px, light and dark
+node tests/lesson-browser.cjs .work/web    # lesson 5.4 and Manuals at 390 and 1200 px, light and dark
+node tests/chapter1-browser.cjs .work/web  # chapter 1 at 390 px light and 1200 px dark
 ~~~
 
 Adjust CHROMIUM for the installed browser. `node tests/serve.cjs .work/web` serves the built site at

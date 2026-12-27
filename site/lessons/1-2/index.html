@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>1.2 Ask for a reply with ping · Chapter 1 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=d641c3dc2774">
+<link rel="stylesheet" href="../../shell/app-status.css?v=d641c3dc2774">
+<link rel="stylesheet" href="../../network-lab.css?v=d641c3dc2774">
+<script src="../../theme.js?v=d641c3dc2774"></script>
+<script src="../5-4/libv86.js?v=d641c3dc2774"></script>
+<script type="module" src="lesson.mjs?v=d641c3dc2774"></script>
+<script type="module" src="../../app.mjs?v=d641c3dc2774"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/first-network/">Chapter 1: Your first network</a> <span>Lesson 2 of 4</span></p>
+<article id="lesson" data-lesson="first-network-2">
+<h1 aria-describedby="lesson-place">1.2 Ask for a reply with ping</h1>
+<div class="intro">
+<p>The command <code>ping</code> asks another host for a reply. It sends a <strong>packet</strong>, a small message with an address on it, and waits for the other host to send one back.</p>
+<p>The option <code>-c</code> (<em>count</em>) says how many times to ask. Below, pc-a asks pc-b three times.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts, pc-a at 10.0.1.10 and pc-b at 10.0.1.20, joined by the network net1."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net1</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">pc-b</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command"><span class="net-on">on pc-a:</span> ping -c 3 10.0.1.20</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">After its first line, ping prints three lines that look alike. How does each of them begin?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">64 bytes from 10.0.1.10</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">64 bytes from 10.0.1.20</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">64 bytes to 10.0.1.20</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> Each line is about a reply, and the replies come from pc-b, <code>10.0.1.20</code>.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> ping prints a line when a reply comes back, and the replies come from pc-b.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> ping prints nothing when it sends. It prints a line when a reply comes back, so the line says <em>from</em>.</template>
+<template data-feedback=""><strong>The answer is B.</strong> ping prints a line when a reply comes back, and the replies come from pc-b.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-a, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<section class="output-guide" aria-labelledby="read-output">
+<h3 id="read-output">How to read this output</h3>
+<p>This is the output of one run. Your times will be different, because ping measures them as it runs.</p>
+<pre class="output output-fixed">PING 10.0.1.20 (10.0.1.20) 56(84) bytes of data.
+64 bytes from 10.0.1.20: icmp_seq=1 ttl=64 time=10.9 ms
+64 bytes from 10.0.1.20: icmp_seq=2 ttl=64 time=0.751 ms
+64 bytes from 10.0.1.20: icmp_seq=3 ttl=64 time=0.601 ms
+
+--- 10.0.1.20 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2016ms
+rtt min/avg/max/mdev = 0.601/4.084/10.900/4.820 ms</pre>
+<p><strong>The first line</strong> says what ping is about to do.</p>
+<dl>
+<dt>The address, twice</dt><dd>What you typed, and then its address. They differ when you type a name.</dd>
+<dt>56(84) bytes of data</dt><dd>The size of each request: 56 bytes of data, and 84 with the headers. A <em>header</em> is the label at the front of a packet that says what it is and where it goes.</dd>
+</dl>
+<p><strong>Then one line for each reply.</strong></p>
+<dl>
+<dt>64 bytes from 10.0.1.20</dt><dd>Who replied. The 64 bytes are the 56 bytes of data and ping's own header of 8.</dd>
+<dt><code>icmp_seq</code></dt><dd>The number of the request that this reply answers. If a number is missing, that request got no reply.</dd>
+<dt><code>ttl</code></dt><dd>A limit on how many routers a packet may pass. A <em>router</em> passes packets from one network to the next (chapter 5). Each router takes one off, and a packet that gets to 0 is dropped. Linux starts at 64. This reply still has 64, so it passed no router.</dd>
+<dt><code>time</code></dt><dd>How long the round trip took, there and back, in thousandths of a second (ms). The first one is often the longest, because pc-a first has to find pc-b on the network (chapter 2).</dd>
+</dl>
+<p><strong>The last lines</strong> add it up.</p>
+<dl>
+<dt>3 packets transmitted, 3 received, 0% packet loss</dt><dd>Three requests sent, three replies back, none missing. Read this line first. Its <code>time</code> is for the whole run: about two seconds, because ping waits one second between requests.</dd>
+<dt>rtt min/avg/max/mdev</dt><dd>The round trips again: the shortest, the average, the longest, and how much they vary.</dd>
+</dl>
+</section>
+<p>Ping's request is called an <strong>echo request</strong> and the reply an <strong>echo reply</strong>. Both belong to ICMP, the messages that hosts and routers use to check on the network (chapter 7).</p>
+<h3>When no reply comes</h3>
+<p>Then the lines that begin with <em>64 bytes from</em> are missing. Here pc-a pings an address that no host has:</p>
+<pre class="output output-fixed">PING 10.0.1.99 (10.0.1.99) 56(84) bytes of data.
+From 10.0.1.10 icmp_seq=1 Destination Host Unreachable
+
+--- 10.0.1.99 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 17ms</pre>
+<h3>Watch for</h3>
+<p>The line that begins with <em>From</em> is not a reply. The address in it, <code>10.0.1.10</code>, is pc-a's own: pc-a itself is saying that nobody at <code>10.0.1.99</code> answered. The last line agrees: 0 received.</p>
+<p class="takeaway"><strong>Remember:</strong> one line for each reply that comes back, and the statistics line counts them.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
+<ol>
+<li>Run ping without <code>-c</code>. It goes on until you choose <strong>Stop</strong>. In an ordinary terminal, that is Ctrl+C.<pre class="code-block">ping 10.0.1.20</pre></li>
+<li>Open ping's manual page, and find <code>-c</code> under OPTIONS. Then find the option that sets how long ping waits between two requests. It is in the manual, and not in this lesson.<pre class="code-block">man ping</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 190" role="img" aria-label="Three hosts joined by the network net3: laptop 10.0.3.10, printer 10.0.3.20 and camera 10.0.3.30."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><line class="net-wire" x1="186" y1="58" x2="186" y2="112"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">laptop</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.3.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net3</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">printer</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.3.20</text><rect class="net-box" x="140" y="112" width="92" height="40" rx="8"/><text class="net-name" x="186" y="138" text-anchor="middle">camera</text><text class="net-addr" x="186" y="176" text-anchor="middle">10.0.3.30</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network, with three hosts.</strong> The picture shows the address that each host should have. One host was given a different one, so it does not reply.</p>
+<p><strong>Should work:</strong> on the laptop, every address in the picture replies to ping.</p>
+<ol class="step-how">
+<li>On the laptop, ping the other two addresses, one at a time. This asks once:<pre class="code-block">ping -c 1 ADDRESS</pre></li>
+<li>Choose the tab of the host that does not reply, and look at its address:<pre class="code-block">ip addr</pre></li>
+<li>Give that host the address in the picture. <code>dev</code> comes before the interface, here <code>eth0</code>:<pre class="code-block code-form">ip addr add ADDRESS/24 dev INTERFACE</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 1.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../1-3/">Next: 1.3 Loopback stays inside the host</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"c","note":"-c sets how many requests ping sends."},{"page":"ping.8","anchor":"icmp-packet-details","note":"Why ping counts 56, 64 and 84 bytes."},{"page":"ip-address.8","anchor":"ip-address-add-add-new-protocol-address","note":"ip addr add gives an interface an address."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../1-1/">1.1 A host and its addresses</a><a rel="next" href="../1-3/">1.3 Loopback stays inside the host</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/5-4/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

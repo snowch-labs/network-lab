@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>1.1 A host and its addresses · Chapter 1 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=d641c3dc2774">
+<link rel="stylesheet" href="../../shell/app-status.css?v=d641c3dc2774">
+<link rel="stylesheet" href="../../network-lab.css?v=d641c3dc2774">
+<script src="../../theme.js?v=d641c3dc2774"></script>
+<script src="../5-4/libv86.js?v=d641c3dc2774"></script>
+<script type="module" src="lesson.mjs?v=d641c3dc2774"></script>
+<script type="module" src="../../app.mjs?v=d641c3dc2774"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/first-network/">Chapter 1: Your first network</a> <span>Lesson 1 of 4</span></p>
+<article id="lesson" data-lesson="first-network-1">
+<h1 aria-describedby="lesson-place">1.1 A host and its addresses</h1>
+<div class="intro">
+<p>A <strong>host</strong> is a computer on a network. Here are two, pc-a and pc-b, joined by a network called net1. Each has an <strong>IP address</strong>, the number that other hosts use to reach it.</p>
+<p>The command <code>ip</code> shows a host's network settings, and changes them. The word <code>addr</code>, short for <em>address</em>, asks for addresses.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts, pc-a at 10.0.1.10 and pc-b at 10.0.1.20, joined by the network net1."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net1</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">pc-b</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command"><span class="net-on">on pc-a:</span> ip addr</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which addresses does this command show on pc-a?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">10.0.1.10</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">127.0.0.1
+10.0.1.10</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">10.0.1.10
+10.0.1.20</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The list has <code>10.0.1.10</code>, and also <code>127.0.0.1</code>. The picture shows only the address that other hosts use. The other one is for pc-a itself.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> pc-a's address on net1 is <code>10.0.1.10</code>, and every host has <code>127.0.0.1</code> for itself.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The address <code>10.0.1.20</code> belongs to pc-b. The command shows the addresses of the host it runs on, and does not look at other hosts.</template>
+<template data-feedback=""><strong>The answer is B.</strong> pc-a's address on net1 is <code>10.0.1.10</code>, and every host has <code>127.0.0.1</code> for itself.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-a, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run. There is a lot here. Read only the four marked lines for now.</p>
+<pre class="output has-output output-fixed" tabindex="0" aria-label="The output of ip addr on pc-a"><span class="out-look">1: lo: &lt;LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000</span>    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+<span class="out-look">    inet 127.0.0.1/8 scope host lo</span>       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+<span class="out-look">2: eth0@if3: &lt;BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000</span>    link/ether 86:fc:cc:cb:78:9b brd ff:ff:ff:ff:ff:ff link-netnsid 0
+<span class="out-look">    inet 10.0.1.10/24 scope global eth0</span>       valid_lft forever preferred_lft forever
+    inet6 fe80::84fc:ccff:fecb:789b/64 scope link 
+       valid_lft forever preferred_lft forever</pre>
+<p>An <strong>interface</strong> is a place where a host sends and receives. pc-a has two, and each begins with a number and a name:</p>
+<ul>
+<li><code>lo</code>, short for <em>loopback</em>, is the host itself. Every host has it, with the same address, <code>127.0.0.1</code>.</li>
+<li><code>eth0</code> is the host's link to the network. <em>Eth</em> is short for Ethernet, the kind of link, and 0 means the first one.</li>
+</ul>
+<p>The line that starts with <code>inet</code> holds the interface's address.</p>
+<h3>What is the /24?</h3>
+<p>It says how much of the address names the network. Chapter 3 teaches it. Until then, write it as the lesson gives it.</p>
+<h3>What is @if3?</h3>
+<p>It says where the lab's cable goes, and the number can differ. Your own computer usually shows a plain name, and it may be another one, such as <code>enp3s0</code> for a cable or <code>wlan0</code> for Wi-Fi.</p>
+<h3>The rest can wait</h3>
+<p>The words between <code>&lt;</code> and <code>&gt;</code> say whether the interface works, and lesson 1.4 reads them. The line <code>link/ether</code> is the hardware address (chapter 2), and <code>inet6</code> is a newer kind of address (chapter 11). Nothing in this chapter needs the other words.</p>
+<p class="takeaway"><strong>Remember:</strong> this command shows the addresses of one host, the host it runs on, for each of its interfaces.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Each tab above the terminal is one host. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>Choose the tab <strong>pc-b</strong> and look at its addresses. Which one is the same as on pc-a, and which is different?</li>
+<li>Show one interface only. The word <code>dev</code>, short for <em>device</em>, comes before its name:<pre class="code-block">ip addr show dev eth0</pre></li>
+<li>Linux tools come with a manual. The page for this command is called <code>ip-address</code>, and this opens it in <strong>Manuals</strong>:<pre class="code-block">man ip-address</pre>It is long, and you do not need to read it. In <strong>Find in this page</strong>, type <code>new protocol address</code>. Which command adds an address?</li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts, laptop at 10.0.2.10 and printer, which should have 10.0.2.20, joined by the network net2."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">laptop</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.2.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net2</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">printer</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.2.20</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network: a laptop and a printer.</strong> The printer is new. It should have the address <code>10.0.2.20</code>, but its <code>eth0</code> has no address yet.</p>
+<p><strong>Should work:</strong> on the printer, <code>eth0</code> has the address <code>10.0.2.20/24</code>.</p>
+<p class="step-how">This command gives an interface an address. Write the printer's address and the interface in place of the words in capitals:</p>
+<pre class="code-block code-form">ip addr add ADDRESS/24 dev INTERFACE</pre>
+<p>Choose the tab <strong>printer</strong> first, because a command runs on the host whose tab is chosen. The command prints nothing when it works. Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 1.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../1-2/">Next: 1.2 Ask for a reply with ping</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-address.8","anchor":"ip-address-show-look-at-protocol-addresses","note":"ip addr shows the addresses of a host. addr is short for address, so the page is called ip-address."},{"page":"ip-address.8","anchor":"ip-address-add-add-new-protocol-address","note":"ip addr add gives an interface an address. dev comes before the name of the interface."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/first-network/">Chapter 1 lessons</a><a rel="next" href="../1-2/">1.2 Ask for a reply with ping</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/5-4/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

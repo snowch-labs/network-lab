@@ -22,6 +22,8 @@
 .net-4{max-width:39rem}
 .net-box{fill:var(--page);stroke:var(--ink);stroke-width:1.5}
 .net-wire{stroke:var(--ink);stroke-width:2}
+.net-switch{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}
+.net-cut{stroke:var(--accent);stroke-width:3;fill:none}
 .net-name{font:700 16px var(--mono);fill:var(--ink)}
 .net-addr{font:14px var(--mono);fill:var(--ink)}
 .net-label{font:13px system-ui,sans-serif;fill:var(--muted)}
@@ -40,6 +42,15 @@
 .output-guide dd{margin:0 0 0 1rem}
 .output-guide-note{font-size:var(--small);color:var(--muted)}
 .lesson-again{margin:.6rem 0 0}
+
+/* The lines, or the word, of a long output that the learner reads now. */
+/* An output that the lesson explains is shown whole, and a command to fill in wraps on a phone. */
+.output-fixed{max-height:none}
+.code-form{white-space:pre-wrap;overflow-wrap:anywhere}
+.out-look{display:block;width:max-content;min-width:100%;padding:0 .4rem;margin:0 -.4rem;border-left:4px solid var(--accent);background:var(--good-bg);font-weight:700}
+.out-mark{background:var(--good-bg);color:inherit;font-weight:700;outline:2px solid var(--accent)}
+.flag-list dt{font-weight:700;margin-top:.5rem}
+.flag-list dd{margin:0 0 0 1rem}
 
 /* A terminal with one tab for each router (lab.mjs). The pressed tab is the router that runs the commands. */
 .term{margin:.6rem 0}

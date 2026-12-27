@@ -54,8 +54,8 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
-  # Lesson 5.4 in a real browser, at phone and desktop widths, light and dark:
-  # guess, run, terminal tabs, Stop, Check with its hint, the fix, the done mark.
+  # Lesson 5.4 and chapter 1 in a real browser, at phone and desktop widths, light and dark:
+  # guess, run, terminal tabs, Stop, Check with its hints, the fix, the done mark.
   browser:
     needs: check
     runs-on: ubuntu-24.04
@@ -81,6 +81,7 @@ jobs:
           export CHROMIUM="$(command -v google-chrome)"
           export NODE_PATH="$PWD/.work/shared/templates/minimal-lab/tests/node_modules"
           node tests/lesson-browser.cjs .work/web
+          node tests/chapter1-browser.cjs .work/web
       - name: Verify the tested bytes
         run: |
           python3 -B build.py verify
