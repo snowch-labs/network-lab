@@ -1,0 +1,82 @@
+# Five routers, and two ways from r2 to r3: the network to fix in lesson 5.3.
+#
+#   r1 ---- net12 ---- r2 ------- net23 ------- r3 ---- net35 ---- r5
+#   10.0.12.1     .2    |  10.0.23.2      .3    |  10.0.35.3    .5
+#                     net24                   net34
+#             10.0.24.2 |                       | 10.0.34.3
+#                       +--------- r4 ----------+
+#                       10.0.24.4     10.0.34.4
+#
+# The fault gives r2 a route to net35 through r4. Pings from r1 to r5 still work, so only
+# traceroute shows it: r2, r4, r3, r5 instead of r2, r3, r5.
+version: 1
+name: long-way-round
+title: Traffic goes the long way round
+description: Five routers with two ways from r2 to r3. One route sends traffic the longer way.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net12: {subnet: 10.0.12.0/24, description: "link between r1 and r2"}
+  net23: {subnet: 10.0.23.0/24, description: "link between r2 and r3"}
+  net24: {subnet: 10.0.24.0/24, description: "link between r2 and r4"}
+  net34: {subnet: 10.0.34.0/24, description: "link between r3 and r4"}
+  net35: {subnet: 10.0.35.0/24, description: "link between r3 and r5"}
+
+hosts:
+  r1:
+    description: the router you test from
+    networks: {net12: 10.0.12.1}
+    gateway: 10.0.12.2
+  r2:
+    description: joined to r1, r3 and r4
+    networks: {net12: 10.0.12.2, net23: 10.0.23.2, net24: 10.0.24.2}
+    forwarding: true
+    routes: [{to: 10.0.35.0/24, via: 10.0.23.3}, {to: 10.0.34.0/24, via: 10.0.23.3}]
+  r3:
+    description: joined to r2, r4 and r5
+    networks: {net23: 10.0.23.3, net34: 10.0.34.3, net35: 10.0.35.3}
+    forwarding: true
+    routes: [{to: 10.0.12.0/24, via: 10.0.23.2}, {to: 10.0.24.0/24, via: 10.0.23.2}]
+  r4:
+    description: the longer way from r2 to r3
+    networks: {net24: 10.0.24.4, net34: 10.0.34.4}
+    forwarding: true
+    routes: [{to: 10.0.12.0/24, via: 10.0.24.2}, {to: 10.0.35.0/24, via: 10.0.34.3}, {to: 10.0.23.0/24, via: 10.0.24.2}]
+  r5:
+    description: the router r1 wants to reach
+    networks: {net35: 10.0.35.5}
+    gateway: 10.0.35.3
+
+faults:
+  r2-goes-through-r4:
+    description: r2 sends traffic for r5's network to r4 instead of straight to r3
+    apply:
+      - {host: r2, run: "ip route replace 10.0.35.0/24 via 10.0.24.4"}
+    revert:
+      - {host: r2, run: "ip route replace 10.0.35.0/24 via 10.0.23.3"}
+
+checks:
+  path-is-short:
+    description: traceroute from r1 to r5 lists r2, r3 and r5
+    host: r1
+    # Linux limits how often a host sends the ICMP answers that traceroute reads: a short burst, then
+    # one a second. The sleep and -N 1 (one probe at a time) keep a trace that the learner ran just
+    # before the check from turning a line into "*".
+    run: sleep 1; traceroute -n -q 1 -N 1 -w $((2 * LAB_TIMEOUT_SCALE)) -m 6 10.0.35.5 | tail -n +2 | awk '{print $2}' | tr '\n' ' '
+    timeout: 20
+    expect: {stdout: "10.0.12.2 10.0.23.3 10.0.35.5 "}
+  reaches-r5:
+    description: r1 gets a reply from r5
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.35.5
+    expect: {regex: "1 (packets )?received"}
+  r2-has-route-to-r5:
+    description: r2 has some route to r5's network
+    host: r2
+    run: ip route get 10.0.35.5
+    expect: {contains: "via"}
+  r2-sends-to-r3:
+    description: r2 sends traffic for r5 straight to r3
+    host: r2
+    run: ip route get 10.0.35.5
+    expect: {contains: "via 10.0.23.3"}

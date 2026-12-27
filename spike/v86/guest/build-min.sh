@@ -21,6 +21,8 @@ printf 'export HOME=/root\n. /root/.bashrc\n' > $R/root/.profile
 cp -r /usr/lib/tc $R/lib/ 2>/dev/null || true; cp -r /etc/iproute2 $R/etc/ 2>/dev/null || true
 echo 'root:x:0:0:root:/root:/bin/sh' > $R/etc/passwd; echo 'root:x:0:' > $R/etc/group
 printf 'hosts: files\n' > $R/etc/nsswitch.conf; printf '127.0.0.1 localhost\n' > $R/etc/hosts
+# tcpdump gives up root for this user, and does not start without it
+echo 'tcpdump:x:100:102::/nonexistent:/usr/sbin/nologin' >> $R/etc/passwd; echo 'tcpdump:x:102:' >> $R/etc/group
 # only the kernel modules the labs need, with dependencies
 K=$(ls /lib/modules); mkdir -p $R/lib/modules/$K
 for m in veth bridge 8021q vxlan sch_netem sch_tbf sch_htb sch_fq tcp_bbr wireguard mpls_router mpls_iptunnel vrf nf_tables nft_chain_nat nft_ct nft_masq dummy macvlan ipip ip_gre ip6_tunnel tun ifb act_mirred cls_bpf sch_ingress; do

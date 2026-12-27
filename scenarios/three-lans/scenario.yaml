@@ -1,0 +1,98 @@
+# One router that joins three networks: the network to fix in lessons 5.1 and 5.2.
+#
+#   pc-1 ---- net1 ---- eth0 router eth2 ---- net3 ---- pc-3
+#   10.1.1.10     10.1.1.1   |   10.1.3.1          10.1.3.10
+#                          eth1 10.1.2.1
+#                            |
+#                           net2 ---- pc-2 10.1.2.10
+#
+# 5.1  router-no-net3-address: the router has no address on net3 (eth2)
+# 5.2  pc-2-no-gateway: pc-2 has no default gateway
+version: 1
+name: three-lans
+title: One router, three networks
+description: Three hosts on separate networks, joined by one router.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net1: {subnet: 10.1.1.0/24, description: "pc-1's network"}
+  net2: {subnet: 10.1.2.0/24, description: "pc-2's network"}
+  net3: {subnet: 10.1.3.0/24, description: "pc-3's network"}
+
+hosts:
+  pc-1:
+    description: a host on net1
+    networks: {net1: 10.1.1.10}
+    gateway: 10.1.1.1
+  pc-2:
+    description: a host on net2
+    networks: {net2: 10.1.2.10}
+    gateway: 10.1.2.1
+  pc-3:
+    description: a host on net3
+    networks: {net3: 10.1.3.10}
+    gateway: 10.1.3.1
+  router:
+    description: joins net1 (eth0), net2 (eth1) and net3 (eth2)
+    networks: {net1: 10.1.1.1, net2: 10.1.2.1, net3: 10.1.3.1}
+    forwarding: true
+
+faults:
+  router-no-net3-address:
+    description: the router has no address on net3
+    apply:
+      - {host: router, run: "ip addr del 10.1.3.1/24 dev {if:net3}"}
+    revert:
+      - {host: router, run: "ip addr replace 10.1.3.1/24 dev {if:net3}"}
+  pc-2-no-gateway:
+    description: pc-2 has no default gateway
+    kind: route-removed
+    host: pc-2
+    to: default
+
+checks:
+  pc-3-reaches-pc-1:
+    description: pc-3 gets a reply from pc-1
+    host: pc-3
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.1.1.10
+    expect: {regex: "1 (packets )?received"}
+  pc-2-reaches-pc-1:
+    description: pc-2 gets a reply from pc-1
+    host: pc-2
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.1.1.10
+    expect: {regex: "1 (packets )?received"}
+  pc-2-reaches-pc-3:
+    description: pc-2 gets a reply from pc-3
+    host: pc-2
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.1.3.10
+    expect: {regex: "1 (packets )?received"}
+  router-keeps-net1-net2:
+    description: the router still has its addresses on net1 and net2
+    host: router
+    run: ip -4 -o addr show scope global | awk '{print $2, $4}' | grep -c -x -e "{if:net1} 10.1.1.1/24" -e "{if:net2} 10.1.2.1/24"
+    expect: {stdout: "2"}
+  router-has-net3-address:
+    description: some interface of the router has the address 10.1.3.1, with any prefix
+    host: router
+    run: ip -4 -o addr show
+    expect: {contains: " 10.1.3.1/"}
+  net3-address-on-eth2:
+    description: the interface on net3 has the address 10.1.3.1, with any prefix
+    host: router
+    run: ip -4 -o addr show dev {if:net3}
+    expect: {contains: " 10.1.3.1/"}
+  net3-address-has-prefix:
+    description: the interface on net3 has the address 10.1.3.1 with the prefix /24
+    host: router
+    run: ip -4 -o addr show dev {if:net3}
+    expect: {contains: " 10.1.3.1/24 "}
+  pc-2-has-default-route:
+    description: pc-2 has a default route, right or wrong
+    host: pc-2
+    run: ip route show default
+    expect: {contains: "default via"}
+  pc-2-sends-to-router:
+    description: pc-2's default gateway is the router's address on net2
+    host: pc-2
+    run: ip route show default
+    expect: {regex: "via 10\\.1\\.2\\.1 "}

@@ -73,6 +73,8 @@ Raw numbers: `v86/bench/result-phone-s22-ultra.json` and `v86/bench/result-phone
   `first-network.mjs` runs every command that chapter 1 quotes, one guest per lesson, and compares the results (name sections to run only those, such as `1.2-ex 1.2-fix`).
 - `qemu-wasm/` holds the comparison: `REPORT.md`, the agent's `HANDOFF.md`, and its build and benchmark scripts.
 
+`v86/bench/run-lesson.mjs` runs a file of guest commands and records what each prints; it checked the commands that chapter 5 quotes. Its header says how to start it.
+
 ## Rebuilding the v86 image
 
 Needs Docker with 32-bit (linux/386) images, and HTTPS access to deb.debian.org.
