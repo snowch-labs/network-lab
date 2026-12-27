@@ -12,7 +12,7 @@ const EXAMPLE = ['r2-not-forwarding', 'the network of the example'];
 const FIX = ['r1-to-r4', 'the network to fix', 'r3-not-forwarding'];
 const COMMAND = 'ping -c 3 10.0.23.2';
 // The size of lab.bin.gz, for the download's progress.
-const BYTES = 24156396;
+const BYTES = 24250283;
 
 const article = document.querySelector('article[data-lesson]');
 const form = article.querySelector('.lesson-form');
