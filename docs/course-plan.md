@@ -208,11 +208,21 @@ through a router?" (3.1, 3.4). 5.3 first explains that each router takes one off
 
 ### 11. IPv6
 
+The owner agreed on 2026-12-27 to a fuller chapter: a first lesson on reading an address, and 11.5 to 11.7.
+
+To settle before this chapter is written: the shared scenario format handles IPv4 only. Either the format
+learns IPv6, or each scenario adds its IPv6 addresses with commands of its own. 11.5 needs a program that
+sends router announcements; bird2, which is in the guest, should be able to (not tried yet).
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 11.1 Link-local addresses | Every interface has an `fe80::` address | Ping a link-local address without naming the interface |
-| 11.2 Neighbour discovery | What replaces ARP | Read the neighbour table |
-| 11.3 Global addresses and a router | Routes in IPv6 look the same | A missing IPv6 route |
+| 11.1 Read an IPv6 address | An address is eight groups of hexadecimal digits, `::` stands for groups of zeros, and the first half usually names the network (`/64`). IPv4 has too few addresses for every host | A host was given its address with `::` in the wrong place: find it and give the right one |
+| 11.2 Link-local addresses | Every interface has an `fe80::` address, which works on its own link only | Ping a link-local address without naming the interface |
+| 11.3 Neighbour discovery | What replaces ARP | Read the neighbour table |
+| 11.4 Global addresses and a router | Routes in IPv6 look the same | A missing IPv6 route |
+| 11.5 A host makes its own address | The router announces the network, and each host makes its own address from that, without DHCP | The router announces the wrong network |
+| 11.6 IPv4 and IPv6 side by side | Most hosts have both, and a name can lead to either: which one is used, and what happens when one is broken | A name leads to an IPv6 address that has no route, while IPv4 works |
+| 11.7 A firewall without NAT | Hosts can have addresses that everyone can reach, so the firewall protects them, not NAT | A rule drops all ICMPv6, so the hosts no longer find each other |
 | Task | Give the branch offices IPv6 as well | |
 
 ---
