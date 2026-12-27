@@ -3,7 +3,7 @@
 // A folder's address without its slash moves to the address with it.
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm',
-  '.css': 'text/css', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml'};
+  '.css': 'text/css', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml'};
 
 function serve(root, port = 8157) {
   root = path.resolve(root);

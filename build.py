@@ -6,7 +6,9 @@ and the shared shell copies.
     python3 -B build.py verify     # check the inputs and the built site again
     python3 -B build.py seal       # after a change of site/: write the pins again
 
-The build downloads nothing and changes nothing: it copies site/ byte for byte.
+The build downloads nothing and changes nothing: it copies site/ byte for byte, and
+the manual set (manuals/: the pages, their search data, notices, licences and sources)
+into manuals/ beside the reader's own page.
 It follows C Foundry's build.py. Network Lab pins no runtime release: each lesson
 carries its own machine files (site/lessons/<id>/files.sha256)."""
 from pathlib import Path
@@ -19,6 +21,10 @@ SHARED = Path('.work/shared')
 REV = 'dd8802bb3b5ed35d2e881672f672af83ff5e6b15'
 SITE = Path('.work/web/network-lab')
 COURSE = Path('site')
+# The manual set that manuals/build.sh made and manuals/check.py checks. The site has it
+# at manuals/, where its pages' links to ../licences/ and ../source/ still lead.
+MANUALS = Path('manuals')
+MANUAL_SET = ('pages', 'licences', 'source', 'index.json', 'search.json', 'NOTICE.md', 'LICENCES.md')
 # The shared app shell is copied unchanged into site/shell/ beside a course notice
 # and the shared project's licence, which covers the shell code.
 SHELL_NOTICE = 'README.txt'
@@ -56,6 +62,24 @@ def files(root):
     return result
 
 
+def inputs():
+    """Every file of the site: its name there, and the file it is copied from."""
+    result = {name: COURSE/name for name in files(COURSE)}
+    for part in MANUAL_SET:
+        source = MANUALS/part
+        names = [source] if source.is_file() else [path for path in sorted(source.rglob('*')) if not path.is_dir()]
+        for path in names:
+            require(not path.is_symlink() and path.is_file(), 'Unexpected file ' + str(path))
+            name = 'manuals/' + path.relative_to(MANUALS).as_posix()
+            require(name not in result, 'Two files for ' + name)
+            result[name] = path
+    return result
+
+
+def input_digests():
+    return {name: digest(path) for name, path in sorted(inputs().items())}
+
+
 def version():
     """The version of the course's styles and scripts: twelve signs, the same for all of them."""
     known = ''.join(f'{sha}  {name}\n' for name, sha in files(COURSE).items() if name.endswith(('.css', '.js', '.mjs')))
@@ -74,7 +98,7 @@ def seal():
     mark = version()
     for page in COURSE.rglob('*.html'):
         page.write_text(with_version(page.read_text(), mark))
-    Path('course.sha256').write_text(''.join(f'{sha}  {name}\n' for name, sha in sorted(files(COURSE).items())))
+    Path('course.sha256').write_text(''.join(f'{sha}  {name}\n' for name, sha in input_digests().items()))
     shutil.rmtree('.work/web', ignore_errors=True)
     build()
     Path('pages.sha256').write_text(digest(Path('.work/SHA256SUMS')) + '  .work/SHA256SUMS\n')
@@ -125,7 +149,7 @@ def preflight():
     for page in COURSE.rglob('*.html'):
         text = page.read_text()
         require(text == with_version(text, mark), f'{page} names another version of the styles and scripts. Run build.py seal')
-    require(files(COURSE) == pins(Path('course.sha256')), 'Unreviewed course files. Run build.py seal and review the change')
+    require(input_digests() == pins(Path('course.sha256')), 'Unreviewed course files. Run build.py seal and review the change')
 
 
 def verify():
@@ -149,9 +173,9 @@ def inventory():
 def build():
     preflight()
     SITE.mkdir(parents=True, exist_ok=False)
-    for name in files(COURSE):
+    for name, path in inputs().items():
         (SITE/name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(COURSE/name, SITE/name)
+        shutil.copyfile(path, SITE/name)
     Path('.work/SHA256SUMS').write_text(verify())
 
 

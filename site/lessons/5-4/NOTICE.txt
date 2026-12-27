@@ -14,8 +14,14 @@ lab.bin.gz
   bash, dash, iproute2, iputils-ping, traceroute, tcpdump, util-linux, tini, procps, kmod, bird2,
   iperf3, nftables and ethtool, each under its own licence. The machine was built by
   spike/v86/guest/build-min.sh in https://github.com/snowch-labs/network-lab, from Debian's
-  binary packages. The source of every Debian package of that release is at
-  https://snapshot.debian.org/ and https://sources.debian.org/; on request, the course will
-  give you the exact source package versions.
+  binary packages. The Debian packages that the guest build installs, with each binary
+  package's version and its source package and source version, are listed in
+  https://github.com/snowch-labs/network-lab/blob/main/spike/v86/guest/packages.txt
+  That list was written after this saved state was built, by the same build script run
+  against the Debian 12 archive; the kernel in the list is the kernel in this saved state.
+  To fetch the source of a package, open https://snapshot.debian.org/package/SOURCE/VERSION/
+  with the source package and source version from the list, for example
+  https://snapshot.debian.org/package/iproute2/6.1.0-3/ ; the same sources are also at
+  https://sources.debian.org/
 
 The course's own files are under the MIT licence: https://github.com/snowch-labs/network-lab

@@ -1067,20 +1067,14 @@ This is the chapter's task whose answer is in the manual, and not in a lesson.
 > `ip route` prints every route. Linux can also say which one route it would use for one address, without
 > sending a packet. **Which word goes after** `ip route` **to ask for that?**
 >
-> The answer is in the manual page for `ip route`, which is called `ip-route`:
+> The answer is in the manual page for `ip route`, which is called `ip-route`. Open it in **Manuals**, or type:
 >
 > ```sh
 > man ip-route
 > ```
 >
-> The page is long, about 1,000 lines. To see only the lines that name a command, let `grep` pick them out.
-> It prints the lines that contain the words in quotes:
->
-> ```sh
-> man ip-route | grep "ip route"
-> ```
->
-> Then find the word you think it is in the whole page. The line below it says what it does.
+> The page is long. Search it, as in lesson 2.1: in **Find in this page**, type `ip route` and choose **Next**
+> to go from one command to the next. When you find the word you think it is, the line below it says what it does.
 
 The learner types one word. The page takes `get`, and also `ip route get`.
 
@@ -1115,8 +1109,8 @@ each router in both directions, and forwarding."
 - The two other right answers above pass all eight checks.
 - Wrong tries: an address on another network as gateway, on left, on right and on r1, prints `Error: Nexthop has
   invalid gateway.`
-- `man ip-route` prints 1,001 lines. With `grep "ip route"` it prints 28, and `ip route get` is one of
-  them. Its entry begins `get a single route`.
+- In the Manuals reader, Find in this page for `ip route` in ip-route(8) reaches `ip route get`, and its entry
+  begins `get a single route`.
 
 ---
 
@@ -1151,8 +1145,9 @@ The decisions about one lesson stand at the end of that lesson.
    one picture once. It has the hosts and addresses of the shared example `routed-lan`. 5.5 needs a fault that
    the shared one does not have, and this course does not change the shared repository.
 2. **The manual question.** The guide asks for one task in each chapter whose answer is in the manual, and for
-   one short lesson on reading a manual page before the first. That lesson is now planned as 2.1, but is not
-   written yet, so part 2 explains `grep` in one sentence. The sentence can go if 2.1 teaches `grep`.
+   one short lesson on reading a manual page before the first. That lesson is planned as 2.1, so part 2 sends
+   the learner back to it for searching a page. The guest has no `man`: `man PAGE` in the terminal opens the
+   page in the course's Manuals reader, where Find in this page does what `grep` did here before.
 3. **One router does not forward in the task.** The text says that one router *may* not be passing packets on, so
    that the learner looks. The plan had only the routes.
 
