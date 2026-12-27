@@ -952,7 +952,8 @@ one, and the missing route is on a router between. The example's command is refu
 1. **Another question than the plan's.** The plan asked "does r1's ping reach r4?", with two choices. r1's
    output cannot show the answer. Now the question is what ping prints, so the run marks the guess, and
    tcpdump then shows that the requests arrived.
-2. **Another title.** "Replies need a route back" gives the answer away before the guess.
+2. **Another title.** "Replies need a route back" gives the answer away before the guess. The site's chapter
+   page (`site/chapters/routers/index.html`) still has the old title.
 3. **The fault is on r3, not on r4.** With the fault on r4, the fix would be the example's again: give the
    last host a gateway. On r3 it tests that every router on the way back needs a route. The trace also looks
    just as in 5.4, so the learner sees that the same `*` can have another cause.
@@ -986,7 +987,7 @@ one, and the missing route is on a router between. The example's command is refu
 
 ---
 
-## Chapter 5 task: Join three networks
+## Chapter 5 task: Route three networks
 
 ### Part 1: the network (scenario `two-routers`, fault `only-addresses`)
 
@@ -1159,8 +1160,9 @@ What was checked for 5.1, 5.2, 5.3, 5.5 and the task stands at the end of each. 
   `spike/v86/guest/build-min.sh` on this branch. It has chapter 1's `man` command. The commands ran through
   `on HOST COMMAND`, `lab-up` and `lab-check`, as the page runs them.
   `spike/v86/bench/run-lesson.mjs` runs such a list of commands and records what each prints.
-- The last build repeated every example, fix and "Try it" command, and the revert of every fault, with the
-  results given here. Most of the wrong tries ran only in the builds before it, which had the same networks and tools.
+- On the last build of the guest, every example, fix, "Try it" command and wrong try ran, and the revert of
+  every fault. The outputs quoted here come from those runs and from the builds just before it, so times, hardware
+  addresses and `id` numbers differ from one run to the next.
 - In one guest on a cloud machine, a network with its fault takes 6 to 10 s to build. The guest uses 47 of
   95 MB with the largest one up (`long-way-round`, five routers). Nothing here was measured on a phone.
 - Added to the guest for this chapter: the manual pages of `ip route`, `traceroute` and `sysctl`, and the user
