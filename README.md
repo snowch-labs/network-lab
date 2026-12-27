@@ -57,4 +57,4 @@ node bench/drive.mjs 128 min
 
 ## Licences
 
-v86 is BSD-2-Clause. QEMU is GPL-2.0. The Debian packages in the guest images keep their own licences. The scripts in this repository have no licence chosen yet.
+v86 is BSD-2-Clause. QEMU is GPL-2.0. The Debian packages in the guest images keep their own licences. The scripts and pages in this repository are under the MIT licence (see `LICENSE`). That covers this repository's own files only, not the v86, QEMU or Debian software they download or build.
