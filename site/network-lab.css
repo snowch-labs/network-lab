@@ -116,6 +116,7 @@
 .man-page .tbl-box td{border:1px solid var(--line)}
 .man-page .tbl{margin:.2rem 0}
 .man-page :is(.head,.foot){width:100%;font-size:var(--small);color:var(--muted)}
+.man-page :is(.head,.foot) td,.man-page .tbl:not(.tbl-box) td{border:0}
 .man-page :is(.head-ltitle,.head-vol,.head-rtitle,.foot-os,.foot-date){padding:0 .3rem}
 .man-page dl{margin:.5rem 0}
 .man-page dt{margin-top:.7rem;font-weight:400}
