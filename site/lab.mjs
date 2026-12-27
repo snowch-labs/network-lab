@@ -13,6 +13,9 @@
 // opens the manual in the Manuals reader (manuals.mjs) and says so in the terminal.
 import { manCommand, manReply } from './manuals.mjs';
 
+// How long a learner's command may run, in ms, when something else waits for the machine.
+const PATIENCE = 5000;
+
 const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 // Everything one lesson needs from its machine. base is the folder of the saved state, and
@@ -20,7 +23,7 @@ const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // part is the share downloaded, or null. start is the network that is up in the saved
 // state, and noun what the learner calls the machines in it.
 export function createLab({base, engine = base, bytes, status, start, noun = 'routers'}) {
-  let emulator = null, serial = '', booted = false, failed = false, active = 0, learner = false, busy = Promise.resolve(), turn = Promise.resolve(), current = start, seq = 0;
+  let emulator = null, serial = '', booted = false, failed = false, active = 0, busy = Promise.resolve(), turn = Promise.resolve(), current = start, seq = 0;
   const listeners = new Set(), waiting = new Set();
   const url = (name, folder = engine) => new URL(name, folder).href;
 
@@ -92,10 +95,10 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
 
   const clean = text => text.replace(/lab:~# /g, '');
   // Run a shell line in the guest: {text, code}. onText gets the output so far.
-  function shell(line, onText) {
+  // started is called with the line's number when the guest begins it.
+  function shell(line, onText, started) {
     const job = busy.then(async () => {
       const id = ++seq, from = serial.length;
-      active = id;
       emulator.serial0_send(`printf '\\036S%s\\n' ${id}; ${line}; printf '\\036E%s %s\\n' ${id} $?\n`);
       const start = await waitFor(new RegExp(`\\x1eS${id}\\n`), from, 600000);
       const at = from + start.index + start[0].length;
@@ -103,6 +106,8 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
         const text = serial.slice(at), end = text.indexOf('\x1eE' + id + ' ');
         onText(clean(end < 0 ? text : text.slice(0, end)));
       } : null;
+      active = id;
+      started?.(id);
       if (live) listeners.add(live);
       try {
         const end = await waitFor(new RegExp(`\\x1eE${id} (\\d+)\\n`), at, 600000);
@@ -119,20 +124,45 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
   const encode = text => btoa(unescape(encodeURIComponent(text)));
   // A learner's command on one host, with a time limit so that a ping without -c still ends.
   const onHost = (host, command) => `timeout -s INT 60 on ${host} "$(echo ${encode(command)} | base64 -d)"`;
-  // Ctrl+C also drops the end marker of the line that runs, so send that marker again.
+  // The learner's commands that wait or run: {id, began, hurried}. id is 0 until the command runs.
+  const jobs = new Set();
+  // Ends the learner's command that runs. It never touches a check or the building of a network.
+  // Ctrl+C also drops the end marker of the line, so that marker is sent again.
   function stop() {
     const id = active;
-    if (!emulator || !id) return;
+    if (!id || ![...jobs].some(job => job.id === id)) return;
     emulator.serial0_send('\x03');
     setTimeout(() => { if (active === id) emulator.serial0_send(`printf '\\036E%s 130\\n' ${id}\n`); }, 300);
   }
-  // A command that the learner typed, and an end to one that still runs, such as a ping without
-  // -c: the machine runs one command at a time, and a check would wait for it.
-  async function typed(host, command, onText) {
-    learner = true;
-    try { return await shell(onHost(host, command), onText); } finally { learner = false; }
+  // Runs a command that the learner typed. started() is called when the guest begins it.
+  async function typed(host, command, onText, started = () => {}) {
+    const job = {id: 0, began: 0, hurried: false, timer: 0};
+    jobs.add(job);
+    try {
+      return await shell(onHost(host, command), onText, id => {
+        job.id = id;
+        job.began = Date.now();
+        if (job.hurried) endSoon(job);
+        started();
+      });
+    } finally {
+      clearTimeout(job.timer);
+      jobs.delete(job);
+    }
   }
-  const interrupt = () => { if (learner) stop(); };
+  function endSoon(job) {
+    job.timer = setTimeout(() => { if (active === job.id) stop(); }, Math.max(0, job.began + PATIENCE - Date.now()));
+  }
+  // The machine runs one command at a time, so something else that has to run, such as a check,
+  // waits for the learner's command. A command that was just typed, often the fix itself, runs to
+  // its end; one that has run for PATIENCE, such as a ping without -c, is ended.
+  function interrupt() {
+    for (const job of jobs) {
+      if (job.hurried) continue;
+      job.hurried = true;
+      if (job.id) endSoon(job);
+    }
+  }
 
   // A network with a fault is another network than the same one without it.
   const key = ([name, , fault = '']) => fault ? `${name} ${fault}` : name;
@@ -164,6 +194,7 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
   return {
     boot, shell, onHost, typed, interrupt, stop, useNetwork,
     get booted() { return booted; },
+    get failed() { return failed; },
     // True when the machine runs, false when it could not start.
     ready: () => booted || failed ? Promise.resolve(booted) : new Promise(resolve => waiting.add(resolve)),
     // What to say to a learner who asks for something before the machine runs.
@@ -224,9 +255,8 @@ export function mountTerminal(element, {lab, hosts, network, chips, label, noun 
     if (!lab.isUp(network)) paint('Building the network…\n');
     if (!(await lab.useNetwork(network))) return idle();
     log += `<span class="term-cmd">${on}# ${esc(command)}</span>\n`;
-    // Stop ends the command, not the building of a network before it.
-    stopButton.hidden = false;
-    const result = await lab.typed(on, command, text => paint(text));
+    // Stop shows once the command itself runs: not while a network is built or a check runs before it.
+    const result = await lab.typed(on, command, text => paint(text), () => { stopButton.hidden = false; });
     log += esc(result.text) + (result.code === 124 ? '(stopped after 60 seconds)\n' : '');
     if (log.length > 60000) log = log.slice(-40000);
     paint();

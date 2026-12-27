@@ -283,7 +283,7 @@ export function mountLesson({id, name, machine, right, example, fix}) {
     markChoices();
     $('[data-go-run]').textContent = marked ? 'Go to the result' : guess ? 'Run it' : 'Skip the guess, and run it';
     // One main button: Run until the run has shown its output, then the way on.
-    runButton.textContent = running ? 'Running…' : lab.booted ? 'Run' : 'Run (the hosts are starting)';
+    runButton.textContent = running ? 'Running…' : lab.booted || lab.failed ? 'Run' : 'Run (the hosts are starting)';
     runButton.disabled = running;
     $('[data-try-again]').disabled = running;
     runButton.classList.toggle('primary', !ranHere);

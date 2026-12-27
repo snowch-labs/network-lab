@@ -126,7 +126,7 @@ async function lesson(browser, {name, width, theme}) {
 
   // The home page and the chapter page show the done mark.
   await page.goto(BASE);
-  check((await text('[data-chapter="routers"] [data-state]')) === '1 of 5 lessons done', 'the home page says 1 of 5 lessons done for chapter 5');
+  check((await text('[data-chapter="routers"] [data-state]')) === '1 of 6 done', 'the home page says 1 of 6 done for chapter 5');
   check((await text('[data-next-title]')) === 'Lesson 1.1 A host and its addresses', 'the card goes on with lesson 1.1, the first that is not done');
   await shot('7-home-done');
   await page.goto(BASE + 'chapters/routers/');

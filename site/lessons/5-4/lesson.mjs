@@ -84,6 +84,7 @@ async function runExample() {
       return show();
     }
   }
+  lab.interrupt();
   if (!(await lab.useNetwork(EXAMPLE))) {
     running = false;
     return show();
@@ -177,6 +178,7 @@ async function check() {
 async function resetNetwork() {
   if (!lab.booted || checking) return;
   resetButton.disabled = true;
+  lab.interrupt();
   lab.forget();
   await lab.useNetwork(FIX);
   terminals.fix.clear('The network was rebuilt.');
@@ -194,8 +196,9 @@ function show() {
   markChoices();
   $('[data-go-run]').textContent = marked ? 'Go to the result' : guess ? 'Run it' : 'Skip the guess, and run it';
   // One main button: Run until the run has shown its output, then the way on.
-  runButton.textContent = running ? 'Running…' : lab?.booted ? 'Run' : 'Run (the routers are starting)';
+  runButton.textContent = running ? 'Running…' : lab?.booted || lab?.failed ? 'Run' : 'Run (the routers are starting)';
   runButton.disabled = running;
+  $('[data-try-again]').disabled = running;
   runButton.classList.toggle('primary', !ranHere);
   afterRun.hidden = !ranHere;
   verdict.hidden = !marked;

@@ -166,13 +166,38 @@ async function trouble(browser, options, log) {
   await page.click('#term-fix .term-tabs button[data-host=printer]');
   await page.waitForFunction(() => /inet/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 2 * MINUTE});
   say(/laptop# ip addr show dev eth0[^]*10\.0\.2\.10\/24/.test(await out()), 'a command runs on the host it was typed on, also when another tab is chosen meanwhile');
+  // A ping that nobody stops: the laptop pings itself, because the printer has no address yet.
+  await page.click('#term-fix .term-tabs button[data-host=laptop]');
   await page.fill('#term-fix input', 'ping 10.0.2.10');
   await page.press('#term-fix input', 'Enter');
   await page.waitForSelector('#term-fix [data-term-stop]:not([hidden])');
+  await page.waitForFunction(() => /icmp_seq=6/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: MINUTE});
   const started = Date.now();
   await page.click('[data-check]');
   await page.waitForFunction(() => /^Not fixed/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: MINUTE});
   say(Date.now() - started < 40_000, `Check ends a ping that still runs (${((Date.now() - started) / 1000).toFixed(0)} s)`);
+  // The right command and Check straight after it: the check waits for the command.
+  await page.click('#term-fix .term-tabs button[data-host=printer]');
+  for (const wait of [0, 20, 120, 400]) {
+    await page.click('[data-reset-network]');
+    await page.waitForFunction(() => /The network was rebuilt/.test(document.querySelector('#term-fix .term-out').textContent) && !document.querySelector('[data-reset-network]').disabled, null, {timeout: 2 * MINUTE});
+    await page.fill('#term-fix input', 'ip addr add 10.0.2.20/24 dev eth0');
+    // Both in the page, so that the time between them is what it says.
+    await page.evaluate(wait => {
+      document.querySelector('#term-fix form').requestSubmit();
+      setTimeout(() => document.querySelector('[data-check]').click(), wait);
+    }, wait);
+    await page.waitForTimeout(wait + 50);
+    await page.waitForFunction(() => /^(Not|Fixed|The check)/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: MINUTE});
+    say(/^Fixed\./.test(await page.locator('[data-fix-feedback]').textContent()), `Check ${wait} ms after the right command finds it fixed`);
+  }
+  // A command typed while a check runs waits for it, and has no Stop until it runs.
+  await page.click('[data-check]');
+  await page.fill('#term-fix input', 'ping -c 1 10.0.2.10');
+  await page.press('#term-fix input', 'Enter');
+  say(await page.locator('#term-fix [data-term-stop]').isHidden(), 'no Stop while a check runs before the command');
+  await page.waitForFunction(() => /1 received/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: MINUTE});
+  say(/^Fixed\./.test(await page.locator('[data-fix-feedback]').textContent()), 'a command typed during a check does not disturb it');
   await page.close();
   const broken = await context.newPage();
   await broken.route('**/lab.bin.gz', route => route.fulfill({status: 404, body: ''}));
