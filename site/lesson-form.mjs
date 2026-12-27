@@ -13,8 +13,15 @@
 //   fix       {network, hosts, chips, checks, hintChecks, notYet, hint, answer, passed}
 // A lesson also takes:
 //   right     the letter of the answer
-//   example   {network, hosts, chips, host, command, ran, wide}: ran matches the output of a
-//             run that shows the answer; wide keeps long lines of output whole, with a scroll
+//   example   {network, hosts, chips, host, command, ran, wide, also}: ran matches the output of a
+//             run that shows the answer; wide keeps long lines of output whole, with a scroll;
+//             also (optional) {before, after, into, shows, label}: guest lines run before and
+//             after the command, in one piece with it; before may stand alone. When shows(text) is true for what after
+//             printed, the element into (a selector) shows it, and the element label, which says
+//             "one run" for the output that the page came with, says "your run"
+// A task may also take:
+//   question  a one-word answer that the page checks, as a second part of the task (see mountQuestion).
+//             The task is done when both parts are.
 // A network is [scenario, label, fault]. checks must all pass; hintChecks only choose a
 // hint. hint(ok) gives the hint for the result of the checks, {name: true or false}.
 import { mountSteps } from './steps.mjs';
@@ -41,11 +48,11 @@ function mountMachine({base, engine, bytes, start}, changed) {
 }
 
 // The network to fix: its terminal, Check with its hints, and Reset network.
-function mountFix(lab, record, save, {name, fix, changed}) {
+function mountFix(lab, record, save, {name, fix, changed, complete = () => true, part = ''}) {
   const feedback = $('[data-fix-feedback]'), checkButton = $('[data-check]'), resetButton = $('[data-reset-network]');
   const terminal = mountTerminal($('[data-terminal=fix]'), {lab, hosts: fix.hosts, network: fix.network, chips: fix.chips, noun: 'host',
     label: 'Terminal output, the network to fix'});
-  const passed = `<strong>Fixed. ${name} is done.</strong> ${fix.passed}`;
+  const passed = part ? `<strong>Fixed. ${part}</strong> ${fix.passed}` : `<strong>Fixed. ${name} is done.</strong> ${fix.passed}`;
   let wrong = 0, checking = false;
 
   function result(state, html) {
@@ -69,7 +76,8 @@ function mountFix(lab, record, save, {name, fix, changed}) {
     else {
       const ok = Object.fromEntries(line[1].trim().split(/\s+/).map(pair => pair.split('=')).map(([key, value]) => [key, value === 'pass']));
       if (fix.checks.every(key => ok[key])) {
-        record.done = true;
+        record.fixed = true;
+        record.done = complete();
         save();
         result('', passed);
       } else {
@@ -88,7 +96,7 @@ function mountFix(lab, record, save, {name, fix, changed}) {
     lab.forget();
     await lab.useNetwork(fix.network);
     terminal.clear('The network was rebuilt.');
-    if (!record.done) feedback.hidden = true;
+    if (!record.fixed && !record.done) feedback.hidden = true;
     resetButton.disabled = false;
   }
 
@@ -100,7 +108,7 @@ function mountFix(lab, record, save, {name, fix, changed}) {
   checkButton.addEventListener('click', check);
   resetButton.addEventListener('click', reset);
   // A passed check still says so on a later visit.
-  if (record.done) result('', passed);
+  if (record.fixed || record.done) result('', passed);
   return {show};
 }
 
@@ -114,17 +122,51 @@ function mountAgain(id, question) {
   return again;
 }
 
-export function mountTask({id, name, machine, fix}) {
+// The task's second part: a word to type, with a reply chosen by what was typed, and the
+// answer after three wrong tries. {accept, replies: [[pattern, html]], other, answer, right}.
+function mountQuestion(record, save, question, changed) {
+  const box = $('[data-question]'), input = box.querySelector('input'), reply = box.querySelector('[data-question-feedback]');
+  let wrong = 0;
+  function say(good, html) {
+    reply.hidden = false;
+    reply.classList.toggle('is-wrong', !good);
+    reply.innerHTML = html;
+  }
+  box.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const typed = input.value.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (!typed) return;
+    if (question.accept.test(typed)) {
+      record.answered = true;
+      record.done = Boolean(record.fixed);
+      save();
+      say(true, question.right);
+    } else {
+      wrong++;
+      const found = question.replies.find(([pattern]) => pattern.test(typed));
+      say(false, (found ? found[1] : question.other) +
+        (wrong >= TRIES ? `<details class="lesson-try"><summary>Show the answer</summary>${question.answer}</details>` : ''));
+    }
+    changed();
+  });
+  if (record.answered) say(true, question.right);
+}
+
+export function mountTask({id, name, machine, fix, question}) {
   const record = {...read(id)}, save = () => write(id, record);
   let part = null;
-  const again = mountAgain(id, `Start this task again? This clears the done mark of ${name[0].toLowerCase()}${name.slice(1)}.`);
+  const task = name[0].toLowerCase() + name.slice(1);
+  const again = mountAgain(id, `Start this task again? This clears ${question ? 'both parts' : 'the done mark'} of ${task}.`);
   function show() {
     part?.show();
-    again.hidden = !record.done;
+    again.hidden = !(record.done || record.fixed || record.answered);
     article.querySelector('.lesson-form').classList.toggle('is-onward', Boolean(record.done));
   }
   const lab = mountMachine(machine, show);
-  part = mountFix(lab, record, save, {name, fix, changed: show});
+  part = mountFix(lab, record, save, question
+    ? {name, fix, changed: show, complete: () => Boolean(record.answered), part: 'Part 1 is done.'}
+    : {name, fix, changed: show});
+  if (question) mountQuestion(record, save, question, show);
   show();
   lab.ready().then(running => running && lab.useNetwork(fix.network));
   lab.boot();
@@ -170,7 +212,20 @@ export function mountLesson({id, name, machine, right, example, fix}) {
 
   // Step 2: the run of the example.
   const output = $('[data-output]'), verdict = $('[data-verdict]'), runButton = $('[data-run]'), afterRun = $('[data-after-run]');
-  let ranHere = false, running = false;
+  let ranHere = false, running = false, other = false;
+  // A run can print something else than the question is about, above all after the learner
+  // changed the network. The page says so, and offers the network as the lesson gave it.
+  const otherRun = document.createElement('div');
+  otherRun.className = 'lesson-feedback is-wrong';
+  otherRun.hidden = true;
+  otherRun.innerHTML = '<p role="status">This run does not show what the question is about. If you changed the network, put it back.</p><button type="button">Put the network back, and run again</button>';
+  otherRun.querySelector('button').addEventListener('click', () => {
+    if (running) return;
+    lab.forget();
+    output.focus();
+    runExample();
+  });
+  verdict.after(otherRun);
   async function runExample() {
     if (running) return;
     running = true;
@@ -194,12 +249,22 @@ export function mountLesson({id, name, machine, right, example, fix}) {
     const prompt = `<span class="term-cmd">${example.host}# ${esc(example.command)}</span>\n`;
     output.innerHTML = prompt;
     output.classList.toggle('has-output', Boolean(example.wide));
-    const result = await lab.shell(lab.onHost(example.host, example.command), text => { output.innerHTML = prompt + esc(text); });
-    output.innerHTML = prompt + esc(result.text);
+    // One line for the guest, so that nothing else, such as a check, can come in between.
+    // \x1eA stands between what the command prints and what the line after it prints.
+    const {also} = example, command = lab.onHost(example.host, example.command);
+    const result = await lab.shell([also?.before, command, also?.after && `printf '\\036A\\n'; ${also.after}`].filter(Boolean).join('; '),
+      text => { output.innerHTML = prompt + esc(text.split('\x1eA')[0]); });
+    const [printed, seen = ''] = result.text.split('\x1eA\n');
+    output.innerHTML = prompt + esc(printed);
+    other = !example.ran.test(printed);
+    if (also?.after && !other && also.shows(seen)) {
+      $(also.into).textContent = seen.trimEnd();
+      $(also.label).textContent = 'your run';
+    }
     running = false;
     ranHere = true;
     record.ran = true;
-    if (example.ran.test(result.text)) record.marked = true;
+    if (!other) record.marked = true;
     save();
     show();
   }
@@ -243,7 +308,8 @@ export function mountLesson({id, name, machine, right, example, fix}) {
     $('[data-try-again]').disabled = running;
     runButton.classList.toggle('primary', !ranHere);
     afterRun.hidden = !ranHere;
-    verdict.hidden = !marked;
+    verdict.hidden = !marked || (ranHere && other);
+    otherRun.hidden = !(ranHere && other) || running;
     verdict.classList.toggle('is-wrong', Boolean(guess) && guess !== right);
     if (marked) verdict.innerHTML = feedback(guess);
     $('[data-need-run]').hidden = Boolean(record.ran);

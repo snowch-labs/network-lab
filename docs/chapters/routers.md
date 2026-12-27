@@ -59,7 +59,7 @@ Text before the choices:
 > than one network, and it passes packets from one to the other. Its links are called `eth0` (to lan-a)
 > and `eth1` (to lan-b).
 >
-> **Run** lists the router's addresses.
+> Below, **Run** lists the router's addresses.
 
 The command, on the router:
 
@@ -254,7 +254,7 @@ in view, each beside its network.
 Text before the choices:
 
 > pc-a wants to send to pc-b, which is on another network. For that it needs a **default gateway**: the
-> router that takes its packets for all other networks. pc-a has none yet, and this command sets one.
+> router that takes its packets for all other networks. pc-a has none yet, and the command below sets one.
 >
 > In it, `default` means every address that has no route of its own, and `via` means *through*.
 > **Run** runs it on pc-a.
@@ -351,7 +351,7 @@ From 10.0.1.10 icmp_seq=1 Destination Host Unreachable
 >    ping -c 1 10.0.2.10
 >    ```
 >
-> 3. Choose **Reset network** to put the example back.
+> 3. Reload this page to put the example back.
 
 ### Fix the network and check it (scenario `three-lans`, fault `pc-2-no-gateway`)
 
@@ -392,7 +392,7 @@ Hints:
 | `pc-2-sends-to-router` passes, but a ping fails | pc-2's gateway is right now. Something else changed on the way: choose **Reset network**, and give only pc-2 a gateway. |
 | `pc-2-has-default-route` passes, but `pc-2-sends-to-router` fails | pc-2 has a gateway now, but it is not the router. On pc-2, run `ip route` and compare the address after `via` with the picture. To change it, use `replace` in place of `add`. |
 | One of the two pings passes, and `pc-2-has-default-route` fails | pc-2 has a way to one network now, but not to the other. A route for `default` covers both. |
-| Any other result | On pc-2, run `ip route`: no line begins with `default`. The router has three addresses. Which one is on pc-2's own network? |
+| Any other result | On pc-2, run `ip route`. No line sends `default` through the router yet. The router has three addresses. Which one is on pc-2's own network? If a line begins with `default` already, use `replace` in place of `add`. |
 
 Done: "Lesson 5.2 done. pc-2 sends everything for other networks to 10.1.2.1, the router's address on
 its own network."
@@ -463,7 +463,7 @@ traceroute -n -q 1 -w 1 10.0.34.4
 
 ### Prediction
 
-**Which numbered lines does it print?** (The page leaves out the times.)
+**Which numbered lines does it print?** (The times are left out.)
 
 | Choice | Shown as output | Real mistake it names |
 |---|---|---|
@@ -596,7 +596,7 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| `r2-has-route-to-r5` fails | r2 has no route to r5's network now. Add one on r2. After `via` goes the router that r2 should send to. |
+| `r2-has-route-to-r5` fails | r2 has no route to r5's network through another router now. Set one on r2, with `replace`. After `via` goes the address of the router that r2 should send to. |
 | `r2-sends-to-r3` passes, but another check fails | r2 sends packets for r5 straight to r3 now. Something else changed: choose **Reset network**, and change only one route. |
 | `reaches-r5` fails | r1 could reach r5 before, and now it cannot. Choose **Reset network**, and change only the one wrong route. |
 | Any other result | On r1, run `traceroute -n -q 1 -w 1 10.0.35.5`. Find the first line with a router that should not be there. The router on the line above sent the packet to it. |
@@ -812,7 +812,7 @@ Text before the choices:
 > pc-a has the router as its gateway, so it has a route to pc-b. pc-b has no gateway. Its only route is to
 > its own network, lan-b. The router passes packets on.
 >
-> **Run** sends three pings from pc-a to pc-b. The option `-W 1` waits at most one second for a reply.
+> **Run** sends three pings from pc-a to pc-b. The option `-W` with 1 waits at most one second for a reply.
 
 The command, on pc-a:
 
@@ -849,7 +849,7 @@ PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
 ```
 
 > From pc-a, it looks as if the packets never arrived. While ping ran, the page also ran `tcpdump` on
-> pc-b, to list the ping packets that came and went there:
+> pc-b, to list the ping packets that came and went there. This is what it printed in one run:
 
 ```text
 21:14:42.878999 IP 10.0.1.10 > 10.0.2.10: ICMP echo request, id 19, seq 1, length 64
@@ -879,13 +879,19 @@ PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
 >
 > 1. On pc-b, run `ping -c 1 10.0.1.10`. Why does pc-b print another message than pc-a did?
 > 2. On the router, run `ping -c 1 10.0.2.10`. Why can pc-b reply to the router?
-> 3. Give pc-b its gateway, and then run the example's ping on pc-a again:
+> 3. In the terminal below, give pc-b its gateway:
 >
 >    ```sh
 >    ip route add default via 10.0.2.1
 >    ```
 >
-> 4. Choose **Reset network** to put the example back.
+>    Then choose the tab **pc-a**, and ping pc-b again:
+>
+>    ```sh
+>    ping -c 3 -W 1 10.0.2.10
+>    ```
+>
+> 4. Reload this page to put the example back.
 
 For the reviewer: 1 prints `ping: connect: Network is unreachable`, because here the host that asks has no
 route. 2 works, because the router asks from `10.0.2.1`, on pc-b's own network. 3 gives three replies.
@@ -973,6 +979,8 @@ one, and the missing route is on a router between. The example's command is refu
   ```
 
   With pc-b's gateway in place, tcpdump lists three requests and three replies, in turn.
+  The page does the same in one piece, so that a check cannot come in between. It waits until tcpdump listens, and
+  ends it after the ping (`site/lessons/5-5/lesson.mjs`).
 - `r1-to-r4` with `r3-no-route-back`: r1's ping gets no reply, and the trace from r1 prints `1 10.0.12.2` and
   then `*`, as with 5.4's fault. On r3, `sysctl net.ipv4.ip_forward` prints 1, and `ip route` prints only
   net23 and net34. On r4, `ping -c 1 10.0.12.1` prints `From 10.0.34.3 icmp_seq=1 Destination Net
@@ -1173,7 +1181,8 @@ What was checked for 5.1, 5.2, 5.3, 5.5 and the task stands at the end of each. 
 - Not in this branch: `man`. The course adds the manual pages and a `man` command separately. What the lessons say
   about the pages was checked against the pages in Debian 12's own packages, printed by mandoc at 80 columns. The
   line counts (1,001 and 28) can change with the course's own pages, so check part 2 of the task again then.
-- Not checked: the lesson pages, which do not exist yet, and how long the texts are on a phone.
+- The lesson pages are online, and `tests/chapter5-browser.cjs` (5.1, 5.2, 5.3, 5.5, the task) and
+  `tests/lesson-browser.cjs` (5.4) drive them in the real guest. Not checked: how long the texts are on a real phone.
 
 For lesson 5.4, in the spike's guest (Debian 12, kernel 6.1, under v86), using the shared scenario compiler
 (`course-and-lab-shared/platform/scenario`) with `LAB_TIMEOUT_SCALE=10`:

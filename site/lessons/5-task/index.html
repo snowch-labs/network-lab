@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task: Route three networks · Chapter 5 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=5188f666d0f3">
+<link rel="stylesheet" href="../../shell/app-status.css?v=5188f666d0f3">
+<link rel="stylesheet" href="../../network-lab.css?v=5188f666d0f3">
+<script src="../../theme.js?v=5188f666d0f3"></script>
+<script src="../5-4/libv86.js?v=5188f666d0f3"></script>
+<script type="module" src="lesson.mjs?v=5188f666d0f3"></script>
+<script type="module" src="../../app.mjs?v=5188f666d0f3"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/routers/">Chapter 5: Routers and forwarding</a> <span>Chapter task</span></p>
+<article id="lesson" data-lesson="routers-task">
+<h1 aria-describedby="lesson-place">Task Route three networks</h1>
+<div class="intro">
+<p>Three networks and two routers. You choose the commands and their order.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The routers start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form">
+<section class="lesson-card" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to set up</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 120" role="img" aria-label="Three networks and two routers in a line. left 10.0.5.10 on lan-l. r1 has 10.0.5.1 on lan-l and 10.0.6.1 on mid. r2 has 10.0.6.2 on mid and 10.0.7.1 on lan-r. right 10.0.7.10 on lan-r."><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">left</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.5.10</text><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">lan-l</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.5.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.6.1</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">mid</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.6.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.7.1</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">lan-r</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">right</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.0.7.10</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: route the network</h2>
+<p data-fix-goal>The links work and every address is right, but nobody has set up the rest. left and right have no gateway. Each router knows only the networks it has an address on. And one router may not be passing packets on.</p>
+<p><strong>Done when:</strong> left gets a reply from right, and right gets a reply from left.</p>
+<p>Set up one host or router at a time. Before each command, ask: which networks does this one know, and where should it send the rest?</p>
+<h3>Where to look</h3>
+<ul>
+<li>Gateways: <a href="../5-2/">5.2 The default gateway</a></li>
+<li>A route to one network: <a href="../5-3/">5.3 traceroute shows each router on the way</a></li>
+<li>Forwarding: <a href="../5-4/">5.4 Why can't r1 reach r4?</a></li>
+<li>The way back: <a href="../5-5/">5.5 When only one side has a route</a></li>
+</ul>
+</section>
+<section class="lesson-card lesson-fix" data-fix aria-label="Set up the network">
+<h2>The hosts and routers</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="lesson-card" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: one question for the manual</h2>
+<p><strong>ip route</strong> prints every route. Linux can also say which one route it would use for one address, without sending a packet. <strong>Which word goes after ip route to ask for that?</strong></p>
+<p>The answer is in the manual page for <strong>ip route</strong>, which is called <code>ip-route</code>. Open it in <strong>Manuals</strong>, or type this in the terminal:</p>
+<pre class="code-block">man ip-route</pre>
+<p>The page is long. Search it: in <strong>Find in this page</strong>, type <code>ip route</code> and choose <strong>Next</strong> to go from one command to the next. When you find the word you think it is, the line below it says what it does.</p>
+<form class="term-form"><label for="question-word">The word</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 5 done.</strong> You joined three networks: a gateway on each host, a route on each router in both directions, and forwarding.</p><a class="button primary" href="../../chapters/routers/">Back to Chapter 5</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-route.8","anchor":"description-ip","note":"The commands of ip route, each with a line that says what it does. Part 2's word is one of them."},{"page":"ip-route.8","anchor":"via","note":"ip route add NETWORK via ADDRESS adds a route. With default in place of the network, it sets the gateway."},{"page":"sysctl.8","anchor":"w","note":"sysctl -w changes a setting of the kernel, such as net.ipv4.ip_forward."},{"page":"traceroute.1","anchor":"n","note":"-n shows addresses only, -q 1 one probe a line, -w 1 a short wait, -m 4 at most four lines."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../5-5/">5.5 When only one side has a route</a><a rel="next" href="../../chapters/routers/">Chapter 5 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/5-4/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -44,7 +44,7 @@ PLAN = Path(__file__).parent/'plan.json'
 HEADING = 'Learn how networks work by building them'
 LEAD = ('Each lab is a small network of real Linux routers, running in your browser, on a phone too. '
         'You type real commands, find out why a packet does not arrive, and mend it.')
-STATUS = 'The course is being written. Chapter 1 and one lesson of chapter 5 are online so far; the rest is planned.'
+STATUS = 'The course is being written. Chapters 1 and 5 are online so far; the rest is planned.'
 FACTS = ('Real Linux routers', 'Nothing to install', 'No sign-up', 'Works on a phone')
 
 

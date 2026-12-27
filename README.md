@@ -12,7 +12,7 @@ faults.
 
 Chapters 1 and 5 are drafted in full in `docs/chapters/`. The course site is online at
 <https://snowch-labs.github.io/network-lab/>: the home page with the whole plan, all of
-chapter 1, lesson 5.4 "Why can't r1 reach r4?", and the manual reader. The other lessons are not online yet.
+chapters 1 and 5, and the manual reader. The other chapters are planned.
 
 - [`plan.json`](plan.json): every part and chapter in order, in C Foundry's form. Five parts, plus two
   optional ones (data-centre networks; eBPF and fast paths).
@@ -21,7 +21,7 @@ chapter 1, lesson 5.4 "Why can't r1 reach r4?", and the manual reader. The other
 - [`docs/chapters/first-network.md`](docs/chapters/first-network.md): chapter 1, "Your first
   network", with all four lessons and the chapter task written out in full and checked in a real guest. All online.
 - [`docs/chapters/routers.md`](docs/chapters/routers.md): chapter 5, "Routers and forwarding", with
-  all five lessons and the chapter task written out in full and checked in a real guest. 5.4 is online.
+  all five lessons and the chapter task written out in full and checked in a real guest. All online.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by
   `manuals/build.sh` and checked by `manuals/check.py`. The site's **Manuals** control, its page
   [`manuals/`](https://snowch-labs.github.io/network-lab/manuals/) and `man PAGE` in a lesson's terminal
@@ -74,6 +74,7 @@ export NODE_PATH="$PWD/.work/shared/templates/minimal-lab/tests/node_modules"
 export CHROMIUM=/usr/bin/chromium
 node tests/lesson-browser.cjs .work/web    # lesson 5.4 and Manuals at 390 and 1200 px, light and dark
 node tests/chapter1-browser.cjs .work/web  # chapter 1 at 390 px light and 1200 px dark
+node tests/chapter5-browser.cjs .work/web  # chapter 5's other lessons and task, the same widths
 ~~~
 
 Adjust CHROMIUM for the installed browser. `node tests/serve.cjs .work/web` serves the built site at
