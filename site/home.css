@@ -1,0 +1,28 @@
+:root{color-scheme:light dark;--bg:#faf8f3;--card:#fffefb;--ink:#1d2b2a;--mute:#56625f;--line:#d9d4c8;--acc:#b03a16;--ok:#1f7a4d}
+@media (prefers-color-scheme:dark){:root{--bg:#141817;--card:#1b201f;--ink:#e6ebe8;--mute:#a3aeaa;--line:#323a38;--acc:#e2734e;--ok:#5cc58d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header,main,footer{max-width:860px;margin:0 auto;padding:0 16px}
+header{padding-top:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--ink);text-decoration:none}
+.brand span{color:var(--acc);margin-right:6px}
+a{color:var(--acc)}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1{font-size:32px;line-height:1.15;margin:22px 0 8px}
+.lead{margin:0 0 8px;max-width:64ch}
+.status{margin:0 0 20px;color:var(--mute)}
+.part{margin:28px 0}
+.part h2{font-size:22px;margin:0 0 4px}
+.opt{font-size:16px;font-weight:400;color:var(--mute)}
+.summary{margin:0 0 10px;color:var(--mute)}
+.chapters{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.chapter{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.chapter .head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
+.chapter h3{font-size:17px;margin:0}
+.chapter .n{color:var(--mute);font-weight:400}
+.chapter p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.state{font-size:14px;color:var(--mute)}
+.state.on{color:var(--ok);font-weight:600}
+.lessons{list-style:none;margin:8px 0 2px;padding:0}
+.lesson{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:10px;background:var(--acc);color:var(--card);font-weight:650;text-decoration:none}
+footer{padding-top:16px;padding-bottom:30px;color:var(--mute);font-size:14px;border-top:1px solid var(--line);margin-top:20px}

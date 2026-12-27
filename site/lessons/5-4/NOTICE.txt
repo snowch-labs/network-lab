@@ -1,0 +1,21 @@
+Third-party software in this lesson
+
+libv86.js and v86.wasm
+  The v86 emulator, version 0.5.530, by Fabian Hemmer and contributors.
+  BSD-2-Clause licence: see LICENSE-v86.txt. Source: https://github.com/copy/v86
+
+seabios.bin and vgabios.bin
+  SeaBIOS rel-1.16.2 and its VGA BIOS, as shipped in the v86 repository (bios/).
+  GNU LGPL version 3. Source: https://www.seabios.org/ and https://github.com/copy/v86/tree/master/bios
+
+lab.bin.gz
+  A saved state of the emulated machine. It holds a running Debian 12 (bookworm) i386 system:
+  the Linux kernel 6.1.0-59-686 (GNU GPL version 2) and Debian packages including busybox-static,
+  bash, dash, iproute2, iputils-ping, traceroute, tcpdump, util-linux, tini, procps, kmod, bird2,
+  iperf3, nftables and ethtool, each under its own licence. The machine was built by
+  spike/v86/guest/build-min.sh in https://github.com/snowch-labs/network-lab, from Debian's
+  binary packages. The source of every Debian package of that release is at
+  https://snapshot.debian.org/ and https://sources.debian.org/; on request, the course will
+  give you the exact source package versions.
+
+The course's own files are under the MIT licence: https://github.com/snowch-labs/network-lab

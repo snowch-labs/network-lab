@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Network Lab: learn networking on real Linux routers in your browser</title>
+<meta name="description" content="Learn how networks work by building them: small networks of real Linux routers in your browser, on a phone too.">
+<link rel="stylesheet" href="home.css">
+<header><a class="brand" href="/"><span aria-hidden="true">&gt;_</span> Snowch Labs</a></header>
+<main>
+<h1>Network Lab</h1>
+<p class="lead">Learn how networks work by building them. Each lab is a small network of real Linux routers, running in your browser, on a phone too. You type real commands, find out why a packet does not arrive, and mend it.</p>
+<p class="status">The course is being written. One lesson is online so far; the rest of the chapters are planned.</p>
+<section class="part"><h2>One network</h2>
+<p class="summary">Give hosts addresses, send the first packets, and see the frames that carry them.</p><ol class="chapters" role="list">
+<li class="chapter"><div class="head"><h3><span class="n">1.</span> Your first network</h3><span class="state">Planned</span></div><p>Look at a host&#x27;s interfaces and addresses, and ask another host for a reply.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">2.</span> Ethernet and ARP</h3><span class="state">Planned</span></div><p>See the frames on a link, and how a host finds the hardware address that goes with an IP address.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">3.</span> Addresses and subnets</h3><span class="state">Planned</span></div><p>Read a prefix length, and decide which hosts are on the same network.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">4.</span> Switches and broadcasts</h3><span class="state">Planned</span></div><p>Join several hosts in one network, and see what a switch learns and what it floods.</p></li>
+</ol></section>
+<section class="part"><h2>Between networks</h2>
+<p class="summary">Join networks with routers, follow a packet hop by hop, and control what gets through.</p><ol class="chapters" role="list">
+<li class="chapter"><div class="head"><h3><span class="n">5.</span> Routers and forwarding</h3><span class="state on">1 lesson online</span></div><p>Send packets to another network through a router, and find the router that stops them.</p><ul class=lessons role=list><li><a class="lesson" href="lessons/5-4/">5.4 Why can&#x27;t r1 reach r4?</a></li></ul></li>
+<li class="chapter"><div class="head"><h3><span class="n">6.</span> Routing tables</h3><span class="state">Planned</span></div><p>Choose between routes by prefix length, and find a loop and a missing route back.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">7.</span> ICMP, TTL and packet size</h3><span class="state">Planned</span></div><p>Read the errors that routers send back, and find a link that drops large packets.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">8.</span> DHCP and DNS</h3><span class="state">Planned</span></div><p>Let hosts get their addresses by themselves, and turn names into addresses.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">9.</span> Address translation</h3><span class="state">Planned</span></div><p>Share one address between many hosts, and let one service in from outside.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">10.</span> Firewalls</h3><span class="state">Planned</span></div><p>Write rules that allow and drop packets, and see why the order of rules matters.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">11.</span> IPv6</h3><span class="state">Planned</span></div><p>Use IPv6 addresses on a link and through a router, and see what replaces ARP.</p></li>
+</ol></section>
+<section class="part"><h2>Connections</h2>
+<p class="summary">See how programs talk over the network, and what loss and delay do to a connection.</p><ol class="chapters" role="list">
+<li class="chapter"><div class="head"><h3><span class="n">12.</span> Ports and UDP</h3><span class="state">Planned</span></div><p>Send a message to a program on another host, and see which program is listening.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">13.</span> TCP connections</h3><span class="state">Planned</span></div><p>Watch a connection open and close, and read the states that a connection goes through.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">14.</span> Loss and retransmission</h3><span class="state">Planned</span></div><p>Drop packets on purpose, and watch TCP send them again.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">15.</span> Throughput and congestion control</h3><span class="state">Planned</span></div><p>Measure how fast a connection is, and see how delay and congestion control limit it.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">16.</span> HTTP and TLS</h3><span class="state">Planned</span></div><p>Make a web request by hand, and check the certificate that proves who a server is.</p></li>
+</ol></section>
+<section class="part"><h2>Routing that adapts</h2>
+<p class="summary">Let routers find routes by themselves, and see how they react when a link fails.</p><ol class="chapters" role="list">
+<li class="chapter"><div class="head"><h3><span class="n">17.</span> OSPF inside one network</h3><span class="state">Planned</span></div><p>Let routers share their links, and see the shortest paths that they choose.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">18.</span> BGP sessions</h3><span class="state">Planned</span></div><p>Connect two networks with BGP, and read why a session does not come up.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">19.</span> BGP routes and paths</h3><span class="state">Planned</span></div><p>Follow a route through several networks, and see which path BGP chooses and why.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">20.</span> BGP policy</h3><span class="state">Planned</span></div><p>Decide which routes to accept and announce, and stop a route leak.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">21.</span> Failure and convergence</h3><span class="state">Planned</span></div><p>Cut a link, time how long routing takes to recover, and make it recover faster.</p></li>
+</ol></section>
+<section class="part"><h2>Inside Linux networking</h2>
+<p class="summary">Build the pieces that these labs are made of, and shape traffic in the kernel.</p><ol class="chapters" role="list">
+<li class="chapter"><div class="head"><h3><span class="n">22.</span> Namespaces, veth and bridges</h3><span class="state">Planned</span></div><p>Make a host out of a network namespace, and wire it up as the labs in this course do.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">23.</span> VLANs and trunks</h3><span class="state">Planned</span></div><p>Split one link into several networks, and carry them all on one trunk.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">24.</span> Tunnels</h3><span class="state">Planned</span></div><p>Carry one network inside another with GRE, WireGuard and VXLAN.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">25.</span> Traffic control</h3><span class="state">Planned</span></div><p>Limit, delay and prioritise traffic with tc, and see the queues that it makes.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">26.</span> Sockets from C</h3><span class="state">Planned</span></div><p>Write a small client and server in C, and trace the system calls that they make.</p></li>
+</ol></section>
+<section class="part"><h2>Data-centre networks <span class=opt>(optional)</span></h2>
+<p class="summary">Build a small spine-and-leaf fabric, spread traffic over several paths, and stretch a network across it.</p><ol class="chapters" role="list">
+<li class="chapter"><div class="head"><h3><span class="n">27.</span> Spine and leaf</h3><span class="state">Planned</span></div><p>Wire a small fabric, and spread traffic over equal paths.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">28.</span> VXLAN with EVPN</h3><span class="state">Planned</span></div><p>Stretch one network across the fabric, and let BGP tell each switch where hosts are.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">29.</span> Anycast and load balancing</h3><span class="state">Planned</span></div><p>Give one address to several servers, and see how traffic finds the nearest one.</p></li>
+</ol></section>
+<section class="part"><h2>eBPF and fast paths <span class=opt>(optional)</span></h2>
+<p class="summary">Run your own small programs inside the kernel&#x27;s network path.</p><ol class="chapters" role="list">
+<li class="chapter"><div class="head"><h3><span class="n">30.</span> Watching the network with eBPF</h3><span class="state">Planned</span></div><p>Count and trace packets with small programs that the kernel runs.</p></li>
+<li class="chapter"><div class="head"><h3><span class="n">31.</span> Dropping packets early with XDP</h3><span class="state">Planned</span></div><p>Filter packets before the kernel&#x27;s stack sees them, and measure the difference.</p></li>
+</ol></section>
+</main>
+<footer>
+<p><a href="https://github.com/snowch-labs/network-lab">Source code</a> · MIT licence for the course's own files. The guest runs Debian 12's Linux kernel and packages, under their own licences, in the v86 emulator (BSD-2-Clause).</p>
+</footer>
+</html>
