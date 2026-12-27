@@ -10,10 +10,16 @@ ln -s bin $R/sbin; ln -s . $R/usr
 cp /bin/busybox $R/bin/; for a in $(/bin/busybox --list); do [ -e $R/bin/$a ] || ln -s busybox $R/bin/$a; done
 # real tools (override busybox applets where both exist)
 for b in dash bash ip bridge tc ss bird birdc tcpdump iperf3 nft ping traceroute ethtool ps free kmod date seq pgrep nsenter unshare mount umount setsid timeout tini sysctl hostname; do
-  p=$(command -v $b); rm -f $R/bin/$b; cp -L $p $R/bin/$b
-  ldd $p 2>/dev/null | awk '/=>/ {print $3} /ld-linux/ {print $1}' | while read l; do [ -f "$l" ] && cp -Ln "$l" $R/lib/ 2>/dev/null || true; done
+  p=$(command -v $b); rm -f $R/bin/$b; cp -L $p $R/bin/$b; echo $p >> /tmp/guest-files
+  ldd $p 2>/dev/null | awk '/=>/ {print $3} /ld-linux/ {print $1}' | while read l; do [ -f "$l" ] && echo "$l" >> /tmp/guest-files && cp -Ln "$l" $R/lib/ 2>/dev/null || true; done
 done
 mkdir -p $R/lib/i386-linux-gnu; cp -L /lib/ld-linux.so.2 $R/lib/; for l in $R/lib/*.so*; do ln -sf ../$(basename $l) $R/lib/i386-linux-gnu/; done
+# The Debian packages whose files are now in the guest, with their versions. manuals/check.py
+# checks that each manual page marked in_guest comes from the same version (spike/v86/guest/packages.txt).
+echo /bin/busybox /lib/ld-linux.so.2 /boot/vmlinuz-* | tr ' ' '\n' >> /tmp/guest-files
+sort -u /tmp/guest-files | while read f; do
+  for g in "$f" "$(readlink -f "$f")" "${f#/usr}" "/usr$f"; do dpkg -S "$g" 2>/dev/null && break; done
+done | cut -d: -f1 | tr ', ' '\n\n' | grep -v '^$' | sort -u | xargs dpkg-query -W -f='${Package} ${Version}\n' | sort > /out/packages.txt
 for m in modprobe insmod lsmod depmod; do rm -f $R/bin/$m; ln -s kmod $R/bin/$m; done
 rm -f $R/bin/sh; ln -s dash $R/bin/sh
 echo 'export PS1="\h:\w# "' > $R/root/.bashrc

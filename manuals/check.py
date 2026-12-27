@@ -8,6 +8,8 @@ checks the build output in manuals/out/. Exits 1 on any failure.
   source files that exist, and has the modification notice
 - every page is listed in NOTICE.md and LICENCES.md
 - sizes are under the limits
+- every page marked in_guest comes from the same package version as the guest
+  (spike/v86/guest/packages.txt, written by spike/v86/guest/build-min.sh)
 """
 import json
 import os
@@ -110,11 +112,24 @@ def main():
     for f in os.listdir(os.path.join(ROOT, "pages")):
         if f.endswith(".html") and f[:-5] not in ids:
             err(f"pages/{f} is not in index.json")
+    guest = os.path.join(HERE, "..", "spike", "v86", "guest", "packages.txt")
+    versions = {}
+    for row in open(guest):
+        if row.strip() and not row.startswith("#"):
+            name, version = row.split()
+            versions[name] = version
+    in_guest = [p for p in pages if p.get("in_guest")]
+    for p in in_guest:
+        if p["package"] not in versions:
+            err(f"{p['id']}: marked in_guest, but {p['package']} is not in spike/v86/guest/packages.txt")
+        elif versions[p["package"]] != p["version"]:
+            err(f"{p['id']}: from {p['package']} {p['version']}, but the guest has {versions[p['package']]}")
     if errors:
         print("\n".join(errors))
         print(f"check.py: {len(errors)} problem(s) in {ROOT}")
         sys.exit(1)
-    print(f"check.py: {len(pages)} pages OK in {ROOT} ({total} bytes of pages)")
+    print(f"check.py: {len(pages)} pages OK in {ROOT} ({total} bytes of pages); "
+          f"{len(in_guest)} pages in the guest, each from the guest's package version")
 
 
 main()
