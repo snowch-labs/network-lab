@@ -397,7 +397,7 @@ def notice_block(page, header, stanza, sections, extra_changes, source_files, on
         parts.append("<p>This HTML version is an adaptation of the original page and is licensed under the same "
                      "licence, CC BY-SA 4.0. The original's authors and copyright are in its AUTHORS and COPYRIGHT "
                      "sections above.</p>")
-    for f in lic.get("extra_files", []):
+    for f in [x for x in lic.get("extra_files", []) if x != licence_file(page)]:
         parts.append(f'<p>See also: <a class="licence" href="../licences/{f}">{e(f)}</a>.</p>')
     if header:
         parts.append("<p>The page's original header, reproduced verbatim:</p>")
