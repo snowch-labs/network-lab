@@ -37,9 +37,24 @@ Samsung Galaxy S22 Ultra (Exynos 2200, 8 GB), in the Claude Android app's web vi
 - The phone's CPU runs the emulator about 2–3× slower than the cloud VM, not 10×: phones are a workable target.
 - Convergence is bounded by BIRD's timers, not the CPU, so protocol behaviour looks the same on every device.
 - The slow step is building the topology, because the script launches about 150 short processes and process launch is the expensive part under emulation. The fix is a snapshot per lab with the topology already built: `lab-prebuilt-index.html` opens straight into the converged 6-router ring (`bench/make-lab-snapshot.mjs` makes that snapshot).
+
+The pre-built lab on the same phone (`lab-prebuilt-index.html`):
+
+| Step | Build the lab after opening | Pre-built lab snapshot |
+|---|---|---|
+| Snapshot download (about 31 MB) | 4.0 s | 3.9 s |
+| Restore | 0.7 s | 0.7 s |
+| Build routers and converge | 14.0 s + 3.9 s | none: already running |
+| Confirm 5 routes and 12 BGP sessions | none | 2.4 s |
+| **Ready to use** | **about 22.6 s** | **7.0 s** |
+| Failover after a link cut | 538 ms | 787 ms (single runs; likely noise) |
+
+- Shipping each lab as its own snapshot makes it about 3× faster to open.
+- Most of what remains is the download. Base64 in JSON (needed on the artifact host) adds about a third; plain static hosting would serve the 24 MB gzip file directly.
+- The 2.4 s check runs `birdc` six times; checking one router, or not checking, would remove most of it.
 - Not yet tested: a cold boot on a phone, a low-memory Android, an iPhone.
 
-Raw numbers: `v86/bench/result-phone-s22-ultra.json`.
+Raw numbers: `v86/bench/result-phone-s22-ultra.json` and `v86/bench/result-phone-s22-ultra-prebuilt.json`.
 
 ### Findings worth keeping
 
