@@ -1,8 +1,13 @@
 # The Debian packages whose files are in the guest. Each line: binary package, its version, its source
-# package, the source version. Written by build-min.sh. This copy came from build-min.sh run on 2026-12-27
-# in a fresh debian:bookworm (linux/386) container against the bookworm archive of that day; the guest
-# image itself was not rebuilt. Its kernel, linux-image-6.1.0-59-686 6.1.195-1, is the one in
-# site/lessons/5-4/lab.bin.gz. Each source package is at https://snapshot.debian.org/package/SOURCE/VERSION/
+# package, the source version. Written by spike/v86/guest/build-min.sh in the same build as the guest
+# image (initrd-min.img and bzImage), from these archives (the Date of each archive's InRelease file):
+#   deb.debian.org/debian-security bookworm-security: Sun, 27 Dec 2026 17:16:14 UTC
+#   deb.debian.org/debian bookworm-updates: Sun, 27 Dec 2026 20:25:17 UTC
+#   deb.debian.org/debian bookworm: Sat, 11 Jul 2026 10:16:37 UTC
+# Base image: debian:bookworm (linux/386), Debian 12.15.
+# Built at 20261227T221813Z. To repeat the build, run it with
+# DEBIAN_SNAPSHOT set to a snapshot.debian.org time that has all the archive dates above, such as the
+# build time. Each source package is at https://snapshot.debian.org/package/SOURCE/VERSION/
 bash 5.2.15-2+b13 bash 5.2.15-2
 bird2 2.0.12-7 bird2 2.0.12-7
 busybox-static 1:1.35.0-4+deb12u1+b1 busybox 1:1.35.0-4+deb12u1
