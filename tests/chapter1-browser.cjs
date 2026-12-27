@@ -5,7 +5,7 @@
 // For each lesson: a wrong guess and its marks, the run, the explanation, a command in the
 // example's terminal, a first Check that fails with the hint for a network that nobody has
 // touched, a wrong answer with its own hint (and in 1.1 the answer after three), the fix, a Check that passes, and a reload that
-// keeps it all. Then the home and chapter pages show the chapter as done.
+// keeps it all. Then a tab chosen too early, a forgotten ping and a failed download, and the home and chapter pages show the chapter as done.
 // Screenshots go to $SHOTS (default .work/shots). Needs what lesson-browser.cjs needs.
 const {chromium} = require('playwright');
 const fs = require('node:fs');
@@ -149,6 +149,42 @@ async function manual(context, log) {
   await page.close();
 }
 
+// What goes wrong in practice: a tab chosen while a network is built, a ping that nobody
+// stopped, and a download that fails.
+async function trouble(context, log) {
+  const say = (condition, message) => { if (!condition) throw new Error(message); log.push('  ok ' + message); };
+  const page = await context.newPage(), out = () => page.locator('#term-fix .term-out').textContent();
+  await page.goto(BASE + 'lessons/1-1/');
+  await page.waitForFunction(() => /are running/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 3 * MINUTE});
+  await page.click('#step-4');
+  await page.fill('#term-fix input', 'ip addr show dev eth0');
+  await page.press('#term-fix input', 'Enter');
+  await page.waitForFunction(() => /Building the network/.test(document.querySelector('#term-fix .term-out').textContent));
+  say(await page.locator('#term-fix [data-term-stop]').isHidden(), 'no Stop while a network is built');
+  await page.click('#term-fix .term-tabs button[data-host=printer]');
+  await page.waitForFunction(() => /inet/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 2 * MINUTE});
+  say(/laptop# ip addr show dev eth0[^]*10\.0\.2\.10\/24/.test(await out()), 'a command runs on the host it was typed on, also when another tab is chosen meanwhile');
+  await page.fill('#term-fix input', 'ping 10.0.2.10');
+  await page.press('#term-fix input', 'Enter');
+  await page.waitForSelector('#term-fix [data-term-stop]:not([hidden])');
+  const started = Date.now();
+  await page.click('[data-check]');
+  await page.waitForFunction(() => /^Not fixed/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: MINUTE});
+  say(Date.now() - started < 40_000, `Check ends a ping that still runs (${((Date.now() - started) / 1000).toFixed(0)} s)`);
+  await page.close();
+  const broken = await context.newPage();
+  await broken.route('**/lab.bin.gz', route => route.fulfill({status: 404, body: ''}));
+  await broken.goto(BASE + 'lessons/1-2/');
+  await broken.waitForFunction(() => /Could not start the hosts/.test(document.querySelector('[data-machine-text]').textContent));
+  await broken.click('#step-2');
+  await broken.click('[data-run]');
+  await broken.waitForFunction(() => /did not start\. Reload the page/.test(document.querySelector('[data-output]').textContent));
+  await broken.click('#step-4');
+  await broken.click('[data-check]');
+  say(/did not start\. Reload the page/.test(await broken.locator('[data-fix-feedback]').textContent()), 'after a failed download, Run and Check say to reload the page');
+  await broken.close();
+}
+
 (async () => {
   fs.mkdirSync(SHOTS, {recursive: true});
   const server = await serve(root, PORT), browser = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {});
@@ -156,7 +192,7 @@ async function manual(context, log) {
   for (const label of runs.length ? runs : ['390-light', '1200-dark']) {
     const [width, theme] = label.split('-'), log = [label];
     const context = await browser.newContext({viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme});
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log)])];
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(context, log)])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });

@@ -78,7 +78,11 @@ async function runExample() {
   show();
   if (!lab.booted) {
     output.textContent = 'The routers are still starting. The command runs as soon as they are ready…';
-    await lab.ready();
+    if (!(await lab.ready())) {
+      output.textContent = lab.notReady();
+      running = false;
+      return show();
+    }
   }
   if (!(await lab.useNetwork(EXAMPLE))) {
     running = false;
@@ -134,8 +138,9 @@ const PASSED = '<strong>Fixed. Lesson 5.4 is done.</strong> r3 forwards again, s
 
 async function check() {
   if (checking) return;
-  if (!lab.booted) return result(false, 'The routers are still starting. Check again in a moment.');
+  if (!lab.booted) return result(false, lab.notReady());
   checking = true;
+  lab.interrupt();
   show();
   result(true, 'Checking…');
   fixFeedback.classList.remove('is-wrong');
