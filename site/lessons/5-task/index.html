@@ -7,24 +7,24 @@
 <title>Task: Route three networks · Chapter 5 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=5188f666d0f3">
-<link rel="stylesheet" href="../../shell/app-status.css?v=5188f666d0f3">
-<link rel="stylesheet" href="../../network-lab.css?v=5188f666d0f3">
-<script src="../../theme.js?v=5188f666d0f3"></script>
-<script src="../5-4/libv86.js?v=5188f666d0f3"></script>
-<script type="module" src="lesson.mjs?v=5188f666d0f3"></script>
-<script type="module" src="../../app.mjs?v=5188f666d0f3"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=844455cfcc56">
+<link rel="stylesheet" href="../../shell/app-status.css?v=844455cfcc56">
+<link rel="stylesheet" href="../../network-lab.css?v=844455cfcc56">
+<script src="../../theme.js?v=844455cfcc56"></script>
+<script src="../5-4/libv86.js?v=844455cfcc56"></script>
+<script type="module" src="lesson.mjs?v=844455cfcc56"></script>
+<script type="module" src="../../app.mjs?v=844455cfcc56"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/routers/">Chapter 5: Routers and forwarding</a> <span>Chapter task</span></p>
-<article id="lesson" data-lesson="routers-task">
+<article id="lesson" class="lab-lesson" data-lesson="routers-task">
 <h1 aria-describedby="lesson-place">Task Route three networks</h1>
 <div class="intro">
 <p>Three networks and two routers. You choose the commands and their order.</p>
 </div>
 <div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The routers start when the page has loaded. They need JavaScript.</span></div>
-<div class="lesson-form">
-<section class="lesson-card" aria-labelledby="task-goal">
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
 <figure class="net-figure" data-net="fix">
 <figcaption class="net-caption">The network to set up</figcaption>
 <svg class="net-picture net-4" viewBox="0 0 560 120" role="img" aria-label="Three networks and two routers in a line. left 10.0.5.10 on lan-l. r1 has 10.0.5.1 on lan-l and 10.0.6.1 on mid. r2 has 10.0.6.2 on mid and 10.0.7.1 on lan-r. right 10.0.7.10 on lan-r."><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">left</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.5.10</text><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">lan-l</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.5.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.6.1</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">mid</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.6.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.7.1</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">lan-r</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">right</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.0.7.10</text></svg>
@@ -41,13 +41,13 @@
 <li>The way back: <a href="../5-5/">5.5 When only one side has a route</a></li>
 </ul>
 </section>
-<section class="lesson-card lesson-fix" data-fix aria-label="Set up the network">
+<section class="task-part lesson-fix" data-fix aria-label="Set up the network">
 <h2>The hosts and routers</h2>
 <div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
 <div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
 <div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
 </section>
-<section class="lesson-card" data-question aria-labelledby="question-title">
+<section class="task-part" data-question aria-labelledby="question-title">
 <h2 id="question-title">Part 2: one question for the manual</h2>
 <p><strong>ip route</strong> prints every route. Linux can also say which one route it would use for one address, without sending a packet. <strong>Which word goes after ip route to ask for that?</strong></p>
 <p>The answer is in the manual page for <strong>ip route</strong>, which is called <code>ip-route</code>. Open it in <strong>Manuals</strong>, or type this in the terminal:</p>

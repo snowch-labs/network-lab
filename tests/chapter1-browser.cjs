@@ -221,6 +221,27 @@ async function trouble(browser, options, log) {
   await context.close();
 }
 
+// Commands print long lines, so a lesson has one column at every width: the output has the
+// room, shows every line of `ip addr`, and the text keeps a width that reads well.
+async function layout(browser, log) {
+  for (const width of [835, 1366]) {
+    const page = await browser.newPage({viewport: {width, height: 1000}});
+    await page.goto(BASE + 'lessons/1-1/');
+    await page.click('[data-go-run]');
+    await page.waitForSelector('[data-verdict]:not([hidden])', {timeout: 3 * MINUTE});
+    const run = await page.evaluate(() => {
+      const box = document.querySelector('[data-output]');
+      return {width: box.clientWidth, line: box.scrollWidth, cut: box.scrollHeight - box.clientHeight, sideways: document.documentElement.scrollWidth > innerWidth + 1};
+    });
+    if (run.width < 700 || run.cut > 20 || run.sideways || (width > 1300 && run.line > run.width + 1)) throw new Error(`the output at ${width} px: ${JSON.stringify(run)}`);
+    await page.click('[data-go-why]');
+    const text = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-explain] p')].map(p => p.getBoundingClientRect().width)) / parseFloat(getComputedStyle(document.documentElement).fontSize));
+    if (text > 44.5) throw new Error(`the text at ${width} px is ${text} rem wide`);
+    log.push(`  ok at ${width} px the output is ${run.width} px wide and shows every line, and the text is at most 44 rem wide`);
+    await page.close();
+  }
+}
+
 (async () => {
   fs.mkdirSync(SHOTS, {recursive: true});
   const server = await serve(root, PORT), browser = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {});
@@ -229,7 +250,7 @@ async function trouble(browser, options, log) {
     const [width, theme] = label.split('-'), log = [label];
     const options = {viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme};
     const context = await browser.newContext(options);
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log)])];
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log), ...(theme === 'light' ? [() => layout(browser, log)] : [])])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });
