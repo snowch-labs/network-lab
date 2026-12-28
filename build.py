@@ -9,8 +9,8 @@ and the shared shell copies.
 The build downloads nothing and changes nothing: it copies site/ byte for byte, and
 the manual set (manuals/: the pages, their search data, notices, licences and sources)
 into manuals/ beside the reader's own page.
-It follows C Foundry's build.py. Network Lab pins no runtime release: each lesson
-carries its own machine files (site/lessons/<id>/files.sha256)."""
+It follows C Foundry's build.py. Network Lab pins no runtime release: the lessons' one
+machine pins its files (site/lessons/machine/files.sha256)."""
 from pathlib import Path
 import hashlib
 import re

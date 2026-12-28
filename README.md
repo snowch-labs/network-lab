@@ -43,9 +43,10 @@ The site is made the way C Foundry's is:
 - `contents.py` writes the home page's contents from `plan.json` and the chapter pages, chapter 5's
   lesson rows from `docs/chapters/routers.md`, and the plain list of pages on `site/manuals/`. It also
   writes `site/course.json`, the number of chapters that <https://snowch-labs.github.io/> shows.
-- `site/lesson-form.mjs` runs a lesson of chapter 1 or its task; a lesson's own `lesson.mjs` has only its
-  networks, checks and hints. These lessons share one saved machine, `site/lessons/machine/`, which
-  `spike/v86/bench/coursesnap.mjs` saves. Lesson 5.4 still has its own.
+- `site/lesson-form.mjs` runs every lesson of chapters 1 and 5 and their tasks; a lesson's own `lesson.mjs`
+  has only its networks, checks and hints. Every lesson uses one machine, `site/lessons/machine/`: the
+  v86 emulator, its BIOS files, the saved state that `spike/v86/bench/coursesnap.mjs` saves, and their one
+  `NOTICE.txt`. `tests/site_test.py` fails if a lesson's folder ships its own machine or emulator.
 - `build.py` checks every input against its pin and copies `site/`, and the manual set to `manuals/`,
   into `.work/web/network-lab/`.
   `course.sha256` lists every file of the site, and `pages.sha256` the digest of the built inventory.

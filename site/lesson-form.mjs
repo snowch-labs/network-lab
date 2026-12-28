@@ -13,6 +13,8 @@
 //   fix       {network, hosts, chips, checks, hintChecks, notYet, hint, answer, passed}
 // A lesson also takes:
 //   right     the letter of the answer
+//   nouns     (optional) what the page calls the machines in it, many and one, such as
+//             ['routers', 'router']. The default is ['hosts', 'host']
 //   example   {network, hosts, chips, host, command, ran, wide, also}: ran matches the output of a
 //             run that shows the answer; wide keeps long lines of output whole, with a scroll;
 //             also (optional) {before, after, into, shows, label}: guest lines run before and
@@ -23,7 +25,8 @@
 //   question  a one-word answer that the page checks, as a second part of the task (see mountQuestion).
 //             The task is done when both parts are.
 // A network is [scenario, label, fault]. checks must all pass; hintChecks only choose a
-// hint. hint(ok) gives the hint for the result of the checks, {name: true or false}.
+// hint. hint(ok, wrong) gives the hint for the result of the checks, {name: true or false}, and
+// wrong is how many Checks have failed, this one included.
 import { mountPicture, mountSteps } from './steps.mjs';
 import { createLab, mountTerminal } from './lab.mjs';
 import { clear, read, write } from './progress.mjs';
@@ -35,9 +38,9 @@ const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const TRIES = 3;
 
 // The hosts' state, above the steps.
-function mountMachine({base, engine, bytes, start}, changed) {
+function mountMachine({base, engine, bytes, start}, changed, noun) {
   const machine = $('[data-machine]'), text = $('[data-machine-text]'), meter = $('[data-machine-meter]');
-  const lab = createLab({base, engine, bytes, start, noun: 'hosts', status(message, part) {
+  const lab = createLab({base, engine, bytes, start, noun, status(message, part) {
     text.textContent = message;
     meter.hidden = part == null;
     if (part != null) meter.style.setProperty('--part', Math.round(100 * part) + '%');
@@ -48,9 +51,9 @@ function mountMachine({base, engine, bytes, start}, changed) {
 }
 
 // The network to fix: its terminal, Check with its hints, and Reset network.
-function mountFix(lab, record, save, {name, fix, changed, complete = () => true, part = ''}) {
+function mountFix(lab, record, save, {name, fix, changed, complete = () => true, part = '', noun = 'host'}) {
   const feedback = $('[data-fix-feedback]'), checkButton = $('[data-check]'), resetButton = $('[data-reset-network]');
-  const terminal = mountTerminal($('[data-terminal=fix]'), {lab, hosts: fix.hosts, network: fix.network, chips: fix.chips, noun: 'host',
+  const terminal = mountTerminal($('[data-terminal=fix]'), {lab, hosts: fix.hosts, network: fix.network, chips: fix.chips, noun,
     label: 'Terminal output, the network to fix'});
   const passed = part ? `<strong>Fixed. ${part}</strong> ${fix.passed}` : `<strong>Fixed. ${name} is done.</strong> ${fix.passed}`;
   let wrong = 0, checking = false;
@@ -82,7 +85,7 @@ function mountFix(lab, record, save, {name, fix, changed, complete = () => true,
         result('', passed);
       } else {
         wrong++;
-        result('wrong', `<p><strong>${fix.notYet}</strong></p>${fix.hint(ok)}` +
+        result('wrong', `<p><strong>${fix.notYet}</strong></p>${fix.hint(ok, wrong)}` +
           (wrong >= TRIES ? `<details class="lesson-try"><summary>Show the answer</summary>${fix.answer}</details>` : ''));
       }
     }
@@ -162,7 +165,7 @@ export function mountTask({id, name, machine, fix, question}) {
     again.hidden = !(record.done || record.fixed || record.answered);
     article.querySelector('.lesson-form').classList.toggle('is-onward', Boolean(record.done));
   }
-  const lab = mountMachine(machine, show);
+  const lab = mountMachine(machine, show, 'hosts');
   part = mountFix(lab, record, save, question
     ? {name, fix, changed: show, complete: () => Boolean(record.answered), part: 'Part 1 is done.'}
     : {name, fix, changed: show});
@@ -172,12 +175,12 @@ export function mountTask({id, name, machine, fix, question}) {
   lab.boot();
 }
 
-export function mountLesson({id, name, machine, right, example, fix}) {
+export function mountLesson({id, name, machine, right, example, fix, nouns: [many, one] = ['hosts', 'host']}) {
   const form = $('.lesson-form');
   // What is kept: {step, guess, marked, ran, done}. marked: a run has shown the answer.
   const record = {...read(id)}, save = () => write(id, record);
   let steps = null, part = null;
-  const lab = mountMachine(machine, () => show());
+  const lab = mountMachine(machine, () => show(), many);
 
   const placePicture = mountPicture(article);
   steps = mountSteps(form, {
@@ -224,7 +227,7 @@ export function mountLesson({id, name, machine, right, example, fix}) {
     show();
     output.classList.remove('has-output');
     if (!lab.booted) {
-      output.textContent = 'The hosts are still starting. The command runs as soon as they are ready…';
+      output.textContent = `The ${many} are still starting. The command runs as soon as they are ready…`;
       if (!(await lab.ready())) {
         output.textContent = lab.notReady();
         running = false;
@@ -279,9 +282,9 @@ export function mountLesson({id, name, machine, right, example, fix}) {
   }
 
   // Steps 3 and 4: the terminals and the check.
-  mountTerminal($('[data-terminal=example]'), {lab, hosts: example.hosts, network: example.network, chips: example.chips, noun: 'host',
+  mountTerminal($('[data-terminal=example]'), {lab, hosts: example.hosts, network: example.network, chips: example.chips, noun: one,
     label: 'Terminal output, the network of the example'});
-  part = mountFix(lab, record, save, {name, fix, changed: () => show()});
+  part = mountFix(lab, record, save, {name, fix, changed: () => show(), noun: one});
   const again = mountAgain(id, `Start this lesson again? This clears your guess, your place in the lesson and the done mark of lesson ${name.replace(/^Lesson /, '')}.`);
 
   // Everything that follows from the state: marks, texts and which button is the main one.
@@ -295,7 +298,7 @@ export function mountLesson({id, name, machine, right, example, fix}) {
     markChoices();
     $('[data-go-run]').textContent = marked ? 'Go to the result' : guess ? 'Run it' : 'Skip the guess, and run it';
     // One main button: Run until the run has shown its output, then the way on.
-    runButton.textContent = running ? 'Running…' : lab.booted || lab.failed ? 'Run' : 'Run (the hosts are starting)';
+    runButton.textContent = running ? 'Running…' : lab.booted || lab.failed ? 'Run' : `Run (the ${many} are starting)`;
     runButton.disabled = running;
     $('[data-try-again]').disabled = running;
     runButton.classList.toggle('primary', !ranHere);
