@@ -128,7 +128,7 @@ Output (verified). The page marks lines 1, 3, 7 and 9:
 
 > The lesson is done when you mend the network in the last step.
 >
-> 1. Each tab above the terminal is one host. Choose the tab **pc-b** and run `ip addr`. Which
+> 1. Each tab above the terminal is one host, with its own output. Choose the tab **pc-b** and run `ip addr`. Which
 >    address is the same as on pc-a, and which is different?
 > 2. Show one interface only. The word `dev`, short for *device*, comes before its name:
 >

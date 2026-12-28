@@ -53,18 +53,24 @@
 
 /* A terminal with one tab for each router (lab.mjs). The pressed tab is the router that runs the commands. */
 .term{margin:.6rem 0}
-.term-foot{display:flex;gap:.4rem;align-items:flex-start;justify-content:space-between;margin-top:.5rem}
-.term-clear{flex:none;min-width:44px;min-height:44px;border:0;background:none;color:var(--accent);font-weight:600;text-decoration:underline}
+.term-foot{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+.term-clear{flex:none;margin-left:auto;min-width:44px;min-height:44px;border:0;background:none;color:var(--accent);font-weight:600;text-decoration:underline}
 .term-tabs{display:flex;flex-wrap:wrap;gap:.4rem}
 .term-tabs button{min-width:3.5rem;min-height:44px;border-radius:var(--round-s) var(--round-s) 0 0;border-bottom:0;font:600 .95rem var(--mono);background:var(--page)}
 .term-tabs button[aria-pressed=true]{background:var(--code-bg);color:var(--code-ink);border-color:var(--code-bg)}
+.term-tabs button{position:relative}
+.term-tabs .is-busy::after{content:"";position:absolute;top:.35rem;right:.35rem;width:.5rem;height:.5rem;border-radius:50%;background:var(--accent)}
+.term-tabs .is-busy[aria-pressed=true]::after{background:var(--code-mark)}
 .term-out{margin:0;padding:.6rem .8rem;border-radius:0 var(--round-s) var(--round-s) var(--round-s);background:var(--code-bg);color:var(--code-ink);font:.85rem/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;min-height:4.5rem;max-height:45vh;overflow:auto}
 .term-muted{color:var(--code-dim)}
 .term-cmd{color:var(--code-mark)}
 .term-form{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem}
+.term-form button:disabled{opacity:.5;cursor:default}
+.term-wait{margin:.5rem 0 0;color:var(--muted)}
+.term-wait:empty{margin:0}
 .term-prompt{font:.9rem var(--mono);color:var(--muted)}
 .term-input{flex:1 1 10rem;min-width:0;min-height:48px;padding:.5rem .65rem;border:1.5px solid var(--line);border-radius:var(--round-s);background:var(--page);color:var(--ink);font:1rem var(--mono)}
-.term-chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.term-chips{display:contents}
 .term-chips button{min-height:44px;padding:.3rem .6rem;font:.85rem var(--mono);font-weight:400}
 @media print{.term-clear,.term-form,.term-chips,.machine{display:none}}
 .output .term-cmd{color:var(--accent)}
