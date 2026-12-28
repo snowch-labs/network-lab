@@ -44,6 +44,23 @@ faults:
       - {host: pc-a, run: "kill -- -$(cat /run/pings.pid)"}
       - {host: pc-b, run: "sysctl -qw net.ipv4.neigh.{if:net1}.delay_first_probe_time=5"}
 
+  pc-b-other-network:
+    description: >-
+      the example of 3.1 - pc-b has 10.0.2.20/24, so the two hosts share a cable and not a network
+    apply:
+      - {host: pc-b, run: "ip addr flush dev {if:net1} scope global && ip addr add 10.0.2.20/24 dev {if:net1}"}
+    revert:
+      - {host: pc-b, run: "ip addr flush dev {if:net1} scope global && ip addr add 10.0.1.20/24 dev {if:net1}"}
+
+  prefix-26:
+    description: not a fault, but the example of 3.3 - both hosts have the prefix /26 in place of /24
+    apply:
+      - {host: pc-a, run: "ip addr flush dev {if:net1} scope global && ip addr add 10.0.1.10/26 dev {if:net1}"}
+      - {host: pc-b, run: "ip addr flush dev {if:net1} scope global && ip addr add 10.0.1.20/26 dev {if:net1}"}
+    revert:
+      - {host: pc-a, run: "ip addr flush dev {if:net1} scope global && ip addr add 10.0.1.10/24 dev {if:net1}"}
+      - {host: pc-b, run: "ip addr flush dev {if:net1} scope global && ip addr add 10.0.1.20/24 dev {if:net1}"}
+
 checks:
   pc-a-reaches-itself:
     description: pc-a gets a reply from 127.0.0.1

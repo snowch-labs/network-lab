@@ -1,0 +1,75 @@
+# The fix step of lesson 3.3: the printer has the network's broadcast address.
+#
+#   laptop ----------- net13 ----------- printer
+#   10.0.13.70/27        |               10.0.13.95/27 (the last address of the network)
+#                      camera
+#                      10.0.13.80/27
+version: 1
+name: subnets-last-address
+title: One host has the broadcast address
+description: Three hosts on one network, 10.0.13.64/27. One has the network's last address.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net13: {subnet: 10.0.13.64/27, description: "the network that joins the three hosts"}
+
+hosts:
+  laptop:
+    description: has an address for hosts
+    networks: {net13: 10.0.13.70}
+  printer:
+    description: should have an address for hosts
+    networks: {net13: 10.0.13.90}
+  camera:
+    description: has an address for hosts
+    networks: {net13: 10.0.13.80}
+
+faults:
+  printer-has-broadcast:
+    description: the printer has 10.0.13.95/27, the broadcast address
+    apply:
+      - {host: printer, run: "ip addr flush dev {if:net13} scope global && ip addr add 10.0.13.95/27 dev {if:net13}"}
+    revert:
+      - {host: printer, run: "ip addr flush dev {if:net13} scope global && ip addr add 10.0.13.90/27 dev {if:net13}"}
+
+checks:
+  printer-not-broadcast:
+    description: 10.0.13.95 is not on the printer's eth0
+    host: printer
+    run: ip -4 -o addr show dev {if:net13} | grep -c '10\.0\.13\.95/' || true
+    expect: {stdout: "0"}
+  printer-in-network:
+    description: the printer has an address from 10.0.13.65 to 10.0.13.94, with /27
+    host: printer
+    run: ip -4 -o addr show dev {if:net13} | awk '{print $4}'
+    expect: {regex: '^10\.0\.13\.(6[5-9]|[78][0-9]|9[0-4])/27$'}
+  printer-address-is-free:
+    description: the printer has neither the laptop's address nor the camera's
+    host: printer
+    run: ip -4 -o addr show dev {if:net13} | awk '{print $4}' | grep -cE '^10\.0\.13\.(70|80)/' || true
+    expect: {stdout: "0"}
+  printer-number-is-right:
+    description: used to choose a hint - the printer has an address from 10.0.13.65 to 10.0.13.94, with any prefix
+    host: printer
+    run: ip -4 -o addr show dev {if:net13} | awk '{print $4}'
+    expect: {regex: '^10\.0\.13\.(6[5-9]|[78][0-9]|9[0-4])/'}
+  printer-reaches-laptop:
+    description: the printer gets a reply from 10.0.13.70
+    host: printer
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.13.70
+    expect: {regex: "1 (packets )?received"}
+  printer-reaches-camera:
+    description: the printer gets a reply from 10.0.13.80
+    host: printer
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.13.80
+    expect: {regex: "1 (packets )?received"}
+  laptop-address-unchanged:
+    description: the laptop still has 10.0.13.70/27 on eth0, and nothing else
+    host: laptop
+    run: ip -4 -o addr show dev {if:net13} | awk '{print $4}'
+    expect: {stdout: "10.0.13.70/27"}
+  camera-address-unchanged:
+    description: the camera still has 10.0.13.80/27 on eth0, and nothing else
+    host: camera
+    run: ip -4 -o addr show dev {if:net13} | awk '{print $4}'
+    expect: {stdout: "10.0.13.80/27"}

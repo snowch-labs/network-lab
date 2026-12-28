@@ -1,0 +1,52 @@
+# The example network of lesson 3.2: three hosts on one cable, each with the prefix /26.
+#
+#   pc-a ----------- net1 ----------- pc-b
+#   10.0.1.10/26      |               10.0.1.60/26
+#                    pc-c
+#                    10.0.1.70/26
+#
+# The lesson's question: which of the two others replies to pc-a?
+# (Only pc-b: with /26, pc-a's network ends at 10.0.1.63.)
+version: 1
+name: subnets-small-networks
+title: Three hosts and the prefix /26
+description: Three hosts on one cable. The fault, which every use of this network applies, gives them the prefix /26.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "the cable that joins the three hosts"}
+
+hosts:
+  pc-a:
+    description: the host that sends the pings
+    networks: {net1: 10.0.1.10}
+  pc-b:
+    description: on pc-a's network
+    networks: {net1: 10.0.1.60}
+  pc-c:
+    description: on the next network, 10.0.1.64/26
+    networks: {net1: 10.0.1.70}
+
+faults:
+  prefix-26:
+    description: each host has the prefix /26 in place of /24
+    apply:
+      - {host: pc-a, run: "ip addr flush dev {if:net1} scope global && ip addr add 10.0.1.10/26 dev {if:net1}"}
+      - {host: pc-b, run: "ip addr flush dev {if:net1} scope global && ip addr add 10.0.1.60/26 dev {if:net1}"}
+      - {host: pc-c, run: "ip addr flush dev {if:net1} scope global && ip addr add 10.0.1.70/26 dev {if:net1}"}
+    revert:
+      - {host: pc-a, run: "ip addr flush dev {if:net1} scope global && ip addr add 10.0.1.10/24 dev {if:net1}"}
+      - {host: pc-b, run: "ip addr flush dev {if:net1} scope global && ip addr add 10.0.1.60/24 dev {if:net1}"}
+      - {host: pc-c, run: "ip addr flush dev {if:net1} scope global && ip addr add 10.0.1.70/24 dev {if:net1}"}
+
+checks:
+  pc-a-reaches-pc-b:
+    description: the pc-a gets a reply from 10.0.1.60
+    host: pc-a
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.1.60
+    expect: {regex: "1 (packets )?received"}
+  pc-a-cannot-reach-pc-c:
+    description: with the prefix /26, pc-a has no way to 10.0.1.70
+    host: pc-a
+    run: ping -c 1 -W 1 10.0.1.70 2>&1
+    expect: {contains: "Network is unreachable", status: 2}

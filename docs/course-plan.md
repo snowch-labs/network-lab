@@ -5,9 +5,10 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Three are drafted: chapter 1, "Your first network", in
+the lessons of each chapter. Four are drafted: chapter 1, "Your first network", in
 [chapters/first-network.md](chapters/first-network.md), chapter 2, "Ethernet and ARP", in
-[chapters/ethernet-arp.md](chapters/ethernet-arp.md), and chapter 5, "Routers and forwarding", in
+[chapters/ethernet-arp.md](chapters/ethernet-arp.md), chapter 3, "Addresses and subnets", in
+[chapters/subnets.md](chapters/subnets.md), and chapter 5, "Routers and forwarding", in
 [chapters/routers.md](chapters/routers.md).
 
 "Network Lab" is a working title.
@@ -59,7 +60,7 @@ reply); chapter 7 teaches ICMP and TTL in full.
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapters 1, 2 and 5 have the list now; the others get it when they are written.
+before a lesson is written. Chapters 1, 2, 3 and 5 have the list now; the others get it when they are written.
 
 ## What the runtime has to provide
 
@@ -123,15 +124,22 @@ interface on and off (1.3), `ip link` (1.4).
 
 ### 3. Addresses and subnets
 
-New commands: none (reads `ip addr` and `ip route` output).
+New commands: none. It reads the prefix in the output of `ip addr`; `ip route` comes in 5.1. **Drafted:**
+[chapters/subnets.md](chapters/subnets.md).
+
+Relies on: addresses, `ip addr` and `ip addr add` (1.1), ping and its output, including `ttl` (1.2), `ip link` (1.4),
+reading a manual page and `ip addr del` (2.1), frames and `tcpdump` (2.2), ARP (2.3).
+
+Tried in the guest: a host with `/16` among hosts with `/24` still reaches them all, both ways, so 3.1's fault is the
+other way round. 3.4 says in one sentence what a router is, and leaves the gateway to 5.2.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 3.1 The prefix says who is local | `/24` means the first 24 bits name the network | A host with `/16` where the others have `/24` |
-| 3.2 Smaller subnets | `/25`, `/26`, `/30`: how many hosts fit | Two hosts on one link in different `/25`s |
-| 3.3 Network and broadcast addresses | The first and last address of a subnet are not for hosts | A host was given the broadcast address |
-| 3.4 Same subnet, or through a router? | The host compares the destination with its own prefix | A prediction-heavy lesson; the fix is a wrong prefix that makes a remote host look local |
-| Task | Plan addresses for three links of different sizes | |
+| 3.1 The prefix says who is local | `/24` means the first 24 bits name the network. Only addresses with the same network part are local | A host with `/24` where the others have `/16`: requests reach it, and it cannot reply |
+| 3.2 Smaller subnets | `/25`, `/26`, `/30`: how many hosts fit | One of three hosts on a link is in the other `/25`: give it a free address in the right one |
+| 3.3 Network and broadcast addresses | The first and last address of a subnet are not for hosts | A host was given the broadcast address of a `/27`: work out which address that is, and give the host another |
+| 3.4 Same subnet, or through a router? | The host compares the destination with its own prefix. For an address that is not local, it asks ARP for the router's hardware address | A wrong prefix, `/16`, makes a server behind the router look local |
+| Task | Plan addresses for three links of different sizes. Then find in the manual the sign that lets Linux work out the broadcast address | |
 
 ### 4. Switches and broadcasts
 

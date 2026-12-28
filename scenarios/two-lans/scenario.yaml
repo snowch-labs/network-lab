@@ -1,10 +1,11 @@
-# Two networks and the router that joins them: the example network of lessons 5.1, 5.2 and 5.5.
+# Two networks and the router that joins them: the example network of lessons 3.4, 5.1, 5.2 and 5.5.
 #
 #   pc-a ---- lan-a ---- router ---- lan-b ---- pc-b
 #   10.0.1.10       10.0.1.1  10.0.2.1       10.0.2.10
 #
 # Hosts and addresses are those of the shared example routed-lan. This copy has the
-# faults and checks that the three lessons need:
+# faults and checks that the lessons need:
+#   3.4  pc-a-pings: something to watch, not a fault
 #   5.1  no fault: the router has an address on each network
 #   5.2  pc-a-no-gateway: the learner's command tries to add a gateway on the wrong network
 #   5.5  pc-b-no-gateway: pc-a's request arrives, but pc-b has no route for the reply
@@ -43,6 +44,20 @@ faults:
     kind: route-removed
     host: pc-b
     to: default
+  pc-a-pings:
+    description: >-
+      not a fault but something to watch, for the example of 3.4 - every few seconds pc-a forgets the
+      hardware addresses that it knows and pings pc-b once. The router does not check pc-a's hardware
+      address again by itself, so that each round begins with pc-a's question
+    apply:
+      - {host: router, run: "sysctl -qw net.ipv4.neigh.{if:lan-a}.delay_first_probe_time=3600"}
+      - host: pc-a
+        run: >-
+          setsid sh -c 'while :; do ip neigh flush dev {if:lan-a}; ping -c 1 -W 2 10.0.2.10; sleep 3; done'
+          >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid
+    revert:
+      - {host: pc-a, run: "kill -- -$(cat /run/pings.pid)"}
+      - {host: router, run: "sysctl -qw net.ipv4.neigh.{if:lan-a}.delay_first_probe_time=5"}
 
 checks:
   pc-a-reaches-pc-b:
