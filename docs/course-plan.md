@@ -248,11 +248,17 @@ of which has loss and one a long delay: measure, find both, and explain the spee
 
 ### 13. TCP connections
 
+13.2 and 13.5 were added on 2026-12-28. 14.2 relies on the numbers of 13.2, and 13.5 on connection state
+(10.3). To try before 13.5 is written: the guest needs a program that can turn keepalive on, and a firewall
+that forgets a connection after seconds, not days.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 13.1 Three packets open a connection | SYN, SYN-ACK, ACK in tcpdump | Nothing listens: read the reset |
-| 13.2 The states of a connection | `ss -tan` shows ESTABLISHED, TIME-WAIT and others | Predict the state after the client closes |
-| 13.3 A firewall that drops, and one that rejects | A timeout and a reset look different | Tell which one a firewall does |
+| 13.2 TCP numbers every byte | Each end numbers the bytes that it sends, and the other end says which byte it expects next: `seq`, `ack` and `length` in tcpdump | The last of three messages does not arrive: read from the numbers which bytes are missing |
+| 13.3 The states of a connection | `ss -tan` shows ESTABLISHED, TIME-WAIT and others | Predict the state after the client closes |
+| 13.4 A firewall that drops, and one that rejects | A timeout and a reset look different | Tell which one a firewall does |
+| 13.5 A connection that one end has forgotten | TCP sends nothing while nobody speaks, so one end can keep a connection that the other end, or a firewall between them, has given up. Keepalive asks now and then whether the other end is still there | A firewall forgets a quiet connection: turn keepalive on, and let it ask before the firewall forgets |
 | Task | Open a connection and name every packet | |
 
 ### 14. Loss and retransmission
@@ -266,11 +272,16 @@ of which has loss and one a long delay: measure, find both, and explain the spee
 
 ### 15. Throughput and congestion control
 
+15.2 was added on 2026-12-28, because 15.3 divides by the round-trip time a window that no lesson had
+explained. Tried in the guest: with the iperf3 server paused, tcpdump shows `win 0`, `ss` shows the data that
+waits, and the transfer goes on when the server does.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 15.1 Measuring with iperf3 | Throughput is bytes per second over a run | A shaped link: find it |
-| 15.2 Delay limits speed | The window divided by the round-trip time | Predict the speed with a longer delay |
-| 15.3 CUBIC and BBR | Two congestion controls on a lossy link | Choose the one that suits the link |
+| 15.2 A receiver that says stop | The receiver says how much more it has room for: the window, `win` in tcpdump. At 0 the sender waits, although nothing is wrong with the network | A transfer stands still: find `win 0`, and the program on the receiving host that has stopped reading |
+| 15.3 Delay limits speed | The window divided by the round-trip time | Predict the speed with a longer delay |
+| 15.4 CUBIC and BBR | Two congestion controls on a lossy link | Choose the one that suits the link |
 | Task | Explain the throughput of a path | |
 
 ### 16. HTTP and TLS
@@ -292,11 +303,15 @@ grown into a design task.
 
 ### 17. OSPF inside one network
 
+17.1 was added on 2026-12-28. Tried in the guest: a router replies to a ping to a group's address only after it
+has joined. IPv6 uses multicast in place of broadcasts, so 11.3 says what it needs of it in a sentence.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 17.1 Routers share their links | Neighbours, and the routes that OSPF installs | An interface left out of OSPF |
-| 17.2 Shortest paths | Costs decide the path | A cost that sends traffic the long way |
-| 17.3 A link fails | OSPF finds another path | Predict the new path |
+| 17.1 One packet for every host that joined | Multicast: a host joins a group, and takes the packets sent to the group's address. OSPF's routers find each other this way | A router has not joined the group, so it misses the messages: let it join |
+| 17.2 Routers share their links | Neighbours, and the routes that OSPF installs | An interface left out of OSPF |
+| 17.3 Shortest paths | Costs decide the path | A cost that sends traffic the long way |
+| 17.4 A link fails | OSPF finds another path | Predict the new path |
 | Task | Run OSPF across five routers | |
 
 ### 18. BGP sessions
@@ -381,13 +396,15 @@ bridge, with NAT to the outside and one published port: what a container runtime
 
 ### 26. Sockets from C
 
-Uses the C toolchain from runtime-linux; links to C Foundry for C itself.
+Uses the C toolchain from runtime-linux; links to C Foundry for C itself. 26.4 was added on 2026-12-28; its
+delay depends on timing, so try it in the guest first.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 26.1 A UDP sender in C | `socket`, `sendto` | Wrong byte order for the port |
 | 26.2 A TCP server in C | `bind`, `listen`, `accept` | The server binds to the wrong address |
 | 26.3 The system calls underneath | `strace` on a client | Find the call that fails |
+| 26.4 Small pieces that wait | TCP holds a small piece back while an earlier one is not acknowledged (Nagle's algorithm), and the receiver may wait before it acknowledges | A program that sends small pieces is slow on a fast link: set `TCP_NODELAY` |
 | Task | Write a client and server that exchange one line | |
 
 ---
