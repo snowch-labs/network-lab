@@ -1,0 +1,51 @@
+# The fix step of lesson 2.3: the laptop has a hardware address for the printer that somebody
+# wrote by hand, and it is the one of the printer's old network card.
+#
+#   laptop ---- net8 ---- printer
+#   10.0.8.10         10.0.8.20
+version: 1
+name: frames-old-card
+title: A hardware address that is out of date
+description: Two hosts on one network. The laptop sends to a hardware address that no host has.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net8: {subnet: 10.0.8.0/24, description: "the network that joins the laptop and the printer"}
+
+hosts:
+  laptop:
+    description: has the entry that is out of date
+    networks: {net8: 10.0.8.10}
+  printer:
+    description: has a new network card
+    networks: {net8: 10.0.8.20}
+
+faults:
+  laptop-old-entry:
+    description: the laptop has a permanent entry for 10.0.8.20 with the hardware address 02:00:00:00:00:77
+    apply:
+      - {host: laptop, run: "ip neigh replace 10.0.8.20 lladdr 02:00:00:00:00:77 nud permanent dev {if:net8}"}
+    revert:
+      - {host: laptop, run: "ip neigh del 10.0.8.20 dev {if:net8}"}
+
+checks:
+  laptop-reaches-printer:
+    description: the laptop gets a reply from 10.0.8.20
+    host: laptop
+    run: ip neigh flush dev {if:net8}; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.8.20
+    expect: {regex: "1 (packets )?received"}
+  laptop-old-entry-there:
+    description: used to choose a hint - the laptop still has the old hardware address for the printer
+    host: laptop
+    run: ip neigh show dev {if:net8}
+    expect: {contains: "02:00:00:00:00:77"}
+  laptop-address-unchanged:
+    description: the laptop still has 10.0.8.10/24 on eth0, and nothing else
+    host: laptop
+    run: ip -4 -o addr show dev {if:net8} | awk '{print $4}'
+    expect: {stdout: "10.0.8.10/24"}
+  printer-address-unchanged:
+    description: the printer still has 10.0.8.20/24 on eth0, and nothing else
+    host: printer
+    run: ip -4 -o addr show dev {if:net8} | awk '{print $4}'
+    expect: {stdout: "10.0.8.20/24"}

@@ -1,0 +1,63 @@
+# The fix step of lesson 2.2: one of three hosts pings the laptop from an address that no host has.
+#
+#   laptop    ---- net7 ---- printer
+#   10.0.7.10       | |      10.0.7.20
+#             camera   scanner
+#          10.0.7.30   10.0.7.40 (it sends, as 10.0.7.99)
+#
+# The IP address in the packets is on no host, so only the hardware address of the frames says
+# who sends them. The learner reads it with tcpdump -e, finds the host with ip link, and
+# turns that host's eth0 off.
+version: 1
+name: frames-unknown-sender
+title: Which host sends these frames?
+description: Four hosts on one network. One pings the laptop from an address that is not its own.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net7: {subnet: 10.0.7.0/24, description: "the network that joins the four hosts"}
+
+hosts:
+  laptop:
+    description: gets the pings
+    networks: {net7: 10.0.7.10}
+  printer:
+    description: sends nothing
+    networks: {net7: 10.0.7.20}
+  camera:
+    description: sends nothing
+    networks: {net7: 10.0.7.30}
+  scanner:
+    description: sends the pings
+    networks: {net7: 10.0.7.40}
+
+faults:
+  scanner-hides:
+    description: the scanner pings the laptop every two seconds, with 10.0.7.99 in place of its own address
+    apply:
+      - {host: scanner, run: "nft 'add table ip hide; add chain ip hide out { type filter hook postrouting priority 0; }; add rule ip hide out ip daddr 10.0.7.10 icmp type echo-request ip saddr set 10.0.7.99'"}
+      - {host: scanner, run: "setsid ping -i 2 10.0.7.10 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid"}
+    revert:
+      - {host: scanner, run: "kill $(cat /run/pings.pid); nft delete table ip hide; ip link set {if:net7} up"}
+
+checks:
+  scanner-eth0-off:
+    description: the interface eth0 is off, on the scanner
+    host: scanner
+    run: ip -o link show dev {if:net7} | grep -cE '<([A-Z_-]+,)*UP(,|>)' || true
+    expect: {stdout: "0"}
+  laptop-eth0-on:
+    description: the interface eth0 is on, on the laptop
+    host: laptop
+    run: ip -o link show dev {if:net7}
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>)'}
+  printer-eth0-on:
+    description: the interface eth0 is on, on the printer
+    host: printer
+    run: ip -o link show dev {if:net7}
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>)'}
+  camera-eth0-on:
+    description: the interface eth0 is on, on the camera
+    host: camera
+    run: ip -o link show dev {if:net7}
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>)'}

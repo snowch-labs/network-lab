@@ -1,11 +1,13 @@
-// Run every command that chapter 1 (docs/chapters/first-network.md) quotes, and prove its checks.
-// Usage: node bench/first-network.mjs [SECTION...]   (default: every section, one guest each, in parallel)
+// Run every command that a chapter quotes, and prove its checks: chapter 1 (docs/chapters/first-network.md),
+// or with --steps ./ethernet-arp-steps.mjs chapter 2 (docs/chapters/ethernet-arp.md).
+// Usage: node bench/first-network.mjs [--steps FILE] [SECTION...]   (default: every section, one guest each, in parallel)
 // Needs the guest built with the chapter's scenarios compiled into guest/scn, and bench/server.mjs on port 8086.
 import fs from "node:fs";
 import { createRequire } from "node:module";
-import { sections } from "./first-network-steps.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
-const want = process.argv.slice(2), names = want.length ? want : Object.keys(sections);
+const want = process.argv.slice(2), file = want[0] === "--steps" ? want.splice(0, 2)[1] : "./first-network-steps.mjs";
+const { sections } = await import(new URL(file, import.meta.url));
+const names = want.length ? want : Object.keys(sections);
 const browser = await chromium.launch();
 let bad = 0;
 // Boot once and keep the state, so that each section starts from it in about a second.
@@ -25,7 +27,13 @@ if (!fs.existsSync(state) || fs.statSync(state).mtimeMs < fs.statSync("web/initr
   await page.close();
 }
 async function run(name) {
-  const page = await browser.newPage();
+  const page = await browser.newPage(), log = [];
+  try { await steps(name, page, log); }
+  catch (e) { bad++; log.push(`FAILED: ${e.message}\n`); }
+  console.log(`===== ${name} =====\n${log.join("\n")}`);
+  await page.close();
+}
+async function steps(name, page, log) {
   await page.goto("http://localhost:8086/dev-index.html?mem=128&state=state-boot.gz");
   // The line that the page types right after a restore waits in the serial port until the next key, so press Enter.
   await page.waitForFunction(() => window.lab && window.lab.marks.ready, null, { timeout: 30000, polling: 100 });
@@ -33,7 +41,7 @@ async function run(name) {
   await page.evaluate(() => window.lab.send(""));
   await page.waitForFunction(() => /\nLAB-READY\r\n(.*\r\n)*lab:~# $/.test(window.lab.serial), null, { timeout: 30000, polling: 100 });
   await page.waitForTimeout(500);
-  let k = 0; const log = [];
+  let k = 0;
   // Print a mark before and after the command, so the echo of the typed line is never taken for output.
   async function sh(cmd, stopAfter) {
     const id = ++k, n = await page.evaluate(() => window.lab.serial.length);
@@ -48,16 +56,14 @@ async function run(name) {
   }
   await sh("dmesg -n 1; stty cols 200");
   for (const [cmd, expect, stopAfter] of sections[name]) {
-    const out = await sh(cmd, stopAfter);
+    const out = await sh(cmd, stopAfter).catch(e => { throw new Error(`${cmd}: ${e.message}`); });
     let mark = "";
     if (expect) { const ok = expect instanceof RegExp ? expect.test(out) : out.includes(expect); if (!ok) bad++; mark = ok ? "   [as expected]" : `   [NOT AS EXPECTED: ${expect}]`; }
     log.push(`$ ${cmd}${mark}\n${out}\n`);
   }
-  console.log(`===== ${name} =====\n${log.join("\n")}`);
-  await page.close();
 }
 const queue = [...names];
-await Promise.all([0, 1, 2, 3].map(async () => { for (let s; (s = queue.shift());) await run(s).catch(e => { bad++; console.log(`===== ${s} FAILED: ${e.message}`); }); }));
+await Promise.all([0, 1, 2, 3].map(async () => { for (let s; (s = queue.shift());) await run(s); }));
 await browser.close();
 console.log(bad ? `${bad} step(s) not as expected` : "every step as expected");
 process.exit(bad ? 1 : 0);

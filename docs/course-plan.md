@@ -5,8 +5,9 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Two are drafted: chapter 1, "Your first network", in
-[chapters/first-network.md](chapters/first-network.md), and chapter 5, "Routers and forwarding", in
+the lessons of each chapter. Three are drafted: chapter 1, "Your first network", in
+[chapters/first-network.md](chapters/first-network.md), chapter 2, "Ethernet and ARP", in
+[chapters/ethernet-arp.md](chapters/ethernet-arp.md), and chapter 5, "Routers and forwarding", in
 [chapters/routers.md](chapters/routers.md).
 
 "Network Lab" is a working title.
@@ -58,7 +59,7 @@ reply); chapter 7 teaches ICMP and TTL in full.
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapters 1 and 5 have the list now; the others get it when they are written.
+before a lesson is written. Chapters 1, 2 and 5 have the list now; the others get it when they are written.
 
 ## What the runtime has to provide
 
@@ -102,7 +103,11 @@ Relies on: nothing earlier.
 
 ### 2. Ethernet and ARP
 
-New commands: `man` (2.1; chapter 1 only shows that the manual is there), `tcpdump`, `ip neigh`.
+New commands: `man` (2.1; chapter 1 only shows that the manual is there), `tcpdump` (2.2), `ip neigh` (2.3).
+**Drafted:** [chapters/ethernet-arp.md](chapters/ethernet-arp.md).
+
+Relies on: addresses, `ip addr` and `ip addr add` (1.1), ping, echo request and echo reply (1.2), turning an
+interface on and off (1.3), `ip link` (1.4).
 
 2.1 is the guide's one short lesson on reading a manual page. The owner put it here on 2026-12-27, before
 `tcpdump`, whose manual is hard to use without help. It reads a page of a command that the learner knows.
@@ -110,11 +115,11 @@ New commands: `man` (2.1; chapter 1 only shows that the manual is there), `tcpdu
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 2.1 Find an answer in the manual | A manual page is for searching, not for reading through: SYNOPSIS shows how to write the command, OPTIONS says what each part does, and the rest can be skipped | A host has a wrong address beside the right one: find in `man ip-address` how to take an address away |
-| 2.2 Frames carry hardware addresses | A frame has a source and destination MAC; `tcpdump -e` shows them | Read which host sent a frame |
+| 2.2 Frames carry hardware addresses | A frame has a source and destination MAC; `tcpdump -e` shows them | A host sends pings with an IP address that no host has: read from the frames which host it is, and turn its `eth0` off |
 | 2.3 ARP asks who has an address | Before the first ping, the host asks the whole link for the MAC | A host's ARP entry is wrong (a static entry): remove it |
-| 2.4 Watching a ping in tcpdump | One ping is an ARP request, an ARP reply, an echo request and an echo reply | Find why the replies never arrive |
-| 2.5 Two hosts with one address | Duplicate addresses: replies go to whoever answered ARP last | Find and fix the duplicate |
-| Task | Capture a ping and name each frame | |
+| 2.4 Watching a ping in tcpdump | One ping is an ARP request, an ARP reply, an echo request and an echo reply | The replies never arrive: tcpdump at both ends shows that they go to another host's MAC |
+| 2.5 Two hosts with one address | Every host that has the address answers for it. Linux keeps the first answer, so which host gets the packets is a matter of speed | Find and fix the duplicate |
+| Task | Capture a ping in a file, with the option that tcpdump's manual gives, and name each frame | |
 
 ### 3. Addresses and subnets
 

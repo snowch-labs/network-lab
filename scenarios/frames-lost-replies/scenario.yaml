@@ -1,0 +1,75 @@
+# The fix step of lesson 2.4: the laptop's pings reach the printer, and the replies go to the camera.
+#
+#   laptop ---- net9 ---- printer
+#   10.0.9.10     |       10.0.9.20
+#               camera
+#               10.0.9.30
+#
+# The printer has a permanent entry for the laptop's address, with the camera's hardware address.
+# tcpdump on the printer shows requests and replies; on the laptop it shows requests only.
+version: 1
+name: frames-lost-replies
+title: Where do the replies go?
+description: Three hosts on one network. The printer sends its replies to the wrong hardware address.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net9: {subnet: 10.0.9.0/24, description: "the network that joins the laptop, the printer and the camera"}
+
+hosts:
+  laptop:
+    description: pings the printer all the time
+    networks: {net9: 10.0.9.10}
+  printer:
+    description: has the wrong hardware address for the laptop
+    networks: {net9: 10.0.9.20}
+  camera:
+    description: gets the replies
+    networks: {net9: 10.0.9.30}
+
+faults:
+  printer-wrong-entry:
+    description: >-
+      the printer has a permanent entry for 10.0.9.10 with the camera's hardware address, and the laptop
+      pings the printer every two seconds. The camera sends an IPv6 packet now and then, to an
+      address that no host listens to, so that the switch knows where the camera is and does not send the
+      replies to every host
+    apply:
+      - host: printer
+        run: >-
+          ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.9.30 >/dev/null &&
+          card=$(ip neigh show 10.0.9.30 dev {if:net9} | sed -n 's/.*lladdr \([0-9a-f:]*\).*/\1/p') &&
+          ip neigh replace 10.0.9.10 lladdr "$card" nud permanent dev {if:net9} && ip neigh flush dev {if:net9}
+      - {host: camera, run: "setsid ping -6 -i 30 ff02::99%{if:net9} >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid"}
+      - {host: laptop, run: "setsid ping -i 2 10.0.9.20 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid"}
+    revert:
+      - {host: laptop, run: "kill $(cat /run/pings.pid)"}
+      - {host: camera, run: "kill $(cat /run/pings.pid)"}
+      - {host: printer, run: "ip neigh del 10.0.9.10 dev {if:net9}"}
+
+checks:
+  laptop-reaches-printer:
+    description: the laptop gets a reply from 10.0.9.20
+    host: laptop
+    run: ip neigh flush dev {if:net9}; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.9.20
+    expect: {regex: "1 (packets )?received"}
+  printer-entry-by-hand:
+    description: used to choose a hint - the printer still has a permanent entry for the laptop
+    host: printer
+    run: ip neigh show dev {if:net9} nud permanent
+    expect: {regex: '^10\.0\.9\.10 '}
+  laptop-address-unchanged:
+    description: the laptop still has 10.0.9.10/24 on eth0, and nothing else
+    host: laptop
+    run: ip -4 -o addr show dev {if:net9} | awk '{print $4}'
+    expect: {stdout: "10.0.9.10/24"}
+  printer-address-unchanged:
+    description: the printer still has 10.0.9.20/24 on eth0, and nothing else
+    host: printer
+    run: ip -4 -o addr show dev {if:net9} | awk '{print $4}'
+    expect: {stdout: "10.0.9.20/24"}
+  camera-address-unchanged:
+    description: the camera still has 10.0.9.30/24 on eth0, and nothing else
+    host: camera
+    run: ip -4 -o addr show dev {if:net9} | awk '{print $4}'
+    expect: {stdout: "10.0.9.30/24"}

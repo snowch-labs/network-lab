@@ -29,6 +29,21 @@ faults:
     host: pc-a
     network: net1
 
+  pc-a-pings:
+    description: >-
+      not a fault but something to watch, for the examples of 2.2, 2.3 and 2.4 - every few seconds pc-a
+      forgets the hardware addresses that it knows and pings pc-b once. pc-b does not check pc-a's
+      hardware address again by itself, so that each round is the same four packets
+    apply:
+      - {host: pc-b, run: "sysctl -qw net.ipv4.neigh.{if:net1}.delay_first_probe_time=3600"}
+      - host: pc-a
+        run: >-
+          setsid sh -c 'while :; do ip neigh flush dev {if:net1}; ping -c 1 -W 2 10.0.1.20; sleep 3; done'
+          >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid
+    revert:
+      - {host: pc-a, run: "kill -- -$(cat /run/pings.pid)"}
+      - {host: pc-b, run: "sysctl -qw net.ipv4.neigh.{if:net1}.delay_first_probe_time=5"}
+
 checks:
   pc-a-reaches-itself:
     description: pc-a gets a reply from 127.0.0.1

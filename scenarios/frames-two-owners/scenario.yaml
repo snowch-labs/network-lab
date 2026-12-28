@@ -1,0 +1,55 @@
+# The example network for lesson 2.5: pc-b and pc-c both have 10.0.1.20.
+#
+#   pc-a ---- net1 ---- pc-b
+#   10.0.1.10  |        10.0.1.20
+#             pc-c
+#             10.0.1.20 (it should have 10.0.1.30)
+#
+# The lesson's question: pc-a asks who has 10.0.1.20. How many answers come back?
+# (Two: every host that has the address answers.)
+version: 1
+name: frames-two-owners
+title: Two hosts with one address
+description: Three hosts on one network. Two of them have the same address.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "the network that joins pc-a, pc-b and pc-c"}
+
+hosts:
+  pc-a:
+    description: asks for 10.0.1.20
+    networks: {net1: 10.0.1.10}
+  pc-b:
+    description: has 10.0.1.20
+    networks: {net1: 10.0.1.20}
+  pc-c:
+    description: has 10.0.1.20 as well
+    networks: {net1: 10.0.1.30}
+
+faults:
+  pc-c-same-address:
+    description: pc-c has 10.0.1.20 in place of 10.0.1.30, and pc-a forgets and pings 10.0.1.20 every few seconds (as in first-loopback, pc-a-pings)
+    apply:
+      - {host: pc-b, run: "sysctl -qw net.ipv4.neigh.{if:net1}.delay_first_probe_time=3600"}
+      - {host: pc-c, run: "sysctl -qw net.ipv4.neigh.{if:net1}.delay_first_probe_time=3600"}
+      - {host: pc-c, run: "ip addr del 10.0.1.30/24 dev {if:net1} && ip addr add 10.0.1.20/24 dev {if:net1}"}
+      - host: pc-a
+        run: >-
+          setsid sh -c 'while :; do ip neigh flush dev {if:net1}; ping -c 1 -W 2 10.0.1.20; sleep 3; done'
+          >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid
+    revert:
+      - {host: pc-a, run: "kill -- -$(cat /run/pings.pid)"}
+      - {host: pc-c, run: "ip addr del 10.0.1.20/24 dev {if:net1} && ip addr add 10.0.1.30/24 dev {if:net1}"}
+
+checks:
+  pc-b-has-the-address:
+    description: pc-b has 10.0.1.20
+    host: pc-b
+    run: ip -4 -o addr show dev {if:net1} | awk '{print $4}'
+    expect: {stdout: "10.0.1.20/24"}
+  pc-c-has-the-address:
+    description: with the fault, pc-c has 10.0.1.20 too
+    host: pc-c
+    run: ip -4 -o addr show dev {if:net1} | awk '{print $4}'
+    expect: {stdout: "10.0.1.20/24"}
