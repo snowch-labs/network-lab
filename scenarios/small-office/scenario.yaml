@@ -1,0 +1,428 @@
+# The project of Part 1, "Wire up a small office" (docs/projects/small-office.md): one office that grows in five steps.
+#
+#   switch-1, with the switch office          switch-2, with the switch meeting
+#     eth0  desk     192.168.30.65/27           eth0, eth1  the two cables to switch-1
+#     eth1  laptop   192.168.30.66/27           eth2        screen    192.168.30.90/27
+#     eth2  printer  192.168.30.93/27           eth3        stranger  (step 5) 192.168.30.94/27, the server's address
+#     eth3  server   192.168.30.94/27
+#     eth4, eth5  the two cables to switch-2
+#
+# After up.sh nothing is set up: this is the start of step 1. For every later step, begin-N is what changes when the step
+# begins, and done-N is what the learner does in it. So step 3 begins after done-1, begin-2, done-2 and begin-3, in this
+# order: `lab-up small-office done-1 begin-2 done-2 begin-3`. A learner who goes on in the page gets only begin-N, on
+# the network as it is.
+#
+# The two cables between the switches are slow on purpose, as in chapter 4: every frame waits 100 ms at each end, and at
+# most 3 wait at a time. So a loop goes on for ever, but stays small enough for the emulator on a phone. STP's own
+# messages do not wait, or the flood would push them out.
+version: 1
+name: small-office
+title: Wire up a small office
+description: Four hosts and a switch, set up from nothing. Then a second switch with a spare cable, and a stranger.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bare:
+    description: >-
+      a host with one cable, to a switch, and no address. Every cable is a network of its own in this file, so the
+      address that the host has on it goes. address gives it a real one
+    vars:
+      address: {default: none}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip addr flush dev eth0
+      [ {{address}} = none ] || ip addr add {{address}} dev eth0
+    stop: 'ip addr flush dev eth0'
+    check: 'ip link show dev eth0 | grep -q "state UP"'
+  switch:
+    description: >-
+      makes a host a switch. Its interfaces lose their addresses, and those in ports join the switch. The short times of
+      STP let a port open after 4 seconds, not 30, and the table forgets after 10 seconds, not 300, as in chapter 4
+    vars:
+      name: {default: office}
+      ports: {default: none}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      for i in /sys/class/net/eth*; do ip addr flush dev ${i##*/}; done
+      ip link show dev {{name}} >/dev/null 2>&1 || ip link add {{name}} type bridge forward_delay 200 max_age 600 mcast_snooping 0 ageing_time 1000
+      ip link set {{name}} up
+      for p in {{ports}}; do [ $p = none ] || ip link set $p master {{name}} || exit 1; done
+    stop: 'ip link del {{name}}'
+    check: 'ip link show dev {{name}} | grep -q "[<,]UP[,>]"'
+
+# Every cable is a network of its own, because the switches are hosts here. These addresses go when the services start.
+networks:
+  cable-1: {subnet: 10.255.0.0/30, description: "from desk to eth0 of switch-1"}
+  cable-2: {subnet: 10.255.1.0/30, description: "from the laptop to eth1 of switch-1"}
+  cable-3: {subnet: 10.255.2.0/30, description: "from the printer to eth2 of switch-1"}
+  cable-4: {subnet: 10.255.3.0/30, description: "from the server to eth3 of switch-1"}
+  link-1: {subnet: 10.255.4.0/30, description: "from eth4 of switch-1 to eth0 of switch-2"}
+  link-2: {subnet: 10.255.5.0/30, description: "from eth5 of switch-1 to eth1 of switch-2"}
+  cable-5: {subnet: 10.255.6.0/30, description: "from the screen to eth2 of switch-2"}
+  cable-6: {subnet: 10.255.7.0/30, description: "from the stranger to eth3 of switch-2"}
+
+hosts:
+  desk:
+    description: gets 192.168.30.65/27 in step 1
+    networks: {cable-1: 10.255.0.1}
+    services: [bare]
+  laptop:
+    description: gets 192.168.30.66/27 in step 1
+    networks: {cable-2: 10.255.1.1}
+    services: [bare]
+  printer:
+    description: gets 192.168.30.93/27 in step 1
+    networks: {cable-3: 10.255.2.1}
+    services: [bare]
+  server:
+    description: gets 192.168.30.94/27 in step 1
+    networks: {cable-4: 10.255.3.1}
+    services: [bare]
+  screen:
+    description: the screen in the meeting room, set up already
+    networks: {cable-5: 10.255.6.1}
+    services: [{name: bare, vars: {address: 192.168.30.90/27}}]
+  stranger:
+    description: a computer that somebody plugs in before step 5. The page has no tab for it
+    networks: {cable-6: 10.255.7.1}
+    services: [bare]
+  switch-1:
+    description: the switch of the office, which no port belongs to yet
+    networks: {cable-1: 10.255.0.2, cable-2: 10.255.1.2, cable-3: 10.255.2.2, cable-4: 10.255.3.2, link-1: 10.255.4.1, link-2: 10.255.5.1}
+    services: [switch]
+  switch-2:
+    description: the switch of the meeting room. Only the screen's port belongs to it until step 4
+    networks: {link-1: 10.255.4.2, link-2: 10.255.5.2, cable-5: 10.255.6.2, cable-6: 10.255.7.2}
+    services: [{name: switch, vars: {name: meeting, ports: eth2}}]
+
+faults:
+  done-1:
+    description: every host has its address
+    apply:
+      - {host: desk, run: "ip addr add 192.168.30.65/27 dev eth0"}
+      - {host: laptop, run: "ip addr add 192.168.30.66/27 dev eth0"}
+      - {host: printer, run: "ip addr add 192.168.30.93/27 dev eth0"}
+      - {host: server, run: "ip addr add 192.168.30.94/27 dev eth0"}
+    revert:
+      - {host: desk, run: "ip addr flush dev eth0"}
+      - {host: laptop, run: "ip addr flush dev eth0"}
+      - {host: printer, run: "ip addr flush dev eth0"}
+      - {host: server, run: "ip addr flush dev eth0"}
+  begin-2:
+    description: the printer's eth0 is off, and desk keeps an old entry with a wrong hardware address for the server
+    apply:
+      - {host: printer, run: "ip link set eth0 down"}
+      - {host: desk, run: "ip neigh replace 192.168.30.94 lladdr 5a:10:c4:3e:07:b1 dev eth0 nud permanent"}
+    revert:
+      - {host: printer, run: "ip link set eth0 up"}
+      - {host: desk, run: "ip neigh del 192.168.30.94 dev eth0"}
+  done-2:
+    description: the four ports are on office, the printer's eth0 is on, and the old entry is gone
+    apply:
+      - {host: switch-1, run: "for p in eth0 eth1 eth2 eth3; do ip link set $p master office || exit 1; done"}
+      - {host: printer, run: "ip link set eth0 up"}
+      - {host: desk, run: "ip neigh del 192.168.30.94 dev eth0"}
+    revert:
+      - {host: switch-1, run: "for p in eth0 eth1 eth2 eth3; do ip link set $p nomaster || exit 1; done"}
+  begin-3:
+    description: the laptop has /28 in place of /27, so the printer and the server are not local for it
+    apply:
+      - {host: laptop, run: "ip addr flush dev eth0 && ip addr add 192.168.30.66/28 dev eth0"}
+    revert:
+      - {host: laptop, run: "ip addr flush dev eth0 && ip addr add 192.168.30.66/27 dev eth0"}
+  done-3:
+    description: the laptop has /27 again
+    apply:
+      - {host: laptop, run: "ip addr flush dev eth0 && ip addr add 192.168.30.66/27 dev eth0"}
+    revert:
+      - {host: laptop, run: "ip addr flush dev eth0 && ip addr add 192.168.30.66/28 dev eth0"}
+  begin-4:
+    description: >-
+      the two cables to the meeting room are slow, and on switch-2 both are in the switch meeting. On switch-1 their ports,
+      eth4 and eth5, belong to no switch
+    apply:
+      - host: switch-1
+        run: >-
+          for p in eth4 eth5; do ip link set $p nomaster && ip link set $p up && tc qdisc replace dev $p root handle 1: prio &&
+          tc qdisc replace dev $p parent 1:2 netem delay 100ms limit 3 || exit 1; done
+      - host: switch-2
+        run: >-
+          for p in eth0 eth1; do tc qdisc replace dev $p root handle 1: prio &&
+          tc qdisc replace dev $p parent 1:2 netem delay 100ms limit 3 && ip link set $p master meeting || exit 1; done
+    revert:
+      - {host: switch-1, run: "for p in eth4 eth5; do tc qdisc del dev $p root || exit 1; done"}
+      - {host: switch-2, run: "for p in eth0 eth1; do ip link set $p nomaster && tc qdisc del dev $p root || exit 1; done"}
+  done-4:
+    description: STP is on for both switches, and both cables are in office. Waits until STP has settled
+    apply:
+      - {host: switch-2, run: "ip link set meeting type bridge stp_state 1"}
+      - {host: switch-1, run: "ip link set office type bridge stp_state 1 && ip link set eth4 master office && ip link set eth5 master office"}
+      - {host: switch-1, run: "sleep 3; for i in 1 2 3 4 5 6 7 8 9 10; do bridge link | grep -Eq 'state (listening|learning)' || break; sleep 1; done"}
+    revert:
+      - {host: switch-1, run: "ip link set eth4 nomaster && ip link set eth5 nomaster && ip link set office type bridge stp_state 0"}
+      - {host: switch-2, run: "ip link set meeting type bridge stp_state 0"}
+  begin-5:
+    description: >-
+      a stranger with the server's address is on eth3 of switch-2, and the port passes frames. The screen forgets what it knows, so the
+      next time it finds the stranger, who is nearer. Every few seconds desk forgets the server's hardware address, also one that
+      the learner typed, and pings the server
+    apply:
+      - {host: desk, run: "sysctl -qw net.ipv4.neigh.eth0.delay_first_probe_time=3600"}
+      - {host: server, run: "sysctl -qw net.ipv4.neigh.eth0.delay_first_probe_time=3600"}
+      - {host: stranger, run: "sysctl -qw net.ipv4.neigh.eth0.delay_first_probe_time=3600 && ip addr add 192.168.30.94/27 dev eth0"}
+      - {host: switch-2, run: "ip link set eth3 master meeting && ip link set eth3 up || exit 1; for i in 1 2 3 4 5 6 7 8 9 10; do bridge link show dev eth3 | grep -q 'state forwarding' && break; sleep 1; done"}
+      - {host: screen, run: "ip neigh del 192.168.30.94 dev eth0 2>/dev/null; ip neigh flush dev eth0"}
+      - {host: desk, run: "ip neigh del 192.168.30.94 dev eth0 2>/dev/null || true"}
+      - host: desk
+        run: >-
+          setsid sh -c 'while :; do ip neigh flush to 192.168.30.94 dev eth0; ping -c 1 -W 2 192.168.30.94; sleep 3; done'
+          >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid
+    revert:
+      - {host: desk, run: "kill -- -$(cat /run/pings.pid)"}
+      - {host: switch-2, run: "ip link set eth3 nomaster"}
+      - {host: stranger, run: "ip addr flush dev eth0"}
+  done-5:
+    description: the stranger's port is off, and has a note
+    apply:
+      - {host: switch-2, run: "ip link set eth3 down && ip link set eth3 alias stranger"}
+    revert:
+      - {host: switch-2, run: "ip link set eth3 alias '' && ip link set eth3 up"}
+
+checks:
+  desk-has-address:
+    description: 192.168.30.65/27 is on eth0 of desk
+    host: desk
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {regex: '^192\.168\.30\.65/27$'}
+  desk-has-one:
+    description: eth0 of desk has one address and no more
+    host: desk
+    run: ip -4 -o addr show dev eth0 | wc -l
+    expect: {stdout: "1"}
+  desk-has-any:
+    description: used to choose a hint - eth0 of desk has an address
+    host: desk
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/"}
+  desk-has-prefix:
+    description: used to choose a hint - eth0 of desk has an address with /27
+    host: desk
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/27"}
+  desk-eth0-on:
+    description: used to choose a hint - eth0 of desk is on
+    host: desk
+    run: ip -o link show dev eth0
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>)'}
+  desk-port-in-office:
+    description: eth0 of switch-1, the port of desk, is on, and on the switch office
+    host: switch-1
+    run: ip -o link show dev eth0
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>).* master office '}
+  desk-reaches-all:
+    description: desk asks for each of the other three again, and gets a reply from it (prints those that did not reply)
+    host: desk
+    run: ip neigh flush dev eth0; for a in 192.168.30.66 192.168.30.93 192.168.30.94; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) $a >/dev/null 2>&1 || echo $a & done; wait
+    timeout: 20
+    expect: {stdout: ""}
+  laptop-has-address:
+    description: 192.168.30.66/27 is on eth0 of laptop
+    host: laptop
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {regex: '^192\.168\.30\.66/27$'}
+  laptop-has-one:
+    description: eth0 of laptop has one address and no more
+    host: laptop
+    run: ip -4 -o addr show dev eth0 | wc -l
+    expect: {stdout: "1"}
+  laptop-has-any:
+    description: used to choose a hint - eth0 of laptop has an address
+    host: laptop
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/"}
+  laptop-has-prefix:
+    description: used to choose a hint - eth0 of laptop has an address with /27
+    host: laptop
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/27"}
+  laptop-eth0-on:
+    description: used to choose a hint - eth0 of laptop is on
+    host: laptop
+    run: ip -o link show dev eth0
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>)'}
+  laptop-port-in-office:
+    description: eth1 of switch-1, the port of laptop, is on, and on the switch office
+    host: switch-1
+    run: ip -o link show dev eth1
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>).* master office '}
+  laptop-reaches-all:
+    description: laptop asks for each of the other three again, and gets a reply from it (prints those that did not reply)
+    host: laptop
+    run: ip neigh flush dev eth0; for a in 192.168.30.65 192.168.30.93 192.168.30.94; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) $a >/dev/null 2>&1 || echo $a & done; wait
+    timeout: 20
+    expect: {stdout: ""}
+  printer-has-address:
+    description: 192.168.30.93/27 is on eth0 of printer
+    host: printer
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {regex: '^192\.168\.30\.93/27$'}
+  printer-has-one:
+    description: eth0 of printer has one address and no more
+    host: printer
+    run: ip -4 -o addr show dev eth0 | wc -l
+    expect: {stdout: "1"}
+  printer-has-any:
+    description: used to choose a hint - eth0 of printer has an address
+    host: printer
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/"}
+  printer-has-prefix:
+    description: used to choose a hint - eth0 of printer has an address with /27
+    host: printer
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/27"}
+  printer-eth0-on:
+    description: used to choose a hint - eth0 of printer is on
+    host: printer
+    run: ip -o link show dev eth0
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>)'}
+  printer-port-in-office:
+    description: eth2 of switch-1, the port of printer, is on, and on the switch office
+    host: switch-1
+    run: ip -o link show dev eth2
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>).* master office '}
+  printer-reaches-all:
+    description: printer asks for each of the other three again, and gets a reply from it (prints those that did not reply)
+    host: printer
+    run: ip neigh flush dev eth0; for a in 192.168.30.65 192.168.30.66 192.168.30.94; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) $a >/dev/null 2>&1 || echo $a & done; wait
+    timeout: 20
+    expect: {stdout: ""}
+  server-has-address:
+    description: 192.168.30.94/27 is on eth0 of server
+    host: server
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {regex: '^192\.168\.30\.94/27$'}
+  server-has-one:
+    description: eth0 of server has one address and no more
+    host: server
+    run: ip -4 -o addr show dev eth0 | wc -l
+    expect: {stdout: "1"}
+  server-has-any:
+    description: used to choose a hint - eth0 of server has an address
+    host: server
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/"}
+  server-has-prefix:
+    description: used to choose a hint - eth0 of server has an address with /27
+    host: server
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/27"}
+  server-eth0-on:
+    description: used to choose a hint - eth0 of server is on
+    host: server
+    run: ip -o link show dev eth0
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>)'}
+  server-port-in-office:
+    description: eth3 of switch-1, the port of server, is on, and on the switch office
+    host: switch-1
+    run: ip -o link show dev eth3
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>).* master office '}
+  server-reaches-all:
+    description: server asks for each of the other three again, and gets a reply from it (prints those that did not reply)
+    host: server
+    run: ip neigh flush dev eth0; for a in 192.168.30.65 192.168.30.66 192.168.30.93; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) $a >/dev/null 2>&1 || echo $a & done; wait
+    timeout: 20
+    expect: {stdout: ""}
+  desk-has-old-entry:
+    description: used to choose a hint - desk still has the entry with a wrong hardware address for the server
+    host: desk
+    run: ip neigh show to 192.168.30.94 nud permanent
+    expect: {contains: "5a:10:c4:3e:07:b1"}
+  laptop-has-28:
+    description: used to choose a hint - the laptop still has the address with /28
+    host: laptop
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {regex: '^192\.168\.30\.66/28$'}
+  screen-port-in-meeting:
+    description: eth2 of switch-2, the port of the screen, is on, and on the switch meeting
+    host: switch-2
+    run: ip -o link show dev eth2
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>).* master meeting '}
+  screen-reaches-all:
+    description: the screen asks for each of the four hosts again, and gets a reply from it (prints those that did not reply)
+    host: screen
+    run: >-
+      ip neigh flush dev eth0; for a in 192.168.30.65 192.168.30.66 192.168.30.93 192.168.30.94; do
+      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) $a >/dev/null 2>&1 || echo $a & sleep 0.3; done; wait
+    timeout: 30
+    expect: {stdout: ""}
+  cable-1-in-office:
+    description: eth4 of switch-1, an end of cable 1 between the switches, is on, and on the switch office
+    host: switch-1
+    run: ip -o link show dev eth4
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>).* master office '}
+  cable-2-in-office:
+    description: eth5 of switch-1, an end of cable 2 between the switches, is on, and on the switch office
+    host: switch-1
+    run: ip -o link show dev eth5
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>).* master office '}
+  office-has-stp:
+    description: STP is on for the switch office
+    host: switch-1
+    run: cat /sys/class/net/office/bridge/stp_state
+    expect: {stdout: "1"}
+  office-closes-a-cable:
+    description: >-
+      STP on office keeps one of the two cables closed. Waits while a port opens or a message of STP may still come,
+      for up to 12 seconds, and not at all without STP
+    host: switch-1
+    run: >-
+      s() { cat /sys/class/net/eth4/brport/state /sys/class/net/eth5/brport/state 2>/dev/null | tr -d '\n'; };
+      [ "$(cat /sys/class/net/office/bridge/stp_state)" = 1 ] && for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+      case $(s) in *4*) break;; *1*|*2*) ;; *) [ $i -gt 3 ] && break;; esac; sleep 1; done; s
+    timeout: 20
+    expect: {regex: '4'}
+  cable-1-in-meeting:
+    description: eth0 of switch-2, an end of cable 1 between the switches, is on, and on the switch meeting
+    host: switch-2
+    run: ip -o link show dev eth0
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>).* master meeting '}
+  cable-2-in-meeting:
+    description: eth1 of switch-2, an end of cable 2 between the switches, is on, and on the switch meeting
+    host: switch-2
+    run: ip -o link show dev eth1
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>).* master meeting '}
+  meeting-has-stp:
+    description: STP is on for the switch meeting
+    host: switch-2
+    run: cat /sys/class/net/meeting/bridge/stp_state
+    expect: {stdout: "1"}
+  meeting-closes-a-cable:
+    description: >-
+      STP on meeting keeps one of the two cables closed. Waits while a port opens or a message of STP may still come,
+      for up to 12 seconds, and not at all without STP
+    host: switch-2
+    run: >-
+      s() { cat /sys/class/net/eth0/brport/state /sys/class/net/eth1/brport/state 2>/dev/null | tr -d '\n'; };
+      [ "$(cat /sys/class/net/meeting/bridge/stp_state)" = 1 ] && for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+      case $(s) in *4*) break;; *1*|*2*) ;; *) [ $i -gt 3 ] && break;; esac; sleep 1; done; s
+    timeout: 20
+    expect: {regex: '4'}
+  stranger-is-cut-off:
+    description: >-
+      the stranger asks who has desk's address, and no answer gets back to it (prints the answer). Run it last: desk may note the
+      stranger's hardware address from the question
+    host: stranger
+    run: ip neigh flush dev eth0; ping -c 1 -W 2 192.168.30.65 >/dev/null 2>&1; ip neigh show 192.168.30.65 | grep -o 'lladdr [^ ]*'
+    timeout: 20
+    expect: {status: 1, stdout: ""}
+  port-has-note:
+    description: eth3 of switch-2 has the note stranger, as an alias or as one more name
+    host: switch-2
+    run: ip link show dev eth3
+    expect: {regex: '(alias|altname) [Ss]tranger$'}
+  port-has-new-name:
+    description: used to choose a hint - eth3 of switch-2 was given the name stranger in place of its own
+    host: switch-2
+    run: "[ -e /sys/class/net/eth3 ] || ip -o link | cut -d' ' -f2"
+    expect: {regex: '^[Ss]tranger@'}

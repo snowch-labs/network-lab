@@ -1,13 +1,14 @@
 #!/bin/sh
-# lab-up SCENARIO [FAULT]: take down the lab that is up, build SCENARIO, and apply FAULT if given.
+# lab-up SCENARIO [FAULT...]: take down the lab that is up, build SCENARIO, and apply each FAULT in turn.
 export LAB_TIMEOUT_SCALE=${LAB_TIMEOUT_SCALE:-10}
 old=$(cat /run/lab-current 2>/dev/null)
 [ -n "$old" ] && sh /root/scn/$old/down.sh >/dev/null 2>&1
 rm -f /run/lab-current
-sh /root/scn/$1/up.sh >/tmp/lab-up.log 2>&1 || { tail -3 /tmp/lab-up.log; echo "LAB-UP-FAILED"; exit 1; }
+S=$1; [ $# -gt 0 ] && shift
+sh /root/scn/$S/up.sh >/tmp/lab-up.log 2>&1 || { tail -3 /tmp/lab-up.log; echo "LAB-UP-FAILED"; exit 1; }
 # Every network is a bridge out here, and it learns where hosts are. One called cable-... or link-... stands for a
 # single cable, which knows nothing: with no time to remember, it passes every frame on, also after a loop (chapter 4).
 for b in /sys/class/net/br-cable-*/bridge/ageing_time /sys/class/net/br-link-*/bridge/ageing_time; do [ -e "$b" ] && echo 0 > "$b"; done
-echo "$1" > /run/lab-current
-[ -n "$2" ] && { sh /root/scn/$1/faults/$2.apply.sh >/dev/null || { echo "LAB-UP-FAILED"; exit 1; }; }
-echo "LAB-UP $1 ${2:-}"
+echo "$S" > /run/lab-current
+for f in "$@"; do sh /root/scn/$S/faults/$f.apply.sh >/dev/null || { echo "LAB-UP-FAILED"; exit 1; }; done
+echo "LAB-UP $S $*"
