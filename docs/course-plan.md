@@ -70,9 +70,9 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 |---|---|
 | Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
 | Part 2 | traceroute, nftables, dnsmasq (or busybox udhcpd/udhcpc), unbound and dig |
-| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server, a program that can turn keepalive on (13.5), a small proxy (16.4) |
+| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server that can redirect (16.5), a program that can turn keepalive on (13.5), a small proxy (16.4) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
-| Part 5 | bridge (iproute2), wireguard-tools, kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
+| Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
 | Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
 | eBPF (optional) | bpftool, a kernel with BTF; desktop only until it is measured on a phone |
 
@@ -321,12 +321,39 @@ bytes.
 proxy can try the next server by itself (nginx does by default), so set it not to, or the fault does not show. The
 error may be 502 or 503: write the one that this proxy gives.
 
+16.5 was added on 2026-12-28; it builds on the port forward of 9.3. Its example is a web server that redirects,
+because 16.1 teaches curl: `curl -v` shows the `Location` line, and `curl -L` follows it and fails on an address that
+the learner never typed.
+
+After the run, 16.5 has a short table, "Where you meet this again", so that the learner knows the same fault in
+other services. It says first how to recognise it: the first connection works, and then the client fails on an
+address that nobody typed. Then a row for each service: what it tells the client, and the setting that changes it.
+
+| Service | What it tells the client | Setting |
+|---|---|---|
+| Kafka | The address of every broker | `advertised.listeners` |
+| Redis Cluster | The node that has the key | `cluster-announce-ip` |
+| MongoDB replica set | The addresses of all members | `host` of each member |
+| Cassandra | The addresses of the other nodes | `broadcast_rpc_address` |
+| FTP, passive mode | Where to open the data connection | `pasv_address` (vsftpd) |
+| A web app behind a proxy | Redirects and links | The public address of the app |
+
+There are two ways to mend it, and they are the same for all of them: the service gives out an address that the
+client can reach, or a proxy that understands the service's messages rewrites them. The learner needs no knowledge
+of these services, and nothing in the fix step asks for it. Check each setting against the service's own manual when
+the lesson is written, and link to it.
+
+To settle for 16.5: the client must have no route to the server's network, or the inside address works and the fault
+does not show. The web server has to be one that can be told where to redirect, by one line that the lesson shows.
+It redirects with a full address, not only a path. Not tried in the guest yet.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 16.1 A web request by hand | A request and response with curl -v | The client asks for the wrong host name |
 | 16.2 A certificate proves a name | The chain from server to a trusted root | The server sends the wrong certificate |
 | 16.3 When the check fails | Expired and wrong-name errors | Read which check failed |
 | 16.4 A proxy in front of the server | The visitor connects to the proxy, and the proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Half of the requests fail with an error from the proxy (502 or 503): find the server behind it that does not listen |
+| 16.5 An address inside the message | A server can answer with another address that the client has to go to next. A port forward changes the address on the packets, and not the one inside the message | The client reaches the web server through a port forward, and is redirected to an address that works only inside the server's network: set the server to give out the router's outside address and the forwarded port |
 | Task | Serve a page over HTTPS with your own certificate authority | |
 
 ---
@@ -419,11 +446,25 @@ bridge, with NAT to the outside and one published port: what a container runtime
 
 ### 24. Tunnels
 
+24.4 was added on 2026-12-28. It carries connections, where 24.1 to 24.3 carry packets or whole frames. It says in
+a few sentences what sshuttle does: it looks like a VPN, but catches TCP connections on this host and makes new ones
+at the far end, so `ping` does not go through it. sshuttle needs Python, so the guest does not have it.
+
+To try in the guest before 24.4 is written: an SSH client and server, their memory, and the time that a login takes
+on a phone. The lab sets the keys up, as the shared example `ssh-jump` does, and also writes the far host's key into
+`known_hosts`: without that, `ssh` asks a question that the lesson's terminal cannot answer. That terminal waits for
+a command to end, so the forward runs in the background (`-f -N`).
+
+The wrong forward goes on in the background and holds its port, so a second one on the same port does not start. No
+earlier lesson ends a background program, so 24.4 shows how, and the fix begins with that. Use
+`-o ExitOnForwardFailure=yes`, so that a forward that cannot listen ends with an error.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 24.1 GRE: a network inside a network | Two headers in tcpdump | The tunnel's far address is wrong |
 | 24.2 WireGuard | An encrypted tunnel with keys | A peer's allowed addresses leave out a network |
 | 24.3 VXLAN | A layer 2 network over a routed one | MTU too big for the tunnel |
+| 24.4 A tunnel for one port | `ssh -L` listens on this host, and the host at the other end of the SSH connection makes a new connection from there. So the target is looked up at the far end, where `localhost` is the far host | A forward to `localhost` leads to the far host itself, which has no web server, and not to the web server behind it: end that forward, and start one that names the web server |
 | Task | Join two sites with WireGuard | |
 
 ### 25. Traffic control
