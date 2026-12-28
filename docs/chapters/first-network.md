@@ -519,7 +519,11 @@ laptop ──── net4 ──── server
 > about ten seconds before it gives up.)
 >
 > An interface can be on or off. When it is on, `ip addr` shows the word `UP` between `<` and `>` on
-> the interface's first line. Find the interface that is off on the server, and turn it on:
+> the interface's first line. One that is off has no `UP` there, and later on the same line it has `DOWN`
+> after the word *state*. Go by the words between `<` and `>`: for an interface that is on, the word after
+> *state* is not always `UP`.
+>
+> Find the interface that is off on the server, and turn it on:
 >
 > ```text
 > ip link set INTERFACE up
