@@ -26,8 +26,8 @@ manuals/index.json, which a learner without scripts sees.
 Then run build.py seal, as for any change to site/. The build copies site/ byte
 for byte, so the result is committed, not made at build time.
 
-C Foundry also writes site/course.json, the counts that the page of all courses
-shows. Network Lab writes none yet.
+It also writes site/course.json, as C Foundry does: how many chapters are ready and how
+many are planned. The page of all courses, https://snowch-labs.github.io/, shows them.
 """
 from html import escape, unescape
 from html.parser import HTMLParser
@@ -38,6 +38,7 @@ import sys
 
 SITE = Path('site')
 HOME = SITE/'index.html'
+COUNTS = SITE/'course.json'
 START = '<main class="home-main" data-course-contents>'
 END = '</main>'
 PLAN = Path(__file__).parent/'plan.json'
@@ -297,6 +298,12 @@ def wanted_files():
     return out
 
 
+def counts_json(found, plan):
+    """A chapter is ready when every lesson and the task are online; the rest is planned."""
+    ready = sum(len(chapter['lessons']) == chapter['total'] for chapter in found)
+    return json.dumps({'chapters': {'ready': ready, 'planned': sum(len(part['chapters']) for part in plan) - ready}}) + '\n'
+
+
 def render(text, found):
     start, end = text.find(START), text.find(END)
     require(text.count(START) == 1 and text.count(END) == 1 and start < end, 'site/index.html has no single home <main>')
@@ -307,9 +314,12 @@ if __name__ == '__main__':
     if sys.argv[1:] not in ([], ['--check']):
         raise SystemExit('Use contents.py [--check]')
     # The chapter pages first: the home page reads them.
-    for path, wanted in [*wanted_files().items(), (HOME, None)]:
-        current = path.read_text()
-        wanted = wanted if wanted is not None else render(current, chapters())
+    for path, wanted in [*wanted_files().items(), (HOME, None), (COUNTS, None)]:
+        current = path.read_text() if path.exists() else ''
+        if path == HOME:
+            wanted = render(current, chapters())
+        elif path == COUNTS:
+            wanted = counts_json(chapters(), read_plan())
         if sys.argv[1:] == ['--check']:
             require(current == wanted, f'{path} is out of date. Run python3 -B contents.py')
         elif current != wanted:
