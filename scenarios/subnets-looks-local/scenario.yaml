@@ -60,6 +60,11 @@ checks:
     host: laptop
     run: ip route show default
     expect: {contains: "via 10.3.1.1 "}
+  laptop-has-one:
+    description: used to choose a hint - the laptop has one address on eth0 and no more
+    host: laptop
+    run: ip -4 -o addr show dev {if:office} | wc -l
+    expect: {stdout: "1"}
   laptop-reaches-server:
     description: the laptop gets a reply from 10.3.2.30
     host: laptop

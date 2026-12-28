@@ -119,7 +119,7 @@ ping: connect: Network is unreachable
 > | `Network is unreachable` | The address is not local, and the host knows no router for it. Nothing was sent. |
 > | `Destination Host Unreachable` | The address looks local. The host asked who has it, and nobody answered. |
 >
-> Watch for: each host decides with its own prefix, and asks nobody else. So one host can take another for
+> Watch for: each host decides with its own prefix, and asks nobody else. So one host can treat another as
 > local while the other does not. Then a ping arrives, and no reply comes back.
 >
 > Remember: a host compares as many bits as its prefix says. The same network part means local.
@@ -159,7 +159,8 @@ The picture has the name net11 on the line that joins the three hosts, and the c
 > All three hosts are on the network 10.2.0.0/16, so the first two numbers name it. The addresses in the picture are
 > right, but one host has another prefix. The laptop pings the camera, and no reply comes.
 >
-> **Should work:** on the laptop, `ping -c 1 10.2.9.30` gets a reply.
+> **Should work:** each host has its address from the picture with the prefix `/16`, and on the laptop,
+> `ping -c 1 10.2.9.30` gets a reply.
 >
 > 1. On each host, look at the number after the slash:
 >
@@ -195,8 +196,8 @@ Hints:
 | `laptop-address-unchanged` or `printer-address-unchanged` fails | The laptop or the printer has other addresses than before, and theirs were right. Choose **Reset network**. Then change only the host whose prefix is not `/16`. |
 | `camera-has-prefix` passes, another check fails | The camera has the right address and prefix now, but a ping still gets no reply. Something else changed. Choose **Reset network**, and change only the camera's prefix. |
 | `camera-still-24` passes, first or second wrong check | On each of the three hosts, run `ip addr` and look at the line that begins with `inet 10.2`. Which host has another number after the slash? |
-| `camera-still-24` passes, later wrong checks | The camera still has 10.2.9.30 with `/24`. With this address alone, only addresses that begin with 10.2.9 are local for it, and it cannot reply to the laptop. It needs 10.2.9.30 with `/16`. |
-| Any other result | The camera's `/24` is gone, but it does not have 10.2.9.30 with `/16` yet. Run `ip addr` on the camera, and compare. Without a number after the slash, Linux takes `/32`. |
+| `camera-still-24` passes, later wrong checks | The camera still has 10.2.9.30 with `/24`. With this prefix, only addresses that begin with 10.2.9 are local, and the laptop's does not. The camera needs 10.2.9.30 with `/16`. |
+| Any other result | The camera does not have 10.2.9.30 with `/24` any more, but it does not have it with `/16` on `eth0` yet. Run `ip addr` on the camera, and compare. Without a number after the slash, Linux takes `/32`. |
 
 Done: "Lesson 3.1 done. The camera compares two numbers now, like the other hosts. So the laptop is local for it, and
 it can reply."
@@ -216,7 +217,7 @@ the addresses are right. The commands of the example, on every host, do not chan
 ### Owner decisions for 3.1
 
 1. **The other way round than the plan.** The plan had a host with `/16` where the others have `/24`. In the guest
-   nothing is wrong then: every host still takes the others for local, and every ping gets its reply. A prefix
+   nothing is wrong then: every host still treats the others as local, and every ping gets its reply. A prefix
    that is too long breaks the network, so the fault is a `/24` where the others have `/16`. A prefix that is too
    short does harm only when there is a second network, and 3.4 has that fault.
 
@@ -301,7 +302,7 @@ The second picture, a strip from 0 to 255 in four parts:
 > pc-a and pc-b are in the first one, 10.0.1.0/26. pc-c is in the second one, 10.0.1.64/26. A network that is made
 > by dividing a bigger one is called a **subnet**.
 >
-> Each bit more in the prefix halves the network:
+> Each extra bit in the prefix halves the network:
 >
 > | Prefix | Bits left | Addresses | Room for hosts |
 > |---|---|---|---|
@@ -313,8 +314,8 @@ The second picture, a strip from 0 to 255 in four parts:
 > | `/29` | 3 | 8 | 6 |
 > | `/30` | 2 | 4 | 2 |
 >
-> The last column has two less, because two addresses in each network are not for hosts. Lesson 3.3 shows
-> which two.
+> The last column is two less than the number of addresses, because two addresses in each network are not for hosts.
+> Lesson 3.3 shows which two.
 >
 > Watch for: a bigger number after the slash means a smaller network.
 >
@@ -452,9 +453,9 @@ ping -c 1 10.0.1.63
 Feedback after the run:
 
 - **A:** Not right. That message comes for an address such as 10.0.1.62, which a host could have. 10.0.1.63 is the last address of the network, and it means every host there.
-- **B:** Right. 10.0.1.63 is the last address of the network, and it means every host there. So ping asks first.
+- **B:** Right. 10.0.1.63 is the last address of the network, and it means every host there. So ping asks whether you mean that.
 - **C:** Not right. 10.0.1.63 is on pc-a's network: it is the last of the 64 addresses. The last one means every host there.
-- **No guess:** Answer: B. 10.0.1.63 is the last address of the network, and it means every host there. So ping asks first.
+- **No guess:** Answer: B. 10.0.1.63 is the last address of the network, and it means every host there. So ping asks whether you mean that.
 
 ### What happened
 
@@ -464,8 +465,10 @@ Output (verified):
 ping: Do you want to ping broadcast? Then -b. If not, check your local firewall rules
 ```
 
-> ping has sent nothing yet. It asks, because a packet to this address goes to every host on the network, in a frame to
-> `ff:ff:ff:ff:ff:ff`. The end of the line is about firewalls (chapter 10), which can lead to the same message.
+> ping has sent nothing. A packet to this address goes to every host on the network, in a frame to
+> `ff:ff:ff:ff:ff:ff`, so ping wants to be sure that you mean it. It does not wait for an answer: it has stopped. To send
+> the ping all the same, you add the option `-b`. Linux hosts usually do not reply to such a ping. The end of the
+> line is about firewalls (chapter 10), which can lead to the same message.
 >
 > **Two addresses in each network are not for hosts:**
 >
@@ -477,10 +480,10 @@ ping: Do you want to ping broadcast? Then -b. If not, check your local firewall 
 > So of 64 addresses, 62 are for hosts: 10.0.1.1 to 10.0.1.62.
 >
 > **Why you often see 255.** In a `/24` the last address ends in 255, and many networks are a `/24`. In a smaller
-> network it is another number, such as 63 here. On your own computer, `ip addr` usually shows it after the word `brd`.
+> network it is often another number, such as 63 here. On your own computer, `ip addr` usually shows it after the word `brd`.
 >
 > Watch for: Linux lets you give a host one of these two addresses, and says nothing. The host can even ping others. But
-> when they ping its broadcast address, they get the question above, and no reply.
+> when they ping its broadcast address, they get the message above, and no reply.
 >
 > There is one exception. A link that joins only two hosts can have the prefix `/31`, with two addresses, and
 > both are for hosts. This course uses `/30` for such a link.
@@ -540,6 +543,7 @@ The terminal starts on the laptop.
 |---|---|
 | `printer-not-broadcast` | pass: 10.0.13.95 is not on the printer |
 | `printer-in-network` | pass: the printer has an address from 10.0.13.65 to 10.0.13.94, with `/27` |
+| `printer-not-network-address` | pass: 10.0.13.64 is not on the printer |
 | `printer-address-is-free` | pass: it has neither 10.0.13.70 nor 10.0.13.80 |
 | `printer-reaches-laptop`, `printer-reaches-camera` | pass. They pass before the fix too: the printer can ping the others |
 | `laptop-address-unchanged`, `camera-address-unchanged` | pass |
@@ -552,6 +556,7 @@ Hints:
 | `laptop-address-unchanged` or `camera-address-unchanged` fails | The laptop or the camera has other addresses than before, and theirs were right. Choose **Reset network**. Then change only the host that has the first or the last address. |
 | `printer-address-is-free` fails | The printer has an address now that the laptop or the camera has too. Take it away, and choose one that no host in the picture has. |
 | `printer-not-broadcast` fails and `printer-in-network` passes | The printer has a right address now, but it still has 10.0.13.95 too. Take that one away. |
+| `printer-not-network-address` fails and `printer-in-network` passes | The printer has a right address now, but it still has 10.0.13.64 too, and that is the network address. Take that one away. |
 | `printer-not-broadcast` fails, first or second wrong check | A `/27` leaves 5 bits for hosts, and that makes 32 addresses. The first one here is 10.0.13.64, so what is the last? One host has it. |
 | `printer-not-broadcast` fails, later wrong checks | The last address of the network is 10.0.13.95, and the printer has it. Take it away, and give the printer one from 10.0.13.65 to 10.0.13.94 that no other host has. |
 | `printer-in-network` passes, a ping fails | The printer has a right address now, but it does not reach both of the others. Something else changed. Choose **Reset network**, and change only the printer's address. |
@@ -577,7 +582,7 @@ work out the last address before anything points to the printer. The example onl
 ### Owner decisions for 3.3
 
 1. **The first address works on this Linux.** Linux hosts of today reply when somebody pings the network address and a
-   host has it. Older systems and other devices may not. The lesson says that it is not for hosts, and the check refuses it.
+   host has it. Older systems and other devices may not. The lesson says that it is not for hosts, and the check refuses it, also beside a right one.
 2. **The fault is one-sided.** In the guest, the printer with the broadcast address could ping the others. The lesson
    says so under "Watch for", so that a learner who tries it is not surprised.
 
@@ -593,15 +598,15 @@ pc-a ──── lan-a ──── router ──── lan-b ──── pc-b
 ```
 
 Picture: yes. The choices are three of these four addresses, and the learner has to see on which side each one is.
-The caption says that both networks have the prefix `/24`, and that pc-a pings pc-b all the time.
+The caption says that both networks have the prefix `/24`, and that pc-a asks, and then pings, all the time.
 
 Text before the choices:
 
 > pc-b is on another network. A **router** stands between: a host with a link to both networks, which passes packets
-> from one to the other. pc-a knows the router's address, 10.0.1.1.
+> from one to the other. pc-a knows this router.
 >
-> pc-a pings 10.0.2.10 every few seconds. For the frame it needs a hardware address, so each time it first asks
-> with ARP. The command shows this question.
+> Every few seconds pc-a forgets the hardware addresses that it knows, and then pings 10.0.2.10. For the frame it needs
+> a hardware address, so it first asks with ARP. The command shows this question.
 
 The command, on pc-a:
 
@@ -650,7 +655,7 @@ Output (verified), without the lines that tcpdump prints at the start and the en
 >
 > Watch for: pc-a uses only its own prefix. It does not know pc-b's, and nothing tells it when its own is wrong.
 >
-> Remember: a local address gets the frame itself. For every other address, the frame goes to the router.
+> Remember: for a local address, the frame goes straight to that host. For every other address, it goes to the router.
 
 ### Try it (optional)
 
@@ -692,9 +697,9 @@ The caption says that both networks have the prefix `/24`.
 > Both networks here have the prefix `/24`. The printer reaches the server through the router, but the laptop does not.
 > The laptop's address is right, and it knows the router. Its prefix is wrong.
 >
-> **Should work:** on the laptop, `ping -c 1 10.3.2.30` gets a reply.
+> **Should work:** the laptop has 10.3.1.10 with the prefix of its network, and `ping -c 1 10.3.2.30` gets a reply.
 >
-> 1. On the laptop, ping the server. Did the laptop take it for local? The message tells you:
+> 1. On the laptop, ping the server. Did the laptop treat it as local? The message tells you:
 >
 >    ```sh
 >    ping -c 1 10.3.2.30
@@ -724,7 +729,7 @@ The terminal starts on the laptop.
 | `laptop-wrong-prefix-gone` | pass: `10.3.1.10/16` is not |
 | `laptop-reaches-server`, `laptop-reaches-printer` | pass |
 | `printer-address-unchanged`, `router-addresses-unchanged`, `server-address-unchanged` | pass |
-| `laptop-knows-router` | not needed to pass; it only chooses a hint |
+| `laptop-knows-router`, `laptop-has-one` | not needed to pass; they only choose a hint |
 
 Hints:
 
@@ -732,11 +737,12 @@ Hints:
 |---|---|
 | `printer-`, `router-` or `server-` `…-unchanged` fails | The addresses changed on the printer, the router or the server, and all of them were right. Choose **Reset network**, and change only the laptop. |
 | `laptop-knows-router` fails | The laptop has forgotten the router. That happens when it has no address for a moment, or when its `eth0` is turned off. Choose **Reset network**. Then add the right address first, and take the wrong one away after that. |
-| `laptop-has-prefix` passes and `laptop-wrong-prefix-gone` fails | The laptop has the right address now, but it still has the one with `/16` too. So it still takes the server for local. Take 10.3.1.10/16 away. |
+| `laptop-has-prefix` passes and `laptop-wrong-prefix-gone` fails | The laptop has the right address now, but it still has the one with `/16` too. So it still treats the server as local. Take 10.3.1.10/16 away. |
+| `laptop-has-prefix` passes, `laptop-has-one` fails | The laptop has the right address now, and another one as well. The other one can still make the server look local. Run `ip addr` on the laptop, and take the other address away. |
 | `laptop-has-prefix` passes, another check fails | The laptop's address and prefix are right now. Something else changed. Choose **Reset network**, and change only the laptop's prefix. |
-| `laptop-wrong-prefix-gone` fails, first or second wrong check | The laptop asks its own network who has 10.3.2.30, and nobody there answers. So it takes the server for local. Which number after the slash makes it do that? Compare `ip addr` on the laptop and on the printer. |
+| `laptop-wrong-prefix-gone` fails, first or second wrong check | The laptop asks its own network who has 10.3.2.30, and nobody there answers. That shows that it treats the server as local. Which number after the slash makes it do that? Compare `ip addr` on the laptop and on the printer. |
 | `laptop-wrong-prefix-gone` fails, later wrong checks | The laptop has `/16`, so every address that begins with 10.3 is local for it, the server's too. It needs `/24`, like the printer. |
-| Any other result | The laptop's `/16` is gone, but it does not have 10.3.1.10 with `/24` yet. Run `ip addr` on the laptop, and compare it with the picture and with the printer's prefix. |
+| Any other result | The laptop does not have 10.3.1.10 with `/16` any more, but it does not have it with `/24` on `eth0` yet. Run `ip addr` on the laptop, and compare it with the picture and with the printer's prefix. |
 
 Done: "Lesson 3.4 done. With `/24`, the server is not local for the laptop any more. So the laptop sends to the
 router, and the router passes it on."
@@ -762,6 +768,9 @@ host that decides wrong, from the message that ping prints.
    hint knows the other order.
 3. **The lesson says that the prefix is wrong.** The learner's work is to see why a wrong prefix has this effect, and
    which one is right. To find a prefix among several hosts was 3.1's step.
+4. **5.1 asks something that 3.4 now shows.** 3.4's picture has the router's address on each network, and 5.1's question is
+   which addresses a router has. The question of 3.4 needs both in view. A learner who comes from chapter 3 will find
+   5.1's guess easy, so an issue asks for another question there (#44).
 
 ---
 
@@ -825,7 +834,7 @@ the first of them that is not ready:
 | `HOST-has-any` fails | HOST has no address yet. Its network has to hold N hosts, and two more addresses that are not for hosts. |
 | `HOST-has-address` passes and `HOST-has-one` fails | HOST has the right address, and another one as well. Take the other one away. |
 | `HOST-has-prefix` fails | HOST does not have the right prefix yet. Its network needs N + 2 addresses. Which is the smallest of 4, 8, 16, 32, 64, 128 and 256 that is enough? Lesson 3.2 has the prefix for each. |
-| `HOST-has-prefix` passes and `HOST-has-address` fails | HOST has the right prefix, but not the last address that a host can have. Its network begins at BEGIN. Add the size, and you are at the start of the next network. The address before that is the broadcast address, and the one before that is yours. |
+| `HOST-has-prefix` passes and `HOST-has-address` fails | HOST has an address with the right prefix, but it is not the last one that a host can have. The network begins at BEGIN. Add the number of addresses in it, and you are at the start of the next network. The address before that is the broadcast address, and the one before that is yours. |
 | Any other result | All three hosts have the right address, but one gets no reply from the router. Something else changed. Choose **Reset network**, and give each host its address again. |
 
 N is 100, 50 or 2, and BEGIN is the address in the table. The page writes the numbers out.
@@ -926,7 +935,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 node bench/first-network.mjs --steps ./subnets-steps.mjs
 ```
 
-Of 166 steps, 126 say what they expect, and each of those gave it. Each section had a guest of its own. The outputs quoted
+Of 174 steps, 131 say what they expect, and each of those gave it. Each section had a guest of its own. The outputs quoted
 in the lessons come from this run or an earlier one of the same commands in the same guest. Hardware addresses and times
 change from run to run.
 
@@ -943,13 +952,14 @@ commands on every host of the network to fix, and then the checks. They still fa
 - **3.3** The question as quoted. 10.0.1.62 gives `Destination Host Unreachable` and 10.0.1.64 `Network is unreachable`. With `-b`, the
   frame goes to `ff:ff:ff:ff:ff:ff`. Linux takes 10.0.1.63/26 and 10.0.1.0/26 for a host without a word. In the fix network the
   printer pings the others with 10.0.13.95, and they cannot ping it. Accepted: 10.0.13.90/27 and 10.0.13.94/27. Refused:
-  the old address still there; 10.0.13.64/27; no prefix; the camera's address.
+  the old address still there; 10.0.13.64/27, alone and beside a right one; no prefix; the camera's address.
 - **3.4** pc-a asks for 10.0.1.1, in six runs begun at different moments. The request's frame goes to the hardware
   address of the router's `eth0`, and the reply has `ttl=63`. In the fix network the laptop pings the printer and not the server, and its
-  entry for 10.3.2.30 is `FAILED`. Accepted: `/24` added, then `/16` taken away. Refused: both prefixes; `/20`; and the
+  entry for 10.3.2.30 is `FAILED`. Accepted: `/24` added, then `/16` taken away. Refused: both prefixes; `/20`, alone and beside `/24`; and the
   other order, which prints `Network is unreachable`, because the route to the router is gone.
 - **Task** Accepted: the three addresses. Refused: `/24` on desk; the right address with another one beside it; the
-  broadcast address on till; `/31` on provider. With `brd +`, desk shows `brd 192.168.20.127`; with `brd -`, till
+  broadcast address on till; `/31` on provider. With `brd` and the address written out, pc-a's own `ip addr`
+  shows it. With `brd +`, desk shows `brd 192.168.20.127`; with `brd -`, till
   shows `brd 192.168.20.128`.
 
 **In the guest.** No package was added, and the versions are the same as in `packages.txt`. The six new networks, two faults

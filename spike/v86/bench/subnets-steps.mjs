@@ -21,7 +21,7 @@ const B1 = {...all(F1), "camera-has-prefix": false, "laptop-reaches-camera": fal
 const F2 = ["printer-in-network", "printer-address-is-free", "printer-reaches-laptop", "printer-reaches-camera", "laptop-address-unchanged", "camera-address-unchanged"];
 const H2 = ["printer-number-is-right", "printer-still-outside"];
 const B2 = {...all(F2), "printer-in-network": false, "printer-reaches-laptop": false, "printer-reaches-camera": false, "printer-number-is-right": false, "printer-still-outside": true};
-const F3 = ["printer-not-broadcast", "printer-in-network", "printer-address-is-free", "printer-reaches-laptop", "printer-reaches-camera", "laptop-address-unchanged", "camera-address-unchanged"];
+const F3 = ["printer-not-broadcast", "printer-not-network-address", "printer-in-network", "printer-address-is-free", "printer-reaches-laptop", "printer-reaches-camera", "laptop-address-unchanged", "camera-address-unchanged"];
 const B3 = {...all(F3), "printer-not-broadcast": false, "printer-in-network": false, "printer-number-is-right": false};
 const F4 = ["laptop-has-prefix", "laptop-wrong-prefix-gone", "laptop-reaches-server", "laptop-reaches-printer", "printer-address-unchanged", "router-addresses-unchanged", "server-address-unchanged", "laptop-knows-router"];
 const B4 = {...all(F4), "laptop-has-prefix": false, "laptop-wrong-prefix-gone": false, "laptop-reaches-server": false};
@@ -110,6 +110,7 @@ export const sections = {
     up("subnets-last-address", "printer-has-broadcast"),
     ["on printer ip addr del 10.0.13.95/27 dev eth0"], checks({"printer-not-broadcast": true, "printer-in-network": false, "printer-number-is-right": false}),
     ["on printer ip addr add 10.0.13.64/27 dev eth0"], checks({"printer-not-broadcast": true, "printer-in-network": false, "printer-number-is-right": false}),
+    ["on printer ip addr add 10.0.13.90/27 dev eth0"], checks({...all(F3), "printer-not-network-address": false}),
     ["on printer 'ip addr flush dev eth0 scope global; ip addr add 10.0.13.94 dev eth0'"], checks({"printer-in-network": false, "printer-number-is-right": true}),
     ["on printer 'ip addr flush dev eth0 scope global; ip addr add 10.0.13.80/27 dev eth0'"], checks({"printer-in-network": true, "printer-address-is-free": false}),
     ["on printer 'ip addr flush dev eth0 scope global; ip addr add 10.0.13.94/27 dev eth0'"], checks(all(F3)),
@@ -122,7 +123,7 @@ export const sections = {
     ["on pc-a tcpdump -e -n -c 2 icmp", new RegExp(`${MAC} > ${MAC}, ethertype IPv4 [^\\n]* 10\\.0\\.1\\.10 > 10\\.0\\.2\\.10: ICMP echo request`)],
     ["on router ip link", /eth0[^]*eth1/], ["on pc-b ip link", /link\/ether/],
     ["on pc-a ping -c 1 10.0.2.10", /64 bytes from 10\.0\.2\.10: icmp_seq=1 ttl=63 /],
-    // Eight runs, each begun at another moment: always the question for the router.
+    // Six runs, each begun at another moment: always the question for the router.
     ["for i in $(seq 6); do on pc-a tcpdump -n -c 1 arp 2>/dev/null | cut -d' ' -f3-5; sleep 0.3; done | sort | uniq -c", /^\s*6 Request who-has 10\.0\.1\.1$/],
   ],
   "3.4-fix": [
@@ -145,6 +146,9 @@ export const sections = {
     ["on laptop 'ip link set eth0 down; ip link set eth0 up; sleep 1'"], checks({"laptop-knows-router": false}),
     up("subnets-looks-local", "laptop-prefix-16"),
     ["on laptop 'ip addr add 10.3.1.10/20 dev eth0; ip addr del 10.3.1.10/16 dev eth0'"], checks({...B4, "laptop-wrong-prefix-gone": true}),
+    // A wrong guess left beside the right prefix: the server still looks local.
+    ["on laptop ip addr add 10.3.1.10/24 dev eth0"], checks({...all(F4), "laptop-reaches-server": false, "laptop-has-one": false}),
+    ["on laptop ip addr del 10.3.1.10/20 dev eth0"], checks({...all(F4), "laptop-has-one": true}),
   ],
   "3-task": [
     up("subnets-task", "no-addresses"),
@@ -164,6 +168,7 @@ export const sections = {
     // Part 2: the sign from the manual, and the other one that stands beside it.
     ["on desk 'ip addr flush dev eth0 scope global; ip addr add 192.168.20.126/25 brd + dev eth0; ip addr show dev eth0'", "inet 192.168.20.126/25 brd 192.168.20.127 scope global eth0"],
     ["on till 'ip addr flush dev eth0 scope global; ip addr add 192.168.20.190/26 brd - dev eth0; ip addr show dev eth0'", "inet 192.168.20.190/26 brd 192.168.20.128 scope global eth0"],
+    up("first-loopback"), ["on pc-a 'ip addr flush dev eth0 scope global; ip addr add 10.0.1.10/26 brd 10.0.1.63 dev eth0; ip addr show dev eth0'", "inet 10.0.1.10/26 brd 10.0.1.63 scope global eth0"],
     ["free -m | sed -n 2p"],
   ],
 };

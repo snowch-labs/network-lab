@@ -43,6 +43,11 @@ checks:
     host: printer
     run: ip -4 -o addr show dev {if:net13} | awk '{print $4}'
     expect: {regex: '^10\.0\.13\.(6[5-9]|[78][0-9]|9[0-4])/27$'}
+  printer-not-network-address:
+    description: 10.0.13.64 is not on the printer's eth0
+    host: printer
+    run: ip -4 -o addr show dev {if:net13} | grep -c '10\.0\.13\.64/' || true
+    expect: {stdout: "0"}
   printer-address-is-free:
     description: the printer has neither the laptop's address nor the camera's
     host: printer
