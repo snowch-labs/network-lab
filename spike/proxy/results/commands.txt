@@ -1,0 +1,26 @@
+# state running, 128 MB guest, processor slowed 1x, 2026-12-28T05:58:51.988Z
+page to restored: {"state-downloaded":395,"ready":467} ms, tab 475 MB
+ms on-true 155.7 155.0 182.2 120.8 170.5 174.6 117.9 166.5 114.8 170.6
+ms nginx-t 1175.1 830.5 792.4 755.4 717.2 609.6 601.8 502.3 450.2 340.9
+ms haproxy-c 1411.2 1377.1 1286.5 1267.4 1128.0 1262.6 1147.9 1173.6 1404.8 1157.5
+ms curl-nginx 284.7 382.0 377.2 238.5 270.4 288.1 281.5 282.2 281.0 334.7
+ms curl-haproxy 260.1 231.4 252.6 286.1 279.1 216.0 308.9 260.8 213.1 280.5
+ms socat-show-stat 144.6 122.2 197.7 149.6 189.3
+  ! 2026/12/28 05:50:42 [notice] 111#111: signal process started
+  ! 2026/12/28 05:50:43 [notice] 117#117: signal process started
+  ! 2026/12/28 05:50:44 [notice] 123#123: signal process started
+  ! 2026/12/28 05:50:46 [notice] 129#129: signal process started
+  ! 2026/12/28 05:50:47 [notice] 135#135: signal process started
+ms nginx-start(command/answers) 341/409 476/541 369/449 416/490 410/477
+ms haproxy-start(command/answers) 1095/1201 1251/1352 1057/1141 1074/1190 1005/1097
+  ! 2026/12/28 05:50:58 [notice] 173#173: signal process started
+  ! 2026/12/28 05:51:00 [notice] 183#183: signal process started
+  ! 2026/12/28 05:51:03 [notice] 193#193: signal process started
+  ! 2026/12/28 05:51:05 [notice] 203#203: signal process started
+  ! 2026/12/28 05:51:07 [notice] 213#213: signal process started
+  ! 2026/12/28 05:51:09 [notice] 223#223: signal process started
+script commands: 57.7 s
+ms nginx-reload(command/new) 344/981 360/884 359/788 296/690 369/815 371/889
+ms haproxy-reload(command/new) 1237/1352 1223/1349 1149/1227 1183/1289 1086/1202 1241/1334
+  ! 2026/12/28 05:51:11 [notice] 232#232: signal process started
+tab 596 MB at the end

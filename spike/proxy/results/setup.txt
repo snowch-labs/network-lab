@@ -1,0 +1,19 @@
+# state up, 128 MB guest, processor slowed 1x, 2026-12-28T05:54:29.288Z
+page to restored: {"state-downloaded":476,"ready":616} ms, tab 468 MB
+ms cert-ec-p256 2426.0 1088.4 980.2 573.3 846.6 592.9 356.0
+  ! 2026/12/28 05:49:46 [notice] 25#25: signal process started
+  ! 2026/12/28 05:49:46 [notice] 26#26: signal process started
+  ! 2026/12/28 05:49:47 [notice] 25#25: signal process started
+mem hosts-only MemTotal:=95.4 MemFree:=26.5 MemAvailable:=27.9 nginx=0kB/0 haproxy=0kB/0 
+mem web-servers MemTotal:=95.4 MemFree:=24.5 MemAvailable:=25.9 nginx=2935kB/6 haproxy=0kB/0 
+ms nginx-first-start 900.1
+mem web+nginx MemTotal:=95.4 MemFree:=23.0 MemAvailable:=24.5 nginx=4002kB/8 haproxy=0kB/0 
+  ! 2026/12/28 05:49:59 [notice] 26#26: signal process started
+ms haproxy-first-start 1682.1
+mem web+haproxy MemTotal:=95.4 MemFree:=21.7 MemAvailable:=23.1 nginx=3456kB/6 haproxy=3524kB/1 
+script setup: 29.0 s
+mem web+both MemTotal:=95.4 MemFree:=21.0 MemAvailable:=22.4 nginx=4545kB/8 haproxy=3520kB/1 
+first-request 80 200 hello from web1
+first-request 81 200 hello from web1
+tab 534 MB at the end
+saved state-running.gz: 95174312 bytes, 34499314 gzipped

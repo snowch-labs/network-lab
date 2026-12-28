@@ -1,0 +1,40 @@
+# The network that spike/proxy measures: a visitor, a proxy host that runs nginx and HAProxy, and
+# three small web servers behind it. Made in the shared scenario format, so that every host has the
+# same namespaces as in a lesson. It is not a lesson.
+#
+#   visitor ---- front ---- proxy ---- back ---- web1, web2, web3
+#   10.0.1.10           .1         .1            10.0.2.11, .12, .13
+#
+# nginx on the proxy: 80 (http), 443 (ECDSA certificate), 8443 (RSA certificate)
+# HAProxy on the proxy: 81 (http), 444 (ECDSA), 8444 (RSA), 9999 (its command socket, on loopback)
+version: 1
+name: proxy-lab
+title: A proxy in front of three web servers
+requires: {arch: any, cpus: 1, memory_mb: 128}
+networks:
+  front: {subnet: 10.0.1.0/24}
+  back: {subnet: 10.0.2.0/24}
+services:
+  web:
+    description: a small nginx that says which server it is
+    start: 'mkdir -p /var/log/nginx /run/nginx && nginx -c /etc/web.conf'
+    stop: 'nginx -c /etc/web.conf -s stop'
+    check: 'ss -ltn "sport = :80" | grep -q LISTEN'
+hosts:
+  visitor:
+    networks: {front: 10.0.1.10}
+    etc_hosts: {10.0.1.1: [shop.example, proxy]}
+  proxy:
+    networks: {front: 10.0.1.1, back: 10.0.2.1}
+    private_dirs: [/etc/nginx, /etc/haproxy]
+    files:
+      /etc/nginx/nginx.conf: {source: files/nginx.conf}
+      /etc/haproxy/haproxy.cfg: {source: files/haproxy.cfg}
+  web1: {networks: {back: 10.0.2.11}, files: {/etc/web.conf: {source: files/web.conf}}, services: [web]}
+  web2: {networks: {back: 10.0.2.12}, files: {/etc/web.conf: {source: files/web.conf}}, services: [web]}
+  web3: {networks: {back: 10.0.2.13}, files: {/etc/web.conf: {source: files/web.conf}}, services: [web]}
+checks:
+  direct:
+    host: proxy
+    run: curl -s http://10.0.2.12/
+    expect: {contains: web2}
