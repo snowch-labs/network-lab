@@ -66,8 +66,8 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 |---|---|
 | Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
 | Part 2 | traceroute, nftables, dnsmasq (or busybox udhcpd/udhcpc), unbound and dig |
-| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server |
-| Part 4 | bird2 |
+| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server, a small proxy (16.4) |
+| Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
 | Part 5 | bridge (iproute2), wireguard-tools, kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
 | Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
 | eBPF (optional) | bpftool, a kernel with BTF; desktop only until it is measured on a phone |
@@ -144,6 +144,11 @@ New commands: `bridge fdb`, `bridge link`.
 Project (optional): **Connect two branch offices.** Two offices, each with its own network and
 router, joined over a link: routes both ways, NAT to an "internet" host, and one firewall rule.
 
+Practice (optional): **Find the fault.** A lesson says roughly where to look, and a real problem does not. The
+page breaks a network that the learner knows, with one of several faults chosen at random, and says only what
+does not work. The learner checks in a fixed order: link, address, route, forwarding, firewall, name. Every
+fault is one that a lesson of Parts 1 and 2 taught. Reset gives another one.
+
 ### 5. Routers and forwarding
 
 New commands: `ip route` (5.1), `ip route add` and `ip route replace` (5.2), `traceroute` (5.3), `sysctl`
@@ -184,12 +189,16 @@ through a router?" (3.1, 3.4). 5.3 first explains that each router takes one off
 
 ### 8. DHCP and DNS
 
+8.5 was added on 2026-12-28. DNS calls the seconds that an answer may be kept its TTL, the word that 5.3 uses for
+the number of routers left to pass. 8.5 says that the two are different.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 8.1 A host asks for an address | DHCP discover, offer, request, acknowledge | The client is on a network with no server |
 | 8.2 What DHCP hands out | Address, prefix, gateway and DNS server | The server hands out the wrong gateway |
 | 8.3 Names to addresses | A resolver asks a server; `dig` shows the answer | A host has no resolver |
 | 8.4 Asking the right server | Recursive and authoritative servers | A delegation points at the wrong server |
+| 8.5 An answer that is out of date | A resolver keeps an answer for as long as the answer allows, so a change takes time to reach everyone. `dig` shows the seconds that are left | A server has moved to a new address, and one host still goes to the old one: find where the old answer is kept, and clear it |
 | Task | Bring up a small network where every host gets its address and resolves names | |
 
 ### 9. Address translation
@@ -237,13 +246,20 @@ sends router announcements; bird2, which is in the guest, should be able to (not
 Project (optional): **Find out why a download is slow.** A client, a server and three links, one
 of which has loss and one a long delay: measure, find both, and explain the speed you get.
 
+Practice (optional): **Find the fault, with programs.** The same as at the end of Part 2, with the last step
+added: is the program there, does it listen, and does it read what arrives?
+
 ### 12. Ports and UDP
+
+12.4 was added on 2026-12-28. The manual page for filters is `man pcap-filter`, so its task can be one whose answer
+is in the manual.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 12.1 Ports name programs | An address finds the host; a port finds the program | The client sends to the wrong port |
 | 12.2 Who is listening? | `ss -lun` shows listening programs | The server listens only on 127.0.0.1 |
 | 12.3 UDP does not notice loss | A message sent is not a message received | Messages vanish at a firewall |
+| 12.4 Choose what tcpdump shows | A filter keeps the packets you ask for: `host`, `port`, `and`, `not` | One of several clients sends to the wrong port on a busy link: write the filter that shows only its packets, and find the port |
 | Task | Send a message from one host to a program on another | |
 
 ### 13. TCP connections
@@ -286,11 +302,14 @@ waits, and the transfer goes on when the server does.
 
 ### 16. HTTP and TLS
 
+16.4 was added on 2026-12-28. The guest needs a small proxy for it: choose one and measure its memory first.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 16.1 A web request by hand | A request and response with curl -v | The client asks for the wrong host name |
 | 16.2 A certificate proves a name | The chain from server to a trusted root | The server sends the wrong certificate |
 | 16.3 When the check fails | Expired and wrong-name errors | Read which check failed |
+| 16.4 A proxy in front of the server | The visitor connects to the proxy, and the proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Half of the requests fail with 502: find the server behind the proxy that does not listen |
 | Task | Serve a page over HTTPS with your own certificate authority | |
 
 ---
@@ -343,11 +362,15 @@ has joined. IPv6 uses multicast in place of broadcasts, so 11.3 says what it nee
 
 ### 21. Failure and convergence
 
+21.4 was added on 2026-12-28. The routers find each other by multicast (17.1). The guest needs a program for VRRP,
+such as keepalived; not tried yet.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 21.1 Cutting a link | Measured: under a second when the link goes down | Predict the path afterwards |
 | 21.2 A silent failure | Hold timers: the link stays up but nothing passes | Shorten the timers |
 | 21.3 Faster detection | BFD | Turn BFD on |
+| 21.4 A second gateway takes over | Hosts have one gateway address. Two routers can share it: one holds it, and the other takes it over when the first one fails (VRRP) | The two routers are in different groups, so both hold the address at once: put them in the same group |
 | Task | Make a network recover from a link failure within one second | |
 
 ---
@@ -448,6 +471,7 @@ may need another guest. The shared runtime does not serve this guest; the course
 
 1. **The engine.** Decided on 2026-12-27: an exception (see below).
 2. **Host tabs above the terminal.** Approved on 2026-12-27.
-3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. "Write it
-   yourself" pages are left out: this is a course about systems and tools, not about writing programs.
+3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. Parts 2 and 3 also have an
+   optional practice page, "Find the fault" (added on 2026-12-28). "Write it yourself" pages are left out:
+   this is a course about systems and tools, not about writing programs.
 4. **The course name.** "Network Lab" is a working title.
