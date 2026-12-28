@@ -928,7 +928,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 node bench/first-network.mjs --steps ./switches-steps.mjs
 ```
 
-Of 128 steps, 101 say what they expect, and each of those gave it. Each section had a guest of its own. The outputs quoted in the lessons come from this run or an earlier one of the
+Of 140 steps, 108 say what they expect, and each of those gave it. Each section had a guest of its own. The outputs quoted in the lessons come from this run or an earlier one of the
 same commands in the same guest. Times change from run to run, and so do the hardware addresses of the networks to fix.
 
 **The example is not the answer (issue #20).** For 4.1 to 4.4, the steps file runs the example's command and the Try it
@@ -965,7 +965,8 @@ gives these bridges no memory, as a cable has none.
 
 **In the guest.** One kernel module is new, `sch_prio`. No Debian package was added, and the versions are the same as in
 `packages.txt`. The seven new networks are in `scenarios/`. The steps of chapters 1 to 3
-still give what they gave, on this guest.
+still gave what they gave, on a build of the same day. After it, only the memory of chapter 4's cables in `lab-up` changed, and
+checks of chapter 4.
 
 **The manual pages.** Read in the course's own set: `isolated` in bridge(8), "able to communicate with non-isolated ports only".
 
