@@ -1,12 +1,11 @@
-# state running, 128 MB guest, processor slowed 1x, 2026-12-28T06:03:11.709Z
-page to restored: {"state-downloaded":394,"ready":467} ms, tab 472 MB
+# state running, 128 MB guest, processor slowed 1x, 2026-12-28T06:16:18.041Z
+page to restored: {"state-downloaded":383,"ready":462} ms, tab 474 MB
 checks before: web1 failed-checks=0 downs=0  web2 failed-checks=0 downs=0  web3 failed-checks=0 downs=0  
   ! 2026/12/28 05:50:17 [notice] 39#39: signal process started
   ! 2026/12/28 05:50:23 [notice] 41#41: signal process started
-reload-under-load port=80 load-still-ran=yes Complete requests: 500 Failed requests: 0 Requests per second: 40.82 [#/sec] (mean) 
-  ! /root/pbench/reload.sh: line 8: kill: (658) - No such process
-reload-under-load port=81 load-still-ran=no Complete requests: 500 Failed requests: 0 Requests per second: 42.16 [#/sec] (mean) 
-load 15 s c=10: Complete requests: 1387 Failed requests: 0 Requests per second: 92.46 [#/sec] (mean) 
-script reload: 43.2 s
+reload-under-load port=80 load-still-ran=yes Complete requests: 800 Failed requests: 0 Requests per second: 52.05 [#/sec] (mean) 
+reload-under-load port=81 load-still-ran=yes Complete requests: 800 Failed requests: 0 Requests per second: 49.62 [#/sec] (mean) 
+script reload: 49.5 s
+load 15 s c=10: Complete requests: 1404 Failed requests: 0 Requests per second: 93.57 [#/sec] (mean) 
 checks after (since the last reload): web1 failed-checks=0 downs=0  web2 failed-checks=0 downs=0  web3 failed-checks=0 downs=0  
-tab 585 MB at the end
+tab 582 MB at the end

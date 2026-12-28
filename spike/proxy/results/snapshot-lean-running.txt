@@ -1,0 +1,20 @@
+# image lean, 128 MB guest, processor slowed 1x, 2026-12-28T06:23:35.097Z
+page to booted: {"ready":32222} ms, tab 491 MB
+lab-up proxy-lab: 10.4 s
+ms cert-ec-p256 845.6 547.5 498.7 386.3 335.4 276.2 293.9
+  ! 2026/12/28 06:23:58 [notice] 25#25: signal process started
+  ! 2026/12/28 06:23:58 [notice] 26#26: signal process started
+  ! 2026/12/28 06:23:59 [notice] 25#25: signal process started
+mem hosts-only MemTotal:=95.3 MemFree:=31.0 MemAvailable:=34.1 nginx=0kB/0 haproxy=0kB/0 
+mem web-servers MemTotal:=95.3 MemFree:=28.5 MemAvailable:=31.7 nginx=3025kB/6 haproxy=0kB/0 
+ms nginx-first-start 658.7
+mem web+nginx MemTotal:=95.3 MemFree:=27.0 MemAvailable:=30.2 nginx=4101kB/8 haproxy=0kB/0 
+  ! 2026/12/28 06:24:07 [notice] 26#26: signal process started
+ms haproxy-first-start 1292.5
+mem web+haproxy MemTotal:=95.3 MemFree:=25.7 MemAvailable:=28.9 nginx=3427kB/6 haproxy=3462kB/1 
+script setup: 19.7 s
+mem web+both MemTotal:=95.3 MemFree:=25.0 MemAvailable:=28.2 nginx=4514kB/8 haproxy=3445kB/1 
+first-request 80 200 hello from web1
+first-request 81 200 hello from web1
+tab 559 MB at the end
+saved state-lean-running.gz: 90980004 bytes, 32889246 gzipped

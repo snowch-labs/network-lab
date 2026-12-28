@@ -1,0 +1,21 @@
+# state running, 128 MB guest, processor slowed 2x, 2026-12-28T06:09:22.827Z
+page to restored: {"state-downloaded":1008,"ready":1159} ms, tab 472 MB
+haproxy all-up: web1 x2  web2 x2  web3 x2  
+  ! 2026/12/28 05:50:28 [notice] 32#32: signal process started
+haproxy web2-stopped: DOWN shown after 3814 ms; visitor got: 503(3630ms) x1  web1 x4  web3 x4  
+detail  37:503(3630ms) 3950:web3 4434:web1 4859:web3 5319:web1 5708:web3 6409:web1 6986:web3 7515:web1
+haproxy web2-back: UP shown after 3293 ms; then web1 x2  web2 x2  web3 x3  
+haproxy web2-drain: command 640 ms, state DRAIN; then web1 x4  web3 x3  
+log 35
+  ! Dec 28 05:50:39 proxy local0.notice haproxy[30]: Server web/web2 is UP, reason: Layer7 check passed, code: 200, check duration: 39ms. 3 active and 0 backup servers online. 0 sessions requeued, 0 total in queue.
+  ! Dec 28 05:50:49 proxy local0.notice haproxy[30]: Server web/web2 is UP (leaving forced drain).
+nginx all-up: web1 x2  web2 x3  web3 x3  
+  ! 2026/12/28 05:50:54 [notice] 38#38: signal process started
+nginx web2-stopped: web1 x7  web3 x8  
+nginx one-server-stopped: 502
+nginx-errors 2
+  ! 2026/12/28 05:51:00 [error] 34#34: *50 connect() failed (111: Connection refused) while connecting to upstream, client: 10.0.1.10, server: , request: "GET /one/ HTTP/1.1", upstream: "http://10.0.2.12:80/", host: "shop.example"
+nginx one-server-silent: 504 after 3124 ms
+haproxy web2-silent: DOWN shown after 6279 ms; visitor got: 504(3294ms) x1  web1 x6  web3 x6  
+script behave: 58.1 s
+tab 502 MB at the end

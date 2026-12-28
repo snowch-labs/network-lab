@@ -1,0 +1,21 @@
+# state running, 128 MB guest, processor slowed 1x, 2026-12-28T06:24:49.648Z
+page to restored: {"state-downloaded":381,"ready":455} ms, tab 473 MB
+broken file: 2026/12/28 05:50:15 [emerg] 39#39: invalid parameter "listen" in /etc/nginx/nginx.conf:13 2026/12/28 05:50:16 [emerg] 41#41: invalid parameter "listen" in /etc/nginx/nginx.conf:13  then a visitor gets 200
+  ! nginx: configuration file /etc/nginx/nginx.conf test is successful
+sites: a=a b=b unknown=a
+  ! nginx: configuration file /etc/nginx/nginx.conf test is successful
+rate limit: 200 503 503 
+cache: MISS HIT HIT 
+ip_hash: web2 web2 web2 web2 web2 
+  ! nginx: configuration file /etc/nginx/nginx.conf test is successful
+redirect loop: 301exit 47 curl: (47) Maximum (5) redirects followed
+redirect loop mended: ok
+  ! issue -1: subject=CN = shop.example
+  ! nginx: configuration file /etc/nginx/nginx.conf test is successful
+expired: curl: (60) SSL certificate problem: certificate has expired
+renewed, not reloaded: curl: (60) SSL certificate problem: certificate has expired
+  ! 2026/12/28 05:50:44 [notice] 82#82: signal process started
+script faults: 32.2 s
+renewed and reloaded: ok
+guest clock: Mon Dec 28 05:50:47 UTC 2026
+tab 564 MB at the end

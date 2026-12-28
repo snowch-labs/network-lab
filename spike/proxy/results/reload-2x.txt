@@ -1,0 +1,11 @@
+# state running, 128 MB guest, processor slowed 2x, 2026-12-28T06:17:14.644Z
+page to restored: {"state-downloaded":926,"ready":1053} ms, tab 471 MB
+checks before: web1 failed-checks=0 downs=0  web2 failed-checks=0 downs=0  web3 failed-checks=0 downs=0  
+  ! 2026/12/28 05:50:25 [notice] 39#39: signal process started
+  ! 2026/12/28 05:50:34 [notice] 41#41: signal process started
+reload-under-load port=80 load-still-ran=yes Complete requests: 800 Failed requests: 0 Requests per second: 19.19 [#/sec] (mean) 
+reload-under-load port=81 load-still-ran=yes Complete requests: 800 Failed requests: 0 Requests per second: 13.21 [#/sec] (mean) 
+script reload: 125.1 s
+load 15 s c=10: Complete requests: 306 Failed requests: 0 Requests per second: 20.37 [#/sec] (mean) 
+checks after (since the last reload): web1 failed-checks=0 downs=0  web2 failed-checks=0 downs=0  web3 failed-checks=0 downs=0  
+tab 566 MB at the end

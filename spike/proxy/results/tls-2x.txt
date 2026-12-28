@@ -1,0 +1,25 @@
+# state running, 128 MB guest, processor slowed 2x, 2026-12-28T06:13:16.583Z
+page to restored: {"state-downloaded":999,"ready":1159} ms, tab 470 MB
+handshake nginx-ec 1.8 per second (9 in 5 s)
+handshake nginx-rsa 0.8 per second (4 in 5 s)
+handshake haproxy-ec 2 per second (10 in 5 s)
+handshake haproxy-rsa 1 per second (5 in 5 s)
+handshake nginx-ec 3 per second (15 in 5 s)
+handshake nginx-rsa 1.2 per second (6 in 5 s)
+handshake haproxy-ec 2.6 per second (13 in 5 s)
+handshake haproxy-rsa 1.2 per second (6 in 5 s)
+handshake nginx-ec 2.4 per second (12 in 5 s)
+handshake nginx-rsa 1 per second (5 in 5 s)
+handshake haproxy-ec 2.6 per second (13 in 5 s)
+handshake haproxy-rsa 1 per second (5 in 5 s)
+ms curl-https-nginx-ec 1436.8 1822.5 1621.9 1622.3 1634.7 1663.9 1413.8
+curl-handshake-ms nginx-ec 876 562 686 715 772 
+ms curl-https-nginx-rsa 2461.7 2194.0 2314.9 2107.1 2052.6 1967.8 2000.4
+curl-handshake-ms nginx-rsa 1228 1347 1233 1060 1040 
+ms curl-https-haproxy-ec 1448.7 1411.1 1342.7 1342.1 1681.8 1633.2 1470.0
+curl-handshake-ms haproxy-ec 583 757 564 627 696 
+ms curl-https-haproxy-rsa 2250.7 1964.2 1975.2 2106.3 2094.6 1774.3 1803.8
+curl-handshake-ms haproxy-rsa 1044 1040 1009 1058 1036 
+script tls: 169.3 s
+speed  sign verify sign/s verify/s rsa 2048 bits 0.497500s 0.014328s 2.0 69.8 sign verify sign/s verify/s 256 bits ecdsa (nistp256) 0.0123s 0.0306s 81.0 32.6 
+tab 578 MB at the end
