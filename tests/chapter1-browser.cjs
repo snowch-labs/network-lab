@@ -252,6 +252,43 @@ async function layout(browser, log) {
     log.push(`  ok ${name} at ${width} px: the output is ${run.width} px wide and shows every line, the picture is in view, and the text is at most 45 rem wide`);
     await page.close();
   }
+  // A small laptop: the end of a run brings the output and the way on into view, unless the
+  // learner scrolls while it runs.
+  for (const [name, scrolls] of [['1-1', false], ['1-2', false], ['1-2', true]]) {
+    const page = await browser.newPage({viewport: {width: 1366, height: 768}});
+    await page.goto(`${BASE}lessons/${name}/`);
+    await page.waitForFunction(() => /are running/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 3 * MINUTE});
+    await page.click('[data-go-run]');
+    if (scrolls) {
+      await page.waitForFunction(() => /icmp_seq=1/.test(document.querySelector('[data-output]').textContent), null, {timeout: MINUTE});
+      await page.waitForTimeout(600);
+      await page.mouse.move(600, 400);
+      await page.mouse.wheel(0, -5000);
+    }
+    await page.waitForSelector('[data-verdict]:not([hidden])', {timeout: 3 * MINUTE});
+    await page.waitForTimeout(1200);
+    const seen = await page.evaluate(() => {
+      const next = document.querySelector('[data-go-why]').getBoundingClientRect(), title = document.querySelector('#output-title').getBoundingClientRect();
+      return {title: Math.round(title.top), next: Math.round(next.bottom), screen: innerHeight, at: Math.round(scrollY)};
+    });
+    if (scrolls ? seen.at !== 0 : seen.title < 0 || seen.next > seen.screen) throw new Error(`${name} on a laptop${scrolls ? ', scrolled away' : ''}: ${JSON.stringify(seen)}`);
+    log.push(`  ok ${name} at 1366 x 768 px: ${scrolls ? 'a learner who scrolls during the run stays there' : 'after the run the output, the verdict and Next are in view'}`);
+    await page.close();
+  }
+  // A tablet that is turned opens the picture, and leaves it folded once the learner folded it.
+  const tablet = await browser.newPage({viewport: {width: 600, height: 960}});
+  await tablet.goto(BASE + 'lessons/1-1/');
+  await tablet.click('#step-2');
+  const picture = tablet.locator('[data-slot=run] [data-net=example]'), before = await picture.isVisible();
+  await tablet.setViewportSize({width: 960, height: 600});
+  await picture.waitFor({state: 'visible'});
+  await tablet.click('[data-show-network] summary');
+  await tablet.setViewportSize({width: 600, height: 960});
+  await tablet.setViewportSize({width: 960, height: 600});
+  await tablet.waitForTimeout(300);
+  if (before || await picture.isVisible()) throw new Error('turning a tablet does not open the picture, or opens it again');
+  log.push('  ok turning a tablet opens the picture, but not after the learner folded it');
+  await tablet.close();
   const phone = await browser.newPage({viewport: {width: 390, height: 844}});
   await phone.goto(BASE + 'lessons/1-1/');
   await phone.click('#step-2');
@@ -297,6 +334,22 @@ async function clearing(browser, options, log) {
   say(![during, await out()].some(text => /icmp_seq=1 /.test(text)) && /packets transmitted/.test(await out()), 'Clear during a ping removes the lines so far, and the ping goes on');
   await type('hostname', 'pc-a\n');
   say(/pc-a# hostname\npc-a\n/.test(await out()), 'the next command shows whole');
+  // Typed while a command runs, when Run is off.
+  await page.waitForSelector(`${T} [data-term-stop]`, {state: 'hidden'});
+  await type('ping 10.0.1.20', 'icmp_seq=2');
+  await type('clear');
+  say(!/icmp_seq=1 /.test(await out()) && await page.inputValue(`${T} input`) === '', 'clear typed during a ping empties the terminal');
+  await page.click(`${T} [data-term-stop]`);
+  await page.waitForSelector(`${T} [data-term-stop]`, {state: 'hidden'});
+  await type("printf '\\033c\\033(B\\033[1;31mred\\033[0m\\0337 end\\n'", 'end\n');
+  await page.waitForSelector(`${T} [data-term-stop]`, {state: 'hidden'});
+  say(/\nred end\n$/.test(await out()), 'no codes show in the output');
+  // The first half of a colour code arrives, the terminal is cleared, and the rest follows.
+  await type("printf 'first\\033[3'; sleep 4; printf '1msecond\\n'");
+  await page.waitForFunction(selector => /\nfirst$/.test(document.querySelector(selector).textContent), `${T} .term-out`, {timeout: MINUTE});
+  await page.click(`${T} .term-clear`);
+  await page.waitForSelector(`${T} [data-term-stop]`, {state: 'hidden', timeout: MINUTE});
+  say(await out() === 'second\n', 'clearing in the middle of a colour code loses no letters');
   await page.close();
 }
 

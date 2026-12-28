@@ -27,7 +27,7 @@
 // A network is [scenario, label, fault]. checks must all pass; hintChecks only choose a
 // hint. hint(ok, wrong) gives the hint for the result of the checks, {name: true or false}, and
 // wrong is how many Checks have failed, this one included.
-import { mountPicture, mountSteps } from './steps.mjs';
+import { mountPicture, mountSteps, reveal } from './steps.mjs';
 import { createLab, mountTerminal } from './lab.mjs';
 import { clear, read, write } from './progress.mjs';
 
@@ -221,11 +221,18 @@ export function mountLesson({id, name, machine, right, example, fix, nouns: [man
     runExample();
   });
   verdict.after(otherRun);
+  // The page brings the output into view when a run starts, and with it the verdict and the way on
+  // when it ends. A learner who scrolls during the run stays where they are.
+  const outputTitle = $('#output-title');
+  let moved = false;
+  for (const kind of ['wheel', 'touchmove', 'keydown']) addEventListener(kind, () => { moved = true; }, {passive: true});
   async function runExample() {
     if (running) return;
     running = true;
+    moved = false;
     show();
     output.classList.remove('has-output');
+    reveal(outputTitle, output);
     if (!lab.booted) {
       output.textContent = `The ${many} are still starting. The command runs as soon as they are ready…`;
       if (!(await lab.ready())) {
@@ -262,6 +269,7 @@ export function mountLesson({id, name, machine, right, example, fix, nouns: [man
     if (!other) record.marked = true;
     save();
     show();
+    if (!moved) reveal(outputTitle, afterRun);
   }
 
   // The choices after the run: the answer, and the learner's own guess, in words.

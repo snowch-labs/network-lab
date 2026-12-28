@@ -70,6 +70,17 @@ export function mountSteps(form, {changed = () => {}} = {}) {
   };
 }
 
+// Scrolls just enough to show everything from one element to another. When that is more than the
+// screen holds, it shows the start. In a step that is not open, nothing moves.
+export function reveal(from, to) {
+  if (!from.offsetParent) return;
+  const room = 12, top = from.getBoundingClientRect().top - room, bottom = to.getBoundingClientRect().bottom + room;
+  const seen = document.documentElement.clientHeight;
+  if (top >= 0 && bottom <= seen) return;
+  scrollBy({top: top < 0 || bottom - top > seen ? top : bottom - seen,
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
+
 // The picture of the example's network: it stands in the step that is open, or in the first
 // when that one has no place for it. Gives the function that moves it to a step's place.
 export function mountPicture(article) {
@@ -77,8 +88,14 @@ export function mountPicture(article) {
   let step = null;
   const put = name => article.querySelector(`[data-slot=${name}]`).append(picture);
   const place = () => put(['run', 'why'].includes(step) ? step : 'read');
-  // Where the screen has the room, the step that runs the command shows the picture at once.
-  if (more && matchMedia('(min-width: 48rem)').matches) more.open = true;
+  // Where the screen has the room, the step that runs the command shows the picture at once, also
+  // after a tablet is turned, unless the learner has folded or unfolded it.
+  const wide = matchMedia('(min-width: 48rem)');
+  let chosen = false;
+  const unfold = () => { if (more && wide.matches && !chosen) more.open = true; };
+  more?.querySelector('summary').addEventListener('click', () => { chosen = true; });
+  wide.addEventListener('change', unfold);
+  unfold();
   // Paper leaves out what folds away, so the picture goes back to the first step for it.
   addEventListener('beforeprint', () => put('read'));
   addEventListener('afterprint', place);

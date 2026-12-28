@@ -37,7 +37,8 @@ Each tab is a button at least 44 px square that says whether it is chosen (`aria
 prompt beside the input names the chosen host.
 
 **One column at every width.** Commands print long lines, and a network's picture needs its width too, so
-a lesson has one column on a desktop as on a phone. The picture stands in the step that is open. Output,
+a lesson has one column on a desktop as on a phone. The picture stands in the step that is open.
+When a run ends, the page scrolls just enough to show the output, the verdict and the way on. Output,
 terminals and pictures use the whole width; text keeps lines of at most 44rem. The owner asked for this on
 2026-12-27, after seeing cut-off output on a tablet, and left the desktop to best practice.
 

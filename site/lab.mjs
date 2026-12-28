@@ -93,8 +93,9 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
     });
   }
 
-  // Without the shell's prompt, and without the codes that colour text or move a cursor.
-  const clean = text => text.replace(/lab:~# /g, '').replace(/\x1b(?:\[[0-?]*[ -\/]*[@-~]|[@-Z\\-_])/g, '');
+  // Without the shell's prompt, and without the codes that colour text or move a cursor. A code
+  // that has only half arrived, at the end, is left out too: the next call sees it whole.
+  const clean = text => text.replace(/lab:~# /g, '').replace(/\x1b(?:\[[0-?]*[ -\/]*(?:[@-~]|$)|[ -\/]*(?:[0-Z\\-~]|$))/g, '');
   // Run a shell line in the guest: {text, code}. onText gets the output so far.
   // started is called with the line's number when the guest begins it.
   function shell(line, onText, started) {
@@ -238,6 +239,12 @@ export function mountTerminal(element, {lab, hosts, network, chips, label, noun 
   // The focus moves to the emptied terminal: on the input, it would open a phone's keyboard.
   element.querySelector('.term-clear').addEventListener('click', () => { clear(); out.focus(); });
   input.addEventListener('keydown', event => {
+    // While a command runs, Run is off and Enter does not send the form; clear works all the same.
+    if (event.key === 'Enter' && running && input.value.trim() === 'clear') {
+      event.preventDefault();
+      input.value = '';
+      return clear();
+    }
     if (event.key.toLowerCase() !== 'l' || !event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     clear();
