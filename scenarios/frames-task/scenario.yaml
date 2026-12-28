@@ -1,0 +1,75 @@
+# The chapter 2 task: save a capture of one whole ping in a file, and name its frames.
+#
+#   till ---- shop ---- scales
+#   192.168.8.10      192.168.8.20
+#
+# The till forgets the hardware addresses that it knows and pings the scales, every few seconds.
+# The checks read the learner's file, /tmp/ping.pcap on the till.
+version: 1
+name: frames-task
+title: Capture a ping
+description: Two hosts on one network. The till pings the scales every few seconds.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  shop: {subnet: 192.168.8.0/24, description: "the network that joins the till and the scales"}
+
+hosts:
+  till:
+    description: pings the scales
+    networks: {shop: 192.168.8.10}
+  scales:
+    description: replies
+    networks: {shop: 192.168.8.20}
+
+faults:
+  till-pings:
+    description: >-
+      not a fault but something to capture - every few seconds the till forgets the hardware addresses
+      that it knows and pings the scales once
+    apply:
+      - {host: scales, run: "sysctl -qw net.ipv4.neigh.{if:shop}.delay_first_probe_time=3600"}
+      - host: till
+        run: >-
+          rm -f /tmp/ping.pcap; setsid sh -c 'while :; do ip neigh flush dev {if:shop}; ping -c 1 -W 2 192.168.8.20; sleep 3; done'
+          >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid
+    revert:
+      - {host: till, run: "kill -- -$(cat /run/pings.pid)"}
+      - {host: scales, run: "sysctl -qw net.ipv4.neigh.{if:shop}.delay_first_probe_time=5"}
+
+checks:
+  file-is-there:
+    description: the till has a file /tmp/ping.pcap
+    host: till
+    run: test -e /tmp/ping.pcap && echo yes
+    expect: {stdout: "yes"}
+  file-is-a-capture:
+    description: tcpdump can read the file
+    host: till
+    run: tcpdump -n -r /tmp/ping.pcap >/dev/null 2>&1 && echo yes
+    expect: {stdout: "yes"}
+  has-arp-request:
+    description: the file has the question of ARP
+    host: till
+    run: tcpdump -n -r /tmp/ping.pcap 2>/dev/null
+    expect: {regex: 'ARP, Request who-has 192\.168\.8\.20 '}
+  has-arp-reply:
+    description: the file has the answer of ARP
+    host: till
+    run: tcpdump -n -r /tmp/ping.pcap 2>/dev/null
+    expect: {regex: 'ARP, Reply 192\.168\.8\.20 is-at '}
+  has-echo-request:
+    description: the file has a ping from the till
+    host: till
+    run: tcpdump -n -r /tmp/ping.pcap 2>/dev/null
+    expect: {regex: '192\.168\.8\.10 > 192\.168\.8\.20: ICMP echo request'}
+  has-echo-reply:
+    description: the file has a reply from the scales
+    host: till
+    run: tcpdump -n -r /tmp/ping.pcap 2>/dev/null
+    expect: {regex: '192\.168\.8\.20 > 192\.168\.8\.10: ICMP echo reply'}
+  file-is-on-the-scales:
+    description: a common slip, used to choose a hint - the capture was made on the scales
+    host: scales
+    run: test -e /tmp/ping.pcap && echo yes
+    expect: {stdout: "yes"}

@@ -70,7 +70,7 @@ Raw numbers: `v86/bench/result-phone-s22-ultra.json` and `v86/bench/result-phone
 - `v86/guest/lab/` holds the lab scripts: `bgp-ring.sh` (N routers in a ring, eBGP), `fail-link.sh`, `mem.sh`.
 - `v86/web/dev-index.html` is the test page (`?mem=128`, `?img=disk`, `?state=<snapshot>`). `phone-index.html` is the page used for the phone test: it resumes a booted machine, loading the snapshot and BIOS as base64 JSON. `lab-prebuilt-index.html` resumes a snapshot of the running 6-router lab and checks that all 12 BGP sessions are up.
 - `v86/bench/` holds the static server with Range support and the Playwright drivers (`drive.mjs` runs cold boot, snapshot, lab and restore, then writes `result-*.json`; `make-lab-snapshot.mjs` saves a snapshot of the built lab; `phonetest.mjs` and `phonetest2.mjs` drive the two phone pages with phone emulation).
-  `first-network.mjs` runs every command that chapter 1 quotes, one guest per lesson, and compares the results (name sections to run only those, such as `1.2-ex 1.2-fix`).
+  `first-network.mjs` runs every command that chapter 1 quotes, one guest per lesson, and compares the results (name sections to run only those, such as `1.2-ex 1.2-fix`). With `--steps ./ethernet-arp-steps.mjs` it runs chapter 2's.
 - `qemu-wasm/` holds the comparison: `REPORT.md`, the agent's `HANDOFF.md`, and its build and benchmark scripts.
 
 `v86/bench/run-lesson.mjs` runs a file of guest commands and records what each prints; it checked the commands that chapter 5 quotes. Its header says how to start it.

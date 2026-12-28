@@ -1,0 +1,52 @@
+# The fix step of lesson 2.1: the printer still has its old address beside the right one.
+#
+#   laptop ---- net6 ---- printer
+#   10.0.6.10         10.0.6.20 (and 10.0.6.77)
+#
+# The learner finds in the manual page ip-address(8) how to take an address away.
+version: 1
+name: frames-old-address
+title: Take an address away
+description: Two hosts on one network. The printer has an address too many.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net6: {subnet: 10.0.6.0/24, description: "the network that joins the laptop and the printer"}
+
+hosts:
+  laptop:
+    description: the host you start on
+    networks: {net6: 10.0.6.10}
+  printer:
+    description: should have 10.0.6.20 only
+    networks: {net6: 10.0.6.20}
+
+faults:
+  printer-keeps-old-address:
+    description: the printer has 10.0.6.77 as well as 10.0.6.20
+    apply:
+      - {host: printer, run: "ip addr add 10.0.6.77/24 dev {if:net6}"}
+    revert:
+      - {host: printer, run: "ip addr del 10.0.6.77/24 dev {if:net6}"}
+
+checks:
+  printer-old-address-gone:
+    description: 10.0.6.77 is not on the printer's eth0
+    host: printer
+    run: ip -4 -o addr show dev {if:net6} | grep -c '10\.0\.6\.77/' || true
+    expect: {stdout: "0"}
+  printer-keeps-right-address:
+    description: 10.0.6.20/24 is on the printer's eth0
+    host: printer
+    run: ip -4 -o addr show dev {if:net6} | awk '{print $4}'
+    expect: {regex: '^10\.0\.6\.20/24$'}
+  laptop-address-unchanged:
+    description: the laptop still has 10.0.6.10/24 on eth0, and nothing else
+    host: laptop
+    run: ip -4 -o addr show dev {if:net6} | awk '{print $4}'
+    expect: {stdout: "10.0.6.10/24"}
+  laptop-reaches-printer:
+    description: the laptop gets a reply from 10.0.6.20
+    host: laptop
+    run: ip neigh flush dev {if:net6}; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.6.20
+    expect: {regex: "1 (packets )?received"}
