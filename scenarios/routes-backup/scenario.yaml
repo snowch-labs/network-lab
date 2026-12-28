@@ -1,0 +1,77 @@
+# A backup link that is used all the time: the network to fix in lesson 6.2.
+#
+#              +-- net21 -- fibre  --+
+#   office ----+                     +---- net9 ---- server
+#              +-- net22 -- mobile --+               10.6.9.10
+#
+# backup-first gives the office two default routes. The one through mobile is the backup, but it has
+# the lower metric.
+version: 1
+name: routes-backup
+title: The backup carries everything
+description: An office with a fast link and a backup. The backup has the better metric.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net21: {subnet: 10.6.21.0/24, description: "link between office and fibre"}
+  net22: {subnet: 10.6.22.0/24, description: "link between office and mobile"}
+  net9: {subnet: 10.6.9.0/24, description: "the server's network"}
+
+hosts:
+  office:
+    description: the office's router, with two links
+    networks: {net21: 10.6.21.1, net22: 10.6.22.1}
+  fibre:
+    description: the router of the fast link
+    networks: {net21: 10.6.21.2, net9: 10.6.9.2}
+    forwarding: true
+  mobile:
+    description: the router of the backup link
+    networks: {net22: 10.6.22.3, net9: 10.6.9.3}
+    forwarding: true
+  server:
+    description: replies on the way that the packet came from
+    networks: {net9: 10.6.9.10}
+    routes: [{to: 10.6.21.0/24, via: 10.6.9.2}, {to: 10.6.22.0/24, via: 10.6.9.3}]
+
+faults:
+  backup-first:
+    description: the default route through mobile has metric 50, and the one through fibre 100
+    apply:
+      - {host: office, run: "ip route add default via 10.6.21.2 metric 100"}
+      - {host: office, run: "ip route add default via 10.6.22.3 metric 50"}
+    revert:
+      - {host: office, run: "ip route del default via 10.6.21.2"}
+      - {host: office, run: "ip route del default via 10.6.22.3"}
+
+checks:
+  office-reaches-server:
+    description: the office gets a reply from the server
+    host: office
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.9.10
+    expect: {regex: "1 (packets )?received"}
+  office-uses-fibre:
+    description: the office sends packets for other networks to fibre
+    host: office
+    run: for a in 10.6.9.10 203.0.113.1; do ip route get $a | grep -q "via 10.6.21.2 " || exit 1; done
+    expect: {status: 0}
+  server-through-fibre:
+    description: the office sends packets for the server to fibre
+    host: office
+    run: for a in 10.6.9.10; do ip route get $a | grep -q "via 10.6.21.2 " || exit 1; done
+    expect: {status: 0}
+  backup-is-there:
+    description: the office still has a default route through mobile
+    host: office
+    run: ip route show default
+    expect: {contains: "via 10.6.22.3 "}
+  fibre-is-there:
+    description: the office still has a default route through fibre
+    host: office
+    run: ip route show default
+    expect: {contains: "via 10.6.21.2 "}
+  links-are-on:
+    description: both links of the office are on
+    host: office
+    run: ip link show dev eth0 up | grep -q . && ip link show dev eth1 up | grep -q .
+    expect: {status: 0}

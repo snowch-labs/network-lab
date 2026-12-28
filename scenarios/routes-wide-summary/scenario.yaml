@@ -1,0 +1,112 @@
+# A summary that takes in a network of another router: the network to fix in lesson 6.4.
+#
+#                      +-- net2 -- r2 -- lan4, lan5 (10.6.4.0/24, 10.6.5.0/24)
+#   pc ---- net1 ---- r1
+#   10.6.1.10          +-- net3 -- r3 -- lan6 (10.6.6.0/24)
+#
+# The fault gives r1 the route 10.6.4.0/22 through r2 in place of 10.6.4.0/23. So packets for lan6 go to r2,
+# whose default route sends them back to r1. The loop shows only from pc: a packet that r1 itself has sent is
+# dropped when it comes back to r1, because it carries r1's own address.
+version: 1
+name: routes-wide-summary
+title: A summary that covers too much
+description: r1 has one route for two networks, and it covers a third.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  no-redirects:
+    description: >-
+      when a router sends a packet back out of the interface where it came in, Linux also tells the sender about a
+      shorter way, and ping prints a line about it. Routers often have this off, and no lesson has explained it yet
+    start: 'for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done'
+    stop: 'true'
+    check: '! grep -q 1 /proc/sys/net/ipv4/conf/*/send_redirects'
+
+networks:
+  net1: {subnet: 10.6.1.0/24, description: "pc's network"}
+  net2: {subnet: 10.6.2.0/24, description: "link between r1 and r2"}
+  net3: {subnet: 10.6.3.0/24, description: "link between r1 and r3"}
+  lan4: {subnet: 10.6.4.0/24, description: "a network behind r2"}
+  lan5: {subnet: 10.6.5.0/24, description: "a network behind r2"}
+  lan6: {subnet: 10.6.6.0/24, description: "a network behind r3"}
+
+hosts:
+  pc:
+    description: the host you test from
+    networks: {net1: 10.6.1.10}
+    gateway: 10.6.1.1
+  r1:
+    description: has one route for lan4 and lan5, and a default route
+    networks: {net1: 10.6.1.1, net2: 10.6.2.1, net3: 10.6.3.1}
+    forwarding: true
+    gateway: 10.6.3.3
+    routes: [{to: 10.6.4.0/23, via: 10.6.2.2}]
+    services: [no-redirects]
+  r2:
+    description: joins lan4 and lan5
+    networks: {net2: 10.6.2.2, lan4: 10.6.4.1, lan5: 10.6.5.1}
+    forwarding: true
+    gateway: 10.6.2.1
+    services: [no-redirects]
+  r3:
+    description: joins lan6, and is r1's default gateway
+    networks: {net3: 10.6.3.3, lan6: 10.6.6.1}
+    forwarding: true
+    routes: [{to: 10.6.1.0/24, via: 10.6.3.1}]
+
+faults:
+  summary-22:
+    description: r1's route through r2 is 10.6.4.0/22 and covers lan6 as well
+    apply:
+      - {host: r1, run: "ip route del 10.6.4.0/23"}
+      - {host: r1, run: "ip route add 10.6.4.0/22 via 10.6.2.2"}
+    revert:
+      - {host: r1, run: "ip route del 10.6.4.0/22"}
+      - {host: r1, run: "ip route replace 10.6.4.0/23 via 10.6.2.2"}
+
+checks:
+  pc-reaches-lan4:
+    description: pc gets a reply from the router's address on lan4
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.4.1
+    expect: {regex: "1 (packets )?received"}
+  pc-reaches-lan5:
+    description: pc gets a reply from the router's address on lan5
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.5.1
+    expect: {regex: "1 (packets )?received"}
+  pc-reaches-lan6:
+    description: pc gets a reply from the router's address on lan6
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.6.1
+    expect: {regex: "1 (packets )?received"}
+  lan4-goes-to-r2:
+    description: r1 sends packets for the whole of lan4 to r2
+    host: r1
+    run: for a in 10.6.4.1 10.6.4.100 10.6.4.200; do ip route get $a | grep -q "via 10.6.2.2 " || exit 1; done
+    expect: {status: 0}
+  lan5-goes-to-r2:
+    description: r1 sends packets for the whole of lan5 to r2
+    host: r1
+    run: for a in 10.6.5.1 10.6.5.100 10.6.5.200; do ip route get $a | grep -q "via 10.6.2.2 " || exit 1; done
+    expect: {status: 0}
+  lan6-goes-to-r3:
+    description: r1 sends packets for the whole of lan6 to r3
+    host: r1
+    run: for a in 10.6.6.1 10.6.6.100 10.6.6.200; do ip route get $a | grep -q "via 10.6.3.3 " || exit 1; done
+    expect: {status: 0}
+  lan6-router-goes-to-r3:
+    description: r1 sends packets for 10.6.6.1 itself to r3
+    host: r1
+    run: for a in 10.6.6.1; do ip route get $a | grep -q "via 10.6.3.3 " || exit 1; done
+    expect: {status: 0}
+  r1-default-to-r3:
+    description: r1 sends packets for unknown networks to r3
+    host: r1
+    run: for a in 203.0.113.1; do ip route get $a | grep -q "via 10.6.3.3 " || exit 1; done
+    expect: {status: 0}
+  old-summary-is-there:
+    description: r1 still has the route 10.6.4.0/22
+    host: r1
+    run: ip route show 10.6.4.0/22
+    expect: {contains: "via 10.6.2.2 "}

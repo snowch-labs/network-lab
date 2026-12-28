@@ -5,12 +5,13 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Five are drafted: chapter 1, "Your first network", in
+the lessons of each chapter. Six are drafted: chapter 1, "Your first network", in
 [chapters/first-network.md](chapters/first-network.md), chapter 2, "Ethernet and ARP", in
 [chapters/ethernet-arp.md](chapters/ethernet-arp.md), chapter 3, "Addresses and subnets", in
 [chapters/subnets.md](chapters/subnets.md), chapter 4, "Switches and broadcasts", in
-[chapters/switches.md](chapters/switches.md), and chapter 5, "Routers and forwarding", in
-[chapters/routers.md](chapters/routers.md).
+[chapters/switches.md](chapters/switches.md), chapter 5, "Routers and forwarding", in
+[chapters/routers.md](chapters/routers.md), and chapter 6, "Routing tables", in
+[chapters/routing-tables.md](chapters/routing-tables.md).
 
 "Network Lab" is a working title.
 
@@ -62,7 +63,7 @@ says what each one means and which chapter comes back to it, as under the first 
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapters 1 to 5 have the list now; the others get it when they are written.
+before a lesson is written. Chapters 1 to 6 have the list now; the others get it when they are written.
 
 ## What the runtime has to provide
 
@@ -199,13 +200,25 @@ through a router?" (3.1, 3.4). 5.3 first explains that each router takes one off
 
 ### 6. Routing tables
 
+New commands: `ip route get` and `ip route del` (6.1), `metric` in `ip route add` (6.2). New words: metric (6.2), routing loop
+(6.3), summary (6.4). `blackhole`, a route that drops packets, is the answer of the task's manual question. **Drafted:**
+[chapters/routing-tables.md](chapters/routing-tables.md).
+
+Relies on: addresses and `ip addr` (1.1), ping and its output, including `ttl` (1.2), turning an interface on and off (1.3),
+reading a manual page (2.1), prefixes and where a network begins (3.1, 3.2), `ip route` and its output (5.1), the default gateway,
+`ip route add` and `ip route replace` (5.2), traceroute, its options and the TTL (5.3), and a route back (5.5).
+
+Tried in the guest: a router drops a packet that it has sent itself when the packet comes back, so a loop shows only in a trace that
+starts outside it. For ping, Linux also prints a line about a shorter way (`Redirect Host`) when a router sends a packet back out of the
+interface where it came in; the scenarios turn that off, because no lesson explains it.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 6.1 The longest prefix wins | A `/24` route beats the default route | A specific route points the wrong way |
-| 6.2 Several routes to one place | Metrics choose between equal prefixes | The backup route has the better metric |
-| 6.3 A routing loop | Two routers point at each other until TTL runs out | Find the loop with traceroute |
+| 6.1 The longest prefix wins | A `/24` route beats a `/16` route and the default route | The server's network has moved, and an old route for it still points to the other router |
+| 6.2 Several routes to one place | With the same prefix, the lowest metric wins, and the other route is a backup | The backup route has the better metric |
+| 6.3 A routing loop | Two routers point at each other until TTL runs out | Four routers in a line: find the loop with traceroute, and then which of its two routers is wrong |
 | 6.4 Summarising routes | One `/22` instead of four `/24`s | A summary that covers a network it should not |
-| Task | Route five networks with as few routes as possible | |
+| Task | Route five networks with as few routes as possible: a summary, and an exception with a longer prefix. Then find in the manual the word for a route that drops packets silently | |
 
 ### 7. ICMP, TTL and packet size
 

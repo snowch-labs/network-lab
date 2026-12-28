@@ -1,0 +1,39 @@
+# Four routers on one network, and three routes on r1 that all fit 10.7.3.5: the example of lesson 6.1.
+#
+#             +---- r2   10.0.1.2   default
+#   r1 -------+---- r3   10.0.1.3   10.7.0.0/16
+#   10.0.1.1  +---- r4   10.0.1.4   10.7.3.0/24
+#
+# The lesson asks r1 which route it would use, and sends nothing. So the networks behind the
+# routers are not here.
+version: 1
+name: routes-three-ways
+title: Three routes for one address
+description: r1 has three routes that fit one address.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "joins the four routers"}
+
+hosts:
+  r1:
+    description: the router with the three routes
+    networks: {net1: 10.0.1.1}
+    gateway: 10.0.1.2
+    routes: [{to: 10.7.0.0/16, via: 10.0.1.3}, {to: 10.7.3.0/24, via: 10.0.1.4}]
+  r2:
+    description: r1's default gateway
+    networks: {net1: 10.0.1.2}
+  r3:
+    description: leads to 10.7.0.0/16
+    networks: {net1: 10.0.1.3}
+  r4:
+    description: leads to 10.7.3.0/24
+    networks: {net1: 10.0.1.4}
+
+checks:
+  r1-uses-longest:
+    description: r1 sends packets for 10.7.3.5 to r4
+    host: r1
+    run: for a in 10.7.3.5; do ip route get $a | grep -q "via 10.0.1.4 " || exit 1; done
+    expect: {status: 0}

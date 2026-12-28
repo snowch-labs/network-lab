@@ -1,0 +1,74 @@
+# A route that is left over from before a move: the network to fix in lesson 6.1.
+#
+#                                +-- net12 -- r2 -- net7 -- server
+#   pc ---- net1 ---- r1 --------+                          10.6.7.10
+#   10.6.1.10   10.6.1.1         +-- net13 -- r3
+#
+# The server's network was behind r3, and is behind r2 now. r1's default route goes to r2, which is
+# right. The fault is an old route for 10.6.7.0/24 through r3. r3 knows no way there, and says so.
+version: 1
+name: routes-old-way
+title: A route from before the move
+description: r1 still has a route for a network that has moved to another router.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net1: {subnet: 10.6.1.0/24, description: "pc's network"}
+  net12: {subnet: 10.6.12.0/24, description: "link between r1 and r2"}
+  net13: {subnet: 10.6.13.0/24, description: "link between r1 and r3"}
+  net7: {subnet: 10.6.7.0/24, description: "the server's network"}
+
+hosts:
+  pc:
+    description: wants to reach the server
+    networks: {net1: 10.6.1.10}
+    gateway: 10.6.1.1
+  r1:
+    description: joins pc's network with r2 and r3
+    networks: {net1: 10.6.1.1, net12: 10.6.12.1, net13: 10.6.13.1}
+    forwarding: true
+    gateway: 10.6.12.2
+  r2:
+    description: leads to the server
+    networks: {net12: 10.6.12.2, net7: 10.6.7.1}
+    forwarding: true
+    routes: [{to: 10.6.1.0/24, via: 10.6.12.1}, {to: 10.6.13.0/24, via: 10.6.12.1}]
+  r3:
+    description: led to the server's network before it moved
+    networks: {net13: 10.6.13.3}
+    forwarding: true
+    routes: [{to: 10.6.1.0/24, via: 10.6.13.1}]
+  server:
+    description: has moved with its whole network from r3 to r2
+    networks: {net7: 10.6.7.10}
+    gateway: 10.6.7.1
+
+faults:
+  old-route:
+    description: r1 still sends traffic for the server's network to r3
+    apply:
+      - {host: r1, run: "ip route replace 10.6.7.0/24 via 10.6.13.3"}
+    revert:
+      - {host: r1, run: "ip route del 10.6.7.0/24"}
+
+checks:
+  pc-reaches-server:
+    description: pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.7.10
+    expect: {regex: "1 (packets )?received"}
+  r1-sends-net7-to-r2:
+    description: r1 sends packets for the whole of net7 to r2
+    host: r1
+    run: for a in 10.6.7.1 10.6.7.10 10.6.7.100 10.6.7.200; do ip route get $a | grep -q "via 10.6.12.2 " || exit 1; done
+    expect: {status: 0}
+  r1-sends-server-to-r2:
+    description: r1 sends packets for the server itself to r2
+    host: r1
+    run: for a in 10.6.7.10; do ip route get $a | grep -q "via 10.6.12.2 " || exit 1; done
+    expect: {status: 0}
+  r1-default-to-r2:
+    description: r1 sends packets for unknown networks to r2
+    host: r1
+    run: for a in 203.0.113.1; do ip route get $a | grep -q "via 10.6.12.2 " || exit 1; done
+    expect: {status: 0}

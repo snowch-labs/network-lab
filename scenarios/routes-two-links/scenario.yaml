@@ -1,0 +1,57 @@
+# Two ways from r1 to one network: the example of lesson 6.2.
+#
+#          +-- net12 -- r2 --+
+#   r1 ----+                 +---- net2 ---- server
+#          +-- net13 -- r3 --+               10.0.2.10
+#
+# two-routes gives r1 a route through each, for the same network. The one through r2 has the
+# lower metric, so Linux uses it. The server sends its reply to the router of the link that r1 asked from.
+version: 1
+name: routes-two-links
+title: Two ways to one network
+description: r1 reaches one network through r2 or through r3.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net12: {subnet: 10.0.12.0/24, description: "link between r1 and r2"}
+  net13: {subnet: 10.0.13.0/24, description: "link between r1 and r3"}
+  net2: {subnet: 10.0.2.0/24, description: "the server's network"}
+
+hosts:
+  r1:
+    description: has two links
+    networks: {net12: 10.0.12.1, net13: 10.0.13.1}
+  r2:
+    description: one way to the server
+    networks: {net12: 10.0.12.2, net2: 10.0.2.2}
+    forwarding: true
+  r3:
+    description: the other way to the server
+    networks: {net13: 10.0.13.3, net2: 10.0.2.3}
+    forwarding: true
+  server:
+    description: replies on the way that the packet came from
+    networks: {net2: 10.0.2.10}
+    routes: [{to: 10.0.12.0/24, via: 10.0.2.2}, {to: 10.0.13.0/24, via: 10.0.2.3}]
+
+faults:
+  two-routes:
+    description: r1 has two routes to net2, with metrics 100 and 200
+    apply:
+      - {host: r1, run: "ip route add 10.0.2.0/24 via 10.0.12.2 metric 100"}
+      - {host: r1, run: "ip route add 10.0.2.0/24 via 10.0.13.3 metric 200"}
+    revert:
+      - {host: r1, run: "ip route del 10.0.2.0/24 via 10.0.12.2 metric 100"}
+      - {host: r1, run: "ip route del 10.0.2.0/24 via 10.0.13.3 metric 200"}
+
+checks:
+  r1-uses-r2:
+    description: r1 sends packets for the server to r2
+    host: r1
+    run: for a in 10.0.2.10; do ip route get $a | grep -q "via 10.0.12.2 " || exit 1; done
+    expect: {status: 0}
+  r1-reaches-server:
+    description: r1 gets a reply from the server
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.2.10
+    expect: {regex: "1 (packets )?received"}

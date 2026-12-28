@@ -1,0 +1,53 @@
+# Four networks behind one router, and one route for all of them: the example of lesson 6.4.
+#
+#                      +-- 10.0.2.0/24 -- r2 -- lan4, lan5, lan6, lan7 (10.0.4.0/24 to 10.0.7.0/24)
+#   r1 ----------------+
+#   10.0.2.1, 10.0.3.1 +-- 10.0.3.0/24 -- r3
+#
+# r1 has the route 10.0.4.0/22 through r2, and its default route goes to r3.
+version: 1
+name: routes-four-lans
+title: One route for four networks
+description: r1 reaches the four networks behind r2 with one route.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net2: {subnet: 10.0.2.0/24, description: "link between r1 and r2"}
+  net3: {subnet: 10.0.3.0/24, description: "link between r1 and r3"}
+  lan4: {subnet: 10.0.4.0/24, description: "a network behind r2"}
+  lan5: {subnet: 10.0.5.0/24, description: "a network behind r2"}
+  lan6: {subnet: 10.0.6.0/24, description: "a network behind r2"}
+  lan7: {subnet: 10.0.7.0/24, description: "a network behind r2"}
+
+hosts:
+  r1:
+    description: has one route for the four networks
+    networks: {net2: 10.0.2.1, net3: 10.0.3.1}
+    forwarding: true
+    gateway: 10.0.3.3
+    routes: [{to: 10.0.4.0/22, via: 10.0.2.2}]
+  r2:
+    description: joins the four networks
+    networks: {net2: 10.0.2.2, lan4: 10.0.4.1, lan5: 10.0.5.1, lan6: 10.0.6.1, lan7: 10.0.7.1}
+    forwarding: true
+    gateway: 10.0.2.1
+  r3:
+    description: r1's default gateway
+    networks: {net3: 10.0.3.3}
+
+checks:
+  r1-sends-four-to-r2:
+    description: r1 sends packets for the four networks to r2
+    host: r1
+    run: for a in 10.0.4.1 10.0.5.1 10.0.6.1 10.0.7.1; do ip route get $a | grep -q "via 10.0.2.2 " || exit 1; done
+    expect: {status: 0}
+  r1-sends-next-to-r3:
+    description: r1 sends packets for the next network to r3
+    host: r1
+    run: for a in 10.0.8.1; do ip route get $a | grep -q "via 10.0.3.3 " || exit 1; done
+    expect: {status: 0}
+  r1-reaches-lan7:
+    description: r1 gets a reply from r2's address on lan7
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.7.1
+    expect: {regex: "1 (packets )?received"}
