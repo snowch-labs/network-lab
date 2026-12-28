@@ -1,0 +1,20 @@
+# state balance-sq, 128 MB guest, processor slowed 1x, 2026-12-28T09:59:57.435Z
+page to restored: {"state-downloaded":413,"ready":552} ms, tab 437 MB
+mem all-eight-hosts MemTotal:=95.4 MemFree:=35.9 MemAvailable:=45.0 nginx=3142kB/6 haproxy=5788kB/2 
+in turn: web1 x4  web2 x4  web3 x4  
+weights 3 1 1: web1 x6  web2 x2  web3 x2  
+tcp mode: web1 x3  web2 x3  web3 x3  
+hash of the path: /a=web2 /b=web2 /c=web1 /d=web3 /a=web2 /b=web2 /c=web1 /d=web3 
+the same paths without web2: /a=web1 /b=web3 /c=web1 /d=web3 
+cookie: hello from web1 hello from web1 hello from web1 hello from web1   without one: web1 x2  web2 x2  web3 x2  
+visitor limit of 5 in 10 s: 429 x3  web1 x2  web2 x1  web3 x2  
+redispatch, web2 just stopped: web1 x5  web3 x4  
+one slow server, turn, 6 visitors for 8 s: web1 x32  web2 x32  web3 x32  in all 96, mean 513 ms
+one slow server, fewest-connections, 6 visitors for 8 s: web1 x59  web2 x58  web3 x14  in all 131, mean 354 ms
+queue, 3 at once, one place on each server: 200 x3  963 to 977 ms
+queue, 9 at once, one place on each server: 200 x9  1002 to 2663 ms
+queue, 18 at once, one place on each server: 200 x9  503 x9  1000 to 2760 ms
+release: [0%] web1 x10  web2 x10   [10%] web1 x10  web2 x9  web3 x1   [50%] web1 x8  web2 x8  web3 x4   [100%] web1 x7  web2 x7  web3 x6   
+script balance: 81.5 s
+stats page: 107034 bytes
+tab 664 MB at the end

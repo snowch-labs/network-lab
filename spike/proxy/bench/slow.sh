@@ -12,5 +12,5 @@ m --state running --run reload --throttle 1 --out results/reload.txt
 m --state running --run reload --throttle 2 --out results/reload-2x.txt
 m --state running --run behave --throttle 4 --out results/behave-4x.txt
 m --state running --run rsa-key --out results/rsa-key.txt
-m --image lean --patch 1 --up proxy-lab --run setup --save lean-running --out results/snapshot-lean-running.txt
+m --image lean --patch proxy-lab --up proxy-lab --run setup --save lean-running --out results/snapshot-lean-running.txt
 echo done > out/slow.done

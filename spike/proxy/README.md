@@ -1,7 +1,8 @@
 # nginx and HAProxy in the browser guest
 
-Measured on 2026-12-28, before any plan for a proxy course was written. The plan is
-[docs/proxy-lab-plan.md](../../docs/proxy-lab-plan.md).
+Measured on 2026-12-28, before the plan for a course on load balancing
+([docs/load-balancing-plan.md](../../docs/load-balancing-plan.md)). The first part is about the two programs. "Load
+balancing" below is a second round with more programs.
 
 **Result: both work in the course's 128 MB guest.** nginx, HAProxy and three small web servers run at once
 with about 20 MB free. The faults that such a course needs show clearly within seconds. RSA keys take too
@@ -100,6 +101,32 @@ HAProxy checked each server every second, and called it down after two failures.
   kept on one server, a redirect loop and its repair, and an expired certificate. A renewed certificate is used
   only after a reload.
 
+## Load balancing: the second round
+
+Another network, `balance/`: a visitor, a name server, two balancers that share an address, and three web servers. The image
+adds keepalived, IPVS, dnsmasq, Redis and the kernel's NFS server. Results: `results/balance.txt`, `balance2.txt` and
+`protocols.txt`, and the runs slowed 2x, `balance-2x.txt` and `balance2-2x.txt`.
+
+**Keeping the files compressed.** This image is 73 MB unpacked, which cannot run in 128 MB. In `initrd-balance-sq.img` the
+same files stay in a compressed file system (SquashFS) with a layer in memory above it for changes. It has 45 MB free with
+the eight hosts up, and 33 MB with Redis and NFS too. It starts in 18 s, against 31 s for the unpacked one (one start each).
+The saved state is about as large: 44 MB gzipped. Network Lab's own guest could use the same change; not tried.
+
+| Tried | Result |
+|---|---|
+| In turn, by weight, by hash, by cookie, TCP mode, a limit for each visitor (429) | As the manual says. By hash, only the paths of the stopped server moved |
+| One server 0.4 s slower, 6 visitors for 8 s | In turn: 96 answers, 0.51 s on average. Fewest connections: 131 answers, 0.35 s. Slowed 2x: 55 answers each way, so the difference in speed is gone, though the slow server still gets fewer |
+| One request at a time on each server, 18 visitors at once | 9 answers after 1 to 2.7 s, and 9 get a 503 after 2 s in the queue. Slowed 2x: 12 and 6 |
+| Gradual release: 0, 10, 50, 100 % of a server's weight | 0, 1, 4 and 6 of 20 requests |
+| DNS with three addresses, one of them dead | Two visits in six waited 2.2 to 4.2 s |
+| HAProxy dies on the first balancer: the second holds the address | 5.0 to 5.6 s; 6.2 to 7.8 s at 2x |
+| The first balancer's link is cut | 3.0 to 3.2 s; 3.6 to 4.9 s at 2x |
+| IPVS and nftables share connections | 3, 3 and 3 of 9. With a server stopped, a third of the connections fail: nothing checks it |
+| Redis in TCP mode | One connection for each command: in turn. Six commands on one connection: one server |
+| DNS over UDP with IPVS | Six questions, in turn |
+| NFS 4 through HAProxy in TCP mode | Mounted in about 3 s. After its server stopped, reading went on from another one after about 4 s, and a file written before was not there |
+| A request signed for S3 (curl), through nginx | By default the host name that was signed is replaced. With `proxy_set_header Host $http_host` it stays. No S3 server was tried |
+
 ## Two things about saved states
 
 - **Two guests restored from one state, and given the same commands, made the same private key.** The guest's random
@@ -124,6 +151,9 @@ node ../v86/bench/server.mjs web 8087 &
 node bench/measure.mjs --image test --up proxy-lab --save up --out results/up.txt
 node bench/measure.mjs --state up --run setup --save running --out results/setup.txt
 for s in commands load tls behave faults; do node bench/measure.mjs --state running --run $s --out results/$s.txt; done
+ONLY=balance ./build.sh                      # the image for load balancing
+node bench/measure.mjs --image balance-sq --up balance-lab --save balance-sq --out results/balance-up-128.txt
+for s in balance balance2 protocols; do node bench/measure.mjs --state balance-sq --run $s --out results/$s.txt; done
 bench/slow.sh                                # the slowed runs, reload, and the RSA keys: about 20 minutes
 ```
 

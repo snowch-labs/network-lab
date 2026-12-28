@@ -37,6 +37,6 @@ hosts:
     private_dirs: [/etc/haproxy]
     files: {/etc/haproxy/haproxy.cfg: {source: files/haproxy.cfg}, /etc/vrrp.conf: {source: files/vrrp2.conf}}
     services: [balancer]
-  web1: {networks: {back: 10.0.2.11}, gateway: 10.0.2.1, files: {/etc/web.conf: {source: files/web.conf}}, services: [web]}
-  web2: {networks: {back: 10.0.2.12}, gateway: 10.0.2.1, files: {/etc/web.conf: {source: files/web.conf}}, services: [web]}
-  web3: {networks: {back: 10.0.2.13}, gateway: 10.0.2.1, files: {/etc/web.conf: {source: files/web.conf}}, services: [web]}
+  web1: {networks: {back: 10.0.2.11}, gateway: 10.0.2.1, private_dirs: [/var/lib/nfs], files: {/etc/web.conf: {source: files/web.conf}}, services: [web]}
+  web2: {networks: {back: 10.0.2.12}, gateway: 10.0.2.1, private_dirs: [/var/lib/nfs], files: {/etc/web.conf: {source: files/web.conf}}, services: [web]}
+  web3: {networks: {back: 10.0.2.13}, gateway: 10.0.2.1, private_dirs: [/var/lib/nfs], files: {/etc/web.conf: {source: files/web.conf}}, services: [web]}

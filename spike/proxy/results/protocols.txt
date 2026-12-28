@@ -1,0 +1,18 @@
+# state balance-sq, 128 MB guest, processor slowed 1x, 2026-12-28T09:59:57.475Z
+page to restored: {"state-downloaded":378,"ready":507} ms, tab 435 MB
+redis, one connection for each command: web1 web2 web3 web1 web2 web3 
+redis, six commands on one connection: web1 web1 web1 web1 web1 web1 
+mem with-redis MemTotal:=95.4 MemFree:=27.0 MemAvailable:=33.6 nginx=3062kB/6 haproxy=5831kB/2 
+dns over udp, ipvs, six questions:  10.0.9.3 10.0.9.2 10.0.9.1 10.0.9.3 10.0.9.2 10.0.9.1 
+  ! 1
+  ! 1
+  ! 1
+nfs mount took 3425 ms: web1
+nfs: a file written by the visitor is on: web1
+mem with-nfs MemTotal:=95.4 MemFree:=18.4 MemAvailable:=33.0 nginx=2986kB/6 haproxy=5802kB/2 
+nfs: the server of this visitor stops (web1)
+nfs read after that: web2 cat: can't open '/tmp/m/new': No such file or directory  after 4150 ms
+s3 through nginx, signed for 10.0.1.1:9001: arrives with Host: 10.0.2.11:9000, AWS4-HMAC-SHA256 Credential=key/20261228/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-date, Signature=854e5d7f0775746a65a0e699a543139672f88ce058893b98ba6735f32bdba9cd
+script protocols: 75.7 s
+s3 through nginx, signed for 10.0.1.1:9002: arrives with Host: 10.0.1.1:9002, AWS4-HMAC-SHA256 Credential=key/20261228/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-date, Signature=5c9e74b029a1b15cc062e7c5a0fc5ab55200708c65e5de712f95024944328841
+tab 617 MB at the end

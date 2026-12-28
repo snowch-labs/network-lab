@@ -5,7 +5,7 @@
 // --image NAME     boot web/initrd-NAME.img      --state NAME  restore web/state-NAME.gz
 // --mem MB         guest memory (128)             --throttle N  make the page's processor N times slower
 // --up SCENARIO    build this network first       --run A,B     run guest/bench/A.sh, then B.sh
-// --patch 1        put the latest scenario into the guest first (after a change that needs no new image)
+// --patch NAME     put the latest network NAME into the guest first (after a change that needs no new image)
 // --sh LINE        run one shell line and print it --save NAME  save web/state-NAME.gz at the end
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
@@ -55,8 +55,8 @@ async function put(file, to) {
   await sh(`base64 -d < /tmp/b64 > ${to}; rm /tmp/b64`);
 }
 for (const f of fs.readdirSync(here + "guest/bench")) await put(here + "guest/bench/" + f, `/root/pbench/${f}`);
-if (opt.patch) for (const f of fs.globSync("**/*", { cwd: here + "out/scn/proxy-lab" })) {
-  const from = here + "out/scn/proxy-lab/" + f, to = "/root/scn/proxy-lab/" + f;
+if (opt.patch) for (const f of fs.globSync("**/*", { cwd: here + `out/scn/${opt.patch}` })) {
+  const from = here + `out/scn/${opt.patch}/` + f, to = `/root/scn/${opt.patch}/` + f;
   if (fs.statSync(from).isDirectory()) await sh(`mkdir -p ${to}`); else if (/assets|up.sh/.test(f)) await put(from, to);
 }
 // A throwaway RSA certificate for the handshake test, made here because the guest needs too long for its key

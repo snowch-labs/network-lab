@@ -31,19 +31,42 @@ new() { R=/img-$1; cp -a /min $R; }
 # ONLY=balance builds the one image for the load balancing measurements: tools + dnsmasq, keepalived, ipvsadm and ab,
 # and the kernel's modules for balancing (IPVS, and nftables' numgen and nat)
 if [ "${ONLY:-}" = balance ]; then
-  apt-get install -y -qq --no-install-recommends dnsmasq-base keepalived ipvsadm >/dev/null 2>&1
+  apt-get install -y -qq --no-install-recommends dnsmasq-base keepalived ipvsadm redis-server redis-tools nfs-kernel-server nfs-common >/dev/null 2>&1
   mkdir -p /min/root/scn; cp -r /proxy/out/scn/. /min/root/scn/
   printf 'www-data:x:33:33::/var/www:/usr/sbin/nologin\nhaproxy:x:101:103::/var/lib/haproxy:/usr/sbin/nologin\nnobody:x:65534:65534::/nonexistent:/usr/sbin/nologin\n' >> /min/etc/passwd
   printf 'www-data:x:33:\nhaproxy:x:103:\nnogroup:x:65534:\n' >> /min/etc/group
   new balance; nginx_files; haproxy_files; tool_files; K=$(ls /lib/modules)
   add ab; pack_base=$(du -sk --apparent-size $R | cut -f1); add dnsmasq keepalived ipvsadm
-  for m in ip_vs ip_vs_rr ip_vs_wrr ip_vs_lc ip_vs_sh nft_nat nft_numgen nft_hash nft_chain_nat; do
+  add redis-server redis-cli rpc.mountd rpc.nfsd exportfs mount.nfs; ln -sf mount.nfs $R/bin/mount.nfs4; cp /etc/netconfig /etc/protocols /etc/services /etc/rpc $R/etc/ 2>/dev/null || true
+  mkdir -p $R/var/lib/nfs/v4recovery $R/var/lib/nfs/rpc_pipefs; touch $R/var/lib/nfs/etab $R/var/lib/nfs/rmtab
+  for m in ip_vs ip_vs_rr ip_vs_wrr ip_vs_lc ip_vs_sh nft_nat nft_numgen nft_hash nft_chain_nat nfsd nfs nfsv4; do
     modprobe -S $K --show-depends $m | awk '/^insmod/ {print $2}'
   done | sort -u | while read f; do mkdir -p $R$(dirname $f); cp $f $R$f; done
   depmod -b $R $K
   sed -i '/^balance/d' /out/sizes.txt 2>/dev/null || true
   pack balance; echo "balance-added-kB $(($(du -sk --apparent-size $R | cut -f1) - pack_base))" >> /out/sizes.txt
-  dpkg-query -W -f='${Package} ${Version}\n' dnsmasq-base keepalived ipvsadm > /out/programs-balance.txt
+  # The same files, kept compressed in memory: a small first system mounts root.sqfs (SquashFS) with a layer in memory
+  # above it for changes, and starts the guest's own init from there. Files are unpacked only when they are read.
+  apt-get install -y -qq --no-install-recommends squashfs-tools >/dev/null 2>&1
+  Q=/img-sq; mkdir -p $Q/bin $Q/m $Q/proc $Q/dev $Q/low $Q/up $Q/new
+  mksquashfs $R $Q/root.sqfs -comp zstd -Xcompression-level 19 -b 131072 -noappend -quiet -no-progress
+  cp /bin/busybox $Q/bin/; for m in loop squashfs overlay; do modprobe -S $K --show-depends $m | awk '/^insmod/ {print $2}'; done | awk '!s[$0]++' > /tmp/mods
+  n=10; while read f; do cp $f $Q/m/$n-$(basename $f); n=$((n + 1)); done < /tmp/mods
+  cat > $Q/init <<'I'
+#!/bin/busybox sh
+b=/bin/busybox
+$b mount -t proc proc /proc; $b mount -t devtmpfs dev /dev
+for f in /m/*; do $b insmod $f; done
+$b mknod /dev/loop0 b 7 0 2>/dev/null
+$b losetup -r /dev/loop0 /root.sqfs && $b mount -t squashfs -o ro /dev/loop0 /low
+$b mount -t tmpfs -o size=60m tmpfs /up; $b mkdir /up/u /up/w
+$b mount -t overlay -o lowerdir=/low,upperdir=/up/u,workdir=/up/w overlay /new
+$b umount /proc; $b umount /dev
+exec $b switch_root /new /init
+I
+  chmod +x $Q/init; (cd $Q && find . | cpio -o -H newc --quiet | xz --check=crc32 --lzma2=preset=1,dict=1MiB) > /out/initrd-balance-sq.img
+  echo "balance-sq $(du -sk --apparent-size $Q | cut -f1) $(stat -c %s /out/initrd-balance-sq.img)" >> /out/sizes.txt
+  dpkg-query -W -f='${Package} ${Version}\n' dnsmasq-base keepalived ipvsadm redis-server nfs-kernel-server > /out/programs-balance.txt
   exit
 fi
 # The same accounts and lab network in every image but the course's own

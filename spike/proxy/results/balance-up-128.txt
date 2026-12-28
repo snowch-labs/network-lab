@@ -1,0 +1,12 @@
+# image balance-sq, 128 MB guest, processor slowed 1x, 2026-12-28T09:59:20.519Z
+page to booted: {"ready":18350} ms, tab 439 MB
+lab-up balance-lab: 14.6 s
+sh: 0.3 s
+               total        used        free      shared  buff/cache   available
+Mem:              95          49          14           0          61          45
+Swap:              0           0           0
+Filesystem           1M-blocks      Used Available Use% Mounted on
+overlay                     60         0        60   0% /
+29
+tab 488 MB at the end
+saved state-balance-sq.gz: 77921972 bytes, 43771384 gzipped

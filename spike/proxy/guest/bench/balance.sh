@@ -16,7 +16,7 @@ say "visitor limit of 5 in 10 s: $(who 87 8)"
 on web2 "nginx -c /etc/web.conf -s stop" 2>/dev/null; say "redispatch, web2 just stopped: $(who 88 9)"; on web2 "nginx -c /etc/web.conf"; sleep 4
 # a slow server: 400 ms more for web3
 on web3 "tc qdisc add dev eth0 root netem delay 400ms"
-for x in turn:80 fewest-connections:82; do say "one slow server, ${x%:*}, 18 at once in 3 waves: $(for w in 1 2 3; do par ${x#*:} 6; done | awk '{n[$2]++; t+=$3; if ($3>m) m=$3} END {for (s in n) printf "%s x%s  ", s, n[s]; printf "mean %d ms, longest %d ms", t/NR, m}')"; done
+for x in turn:80 fewest-connections:82; do say "one slow server, ${x%:*}, 6 visitors for 8 s: $(for v in 1 2 3 4 5 6; do (us; a=$REPLY; while us; b=$REPLY; [ $((b - a)) -lt 8000000 ]; do req ${x#*:} 2>/dev/null; us; echo "${BODY##* } $(((REPLY - b) / 1000))"; done) & done | awk '{n[$1]++; t+=$2} END {for (s in n) printf "%s x%s  ", s, n[s]; printf "in all %d, mean %d ms", NR, t/NR}')"; done
 # every server slow and one request at a time: a queue
 for w in 1 2; do on web$w "tc qdisc add dev eth0 root netem delay 400ms"; done
 for n in 3 9 18; do say "queue, $n at once, one place on each server: $(par 86 $n | awk '{c[$1]++; if ($3>m) m=$3; if (!l || $3<l) l=$3} END {for (s in c) printf "%s x%s  ", s, c[s]; printf "%d to %d ms", l, m}')"; done

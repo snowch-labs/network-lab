@@ -1,0 +1,20 @@
+# state balance-sq, 128 MB guest, processor slowed 1x, 2026-12-28T10:06:34.813Z
+page to restored: {"state-downloaded":326,"ready":403} ms, tab 438 MB
+dns: 10.0.1.2/0.147599 10.0.1.1/0.031299 10.0.1.2/4.121242 10.0.1.2/0.048700 10.0.1.1/0.034900 10.0.1.2/2.244466 
+dns order, from the name server: 10.0.1.2 10.0.1.1 10.0.1.3 | 10.0.1.1 10.0.1.3 10.0.1.2 | 10.0.1.3 10.0.1.2 10.0.1.1 | 
+vrrp holder: lb1 
+mem with-keepalived-and-dns MemTotal:=95.4 MemFree:=27.1 MemAvailable:=41.6 nginx=3236kB/6 haproxy=5987kB/2 
+vrrp HAProxy stops on lb1: held by lb2 after 5442 ms, answers after 5541 ms (200)
+vrrp HAProxy is back: held by lb1 after 4492 ms, answers after 4580 ms (200)
+vrrp lb1's link is cut: held by lb2 after 3080 ms, answers after 3227 ms (200)
+vrrp lb1's link is back: held by lb1 after 3752 ms, answers after 3857 ms (200)
+vrrp HAProxy stops on lb1: held by lb2 after 5461 ms, answers after 5557 ms (200)
+vrrp HAProxy is back: held by lb1 after 4294 ms, answers after 4390 ms (200)
+vrrp lb1's link is cut: held by lb2 after 3018 ms, answers after 3115 ms (200)
+vrrp lb1's link is back: held by lb1 after 3806 ms, answers after 3896 ms (200)
+ipvs:  web1 x3  web2 x3  web3 x3  
+ipvs source hash:  web3 x6  
+nftables:  web1 x3  web2 x3  web3 x3  
+script balance2: 76.9 s
+nftables, web2 stopped (no health check): 000 x3  web1 x3  web3 x3  
+tab 628 MB at the end
