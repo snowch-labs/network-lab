@@ -454,7 +454,10 @@ guest: 100 such rounds took about 4 s, and 4 ms with `TCP_NODELAY`. Try it in th
 ## Data-centre networks (optional)
 
 Needs validation in the guest first: EVPN (BIRD 3 or FRR), and BGP that installs several paths. Equal-cost paths
-themselves work (tried on 2026-12-28): 16 connections to one address on two servers were split 9 and 7.
+themselves work (tried on 2026-12-28): 16 connections to one address on two servers were split 9 and 7, with
+`net.ipv4.fib_multipath_hash_policy` set to 1. With the default, 0, all connections from one client to one address
+go to the same server. Chapter 27 uses several clients instead, so that this setting stays for the last project of
+the final part.
 
 | Chapter | Lessons |
 |---|---|
@@ -474,33 +477,47 @@ Needs a 64-bit guest with BTF; desktop only until measured on a phone.
 ## Rebuild real systems (optional)
 
 The owner asked for this final part on 2026-12-28. The project at the end of a part uses that part. These four join
-several parts, and each builds by hand what a real tool does. The last three together show what Kubernetes does on
-the network, and need no Kubernetes.
+several parts, and each builds by hand what a real tool does. The last three together show the main things that
+Kubernetes does on the network, and need no Kubernetes.
 
 Each has four or five steps that the page checks, hints and an outline when the learner asks for them, and the
-answer after three wrong tries, as the shared guide says for part projects. One step in each has its answer only
-in the manual. A project uses what its chapters taught, and is written when they are online. The home router comes
-first, because it needs only Parts 1 and 2.
+answer after three wrong tries, as the shared guide says for part projects. One step in each, marked "manual"
+below, has its answer only in the manual. A project uses what its chapters taught, and is written when they are
+online. The home router comes first, because it needs only Parts 1 and 2.
 
 | Project | The real thing | Steps | Needs |
 |---|---|---|---|
-| **A home router from nothing** | The box from an internet provider | Give the router its two addresses and turn forwarding on · Hand out addresses with DHCP · Answer names · Share one outside address · Drop everything from outside except replies | Chapters 5, 8, 9 and 10 |
-| **One address, many programs** | A Kubernetes Service | Send an address that no host has to one program · Share the connections between three · Find the program that does not listen, and take it out · Keep each client with the same program | Chapters 9, 10, 12 and 22 |
-| **Containers on two machines** | Kubernetes pod networking, as Flannel and Calico do it | Join two containers to a bridge on each machine · Say why they reach each other on one machine only · Join the machines with routes · Do it again with VXLAN · Do it again with BGP, and compare what the link between the machines carries | Chapters 5, 18, 22 and 24 |
-| **One address, three servers** | MetalLB, in its layer 2 mode and its BGP mode | Let one server answer ARP for the address · Stop it, and let another take the address over · Let all three announce the address with BGP · Stop one, and compare the two ways · Make the router choose a server by port as well as by address | Chapters 2, 6, 18, 21 and 27 |
+| **A home router from nothing** | The box from an internet provider | Give the router its two addresses and a default route, and turn forwarding on · Hand out addresses with DHCP, and always the same one to the printer (manual) · Answer names · Share one outside address · Drop everything from outside except replies | Chapters 5, 8, 9 and 10 |
+| **One address, many programs** | A Kubernetes Service | Send an address that no host has to one program · Share the connections between three · Find the program that does not listen, and take it out · Keep each client with the same program (manual) | Chapters 9, 10, 12, 13 and 22 |
+| **Containers on two machines** | Kubernetes pod networking: routes or VXLAN between the machines, as Flannel does it, and then BGP, as Calico does | Join two containers to a bridge on each machine · Say why they reach each other on one machine only · Join the machines with routes · Do it again with VXLAN, and enter the other machine by hand (manual) · Do it again with BGP, and compare what the link between the machines carries | Chapters 5, 18, 22 and 24 |
+| **One address, three servers** | MetalLB, in its layer 2 mode and its BGP mode | Let one server answer ARP for the address · Stop it, and let another take the address over and announce it · Let all three announce the address with BGP · Stop one, and compare the two ways · Make the router choose a server by port as well as by address (manual) | Chapters 2, 6, 18, 21 and 27 |
 
-The home router differs from the Part 2 project: it is one router with DHCP and names, not two offices with routes
-between them.
+Three of them are near other pages, and differ like this:
+
+- **A home router from nothing** is one router with DHCP and names. The Part 2 project is two offices with routes
+  between them.
+- **Containers on two machines** starts where the Part 5 project ends: that one is a container network on one machine.
+- **One address, three servers** compares two ways to move one address. Chapter 29 teaches BGP's way only.
 
 To settle before they are written:
 
-- **One address, many programs:** the guest has neither the kernel module `nft_nat` nor `nft_numgen`, which shares
-  connections out. The step about the same program for each client can be the one for the manual (`man nft`).
-- **Containers on two machines:** six hosts and perhaps a router. Measure the memory and the time to build it on a phone.
-- **One address, three servers:** the last step is `net.ipv4.fib_multipath_hash_policy`, and its answer is in the
-  manual page `ip-sysctl`. Set to 1, it gave the split of 9 and 7 above.
-- **The step for the manual in the other two:** the router can keep one address for one host (`man dnsmasq`, which the
-  manual set does not have yet), and VXLAN can be told where the other machine is (`man ip-link`).
+- **A home router from nothing:** the step for the manual is in `man dnsmasq`. So the guest needs `dnsmasq` itself,
+  not busybox in its place, and the manual set needs its page. Neither has it yet.
+- **One address, many programs:** the guest has none of the kernel modules `nft_nat`, `nft_numgen` (shares
+  connections out) and `nft_hash` (keeps a client with one program; `man nft`). Put the client on another network than
+  the programs. On the same bridge, the replies go around the translation and every connection fails (tried outside
+  the guest).
+- **Containers on two machines:** six hosts and perhaps a router. Measure the memory and the time to build it on a
+  phone. The containers of each machine have their own network, and each step first takes away the routes of the step
+  before. With VXLAN, the step for the manual turns learning off and enters the other machine with `bridge fdb`, as
+  Flannel does (`man bridge`); 24.3 shows `remote`, so that is not the answer. Calico itself normally uses no bridge,
+  and the page says so.
+- **One address, three servers, taking over:** the server that takes the address over must announce it with a
+  gratuitous ARP (`arping`, which the guest has), as MetalLB does. Without it, the router kept the old hardware
+  address for about 35 s (tried outside the guest). No lesson teaches this, so the page explains the command.
+- **One address, three servers, BGP:** BIRD installs one path unless its `kernel` protocol has `merge paths on` (tried
+  outside the guest with BIRD 2.14; the guest has 2.0.12). The page gives that line. The last step is
+  `net.ipv4.fib_multipath_hash_policy`, from the manual page `ip-sysctl`.
 - **The home page:** `plan.json` has parts made of chapters, and no row for a part made of projects. So the site does
   not show this part yet.
 
@@ -526,6 +543,6 @@ may need another guest. The shared runtime does not serve this guest; the course
 2. **Host tabs above the terminal.** Approved on 2026-12-27.
 3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. A final part has four larger
    projects, "Rebuild real systems", and Parts 2 and 3 have an optional practice page, "Find the fault" (both added on
-   2026-12-28). `plan.json` has no row for either yet, so the site does not show them. "Write it yourself" pages are left out: this is a course about systems and tools, not
-   about writing programs.
+   2026-12-28). `plan.json` has no row for either yet, so the site does not show them. "Write it yourself" pages are
+   left out: this is a course about systems and tools, not about writing programs.
 4. **The course name.** "Network Lab" is a working title.
