@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>4.3 Broadcasts reach everyone · Chapter 4 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a89f0225f43a">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a89f0225f43a">
+<link rel="stylesheet" href="../../network-lab.css?v=a89f0225f43a">
+<script src="../../theme.js?v=a89f0225f43a"></script>
+<script src="../machine/libv86.js?v=a89f0225f43a"></script>
+<script type="module" src="lesson.mjs?v=a89f0225f43a"></script>
+<script type="module" src="../../app.mjs?v=a89f0225f43a"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/switches/">Chapter 4: Switches and broadcasts</a> <span>Lesson 3 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="switches-3">
+<h1 aria-describedby="lesson-place">4.3 Broadcasts reach everyone</h1>
+<div class="intro">
+<p>Every few seconds pc-a forgets the hardware addresses that it knows, and then pings pc-b. So each time it first asks with ARP who has 10.0.1.20, and pc-b answers. pc-c has no part in this.</p>
+<p>The command shows the ARP packets that get to pc-c. It stops after two, if there are that many.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Three hosts on a switch. pc-a asks for pc-b, and pings it, all the time</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 190" role="img" aria-label="Three hosts on one switch. pc-a at 10.0.1.10 is on the port eth0, pc-b at 10.0.1.20 on eth1, and pc-c at 10.0.1.30 on eth2."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="206" y1="64" x2="206" y2="118"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><rect class="net-switch" x="160" y="24" width="92" height="40" rx="14"/><text class="net-name" x="206" y="50" text-anchor="middle">switch</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">pc-c</text><rect class="net-box" x="160" y="118" width="92" height="40" rx="8"/><text class="net-name" x="206" y="144" text-anchor="middle">pc-b</text><text class="net-label" x="132" y="36" text-anchor="middle">eth0</text><text class="net-label" x="280" y="36" text-anchor="middle">eth2</text><text class="net-label" x="214" y="86" text-anchor="start">eth1</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.30</text><text class="net-addr" x="206" y="180" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc-c:</span> tcpdump -n -c 2 arp</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does pc-c see? (Each choice shows the words that matter.)</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">Request who-has 10.0.1.20<br>Reply 10.0.1.20 is-at …</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">Request who-has 10.0.1.20<br>Request who-has 10.0.1.20</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Nothing: tcpdump waits</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The question is for everyone, but the answer is for pc-a alone. The switch knows pc-a's port, and sends the answer only there.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> pc-c gets each question, because a question goes to everyone. The answer is for pc-a alone, and the switch knows its port.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> pc-a does not know pc-b's hardware address yet, so it asks everyone. The switch sends such a frame out of every port, also to pc-c.</template>
+<template data-feedback=""><strong>The answer is B.</strong> pc-c gets each question, because a question goes to everyone. The answer is for pc-a alone, and the switch knows its port.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-c, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall output-fixed" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>The two lines are two questions, from two pings. pc-c saw no answer, and no ping either.</p>
+<div class="table-box"><table>
+<thead><tr><th>Frame</th><th>It is for</th><th>It goes out of</th></tr></thead>
+<tbody>
+<tr><td>ARP request</td><td>everyone</td><td>every port except the one where it came in</td></tr>
+<tr><td>ARP reply</td><td>pc-a</td><td><code>eth0</code></td></tr>
+<tr><td>ping</td><td>pc-b</td><td><code>eth1</code></td></tr>
+<tr><td>its reply</td><td>pc-a</td><td><code>eth0</code></td></tr>
+</tbody></table></div>
+<p>An ARP request goes to the hardware address <code>ff:ff:ff:ff:ff:ff</code>, which means everyone. Such a frame is a <strong>broadcast</strong>. Sending a frame out of every port is called <strong>flooding</strong>.</p>
+<p>Every host has to look at each broadcast, if only to throw it away. That is one reason why big networks are divided: a broadcast stays in its own network, because a router does not pass it on.</p>
+<h3>A switch can leave a port out</h3>
+<p>With <code>-d</code>, for details, this command also shows the settings of each port:</p>
+<pre class="code-block">bridge -d link</pre>
+<p>It prints many settings, and you need only one of them here: <code>bcast_flood</code>. When it is on, broadcasts go out of this port. Some networks turn it off to save traffic. This turns it on again:</p>
+<pre class="code-block code-form">bridge link set dev INTERFACE bcast_flood on</pre>
+<h3>Watch for</h3>
+<p>A host that gets no broadcasts can still ask others, and get answers. But nobody who does not know it yet can ask for it.</p>
+<p class="takeaway"><strong>Remember:</strong> a broadcast goes out of every port. A frame for one host goes only to that host's port, once the switch knows it.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
+<ol>
+<li>Run the same command on pc-b. What does pc-b see that pc-c does not?<pre class="code-block">tcpdump -n -c 2 arp</pre></li>
+<li>On pc-c, look at a question with its frame. After the first <em>&gt;</em> stands the address that it goes to:<pre class="code-block code-form">tcpdump -e -n -c 1 arp</pre></li>
+<li>Does pc-c ever see a ping? Let this run for ten seconds on pc-c, and choose <strong>Stop</strong>:<pre class="code-block">tcpdump -n icmp</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 190" role="img" aria-label="Three hosts on one switch. The laptop at 10.4.3.10 is on the port eth0, the camera at 10.4.3.30 on eth1, and the printer at 10.4.3.20 on eth2."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="206" y1="64" x2="206" y2="118"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">laptop</text><rect class="net-switch" x="160" y="24" width="92" height="40" rx="14"/><text class="net-name" x="206" y="50" text-anchor="middle">switch</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">printer</text><rect class="net-box" x="160" y="118" width="92" height="40" rx="8"/><text class="net-name" x="206" y="144" text-anchor="middle">camera</text><text class="net-label" x="132" y="36" text-anchor="middle">eth0</text><text class="net-label" x="280" y="36" text-anchor="middle">eth2</text><text class="net-label" x="214" y="86" text-anchor="start">eth1</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.4.3.10</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.4.3.20</text><text class="net-addr" x="206" y="180" text-anchor="middle">10.4.3.30</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another switch, with other hosts.</strong> The laptop and the camera reach each other, but neither of them reaches the printer. All addresses are right, and all three ports are on the same switch.</p>
+<p><strong>Should work:</strong> every host can ask for every other one, and gets an answer. So on the laptop, this command gets a reply:</p>
+<pre class="code-block">ping -c 1 10.4.3.20</pre>
+<ol class="step-how">
+<li>Ping the laptop from the printer:<pre class="code-block">ping -c 1 10.4.3.10</pre>That works. So the printer's question gets out, and the answer gets back. Which frames do not get to the printer?</li>
+<li>On the switch, compare the settings of the three ports:<pre class="code-block">bridge -d link</pre></li>
+<li>Change the one that is different:<pre class="code-block code-form">bridge link set dev INTERFACE SETTING on</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 4.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../4-4/">Next: 4.4 A loop between two switches</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bridge.8","anchor":"bcast_flood","note":"bcast_flood says whether broadcasts go out of a port. bridge -d link shows it, and bridge link set changes it."},{"page":"tcpdump.8","anchor":"e","note":"-e shows the frame, with its hardware addresses."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../4-2/">4.2 A switch learns where hosts are</a><a rel="next" href="../4-4/">4.4 A loop between two switches</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

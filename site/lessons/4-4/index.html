@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>4.4 A loop between two switches · Chapter 4 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a89f0225f43a">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a89f0225f43a">
+<link rel="stylesheet" href="../../network-lab.css?v=a89f0225f43a">
+<script src="../../theme.js?v=a89f0225f43a"></script>
+<script src="../machine/libv86.js?v=a89f0225f43a"></script>
+<script type="module" src="lesson.mjs?v=a89f0225f43a"></script>
+<script type="module" src="../../app.mjs?v=a89f0225f43a"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/switches/">Chapter 4: Switches and broadcasts</a> <span>Lesson 4 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="switches-4">
+<h1 aria-describedby="lesson-place">4.4 A loop between two switches</h1>
+<div class="intro">
+<p>Two switches, with two cables between them. The second cable is a spare, in case the first one breaks.</p>
+<p>pc-a asks once, with ARP, who has 10.0.1.99. No host has this address, so nobody answers. The command shows the questions that get to pc-b, and stops after five, if there are that many.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two switches and two cables between them</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 206" role="img" aria-label="Two switches joined by two cables, and a host on each. The cables join eth1 of both switches, and eth2 of both switches. pc-a at 10.0.1.10 is on eth0 of switch-1, and pc-b at 10.0.1.20 on eth0 of switch-2."><line class="net-wire" x1="122" y1="42" x2="250" y2="42"/><line class="net-wire" x1="122" y1="72" x2="250" y2="72"/><line class="net-wire" x1="67" y1="88" x2="67" y2="136"/><line class="net-wire" x1="305" y1="88" x2="305" y2="136"/><rect class="net-switch" x="12" y="26" width="110" height="62" rx="14"/><text class="net-name" x="67" y="63" text-anchor="middle">switch-1</text><rect class="net-switch" x="250" y="26" width="110" height="62" rx="14"/><text class="net-name" x="305" y="63" text-anchor="middle">switch-2</text><rect class="net-box" x="21" y="136" width="92" height="40" rx="8"/><text class="net-name" x="67" y="162" text-anchor="middle">pc-a</text><rect class="net-box" x="259" y="136" width="92" height="40" rx="8"/><text class="net-name" x="305" y="162" text-anchor="middle">pc-b</text><text class="net-label" x="128" y="35" text-anchor="start">eth1</text><text class="net-label" x="244" y="35" text-anchor="end">eth1</text><text class="net-label" x="128" y="89" text-anchor="start">eth2</text><text class="net-label" x="244" y="89" text-anchor="end">eth2</text><text class="net-label" x="75" y="116" text-anchor="start">eth0</text><text class="net-label" x="313" y="116" text-anchor="start">eth0</text><text class="net-addr" x="67" y="196" text-anchor="middle">10.0.1.10</text><text class="net-addr" x="305" y="196" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc-b:</span> tcpdump -n -c 5 arp</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">pc-a asked once. How often does pc-b see the question?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>Once</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Twice: once for each cable</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Again and again</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> A switch does not remember which frames it has passed on. It sends each copy out of every other port, so the question goes round, and comes past pc-b again and again.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> Each cable does bring a copy. But switch-2 then sends each copy back on the other cable, so the question goes round, and comes past pc-b again and again.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The two cables make a circle. Each switch sends the question on, back into the circle, so it never ends.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The two cables make a circle. Each switch sends the question on, back into the circle, so it never ends.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The page puts both cables back as in the picture, and lets pc-a ask once. Then the command runs on pc-b.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall output-fixed" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>The five lines are one question, five times. A broadcast goes out of every port except the one where it came in:</p>
+<ol>
+<li>switch-1 sends the question out of both cables.</li>
+<li>switch-2 gets two copies. It sends each one to pc-b, and back to switch-1 on the other cable.</li>
+<li>switch-1 does the same again, and so it goes on.</li>
+</ol>
+<p>Nothing ends this. An IP packet has a <code>ttl</code>, and each router takes one off. A frame has nothing of the kind.</p>
+<p>It does more harm than noise. In every round, pc-a's question comes in at another port, so the switches learn the wrong port for pc-a, and replies to it get lost. This is called a <strong>broadcast storm</strong>. In a real network it can stop everything within seconds. In this lab the two cables are slow on purpose, so that the browser keeps up.</p>
+<h3>STP keeps the spare cable without the loop</h3>
+<p>With STP, the <em>Spanning Tree Protocol</em>, switches send each other small messages, and so find out that there are two ways. They close one port. When the cable in use breaks, they open it again.</p>
+<p>On Linux, STP is off at first. This turns it on for the switch br0:</p>
+<pre class="code-block code-form">ip link set br0 type bridge stp_state 1</pre>
+<p>In the list of ports, a closed port has the word <code>blocking</code> where the others have <code>forwarding</code>.</p>
+<h3>Watch for</h3>
+<p>STP takes its time, often about 30 seconds. This lab uses shorter times.</p>
+<p class="takeaway"><strong>Remember:</strong> in a loop, a broadcast goes round for ever. STP closes one port, and that ends it.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
+<ol>
+<li>On pc-a, ping pc-b. Does a reply come?<pre class="code-block">ping -c 3 10.0.1.20</pre></li>
+<li>Turn STP on. Run this on switch-1, and then on switch-2:<pre class="code-block code-form">ip link set br0 type bridge stp_state 1</pre></li>
+<li>Wait 15 seconds, and look at both switches. Which port is closed?<pre class="code-block">bridge link</pre></li>
+<li>On pc-a, ping pc-b again.</li>
+<li>Now let the cable in use break. On switch-1:<pre class="code-block">ip link set eth1 down</pre>Wait 15 seconds, and ping once more. Which way do the frames go now?</li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix: one cable has both ends in the switch</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 234" role="img" aria-label="Three hosts on one switch, called office. The laptop at 10.4.4.10 is on the port eth0, the camera at 10.4.4.30 on eth1, and the printer at 10.4.4.20 on eth2. One more cable leaves the switch and comes back to it."><path class="net-wire" fill="none" d="M186 68 C 150 10, 262 10, 226 68"/><line class="net-wire" x1="104" y1="88" x2="160" y2="88"/><line class="net-wire" x1="252" y1="88" x2="308" y2="88"/><line class="net-wire" x1="206" y1="108" x2="206" y2="162"/><rect class="net-box" x="12" y="68" width="92" height="40" rx="8"/><text class="net-name" x="58" y="94" text-anchor="middle">laptop</text><rect class="net-switch" x="160" y="68" width="92" height="40" rx="14"/><text class="net-name" x="206" y="94" text-anchor="middle">office</text><rect class="net-box" x="308" y="68" width="92" height="40" rx="8"/><text class="net-name" x="354" y="94" text-anchor="middle">printer</text><rect class="net-box" x="160" y="162" width="92" height="40" rx="8"/><text class="net-name" x="206" y="188" text-anchor="middle">camera</text><text class="net-label" x="132" y="80" text-anchor="middle">eth0</text><text class="net-label" x="280" y="80" text-anchor="middle">eth2</text><text class="net-label" x="214" y="130" text-anchor="start">eth1</text><text class="net-addr" x="58" y="132" text-anchor="middle">10.4.4.10</text><text class="net-addr" x="354" y="132" text-anchor="middle">10.4.4.20</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.4.4.30</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>Three hosts on one switch, called office.</strong> Somebody has plugged both ends of one cable into this switch. Since then, pings get lost.</p>
+<p><strong>Should work:</strong> no broadcast goes round any more, and the hosts get a reply from each other every time.</p>
+<ol class="step-how">
+<li>On the switch, find the two ports of this cable. Look at what stands after the <code>@</code>. Usually it is a number, because the other end is on another host.<pre class="code-block">bridge link</pre></li>
+<li>End the loop. There are two ways, and one is enough: turn off one port of that cable, or turn on STP for the switch.<pre class="code-block code-form">ip link set INTERFACE down
+ip link set SWITCH type bridge stp_state 1</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 4.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../4-task/">Next: Chapter 4 task</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","anchor":"Bridge","note":"The settings of a switch for ip link set. stp_state turns STP on."},{"page":"bridge.8","anchor":"bridge-link-show-list-ports-configuration-for-all-bridges","note":"bridge link lists the ports, with their state."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../4-3/">4.3 Broadcasts reach everyone</a><a rel="next" href="../4-task/">Chapter 4 task</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>4.1 A switch joins several hosts · Chapter 4 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a89f0225f43a">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a89f0225f43a">
+<link rel="stylesheet" href="../../network-lab.css?v=a89f0225f43a">
+<script src="../../theme.js?v=a89f0225f43a"></script>
+<script src="../machine/libv86.js?v=a89f0225f43a"></script>
+<script type="module" src="lesson.mjs?v=a89f0225f43a"></script>
+<script type="module" src="../../app.mjs?v=a89f0225f43a"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/switches/">Chapter 4: Switches and broadcasts</a> <span>Lesson 1 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="switches-1">
+<h1 aria-describedby="lesson-place">4.1 A switch joins several hosts</h1>
+<div class="intro">
+<p>A <strong>switch</strong> is a box that joins the hosts of one network. Each host has a cable to it, and the socket for a cable is called a <strong>port</strong>.</p>
+<p>This switch has no IP address. pc-a pings pc-b.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Three hosts, and the port of the switch that each cable goes into</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 190" role="img" aria-label="Three hosts on one switch. pc-a at 10.0.1.10 is on the port eth0, pc-b at 10.0.1.20 on eth1, and pc-c at 10.0.1.30 on eth2."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="206" y1="64" x2="206" y2="118"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><rect class="net-switch" x="160" y="24" width="92" height="40" rx="14"/><text class="net-name" x="206" y="50" text-anchor="middle">switch</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">pc-c</text><rect class="net-box" x="160" y="118" width="92" height="40" rx="8"/><text class="net-name" x="206" y="144" text-anchor="middle">pc-b</text><text class="net-label" x="132" y="36" text-anchor="middle">eth0</text><text class="net-label" x="280" y="36" text-anchor="middle">eth2</text><text class="net-label" x="214" y="86" text-anchor="start">eth1</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.30</text><text class="net-addr" x="206" y="180" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc-a:</span> ping -c 1 10.0.1.20</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does this command print? (Each choice shows the words that matter.)</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">Destination Host Unreachable</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">64 bytes from 10.0.1.20: … ttl=64</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">64 bytes from 10.0.1.20: … ttl=63</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> pc-a does not send to the switch, but to pc-b. The switch passes the frame on, and needs no address for that.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The switch passes the frame on as it is. Only a router takes one off <code>ttl</code>.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> A router takes one off <code>ttl</code>, because it opens the frame and sends the packet on in a new one. A switch passes the frame on as it is.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The switch passes the frame on as it is. Only a router takes one off <code>ttl</code>.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-a, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall output-fixed" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>Every network in this course has had a switch in it. The pictures showed only a line.</p>
+<p>A switch and a router both pass things on, but in different ways:</p>
+<div class="table-box"><table>
+<thead><tr><th></th><th>A switch</th><th>A router</th></tr></thead>
+<tbody>
+<tr><td>It joins</td><td>the hosts of one network</td><td>several networks</td></tr>
+<tr><td>It looks at</td><td>the hardware address on the frame</td><td>the IP address on the packet inside</td></tr>
+<tr><td>The frame</td><td>stays as it is</td><td>is new for each network</td></tr>
+<tr><td><code>ttl</code></td><td>stays as it is</td><td>goes down by one</td></tr>
+</tbody></table></div>
+<h3>The switch in this lab</h3>
+<p>It is a Linux host that does a switch's work. Linux calls a switch a <strong>bridge</strong>. On the switch, this command lists its ports:</p>
+<pre class="code-block">bridge link</pre>
+<p>It prints a line for each port:</p>
+<pre class="output output-fixed" tabindex="0" aria-label="The output of bridge link on the switch">2: eth0@if8: &lt;BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+3: eth1@if9: &lt;BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+4: eth2@if10: &lt;BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2</pre>
+<dl class="flag-list">
+<dt>eth0</dt><dd>The port. What stands after the <code>@</code> is the other end of the cable. Here it is on another host, so you see only a number.</dd>
+<dt>master br0</dt><dd>Which switch the port belongs to. This one is called br0.</dd>
+<dt>state forwarding</dt><dd>The port passes frames on.</dd>
+<dt>priority and cost</dt><dd>These are for STP, which comes in lesson 4.4. This chapter does not need them.</dd>
+</dl>
+<h3>Ports can change their switch</h3>
+<p>One box can hold several switches, each with its own name. They are as separate as two boxes. The first command here puts a port in a switch, and the second one takes it out:</p>
+<pre class="code-block code-form">ip link set INTERFACE master SWITCH
+ip link set INTERFACE nomaster</pre>
+<h3>Watch for</h3>
+<p>The switch has no address of the network, and that is right. Hosts send through a switch, and not to it.</p>
+<p class="takeaway"><strong>Remember:</strong> a switch passes frames between its ports, and changes nothing in them.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
+<ol>
+<li>On the switch, list the ports, and look for an IP address that begins with 10:<pre class="code-block">bridge link
+ip addr</pre></li>
+<li>Take pc-b's port out of the switch:<pre class="code-block code-form">ip link set eth1 nomaster</pre>Then ping pc-b from pc-a:<pre class="code-block">ping -c 1 10.0.1.20</pre></li>
+<li>Put the port back, and ping again:<pre class="code-block code-form">ip link set eth1 master br0</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix: one box with two switches</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 238" role="img" aria-label="Three hosts on one box that holds two switches, office and guests. The laptop at 10.4.1.10 is on the port eth0, the printer at 10.4.1.20 on eth1, and the visitor at 10.4.9.10 on eth2."><line class="net-wire" x1="116" y1="44" x2="236" y2="44"/><line class="net-wire" x1="116" y1="116" x2="236" y2="116"/><line class="net-wire" x1="116" y1="188" x2="236" y2="188"/><rect class="net-box" x="12" y="24" width="104" height="40" rx="8"/><text class="net-name" x="64" y="50" text-anchor="middle">laptop</text><text class="net-addr" x="64" y="82" text-anchor="middle">10.4.1.10</text><text class="net-label" x="176" y="36" text-anchor="middle">eth0</text><rect class="net-box" x="12" y="96" width="104" height="40" rx="8"/><text class="net-name" x="64" y="122" text-anchor="middle">printer</text><text class="net-addr" x="64" y="154" text-anchor="middle">10.4.1.20</text><text class="net-label" x="176" y="108" text-anchor="middle">eth1</text><rect class="net-box" x="12" y="168" width="104" height="40" rx="8"/><text class="net-name" x="64" y="194" text-anchor="middle">visitor</text><text class="net-addr" x="64" y="226" text-anchor="middle">10.4.9.10</text><text class="net-label" x="176" y="180" text-anchor="middle">eth2</text><rect class="net-switch" x="236" y="24" width="124" height="184" rx="14"/><text class="net-name" x="298" y="114" text-anchor="middle">switch</text><text class="net-label" x="298" y="134" text-anchor="middle">office</text><text class="net-label" x="298" y="152" text-anchor="middle">guests</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This box holds two switches, called office and guests.</strong> The laptop and the printer belong on office, and the visitor's computer on guests. The addresses are right, but the laptop gets no reply from the printer.</p>
+<p><strong>Should work:</strong> each host's port is on its own switch, and on the laptop, this command gets a reply:</p>
+<pre class="code-block">ping -c 1 10.4.1.20</pre>
+<ol class="step-how">
+<li>On the switch, look at which switch each port belongs to:<pre class="code-block">bridge link</pre></li>
+<li>Move the port that is on the wrong one:<pre class="code-block code-form">ip link set INTERFACE master SWITCH</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 4.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../4-2/">Next: 4.2 A switch learns where hosts are</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bridge.8","anchor":"bridge-link-show-list-ports-configuration-for-all-bridges","note":"bridge link lists the ports of the switches on this host."},{"page":"ip-link.8","anchor":"master","note":"ip link set, with master and the name of a switch, puts a port in it. nomaster takes it out."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/switches/">Chapter 4 lessons</a><a rel="next" href="../4-2/">4.2 A switch learns where hosts are</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

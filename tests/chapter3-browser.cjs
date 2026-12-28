@@ -168,7 +168,7 @@ async function manual(browser, log) {
   await context.close();
 }
 
-// After chapters 1 and 2 the course goes on with 3.1, and after chapter 3 with chapter 5.
+// After chapters 1 and 2 the course goes on with 3.1, and after chapter 3 with chapter 4.
 async function onward(browser, log) {
   const context = await browser.newContext(), page = await context.newPage();
   await page.goto(BASE);
@@ -181,7 +181,7 @@ async function onward(browser, log) {
     await page.reload();
     return page.locator('[data-next-title]').textContent();
   };
-  for (const [folders, want] of [[['first-network', 'ethernet-arp'], /^Lesson 3\.1/], [['subnets'], /^Lesson 5\.1/]]) {
+  for (const [folders, want] of [[['first-network', 'ethernet-arp'], /^Lesson 3\.1/], [['subnets'], /^Lesson 4\.1/]]) {
     const next = await finish(folders);
     if (!want.test(next)) throw new Error(`after ${folders.join(' and ')} the home page goes on with "${next}"`);
     log.push(`  ok after ${folders.join(' and ')} the home page goes on with ${next}`);
