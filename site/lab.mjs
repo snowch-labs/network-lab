@@ -201,6 +201,7 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
   // Goes on from one network to the next one of a project: only fault is applied, and everything
   // that the learner did stays. When the first is not the one that runs, the next is built.
   function goOn(from, to, fault) {
+    status(`Preparing ${to[1]}…`, null);
     const job = turn.then(async () => {
       if (current !== key(from)) return build(to);
       const result = await shell(`sh /root/scn/${from[0]}/faults/${fault}.apply.sh >/dev/null && echo LAB-UP`);

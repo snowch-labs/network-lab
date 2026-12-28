@@ -25,11 +25,16 @@ const $ = selector => article.querySelector(selector);
 export function mountProject({id, name, machine, scenario, steps}) {
   const kept = read(id), last = steps.length - 1;
   const record = {stage: Number.isSafeInteger(kept?.stage) ? Math.min(Math.max(kept.stage, 0), steps.length) : 0, tries: kept?.tries || 0, done: kept?.done === true};
-  const save = () => write(id, record);
+  // Another tab can have come further: what it kept stays, also when this one saves a wrong Check.
+  const save = () => {
+    const other = read(id), further = Number.isSafeInteger(other?.stage) && other.stage > record.stage;
+    write(id, {...record, ...further && {stage: other.stage, tries: other.tries || 0}, done: record.done || other?.done === true});
+  };
   const form = $('.lesson-form'), bench = $('[data-bench]'), feedback = $('[data-fix-feedback]');
   const checkButton = $('[data-check]'), resetButton = $('[data-reset-network]');
   // The step that the learner is at. passed: its check has passed, and the learner has not gone on yet.
-  let at = Math.min(record.stage, last), passed = record.done, checking = false, moving = false, terminal = null, list = null;
+  // rebuilt: after that, Reset network built the start of this step again, without the learner's work.
+  let at = Math.min(record.stage, last), passed = record.done, rebuilt = false, checking = false, moving = false, terminal = null, list = null;
   const network = n => [scenario, `the office at step ${n + 1}`, steps[n].start.join(' ')];
   const again = mountAgain(id, `Start this project again? This clears the marks of its steps. Other lessons stay as they are.`);
   const lab = mountMachine(machine, () => show(), 'hosts');
@@ -52,6 +57,8 @@ export function mountProject({id, name, machine, scenario, steps}) {
     checkButton.textContent = checking ? 'Checking…' : 'Check';
     checkButton.hidden = passed && !record.done;
     resetButton.disabled = checking || moving;
+    const on = feedback.querySelector('[data-next]');
+    if (on) on.disabled = moving;
     $('[data-donebar]').hidden = !record.done;
     form.classList.toggle('is-onward', record.done);
     again.hidden = !(record.stage || record.tries || record.done);
@@ -84,12 +91,15 @@ export function mountProject({id, name, machine, scenario, steps}) {
     checking = false;
     if (!ok) say('wrong', 'The check did not run. Choose <strong>Reset network</strong>, and try again.');
     else if (step.checks.every(key => ok[key]) && (step.also?.(ok) ?? true)) {
+      // Check goes away, so a learner on the keyboard goes on to the button that takes its place.
+      const onCheck = document.activeElement === checkButton || document.activeElement === document.body;
       passed = true;
       record.stage = Math.max(record.stage, at + 1);
       record.tries = 0;
       record.done = record.done || at === last;
       save();
       tellPassed();
+      if (onCheck) feedback.querySelector('[data-next]')?.focus({preventScroll: true});
     } else {
       record.tries++;
       save();
@@ -114,7 +124,8 @@ export function mountProject({id, name, machine, scenario, steps}) {
     place();
     list.open(String(at + 1), {focus: true});
     list.body(String(at + 1)).closest('.step').scrollIntoView({block: 'start'});
-    await lab.goOn(from, network(at), steps[at].begin);
+    await (rebuilt ? lab.useNetwork(network(at)) : lab.goOn(from, network(at), steps[at].begin));
+    rebuilt = false;
     moving = false;
     show();
   }
@@ -125,9 +136,11 @@ export function mountProject({id, name, machine, scenario, steps}) {
     show();
     lab.interrupt();
     lab.forget();
-    await lab.useNetwork(network(at));
-    terminal.clear(`The office was built again as it was at the start of step ${at + 1}.`);
-    if (!passed) feedback.hidden = true;
+    const built = await lab.useNetwork(network(at));
+    terminal.clear(built ? `The office was built again as it was at the start of step ${at + 1}.` : 'The office could not be built. Choose Reset network to try again.');
+    rebuilt = passed;
+    // The last hint was about the network that is gone.
+    tellState();
     moving = false;
     show();
   }
@@ -137,15 +150,16 @@ export function mountProject({id, name, machine, scenario, steps}) {
     const step = steps[at];
     list.body(String(at + 1)).append(bench);
     terminal = mountTerminal($('[data-terminal=project]'), {lab, hosts: step.hosts, network: network(at), chips: step.chips, label: `Terminal output, step ${at + 1}`});
-    feedback.hidden = true;
-    feedback.classList.remove('is-wrong');
-    feedback.innerHTML = '';
-    if (record.done) tellPassed();
-    else if (record.tries >= TRIES) {
-      feedback.hidden = false;
-      offerAnswer();
-    }
+    tellState();
     show();
+  }
+
+  // What stands under Check without a Check: that the step has passed, or the answer when it was earned, or nothing.
+  function tellState() {
+    if (passed) return tellPassed();
+    say('', '');
+    feedback.hidden = record.tries < TRIES;
+    offerAnswer();
   }
 
   list = mountSteps(form, {ids: steps.map((step, n) => String(n + 1))});

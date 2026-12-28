@@ -4,7 +4,7 @@
 //
 // All five steps on one network: at the start of each step its Check fails, a wrong answer gets its own hint, and
 // the fix passes. On the way: closed hints and outlines, the answer after three wrong Checks, the spare cable that takes
-// over, a reload and Reset network in the middle of a step, and "Start this project again". Then the manual page
+// over, a reload in the middle of a step, Reset network before and after a step has passed, and "Start this project again". Then the manual page
 // that step 5 asks for, and the home page: the project's row, and that Continue never leads to it. Screenshots go to $SHOTS
 // (default .work/shots). Needs what lesson-browser.cjs needs. The widths run side by side, each with a machine of its own.
 const {chromium} = require('playwright');
@@ -52,18 +52,25 @@ async function project(browser, label, log) {
     check(want.test(said), `${message}: ${said.slice(0, 150)}`);
   }
   // The step passes, its mark and the record say so, and the next step opens on the same network.
-  async function pass(step) {
+  // before: what the learner does after the step has passed, and before going on.
+  async function pass(step, before = () => {}) {
     await press(new RegExp(`^Step ${step} is done\\.`), `step ${step}: the Check passes`);
     check(await page.locator(`[data-step="${step}"].is-done`).count() === 1, `step ${step} has a tick`);
     check(JSON.parse(await page.evaluate(key => localStorage.getItem(key), KEY)).stage === step, `the browser keeps that step ${step} is done`);
     await shot(`${step}-done`);
     if (step === 5) return;
-    check(await page.locator('[data-check]').isHidden(), 'the way on is the one main button');
+    check(await page.locator('[data-check]').isHidden() && await page.evaluate(() => document.activeElement.matches('[data-next]')), 'the way on takes the place of Check, and the focus');
+    await before();
     await page.click('[data-next]');
     check(await page.locator(`[data-step="${step + 1}"] ${TERM}`).isVisible(), `the terminal stands in step ${step + 1}`);
     await running(step + 1);
     await fits(`step ${step + 1}`);
     await shot(`${step + 1}-start`);
+  }
+
+  async function reset(step) {
+    await page.click('[data-reset-network]');
+    await page.waitForFunction(step => document.querySelector('#term-project .term-out').textContent === `The office was built again as it was at the start of step ${step}.`, step, {timeout: 4 * MINUTE});
   }
 
   await page.goto(PAGE);
@@ -82,8 +89,17 @@ async function project(browser, label, log) {
   await page.click('[data-step="1"] .step-more:last-of-type summary');
   check(await page.locator('[data-step="1"] .step-more ol').isVisible(), 'the outline opens when the learner asks for it');
 
+  // A tab that has not come as far as another one does not take its marks away.
+  await page.evaluate(key => localStorage.setItem(key, JSON.stringify({stage: 5, tries: 0, done: true})), KEY);
+  await press(/Desk has no address on eth0 yet/, 'a wrong Check in an older tab');
+  const other = JSON.parse(await page.evaluate(key => localStorage.getItem(key), KEY));
+  check(other.stage === 5 && other.done === true, 'the marks of the other tab stay');
+  await page.evaluate(key => localStorage.removeItem(key), KEY);
+  await page.reload();
+  await running(1);
+
   // Step 1
-  await press(/not done yet\. ?Desk has no address yet/, 'step 1: nothing is set up');
+  await press(/not done yet\. ?Desk has no address on eth0 yet/, 'step 1: nothing is set up');
   await run('desk', 'ip addr add 192.168.30.65/26 dev eth0');
   await press(/Desk does not have the right prefix yet/, 'step 1: a prefix that is too big gets its hint');
   check(await page.locator('.lesson-try').count() === 0, 'no answer after two wrong Checks');
@@ -122,8 +138,19 @@ async function project(browser, label, log) {
   await press(/One host reaches only some of the others/, 'step 3: the prefix is still wrong');
   await run('laptop', 'ip addr add 192.168.30.66/27 dev eth0');
   await press(/the other one is still beside it/, 'step 3: both prefixes at once');
+  await press(/the other one is still beside it/, 'step 3: the third wrong Check');
+  // Reset network takes the hint away, and leaves the answer that three wrong Checks earned.
+  await reset(3);
+  check(!/still beside it/.test(await text('[data-fix-feedback]')) && await page.locator('.lesson-try').isVisible(), 'after Reset network the old hint is gone, and the answer is there');
+  await press(/The laptop has \/28, and the others have \/27/, 'step 3: a later wrong Check says more');
   await run('laptop', 'ip addr del 192.168.30.66/28 dev eth0');
-  await pass(3);
+  await run('laptop', 'ip addr add 192.168.30.66/27 dev eth0');
+  // Reset network after the step has passed: the next step still begins with the learner's work done.
+  await pass(3, async () => {
+    await reset(3);
+    check(/^Step 3 is done/.test(await text('[data-fix-feedback]')), 'after Reset network the step is still done');
+  });
+  check(/192\.168\.30\.66\/27/.test(await run('laptop', 'ip addr')), 'step 4 begins with step 3 done, also after Reset network');
 
   // Step 4
   await press(/The meeting room is not connected yet/, 'step 4: no cable is connected');
@@ -136,7 +163,16 @@ async function project(browser, label, log) {
   await run('switch-2', 'ip link set eth1 up');
   await run('switch-1', 'ip link set office type bridge stp_state 1');
   await run('switch-2', 'ip link set meeting type bridge stp_state 1');
-  await pass(4);
+  // The cable in use breaks, as the page suggests.
+  await pass(4, async () => {
+    const [one, two] = [await run('switch-1', 'bridge link'), await run('switch-2', 'bridge link')];
+    const used = [['eth4', 'eth0'], ['eth5', 'eth1']].find(([a, b]) => new RegExp(`${a}@[^\\n]*forwarding`).test(one) && new RegExp(`${b}@[^\\n]*forwarding`).test(two))[0];
+    await run('switch-1', `ip link set ${used} down`);
+    await page.waitForTimeout(15_000);
+    await run('desk', 'ping -c 3 192.168.30.90', /[1-3] received/);
+    log.push(`  ok the spare cable takes over from ${used}`);
+    await run('switch-1', `ip link set ${used} up`);
+  });
 
   // Step 5. The learner went straight on, after a Check that let the screen know the real server.
   const screen = await run('screen', 'ping -c 1 192.168.30.94', /1 received/) && await run('screen', 'ip neigh');
@@ -157,8 +193,7 @@ async function project(browser, label, log) {
   check(/In this project/.test(await page.locator('#manuals-dialog').textContent()), 'Manuals lists the pages of this project');
   await page.keyboard.press('Escape');
   // Reset network builds the start of step 5, from nothing.
-  await page.click('[data-reset-network]');
-  await page.waitForFunction(() => /was built again as it was at the start of step 5/.test(document.querySelector('#term-project .term-out').textContent), null, {timeout: 4 * MINUTE});
+  await reset(5);
   await run('switch-2', 'ip link', /eth3@/);
   await run('switch-2', 'ip link set eth3 down');
   await run('switch-2', 'ip link set eth3 alias stranger');

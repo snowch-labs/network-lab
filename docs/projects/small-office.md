@@ -351,18 +351,18 @@ Passed:
 
 Answer:
 
-> First STP, so that the circle never becomes a loop. On switch-1:
+> First STP, so that the circle never becomes a loop. On switch-2:
+>
+> ```sh
+> ip link set meeting type bridge stp_state 1
+> ```
+>
+> On switch-1:
 >
 > ```sh
 > ip link set office type bridge stp_state 1
 > ip link set eth4 master office
 > ip link set eth5 master office
-> ```
->
-> On switch-2:
->
-> ```sh
-> ip link set meeting type bridge stp_state 1
 > ```
 
 Why this is not lesson 4.4 again: there, turning a port off is right too. Here it is not, because the office wants the spare.
