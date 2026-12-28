@@ -1,0 +1,65 @@
+# The fix step of lesson 3.1: the camera has the prefix /24, and the other two hosts have /16.
+#
+#   laptop ----------- net11 ----------- printer
+#   10.2.1.10/16         |               10.2.5.20/16
+#                      camera
+#                      10.2.9.30/16 (it has /24)
+version: 1
+name: subnets-short-prefix
+title: One host has another prefix
+description: Three hosts on one network, 10.2.0.0/16. One of them has the prefix /24.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net11: {subnet: 10.2.0.0/16, description: "the network that joins the three hosts"}
+
+hosts:
+  laptop:
+    description: cannot reach the camera
+    networks: {net11: 10.2.1.10}
+  printer:
+    description: has the right prefix
+    networks: {net11: 10.2.5.20}
+  camera:
+    description: should have the prefix /16
+    networks: {net11: 10.2.9.30}
+
+faults:
+  camera-prefix-24:
+    description: the camera has 10.2.9.30/24 in place of 10.2.9.30/16
+    apply:
+      - {host: camera, run: "ip addr flush dev {if:net11} scope global && ip addr add 10.2.9.30/24 dev {if:net11}"}
+    revert:
+      - {host: camera, run: "ip addr flush dev {if:net11} scope global && ip addr add 10.2.9.30/16 dev {if:net11}"}
+
+checks:
+  camera-has-prefix:
+    description: 10.2.9.30/16 is on the camera's eth0
+    host: camera
+    run: ip -4 -o addr show dev {if:net11} | awk '{print $4}'
+    expect: {regex: '^10\.2\.9\.30/16$'}
+  camera-still-24:
+    description: used to choose a hint - 10.2.9.30/24 is still on the camera's eth0
+    host: camera
+    run: ip -4 -o addr show dev {if:net11} | awk '{print $4}'
+    expect: {regex: '^10\.2\.9\.30/24$'}
+  laptop-reaches-camera:
+    description: the laptop gets a reply from 10.2.9.30
+    host: laptop
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.2.9.30
+    expect: {regex: "1 (packets )?received"}
+  camera-reaches-printer:
+    description: the camera gets a reply from 10.2.5.20
+    host: camera
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.2.5.20
+    expect: {regex: "1 (packets )?received"}
+  laptop-address-unchanged:
+    description: the laptop still has 10.2.1.10/16 on eth0, and nothing else
+    host: laptop
+    run: ip -4 -o addr show dev {if:net11} | awk '{print $4}'
+    expect: {stdout: "10.2.1.10/16"}
+  printer-address-unchanged:
+    description: the printer still has 10.2.5.20/16 on eth0, and nothing else
+    host: printer
+    run: ip -4 -o addr show dev {if:net11} | awk '{print $4}'
+    expect: {stdout: "10.2.5.20/16"}

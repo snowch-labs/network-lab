@@ -1,5 +1,6 @@
 // Run every command that a chapter quotes, and prove its checks: chapter 1 (docs/chapters/first-network.md),
-// or with --steps ./ethernet-arp-steps.mjs chapter 2 (docs/chapters/ethernet-arp.md).
+// with --steps ./ethernet-arp-steps.mjs chapter 2 (docs/chapters/ethernet-arp.md), or with
+// --steps ./subnets-steps.mjs chapter 3 (docs/chapters/subnets.md).
 // Usage: node bench/first-network.mjs [--steps FILE] [SECTION...]   (default: every section, one guest each, in parallel)
 // Needs the guest built with the chapter's scenarios compiled into guest/scn, and bench/server.mjs on port 8086.
 import fs from "node:fs";

@@ -10,7 +10,7 @@ faults.
 
 ## Status
 
-Chapters 1, 2 and 5 are drafted in full in `docs/chapters/`. The course site is online at
+Chapters 1, 2, 3 and 5 are drafted in full in `docs/chapters/`. The course site is online at
 <https://snowch-labs.github.io/network-lab/>: the home page with the whole plan, all of
 chapters 1, 2 and 5, and the manual reader. The other chapters are planned.
 
@@ -22,6 +22,8 @@ chapters 1, 2 and 5, and the manual reader. The other chapters are planned.
   network", with all four lessons and the chapter task written out in full and checked in a real guest. All online.
 - [`docs/chapters/ethernet-arp.md`](docs/chapters/ethernet-arp.md): chapter 2, "Ethernet and ARP", with
   all five lessons and the chapter task written out in full and checked in a real guest. All online.
+- [`docs/chapters/subnets.md`](docs/chapters/subnets.md): chapter 3, "Addresses and subnets", with
+  all four lessons and the chapter task written out in full and checked in a real guest. Not online yet.
 - [`docs/chapters/routers.md`](docs/chapters/routers.md): chapter 5, "Routers and forwarding", with
   all five lessons and the chapter task written out in full and checked in a real guest. All online.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by

@@ -1,0 +1,129 @@
+# The chapter 3 task: plan three networks of different sizes from one block, 192.168.20.0 to .255.
+#
+#   desk ------ office ------ eth0  router  eth2 ------ link ------ provider
+#   .126/25                   .1      |     .193                    .194/30
+#                                   eth1 .129
+#                                     |
+#                                   sales ------ till .190/26
+#
+# The router has the first address of each network. The learner chooses the smallest prefix that
+# holds each network's hosts, and gives the other host the last address that a host can have.
+version: 1
+name: subnets-task
+title: Plan three networks
+description: One router with three networks of different sizes. The other hosts have no address yet.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  office: {subnet: 192.168.20.0/25, description: "the office, 100 hosts"}
+  sales: {subnet: 192.168.20.128/26, description: "the sales floor, 50 hosts"}
+  link: {subnet: 192.168.20.192/30, description: "the link to the provider, 2 hosts"}
+
+hosts:
+  desk:
+    description: a host in the office
+    networks: {office: 192.168.20.126}
+  till:
+    description: a host on the sales floor
+    networks: {sales: 192.168.20.190}
+  provider:
+    description: the other end of the link
+    networks: {link: 192.168.20.194}
+  router:
+    description: has the first address of each network
+    networks: {office: 192.168.20.1, sales: 192.168.20.129, link: 192.168.20.193}
+    forwarding: true
+
+faults:
+  no-addresses:
+    description: desk, till and provider have no address
+    apply:
+      - {host: desk, run: "ip addr flush dev {if:office} scope global"}
+      - {host: till, run: "ip addr flush dev {if:sales} scope global"}
+      - {host: provider, run: "ip addr flush dev {if:link} scope global"}
+    revert:
+      - {host: desk, run: "ip addr replace 192.168.20.126/25 dev {if:office}"}
+      - {host: till, run: "ip addr replace 192.168.20.190/26 dev {if:sales}"}
+      - {host: provider, run: "ip addr replace 192.168.20.194/30 dev {if:link}"}
+
+checks:
+  desk-has-address:
+    description: the desk has 192.168.20.126/25
+    host: desk
+    run: ip -4 -o addr show dev {if:office} | awk '{print $4}'
+    expect: {regex: '^192\.168\.20\.126/25$'}
+  desk-has-one:
+    description: the desk has one address and no more
+    host: desk
+    run: ip -4 -o addr show dev {if:office} | wc -l
+    expect: {stdout: "1"}
+  desk-has-any:
+    description: used to choose a hint - the desk has an address
+    host: desk
+    run: ip -4 -o addr show dev {if:office}
+    expect: {contains: "inet "}
+  desk-has-prefix:
+    description: used to choose a hint - the desk has an address with the prefix /25
+    host: desk
+    run: ip -4 -o addr show dev {if:office} | awk '{print $4}'
+    expect: {regex: '/25$'}
+  desk-reaches-router:
+    description: the desk gets a reply from 192.168.20.1
+    host: desk
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 192.168.20.1
+    expect: {regex: "1 (packets )?received"}
+  till-has-address:
+    description: the till has 192.168.20.190/26
+    host: till
+    run: ip -4 -o addr show dev {if:sales} | awk '{print $4}'
+    expect: {regex: '^192\.168\.20\.190/26$'}
+  till-has-one:
+    description: the till has one address and no more
+    host: till
+    run: ip -4 -o addr show dev {if:sales} | wc -l
+    expect: {stdout: "1"}
+  till-has-any:
+    description: used to choose a hint - the till has an address
+    host: till
+    run: ip -4 -o addr show dev {if:sales}
+    expect: {contains: "inet "}
+  till-has-prefix:
+    description: used to choose a hint - the till has an address with the prefix /26
+    host: till
+    run: ip -4 -o addr show dev {if:sales} | awk '{print $4}'
+    expect: {regex: '/26$'}
+  till-reaches-router:
+    description: the till gets a reply from 192.168.20.129
+    host: till
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 192.168.20.129
+    expect: {regex: "1 (packets )?received"}
+  provider-has-address:
+    description: the provider has 192.168.20.194/30
+    host: provider
+    run: ip -4 -o addr show dev {if:link} | awk '{print $4}'
+    expect: {regex: '^192\.168\.20\.194/30$'}
+  provider-has-one:
+    description: the provider has one address and no more
+    host: provider
+    run: ip -4 -o addr show dev {if:link} | wc -l
+    expect: {stdout: "1"}
+  provider-has-any:
+    description: used to choose a hint - the provider has an address
+    host: provider
+    run: ip -4 -o addr show dev {if:link}
+    expect: {contains: "inet "}
+  provider-has-prefix:
+    description: used to choose a hint - the provider has an address with the prefix /30
+    host: provider
+    run: ip -4 -o addr show dev {if:link} | awk '{print $4}'
+    expect: {regex: '/30$'}
+  provider-reaches-router:
+    description: the provider gets a reply from 192.168.20.193
+    host: provider
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 192.168.20.193
+    expect: {regex: "1 (packets )?received"}
+  router-addresses-unchanged:
+    description: the router still has the first address of each network
+    host: router
+    run: ip -4 -o addr show scope global | awk '{print $2, $4}' | tr '\n' ' '
+    expect: {stdout: "eth0 192.168.20.1/25 eth1 192.168.20.129/26 eth2 192.168.20.193/30 "}

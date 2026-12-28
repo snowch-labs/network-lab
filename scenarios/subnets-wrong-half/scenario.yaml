@@ -1,0 +1,75 @@
+# The fix step of lesson 3.2: the printer's address is outside the network 10.0.12.0/25.
+#
+#   laptop ----------- net12 ----------- printer
+#   10.0.12.10/25        |               10.0.12.130/25 (outside: the network ends at .127)
+#                      camera
+#                      10.0.12.120/25
+version: 1
+name: subnets-wrong-half
+title: One address is outside the network
+description: Three hosts on one cable, for the network 10.0.12.0/25. One has an address outside it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+networks:
+  net12: {subnet: 10.0.12.0/25, description: "the network that joins the three hosts"}
+
+hosts:
+  laptop:
+    description: has an address in the network
+    networks: {net12: 10.0.12.10}
+  printer:
+    description: should have an address in the network
+    networks: {net12: 10.0.12.20}
+  camera:
+    description: has an address in the network
+    networks: {net12: 10.0.12.120}
+
+faults:
+  printer-outside:
+    description: the printer has 10.0.12.130/25, an address of the next network
+    apply:
+      - {host: printer, run: "ip addr flush dev {if:net12} scope global && ip addr add 10.0.12.130/25 dev {if:net12}"}
+    revert:
+      - {host: printer, run: "ip addr flush dev {if:net12} scope global && ip addr add 10.0.12.20/25 dev {if:net12}"}
+
+checks:
+  printer-in-network:
+    description: the printer has an address from 10.0.12.1 to 10.0.12.126, with /25
+    host: printer
+    run: ip -4 -o addr show dev {if:net12} | awk '{print $4}'
+    expect: {regex: '^10\.0\.12\.([1-9]|[1-9][0-9]|1[01][0-9]|12[0-6])/25$'}
+  printer-address-is-free:
+    description: the printer has neither the laptop's address nor the camera's
+    host: printer
+    run: ip -4 -o addr show dev {if:net12} | awk '{print $4}' | grep -cE '^10\.0\.12\.(10|120)/' || true
+    expect: {stdout: "0"}
+  printer-number-is-right:
+    description: used to choose a hint - the printer has an address from 10.0.12.1 to 10.0.12.126, with any prefix
+    host: printer
+    run: ip -4 -o addr show dev {if:net12} | awk '{print $4}'
+    expect: {regex: '^10\.0\.12\.([1-9]|[1-9][0-9]|1[01][0-9]|12[0-6])/'}
+  printer-still-outside:
+    description: used to choose a hint - the printer still has 10.0.12.130, with any prefix
+    host: printer
+    run: ip -4 -o addr show dev {if:net12} | awk '{print $4}'
+    expect: {regex: '^10\.0\.12\.130/'}
+  printer-reaches-laptop:
+    description: the printer gets a reply from 10.0.12.10
+    host: printer
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.12.10
+    expect: {regex: "1 (packets )?received"}
+  printer-reaches-camera:
+    description: the printer gets a reply from 10.0.12.120
+    host: printer
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.12.120
+    expect: {regex: "1 (packets )?received"}
+  laptop-address-unchanged:
+    description: the laptop still has 10.0.12.10/25 on eth0, and nothing else
+    host: laptop
+    run: ip -4 -o addr show dev {if:net12} | awk '{print $4}'
+    expect: {stdout: "10.0.12.10/25"}
+  camera-address-unchanged:
+    description: the camera still has 10.0.12.120/25 on eth0, and nothing else
+    host: camera
+    run: ip -4 -o addr show dev {if:net12} | awk '{print $4}'
+    expect: {stdout: "10.0.12.120/25"}
