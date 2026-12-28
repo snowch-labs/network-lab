@@ -179,18 +179,13 @@ export function mountLesson({id, name, machine, right, example, fix}) {
   let steps = null, part = null;
   const lab = mountMachine(machine, () => show());
 
-  // The pictures: on a wide screen in the bench beside the steps, on a phone in the step.
-  const exampleNet = $('[data-net=example]'), fixNet = $('[data-net=fix]');
+  // The example's picture stands in the step that is open, or in the first when that one has no
+  // place for it. The picture of the network to fix stays in its own step.
+  const exampleNet = $('[data-net=example]');
   const slot = key => $(`[data-slot=${key}]`);
   steps = mountSteps(form, {
-    changed(step, wide) {
-      if (wide) {
-        steps?.bench.replaceChildren(step === 'fix' ? fixNet : exampleNet);
-        if (step !== 'fix') slot('fix').append(fixNet);
-      } else {
-        slot(['run', 'why'].includes(step) ? step : 'read').append(exampleNet);
-        slot('fix').append(fixNet);
-      }
+    changed(step) {
+      slot(['run', 'why'].includes(step) ? step : 'read').append(exampleNet);
       if (step && step !== record.step) {
         record.step = step;
         save();

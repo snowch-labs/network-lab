@@ -15,7 +15,6 @@
 
 /* The network in a picture: routers as boxes, networks as lines, each address under its router. */
 .net-figure{margin:0 0 .8rem;border:1px solid var(--soft);border-radius:var(--round);background:var(--paper);padding:.6rem .8rem}
-.steps-bench .net-figure{margin:0;border:0;padding:0}
 .net-caption{margin:0 0 .4rem;font-size:var(--small);font-weight:700;color:var(--muted)}
 .net-picture{display:block;width:100%;height:auto;margin:0 auto}
 .net-3{max-width:29rem}
@@ -144,3 +143,12 @@
 @media(max-width:40rem){.man-page :is(dd,.Bd-indent,.Bl-bullet){margin-left:.75rem}.man-panel{padding:0 .7rem 1.2rem}.man-panel-top{margin:0 -.7rem;padding:.4rem .7rem}}
 @media print{.man-search,.man-find,.man-panel-top{display:none}}
 .man-main .man-reader{max-width:56rem}
+
+/* One column: output, terminals and pictures use its whole width, and text keeps the width of
+   the shared style's text (44rem), so that its lines stay easy to read. */
+.lab-lesson :is(p,dd,li:not(.step)){max-width:44rem}
+/* Room for the whole of `ip addr`, where the screen has it. */
+@media(min-width:48rem){.output-tall{max-height:26rem}}
+/* A chapter task: its parts one below the other, each on a card. */
+.task-part{border:1px solid var(--soft);background:var(--paper);border-radius:var(--round);padding:1rem 1.1rem;margin-bottom:var(--gap)}
+@media(max-width:30rem){.task-part{padding:.8rem .6rem}}

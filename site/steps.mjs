@@ -4,10 +4,10 @@
 // opens or closes by itself, nothing is locked, and a tap on any row opens that
 // step. It follows C Foundry's chapters/steps.mjs, without its editor.
 //
-// From 48rem the lesson's picture stays on the left in the bench, and the steps
-// change beside it (the lesson moves its picture: changed(step, wide)).
+// There is one column at every width, because commands print long lines and a network's
+// picture needs its width too. The shared form's two columns (is-wide) are for a program and
+// its steps. The picture stands in the step that is open: the lesson moves it (changed(step)).
 
-const WIDE = '(min-width: 48rem)';
 export const STEPS = ['read', 'run', 'why', 'fix'];
 
 function make(tag, className = '', text = '') {
@@ -19,8 +19,6 @@ function make(tag, className = '', text = '') {
 
 export function mountSteps(form, {changed = () => {}} = {}) {
   const list = form.querySelector('.steps');
-  const bench = make('div', 'steps-bench');
-  list.before(bench);
   const rows = STEPS.map((id, index) => {
     const item = list.querySelector(`[data-step=${id}]`), heading = item.querySelector('.step-title'), body = item.querySelector('.step-body');
     const button = make('button'), name = make('span', 'step-name', heading.textContent), result = make('span', 'step-result');
@@ -35,13 +33,7 @@ export function mountSteps(form, {changed = () => {}} = {}) {
     return {id, item, body, button, result};
   });
   const row = id => rows.find(step => step.id === id);
-  const media = matchMedia(WIDE);
   let current = null;
-
-  function layout() {
-    form.classList.toggle('is-wide', media.matches);
-    changed(current, media.matches);
-  }
 
   // Opens one step, or none. focus: the step's button takes the focus.
   function open(id, {focus = false} = {}) {
@@ -53,7 +45,7 @@ export function mountSteps(form, {changed = () => {}} = {}) {
       if (on) step.button.setAttribute('aria-current', 'step');
       else step.button.removeAttribute('aria-current');
     }
-    layout();
+    changed(current);
     if (id) {
       const step = row(id);
       if (focus) step.button.focus({preventScroll: true});
@@ -62,12 +54,10 @@ export function mountSteps(form, {changed = () => {}} = {}) {
   }
 
   for (const step of rows) step.button.addEventListener('click', () => open(current === step.id ? null : step.id));
-  media.addEventListener('change', layout);
   form.classList.add('is-steps');
 
   return {
     open,
-    bench,
     get current() { return current; },
     body: id => row(id).body,
     // A step's mark: 'done' (a tick), 'missed' (a cross) or '' (its number), and its result.

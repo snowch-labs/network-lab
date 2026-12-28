@@ -36,6 +36,11 @@ lesson form. The owner approved it on 2026-12-27, after trying it in the lesson 
 Each tab is a button at least 44 px square that says whether it is chosen (`aria-pressed`), and the
 prompt beside the input names the chosen host.
 
+**One column at every width.** Commands print long lines, and a network's picture needs its width too, so
+a lesson has one column on a desktop as on a phone. The picture stands in the step that is open. Output,
+terminals and pictures use the whole width; text keeps lines of at most 44rem. The owner asked for this on
+2026-12-27, after seeing cut-off output on a tablet, and left the desktop to best practice.
+
 **The example is not the answer.** The fix step uses a different network, or the same network with
 the fault on a different host, so repeating the example's commands does not fix it.
 
