@@ -1,0 +1,42 @@
+# The network that spike/proxy/guest/bench/balance*.sh measure: two balancers in front of three web servers, with a
+# name server. Not a lesson.
+#   visitor .10, dns .53 ---- front 10.0.1.0/24 ---- lb1 .1, lb2 .2 ---- back 10.0.2.0/24 ---- web1 .11, web2 .12, web3 .13
+# lb1 and lb2 share the address 10.0.1.100 (VRRP).
+version: 1
+name: balance-lab
+title: Two balancers and three web servers
+requires: {arch: any, cpus: 1, memory_mb: 128}
+networks:
+  front: {subnet: 10.0.1.0/24}
+  back: {subnet: 10.0.2.0/24}
+services:
+  web:
+    start: 'mkdir -p /var/log/nginx && nginx -c /etc/web.conf'
+    stop: 'nginx -c /etc/web.conf -s stop'
+    check: 'ss -ltn "sport = :80" | grep -q LISTEN'
+  balancer:
+    start: 'haproxy -f /etc/haproxy/haproxy.cfg'
+    stop: 'kill "$(cat /run/haproxy.pid)"'
+    check: 'ss -ltn "sport = :80" | grep -q LISTEN'
+hosts:
+  visitor:
+    networks: {front: 10.0.1.10}
+    resolver: 10.0.1.53
+    files: {/etc/nsswitch.conf: {content: "hosts: files dns\n"}}
+  dns:
+    networks: {front: 10.0.1.53}
+    files: {/etc/shop.hosts: {content: "10.0.1.1 shop.example\n10.0.1.2 shop.example\n10.0.1.3 shop.example\n"}}
+  lb1:
+    networks: {front: 10.0.1.1, back: 10.0.2.1}
+    forwarding: true
+    private_dirs: [/etc/haproxy]
+    files: {/etc/haproxy/haproxy.cfg: {source: files/haproxy.cfg}, /etc/vrrp.conf: {source: files/vrrp1.conf}}
+    services: [balancer]
+  lb2:
+    networks: {front: 10.0.1.2, back: 10.0.2.2}
+    private_dirs: [/etc/haproxy]
+    files: {/etc/haproxy/haproxy.cfg: {source: files/haproxy.cfg}, /etc/vrrp.conf: {source: files/vrrp2.conf}}
+    services: [balancer]
+  web1: {networks: {back: 10.0.2.11}, gateway: 10.0.2.1, files: {/etc/web.conf: {source: files/web.conf}}, services: [web]}
+  web2: {networks: {back: 10.0.2.12}, gateway: 10.0.2.1, files: {/etc/web.conf: {source: files/web.conf}}, services: [web]}
+  web3: {networks: {back: 10.0.2.13}, gateway: 10.0.2.1, files: {/etc/web.conf: {source: files/web.conf}}, services: [web]}

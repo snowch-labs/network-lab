@@ -28,6 +28,24 @@ pack() {
   echo "$1 $(du -sk --apparent-size $R | cut -f1) $(stat -c %s /out/initrd-$1.img)" >> /out/sizes.txt
 }
 new() { R=/img-$1; cp -a /min $R; }
+# ONLY=balance builds the one image for the load balancing measurements: tools + dnsmasq, keepalived, ipvsadm and ab,
+# and the kernel's modules for balancing (IPVS, and nftables' numgen and nat)
+if [ "${ONLY:-}" = balance ]; then
+  apt-get install -y -qq --no-install-recommends dnsmasq-base keepalived ipvsadm >/dev/null 2>&1
+  mkdir -p /min/root/scn; cp -r /proxy/out/scn/. /min/root/scn/
+  printf 'www-data:x:33:33::/var/www:/usr/sbin/nologin\nhaproxy:x:101:103::/var/lib/haproxy:/usr/sbin/nologin\nnobody:x:65534:65534::/nonexistent:/usr/sbin/nologin\n' >> /min/etc/passwd
+  printf 'www-data:x:33:\nhaproxy:x:103:\nnogroup:x:65534:\n' >> /min/etc/group
+  new balance; nginx_files; haproxy_files; tool_files; K=$(ls /lib/modules)
+  add ab; pack_base=$(du -sk --apparent-size $R | cut -f1); add dnsmasq keepalived ipvsadm
+  for m in ip_vs ip_vs_rr ip_vs_wrr ip_vs_lc ip_vs_sh nft_nat nft_numgen nft_hash nft_chain_nat; do
+    modprobe -S $K --show-depends $m | awk '/^insmod/ {print $2}'
+  done | sort -u | while read f; do mkdir -p $R$(dirname $f); cp $f $R$f; done
+  depmod -b $R $K
+  sed -i '/^balance/d' /out/sizes.txt 2>/dev/null || true
+  pack balance; echo "balance-added-kB $(($(du -sk --apparent-size $R | cut -f1) - pack_base))" >> /out/sizes.txt
+  dpkg-query -W -f='${Package} ${Version}\n' dnsmasq-base keepalived ipvsadm > /out/programs-balance.txt
+  exit
+fi
 # The same accounts and lab network in every image but the course's own
 echo "min $(du -sk --apparent-size /min | cut -f1) $(stat -c %s /out/initrd-min.img)" > /out/sizes.txt
 mkdir -p /min/root/scn; cp -r /proxy/out/scn/. /min/root/scn/
