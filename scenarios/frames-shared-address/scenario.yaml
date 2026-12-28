@@ -55,6 +55,11 @@ checks:
     host: scanner
     run: ip -4 -o addr show dev {if:net10} | awk '{print $4}'
     expect: {regex: '^10\.0\.10\.40/24$'}
+  scanner-eth0-on:
+    description: used to choose a hint - the interface eth0 is on, on the scanner
+    host: scanner
+    run: ip -o link show dev {if:net10}
+    expect: {regex: '<([A-Z_-]+,)*UP(,|>)'}
   scanner-address-has-no-24:
     description: a common slip, used to choose a hint - 10.0.10.40 was added without /24
     host: scanner
