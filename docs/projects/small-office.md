@@ -322,7 +322,7 @@ Closed hints:
 |---|---|
 | `HOST-has-address`, `HOST-has-one`, `HOST-port-in-office`, `HOST-eth0-on` for each host | pass |
 | `cable-1-in-office`, `cable-2-in-office`, `cable-1-in-meeting`, `cable-2-in-meeting`, `screen-port-in-meeting` | pass: the port is on, and in the switch |
-| `office-closes-a-cable`, `meeting-closes-a-cable` | one of the two has to pass: STP keeps one end of a cable closed. The check waits until STP has settled |
+| `office-closes-a-cable`, `meeting-closes-a-cable` | one of the two has to pass: STP keeps one end of a cable closed. These two run first, and wait for STP. Until a port has closed, the flood can still lose the pings of the other checks |
 | `HOST-reaches-all` for each host, `screen-reaches-all` | pass |
 | `office-has-stp`, `meeting-has-stp` | not needed to pass; they only choose a hint |
 
@@ -424,6 +424,7 @@ Closed hints:
 |---|---|
 | Those of step 4, without STP | pass |
 | `port-has-note` | pass: `eth3` of switch-2 has the word as its `alias`, or as an `altname`, which the manual has too |
+| `office-closes-a-cable`, `meeting-closes-a-cable` | not needed to pass. They run first, as in step 4 |
 | `stranger-is-cut-off` | pass: the stranger asks for desk, and no answer gets to it. It runs last, because desk can learn the stranger's address from this question |
 | `port-has-new-name` | not needed to pass; it only chooses a hint. It passes only when `eth3` is gone and an interface is called stranger |
 
@@ -526,7 +527,7 @@ result:
 node bench/first-network.mjs --steps ./small-office-steps.mjs
 ```
 
-It has 84 expectations, and each of them held.
+It has 89 expectations, and each of them held.
 
 - **Step 1** Nothing passes at the start. Refused: `/26` in place of `/27`; both together; the laptop's address one too high.
 - **Step 2** The state that step 1 leaves fails here. With the four ports in office, the printer reaches nobody, and desk and the server do not reach
@@ -534,7 +535,8 @@ It has 84 expectations, and each of them held.
 - **Step 3** The state that step 2 leaves fails after `begin-3`. The laptop reaches desk, and says `Network is unreachable` for the printer and the
   server. Refused: `/27` beside `/28`; `/24` beside `/28`, which reaches everybody; `/24`; no address.
 - **Step 4** With one cable the hosts reach the screen, and the check still fails. With both and no STP, one question came past the laptop at least
-  ten times in two seconds. Refused: one end of a cable turned off. Accepted: STP on switch-1, on switch-2, or on both. With the cable in use turned off, the screen
+  ten times in two seconds. Refused: one end of a cable turned off. Accepted: STP on switch-1, on switch-2, or on both, also when Check comes right after it:
+  with the pings first, a host missed a reply in three of six tries, and with the wait for STP first in none. With the cable in use turned off, the screen
   replied again within 15 seconds.
 - **Step 5** The state that step 4 leaves fails after `begin-5`. Two hardware addresses answer on desk. The stranger's is at `eth4` or `eth5` in
   the table of switch-1, and at `eth3` in that of switch-2. The screen has the stranger's, also when the learner goes

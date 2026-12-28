@@ -4,20 +4,21 @@
 const sh = (...faults) => [`for f in ${faults.join(" ")}; do sh /root/scn/small-office/faults/$f.apply.sh || exit; done`, `fault '${faults.at(-1)}' applied`];
 const HOSTS = ["desk", "laptop", "printer", "server"], CABLES = ["cable-1-in-office", "cable-2-in-office", "cable-1-in-meeting", "cable-2-in-meeting"];
 const each = name => HOSTS.map(host => `${host}-${name}`), ADDRESSES = [...each("has-address"), ...each("has-one")];
-// Runs the checks of a step in the page's order. All pass but those in not; hints are what the hint checks give.
+// The checks of a step: those that must pass, those that only choose a hint, and those that run first, because they wait
+// until STP has settled. While it has not, a flood can still lose the pings of the others.
 const STEPS = {
   1: [ADDRESSES, [...each("has-any"), ...each("has-prefix")]],
   2: [[...ADDRESSES, ...each("port-in-office"), ...each("eth0-on"), ...each("reaches-all")], ["desk-has-old-entry"]],
   3: [[...ADDRESSES, ...each("port-in-office"), ...each("eth0-on"), ...each("reaches-all")], ["laptop-has-28", "laptop-has-any", "laptop-has-prefix"]],
   4: [[...ADDRESSES, ...each("port-in-office"), ...each("eth0-on"), ...CABLES, "screen-port-in-meeting", ...each("reaches-all"), "screen-reaches-all"],
-    ["office-closes-a-cable", "meeting-closes-a-cable", "office-has-stp", "meeting-has-stp"]],
+    ["office-has-stp", "meeting-has-stp"], ["office-closes-a-cable", "meeting-closes-a-cable"]],
   5: [[...ADDRESSES, ...each("port-in-office"), ...each("eth0-on"), ...CABLES, "screen-port-in-meeting", ...each("reaches-all"), "screen-reaches-all", "port-has-note", "stranger-is-cut-off"],
-    ["port-has-new-name"]],
+    ["port-has-new-name"], ["office-closes-a-cable", "meeting-closes-a-cable"]],
 };
 // want: {name: false or true} for the checks that do not have their usual result (pass, and for a hint check fail); null is either.
 const check = (step, want = {}) => {
-  const [must, hint] = STEPS[step], names = [...must, ...hint];
-  const line = names.map(name => `${name}=${want[name] === null ? "(pass|fail)" : (want[name] ?? must.includes(name)) ? "pass" : "fail"}`).join(" ");
+  const [must, hint, first = []] = STEPS[step], names = [...first, ...must, ...hint];
+  const line = names.map(name => `${name}=${want[name] === null || step === 5 && first.includes(name) ? "(pass|fail)" : (want[name] ?? must.includes(name)) ? "pass" : "fail"}`).join(" ");
   return [`LAB_TIMEOUT_SCALE=2 lab-check ${names.join(" ")}`, new RegExp(`LAB-CHECK ${line}\\b`)];
 };
 const off = (...names) => Object.fromEntries(names.map(name => [name, false])), on = (...names) => Object.fromEntries(names.map(name => [name, true]));
@@ -95,6 +96,15 @@ export const sections = {
     ["sleep 15"], ping("desk", 90), ["on switch-1 ip link set $(cat /tmp/p) up; sleep 15"], check(4, {...on("office-has-stp", "meeting-has-stp"), "office-closes-a-cable": null, "meeting-closes-a-cable": null}),
     // The state that step 4 leaves does not pass step 5.
     sh("begin-5"), check(5, off("port-has-note", "stranger-is-cut-off")),
+  ],
+  // Check right after STP was turned on, in the middle of the flood: four fresh loops.
+  "4 at once": [
+    sh(...UP4), cmd("switch-1", "ip link set eth4 master office"),
+    ...[1, 2, 3, 4].flatMap(() => [
+      cmd("switch-1", "ip link set office type bridge stp_state 0", "ip link set eth5 nomaster", "ip link set eth5 master office"), cmd("switch-2", "ip link set meeting type bridge stp_state 0", "ip link set eth1 nomaster", "ip link set eth1 master meeting"),
+      ["on desk ping -c 1 -W 1 192.168.30.77 >/dev/null; on switch-1 ip link set office type bridge stp_state 1; on switch-2 ip link set meeting type bridge stp_state 1"],
+      check(4, {...on("office-has-stp", "meeting-has-stp"), "office-closes-a-cable": null, "meeting-closes-a-cable": null}),
+    ]),
   ],
   "5 the stranger": [
     sh(...UP5), ["on desk timeout 20 tcpdump -n -c 3 arp", new RegExp(`Reply 192\\.168\\.30\\.94 is-at ${MAC}`)],
