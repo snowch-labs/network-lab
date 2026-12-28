@@ -72,7 +72,7 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 | Part 2 | traceroute, nftables, dnsmasq (or busybox udhcpd/udhcpc), unbound and dig |
 | Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server, a program that can turn keepalive on (13.5), a small proxy (16.4) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
-| Part 5 | bridge (iproute2), wireguard-tools, kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
+| Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
 | Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
 | eBPF (optional) | bpftool, a kernel with BTF; desktop only until it is measured on a phone |
 
@@ -321,12 +321,18 @@ bytes.
 proxy can try the next server by itself (nginx does by default), so set it not to, or the fault does not show. The
 error may be 502 or 503: write the one that this proxy gives.
 
+16.5 was added on 2026-12-28; it builds on the port forward of 9.3. Kafka works this way (its setting is
+`advertised.listeners`), and so do Redis Cluster and FTP in passive mode, so a proxy for Kafka has to rewrite the
+addresses in the messages. Kafka itself needs Java, which is too large for the guest. A small program that answers
+with one line, an address and a port, shows the same thing. Not tried yet.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 16.1 A web request by hand | A request and response with curl -v | The client asks for the wrong host name |
 | 16.2 A certificate proves a name | The chain from server to a trusted root | The server sends the wrong certificate |
 | 16.3 When the check fails | Expired and wrong-name errors | Read which check failed |
 | 16.4 A proxy in front of the server | The visitor connects to the proxy, and the proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Half of the requests fail with an error from the proxy (502 or 503): find the server behind it that does not listen |
+| 16.5 An address inside the message | Some servers answer with an address for the client to use from then on. A proxy, a port forward or a tunnel carries the message and does not change the address in it | The client reaches the server through a port forward, and is sent on to an address that works only inside the server's network: let the server give out one that the client can reach |
 | Task | Serve a page over HTTPS with your own certificate authority | |
 
 ---
@@ -419,11 +425,20 @@ bridge, with NAT to the outside and one published port: what a container runtime
 
 ### 24. Tunnels
 
+24.4 was added on 2026-12-28. It carries connections, where 24.1 to 24.3 carry packets. It says in a few sentences
+what sshuttle does: it looks like a VPN, but catches TCP connections on this host and makes new ones at the far
+end, so `ping` does not go through it. sshuttle needs Python, so the guest does not have it.
+
+To try in the guest before 24.4 is written: an SSH client and server, their memory, and the time that a login takes
+on a phone. The lab sets the keys up, as the shared example `ssh-jump` does. The lesson's terminal waits for a
+command to end, so the forward runs in the background (`-f -N`).
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 24.1 GRE: a network inside a network | Two headers in tcpdump | The tunnel's far address is wrong |
 | 24.2 WireGuard | An encrypted tunnel with keys | A peer's allowed addresses leave out a network |
 | 24.3 VXLAN | A layer 2 network over a routed one | MTU too big for the tunnel |
+| 24.4 A tunnel for one port | `ssh -L` listens on this host, and the host at the other end of the SSH connection makes a new connection from there. So the target is looked up at the far end, where `localhost` is the far host | A forward to `localhost` leads to the far host itself, and not to the web server behind it: name the web server |
 | Task | Join two sites with WireGuard | |
 
 ### 25. Traffic control
