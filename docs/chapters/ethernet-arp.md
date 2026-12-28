@@ -1,6 +1,6 @@
 # Chapter 2: Ethernet and ARP
 
-Draft, for the owner's review; no page is built yet. Written in the shared lesson form (read and guess, run
+Written in the shared lesson form (read and guess, run
 it, what happened, fix one fault and check it), like [chapter 1](first-network.md). The networks are
 scenarios in the shared format, in `scenarios/frames-*`, and the examples of 2.1 to 2.4 use chapter 1's
 `first-loopback`. Every command and output below was run in a real guest: see "What I verified".
@@ -1033,6 +1033,18 @@ Done: "Chapter 2 done. You saved a ping in a file, and named every frame in it."
 
 The course has all these pages already. In 2.1 the panel does not name `ip addr del`, because that is what the learner
 looks for; in the task it does not name `-w` and `-r`.
+
+---
+
+## The pages
+
+`site/lessons/2-1/` to `2-5/` and `2-task/`, with `site/chapters/ethernet-arp/`. They follow the text above. Commands
+with spaces stand in blocks, as the shared guide asks, so some sentences say "this command". Tables are lists of terms.
+2.1 to 2.4 open with the course's one saved machine, and 2.5 and the task build their network first.
+
+`tests/chapter2-browser.cjs` does each lesson from the guess to the done mark in Chromium, with the real hosts. On each
+network to fix it first runs commands of the example, and the first Check still fails. It also types right and wrong
+letters in the task, and tries the searches in the manual.
 
 ---
 

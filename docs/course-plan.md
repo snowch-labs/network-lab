@@ -104,7 +104,7 @@ Relies on: nothing earlier.
 ### 2. Ethernet and ARP
 
 New commands: `man` (2.1; chapter 1 only shows that the manual is there), `tcpdump` (2.2), `ip neigh` (2.3).
-**Drafted:** [chapters/ethernet-arp.md](chapters/ethernet-arp.md).
+**Online**, from [chapters/ethernet-arp.md](chapters/ethernet-arp.md).
 
 Relies on: addresses, `ip addr` and `ip addr add` (1.1), ping, echo request and echo reply (1.2), turning an
 interface on and off (1.3), `ip link` (1.4).

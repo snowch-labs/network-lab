@@ -18,7 +18,7 @@ mountLesson({
     network: ['frames-unknown-sender', 'the network to fix', 'scanner-hides'], hosts: ['laptop', 'printer', 'camera', 'scanner'],
     chips: ['tcpdump -e -n -c 2 icmp', 'ip link'],
     checks: ['scanner-eth0-off', 'laptop-eth0-on', 'printer-eth0-on', 'camera-eth0-on'],
-    notYet: 'Not fixed yet: the host that sends the pings is not the only one that is off.',
+    notYet: 'Not fixed yet: only the host that sends the pings should have its eth0 off.',
     hint(ok) {
       if (!ok['laptop-eth0-on']) return '<p>The laptop\'s <code>eth0</code> is off now, and the laptop only gets the pings. Choose <strong>Reset network</strong>, and look for the host that sends them.</p>';
       if (ok['scanner-eth0-off']) return `<p>The pings have stopped. But a host that did not send them is off too. Turn its <code>eth0</code> on again:</p>${block('ip link set eth0 up')}`;
