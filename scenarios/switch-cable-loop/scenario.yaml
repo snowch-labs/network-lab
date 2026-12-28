@@ -89,14 +89,14 @@ faults:
 checks:
   loop-is-open:
     description: >-
-      eth3 and eth4, the two ends of one cable, do not both pass frames. STP needs a few seconds to close one, so this waits
-      for up to 8 seconds
+      eth3 and eth4, the two ends of one cable, do not both pass frames in the same switch (prints that switch). STP needs a
+      few seconds to close one, so this waits for up to 8 seconds
     host: switch
     run: >-
-      for i in 1 2 3 4 5 6 7 8; do n=$(for p in eth3 eth4; do bridge link show dev $p 2>/dev/null; done | grep -c "master .* state forwarding");
-      [ $n -lt 2 ] && break; sleep 1; done; echo $n
+      for i in 1 2 3 4 5 6 7 8; do s=$(for p in eth3 eth4; do bridge link show dev $p 2>/dev/null; done |
+      sed -n 's/.* master \([^ ]*\) state forwarding.*/\1/p' | sort | uniq -d); [ -z "$s" ] && break; sleep 1; done; echo $s
     timeout: 20
-    expect: {regex: '^[01]$'}
+    expect: {stdout: ""}
   laptop-reaches-all:
     description: the laptop asks for each of the other two again, and gets a reply from it (prints those that did not reply)
     host: laptop
