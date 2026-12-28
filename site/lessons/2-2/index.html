@@ -7,13 +7,13 @@
 <title>2.2 Frames carry hardware addresses · Chapter 2 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=e151edeb20ed">
-<link rel="stylesheet" href="../../shell/app-status.css?v=e151edeb20ed">
-<link rel="stylesheet" href="../../network-lab.css?v=e151edeb20ed">
-<script src="../../theme.js?v=e151edeb20ed"></script>
-<script src="../machine/libv86.js?v=e151edeb20ed"></script>
-<script type="module" src="lesson.mjs?v=e151edeb20ed"></script>
-<script type="module" src="../../app.mjs?v=e151edeb20ed"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=47f20bb3b535">
+<link rel="stylesheet" href="../../shell/app-status.css?v=47f20bb3b535">
+<link rel="stylesheet" href="../../network-lab.css?v=47f20bb3b535">
+<script src="../../theme.js?v=47f20bb3b535"></script>
+<script src="../machine/libv86.js?v=47f20bb3b535"></script>
+<script type="module" src="lesson.mjs?v=47f20bb3b535"></script>
+<script type="module" src="../../app.mjs?v=47f20bb3b535"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/ethernet-arp/">Chapter 2: Ethernet and ARP</a> <span>Lesson 2 of 5</span></p>
@@ -21,7 +21,7 @@
 <h1 aria-describedby="lesson-place">2.2 Frames carry hardware addresses</h1>
 <div class="intro">
 <p>An interface such as <code>eth0</code> has two addresses. The <strong>IP address</strong> is the one that you give it. The <strong>hardware address</strong>, also called MAC address, comes with the network card.</p>
-<p>pc-a pings pc-b every few seconds. The command <code>tcpdump</code> prints one line for each packet that a host sends or gets. Here it stops after two: a request and its reply.</p>
+<p>pc-a pings pc-b every few seconds. The command <code>tcpdump</code> prints one line for each packet that a host sends or gets. Here it stops after two: a request and its reply. The option <code>-e</code> is about which addresses it shows.</p>
 </div>
 <div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
 <div class="lesson-form is-steps">

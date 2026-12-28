@@ -7,13 +7,13 @@
 <title>2.4 Watching a ping in tcpdump · Chapter 2 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=e151edeb20ed">
-<link rel="stylesheet" href="../../shell/app-status.css?v=e151edeb20ed">
-<link rel="stylesheet" href="../../network-lab.css?v=e151edeb20ed">
-<script src="../../theme.js?v=e151edeb20ed"></script>
-<script src="../machine/libv86.js?v=e151edeb20ed"></script>
-<script type="module" src="lesson.mjs?v=e151edeb20ed"></script>
-<script type="module" src="../../app.mjs?v=e151edeb20ed"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=47f20bb3b535">
+<link rel="stylesheet" href="../../shell/app-status.css?v=47f20bb3b535">
+<link rel="stylesheet" href="../../network-lab.css?v=47f20bb3b535">
+<script src="../../theme.js?v=47f20bb3b535"></script>
+<script src="../machine/libv86.js?v=47f20bb3b535"></script>
+<script type="module" src="lesson.mjs?v=47f20bb3b535"></script>
+<script type="module" src="../../app.mjs?v=47f20bb3b535"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/ethernet-arp/">Chapter 2: Ethernet and ARP</a> <span>Lesson 4 of 5</span></p>
@@ -91,7 +91,7 @@ ARP, Reply</code></span></label>
 <li><strong>Echo request.</strong> Now pc-a can send its ping, in a frame to pc-b.</li>
 <li><strong>Echo reply.</strong> pc-b replies at once. The question came from pc-a, so pc-b already has pc-a's hardware address.</li>
 </ol>
-<p>With the next ping, a host usually sends only the last two, because it still knows the address. This is why the first ping often takes longest.</p>
+<p>With the next ping, you usually see only the last two, because pc-a still knows the address. This is why the first ping often takes longest.</p>
 <h3>When a ping fails, look which frame is missing</h3>
 <p>Begin where the ping starts, and then run tcpdump on the other host too.</p>
 <dl class="flag-list">
@@ -101,7 +101,7 @@ ARP, Reply</code></span></label>
 </dl>
 <h3>Watch for</h3>
 <p>On a network in use you see more ARP than this. A host checks its entries now and then, and then it asks the one host that it knows, not everyone.</p>
-<p class="takeaway"><strong>Remember:</strong> ARP request, ARP reply, echo request, echo reply. The first one that is missing says where to look.</p>
+<p class="takeaway"><strong>Remember:</strong> ARP request, ARP reply, echo request, echo reply. When a ping fails, look for the question that got no answer. Seeing no ARP at all is normal: then the host knows the address already.</p>
 </div>
 <details class="lesson-try" open>
 <summary>Try it (optional)</summary>

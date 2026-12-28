@@ -26,6 +26,6 @@ mountLesson({
       return '<p>The old entry is gone, but there is still no reply. Something else changed. Choose <strong>Reset network</strong>, and take away only that entry.</p>';
     },
     answer: `<p>The laptop has an entry with the old card's address, written by hand. On the laptop:</p>${block('ip neigh del 10.0.8.20 dev eth0')}`,
-    passed: 'The laptop asked again, and the printer answered with its new hardware address. An entry that somebody wrote by hand never changes by itself.',
+    passed: 'The laptop has the new card\'s hardware address now, so its pings reach the printer. An entry that somebody wrote by hand never changes by itself.',
   },
 });

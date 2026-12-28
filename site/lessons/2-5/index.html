@@ -7,13 +7,13 @@
 <title>2.5 Two hosts with one address · Chapter 2 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=e151edeb20ed">
-<link rel="stylesheet" href="../../shell/app-status.css?v=e151edeb20ed">
-<link rel="stylesheet" href="../../network-lab.css?v=e151edeb20ed">
-<script src="../../theme.js?v=e151edeb20ed"></script>
-<script src="../machine/libv86.js?v=e151edeb20ed"></script>
-<script type="module" src="lesson.mjs?v=e151edeb20ed"></script>
-<script type="module" src="../../app.mjs?v=e151edeb20ed"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=47f20bb3b535">
+<link rel="stylesheet" href="../../shell/app-status.css?v=47f20bb3b535">
+<link rel="stylesheet" href="../../network-lab.css?v=47f20bb3b535">
+<script src="../../theme.js?v=47f20bb3b535"></script>
+<script src="../machine/libv86.js?v=47f20bb3b535"></script>
+<script type="module" src="lesson.mjs?v=47f20bb3b535"></script>
+<script type="module" src="../../app.mjs?v=47f20bb3b535"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/ethernet-arp/">Chapter 2: Ethernet and ARP</a> <span>Lesson 5 of 5</span></p>
@@ -83,7 +83,7 @@ ARP, Request</code></span></label>
 <p>One question, and two answers with different hardware addresses. pc-a can use only one of them. Linux keeps the first, and does not let another answer replace it within a second. So the host that answers faster gets all that pc-a sends to <code>10.0.1.20</code>, and the other one gets nothing.</p>
 <p>pc-a does not say that anything is wrong. ping even gets its replies. They may just come from the wrong host.</p>
 <h3>Why this is hard to find</h3>
-<p>Which host is faster can change from one time to the next. Another host on the network can keep the other answer. So the printer works from one desk and not from the next, and tomorrow it is the other way round.</p>
+<p>Which host is faster can change from one time to the next. Another host on the network can keep the other answer. In an office, a printer with this fault may work from one desk and not from the next, and tomorrow it is the other way round.</p>
 <h3>How to see it</h3>
 <p>Look for two ARP replies with different hardware addresses after one question. Then look for each of the two addresses on the hosts:</p>
 <pre class="code-block">ip link</pre>

@@ -7,13 +7,13 @@
 <title>2.3 ARP asks who has an address · Chapter 2 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=e151edeb20ed">
-<link rel="stylesheet" href="../../shell/app-status.css?v=e151edeb20ed">
-<link rel="stylesheet" href="../../network-lab.css?v=e151edeb20ed">
-<script src="../../theme.js?v=e151edeb20ed"></script>
-<script src="../machine/libv86.js?v=e151edeb20ed"></script>
-<script type="module" src="lesson.mjs?v=e151edeb20ed"></script>
-<script type="module" src="../../app.mjs?v=e151edeb20ed"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=47f20bb3b535">
+<link rel="stylesheet" href="../../shell/app-status.css?v=47f20bb3b535">
+<link rel="stylesheet" href="../../network-lab.css?v=47f20bb3b535">
+<script src="../../theme.js?v=47f20bb3b535"></script>
+<script src="../machine/libv86.js?v=47f20bb3b535"></script>
+<script type="module" src="lesson.mjs?v=47f20bb3b535"></script>
+<script type="module" src="../../app.mjs?v=47f20bb3b535"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/ethernet-arp/">Chapter 2: Ethernet and ARP</a> <span>Lesson 3 of 5</span></p>
@@ -71,13 +71,13 @@
 <div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
 <p>This is the question, from one run:</p>
-<pre class="output output-fixed">04:41:00.093000 96:a1:b0:c3:9c:1f &gt; ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 10.0.1.20 tell 10.0.1.10, length 28</pre>
+<pre class="output output-fixed">04:47:05.280199 4e:0e:08:78:10:3e &gt; ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 10.0.1.20 tell 10.0.1.10, length 28</pre>
 <p>Read the end as a sentence: <em>who has 10.0.1.20? Tell 10.0.1.10.</em> A frame to <code>ff:ff:ff:ff:ff:ff</code> is a <strong>broadcast</strong>: every host on the network gets it. The hosts that do not have the address stay silent. pc-b answers:</p>
-<pre class="output output-fixed">04:41:03.214199 d6:e0:18:d0:a1:7d &gt; 96:a1:b0:c3:9c:1f, ethertype ARP (0x0806), length 42: Reply 10.0.1.20 is-at d6:e0:18:d0:a1:7d, length 28</pre>
+<pre class="output output-fixed">04:47:05.280400 c2:2f:cd:f2:fa:23 &gt; 4e:0e:08:78:10:3e, ethertype ARP (0x0806), length 42: Reply 10.0.1.20 is-at c2:2f:cd:f2:fa:23, length 28</pre>
 <p>The answer goes to pc-a only. It says that <code>10.0.1.20</code> <em>is at</em> pc-b's hardware address.</p>
 <h3>pc-a writes the answer down</h3>
 <p>So it does not have to ask before every packet. This command, short for <em>neighbour</em>, shows the list:</p>
-<pre class="code-block">ip neigh</pre><pre class="output output-fixed">10.0.1.20 dev eth0 lladdr d6:e0:18:d0:a1:7d REACHABLE</pre>
+<pre class="code-block">ip neigh</pre><pre class="output output-fixed">10.0.1.20 dev eth0 lladdr c2:2f:cd:f2:fa:23 REACHABLE</pre>
 <p>After <code>lladdr</code> stands the hardware address. The last word says how sure the host is:</p>
 <dl class="flag-list">
 <dt><code>REACHABLE</code></dt><dd>The host answered a short time ago.</dd>

@@ -24,7 +24,7 @@ mountTask({
       if (!ok['file-is-a-capture']) return '<p>There is a file, but tcpdump cannot read it. It may hold the text that tcpdump prints. Let tcpdump write the packets itself, with the option from the manual.</p>';
       if (none(FRAMES)) return '<p>The file holds no ARP and no ping. Let tcpdump run for at least five seconds, or until it has four packets.</p>';
       if (none(FRAMES.slice(0, 2))) return '<p>The ping is there, but ARP is not. Which word goes with <code>icmp</code>, so that tcpdump takes ARP too?</p>';
-      if (none(FRAMES.slice(2))) return '<p>ARP is there, but the ping is not. Which word goes with <code>arp</code>, so that tcpdump takes the ping too?</p>';
+      if (none(FRAMES.slice(2))) return '<p>ARP is there, but the ping is not. Either tcpdump stopped too soon, or it took only ARP. It needs at least four packets, of both kinds. <a href="../2-4/">Lesson 2.4</a> has a command that chooses them.</p>';
       return '<p>Part of the round is there. Run tcpdump again, and let it take at least four packets.</p>';
     },
     answer: `<p>The option is <code>-w</code>. On the till:</p>${block('tcpdump -c 4 -w /tmp/ping.pcap arp or icmp')}`,
