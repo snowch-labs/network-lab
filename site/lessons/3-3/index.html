@@ -7,13 +7,13 @@
 <title>3.3 Network and broadcast addresses · Chapter 3 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=caa2e73950dd">
-<link rel="stylesheet" href="../../shell/app-status.css?v=caa2e73950dd">
-<link rel="stylesheet" href="../../network-lab.css?v=caa2e73950dd">
-<script src="../../theme.js?v=caa2e73950dd"></script>
-<script src="../machine/libv86.js?v=caa2e73950dd"></script>
-<script type="module" src="lesson.mjs?v=caa2e73950dd"></script>
-<script type="module" src="../../app.mjs?v=caa2e73950dd"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=ba4c8f1d1499">
+<link rel="stylesheet" href="../../shell/app-status.css?v=ba4c8f1d1499">
+<link rel="stylesheet" href="../../network-lab.css?v=ba4c8f1d1499">
+<script src="../../theme.js?v=ba4c8f1d1499"></script>
+<script src="../machine/libv86.js?v=ba4c8f1d1499"></script>
+<script type="module" src="lesson.mjs?v=ba4c8f1d1499"></script>
+<script type="module" src="../../app.mjs?v=ba4c8f1d1499"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/subnets/">Chapter 3: Addresses and subnets</a> <span>Lesson 3 of 4</span></p>
@@ -43,10 +43,10 @@
 <label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">Do you want to ping broadcast?</code></span></label>
 <label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">Network is unreachable</code></span></label>
 </fieldset>
-<template data-feedback="A"><strong>Your guess was not right.</strong> That message comes for an address such as <code>10.0.1.62</code>, which a host could have. <code>10.0.1.63</code> is the last address of the network, and it means every host there.</template>
-<template data-feedback="B"><strong>Your guess was right.</strong> <code>10.0.1.63</code> is the last address of the network, and it means every host there. So ping asks whether you mean that.</template>
-<template data-feedback="C"><strong>Your guess was not right.</strong> <code>10.0.1.63</code> is on pc-a's network: it is the last of the 64 addresses. The last one means every host there.</template>
-<template data-feedback=""><strong>The answer is B.</strong> <code>10.0.1.63</code> is the last address of the network, and it means every host there. So ping asks whether you mean that.</template>
+<template data-feedback="A"><strong>Your guess was not right.</strong> That message comes for an address such as <code>10.0.1.62</code>, which a host could have. The address <code>10.0.1.63</code> is the last one of the network, and it means every host there.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The address <code>10.0.1.63</code> is the last one of the network, and it means every host there. So ping asks whether you mean that.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The address <code>10.0.1.63</code> is on pc-a's network: it is the last of the 64 addresses. The last one means every host there.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The address <code>10.0.1.63</code> is the last one of the network, and it means every host there. So ping asks whether you mean that.</template>
 </div>
 <p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
 </div>

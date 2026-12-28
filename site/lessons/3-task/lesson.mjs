@@ -32,10 +32,11 @@ mountTask({
     passed: 'The office is <code>192.168.20.0/25</code>, sales is <code>192.168.20.128/26</code> and the link is <code>192.168.20.192/30</code>.',
   },
   question: {
-    accept: /^["']?(?:(?:brd|broadcast) )?["']?\+["']?$/,
+    // The sign alone, after brd, or in a whole command. A phone can turn straight quotation marks into curly ones.
+    accept: /^(?:["'\u2018\u2019\u201c\u201d]?\+["'\u2018\u2019\u201c\u201d]?|["'\u2018\u2019\u201c\u201d]?(?:.* )?(?:brd|broadcast) ["'\u2018\u2019\u201c\u201d]?\+["'\u2018\u2019\u201c\u201d]?(?: .*)?)$/,
     replies: [
-      [/^["']?(?:(?:brd|broadcast) )?["']?[-\u2013\u2212]["']?$/, '<p><strong>Not this one.</strong> It sets the host bits to 0, and that gives the first address. In the broadcast address, every host bit is 1.</p>'],
-      [/\d+\.\d+\.\d+/, '<p><strong>That is an address.</strong> It works, but the manual names a sign that you can write in its place.</p>'],
+      [/^(?:["'\u2018\u2019\u201c\u201d]?[-\u2013\u2212]["'\u2018\u2019\u201c\u201d]?|["'\u2018\u2019\u201c\u201d]?(?:.* )?(?:brd|broadcast) ["'\u2018\u2019\u201c\u201d]?[-\u2013\u2212]["'\u2018\u2019\u201c\u201d]?(?: .*)?)$/, '<p><strong>Not this one.</strong> It sets the host bits to 0, and that gives the first address. In the broadcast address, every host bit is 1.</p>'],
+      [/^(?:(?:brd|broadcast) )?\d+(?:\.\d+){3}(?:\/\d+)?$/, '<p><strong>That is an address.</strong> It works, but the manual names a sign that you can write in its place.</p>'],
     ],
     other: '<p><strong>Not this one.</strong> In the manual, look at the entry for <em>broadcast</em> under <em>ip address add</em>. It names two special symbols.</p>',
     answer: '<p>The sign is <code>+</code>.</p>',

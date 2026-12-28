@@ -34,6 +34,9 @@ const LESSONS = {
     fix: [['printer', 'ip addr del 10.0.13.95/27 dev eth0'], ['laptop', 'ping -c 1 10.0.13.90', /1 received/]]},
   '3-4': {id: 'subnets-4', wrongGuess: 'A', right: 'B', run: /ARP, Request who-has 10\.0\.1\.1 tell 10\.0\.1\.10/,
     tryIt: [['pc-a', 'tcpdump -e -n -c 2 icmp', re('MAC > MAC[^\\n]* 10\\.0\\.1\\.10 > 10\\.0\\.2\\.10: ICMP echo request')], ['router', 'ip link', /eth0[^]*eth1/], ['pc-a', 'ping -c 1 10.0.2.10', /ttl=63/]],
+    // The frame of the request goes to the hardware address of the router's eth0.
+    proof: ([frames, links]) => { const to = frames.match(re('MAC > (MAC)[^\\n]*ICMP echo request'))?.[2]; return Boolean(to) && links.match(re('eth0@[^\\n]*\\n\\s*link/ether (MAC)'))?.[1] === to; },
+    proves: 'the request to pc-b goes to the hardware address of the router',
     look: [['laptop', 'ping -c 1 10.3.2.30', /Destination Host Unreachable/], ['printer', 'ping -c 1 10.3.2.30', /1 received/], ['laptop', 'ip addr', /10\.3\.1\.10\/16/]],
     untouched: /That shows that it treats the server as local/, wrong: [['laptop', 'ip addr del 10.3.1.10/16 dev eth0'], ['laptop', 'ip addr add 10.3.1.10/24 dev eth0']], wrongHint: /The laptop has forgotten the router/, reset: true,
     fix: [['laptop', 'ip addr add 10.3.1.10/24 dev eth0'], ['laptop', 'ip addr del 10.3.1.10/16 dev eth0'], ['laptop', 'ping -c 1 10.3.2.30', /1 received/]]},
@@ -97,7 +100,9 @@ async function lesson(context, name, label, log) {
     await fits('step 2');
     await page.click('[data-go-why]');
     check(await page.locator('[data-explain] .takeaway').isVisible(), 'step 3 explains what happened');
-    for (const step of L.tryIt) await run('#term-example', step);
+    const seen = [];
+    for (const step of L.tryIt) seen.push(await run('#term-example', step));
+    if (L.proof) check(L.proof(seen), L.proves);
     await shot('3-why');
     await fits('step 3');
     await page.click('[data-go-fix]');
@@ -111,12 +116,12 @@ async function lesson(context, name, label, log) {
   await press(L.untouched, 'the first Check fails with the hint for an untouched network');
   for (const step of L.wrong) await run('#term-fix', step);
   await press(L.wrongHint, 'a wrong answer gets its own hint');
+  await fits('the hint');
+  await shot('4-hint');
   if (L.reset) {
     await page.click('[data-reset-network]');
     await page.waitForFunction(() => /The network was rebuilt/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 2 * MINUTE});
   }
-  await fits('the hint');
-  if (!L.reset) await shot('4-hint');
   for (const step of L.fix) await run('#term-fix', step);
   await press(L.task ? /^Right\. Part 1 is done/ : /^Fixed\./, 'the Check passes after the fix');
   if (L.task) await sign(page, check);
@@ -133,8 +138,11 @@ async function lesson(context, name, label, log) {
 
 // The task's second part: a wrong sign gets its own reply, and the right one finishes the task.
 async function sign(page, check) {
+  const RIGHT = /^Right: \+\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
-  for (const [typed, want] of [['-', /It sets the host bits to 0/], ['10.0.1.63', /That is an address/], ['*', /It names two special symbols/], ["'+'", /Right: \+\./]]) {
+  for (const [typed, want] of [['-', /It sets the host bits to 0/], ['10.0.1.63', /That is an address/], ['*', /It names two special symbols/], ["'+'", RIGHT],
+    ['brd 10.0.1.63', /That is an address/], ['brd +', RIGHT], ['ip addr add 10.0.1.10/26 brd - dev eth0', /It sets the host bits to 0/], ['ip addr add 10.0.1.10/26 brd + dev eth0', RIGHT],
+    ['+ or -', /It names two special symbols/], ['\u2018+\u2019', RIGHT], ['ip addr add 10.0.1.10/26 dev eth0', /It names two special symbols/], ['+', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');
     check(want.test(await page.locator('[data-question-feedback]').textContent()), `the sign ${typed} gets its own reply`);

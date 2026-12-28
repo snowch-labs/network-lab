@@ -452,10 +452,10 @@ ping -c 1 10.0.1.63
 
 Feedback after the run:
 
-- **A:** Not right. That message comes for an address such as 10.0.1.62, which a host could have. 10.0.1.63 is the last address of the network, and it means every host there.
-- **B:** Right. 10.0.1.63 is the last address of the network, and it means every host there. So ping asks whether you mean that.
-- **C:** Not right. 10.0.1.63 is on pc-a's network: it is the last of the 64 addresses. The last one means every host there.
-- **No guess:** Answer: B. 10.0.1.63 is the last address of the network, and it means every host there. So ping asks whether you mean that.
+- **A:** Not right. That message comes for an address such as 10.0.1.62, which a host could have. The address 10.0.1.63 is the last one of the network, and it means every host there.
+- **B:** Right. The address 10.0.1.63 is the last one of the network, and it means every host there. So ping asks whether you mean that.
+- **C:** Not right. The address 10.0.1.63 is on pc-a's network: it is the last of the 64 addresses. The last one means every host there.
+- **No guess:** Answer: B. The address 10.0.1.63 is the last one of the network, and it means every host there. So ping asks whether you mean that.
 
 ### What happened
 
@@ -627,9 +627,9 @@ tcpdump -n -c 1 arp
 Feedback after the run:
 
 - **A:** Not right. pc-a's question reaches only its own network, and pc-b is not there. pc-a sees that from its prefix, and asks for the router.
-- **B:** Right. 10.0.2.10 is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.
+- **B:** Right. The address 10.0.2.10 is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.
 - **C:** Not right. pc-a does ask for the router, but 10.0.2.1 is on the other network. pc-a's question reaches only its own network, where the router is 10.0.1.1.
-- **No guess:** Answer: B. 10.0.2.10 is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.
+- **No guess:** Answer: B. The address 10.0.2.10 is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.
 
 ### What happened
 
@@ -883,7 +883,8 @@ Answer (shown after three wrong checks):
 > man ip-address
 > ```
 
-The learner types one sign. The page takes `+`, also with `brd` or `broadcast` before it, and in quotation marks.
+The learner types one sign. The page takes `+`, also with `brd` or `broadcast` before it, in a whole command, and in
+quotation marks.
 
 | Typed | Reply |
 |---|---|

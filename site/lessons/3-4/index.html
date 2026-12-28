@@ -7,13 +7,13 @@
 <title>3.4 Same subnet, or through a router? · Chapter 3 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=caa2e73950dd">
-<link rel="stylesheet" href="../../shell/app-status.css?v=caa2e73950dd">
-<link rel="stylesheet" href="../../network-lab.css?v=caa2e73950dd">
-<script src="../../theme.js?v=caa2e73950dd"></script>
-<script src="../machine/libv86.js?v=caa2e73950dd"></script>
-<script type="module" src="lesson.mjs?v=caa2e73950dd"></script>
-<script type="module" src="../../app.mjs?v=caa2e73950dd"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=ba4c8f1d1499">
+<link rel="stylesheet" href="../../shell/app-status.css?v=ba4c8f1d1499">
+<link rel="stylesheet" href="../../network-lab.css?v=ba4c8f1d1499">
+<script src="../../theme.js?v=ba4c8f1d1499"></script>
+<script src="../machine/libv86.js?v=ba4c8f1d1499"></script>
+<script type="module" src="lesson.mjs?v=ba4c8f1d1499"></script>
+<script type="module" src="../../app.mjs?v=ba4c8f1d1499"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/subnets/">Chapter 3: Addresses and subnets</a> <span>Lesson 4 of 4</span></p>
@@ -44,9 +44,9 @@
 <label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">who-has 10.0.2.1</code></span></label>
 </fieldset>
 <template data-feedback="A"><strong>Your guess was not right.</strong> pc-a's question reaches only its own network, and pc-b is not there. pc-a sees that from its prefix, and asks for the router.</template>
-<template data-feedback="B"><strong>Your guess was right.</strong> <code>10.0.2.10</code> is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The address <code>10.0.2.10</code> is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.</template>
 <template data-feedback="C"><strong>Your guess was not right.</strong> pc-a does ask for the router, but <code>10.0.2.1</code> is on the other network. pc-a's question reaches only its own network, where the router is <code>10.0.1.1</code>.</template>
-<template data-feedback=""><strong>The answer is B.</strong> <code>10.0.2.10</code> is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The address <code>10.0.2.10</code> is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.</template>
 </div>
 <p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
 </div>
