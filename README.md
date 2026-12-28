@@ -64,6 +64,8 @@ The site is made the way C Foundry's is:
   After any change of `site/`, run `python3 -B build.py seal` and review the diff.
 - `.github/workflows/pages.yml` runs the checks below on every pull request, and on main deploys the
   built site to GitHub Pages.
+  Each `tests/NAME-browser.cjs` runs in a job of its own, side by side with the others.
+- [`docs/writing-a-chapter.md`](docs/writing-a-chapter.md): how a chapter is written, checked and put online.
 
 ### Verify locally
 
@@ -85,13 +87,7 @@ python3 -B build.py verify
 npm ci --prefix .work/shared/templates/minimal-lab/tests --ignore-scripts --no-audit --no-fund
 export NODE_PATH="$PWD/.work/shared/templates/minimal-lab/tests/node_modules"
 export CHROMIUM=/usr/bin/chromium
-node tests/lesson-browser.cjs .work/web    # lesson 5.4 and Manuals at 390 and 1200 px, light and dark
-node tests/chapter1-browser.cjs .work/web  # chapter 1 at 390 px light and 1200 px dark
-node tests/chapter2-browser.cjs .work/web  # chapter 2, the same widths
-node tests/chapter3-browser.cjs .work/web  # chapter 3, the same widths
-node tests/chapter4-browser.cjs .work/web  # chapter 4, the same widths
-node tests/chapter5-browser.cjs .work/web  # chapter 5's other lessons and task, the same widths
-node tests/small-office-browser.cjs .work/web  # the project of Part 1, the same widths
+for t in tests/*-browser.cjs; do node "$t" .work/web; done   # every chapter and project at 390 and 1200 px
 ~~~
 
 Adjust CHROMIUM for the installed browser. `node tests/serve.cjs .work/web` serves the built site at
