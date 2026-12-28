@@ -10,9 +10,9 @@ mountLesson({
   machine,
   right: 'B',
   example: {
-    network: ['two-lans', 'the network of the example'], hosts: ['router', 'pc-a', 'pc-b'], host: 'router', command: 'ip addr', wide: true,
-    ran: /inet 10\.0\.1\.1\/24[^]*inet 10\.0\.2\.1\/24/,
-    chips: ['ip addr', 'ip route', 'man ip-route'],
+    network: ['two-lans', 'the network of the example'], hosts: ['router', 'pc-a', 'pc-b'], host: 'router', command: 'ip route',
+    ran: /^10\.0\.1\.0\/24 dev eth0 [^\n]*\n10\.0\.2\.0\/24 dev eth1 [^\n]*\s*$/,
+    chips: ['ip route', 'ip addr', 'man ip-route'],
   },
   fix: {
     network: ['three-lans', 'the network to fix', 'router-no-net3-address'], hosts: ['pc-3', 'router', 'pc-1', 'pc-2'],
@@ -31,17 +31,3 @@ mountLesson({
     passed: 'The router has an address on net3 again, so pc-3 can send to it, and the router can send to pc-3.',
   },
 });
-
-// The picture leaves out the router's addresses until a run has shown them.
-const verdict = document.querySelector('[data-verdict]');
-const reveal = () => {
-  for (const text of document.querySelectorAll('[data-net=example] [data-after]')) {
-    if (!text.dataset.before) text.dataset.before = text.textContent;
-    text.textContent = verdict.hidden ? text.dataset.before : text.dataset.after;
-  }
-  const picture = document.querySelector('[data-net=example] [data-after-label]');
-  picture.dataset.beforeLabel ??= picture.getAttribute('aria-label');
-  picture.setAttribute('aria-label', verdict.hidden ? picture.dataset.beforeLabel : picture.dataset.afterLabel);
-};
-new MutationObserver(reveal).observe(verdict, {attributes: true, attributeFilter: ['hidden']});
-reveal();

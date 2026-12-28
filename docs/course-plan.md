@@ -177,7 +177,7 @@ through a router?" (3.1, 3.4). 5.3 first explains that each router takes one off
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 5.1 A router joins two networks | A router has an address on each network it joins | The router has no address on one of its three networks |
+| 5.1 A router joins two networks | A router knows each network that it has an address on: Linux adds that route by itself | The router has no address on one of its three networks |
 | 5.2 The default gateway | Anything not local goes to the gateway, which must be on the host's own network | A host has no gateway: give it the right one of the router's three addresses |
 | 5.3 traceroute shows each router on the way | Each router on the path answers once, in order | Read a trace to find where a path goes wrong (a route sends traffic the long way) |
 | 5.4 Why can't r1 reach r4? | A router forwards only when forwarding is on; packets addressed to the router itself still get a reply | r3 has every route but does not forward |
