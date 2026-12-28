@@ -81,6 +81,8 @@ export const sections = {
     ["on office ip route add default via 10.6.22.3 metric 100", EXISTS],
     route("office", "add default via 10.6.22.3 metric 200"), checks(OLD2),
     route("office", "add 10.6.9.0/24 via 10.6.21.2"), checks({...OLD2, "server-through-fibre": true}), route("office", "del 10.6.9.0/24"),
+    // With replace and another metric, the old route stays.
+    route("office", "del default via 10.6.22.3 metric 200"), route("office", "replace default via 10.6.22.3 metric 200"), checks(OLD2),
     // Another right answer: a better metric for fibre.
     route("office", "add default via 10.6.21.2 metric 10"), checks(all([...C2, ...H2])),
     up("routes-backup", "backup-first"),
@@ -108,8 +110,9 @@ export const sections = {
     route("r2", "del 10.6.45.0/24"), checks({...OLD3, "r3-sends-back-to-r2": false, "r2-sends-to-r3": false}), route("r2", "add 10.6.45.0/24 via 10.6.23.3"),
     route("r3", "replace 10.6.45.0/24 via 10.6.34.4"), checks({...all(C3), "r3-sends-server-to-r4": true, "r3-sends-back-to-r2": false}),
     [T("r1", "10.6.45.5", 6), trace("10.6.12.2", "10.6.23.3", "10.6.34.4", "10.6.45.5")],
-    // A default route in place of the one for the network is right too.
-    route("r3", "del 10.6.45.0/24"), route("r3", "add default via 10.6.34.4"), checks(all(C3)),
+    // The server alone, without a route for its network, is not enough.
+    route("r3", "del 10.6.45.0/24"), route("r3", "add 10.6.45.5/32 via 10.6.34.4"), checks({...OLD3, "r1-reaches-server": true, "r3-sends-server-to-r4": true, "r3-sends-back-to-r2": false}), route("r3", "del 10.6.45.5/32"),
+    // A default route in place of the one for the network is right too. route("r3", "add default via 10.6.34.4"), checks(all(C3)),
   ],
   "6.4": [
     up("routes-four-lans"),
@@ -141,7 +144,7 @@ export const sections = {
     route("r1", "del 10.6.4.0/22"), route("r1", "del 10.6.4.0/23"), route("r1", "add 10.6.0.0/21 via 10.6.2.2"), checks({...OLD4, [S4]: false}),
   ],
   "6-task": [
-    up("routes-task"),
+    up("routes-task", "no-routes"),
     ["on r1 ip route", lines("default via 10.6.1.9 dev eth0", "10.6.1.0/24 dev eth0 proto kernel scope link src 10.6.1.1", "10.6.2.0/24 dev eth1 proto kernel scope link src 10.6.2.1", "10.6.3.0/24 dev eth2 proto kernel scope link src 10.6.3.1")],
     checks(OLD5),
     route("r1", "add 10.6.8.0/21 via 10.6.2.2"), checks({...all(C5), "r1-reaches-lan11": false, "lan11-goes-to-r3": false}),
@@ -153,15 +156,17 @@ export const sections = {
     ["on isp ping -c 1 10.6.12.1", REPLY], checks(all(C5)), ["free -m | sed -n 2p"],
   ],
   "6-task-more": [
-    up("routes-task"),
+    up("routes-task", "no-routes"),
     // One route for each network works, but these are five.
     ...LANS.map(n => route("r1", `add 10.6.${n}.0/24 via ${n === 11 ? "10.6.3.3" : "10.6.2.2"}`)), checks({...all(C5), "two-routes-are-enough": false}),
     ["on r1 ip route add 10.6.8.0/20 via 10.6.2.2", "Error: Invalid prefix for given prefix length."],
     // A summary that reaches too far, and a default route that is changed.
     ...[8, 9, 10, 12].map(n => route("r1", `del 10.6.${n}.0/24`)), route("r1", "add 10.6.0.0/20 via 10.6.2.2"), checks({...all(C5), "others-go-to-isp": false}),
     route("r1", "del 10.6.0.0/20"), route("r1", "replace default via 10.6.2.2"), checks({...all(C5), "default-goes-to-isp": false, "others-go-to-isp": false}),
+    // The summary through the wrong router: nothing comes back, and no line about a shorter way.
+    up("routes-task", "no-routes"), route("r1", "add 10.6.8.0/21 via 10.6.3.3"), ["on r1 ping -c 1 -W 2 10.6.8.1", /^PING [^\n]*\n\n--- /],
     // unreachable and prohibit drop the packet too, and tell the sender.
-    up("routes-task"), route("r1", "add 10.6.8.0/21 via 10.6.2.2"),
+    up("routes-task", "no-routes"), route("r1", "add 10.6.8.0/21 via 10.6.2.2"),
     route("r2", "add unreachable 10.6.8.0/21"), ["on isp ping -c 1 10.6.14.1", "Destination Host Unreachable"], route("r2", "del 10.6.8.0/21"),
     route("r2", "add prohibit 10.6.8.0/21"), ["on isp ping -c 1 10.6.14.1", "Packet filtered"],
   ],

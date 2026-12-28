@@ -4,9 +4,10 @@
 #   r1 -------------+-- 10.6.2.0/24 -- r2 -- lan8, lan9, lan10, lan12
 #                   +-- 10.6.3.0/24 -- r3 -- lan11
 #
-# lan8 is 10.6.8.0/24, and so on. r1 has only its default route, through isp. Two more routes are enough:
-# 10.6.8.0/21 through r2, and 10.6.11.0/24 through r3. The summary also covers lan13 to lan15, which nobody
-# has: r2 sends packets for them back to r1. Part 2 of the task ends that with a blackhole route on r2.
+# lan8 is 10.6.8.0/24, and so on. Besides its default route, through isp, r1 needs two routes: 10.6.8.0/21
+# through r2, and 10.6.11.0/24 through r3. The fault no-routes takes them away, and the learner puts them back.
+# The summary also covers lan13 to lan15, which nobody has: r2 sends packets for them back to r1. Part 2 of the
+# task ends that with a blackhole route on r2.
 version: 1
 name: routes-task
 title: Five networks
@@ -38,6 +39,7 @@ hosts:
     networks: {net1: 10.6.1.1, net2: 10.6.2.1, net3: 10.6.3.1}
     forwarding: true
     gateway: 10.6.1.9
+    routes: [{to: 10.6.8.0/21, via: 10.6.2.2}, {to: 10.6.11.0/24, via: 10.6.3.3}]
     services: [no-redirects]
   r2:
     description: joins lan8, lan9, lan10 and lan12
@@ -50,10 +52,21 @@ hosts:
     networks: {net3: 10.6.3.3, lan11: 10.6.11.1}
     forwarding: true
     gateway: 10.6.3.1
+    services: [no-redirects]
   isp:
     description: the provider's router, for everything else
     networks: {net1: 10.6.1.9}
     routes: [{to: 10.6.0.0/16, via: 10.6.1.1}]
+
+faults:
+  no-routes:
+    description: r1 has no route to the five networks
+    apply:
+      - {host: r1, run: "ip route del 10.6.8.0/21"}
+      - {host: r1, run: "ip route del 10.6.11.0/24"}
+    revert:
+      - {host: r1, run: "ip route replace 10.6.8.0/21 via 10.6.2.2"}
+      - {host: r1, run: "ip route replace 10.6.11.0/24 via 10.6.3.3"}
 
 checks:
   r1-reaches-lan8:

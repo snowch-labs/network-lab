@@ -12,14 +12,14 @@ default gateway, `ip route add` and `ip route replace` (5.2), traceroute, its op
 
 | Lesson | Prediction | Misconception targeted | Fault in the fix step |
 |---|---|---|---|
-| 6.1 The longest prefix wins | Yes, 3 choices | The first line that fits is used; or the bigger network wins | An old route sends one network to a router that no longer leads there |
+| 6.1 When several routes fit | Yes, 3 choices | The first line that fits is used; or the bigger network wins | An old route sends one network to a router that no longer leads there |
 | 6.2 Several routes to one place | Yes, 3 choices | The higher metric is the better one; or Linux shares the packets out | The backup route has the lower metric, so it carries everything |
-| 6.3 A routing loop | Yes, 3 choices | A router notices that a packet comes back; or a router without the route stops it | One router in a line sends packets back |
-| 6.4 Summarising routes | Yes, 3 choices | A route covers only the network whose number it shows | A summary covers a network behind another router |
+| 6.3 A packet that nobody can deliver | Yes, 3 choices | A router notices that a packet comes back; or a router without the route stops it | One router in a line sends packets back |
+| 6.4 How far does a route reach? | Yes, 3 choices | A route covers only the network whose number it shows | A summary covers a network behind another router |
 | Chapter 6 task | No (checked task) | — | Five networks behind two routers, and no route to them |
 
 Commands this chapter teaches, in order: `ip route get` and `ip route del` (6.1), `metric` in `ip route add` (6.2). The words
-**metric** (6.2), **routing loop** (6.3) and **summary** (6.4) are new too. The word for a route that drops packets,
+**metric** (6.2), **routing loop** (6.3) and **summary** (6.4) are new too, and so is the message `Destination Net Unreachable` (6.1). The word for a route that drops packets,
 `blackhole`, is the answer of the task's manual question.
 
 Each lesson's idea in one sentence:
@@ -35,7 +35,7 @@ guide asks. Hints are tried from the top, and the first one that fits is shown.
 
 ---
 
-## 6.1 The longest prefix wins
+## 6.1 When several routes fit
 
 ### The example network (scenario `routes-three-ways`, no fault)
 
@@ -92,7 +92,7 @@ Output (verified):
 ```
 
 > For 10.7.3.5, r1 would send to 10.0.1.4, which is r4, through `eth0`, and from its own address 10.0.1.1. The rest you can
-> leave out: `uid 0` is the user who asked, and `cache` is about how Linux stores the answer.
+> leave out: *uid 0* is the user who asked, and *cache* is about how Linux stores the answer.
 >
 > **A route fits when the network part is the same.** The prefix says how much of the address r1 compares:
 >
@@ -116,8 +116,12 @@ Output (verified):
 > ip route del NETWORK
 > ```
 >
-> Packets for that network then take the next longest route that fits. When there is no such route to take away, Linux prints
-> `RTNETLINK answers: No such process`.
+> Packets for that network then take the route with the next longest prefix. When there is no such route to take away, Linux prints
+> this:
+>
+> ```text
+> RTNETLINK answers: No such process
+> ```
 >
 > Watch for: a wrong route with a long prefix wins over a right one with a shorter prefix.
 >
@@ -134,7 +138,7 @@ Output (verified):
 >    ip route get 10.8.1.1
 >    ```
 >
-> 2. Take the longest route away, and ask for the first address again. Which route is the longest now?
+> 2. Take the route that r1 used in the example away, and ask for 10.7.3.5 again. Which route has the longest prefix now?
 >
 >    ```sh
 >    ip route del 10.7.3.0/24
@@ -159,7 +163,12 @@ pc ──── net1 ──── r1 ─────────────┤ 
 >
 > **Should work:** on the pc, `ping -c 1 10.6.7.10` gets a reply, and r1 sends packets for the whole network 10.6.7.0/24 to r2.
 >
-> 1. On the pc, ping the server. The line that begins with `From` has the address of the router that knows no way.
+> 1. On the pc, ping the server. This line comes from a router that has no route for the address, and it begins with the address of that
+>    router:
+>
+>    ```text
+>    From 10.6.13.3 icmp_seq=1 Destination Net Unreachable
+>    ```
 > 2. On r1, look at the routes, and ask which one it uses for the server:
 >
 >    ```sh
@@ -212,11 +221,14 @@ Why this fix step is not the example: the example only asks, and nothing is wron
 
 ### Decisions for 6.1
 
-1. **`ip route get` is taught here.** The task of chapter 5 has it as the answer to its manual question. A learner may have
+1. **Titles that do not answer the question.** The plan's titles were "The longest prefix wins" (6.1), "A routing loop" (6.3) and
+   "Summarising routes" (6.4). Each gives the answer away before the guess, so they are called "When several routes fit", "A packet that
+   nobody can deliver" and "How far does a route reach?" now.
+2. **`ip route get` is taught here.** The task of chapter 5 has it as the answer to its manual question. A learner may have
    skipped that, so this lesson explains the command and its whole output again.
-2. **The example sends nothing.** The question is which route r1 chooses, and this command answers exactly that. So the
+3. **The example sends nothing.** The question is which route r1 chooses, and this command answers exactly that. So the
    example needs no networks behind the three routers.
-3. **Three routes, and not two.** With only the default route and a `/24`, a learner who thinks that the default is a last
+4. **Three routes, and not two.** With only the default route and a `/24`, a learner who thinks that the default is a last
    resort is right without the idea of the longest prefix.
 
 ---
@@ -305,7 +317,7 @@ traceroute to 10.0.2.10 (10.0.2.10), 30 hops max, 60 byte packets
 >
 > For a default route, the word `default` stands in place of the network.
 >
-> Watch for: `ip route replace` with another metric does not change the old route. It adds one more, because Linux takes a
+> Watch for: with `replace` and another metric, the old route does not change. It adds one more, because Linux takes a
 > route with another metric for another route.
 >
 > Watch for: r1 notices only that its own link is off. When r2 loses its way to the server, r1 goes on sending to r2. Chapter 17
@@ -390,11 +402,11 @@ Hints:
 | Result | Hint |
 |---|---|
 | `links-are-on` fails | One of the office's two links is off, and both were on. Choose **Reset network**, and change only a route. |
-| `fibre-is-there` fails | The office has no default route through fibre now. Add one through 10.6.21.2, with a lower metric than the one through mobile. |
+| `fibre-is-there` fails | The office has no default route through fibre now. Add one through 10.6.21.2. Its metric has to be lower than that of the backup through mobile. |
 | `backup-is-there` fails | The office has no default route through mobile now, so it has no backup. Add one through 10.6.22.3, with a higher metric than the one through fibre. |
 | `office-uses-fibre` passes, but `office-reaches-server` fails | The routes of the office are right now. Something else changed: choose **Reset network**, and change only one route on the office's router. |
-| `server-through-fibre` passes | Packets for the server go through fibre now, but packets for other addresses do not. The two default routes decide about those. Compare their metrics. |
-| Any other result | The office does not send packets for the server to fibre yet. On the office's router, run `ip route`, and compare the metrics of the two default routes. Which one does Linux use? |
+| `server-through-fibre` passes | Packets for the server go through fibre now, but packets for other addresses do not. The default routes decide about those. Compare all their metrics. Is an old one still there? |
+| Any other result | The office does not send packets for the server to fibre yet. On the office's router, run `ip route`, and compare the metrics of all the default routes. Which one does Linux use? Is an old one still there? |
 
 Done: "Lesson 6.2 done. The fast link carries the packets, and the backup waits until it is needed."
 
@@ -420,7 +432,7 @@ on the wrong one. The example's route for 10.0.2.0/24 cannot be added here.
 
 ---
 
-## 6.3 A routing loop
+## 6.3 A packet that nobody can deliver
 
 ### The example network (scenario `routes-circle`, no fault)
 
@@ -517,7 +529,7 @@ From 10.0.12.2 icmp_seq=1 Time to live exceeded
 >    ip route get 10.0.9.10
 >    ```
 >
-> 3. On r2, take the default route away. Then ping again from the pc. Who answers now, and what does it say?
+> 3. On r2, take the default route away. Then ping again from the pc. Now r2 has no route for the address, and says so: *Destination Net Unreachable*. Which message helps you more?
 >
 >    ```sh
 >    ip route del default
@@ -535,7 +547,8 @@ r1 ── net12 ── r2 ── net23 ── r3 ── net34 ── r4 ── n
 
 > r1 gets no reply from the server. All links work, and every router forwards. One route on one router is wrong.
 >
-> **Should work:** on r1, `ping -c 1 10.6.45.5` gets a reply.
+> **Should work:** on r1, `ping -c 1 10.6.45.5` gets a reply, and every router sends packets for the whole network
+> 10.6.45.0/24 towards the server.
 >
 > 1. On r1, trace the way to the server:
 >
@@ -571,10 +584,10 @@ Hints:
 |---|---|
 | `r2-sends-to-r3` fails | r2 sent packets for the server's network to r3, and that was right. It does not any more. Choose **Reset network**, and look at the other router in the loop. |
 | `r3-sends-net45-to-r4` passes, but `r1-reaches-server` fails | r3 sends packets for the server's network to r4 now. Something else changed on the way: choose **Reset network**, and change only one route. |
-| `r3-sends-server-to-r4` passes | The server's packets go to r4 now, but not packets for every address of its network. On r3, run `ip route`. The old route for 10.6.45.0/24 is still there. Change that one. |
+| `r3-sends-server-to-r4` passes | The server's packets go to r4 now, but not packets for every address of its network, 10.6.45.0/24. On r3, run `ip route`. One route for the whole network has to lead to 10.6.34.4. |
 | `r3-sends-back-to-r2` passes, first or second wrong check | The loop is still there. Trace the way from r1: two routers take turns. In the picture, which of them is nearer to the server? Where should that one send the packet, and what does its route say? |
-| `r3-sends-back-to-r2` passes, later wrong checks | The loop is between r2 and r3. r2 is right: the server is behind r3. But r3 has a route for 10.6.45.0/24 that goes back to r2. |
-| Any other result | r3 does not send the server's packets back to r2 any more, but it does not send them to r4 either. On r3, set a route for 10.6.45.0/24, with r4's address on net34 after `via`. |
+| `r3-sends-back-to-r2` passes, later wrong checks | The loop is between r2 and r3. r2 is right: the server is behind r3. But r3's route for the server goes back to r2. |
+| Any other result | r3 does not send the server's packets back to r2 any more, but it does not send them to r4 either. On r3, set a route for 10.6.45.0/24, with r4's address on net34 after `via`. If Linux refuses it, choose **Reset network**. |
 
 Done: "Lesson 6.3 done. r3 sends the packets on to r4, so they leave the loop and get to the server."
 
@@ -600,7 +613,7 @@ the network is there, the loop is in the middle of a line, and the learner has t
 
 ---
 
-## 6.4 Summarising routes
+## 6.4 How far does a route reach?
 
 ### The example network (scenario `routes-four-lans`, no fault)
 
@@ -674,7 +687,7 @@ Output (verified):
 > From 4 to 7, the first six bits are the same, so one route fits all four networks. At 8 they are different.
 >
 > A route that stands for several networks is called a **summary**. It keeps the list short: here one route does the work of
-> four, and it goes on working when r2 gets more hosts on these networks.
+> four, and r1 needs no new route when r2 gets another network in this range.
 >
 > **Which networks a summary can cover.** Each bit less in the prefix doubles the size:
 >
@@ -691,7 +704,7 @@ Output (verified):
 > Watch for: a summary covers everything in its range, also a network that is behind another router, or one that nobody
 > has. For an exception, there is the longest prefix: a route for one network with `/24` wins over the summary.
 >
-> Remember: one route can stand for several networks, when they lie side by side and begin at the right number.
+> Remember: one route can stand for all the networks in its range. The prefix says how far the range reaches.
 
 ### Try it (optional)
 
@@ -809,7 +822,7 @@ too many, and the learner has to work out where it ends.
 
 ## Chapter 6 task: Five networks, few routes
 
-### The network (scenario `routes-task`, no fault)
+### The network (scenario `routes-task`, fault `no-routes`)
 
 ```text
              ┌── net1 ── isp            everything else
@@ -857,7 +870,8 @@ Hints. The second and third are tried for the five networks in order, and NETWOR
 | `two-routes-are-enough` fails | All five networks work, with more than two routes. Look at r2's third numbers: 8, 9, 10 and 12. One summary can cover them all. It may cover 11 too, because r3's route can have a longer prefix. |
 | Any other result | r1's routes are right now, but a ping gets no reply. Something else changed: choose **Reset network**, and add only the two routes on r1. |
 
-Passed: "Part 1 is done. One summary and one exception lead to five networks."
+Passed: "Part 1 is done. One summary and one exception lead to five networks. The summary also covers 10.6.14.0/24, which nobody has. To
+see where a packet for it goes, run this on isp:", with `traceroute -n -q 1 -w 1 -m 6 10.6.14.1` in a block. The trace prints r1 and r2 in turn.
 
 Answer (shown after three wrong checks):
 
@@ -871,15 +885,11 @@ Answer (shown after three wrong checks):
 
 **Part 2: find a word in the manual**
 
-> Your summary from part 1 also covers 10.6.14.0/24, a network that nobody has. r2 has no route for it but its default route, and
-> that one leads back to r1. So a packet for 10.6.14.1 goes round in a loop. When part 1 is done, you can see it on isp:
->
-> ```sh
-> traceroute -n -q 1 -w 1 -m 6 10.6.14.1
-> ```
+> One route for several networks can also cover a network that nobody has. When r2 gets a packet for such a network, it has only its
+> default route for it, and that one leads back to r1. So the packet goes round in a loop.
 >
 > r2 can have a route that drops such packets, and tells nobody. It has a word in front of the network, and no router
-> after it. The network is the one of your summary:
+> after it. The network is the one of your route to r2:
 >
 > ```text
 > ip route add WORD NETWORK
@@ -917,8 +927,8 @@ Done: "Chapter 6 done. Two routes lead to five networks, and you found the word 
    r3 lies between those of r2, so the task needs the summary and the longest prefix together.
 2. **The number of routes is given.** The plan says "as few routes as possible". The learner cannot know when the smallest number
    is reached, so the page says that two are enough. Which two is the task.
-3. **The page does not name the summary.** Part 2 stands on the same page, so it speaks of "your summary". Its network is in the answer
-   of part 1 only.
+3. **The page does not name the summary.** Part 2 stands on the same page, so it speaks only of a network that nobody has. The address
+   to try, 10.6.14.1, comes when part 1 is done.
 4. **Part 2 goes on from part 1.** The summary covers networks that nobody has, and that makes the loop of 6.3. A `blackhole` route
    for the summary is what people use against it on real routers.
 
@@ -928,13 +938,14 @@ Done: "Chapter 6 done. Two routes lead to five networks, and you found the word 
 
 | Command | What it does | In the terminal | Official page |
 |---|---|---|---|
+| `ip link set INTERFACE down` | Turns an interface off, and `up` turns it on. Routes through it go when it is off. | `man ip-link` | [ip-link(8)](https://manpages.debian.org/bookworm/iproute2/ip-link.8.en.html) |
 | `ip route get ADDRESS` | Shows the one route that this host would use for an address. It sends nothing. | `man ip-route` | [ip-route(8)](https://manpages.debian.org/bookworm/iproute2/ip-route.8.en.html) |
 | `ip route del NETWORK` | Takes a route away. With `via ADDRESS` after it, it takes the one through that router. | `man ip-route` | the same page |
 | `ip route add NETWORK via ADDRESS metric NUMBER` | Adds a route with a metric. Among routes with the same prefix, the lowest metric is used. | `man ip-route` | the same page |
 | `ip route replace NETWORK via ADDRESS` | Changes the route for a network, or adds it when there is none. | `man ip-route` | the same page |
 | `traceroute -n -m 6 ADDRESS` | Shows the routers on the way, and gives up after line 6. | `man traceroute` | [traceroute(1)](https://manpages.debian.org/bookworm/traceroute/traceroute.db.1.en.html) |
 
-The course has both pages already. In the task, the panel does not name the word.
+The course has these pages already. In the task, the panel does not name the word.
 
 ---
 
@@ -948,7 +959,7 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./routing-tables-steps.mjs
 ```
 
-Of its 195 steps, 194 say what they expect, and each of those gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier one of the same commands in the
+Of its 202 steps, 201 say what they expect, and each of those gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier one of the same commands in the
 same guest. Times change from run to run.
 
 **The example is not the answer (issue #20).** For 6.1 to 6.4, the steps file runs the example's command and the Try it commands on
@@ -963,7 +974,7 @@ every host of the network to fix, and then the checks. The result was the same a
   through mobile with metric 200 while the one with 50 is still there; a route for the server's network alone.
 - **6.3** The trace prints r1 and r2 in turn, and ping prints `Time to live exceeded`. Without r2's default route, r2 answers
   `Destination Net Unreachable`. In the network to fix, r2 and r3 take turns. Accepted: the route changed to r4; a default route through r4 in
-  its place. Refused: the route taken away; a route for the server alone; r2's route taken away.
+  its place. Refused: the route taken away; a route for the server alone, with the old route and without it; r2's route taken away.
 - **6.4** 10.0.7.10 goes to r2 and 10.0.8.10 to r3. Linux refuses 10.0.6.0/22. In the network to fix, the pc's ping to 10.6.6.1 goes round
   between r1 and r2. Accepted: 10.6.4.0/23 in place of the `/22`; a route for 10.6.6.0/24 through r3 beside it. Refused: the `/23`
   beside the `/22`; no summary at all; a `/21`; a changed default route.

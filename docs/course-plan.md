@@ -214,10 +214,10 @@ interface where it came in; the scenarios turn that off, because no lesson expla
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 6.1 The longest prefix wins | A `/24` route beats a `/16` route and the default route | The server's network has moved, and an old route for it still points to the other router |
+| 6.1 When several routes fit | A `/24` route beats a `/16` route and the default route | The server's network has moved, and an old route for it still points to the other router |
 | 6.2 Several routes to one place | With the same prefix, the lowest metric wins, and the other route is a backup | The backup route has the better metric |
-| 6.3 A routing loop | Two routers point at each other until TTL runs out | Four routers in a line: find the loop with traceroute, and then which of its two routers is wrong |
-| 6.4 Summarising routes | One `/22` instead of four `/24`s | A summary that covers a network it should not |
+| 6.3 A packet that nobody can deliver | Two routers point at each other until TTL runs out | Four routers in a line: find the loop with traceroute, and then which of its two routers is wrong |
+| 6.4 How far does a route reach? | One `/22` instead of four `/24`s | A summary that covers a network it should not |
 | Task | Route five networks with as few routes as possible: a summary, and an exception with a longer prefix. Then find in the manual the word for a route that drops packets silently | |
 
 ### 7. ICMP, TTL and packet size
