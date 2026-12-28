@@ -94,7 +94,10 @@ async function lesson(context, name, label, log) {
     // look again only then, and only for that command.
     const [host, command, want] = L.tryIt;
     let seen = await run('#term-example', [host, command]);
-    for (let i = 0; command === 'ip neigh' && seen.trim() === `${host}# ip neigh` && i < 5; i++) seen = await run('#term-example', [host, command]);
+    for (let i = 0; command === 'ip neigh' && seen.trim() === `${host}# ip neigh` && i < 5; i++) {
+      await page.click('#term-example .term-clear');   // so that the wait cannot take the old line for the new one
+      seen = await run('#term-example', [host, command]);
+    }
     check(want.test(seen), `on ${host}, ${command} prints what the lesson says`);
     await shot('3-why');
     await fits('step 3');
