@@ -36,7 +36,7 @@ const LESSONS = {
     look: [['laptop', 'ping -c 1 10.4.3.20', /Destination Host Unreachable/], ['switch', 'bridge -d link', /eth2@[^]*bcast_flood off/]],
     untouched: /The question for the printer is a broadcast/, wrong: [['printer', 'ping -c 1 10.4.3.10', /1 received/], ['laptop', 'ping -c 1 10.4.3.20', /1 received/]], wrongHint: /because it already knows the printer's hardware address/,
     fix: [['switch', 'bridge link set dev eth2 bcast_flood on'], ['laptop', 'ping -c 1 10.4.3.20', /1 received/]]},
-  '4-4': {id: 'switches-4', wrongGuess: 'B', right: 'C', run: /(?:ARP, Request who-has 10\.0\.1\.99 tell 10\.0\.1\.10[^]*){5}5 packets captured/,
+  '4-4': {id: 'switches-4', wrongGuess: 'B', right: 'C', run: /(?:ARP, Request who-has 10\.0\.1\.99 tell 10\.0\.1\.10[^]*){5}5 packets captured/, again: true,
     // Stop ends a tcpdump in the middle of the flood.
     tryIt: [['pc-a', 'ping -c 3 10.0.1.20', /0 received/], ['pc-b', 'tcpdump -n arp', /who-has[^]*packets captured/, 5000], ['switch-1', 'ip link set br0 type bridge stp_state 1'], ['switch-2', 'ip link set br0 type bridge stp_state 1'],
       ['switch-1', 'sleep 15; bridge link', PORTS], ['switch-2', 'bridge link', PORTS], ['pc-a', 'ping -c 3 10.0.1.20', /[123] received/], ['switch-1', 'ip link set eth1 down'], ['pc-a', 'sleep 15; ping -c 3 10.0.1.20', /[123] received/]],
@@ -162,7 +162,8 @@ async function word(page, check) {
   const RIGHT = /^Right: isolated\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
   for (const [typed, want] of [['guard', /about the messages of STP/], ['bcast_flood', /they would still reach each other/], ['hairpin', /which other ports a port can reach/], ['vlan', /can communicate with/], ['isolated off', /^Almost/],
-    ['Isolated', RIGHT], ['isolated on', RIGHT], ['bridge link set dev eth1 isolated on', RIGHT], ['isolated', RIGHT]]) {
+    ['Isolated', RIGHT], ['isolated on', RIGHT], ['bridge link set dev eth1 isolated on', RIGHT], ['"isolated"', RIGHT], ['\u2018isolated\u2019', RIGHT], ['isolated.', RIGHT],
+    ['bridge link set isolated on dev eth0', RIGHT], ['bridge link set dev eth0 isolated on; bridge link set dev eth1 isolated on', RIGHT], ['isolated on or isolated off', /^Almost/], ['isolated', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');
     check(want.test(await page.locator('[data-question-feedback]').textContent()), `the word ${typed} gets its own reply`);

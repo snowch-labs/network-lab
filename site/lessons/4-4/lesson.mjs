@@ -12,7 +12,10 @@ mountLesson({
   example: {
     network: ['switch-two-cables', 'the network of the example', 'second-cable'], hosts: ['pc-b', 'pc-a', 'switch-1', 'switch-2'], host: 'pc-b', command: 'tcpdump -n -c 5 arp',
     ran: /(?:ARP, Request who-has 10\.0\.1\.99 tell 10\.0\.1\.10, length 28\n[^]*){5}5 packets captured/,
-    also: {before: 'on pc-a ping -c 1 -W 1 10.0.1.99 >/dev/null'},
+    // First the network as in the picture: STP off, both cables in, and nothing going round. Then one question.
+    also: {before: ["for s in switch-1 switch-2; do on $s 'ip link set br0 type bridge stp_state 0; ip link set eth2 down; ip link set eth1 master br0 up'; done; sleep 1",
+      "for s in switch-1 switch-2; do on $s 'ip link set eth2 master br0 up; ip link set br0 type bridge fdb_flush'; done",
+      "on pc-a 'ip neigh flush dev eth0; ping -c 1 -W 1 10.0.1.99' >/dev/null"].join('; ')},
     chips: ['bridge link', 'ping -c 3 10.0.1.20', 'tcpdump -n -c 5 arp'],
   },
   fix: {

@@ -29,8 +29,8 @@ mountTask({
     passed: 'The loop is gone, and all four hosts are on office and get broadcasts.',
   },
   question: {
-    // The word alone, with on after it, or in a whole command.
-    accept: /^(?:(?:bridge )?(?:link )?(?:set )?dev \S+ )?isolated(?: on)?$/,
+    // The word alone, with on after it, or in a whole command, in any order. Quotation marks and a full stop do not matter.
+    accept: /^["'\u2018\u2019\u201c\u201d]?(?:isolated(?: on)?|(?!.*\bisolated off\b)(?!.* or )(?:(?:bridge )?link set|set|dev) (?:.* )?isolated\b.*?)["'\u2018\u2019\u201c\u201d]?\.?["'\u2018\u2019\u201c\u201d]?$/,
     replies: [
       [/\bisolated off\b/, '<p><strong>Almost.</strong> That is the setting, but it has to be on.</p>'],
       [/\b(?:bcast_flood|mcast_flood|flood)\b/, '<p><strong>Not this one.</strong> It is about frames that go out of every port. Once the switch knows where the two are, they would still reach each other.</p>'],

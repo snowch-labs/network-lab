@@ -576,9 +576,9 @@ Hints:
 | `ports-on-switch` fails | One of the three ports is not on the switch any more. They were all right there. Choose **Reset network**, and change only a setting of a port. |
 | `laptop-port-gets-broadcasts` or `camera-port-gets-broadcasts` fails | The switch does not send broadcasts to the laptop or the camera now, and before it did. Choose **Reset network**, and change only the port that is different. |
 | `printer-port-gets-broadcasts` passes, another check fails | The setting of the printer's port is right now, but one of the hosts still gets no answer. Something else changed. Choose **Reset network**, and change only that setting. |
-| `laptop-reaches-printer` passes, first or second wrong check | The laptop gets a reply just now, because it already knows the printer's hardware address. But the check asked for the printer again, and no answer came. On the switch, run `bridge -d link`, and compare the words under the three ports. |
+| `laptop-reaches-printer` passes, first or second wrong check | The laptop gets a reply just now, because it already knows the printer's hardware address. But the check asked for the printer again, and no answer came. On the switch, run `bridge -d link`, and compare the words under the three ports. One of them is different. |
 | First or second wrong check | The question for the printer is a broadcast. On the switch, run `bridge -d link`, and compare the words under the three ports. One of them is different. |
-| Later wrong checks | Under eth2, the printer's port, stands `bcast_flood off`. So no question gets to the printer. Turn it on with the command in step 3. |
+| Later wrong checks | Under eth2, the printer's port, the setting `bcast_flood` is off. So no question gets to the printer. Turn it on with the command in step 3. |
 
 Done: "Lesson 4.3 done. Questions get to the printer again, so everyone can find it."
 
@@ -621,7 +621,7 @@ Text before the choices:
 > pc-a asks once, with ARP, who has 10.0.1.99. No host has this address, so nobody answers. The command shows the
 > questions that get to pc-b, and stops after five, if there are that many.
 
-The command, on pc-b, after the page has let pc-a ask once:
+The command, on pc-b, after the page has put both cables back as in the picture, and let pc-a ask once:
 
 ```sh
 tcpdump -n -c 5 arp
@@ -877,7 +877,8 @@ Answer (shown after three wrong checks):
 > man bridge
 > ```
 
-The learner types one word. The page takes `isolated`, also with `on` after it, and in a whole command.
+The learner types one word. The page takes `isolated`, also with `on` after it, in quotation marks, and in a whole command in any
+order.
 
 | Typed | Reply |
 |---|---|

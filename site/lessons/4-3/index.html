@@ -7,13 +7,13 @@
 <title>4.3 Broadcasts reach everyone · Chapter 4 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=0b9c9c99c8b5">
-<link rel="stylesheet" href="../../shell/app-status.css?v=0b9c9c99c8b5">
-<link rel="stylesheet" href="../../network-lab.css?v=0b9c9c99c8b5">
-<script src="../../theme.js?v=0b9c9c99c8b5"></script>
-<script src="../machine/libv86.js?v=0b9c9c99c8b5"></script>
-<script type="module" src="lesson.mjs?v=0b9c9c99c8b5"></script>
-<script type="module" src="../../app.mjs?v=0b9c9c99c8b5"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a89f0225f43a">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a89f0225f43a">
+<link rel="stylesheet" href="../../network-lab.css?v=a89f0225f43a">
+<script src="../../theme.js?v=a89f0225f43a"></script>
+<script src="../machine/libv86.js?v=a89f0225f43a"></script>
+<script type="module" src="lesson.mjs?v=a89f0225f43a"></script>
+<script type="module" src="../../app.mjs?v=a89f0225f43a"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/switches/">Chapter 4: Switches and broadcasts</a> <span>Lesson 3 of 4</span></p>
@@ -95,7 +95,7 @@
 <p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
 <ol>
 <li>Run the same command on pc-b. What does pc-b see that pc-c does not?<pre class="code-block">tcpdump -n -c 2 arp</pre></li>
-<li>On pc-c, look at a question with its frame. After the first <code>&gt;</code> stands the address that it goes to:<pre class="code-block code-form">tcpdump -e -n -c 1 arp</pre></li>
+<li>On pc-c, look at a question with its frame. After the first <em>&gt;</em> stands the address that it goes to:<pre class="code-block code-form">tcpdump -e -n -c 1 arp</pre></li>
 <li>Does pc-c ever see a ping? Let this run for ten seconds on pc-c, and choose <strong>Stop</strong>:<pre class="code-block">tcpdump -n icmp</pre></li>
 </ol>
 <div class="step-slot" data-slot="why"></div>
