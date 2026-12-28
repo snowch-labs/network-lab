@@ -1,0 +1,121 @@
+# The fix step of lesson 4.3: the switch sends no broadcasts to the printer's port.
+#
+#   laptop ---- eth0 switch eth2 ---- printer
+#   10.4.3.10        eth1             10.4.3.20
+#                     |
+#                   camera
+#                   10.4.3.30
+version: 1
+name: switch-no-questions
+title: A port without broadcasts
+description: Three hosts on a switch. Nobody can ask the printer for its hardware address.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plugged-in:
+    description: >-
+      a host with one cable, to a switch. Every cable is a network of its own in this file, so eth0 gets the
+      host's real address here. mac is the last number of an easy hardware address; none keeps the one it has
+    vars:
+      address: {default: 10.0.1.10/24}
+      mac: {default: none}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      [ {{mac}} = none ] || ip link set eth0 address 02:00:00:00:00:{{mac}}
+      ip addr flush dev eth0 && ip addr add {{address}} dev eth0
+    stop: 'ip addr flush dev eth0'
+    check: 'ip addr show dev eth0 | grep -q "inet {{address}} "'
+  switch:
+    description: >-
+      makes a host a switch - a bridge that joins its interfaces, which lose their addresses. The short forward
+      delay lets a port that STP opens work after 4 seconds, not 30
+    vars:
+      name: {default: br0}
+      ports: {default: [eth0, eth1, eth2]}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link show dev {{name}} >/dev/null 2>&1 || ip link add {{name}} type bridge forward_delay 200 mcast_snooping 0
+      ip link set {{name}} up
+      for p in {{ports}}; do ip addr flush dev $p && ip link set $p master {{name}} || exit 1; done
+    stop: 'ip link del {{name}}'
+    check: |-
+      for p in {{ports}}; do bridge link show dev $p | grep -q "master {{name}} state forwarding" || exit 1; done
+
+# Every cable is a network of its own, because the switch is a host here. These addresses go when the services start.
+networks:
+  cable-1: {subnet: 10.255.0.0/30, description: "from the laptop to eth0"}
+  cable-2: {subnet: 10.255.1.0/30, description: "from the camera to eth1"}
+  cable-3: {subnet: 10.255.2.0/30, description: "from the printer to eth2"}
+
+hosts:
+  laptop:
+    description: cannot reach the printer
+    networks: {cable-1: 10.255.0.1}
+    services: [{name: plugged-in, vars: {address: 10.4.3.10/24}}]
+  camera:
+    description: cannot reach the printer either
+    networks: {cable-2: 10.255.1.1}
+    services: [{name: plugged-in, vars: {address: 10.4.3.30/24}}]
+  printer:
+    description: never hears a question
+    networks: {cable-3: 10.255.2.1}
+    services: [{name: plugged-in, vars: {address: 10.4.3.20/24}}]
+  switch:
+    description: joins the three cables
+    networks: {cable-1: 10.255.0.2, cable-2: 10.255.1.2, cable-3: 10.255.2.2}
+    services: [{name: switch, vars: {name: office, ports: [eth0, eth1, eth2]}}]
+
+faults:
+  printer-port-no-broadcasts:
+    description: the switch does not send broadcasts out of eth2, the port of the printer
+    apply:
+      - {host: switch, run: "bridge link set dev eth2 bcast_flood off"}
+    revert:
+      - {host: switch, run: "bridge link set dev eth2 bcast_flood on"}
+
+checks:
+  laptop-asks-printer:
+    description: the laptop asks who has 10.4.3.20, and the printer answers
+    host: laptop
+    run: arping -c 2 -w 3 -I eth0 10.4.3.20
+    expect: {contains: "Unicast reply from 10.4.3.20"}
+  camera-asks-printer:
+    description: the camera asks who has 10.4.3.20, and the printer answers
+    host: camera
+    run: arping -c 2 -w 3 -I eth0 10.4.3.20
+    expect: {contains: "Unicast reply from 10.4.3.20"}
+  printer-asks-laptop:
+    description: the printer asks who has 10.4.3.10, and the laptop answers
+    host: printer
+    run: arping -c 2 -w 3 -I eth0 10.4.3.10
+    expect: {contains: "Unicast reply from 10.4.3.10"}
+  printer-asks-camera:
+    description: the printer asks who has 10.4.3.30, and the camera answers
+    host: printer
+    run: arping -c 2 -w 3 -I eth0 10.4.3.30
+    expect: {contains: "Unicast reply from 10.4.3.30"}
+  laptop-reaches-printer:
+    description: the laptop gets a reply from the printer
+    host: laptop
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.4.3.20
+    expect: {regex: "1 (packets )?received"}
+  printer-port-gets-broadcasts:
+    description: used to choose a hint - the switch sends broadcasts to the port of the printer
+    host: switch
+    run: bridge -d link show dev eth2
+    expect: {contains: "bcast_flood on"}
+  laptop-port-gets-broadcasts:
+    description: used to choose a hint - the switch sends broadcasts to the port of the laptop
+    host: switch
+    run: bridge -d link show dev eth0
+    expect: {contains: "bcast_flood on"}
+  camera-port-gets-broadcasts:
+    description: used to choose a hint - the switch sends broadcasts to the port of the camera
+    host: switch
+    run: bridge -d link show dev eth1
+    expect: {contains: "bcast_flood on"}
+  ports-on-switch:
+    description: used to choose a hint - all three ports are still on the switch office
+    host: switch
+    run: bridge link show | grep -c "master office "
+    expect: {stdout: "3"}

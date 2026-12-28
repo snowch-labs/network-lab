@@ -5,10 +5,11 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Four are drafted: chapter 1, "Your first network", in
+the lessons of each chapter. Five are drafted: chapter 1, "Your first network", in
 [chapters/first-network.md](chapters/first-network.md), chapter 2, "Ethernet and ARP", in
 [chapters/ethernet-arp.md](chapters/ethernet-arp.md), chapter 3, "Addresses and subnets", in
-[chapters/subnets.md](chapters/subnets.md), and chapter 5, "Routers and forwarding", in
+[chapters/subnets.md](chapters/subnets.md), chapter 4, "Switches and broadcasts", in
+[chapters/switches.md](chapters/switches.md), and chapter 5, "Routers and forwarding", in
 [chapters/routers.md](chapters/routers.md).
 
 "Network Lab" is a working title.
@@ -60,7 +61,7 @@ reply); chapter 7 teaches ICMP and TTL in full.
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapters 1, 2, 3 and 5 have the list now; the others get it when they are written.
+before a lesson is written. Chapters 1 to 5 have the list now; the others get it when they are written.
 
 ## What the runtime has to provide
 
@@ -143,15 +144,24 @@ other way round. 3.4 says in one sentence what a router is, and leaves the gatew
 
 ### 4. Switches and broadcasts
 
-New commands: `bridge fdb`, `bridge link`.
+New commands: `bridge link`, `ip link set … master` and `nomaster` (4.1), `bridge fdb` (4.2), `bridge -d link` and
+`bridge link set` (4.3), `ip link set … type bridge stp_state` (4.4). **Drafted:** [chapters/switches.md](chapters/switches.md).
+
+Relies on: addresses and `ip addr` (1.1), ping and its output, including `ttl` (1.2), turning an interface on and off
+(1.3), `ip link` (1.4), reading a manual page (2.1), hardware addresses, frames and `tcpdump` (2.2), ARP and `ip neigh`
+(2.3), what a router does with a frame and with `ttl` (3.4).
+
+Tried in the guest: the switch is a host of the scenario with a bridge in it, so the learner has a tab for it, and the
+shared format is unchanged. A loop is safe when its cables are slow: 0.1 seconds for each frame, and three frames at most. The plan's steps
+"Read the table" and "Count who sees a broadcast" changed nothing that a check could see, so 4.2 and 4.3 have other ones.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 4.1 A switch joins several hosts | The labs' networks are Linux bridges, one per network | A host is plugged into the wrong network |
-| 4.2 A switch learns where hosts are | The forwarding table fills as frames arrive | Read the table to find which port a host is on |
-| 4.3 Broadcasts reach everyone | ARP requests are flooded; replies are not | Count who sees a broadcast |
-| 4.4 A loop between two switches | Without STP a loop floods forever | Turn STP on, or remove the extra link |
-| Task | Four hosts and a switch: make every pair reach each other | |
+| 4.1 A switch joins several hosts | A switch passes frames between its ports and changes nothing in them, so `ttl` stays as it is. The labs' networks are Linux bridges, one per network | One box holds two switches, and a host's port is on the wrong one |
+| 4.2 A switch learns where hosts are | The forwarding table fills as frames arrive, from the address of the sender | A strange host is on the switch: find its port in the table, and turn the port off |
+| 4.3 Broadcasts reach everyone | ARP requests are flooded; replies are not | The switch sends no broadcasts to one port: that host can ask others, and nobody can ask for it |
+| 4.4 A loop between two switches | Without STP a loop floods forever | Both ends of one cable are in the same switch: turn STP on, or turn one of the two ports off |
+| Task | Four hosts and a switch with three faults: make every pair reach each other. Then find in the manual the setting that keeps two ports apart | |
 
 ---
 

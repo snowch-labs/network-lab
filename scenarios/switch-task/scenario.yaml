@@ -1,0 +1,175 @@
+# The chapter 4 task: four hosts on one switch, and three things wrong.
+#
+#   eth0  laptop   10.4.5.10
+#   eth1  printer  10.4.5.20
+#   eth2  camera   10.4.5.30  (its port is on the other switch, guests)
+#   eth3  server   10.4.5.40  (the switch sends it no broadcasts)
+#   eth4, eth5     both ends of one cable
+#
+# The cable of the loop is slow on purpose: every frame waits 100 ms in it, and at most 3 wait at a time. So the flood
+# goes on for ever, as it would on a real switch, but stays small enough for the emulator on a phone. STP's own
+# messages do not wait, or the flood would push them out.
+#
+# The two ends have high interface numbers. The guest's own numbers go up with every network that is built, and if they
+# met, `bridge link` would show the wrong name after an @.
+version: 1
+name: switch-task
+title: Four hosts and a switch
+description: Four hosts on a switch with three faults, one from each of the lessons 4.1, 4.3 and 4.4.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plugged-in:
+    description: >-
+      a host with one cable, to a switch. Every cable is a network of its own in this file, so eth0 gets the
+      host's real address here. mac is the last number of an easy hardware address; none keeps the one it has
+    vars:
+      address: {default: 10.0.1.10/24}
+      mac: {default: none}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      [ {{mac}} = none ] || ip link set eth0 address 02:00:00:00:00:{{mac}}
+      ip addr flush dev eth0 && ip addr add {{address}} dev eth0
+    stop: 'ip addr flush dev eth0'
+    check: 'ip addr show dev eth0 | grep -q "inet {{address}} "'
+  switch:
+    description: >-
+      makes a host a switch - a bridge that joins its interfaces, which lose their addresses. The short forward
+      delay lets a port that STP opens work after 4 seconds, not 30
+      The table forgets after 10 seconds, not 300. The flood of a loop leaves wrong ports in it, and Linux clears them
+      only when it next looks for old entries
+    vars:
+      name: {default: br0}
+      ports: {default: [eth0, eth1, eth2]}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link show dev {{name}} >/dev/null 2>&1 || ip link add {{name}} type bridge forward_delay 200 mcast_snooping 0 ageing_time 1000
+      ip link set {{name}} up
+      for p in {{ports}}; do ip addr flush dev $p && ip link set $p master {{name}} || exit 1; done
+    stop: 'ip link del {{name}}'
+    check: |-
+      for p in {{ports}}; do bridge link show dev $p | grep -q "master {{name}} state forwarding" || exit 1; done
+
+# Every cable is a network of its own, because the switch is a host here. These addresses go when the services start.
+networks:
+  cable-1: {subnet: 10.255.0.0/30, description: "from the laptop to eth0"}
+  cable-2: {subnet: 10.255.1.0/30, description: "from the printer to eth1"}
+  cable-3: {subnet: 10.255.2.0/30, description: "from the camera to eth2"}
+  cable-4: {subnet: 10.255.3.0/30, description: "from the server to eth3"}
+
+hosts:
+  laptop:
+    description: has 10.4.5.10/24
+    networks: {cable-1: 10.255.0.1}
+    services: [{name: plugged-in, vars: {address: 10.4.5.10/24}}]
+  printer:
+    description: has 10.4.5.20/24
+    networks: {cable-2: 10.255.1.1}
+    services: [{name: plugged-in, vars: {address: 10.4.5.20/24}}]
+  camera:
+    description: has 10.4.5.30/24
+    networks: {cable-3: 10.255.2.1}
+    services: [{name: plugged-in, vars: {address: 10.4.5.30/24}}]
+  server:
+    description: has 10.4.5.40/24
+    networks: {cable-4: 10.255.3.1}
+    services: [{name: plugged-in, vars: {address: 10.4.5.40/24}}]
+  switch:
+    description: the box with the switches office and guests
+    networks: {cable-1: 10.255.0.2, cable-2: 10.255.1.2, cable-3: 10.255.2.2, cable-4: 10.255.3.2}
+    services: [{name: switch, vars: {name: office, ports: [eth0, eth1, eth2, eth3]}}]
+
+faults:
+  three-faults:
+    description: the camera is on the switch guests, the server gets no broadcasts, and a cable joins eth4 and eth5
+    apply:
+      - {host: switch, run: "ip link add guests type bridge forward_delay 200 mcast_snooping 0 && ip link set guests up && ip link set eth2 master guests"}
+      - {host: switch, run: "bridge link set dev eth3 bcast_flood off"}
+      - host: switch
+        run: >-
+          ip link add eth5 index 902 type veth peer name eth4 index 901 && for p in eth4 eth5; do
+          tc qdisc replace dev $p root handle 1: prio && tc qdisc replace dev $p parent 1:2 netem delay 100ms limit 3 && ip link set $p master office && ip link set $p up || exit 1; done
+      - {host: laptop, run: "ping -c 1 -W 1 10.4.5.20 >/dev/null 2>&1 || true"}
+    revert:
+      - {host: switch, run: "ip link del eth4 && ip link set eth2 master office && ip link del guests && bridge link set dev eth3 bcast_flood on"}
+
+checks:
+  loop-is-open:
+    description: >-
+      eth4 and eth5, the two ends of one cable, do not both pass frames. STP needs a few seconds to close one, so this waits
+      for up to 8 seconds
+    host: switch
+    run: >-
+      for i in 1 2 3 4 5 6 7 8; do n=$(for p in eth4 eth5; do bridge link show dev $p 2>/dev/null; done | grep -c "master .* state forwarding");
+      [ $n -lt 2 ] && break; sleep 1; done; echo $n
+    timeout: 20
+    expect: {regex: '^[01]$'}
+  laptop-port-on-office:
+    description: eth0, the port of the laptop, is on office
+    host: switch
+    run: bridge -d link show dev eth0
+    expect: {contains: "master office"}
+  printer-port-on-office:
+    description: eth1, the port of the printer, is on office
+    host: switch
+    run: bridge -d link show dev eth1
+    expect: {contains: "master office"}
+  camera-port-on-office:
+    description: eth2, the port of the camera, is on office
+    host: switch
+    run: bridge -d link show dev eth2
+    expect: {contains: "master office"}
+  server-port-on-office:
+    description: eth3, the port of the server, is on office
+    host: switch
+    run: bridge -d link show dev eth3
+    expect: {contains: "master office"}
+  laptop-port-gets-broadcasts:
+    description: the switch sends broadcasts to eth0, the port of the laptop
+    host: switch
+    run: bridge -d link show dev eth0
+    expect: {contains: "bcast_flood on"}
+  printer-port-gets-broadcasts:
+    description: the switch sends broadcasts to eth1, the port of the printer
+    host: switch
+    run: bridge -d link show dev eth1
+    expect: {contains: "bcast_flood on"}
+  camera-port-gets-broadcasts:
+    description: the switch sends broadcasts to eth2, the port of the camera
+    host: switch
+    run: bridge -d link show dev eth2
+    expect: {contains: "bcast_flood on"}
+  server-port-gets-broadcasts:
+    description: the switch sends broadcasts to eth3, the port of the server
+    host: switch
+    run: bridge -d link show dev eth3
+    expect: {contains: "bcast_flood on"}
+  laptop-reaches-all:
+    description: the laptop asks for each of the other three again, and gets a reply from it (prints those that did not reply)
+    host: laptop
+    run: ip neigh flush dev eth0; for a in 10.4.5.20 10.4.5.30 10.4.5.40; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) $a >/dev/null 2>&1 || echo $a & done; wait
+    timeout: 20
+    expect: {stdout: ""}
+  printer-reaches-all:
+    description: the printer asks for each of the other three again, and gets a reply from it (prints those that did not reply)
+    host: printer
+    run: ip neigh flush dev eth0; for a in 10.4.5.10 10.4.5.30 10.4.5.40; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) $a >/dev/null 2>&1 || echo $a & done; wait
+    timeout: 20
+    expect: {stdout: ""}
+  camera-reaches-all:
+    description: the camera asks for each of the other three again, and gets a reply from it (prints those that did not reply)
+    host: camera
+    run: ip neigh flush dev eth0; for a in 10.4.5.10 10.4.5.20 10.4.5.40; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) $a >/dev/null 2>&1 || echo $a & done; wait
+    timeout: 20
+    expect: {stdout: ""}
+  server-reaches-all:
+    description: the server asks for each of the other three again, and gets a reply from it (prints those that did not reply)
+    host: server
+    run: ip neigh flush dev eth0; for a in 10.4.5.10 10.4.5.20 10.4.5.30; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) $a >/dev/null 2>&1 || echo $a & done; wait
+    timeout: 20
+    expect: {stdout: ""}
+  stp-is-on:
+    description: used to choose a hint - STP is on
+    host: switch
+    run: cat /sys/class/net/office/bridge/stp_state
+    expect: {stdout: "1"}

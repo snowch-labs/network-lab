@@ -1,0 +1,131 @@
+# The fix step of lesson 4.4: both ends of one cable are plugged into the same switch.
+#
+#   laptop ---- eth0 switch eth2 ---- printer
+#   10.4.4.10        eth1             10.4.4.20
+#                     |    eth3 ---+
+#                   camera eth4 ---+
+#                   10.4.4.30
+#
+# The cable of the loop is slow on purpose: every frame waits 100 ms in it, and at most 3 wait at a time. So the flood
+# goes on for ever, as it would on a real switch, but stays small enough for the emulator on a phone. STP's own
+# messages do not wait, or the flood would push them out.
+#
+# The two ends have high interface numbers. The guest's own numbers go up with every network that is built, and if they
+# met, `bridge link` would show the wrong name after an @.
+version: 1
+name: switch-cable-loop
+title: A cable from a switch to itself
+description: Three hosts on a switch, and one cable with both ends in it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plugged-in:
+    description: >-
+      a host with one cable, to a switch. Every cable is a network of its own in this file, so eth0 gets the
+      host's real address here. mac is the last number of an easy hardware address; none keeps the one it has
+    vars:
+      address: {default: 10.0.1.10/24}
+      mac: {default: none}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      [ {{mac}} = none ] || ip link set eth0 address 02:00:00:00:00:{{mac}}
+      ip addr flush dev eth0 && ip addr add {{address}} dev eth0
+    stop: 'ip addr flush dev eth0'
+    check: 'ip addr show dev eth0 | grep -q "inet {{address}} "'
+  switch:
+    description: >-
+      makes a host a switch - a bridge that joins its interfaces, which lose their addresses. The short forward
+      delay lets a port that STP opens work after 4 seconds, not 30
+      The table forgets after 10 seconds, not 300. The flood of a loop leaves wrong ports in it, and Linux clears them
+      only when it next looks for old entries
+    vars:
+      name: {default: br0}
+      ports: {default: [eth0, eth1, eth2]}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link show dev {{name}} >/dev/null 2>&1 || ip link add {{name}} type bridge forward_delay 200 mcast_snooping 0 ageing_time 1000
+      ip link set {{name}} up
+      for p in {{ports}}; do ip addr flush dev $p && ip link set $p master {{name}} || exit 1; done
+    stop: 'ip link del {{name}}'
+    check: |-
+      for p in {{ports}}; do bridge link show dev $p | grep -q "master {{name}} state forwarding" || exit 1; done
+
+# Every cable is a network of its own, because the switch is a host here. These addresses go when the services start.
+networks:
+  cable-1: {subnet: 10.255.0.0/30, description: "from the laptop to eth0"}
+  cable-2: {subnet: 10.255.1.0/30, description: "from the camera to eth1"}
+  cable-3: {subnet: 10.255.2.0/30, description: "from the printer to eth2"}
+
+hosts:
+  laptop:
+    description: loses replies
+    networks: {cable-1: 10.255.0.1}
+    services: [{name: plugged-in, vars: {address: 10.4.4.10/24}}]
+  camera:
+    description: loses replies too
+    networks: {cable-2: 10.255.1.1}
+    services: [{name: plugged-in, vars: {address: 10.4.4.30/24}}]
+  printer:
+    description: loses replies too
+    networks: {cable-3: 10.255.2.1}
+    services: [{name: plugged-in, vars: {address: 10.4.4.20/24}}]
+  switch:
+    description: joins the three cables
+    networks: {cable-1: 10.255.0.2, cable-2: 10.255.1.2, cable-3: 10.255.2.2}
+    services: [{name: switch, vars: {name: office, ports: [eth0, eth1, eth2]}}]
+
+faults:
+  cable-in-twice:
+    description: a cable joins eth3 and eth4 of the switch, and the laptop has asked for the printer
+    apply:
+      - host: switch
+        run: >-
+          ip link add eth4 index 902 type veth peer name eth3 index 901 && for p in eth3 eth4; do
+          tc qdisc replace dev $p root handle 1: prio && tc qdisc replace dev $p parent 1:2 netem delay 100ms limit 3 && ip link set $p master office && ip link set $p up || exit 1; done
+      - {host: laptop, run: "ping -c 1 -W 1 10.4.4.20 >/dev/null 2>&1 || true"}
+    revert:
+      - {host: switch, run: "ip link del eth3"}
+
+checks:
+  loop-is-open:
+    description: >-
+      eth3 and eth4, the two ends of one cable, do not both pass frames. STP needs a few seconds to close one, so this waits
+      for up to 8 seconds
+    host: switch
+    run: >-
+      for i in 1 2 3 4 5 6 7 8; do n=$(for p in eth3 eth4; do bridge link show dev $p 2>/dev/null; done | grep -c "master .* state forwarding");
+      [ $n -lt 2 ] && break; sleep 1; done; echo $n
+    timeout: 20
+    expect: {regex: '^[01]$'}
+  laptop-reaches-all:
+    description: the laptop asks for each of the other two again, and gets a reply from it (prints those that did not reply)
+    host: laptop
+    run: ip neigh flush dev eth0; for a in 10.4.4.20 10.4.4.30; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) $a >/dev/null 2>&1 || echo $a & done; wait
+    timeout: 20
+    expect: {stdout: ""}
+  printer-reaches-all:
+    description: the printer asks for each of the other two again, and gets a reply from it (prints those that did not reply)
+    host: printer
+    run: ip neigh flush dev eth0; for a in 10.4.4.10 10.4.4.30; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) $a >/dev/null 2>&1 || echo $a & done; wait
+    timeout: 20
+    expect: {stdout: ""}
+  stp-is-on:
+    description: used to choose a hint - STP is on
+    host: switch
+    run: cat /sys/class/net/office/bridge/stp_state
+    expect: {stdout: "1"}
+  laptop-port-works:
+    description: used to choose a hint - eth0, the port of the laptop, passes frames
+    host: switch
+    run: bridge -d link show dev eth0
+    expect: {contains: "master office state forwarding"}
+  camera-port-works:
+    description: used to choose a hint - eth1, the port of the camera, passes frames
+    host: switch
+    run: bridge -d link show dev eth1
+    expect: {contains: "master office state forwarding"}
+  printer-port-works:
+    description: used to choose a hint - eth2, the port of the printer, passes frames
+    host: switch
+    run: bridge -d link show dev eth2
+    expect: {contains: "master office state forwarding"}

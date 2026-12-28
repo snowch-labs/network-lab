@@ -1,0 +1,97 @@
+# The example network of lessons 4.1, 4.2 and 4.3: three hosts on one switch.
+#
+#   pc-a ---- eth0 switch eth2 ---- pc-c
+#   10.0.1.10       eth1            10.0.1.30
+#                    |
+#                   pc-b
+#                   10.0.1.20
+#
+#   4.1  no fault: pc-a pings pc-b through the switch
+#   4.2  no fault: what the switch learned from one ping
+#   4.3  pc-a-asks: something to watch, not a fault
+version: 1
+name: switch-three-hosts
+title: Three hosts on a switch
+description: Three hosts, each with a cable to one switch, which is a bridge on a host of its own.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plugged-in:
+    description: >-
+      a host with one cable, to a switch. Every cable is a network of its own in this file, so eth0 gets the
+      host's real address here. mac is the last number of an easy hardware address; none keeps the one it has
+    vars:
+      address: {default: 10.0.1.10/24}
+      mac: {default: none}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      [ {{mac}} = none ] || ip link set eth0 address 02:00:00:00:00:{{mac}}
+      ip addr flush dev eth0 && ip addr add {{address}} dev eth0
+    stop: 'ip addr flush dev eth0'
+    check: 'ip addr show dev eth0 | grep -q "inet {{address}} "'
+  switch:
+    description: >-
+      makes a host a switch - a bridge that joins its interfaces, which lose their addresses. The short forward
+      delay lets a port that STP opens work after 4 seconds, not 30
+    vars:
+      name: {default: br0}
+      ports: {default: [eth0, eth1, eth2]}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link show dev {{name}} >/dev/null 2>&1 || ip link add {{name}} type bridge forward_delay 200 mcast_snooping 0
+      ip link set {{name}} up
+      for p in {{ports}}; do ip addr flush dev $p && ip link set $p master {{name}} || exit 1; done
+    stop: 'ip link del {{name}}'
+    check: |-
+      for p in {{ports}}; do bridge link show dev $p | grep -q "master {{name}} state forwarding" || exit 1; done
+
+# Every cable is a network of its own, because the switch is a host here. These addresses go when the services start.
+networks:
+  cable-a: {subnet: 10.255.0.0/30, description: "from pc-a to eth0 of the switch"}
+  cable-b: {subnet: 10.255.1.0/30, description: "from pc-b to eth1 of the switch"}
+  cable-c: {subnet: 10.255.2.0/30, description: "from pc-c to eth2 of the switch"}
+
+hosts:
+  pc-a:
+    description: has 10.0.1.10/24
+    networks: {cable-a: 10.255.0.1}
+    services: [{name: plugged-in, vars: {address: 10.0.1.10/24, mac: "0a"}}]
+  pc-b:
+    description: has 10.0.1.20/24
+    networks: {cable-b: 10.255.1.1}
+    services: [{name: plugged-in, vars: {address: 10.0.1.20/24, mac: "0b"}}]
+  pc-c:
+    description: has 10.0.1.30/24
+    networks: {cable-c: 10.255.2.1}
+    services: [{name: plugged-in, vars: {address: 10.0.1.30/24, mac: "0c"}}]
+  switch:
+    description: joins the three cables
+    networks: {cable-a: 10.255.0.2, cable-b: 10.255.1.2, cable-c: 10.255.2.2}
+    services: [{name: switch, vars: {name: br0, ports: [eth0, eth1, eth2]}}]
+
+faults:
+  pc-a-asks:
+    description: >-
+      not a fault but something to watch, for the example of 4.3 - every few seconds pc-a forgets the hardware addresses
+      that it knows and pings pc-b once. pc-b does not check pc-a's hardware address again by itself
+    apply:
+      - {host: pc-b, run: "sysctl -qw net.ipv4.neigh.eth0.delay_first_probe_time=3600"}
+      - host: pc-a
+        run: >-
+          setsid sh -c 'while :; do ip neigh flush dev eth0; ping -c 1 -W 2 10.0.1.20; sleep 2; done'
+          >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid
+    revert:
+      - {host: pc-a, run: "kill -- -$(cat /run/pings.pid)"}
+      - {host: pc-b, run: "sysctl -qw net.ipv4.neigh.eth0.delay_first_probe_time=5"}
+
+checks:
+  pc-a-reaches-pc-b:
+    description: pc-a gets a reply from pc-b
+    host: pc-a
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.1.20
+    expect: {regex: "1 (packets )?received"}
+  pc-a-reaches-pc-c:
+    description: pc-a gets a reply from pc-c
+    host: pc-a
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.1.30
+    expect: {regex: "1 (packets )?received"}
