@@ -145,7 +145,7 @@ other way round. 3.4 says in one sentence what a router is, and leaves the gatew
 ### 4. Switches and broadcasts
 
 New commands: `bridge link`, `ip link set … master` and `nomaster` (4.1), `bridge fdb` (4.2), `bridge -d link` and
-`bridge link set` (4.3), `ip link set … type bridge stp_state` (4.4). **Drafted:** [chapters/switches.md](chapters/switches.md).
+`bridge link set` (4.3), `ip link set … type bridge stp_state` (4.4). **Online**, from [chapters/switches.md](chapters/switches.md).
 
 Relies on: addresses and `ip addr` (1.1), ping and its output, including `ttl` (1.2), turning an interface on and off
 (1.3), `ip link` (1.4), reading a manual page (2.1), hardware addresses, frames and `tcpdump` (2.2), ARP and `ip neigh`

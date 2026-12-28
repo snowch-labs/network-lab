@@ -918,6 +918,19 @@ The course has all these pages already. In the task, the panel does not name the
 
 ---
 
+## The pages
+
+`site/lessons/4-1/` to `4-4/` and `4-task/`, with `site/chapters/switches/`. They follow the text above. Commands with
+spaces stand in blocks, as the shared guide asks, so some sentences say "this command". Every network of the chapter is
+built in the page; the saved machine starts with chapter 1's. In 4.2 and 4.4 the page itself runs a ping before the command, and the page
+says so.
+
+`tests/chapter4-browser.cjs` does each lesson from the guess to the done mark in Chromium, with the real hosts. On each
+network to fix it first runs commands of the example, and the first Check still fails. It stops a tcpdump in the middle of the
+flood, types right and wrong words in the task, and checks where the home page goes on after chapters 3 and 4.
+
+---
+
 ## What I verified
 
 In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), built with

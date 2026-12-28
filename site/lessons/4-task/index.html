@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task Bring four hosts together · Chapter 4 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=95aa40a4b985">
+<link rel="stylesheet" href="../../shell/app-status.css?v=95aa40a4b985">
+<link rel="stylesheet" href="../../network-lab.css?v=95aa40a4b985">
+<script src="../../theme.js?v=95aa40a4b985"></script>
+<script src="../machine/libv86.js?v=95aa40a4b985"></script>
+<script type="module" src="lesson.mjs?v=95aa40a4b985"></script>
+<script type="module" src="../../app.mjs?v=95aa40a4b985"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/switches/">Chapter 4: Switches and broadcasts</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="switches-task">
+<h1 aria-describedby="lesson-place">Task Bring four hosts together</h1>
+<div class="intro">
+<p>Four hosts should be together on one switch, called office. Their addresses are right, but three things are wrong on the switch: one from each of the lessons 4.1, 4.3 and 4.4.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The four hosts, and the port of the switch that each cable goes into</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 310" role="img" aria-label="Four hosts on one switch. The laptop at 10.4.5.10 is on the port eth0, the printer at 10.4.5.20 on eth1, the camera at 10.4.5.30 on eth2, and the server at 10.4.5.40 on eth3."><line class="net-wire" x1="116" y1="44" x2="236" y2="44"/><line class="net-wire" x1="116" y1="116" x2="236" y2="116"/><line class="net-wire" x1="116" y1="188" x2="236" y2="188"/><line class="net-wire" x1="116" y1="260" x2="236" y2="260"/><rect class="net-box" x="12" y="24" width="104" height="40" rx="8"/><text class="net-name" x="64" y="50" text-anchor="middle">laptop</text><text class="net-addr" x="64" y="82" text-anchor="middle">10.4.5.10</text><text class="net-label" x="176" y="36" text-anchor="middle">eth0</text><rect class="net-box" x="12" y="96" width="104" height="40" rx="8"/><text class="net-name" x="64" y="122" text-anchor="middle">printer</text><text class="net-addr" x="64" y="154" text-anchor="middle">10.4.5.20</text><text class="net-label" x="176" y="108" text-anchor="middle">eth1</text><rect class="net-box" x="12" y="168" width="104" height="40" rx="8"/><text class="net-name" x="64" y="194" text-anchor="middle">camera</text><text class="net-addr" x="64" y="226" text-anchor="middle">10.4.5.30</text><text class="net-label" x="176" y="180" text-anchor="middle">eth2</text><rect class="net-box" x="12" y="240" width="104" height="40" rx="8"/><text class="net-name" x="64" y="266" text-anchor="middle">server</text><text class="net-addr" x="64" y="298" text-anchor="middle">10.4.5.40</text><text class="net-label" x="176" y="252" text-anchor="middle">eth3</text><rect class="net-switch" x="236" y="24" width="124" height="256" rx="14"/><text class="net-name" x="298" y="158" text-anchor="middle">switch</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: let every host reach every other</h2>
+<p data-fix-goal>Find the three faults on the switch, and mend them. The commands from the three lessons are enough.</p>
+<p><strong>Done when:</strong> every host gets a reply from each of the other three, every time.</p>
+<h3>Where to look</h3>
+<ul>
+<li>The switch that a port belongs to: <a href="../4-1/">4.1 A switch joins several hosts</a></li>
+<li>Broadcasts: <a href="../4-3/">4.3 Broadcasts reach everyone</a></li>
+<li>Loops: <a href="../4-4/">4.4 A loop between two switches</a></li>
+</ul>
+<p>Begin with the loop. While a broadcast goes round, replies get lost, and you cannot trust a ping.</p>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Mend the switch">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find a setting in the manual</h2>
+<p>Visitors use the laptop and the printer. Both should still reach the server, but not each other. A port has a setting for that. You turn it on for both ports, <code>eth0</code> and <code>eth1</code>:</p>
+<pre class="code-block code-form">bridge link set dev eth0 SETTING on</pre>
+<p><strong>Which word stands in place of SETTING?</strong></p>
+<p>The answer is in the manual page for <code>bridge</code>. Open it, and look at the settings of <em>bridge link set</em>:</p>
+<pre class="code-block">man bridge</pre>
+<form class="term-form"><label for="question-word">The word</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 4 done.</strong> You found three faults on one switch, and a setting in the manual.</p><a class="button primary" href="../../chapters/switches/">Back to Chapter 4</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bridge.8","anchor":"bridge-link-set-set-bridge-specific-attributes-on-a-port","note":"The settings of a port, each with what it does. The word that part 2 asks for is one of them."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../4-4/">4.4 A loop between two switches</a><a rel="next" href="../../chapters/switches/">Chapter 4 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
