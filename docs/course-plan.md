@@ -323,10 +323,25 @@ error may be 502 or 503: write the one that this proxy gives.
 
 16.5 was added on 2026-12-28; it builds on the port forward of 9.3. Its example is a web server that redirects,
 because 16.1 teaches curl: `curl -v` shows the `Location` line, and `curl -L` follows it and fails on an address that
-the learner never typed. The lesson then names other services that give a client an address to connect to next:
-Kafka (its setting is `advertised.listeners`), Redis Cluster, MongoDB replica sets and FTP in passive mode. So behind
-a proxy, either Kafka's servers give out the proxy's address, or a proxy that understands Kafka's messages rewrites
-them.
+the learner never typed.
+
+After the run, 16.5 has a short table, "Where you meet this again", so that the learner knows the same fault in
+other services. It says first how to recognise it: the first connection works, and then the client fails on an
+address that nobody typed. Then a row for each service: what it tells the client, and the setting that changes it.
+
+| Service | What it tells the client | Setting |
+|---|---|---|
+| Kafka | The address of every broker | `advertised.listeners` |
+| Redis Cluster | The node that has the key | `cluster-announce-ip` |
+| MongoDB replica set | The addresses of all members | `host` of each member |
+| Cassandra | The addresses of the other nodes | `broadcast_rpc_address` |
+| FTP, passive mode | Where to open the data connection | `pasv_address` (vsftpd) |
+| A web app behind a proxy | Redirects and links | The public address of the app |
+
+There are two ways to mend it, and they are the same for all of them: the service gives out an address that the
+client can reach, or a proxy that understands the service's messages rewrites them. The learner needs no knowledge
+of these services, and nothing in the fix step asks for it. Check each setting against the service's own manual when
+the lesson is written, and link to it.
 
 To settle for 16.5: the client must have no route to the server's network, or the inside address works and the fault
 does not show. The web server has to be one that can be told where to redirect, by one line that the lesson shows.
@@ -431,9 +446,9 @@ bridge, with NAT to the outside and one published port: what a container runtime
 
 ### 24. Tunnels
 
-24.4 was added on 2026-12-28. It carries connections, where 24.1 to 24.3 carry packets or whole frames. It says in a few sentences
-what sshuttle does: it looks like a VPN, but catches TCP connections on this host and makes new ones at the far
-end, so `ping` does not go through it. sshuttle needs Python, so the guest does not have it.
+24.4 was added on 2026-12-28. It carries connections, where 24.1 to 24.3 carry packets or whole frames. It says in
+a few sentences what sshuttle does: it looks like a VPN, but catches TCP connections on this host and makes new ones
+at the far end, so `ping` does not go through it. sshuttle needs Python, so the guest does not have it.
 
 To try in the guest before 24.4 is written: an SSH client and server, their memory, and the time that a login takes
 on a phone. The lab sets the keys up, as the shared example `ssh-jump` does, and also writes the far host's key into
