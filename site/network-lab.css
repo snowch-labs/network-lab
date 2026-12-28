@@ -26,7 +26,7 @@
 .net-name{font:700 16px var(--mono);fill:var(--ink)}
 .net-addr{font:14px var(--mono);fill:var(--ink)}
 .net-label{font:13px system-ui,sans-serif;fill:var(--muted)}
-.net-command{margin:.6rem 0 0;padding:.6rem .8rem;border-radius:var(--round-s);background:var(--code-bg);color:var(--code-ink);overflow-x:auto}
+.net-command{margin:.6rem 0 0;padding:.6rem .8rem;border-radius:var(--round-s);background:var(--code-bg);color:var(--code-ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .net-on{color:var(--code-dim)}
 
 /* A choice that is output: a small output block, whose lines wrap on a phone. */
@@ -158,7 +158,7 @@
 /* A box of feedback is as wide as its step, and its text as the other text. */
 .feedback-text{padding-right:max(.9rem,calc(100% - 44.9rem))}
 /* Room for the whole of `ip addr`, also on a router with three interfaces, where the screen has it. */
-@media(min-width:48rem){.output-tall{max-height:32rem}}
+@media(min-width:48rem){.output-tall:not(.output-fixed){max-height:32rem}}
 /* A chapter task: its parts one below the other, each on a card. */
 .task-part{border:1px solid var(--soft);background:var(--paper);border-radius:var(--round);padding:1rem 1.1rem;margin-bottom:var(--gap)}
 @media(max-width:30rem){.task-part{padding:.8rem .6rem}}

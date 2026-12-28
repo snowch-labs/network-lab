@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>2.4 Watching a ping in tcpdump · Chapter 2 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=82d8a29eb314">
+<link rel="stylesheet" href="../../shell/app-status.css?v=82d8a29eb314">
+<link rel="stylesheet" href="../../network-lab.css?v=82d8a29eb314">
+<script src="../../theme.js?v=82d8a29eb314"></script>
+<script src="../machine/libv86.js?v=82d8a29eb314"></script>
+<script type="module" src="lesson.mjs?v=82d8a29eb314"></script>
+<script type="module" src="../../app.mjs?v=82d8a29eb314"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ethernet-arp/">Chapter 2: Ethernet and ARP</a> <span>Lesson 4 of 5</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ethernet-arp-4">
+<h1 aria-describedby="lesson-place">2.4 Watching a ping in tcpdump</h1>
+<div class="intro">
+<p>Every few seconds pc-a forgets pc-b's hardware address, and then pings pc-b once. The command shows the first four frames of a round.</p>
+<p>They are ARP's question and answer, and ping's request and reply, or some of these.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network. pc-a asks, and then pings, all the time</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts joined by the network net1: pc-a at 10.0.1.10 and pc-b at 10.0.1.20."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net1</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">pc-b</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command"><span class="net-on">on pc-a:</span> tcpdump -n -c 4 arp or icmp</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="A">
+<p><span class="lesson-question" id="question">In which order do the four lines come? Each choice shows only the words that matter.</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">ARP, Request
+ARP, Reply
+ICMP echo request
+ICMP echo reply</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">ICMP echo request
+ARP, Request
+ARP, Reply
+ICMP echo reply</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">ARP, Request
+ARP, Reply
+ARP, Request
+ARP, Reply</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was right.</strong> pc-a cannot send the ping before it knows the hardware address, and pc-b does not have to ask for pc-a's.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The ping needs a frame, and the frame needs pc-b's hardware address. So the question comes first.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> Only pc-a asks. pc-b learned pc-a's hardware address from that question, so it can reply at once.</template>
+<template data-feedback=""><strong>The answer is A.</strong> pc-a cannot send the ping before it knows the hardware address, and pc-b does not have to ask for pc-a's.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-a, in the network in the picture. It waits for the next round, so it can take a few seconds.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall output-fixed" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>These are the four lines, from one run:</p>
+<pre class="output output-fixed">04:35:50.618800 ARP, Request who-has 10.0.1.20 tell 10.0.1.10, length 28
+04:35:50.619800 ARP, Reply 10.0.1.20 is-at 7a:c3:20:49:52:2d, length 28
+04:35:50.620200 IP 10.0.1.10 &gt; 10.0.1.20: ICMP echo request, id 35, seq 1, length 64
+04:35:50.623800 IP 10.0.1.20 &gt; 10.0.1.10: ICMP echo reply, id 35, seq 1, length 64</pre>
+<p>The words <em>arp or icmp</em> choose two kinds of packets. Without <code>-e</code>, a line says <code>ARP</code> or <code>IP</code> where the hardware addresses stood.</p>
+<ol>
+<li><strong>ARP request.</strong> pc-a asks every host who has <code>10.0.1.20</code>.</li>
+<li><strong>ARP reply.</strong> pc-b answers with its hardware address.</li>
+<li><strong>Echo request.</strong> Now pc-a can send its ping, in a frame to pc-b.</li>
+<li><strong>Echo reply.</strong> pc-b replies at once. The question came from pc-a, so pc-b already has pc-a's hardware address.</li>
+</ol>
+<p>With the next ping, you usually see only the last two, because pc-a still knows the address. This is why the first ping often takes longest.</p>
+<h3>When a ping fails, look which frame is missing</h3>
+<p>Begin where the ping starts, and then run tcpdump on the other host too.</p>
+<dl class="flag-list">
+<dt>ARP requests, and no ARP reply</dt><dd>Nobody there has the address, or the host or its link is off.</dd>
+<dt>An echo request, and no echo reply</dt><dd>Look on the other host. Does the request arrive there? Does a reply leave?</dd>
+<dt>All four</dt><dd>The network did its part.</dd>
+</dl>
+<h3>Watch for</h3>
+<p>On a network in use you see more ARP than this. A host checks its entries now and then, and then it asks the one host that it knows, not everyone.</p>
+<p class="takeaway"><strong>Remember:</strong> ARP request, ARP reply, echo request, echo reply. When a ping fails, look for the question that got no answer. Seeing no ARP at all is normal: then the host knows the address already.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
+<ol>
+<li>Run it on pc-b. Are the four lines the same there?<pre class="code-block">tcpdump -n -c 4 arp or icmp</pre></li>
+<li>Show the frames' own addresses as well. Which of the four goes to every host?<pre class="code-block">tcpdump -e -n -c 4 arp or icmp</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 190" role="img" aria-label="Three hosts joined by the network net9: laptop at 10.0.9.10, printer at 10.0.9.20 and camera at 10.0.9.30."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><line class="net-wire" x1="186" y1="58" x2="186" y2="112"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">laptop</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.9.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net9</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">printer</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.9.20</text><rect class="net-box" x="140" y="112" width="92" height="40" rx="8"/><text class="net-name" x="186" y="138" text-anchor="middle">camera</text><text class="net-addr" x="186" y="176" text-anchor="middle">10.0.9.30</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network, with three hosts.</strong> The laptop pings the printer every two seconds, and no reply comes. All three addresses are right, and all links work.</p>
+<p><strong>Should work:</strong> on the laptop, this command gets a reply:</p>
+<pre class="code-block">ping -c 1 10.0.9.20</pre>
+<ol class="step-how">
+<li>On the laptop, see which frames are there and which one is missing:<pre class="code-block">tcpdump -n -c 4 icmp</pre></li>
+<li>Run the same on the printer. Do the requests arrive? Does the printer reply?</li>
+<li>Where do the replies go? Add <code>-e</code> to see, and compare with the laptop's own hardware address:<pre class="code-block">ip link</pre></li>
+</ol>
+<p>You know a command that mends this.</p>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 2.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../2-5/">Next: 2.5 Two hosts with one address</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tcpdump.8","anchor":"e","note":"-e shows the hardware addresses of each frame."},{"page":"ip-neighbour.8","anchor":"description","note":"ip neigh shows the hardware addresses that this host knows. With del it takes one away."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../2-3/">2.3 ARP asks who has an address</a><a rel="next" href="../2-5/">2.5 Two hosts with one address</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

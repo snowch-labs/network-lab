@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>2.2 Frames carry hardware addresses · Chapter 2 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=82d8a29eb314">
+<link rel="stylesheet" href="../../shell/app-status.css?v=82d8a29eb314">
+<link rel="stylesheet" href="../../network-lab.css?v=82d8a29eb314">
+<script src="../../theme.js?v=82d8a29eb314"></script>
+<script src="../machine/libv86.js?v=82d8a29eb314"></script>
+<script type="module" src="lesson.mjs?v=82d8a29eb314"></script>
+<script type="module" src="../../app.mjs?v=82d8a29eb314"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ethernet-arp/">Chapter 2: Ethernet and ARP</a> <span>Lesson 2 of 5</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ethernet-arp-2">
+<h1 aria-describedby="lesson-place">2.2 Frames carry hardware addresses</h1>
+<div class="intro">
+<p>An interface such as <code>eth0</code> has two addresses. The <strong>IP address</strong> is the one that you give it. The <strong>hardware address</strong>, also called MAC address, comes with the network card.</p>
+<p>pc-a pings pc-b every few seconds. The command <code>tcpdump</code> prints one line for each packet that a host sends or gets. Here it stops after two: a request and its reply. The option <code>-e</code> is about which addresses it shows.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network. pc-a pings pc-b all the time</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts joined by the network net1: pc-a at 10.0.1.10 and pc-b at 10.0.1.20."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net1</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">pc-b</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command"><span class="net-on">on pc-a:</span> tcpdump -e -n -c 2 icmp</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">pc-a sends a request to pc-b. Which addresses does its line show?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>The two IP addresses</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>The two hardware addresses</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>The two hardware addresses, and then the two IP addresses</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The two IP addresses are there, but the line begins with two others: the hardware addresses of pc-a and pc-b.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The hardware addresses come first, but the IP addresses are there too, before the words <em>ICMP echo request</em>.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> What travels here has two labels: one with hardware addresses, and inside it one with IP addresses.</template>
+<template data-feedback=""><strong>The answer is C.</strong> What travels here has two labels: one with hardware addresses, and inside it one with IP addresses.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-a, in the network in the picture. It waits for the next ping, so it can take a few seconds.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall output-fixed" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>On an Ethernet network, a packet travels inside a <strong>frame</strong>. Think of a letter in an envelope: the frame is the envelope, and it has its own two addresses, the hardware addresses. The packet inside has the IP addresses.</p>
+<section class="output-guide" aria-labelledby="read-output">
+<h3 id="read-output">How to read this output</h3>
+<p>This is the line of a request, from one run. Your hardware addresses and times will be different.</p>
+<pre class="output output-fixed">04:35:44.449000 6a:98:80:fe:3f:1e &gt; 7a:c3:20:49:52:2d, ethertype IPv4 (0x0800), length 98: 10.0.1.10 &gt; 10.0.1.20: ICMP echo request, id 27, seq 1, length 64</pre>
+<dl>
+<dt>04:35:44.449000</dt><dd>The time.</dd>
+<dt>6a:98:80:fe:3f:1e &gt; 7a:c3:20:49:52:2d</dt><dd>The frame's label: from pc-a's hardware address, to pc-b's.</dd>
+<dt>ethertype IPv4 (0x0800)</dt><dd>What is inside: an IP packet.</dd>
+<dt>length 98</dt><dd>The size of the whole frame: 14 bytes for its label, and the 84 bytes that ping speaks of in its first line.</dd>
+<dt>10.0.1.10 &gt; 10.0.1.20</dt><dd>The packet's label: from pc-a's IP address, to pc-b's.</dd>
+<dt>ICMP echo request, id 27, seq 1, length 64</dt><dd>Ping's question. The number after <code>id</code> is the same for a request and its reply, and <code>seq</code> is the number that ping prints as <code>icmp_seq</code>. This <code>length</code> is only ping's part.</dd>
+</dl>
+<p>In the line of the reply, both pairs of addresses have changed places.</p>
+<p><strong>The other lines.</strong> The first says that tcpdump can print more. The second names the interface that it listens on. The last three count: 2 packets shown, 2 seen, none missed.</p>
+</section>
+<h3>The words of the command</h3>
+<dl class="flag-list">
+<dt><code>-e</code></dt><dd>Show the frame's label too. Without it, a line begins with the IP addresses.</dd>
+<dt><code>-n</code></dt><dd>Show numbers, not names.</dd>
+<dt><code>-c</code> and a number</dt><dd>Stop after so many packets. Without it, tcpdump goes on until you stop it.</dd>
+<dt><code>icmp</code></dt><dd>Show only ICMP, and ping's packets are ICMP.</dd>
+</dl>
+<p>A hardware address is six pairs of digits, where the letters a to f count as digits too. This command shows it, after the words <code>link/ether</code>:</p>
+<pre class="code-block">ip link</pre>
+<h3>Watch for</h3>
+<p>A hardware address is for one network only. When a router passes a packet on to the next network, it puts it in a new frame (chapter 5).</p>
+<p class="takeaway"><strong>Remember:</strong> the frame's label has the hardware addresses, and the packet inside has the IP addresses.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
+<ol>
+<li>On pc-a, and then on pc-b, find the hardware address after <code>link/ether</code>. Which of the two stands first in the line of the request?<pre class="code-block">ip link</pre></li>
+<li>Leave out <code>-e</code>. What is gone from the lines?<pre class="code-block">tcpdump -n -c 2 icmp</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 190" role="img" aria-label="Four hosts joined by the network net7: laptop at 10.0.7.10, printer at 10.0.7.20, camera at 10.0.7.30 and scanner at 10.0.7.40."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><line class="net-wire" x1="168" y1="58" x2="140" y2="112"/><line class="net-wire" x1="204" y1="58" x2="232" y2="112"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">laptop</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.7.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net7</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">printer</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.7.20</text><rect class="net-box" x="76" y="112" width="92" height="40" rx="8"/><text class="net-name" x="122" y="138" text-anchor="middle">camera</text><text class="net-addr" x="122" y="176" text-anchor="middle">10.0.7.30</text><rect class="net-box" x="204" y="112" width="92" height="40" rx="8"/><text class="net-name" x="250" y="138" text-anchor="middle">scanner</text><text class="net-addr" x="250" y="176" text-anchor="middle">10.0.7.40</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network, with four hosts.</strong> One of the other three pings the laptop every two seconds. It does not use its own address: the pings come from <code>10.0.7.99</code>, and no host in the picture has that.</p>
+<p><strong>Should work:</strong> the host that sends the pings has its <code>eth0</code> off, and the other hosts have theirs on.</p>
+<ol class="step-how">
+<li>On the laptop, look at the frames. Which hardware address do they come from?<pre class="code-block">tcpdump -e -n -c 2 icmp</pre></li>
+<li>On the other hosts, one after the other, look for that hardware address:<pre class="code-block">ip link</pre></li>
+<li>On the host that has it, turn the interface off:<pre class="code-block code-form">ip link set INTERFACE down</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 2.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../2-3/">Next: 2.3 ARP asks who has an address</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tcpdump.8","anchor":"e","note":"-e shows the hardware addresses of each frame."},{"page":"tcpdump.8","anchor":"n","note":"-n shows numbers, not names."},{"page":"tcpdump.8","anchor":"c","note":"-c stops after a number of packets."},{"page":"ip-link.8","anchor":"up","note":"ip link set turns an interface on with up, and off with down."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../2-1/">2.1 Find an answer in the manual</a><a rel="next" href="../2-3/">2.3 ARP asks who has an address</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
