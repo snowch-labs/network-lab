@@ -1,5 +1,8 @@
 # A course on load balancing: plan
 
+**The course has its own repository since 2026-12-28:** [load-balancing-lab](https://github.com/snowch-labs/load-balancing-lab), with a longer plan of 21 chapters.
+What follows is the earlier plan, kept for its reasons. The measurements stay in `spike/proxy/`.
+
 On 2026-12-28 the owner chose this course over separate courses on nginx and HAProxy, and asked for services other
 than web pages, such as NFS and S3. This plan rests on measurements in the browser guest:
 [spike/proxy/README.md](../spike/proxy/README.md). The first version of the plan, for nginx and HAProxy, is in this file's history.
