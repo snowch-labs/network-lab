@@ -317,7 +317,7 @@ traceroute to 10.0.2.10 (10.0.2.10), 30 hops max, 60 byte packets
 >
 > For a default route, the word `default` stands in place of the network.
 >
-> Watch for: with `replace` and another metric, the old route does not change. It adds one more, because Linux takes a
+> Watch for: with `replace` and another metric, the old route does not change. Linux adds one more, because it takes a
 > route with another metric for another route.
 >
 > Watch for: r1 notices only that its own link is off. When r2 loses its way to the server, r1 goes on sending to r2. Chapter 17
@@ -405,8 +405,8 @@ Hints:
 | `fibre-is-there` fails | The office has no default route through fibre now. Add one through 10.6.21.2. Its metric has to be lower than that of the backup through mobile. |
 | `backup-is-there` fails | The office has no default route through mobile now, so it has no backup. Add one through 10.6.22.3, with a higher metric than the one through fibre. |
 | `office-uses-fibre` passes, but `office-reaches-server` fails | The routes of the office are right now. Something else changed: choose **Reset network**, and change only one route on the office's router. |
-| `server-through-fibre` passes | Packets for the server go through fibre now, but packets for other addresses do not. The default routes decide about those. Compare all their metrics. Is an old one still there? |
-| Any other result | The office does not send packets for the server to fibre yet. On the office's router, run `ip route`, and compare the metrics of all the default routes. Which one does Linux use? Is an old one still there? |
+| `server-through-fibre` passes | Packets for the server go through fibre now, but packets for other addresses do not. The default routes decide about those. Compare all their metrics. If you have added one, is the old one still there? |
+| Any other result | The office does not send packets for the server to fibre yet. On the office's router, run `ip route`, and compare the metrics of all the default routes. Which one does Linux use? If you have added one, is the old one still there? |
 
 Done: "Lesson 6.2 done. The fast link carries the packets, and the backup waits until it is needed."
 
@@ -914,8 +914,9 @@ command.
 | `unicast`, `local`, `broadcast`, `multicast`, `anycast`, `nat` | Not this one. It does not drop packets. Read what the manual says about each type of route. |
 | Anything else | Not this one. In the manual, look for the list of route types. One of them drops packets silently. |
 
-Right: "**Right: blackhole.** On r2, add the route, and run the trace on isp again. The loop is gone, and r2's own networks still
-work, because their prefixes are longer. Routers that give out a summary often have such a route."
+Right: "**Right: blackhole.** When part 1 is done, add the route on r2. Then run this on isp:", with
+`traceroute -n -q 1 -w 1 -m 6 10.6.14.1` in a block. "The loop is gone. r2's own networks still work, because their prefixes are
+longer. Routers that give out a summary often have such a route."
 
 Answer (shown after three wrong tries): "The word is `blackhole`."
 
@@ -959,7 +960,7 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./routing-tables-steps.mjs
 ```
 
-Of its 202 steps, 201 say what they expect, and each of those gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier one of the same commands in the
+Of its 204 steps, 203 say what they expect, and each of those gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier one of the same commands in the
 same guest. Times change from run to run.
 
 **The example is not the answer (issue #20).** For 6.1 to 6.4, the steps file runs the example's command and the Try it commands on

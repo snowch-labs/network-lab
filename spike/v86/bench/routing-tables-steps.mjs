@@ -112,7 +112,8 @@ export const sections = {
     [T("r1", "10.6.45.5", 6), trace("10.6.12.2", "10.6.23.3", "10.6.34.4", "10.6.45.5")],
     // The server alone, without a route for its network, is not enough.
     route("r3", "del 10.6.45.0/24"), route("r3", "add 10.6.45.5/32 via 10.6.34.4"), checks({...OLD3, "r1-reaches-server": true, "r3-sends-server-to-r4": true, "r3-sends-back-to-r2": false}), route("r3", "del 10.6.45.5/32"),
-    // A default route in place of the one for the network is right too. route("r3", "add default via 10.6.34.4"), checks(all(C3)),
+    // A default route in place of the one for the network is right too.
+    route("r3", "add default via 10.6.34.4"), checks(all(C3)),
   ],
   "6.4": [
     up("routes-four-lans"),
