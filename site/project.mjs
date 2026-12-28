@@ -9,6 +9,8 @@
 //   start     the faults that build the start of the step from nothing, in order: for a reload and for
 //             Reset network
 //   hosts, chips, checks, hintChecks, hint(ok, wrong), answer   as in lesson-form.mjs
+//   first     (optional) checks that run before all others, because they wait for something to settle. They only choose a
+//             hint, or count in also
 //   also(ok)  (optional) what must be true beside checks, such as one of two hintChecks
 //   passed    what the page says when the step has passed
 //
@@ -87,7 +89,7 @@ export function mountProject({id, name, machine, scenario, steps}) {
     lab.interrupt();
     show();
     say('', 'Checking… This can take some seconds.');
-    const step = steps[at], ok = await runChecks(lab, network(at), [...step.checks, ...(step.hintChecks ?? [])]);
+    const step = steps[at], ok = await runChecks(lab, network(at), [...(step.first ?? []), ...step.checks, ...(step.hintChecks ?? [])]);
     checking = false;
     if (!ok) say('wrong', 'The check did not run. Choose <strong>Reset network</strong>, and try again.');
     else if (step.checks.every(key => ok[key]) && (step.also?.(ok) ?? true)) {

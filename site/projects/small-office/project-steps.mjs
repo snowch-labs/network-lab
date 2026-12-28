@@ -12,7 +12,7 @@ const The = host => host === 'desk' ? 'Desk' : `The ${host}`, the = host => host
 const each = name => HOSTS.map(host => `${host}-${name}`);
 const ADDRESSES = [...each('has-address'), ...each('has-one')], OFFICE = [...ADDRESSES, ...each('port-in-office'), ...each('eth0-on')];
 const CABLES = ['cable-1-in-office', 'cable-2-in-office', 'cable-1-in-meeting', 'cable-2-in-meeting', 'screen-port-in-meeting'];
-const ALL = [...HOSTS, 'screen'];
+const ALL = [...HOSTS, 'screen'], SETTLED = ['office-closes-a-cable', 'meeting-closes-a-cable'];
 
 const badAddress = (ok, hosts) => hosts.find(host => !ok[`${host}-has-address`] || !ok[`${host}-has-one`]);
 const badPort = ok => HOSTS.find(host => !ok[`${host}-port-in-office`] || !ok[`${host}-eth0-on`]);
@@ -90,7 +90,8 @@ mountProject({
       begin: 'begin-4', start: TO_4,
       hosts: ['switch-1', 'switch-2', ...ALL], chips: ['bridge link'],
       checks: [...OFFICE, ...CABLES, ...ALL.map(host => `${host}-reaches-all`)],
-      hintChecks: ['office-closes-a-cable', 'meeting-closes-a-cable', 'office-has-stp', 'meeting-has-stp'],
+      // Until STP has closed a port, a flood can still lose the pings of the other checks.
+      first: SETTLED, hintChecks: ['office-has-stp', 'meeting-has-stp'],
       also: ok => ok['office-closes-a-cable'] || ok['meeting-closes-a-cable'],
       hint(ok) {
         const changed = changedInOffice(ok);
@@ -110,7 +111,7 @@ mountProject({
     {
       begin: 'begin-5', start: TO_5,
       hosts: ['switch-1', 'switch-2', ...ALL], chips: ['ip link', 'man ip-link'],
-      checks: [...OFFICE, ...CABLES, ...ALL.map(host => `${host}-reaches-all`), 'port-has-note', 'stranger-is-cut-off'], hintChecks: ['port-has-new-name'],
+      checks: [...OFFICE, ...CABLES, ...ALL.map(host => `${host}-reaches-all`), 'port-has-note', 'stranger-is-cut-off'], hintChecks: ['port-has-new-name'], first: SETTLED,
       hint(ok, wrong) {
         if (ok['port-has-new-name']) return `<p>The port itself is called stranger now, and its own name, <code>eth3</code>, is gone. Give the port its name back, on switch-2:</p>${block('ip link set stranger name eth3')}<p>The manual has another setting that adds a text and leaves the name.</p>`;
         const changed = changedInOffice(ok);
