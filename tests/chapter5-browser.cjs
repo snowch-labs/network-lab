@@ -17,8 +17,11 @@ const [root = '.work/web', ...wanted] = process.argv.slice(2);
 const SHOTS = process.env.SHOTS || '.work/shots', PORT = 8159, BASE = `http://127.0.0.1:${PORT}/network-lab/`, MINUTE = 60_000;
 // Steps in a terminal: [host, command, what its output must show].
 const LESSONS = {
-  '5-1': {id: 'routers-1', wrongGuess: 'A', right: 'B', begins: /^1: lo:/, run: /inet 10\.0\.1\.1\/24[^]*inet 10\.0\.2\.1\/24/,
-    tryIt: ['pc-a', 'ip route', /default via 10\.0\.1\.1 dev eth0/], untouched: /compare the inet line of each interface/,
+  '5-1': {id: 'routers-1', wrongGuess: 'A', right: 'B', begins: /^10\.0\.1\.0\/24 dev eth0/, run: /10\.0\.1\.0\/24 dev eth0[^]*10\.0\.2\.0\/24 dev eth1/,
+    tryIt: ['router', 'ip addr del 10.0.2.1/24 dev eth1; ip route', /\n10\.0\.1\.0\/24 dev eth0 [^\n]*\s*$/],
+    tryMore: ['router', 'ip addr add 10.0.2.1/24 dev eth1; ip route', /\n10\.0\.2\.0\/24 dev eth1 /],
+    // Try it once more on the network to fix: it mends nothing there.
+    example: ['pc-3', 'router', 'pc-1', 'pc-2'].map(host => [host, 'ip addr del 10.0.2.1/24 dev eth1; ip addr add 10.0.2.1/24 dev eth1; ip route']), untouched: /One of the router's three addresses is not on its interface/,
     wrong: [['router', 'ip addr add 10.1.3.1 dev eth2']], wrongHint: /but without \/24/, answerAfterThree: true, reset: true,
     fix: [['pc-3', 'ping -c 1 10.1.1.10', /Destination Host Unreachable/], ['router', 'ip addr add 10.1.3.1/24 dev eth2']]},
   '5-2': {id: 'routers-2', wrongGuess: 'A', right: 'C', begins: /^Error:/, run: /Error: Nexthop has invalid gateway\./,
@@ -101,8 +104,6 @@ async function lesson(context, name, label, log) {
       check(seen !== shipped && threeRequests(seen), 'step 3 shows what tcpdump saw in this run, and not the output that the page came with');
       check((await text('[data-seen-run]')) === 'your run', 'step 3 calls it your run');
     }
-    if (name === '5-1') check(/eth1 10\.0\.2\.1/.test(await text('[data-net=example] svg')) && /10\.0\.2\.1 on lan-b/.test(await page.locator('[data-net=example] svg').getAttribute('aria-label')),
-      'after the run the picture and its text alternative have the addresses of the router');
     check(await page.locator(`.lesson-choice.is-answer input[value=${L.right}]`).count() === 1, `${L.right} is marked as the answer`);
     check(await page.locator('[data-step=read].is-missed').count() === 1, 'step 1 has a cross');
     await shot('2-run');
@@ -110,6 +111,7 @@ async function lesson(context, name, label, log) {
     await page.click('[data-go-why]');
     check(await page.locator('[data-explain] .takeaway').isVisible(), 'step 3 explains what happened');
     await run('#term-example', L.tryIt);
+    if (L.tryMore) await run('#term-example', L.tryMore);
     if (L.stop) check(/packets transmitted/.test(await run('#term-example', L.stop, true)), 'Stop ends ping, which then prints its statistics');
     await shot('3-why');
     await fits('step 3');
@@ -126,7 +128,8 @@ async function lesson(context, name, label, log) {
     check(await page.locator('[data-donebar]').isHidden(), 'part 2 alone does not finish the task');
   }
   if (L.fixFirst) await run('#term-fix', L.fixFirst);
-  await press(L.untouched, 'the first Check fails with the hint for an untouched network');
+  for (const step of L.example ?? []) await run('#term-fix', step);
+  await press(L.untouched, `the first Check fails with the hint for ${L.example ? 'a network that only the commands of the example touched' : 'an untouched network'}`);
   if (L.firstWrong) {
     await run('#term-fix', L.firstWrong[0]);
     await press(L.firstWrong[1], 'another wrong answer gets a hint that is true for it');
