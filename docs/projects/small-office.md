@@ -27,7 +27,8 @@ the top, and the first one that fits is shown.
 - **The page says what is wanted, not how.** There is no example to run and no command to fill in. Each step has closed
   hints and an outline, which open when the learner asks for them. After a wrong Check, the page also says what it
   found. The answer comes after three wrong Checks of a step.
-- **One step at a time.** A step opens when the one before it has passed. Steps that passed can be read again.
+- **One step at a time.** The terminal and Check stand in the step that the learner is at. Every step can be read at any time, and a
+  later one says when the hosts come to it.
 - **A reload keeps the step, not the network.** The network lives in the tab. When the learner comes back, the page builds
   the office as it is at the start of the step. **Reset network** does the same.
 - **It does not count.** The chapters and the part are done without it, and Start and Continue never offer it. Its row on the home
@@ -101,7 +102,7 @@ host that is not ready:
 
 | Result | Hint |
 |---|---|
-| `HOST-has-any` fails | HOST has no address yet. The list says which one it gets. |
+| `HOST-has-any` fails | HOST has no address on `eth0` yet. The list says which one it gets. |
 | `HOST-has-address` passes, `HOST-has-one` fails | HOST has the right address, and another one as well. Take the other one away. |
 | `HOST-has-prefix` fails | HOST does not have the right prefix yet. The network needs 27 addresses: 25 for hosts, and two that are not for hosts. Which is the smallest of 8, 16, 32, 64 and 128 that is enough? Lesson 3.2 has the prefix of each. |
 | `HOST-has-prefix` passes, `HOST-has-address` fails | HOST has an address with the right prefix, but it is not the one in the list. The network begins at 192.168.30.64, and this first address is not for a host. Its last address is not for a host either. |
@@ -254,9 +255,10 @@ Hints after a wrong Check:
 | `HOST-has-address` or `HOST-has-one` fails for desk, the printer or the server | HOST no longer has just its address from step 1. It was right, and another host is the one to mend. Choose **Reset network**. |
 | `HOST-port-in-office` or `HOST-eth0-on` fails for a host | The port of HOST on switch-1, or its own `eth0`, is off or not in the switch. It was right. Choose **Reset network**. |
 | `laptop-has-address` passes, `laptop-has-one` fails | The laptop has the right address again, and the other one is still beside it. Take that one away. |
+| `laptop-has-any` passes, `laptop-has-one` fails | The laptop has more than one address now, and none of them is the one from step 1 with its prefix. Take them away, and add that one. |
 | `laptop-has-28` passes, first or second wrong Check | One host reaches only some of the others. What does ping say there for the rest? Then compare the prefix of the hosts with `ip addr`. |
 | `laptop-has-28` passes, later wrong Checks | The laptop has `/28`, and the others have `/27`. So for the laptop, the network ends at 192.168.30.79, and the printer and the server are outside it. |
-| `laptop-has-any` fails | The laptop has no address now. Give it the one from step 1, with its prefix. |
+| `laptop-has-any` fails | The laptop has no address on `eth0` now. Give it the one from step 1, with its prefix. |
 | `laptop-has-prefix` fails | The laptop does not have the prefix of the others. It has to be the one that you worked out in step 1. |
 | `laptop-has-address` fails | The laptop has the right prefix, but not its address from step 1. It gets the second address that a host can have. |
 | Any other result | The laptop is right again, but one host still gets no reply from another. Something else changed. Choose **Reset network**, and change only the laptop's address. |
@@ -333,7 +335,7 @@ Hints after a wrong Check:
 |---|---|
 | A check of the four hosts and their ports fails (as in step 3, for all four) | HOST no longer has just its address from step 1, or: The port of HOST on switch-1, or its own `eth0`, is off or not in the switch. It was right. Choose **Reset network**. |
 | `screen-port-in-meeting` fails | The screen's port, `eth2` on switch-2, is off or not in the switch. It was right. Choose **Reset network**. |
-| `cable-1-in-meeting` or `cable-2-in-meeting` fails | On switch-2, a port of the two cables is off or not in the switch. That ends the loop, but then this cable cannot take over when the other one breaks. Put it back, and look for the other way to end a loop. |
+| `cable-1-in-meeting` or `cable-2-in-meeting` fails | On switch-2, a port of the two cables is off, or not in meeting. The office needs both cables connected at both ends. Put it back. If you did this to end a loop, look for the way that keeps both cables. |
 | `cable-1-in-office` and `cable-2-in-office` both fail | The meeting room is not connected yet. On switch-1, the ports `eth4` and `eth5` are off, or not in office. |
 | One of the two fails | Only one cable is connected on switch-1. The port `eth4` (or: `eth5`) is off, or not in office. The office needs both: when one breaks, the other has to take over. |
 | Neither switch closes a cable, STP is on for one | STP is on, but it has closed no port yet. Wait ten seconds, and choose **Check** again. |
@@ -370,16 +372,17 @@ Why this is not lesson 4.4 again: there, turning a port off is right too. Here i
 ## Step 5: A stranger on the network
 
 When the step begins, a computer with the address 192.168.30.94 is plugged into `eth3` of switch-2, and desk asks for this address every few
-seconds. The page has no tab for the computer.
+seconds. The page has no tab for the computer. The screen forgets the hardware addresses that it knows, so that it finds the stranger, who is
+nearer. Desk loses its entry for the server too, also one that the learner typed in step 2, or it would never ask.
 
 Picture: that of step 4, with a box "?" and the address 192.168.30.94 that no line joins to a switch. The caption says that nobody knows
-where it is plugged in. The server and its port stand beside switch-1.
+where it is plugged in. In place of the four hosts it shows the server, with its port and address.
 
 > Somebody has plugged a computer into one of the two switches, and it has the address of your server, 192.168.30.94. Desk still gets
 > the real server. The screen in the meeting room gets the stranger.
 >
 > You cannot get to the stranger's terminal. So find its port, and turn that port off. Desk helps you: every few seconds it asks who has
-> 192.168.30.94.
+> 192.168.30.94. When the port is off, the screen can still keep the stranger's hardware address for up to a minute.
 >
 > Then leave a note on the port, so that nobody turns it on again. Linux can keep a short text with an interface, beside its name.
 > The note is this one word:
@@ -422,7 +425,7 @@ Closed hints:
 | Those of step 4, without STP | pass |
 | `port-has-note` | pass: `eth3` of switch-2 has the word as its `alias`, or as an `altname`, which the manual has too |
 | `stranger-is-cut-off` | pass: the stranger asks for desk, and no answer gets to it. It runs last, because desk can learn the stranger's address from this question |
-| `port-has-new-name` | not needed to pass; it only chooses a hint |
+| `port-has-new-name` | not needed to pass; it only chooses a hint. It passes only when `eth3` is gone and an interface is called stranger |
 
 Hints after a wrong Check:
 
@@ -430,11 +433,11 @@ Hints after a wrong Check:
 |---|---|
 | `port-has-new-name` passes | The port itself is called stranger now, and its own name, `eth3`, is gone. Give the port its name back, on switch-2: `ip link set stranger name eth3`. The manual has another setting that adds a text and leaves the name. |
 | A check of the four hosts, of their ports or of the screen's port fails | As in step 4. |
-| A check of the two cables fails | A port of the two cables between the switches is off, or not in its switch. The office needs both cables. Put this port back. |
+| A check of the two cables fails | A port of the two cables between the switches is off, is not in its switch, or has another name. The office needs both cables. Put this port back as it was, or choose **Reset network**. |
 | `stranger-is-cut-off` fails, `port-has-note` passes | The note is on the right port, but the port still passes frames. Turn it off. |
 | `stranger-is-cut-off` fails, first or second wrong Check | The stranger still gets answers. On desk, watch the ARP answers for 192.168.30.94. Two hardware addresses answer. Follow the one that is not your server's: first in the table of switch-1, then in the table of switch-2. |
 | `stranger-is-cut-off` fails, later wrong Checks | The stranger is at the port `eth3` of switch-2. Turn that port off. |
-| `port-has-note` fails | The stranger is cut off. The note is not there yet: the port that you turned off needs the word `stranger`, and nothing else, as its note. In the manual of `ip link`, search for `reference`. |
+| `port-has-note` fails | The stranger is cut off. The note is not there yet: the stranger's port needs the word `stranger`, and nothing else, as its note. In the manual of `ip link`, search for `reference`. |
 | Any other result | The stranger is cut off, and the port has its note. But a host still gets no reply from another one. Wait ten seconds, and choose **Check** again. If that does not help, something else changed: choose **Reset network**, and do this step again. |
 
 Passed: "**Step 5 is done.** There is one server again, and the port says why it is off."
@@ -511,18 +514,19 @@ result:
 node bench/first-network.mjs --steps ./small-office-steps.mjs
 ```
 
-It has 77 expectations, and each of them held.
+It has 84 expectations, and each of them held.
 
 - **Step 1** Nothing passes at the start. Refused: `/26` in place of `/27`; both together; the laptop's address one too high.
 - **Step 2** The state that step 1 leaves fails here. With the four ports in office, the printer reaches nobody, and desk and the server do not reach
   each other. With the printer's `eth0` on, only desk and the server are left. The laptop reaches the server all the time.
 - **Step 3** The state that step 2 leaves fails after `begin-3`. The laptop reaches desk, and says `Network is unreachable` for the printer and the
-  server. Refused: `/27` beside `/28`; `/24`; no address.
+  server. Refused: `/27` beside `/28`; `/24` beside `/28`, which reaches everybody; `/24`; no address.
 - **Step 4** With one cable the hosts reach the screen, and the check still fails. With both and no STP, one question came past the laptop at least
   ten times in two seconds. Refused: one end of a cable turned off. Accepted: STP on switch-1, on switch-2, or on both. With the cable in use turned off, the screen
   replied again within 15 seconds.
 - **Step 5** The state that step 4 leaves fails after `begin-5`. Two hardware addresses answer on desk. The stranger's is at `eth4` or `eth5` in
-  the table of switch-1, and at `eth3` in that of switch-2. The screen has the stranger's. Accepted: the port turned off, or taken out of the
+  the table of switch-1, and at `eth3` in that of switch-2. The screen has the stranger's, also when the learner goes
+  straight on after a Check of step 4. Desk asks also when the learner typed the server's right address in step 2, which that step accepts. Accepted: the port turned off, or taken out of the
   switch; the note as `alias` or as `altname`. Refused: the port renamed; the note on a port that is on; the server's own port off; both cables off.
 - **The build** takes about 15 seconds with one guest on this computer, against 13 for the task of chapter 4. `lab-up` with the eight faults before step
   5 gives the same start of the step.

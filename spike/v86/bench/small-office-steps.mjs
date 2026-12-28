@@ -62,6 +62,10 @@ export const sections = {
     ["on laptop ip addr show dev eth0", /inet 192\.168\.30\.66\/28 scope global eth0/],
     cmd("laptop", "ip addr add 192.168.30.66/27 dev eth0"), check(3, {...off("laptop-has-one"), ...on("laptop-has-28", "laptop-has-any", "laptop-has-prefix")}),
     cmd("laptop", "ip addr del 192.168.30.66/28 dev eth0"), check(3, on("laptop-has-any", "laptop-has-prefix")),
+    // /24 beside /28 reaches everybody, and is refused.
+    cmd("laptop", "ip addr add 192.168.30.66/28 dev eth0", "ip addr add 192.168.30.66/24 dev eth0", "ip addr del 192.168.30.66/27 dev eth0"),
+    check(3, {...off("laptop-has-address", "laptop-has-one"), ...on("laptop-has-28", "laptop-has-any")}),
+    cmd("laptop", "ip addr flush dev eth0", "ip addr add 192.168.30.66/27 dev eth0"),
     // A bigger network than the others' reaches everybody, and is refused.
     cmd("laptop", "ip addr del 192.168.30.66/27 dev eth0", "ip addr add 192.168.30.66/24 dev eth0"), check(3, {...off("laptop-has-address"), ...on("laptop-has-any")}),
     cmd("laptop", "ip addr del 192.168.30.66/24 dev eth0"), check(3, off("laptop-has-address", "laptop-has-one", ...each("reaches-all"))),
@@ -110,6 +114,17 @@ export const sections = {
     check(5, off("server-port-in-office", "stranger-is-cut-off", "server-reaches-all")),
     cmd("switch-1", "ip link set eth3 up", "ip link set eth4 down", "ip link set eth5 down"), ["sleep 6"],
     check(5, off("cable-1-in-office", "cable-2-in-office", "screen-reaches-all")),
+  ],
+  // The learner goes straight on: a check of step 4 first, and an entry with the server's right address, typed in step 2.
+  "4 to 5": [
+    sh(...UP4, "done-4"),
+    [`on desk ip neigh replace 192.168.30.94 lladdr $(on server cat /sys/class/net/eth0/address) dev eth0 nud permanent`],
+    check(4, {...on("office-has-stp", "meeting-has-stp"), "office-closes-a-cable": null, "meeting-closes-a-cable": null}),
+    sh("begin-5"),
+    [`on screen ping -c 1 192.168.30.94 >/dev/null; on screen ip neigh show 192.168.30.94 | grep -c "$(on stranger cat /sys/class/net/eth0/address)"`, /^1$/],
+    ["on desk timeout 20 tcpdump -n -c 6 arp 2>/dev/null | grep -o 'is-at [^,]*' | sort -u", new RegExp(`^is-at ${MAC}\\nis-at ${MAC}$`)],
+    // A cable's port with the name stranger is not the stranger's port.
+    cmd("switch-2", "ip link set eth1 down", "ip link set eth1 name stranger"), check(5, off("cable-2-in-meeting", "port-has-note", "stranger-is-cut-off")),
   ],
   // The page builds the start of a step anew after a reload or Reset network. 5 is the longest.
   "rebuild": [[`lab-up small-office ${UP5.join(" ")}`, `LAB-UP small-office ${UP5.join(" ")}`], check(5, off("port-has-note", "stranger-is-cut-off"))],

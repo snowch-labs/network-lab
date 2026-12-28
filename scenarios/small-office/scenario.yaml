@@ -163,13 +163,16 @@ faults:
       - {host: switch-2, run: "ip link set meeting type bridge stp_state 0"}
   begin-5:
     description: >-
-      a stranger with the server's address is on eth3 of switch-2. Every few seconds desk forgets the server's hardware address, and
-      pings the server
+      a stranger with the server's address is on eth3 of switch-2, and the port passes frames. The screen forgets what it knows, so the
+      next time it finds the stranger, who is nearer. Every few seconds desk forgets the server's hardware address, also one that
+      the learner typed, and pings the server
     apply:
       - {host: desk, run: "sysctl -qw net.ipv4.neigh.eth0.delay_first_probe_time=3600"}
       - {host: server, run: "sysctl -qw net.ipv4.neigh.eth0.delay_first_probe_time=3600"}
       - {host: stranger, run: "sysctl -qw net.ipv4.neigh.eth0.delay_first_probe_time=3600 && ip addr add 192.168.30.94/27 dev eth0"}
-      - {host: switch-2, run: "ip link set eth3 master meeting && ip link set eth3 up"}
+      - {host: switch-2, run: "ip link set eth3 master meeting && ip link set eth3 up; for i in 1 2 3 4 5 6 7 8 9 10; do bridge link show dev eth3 | grep -q 'state forwarding' && break; sleep 1; done"}
+      - {host: screen, run: "ip neigh del 192.168.30.94 dev eth0 2>/dev/null; ip neigh flush dev eth0"}
+      - {host: desk, run: "ip neigh del 192.168.30.94 dev eth0 2>/dev/null || true"}
       - host: desk
         run: >-
           setsid sh -c 'while :; do ip neigh flush to 192.168.30.94 dev eth0; ping -c 1 -W 2 192.168.30.94; sleep 3; done'
@@ -421,5 +424,5 @@ checks:
   port-has-new-name:
     description: used to choose a hint - eth3 of switch-2 was given the name stranger in place of its own
     host: switch-2
-    run: ip -o link | cut -d' ' -f2
+    run: "[ -e /sys/class/net/eth3 ] || ip -o link | cut -d' ' -f2"
     expect: {regex: '^[Ss]tranger@'}
