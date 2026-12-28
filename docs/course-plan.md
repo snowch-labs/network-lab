@@ -70,7 +70,7 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 |---|---|
 | Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
 | Part 2 | traceroute, nftables, dnsmasq (or busybox udhcpd/udhcpc), unbound and dig |
-| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server, a program that can turn keepalive on (13.5), a small proxy (16.4) |
+| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server that can redirect (16.5), a program that can turn keepalive on (13.5), a small proxy (16.4) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
 | Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
 | Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
@@ -321,10 +321,12 @@ bytes.
 proxy can try the next server by itself (nginx does by default), so set it not to, or the fault does not show. The
 error may be 502 or 503: write the one that this proxy gives.
 
-16.5 was added on 2026-12-28; it builds on the port forward of 9.3. Kafka works this way (its setting is
-`advertised.listeners`), and so do Redis Cluster and FTP in passive mode, so a proxy for Kafka has to rewrite the
-addresses in the messages. Kafka itself needs Java, which is too large for the guest. A small program that answers
-with one line, an address and a port, shows the same thing. Not tried yet.
+16.5 was added on 2026-12-28; it builds on the port forward of 9.3. Its example is a web server that redirects,
+because 16.1 teaches curl: `curl -v` shows the `Location` line, and `curl -L` follows it and fails on an address that
+the learner never typed. The lesson then names other services that send a client on in the same way: Kafka (its
+setting is `advertised.listeners`), Redis Cluster, MongoDB replica sets and FTP in passive mode. So a proxy for Kafka
+has to rewrite the addresses in the messages. The web server for this chapter has to be one that can be told where
+to redirect. Not tried yet.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
@@ -332,7 +334,7 @@ with one line, an address and a port, shows the same thing. Not tried yet.
 | 16.2 A certificate proves a name | The chain from server to a trusted root | The server sends the wrong certificate |
 | 16.3 When the check fails | Expired and wrong-name errors | Read which check failed |
 | 16.4 A proxy in front of the server | The visitor connects to the proxy, and the proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Half of the requests fail with an error from the proxy (502 or 503): find the server behind it that does not listen |
-| 16.5 An address inside the message | Some servers answer with an address for the client to use from then on. A proxy, a port forward or a tunnel carries the message and does not change the address in it | The client reaches the server through a port forward, and is sent on to an address that works only inside the server's network: let the server give out one that the client can reach |
+| 16.5 An address inside the message | A server can answer with another address to go to. A port forward changes the address on the packets, and not the one inside the message | The client reaches the web server through a port forward, and is redirected to an address that works only inside the server's network: let the server redirect to one that the client can reach |
 | Task | Serve a page over HTTPS with your own certificate authority | |
 
 ---
