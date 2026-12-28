@@ -103,6 +103,7 @@
 <pre class="code-block">ping -c 1 127.0.0.1</pre>
 <p class="step-how">An interface can be on or off. This command lists them, and one that is on has the word <code>UP</code> between <code>&lt;</code> and <code>&gt;</code> on its first line:</p>
 <pre class="code-block">ip addr</pre>
+<p class="step-how">One that is off has no <code>UP</code> there, and later on the same line it has <code>DOWN</code> after the word <em>state</em>. Go by the words between <code>&lt;</code> and <code>&gt;</code>: for an interface that is on, the word after <em>state</em> is not always <code>UP</code>.</p>
 <p>Find the interface that is off on the server, and turn it on:</p>
 <pre class="code-block">ip link set INTERFACE up</pre>
 <p>Then choose <strong>Check</strong>.</p>
