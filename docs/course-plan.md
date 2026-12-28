@@ -489,7 +489,7 @@ online. The home router comes first, because it needs only Parts 1 and 2.
 |---|---|---|---|
 | **A home router from nothing** | The box from an internet provider | Give the router its two addresses and a default route, and turn forwarding on · Hand out addresses with DHCP, and always the same one to the printer (manual) · Answer names · Share one outside address · Drop everything from outside except replies | Chapters 5, 8, 9 and 10 |
 | **One address, many programs** | A Kubernetes Service | Send an address that no host has to one program · Share the connections between three · Find the program that does not listen, and take it out · Keep each client with the same program (manual) | Chapters 9, 10, 12, 13 and 22 |
-| **Containers on two machines** | Kubernetes pod networking: routes or VXLAN between the machines, as Flannel does it, and then BGP, as Calico does | Join two containers to a bridge on each machine · Say why they reach each other on one machine only · Join the machines with routes · Do it again with VXLAN, and enter the other machine by hand (manual) · Do it again with BGP, and compare what the link between the machines carries | Chapters 5, 18, 22 and 24 |
+| **Containers on two machines** | Kubernetes pod networking: routes or VXLAN between the machines, as Flannel does it, and then BGP, as Calico does | Join two containers to a bridge on each machine · Say why they reach each other on one machine only · Join the machines with routes · Do it again with VXLAN, and enter the other machine by hand (manual) · Do it again with BGP, and compare what the link between the machines carries | Chapters 2, 5, 18, 22 and 24 |
 | **One address, three servers** | MetalLB, in its layer 2 mode and its BGP mode | Let one server answer ARP for the address · Stop it, and let another take the address over and announce it · Let all three announce the address with BGP · Stop one, and compare the two ways · Make the router choose a server by port as well as by address (manual) | Chapters 2, 6, 18, 21 and 27 |
 
 Three of them are near other pages, and differ like this:
@@ -509,9 +509,12 @@ To settle before they are written:
   the guest).
 - **Containers on two machines:** six hosts and perhaps a router. Measure the memory and the time to build it on a
   phone. The containers of each machine have their own network, and each step first takes away the routes of the step
-  before. With VXLAN, the step for the manual turns learning off and enters the other machine with `bridge fdb`, as
-  Flannel does (`man bridge`); 24.3 shows `remote`, so that is not the answer. Calico itself normally uses no bridge,
-  and the page says so.
+  before. Calico itself normally uses no bridge, and the page says so.
+- **Containers on two machines, VXLAN:** the page gives the command that makes the tunnel with learning off
+  (`nolearning`). The learner enters the other machine by hand, as Flannel does: its hardware address with
+  `bridge fdb` (the step for the manual, `man bridge`), and a fixed neighbour entry with `ip neigh`. Without the
+  neighbour entry nothing gets through, because ARP's question has nowhere to go (tried outside the guest). 24.3
+  shows `remote`, so that is not the answer.
 - **One address, three servers, taking over:** the server that takes the address over must announce it with a
   gratuitous ARP (`arping`, which the guest has), as MetalLB does. Without it, the router kept the old hardware
   address for about 35 s (tried outside the guest). No lesson teaches this, so the page explains the command.
