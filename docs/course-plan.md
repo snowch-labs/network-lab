@@ -124,7 +124,7 @@ interface on and off (1.3), `ip link` (1.4).
 
 ### 3. Addresses and subnets
 
-New commands: none. It reads the prefix in the output of `ip addr`; `ip route` comes in 5.1. **Drafted:**
+New commands: none. It reads the prefix in the output of `ip addr`; `ip route` comes in 5.1. **Online**, from
 [chapters/subnets.md](chapters/subnets.md).
 
 Relies on: addresses, `ip addr` and `ip addr add` (1.1), ping and its output, including `ttl` (1.2), `ip link` (1.4),

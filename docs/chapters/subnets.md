@@ -797,13 +797,13 @@ The terminal starts on desk. The task has two parts.
 
 **Part 1: plan the networks, and give each host its address**
 
-> | Network | Begins at | Has to hold | Your host |
+> | Network | Begins at | Hosts | Yours |
 > |---|---|---|---|
-> | office | 192.168.20.0 | 100 hosts | desk |
-> | sales | 192.168.20.128 | 50 hosts | till |
-> | link | 192.168.20.192 | 2 hosts | provider |
+> | office | 192.168.20.0 | 100 | desk |
+> | sales | 192.168.20.128 | 50 | till |
+> | link | 192.168.20.192 | 2 | provider |
 >
-> The router is counted in each of the three. For each network:
+> *Hosts* is how many each network has to hold, with the router, and *Yours* is the one that you set up. For each network:
 >
 > 1. Choose the smallest size that has room for its hosts. No network here has the prefix `/31`.
 > 2. Work out the last address that a host can have there.
@@ -922,6 +922,18 @@ Done: "Chapter 3 done. You planned three networks, gave each host its address, a
 | `tcpdump -n -c 1 arp` | Shows one ARP packet. | `man tcpdump` | [tcpdump(8)](https://manpages.debian.org/bookworm/tcpdump/tcpdump.8.en.html) |
 
 The course has all these pages already. In the task, the panel does not name the sign.
+
+---
+
+## The pages
+
+`site/lessons/3-1/` to `3-4/` and `3-task/`, with `site/chapters/subnets/`. They follow the text above. Commands with
+spaces stand in blocks, as the shared guide asks, so some sentences say "this command". Tables of two columns are lists of
+terms. 3.1 and 3.3 open with the course's one saved machine and change its addresses; the others build their network first.
+
+`tests/chapter3-browser.cjs` does each lesson from the guess to the done mark in Chromium, with the real hosts. On each
+network to fix it first runs commands of the example, and the first Check still fails. It also types right and wrong signs in
+the task, tries the search in the manual, and checks where the home page goes on after chapters 2 and 3.
 
 ---
 

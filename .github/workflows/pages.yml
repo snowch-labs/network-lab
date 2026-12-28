@@ -54,7 +54,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
-  # Chapters 1, 2 and 5 in a real browser, at phone and desktop widths, light and dark:
+  # Chapters 1, 2, 3 and 5 in a real browser, at phone and desktop widths, light and dark:
   # guess, run, terminal tabs, Stop, Check with its hints, the fix, the done mark.
   browser:
     needs: check
@@ -83,6 +83,7 @@ jobs:
           node tests/lesson-browser.cjs .work/web
           node tests/chapter1-browser.cjs .work/web
           node tests/chapter2-browser.cjs .work/web
+          node tests/chapter3-browser.cjs .work/web
           node tests/chapter5-browser.cjs .work/web
       - name: Verify the tested bytes
         run: |

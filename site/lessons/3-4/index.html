@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>3.4 Same subnet, or through a router? · Chapter 3 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=caa2e73950dd">
+<link rel="stylesheet" href="../../shell/app-status.css?v=caa2e73950dd">
+<link rel="stylesheet" href="../../network-lab.css?v=caa2e73950dd">
+<script src="../../theme.js?v=caa2e73950dd"></script>
+<script src="../machine/libv86.js?v=caa2e73950dd"></script>
+<script type="module" src="lesson.mjs?v=caa2e73950dd"></script>
+<script type="module" src="../../app.mjs?v=caa2e73950dd"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/subnets/">Chapter 3: Addresses and subnets</a> <span>Lesson 4 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="subnets-4">
+<h1 aria-describedby="lesson-place">3.4 Same subnet, or through a router?</h1>
+<div class="intro">
+<p>pc-b is on another network. A <strong>router</strong> stands between: a host with a link to both networks, which passes packets from one to the other. pc-a knows this router.</p>
+<p>Every few seconds pc-a forgets the hardware addresses that it knows, and then pings <code>10.0.2.10</code>. For the frame it needs a hardware address, so it first asks with ARP. The command shows this question.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two networks, each with the prefix /24. pc-a asks, and then pings, all the time</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 120" role="img" aria-label="Two networks and a router. pc-a at 10.0.1.10 is on lan-a, pc-b at 10.0.2.10 is on lan-b, and the router is on both, with 10.0.1.1 on lan-a and 10.0.2.1 on lan-b."><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">lan-a</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">router</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.2.1</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">lan-b</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">pc-b</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.10</text></svg>
+<pre class="net-command"><span class="net-on">on pc-a:</span> tcpdump -n -c 1 arp</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">The ping is for 10.0.2.10. Which address does pc-a ask for? Each choice shows only the words that matter.</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">who-has 10.0.2.10</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">who-has 10.0.1.1</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">who-has 10.0.2.1</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> pc-a's question reaches only its own network, and pc-b is not there. pc-a sees that from its prefix, and asks for the router.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> <code>10.0.2.10</code> is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> pc-a does ask for the router, but <code>10.0.2.1</code> is on the other network. pc-a's question reaches only its own network, where the router is <code>10.0.1.1</code>.</template>
+<template data-feedback=""><strong>The answer is B.</strong> <code>10.0.2.10</code> is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-a, in the network in the picture. It waits for the next question, so it can take a few seconds.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall output-fixed" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the question, from one run:</p>
+<pre class="output output-fixed">09:38:42.419599 ARP, Request who-has 10.0.1.1 tell 10.0.1.10, length 28</pre>
+<p>Before it sends a packet, pc-a compares the address with its own, as far as its prefix says:</p>
+<dl class="flag-list">
+<dt>On its own network, such as 10.0.1.20</dt><dd>It asks who has that address, and sends the frame straight to that host.</dd>
+<dt>On another network, such as 10.0.2.10</dt><dd>It asks who has the router's address, and sends the frame to the router.</dd>
+<dt>On another network, and it knows no router</dt><dd>It sends nothing: <em>Network is unreachable</em>.</dd>
+</dl>
+<h3>The frame and the packet go to different places</h3>
+<p>The frame's label has the router's hardware address. The packet inside still says <code>10.0.2.10</code>. The router takes the packet out, and puts it in a new frame to pc-b.</p>
+<p>pc-a knows the router's address because somebody set it, or because the network told it. In this lab it is set already. Chapter 5 shows how, and what the router does.</p>
+<h3>Watch for</h3>
+<p>pc-a uses only its own prefix. It does not know pc-b's, and nothing tells it when its own is wrong.</p>
+<p class="takeaway"><strong>Remember:</strong> for a local address, the frame goes straight to that host. For every other address, it goes to the router.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
+<ol>
+<li>On pc-a, look at a request to pc-b with its frame. After the first <em>&gt;</em> stands the hardware address that the frame goes to:<pre class="code-block code-form">tcpdump -e -n -c 2 icmp</pre></li>
+<li>Whose is it? Look on the router and on pc-b:<pre class="code-block">ip link</pre></li>
+<li>Ping pc-b once from pc-a. Linux starts <code>ttl</code> at 64. What does the reply have, and why?<pre class="code-block">ping -c 1 10.0.2.10</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix. Both networks have the prefix /24</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 476 190" role="img" aria-label="Two networks and a router. On the network office are laptop at 10.3.1.10, printer at 10.3.1.20 and the router at 10.3.1.1. On the network servers are the router at 10.3.2.1 and server at 10.3.2.30."><line class="net-wire" x1="104" y1="44" x2="124" y2="44"/><line class="net-wire" x1="192" y1="44" x2="212" y2="44"/><line class="net-wire" x1="158" y1="58" x2="158" y2="112"/><line class="net-wire" x1="304" y1="44" x2="372" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">laptop</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.3.1.10</text><rect class="net-switch" x="124" y="30" width="68" height="28" rx="14"/><text class="net-label" x="158" y="49" text-anchor="middle">office</text><rect class="net-box" x="212" y="24" width="92" height="40" rx="8"/><text class="net-name" x="258" y="50" text-anchor="middle">router</text><text class="net-addr" x="258" y="88" text-anchor="middle">10.3.1.1</text><text class="net-addr" x="258" y="108" text-anchor="middle">10.3.2.1</text><text class="net-label" x="338" y="34" text-anchor="middle">servers</text><rect class="net-box" x="372" y="24" width="92" height="40" rx="8"/><text class="net-name" x="418" y="50" text-anchor="middle">server</text><text class="net-addr" x="418" y="88" text-anchor="middle">10.3.2.30</text><rect class="net-box" x="112" y="112" width="92" height="40" rx="8"/><text class="net-name" x="158" y="138" text-anchor="middle">printer</text><text class="net-addr" x="158" y="176" text-anchor="middle">10.3.1.20</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another pair of networks.</strong> Both have the prefix <code>/24</code>. The printer reaches the server through the router, but the laptop does not. The laptop's address is right, and it knows the router. Its prefix is wrong.</p>
+<p><strong>Should work:</strong> the laptop has <code>10.3.1.10</code> with the prefix of its network, and this command gets a reply there:</p>
+<pre class="code-block">ping -c 1 10.3.2.30</pre>
+<ol class="step-how">
+<li>On the laptop, ping the server. Did the laptop treat it as local? The message tells you.</li>
+<li>Look at the laptop's prefix. Which addresses are local with it?<pre class="code-block">ip addr</pre></li>
+<li>Add the address with the right prefix first, and then take the wrong one away. In the other order, the laptop has no address for a moment, and then Linux also forgets the router:<pre class="code-block code-form">ip addr add ADDRESS/PREFIX dev INTERFACE
+ip addr del ADDRESS/PREFIX dev INTERFACE</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 3.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../3-task/">Next: the chapter task</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-address.8","anchor":"ip-address-add-add-new-protocol-address","note":"ip addr add gives an interface an address, with its prefix after the slash. With del it takes one away."},{"page":"tcpdump.8","anchor":"e","note":"-e shows the hardware addresses of each frame."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../3-3/">3.3 Network and broadcast addresses</a><a rel="next" href="../3-task/">Task Plan three networks</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
