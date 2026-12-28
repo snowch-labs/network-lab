@@ -57,7 +57,8 @@ that uses each command is listed under "New commands" for each chapter.
 is explained in the lesson that first shows it; later lessons explain only what is new to them. So
 ping's output is explained line by line in 1.2 (`icmp_seq`, `ttl`, `time`, the statistics line and
 `rtt min/avg/max/mdev`), with one sentence on ICMP (ping sends an echo request and gets an echo
-reply); chapter 7 teaches ICMP and TTL in full.
+reply); chapter 7 teaches ICMP and TTL in full. Where an output has words that the lesson does not need yet, a closed list
+says what each one means and which chapter comes back to it, as under the first `ip addr` in 1.1.
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
@@ -416,7 +417,8 @@ grown into a design task.
 
 17.1 was added on 2026-12-28. Tried in the guest: a router replies to a ping to a group's address only after it
 has joined, and only with `net.ipv4.icmp_echo_ignore_broadcasts` set to 0. Linux ignores such pings by default, so
-the lab must set it. IPv6 uses multicast in place of broadcasts, so 11.3 says what it needs of it in a sentence.
+the lab must set it. IPv6 uses multicast in place of broadcasts, so 11.3 says what it needs of it in a sentence. The lesson also says that this is
+the `MULTICAST` in the output of `ip addr`, which 1.4 leaves for later.
 
 | Lesson | The idea | Fix step |
 |---|---|---|

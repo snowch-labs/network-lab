@@ -80,6 +80,7 @@
 <dt><code>UP</code> and <code>LOWER_UP</code></dt><dd>The interface is on, and gets a signal through its cable.</dd>
 <dt><code>NO-CARRIER</code> and <code>UP</code></dt><dd>The interface is on, but gets no signal. The cable is out, or the other end is off.</dd>
 <dt>No <code>UP</code></dt><dd>The interface is turned off on this host.</dd>
+<dt><code>BROADCAST</code>, <code>MULTICAST</code>, <code>LOOPBACK</code></dt><dd>What kind of interface it is. These words stay the same when the link breaks, so you can skip them when you look for a fault.</dd>
 </dl>
 <p>This command prints the same first lines without the addresses, so they are easier to compare:</p>
 <pre class="code-block">ip link</pre>

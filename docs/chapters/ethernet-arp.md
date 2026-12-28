@@ -457,7 +457,7 @@ Output (verified), without the lines that tcpdump prints at the start and the en
 ```
 
 > Read it as a sentence: *who has 10.0.1.20? Tell 10.0.1.10.* A frame to `ff:ff:ff:ff:ff:ff` is a **broadcast**:
-> every host on the network gets it. The hosts that do not have the address stay silent. pc-b answers:
+> every host on the network gets it. (`ip addr` shows the word `BROADCAST` for an interface that can send one.) The hosts that do not have the address stay silent. pc-b answers:
 >
 > ```text
 > 04:47:05.280400 c2:2f:cd:f2:fa:23 > 4e:0e:08:78:10:3e, ethertype ARP (0x0806), length 42: Reply 10.0.1.20 is-at c2:2f:cd:f2:fa:23, length 28

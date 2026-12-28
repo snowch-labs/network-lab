@@ -72,7 +72,7 @@
 <div class="lesson-explain" data-explain>
 <p>This is the question, from one run:</p>
 <pre class="output output-fixed">04:47:05.280199 4e:0e:08:78:10:3e &gt; ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 10.0.1.20 tell 10.0.1.10, length 28</pre>
-<p>Read the end as a sentence: <em>who has 10.0.1.20? Tell 10.0.1.10.</em> A frame to <code>ff:ff:ff:ff:ff:ff</code> is a <strong>broadcast</strong>: every host on the network gets it. The hosts that do not have the address stay silent. pc-b answers:</p>
+<p>Read the end as a sentence: <em>who has 10.0.1.20? Tell 10.0.1.10.</em> A frame to <code>ff:ff:ff:ff:ff:ff</code> is a <strong>broadcast</strong>: every host on the network gets it. (<em>ip addr</em> shows the word <code>BROADCAST</code> for an interface that can send one.) The hosts that do not have the address stay silent. pc-b answers:</p>
 <pre class="output output-fixed">04:47:05.280400 c2:2f:cd:f2:fa:23 &gt; 4e:0e:08:78:10:3e, ethertype ARP (0x0806), length 42: Reply 10.0.1.20 is-at c2:2f:cd:f2:fa:23, length 28</pre>
 <p>The answer goes to pc-a only. It says that <code>10.0.1.20</code> <em>is at</em> pc-b's hardware address.</p>
 <h3>pc-a writes the answer down</h3>
