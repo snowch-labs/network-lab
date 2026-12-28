@@ -94,13 +94,14 @@ Output (verified):
 > For 10.7.3.5, r1 would send to 10.0.1.4, which is r4, through `eth0`, and from its own address 10.0.1.1. The rest you can
 > leave out: *uid 0* is the user who asked, and *cache* is about how Linux stores the answer.
 >
-> **A route fits when the network part is the same.** The prefix says how much of the address r1 compares:
+> **A route fits when the network part is the same.** The prefix says how much of the address r1 compares: two numbers for `/16`,
+> three for `/24`, and nothing for the default route.
 >
-> | Route | r1 compares | 10.7.3.5 | 10.7.9.1 |
-> |---|---|---|---|
-> | default | nothing | fits | fits |
-> | 10.7.0.0/16 | two numbers | fits | **fits** |
-> | 10.7.3.0/24 | three numbers | **fits** | no |
+> | Route | 10.7.3.5 | 10.7.9.1 |
+> |---|---|---|
+> | default | fits | fits |
+> | 10.7.0.0/16 | fits | **fits** |
+> | 10.7.3.0/24 | **fits** | no |
 >
 > For each address, the route with the longest prefix is in bold.
 >
