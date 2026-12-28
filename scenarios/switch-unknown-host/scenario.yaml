@@ -1,0 +1,105 @@
+# The fix step of lesson 4.2: a host that nobody knows has 10.4.2.66. Which port of the switch is it on?
+#
+#   eth0  laptop    10.4.2.10
+#   eth1  camera    10.4.2.30
+#   eth2  stranger  10.4.2.66  (the picture does not say which host is on which port)
+#   eth3  printer   10.4.2.20
+version: 1
+name: switch-unknown-host
+title: Find a host by its port
+description: Four hosts on a switch. One of them should not be there, and has to be found in the table of the switch.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plugged-in:
+    description: >-
+      a host with one cable, to a switch. Every cable is a network of its own in this file, so eth0 gets the
+      host's real address here. mac is the last number of an easy hardware address; none keeps the one it has
+    vars:
+      address: {default: 10.0.1.10/24}
+      mac: {default: none}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      [ {{mac}} = none ] || ip link set eth0 address 02:00:00:00:00:{{mac}}
+      ip addr flush dev eth0 && ip addr add {{address}} dev eth0
+    stop: 'ip addr flush dev eth0'
+    check: 'ip addr show dev eth0 | grep -q "inet {{address}} "'
+  switch:
+    description: >-
+      makes a host a switch - a bridge that joins its interfaces, which lose their addresses. The short forward
+      delay lets a port that STP opens work after 4 seconds, not 30
+    vars:
+      name: {default: br0}
+      ports: {default: [eth0, eth1, eth2]}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link show dev {{name}} >/dev/null 2>&1 || ip link add {{name}} type bridge forward_delay 200 mcast_snooping 0
+      ip link set {{name}} up
+      for p in {{ports}}; do ip addr flush dev $p && ip link set $p master {{name}} || exit 1; done
+    stop: 'ip link del {{name}}'
+    check: |-
+      for p in {{ports}}; do bridge link show dev $p | grep -q "master {{name}} state forwarding" || exit 1; done
+
+# Every cable is a network of its own, because the switch is a host here. These addresses go when the services start.
+networks:
+  cable-1: {subnet: 10.255.0.0/30, description: "from the laptop to eth0"}
+  cable-2: {subnet: 10.255.1.0/30, description: "from the camera to eth1"}
+  cable-3: {subnet: 10.255.2.0/30, description: "from the stranger to eth2"}
+  cable-4: {subnet: 10.255.3.0/30, description: "from the printer to eth3"}
+
+hosts:
+  laptop:
+    description: the host of the learner
+    networks: {cable-1: 10.255.0.1}
+    services: [{name: plugged-in, vars: {address: 10.4.2.10/24}}]
+  camera:
+    description: should stay reachable
+    networks: {cable-2: 10.255.1.1}
+    services: [{name: plugged-in, vars: {address: 10.4.2.30/24}}]
+  stranger:
+    description: should be cut off
+    networks: {cable-3: 10.255.2.1}
+    services: [{name: plugged-in, vars: {address: 10.4.2.66/24}}]
+  printer:
+    description: should stay reachable
+    networks: {cable-4: 10.255.3.1}
+    services: [{name: plugged-in, vars: {address: 10.4.2.20/24}}]
+  switch:
+    description: joins the four cables
+    networks: {cable-1: 10.255.0.2, cable-2: 10.255.1.2, cable-3: 10.255.2.2, cable-4: 10.255.3.2}
+    services: [{name: switch, vars: {name: office, ports: [eth0, eth1, eth2, eth3]}}]
+
+faults:
+  table-is-empty:
+    description: not a fault - the switch has learned nothing yet, so that the learner starts from an empty table
+    apply:
+      - {host: switch, run: "ip link set office type bridge fdb_flush"}
+    revert:
+      - {host: switch, run: "ip link set office type bridge fdb_flush"}
+
+checks:
+  stranger-is-cut-off:
+    description: the stranger gets no reply from the printer
+    host: stranger
+    run: ping -c 2 -W $((2 * LAB_TIMEOUT_SCALE)) 10.4.2.20 >/dev/null 2>&1 && echo reply || echo none
+    expect: {stdout: "none"}
+  laptop-reaches-printer:
+    description: the laptop gets a reply from the printer
+    host: laptop
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.4.2.20
+    expect: {regex: "1 (packets )?received"}
+  laptop-reaches-camera:
+    description: the laptop gets a reply from the camera
+    host: laptop
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.4.2.30
+    expect: {regex: "1 (packets )?received"}
+  laptop-address-unchanged:
+    description: the laptop still has 10.4.2.10/24 on eth0, and nothing else
+    host: laptop
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {stdout: "10.4.2.10/24"}
+  laptop-link-up:
+    description: used to choose a hint - the laptop's own link works
+    host: laptop
+    run: ip link show dev eth0
+    expect: {contains: "state UP"}

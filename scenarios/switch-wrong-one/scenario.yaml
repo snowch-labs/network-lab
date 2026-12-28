@@ -1,0 +1,124 @@
+# The fix step of lesson 4.1: one box with two switches in it, office and guests. The printer's port is on guests.
+#
+#   laptop ---- eth0 [office]
+#   printer --- eth1 [office] (it is on guests)
+#   visitor --- eth2 [guests]
+version: 1
+name: switch-wrong-one
+title: A host on the wrong switch
+description: One box with two switches. The printer is plugged into the wrong one.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plugged-in:
+    description: >-
+      a host with one cable, to a switch. Every cable is a network of its own in this file, so eth0 gets the
+      host's real address here. mac is the last number of an easy hardware address; none keeps the one it has
+    vars:
+      address: {default: 10.0.1.10/24}
+      mac: {default: none}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      [ {{mac}} = none ] || ip link set eth0 address 02:00:00:00:00:{{mac}}
+      ip addr flush dev eth0 && ip addr add {{address}} dev eth0
+    stop: 'ip addr flush dev eth0'
+    check: 'ip addr show dev eth0 | grep -q "inet {{address}} "'
+  switch:
+    description: >-
+      makes a host a switch - a bridge that joins its interfaces, which lose their addresses. The short forward
+      delay lets a port that STP opens work after 4 seconds, not 30
+    vars:
+      name: {default: br0}
+      ports: {default: [eth0, eth1, eth2]}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link show dev {{name}} >/dev/null 2>&1 || ip link add {{name}} type bridge forward_delay 200 mcast_snooping 0
+      ip link set {{name}} up
+      for p in {{ports}}; do ip addr flush dev $p && ip link set $p master {{name}} || exit 1; done
+    stop: 'ip link del {{name}}'
+    check: |-
+      for p in {{ports}}; do bridge link show dev $p | grep -q "master {{name}} state forwarding" || exit 1; done
+  guests:
+    description: >-
+      makes a host a switch - a bridge that joins its interfaces, which lose their addresses. The short forward
+      delay lets a port that STP opens work after 4 seconds, not 30
+    vars:
+      name: {default: br0}
+      ports: {default: [eth0, eth1, eth2]}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link show dev {{name}} >/dev/null 2>&1 || ip link add {{name}} type bridge forward_delay 200 mcast_snooping 0
+      ip link set {{name}} up
+      for p in {{ports}}; do ip addr flush dev $p && ip link set $p master {{name}} || exit 1; done
+    stop: 'ip link del {{name}}'
+    check: |-
+      for p in {{ports}}; do bridge link show dev $p | grep -q "master {{name}} state forwarding" || exit 1; done
+
+# Every cable is a network of its own, because the switch is a host here. These addresses go when the services start.
+networks:
+  cable-1: {subnet: 10.255.0.0/30, description: "from the laptop to eth0"}
+  cable-2: {subnet: 10.255.1.0/30, description: "from the printer to eth1"}
+  cable-3: {subnet: 10.255.2.0/30, description: "from the visitor to eth2"}
+
+hosts:
+  laptop:
+    description: cannot reach the printer
+    networks: {cable-1: 10.255.0.1}
+    services: [{name: plugged-in, vars: {address: 10.4.1.10/24}}]
+  printer:
+    description: should be on the switch office
+    networks: {cable-2: 10.255.1.1}
+    services: [{name: plugged-in, vars: {address: 10.4.1.20/24}}]
+  visitor:
+    description: a guest, on the switch guests
+    networks: {cable-3: 10.255.2.1}
+    services: [{name: plugged-in, vars: {address: 10.4.9.10/24}}]
+  switch:
+    description: the box with the two switches
+    networks: {cable-1: 10.255.0.2, cable-2: 10.255.1.2, cable-3: 10.255.2.2}
+    services: [{name: switch, vars: {name: office, ports: [eth0, eth1]}}, {name: guests, vars: {name: guests, ports: [eth2]}}]
+
+faults:
+  printer-on-guests:
+    description: the printer's port, eth1, is on the switch guests and not on office
+    apply:
+      - {host: switch, run: "ip link set eth1 master guests"}
+    revert:
+      - {host: switch, run: "ip link set eth1 master office"}
+
+checks:
+  laptop-reaches-printer:
+    description: the laptop gets a reply from the printer
+    host: laptop
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.4.1.20
+    expect: {regex: "1 (packets )?received"}
+  laptop-port-on-office:
+    description: eth0, the port of the laptop, is on office
+    host: switch
+    run: bridge -d link show dev eth0
+    expect: {contains: "master office"}
+  printer-port-on-office:
+    description: eth1, the port of the printer, is on office
+    host: switch
+    run: bridge -d link show dev eth1
+    expect: {contains: "master office"}
+  visitor-port-on-guests:
+    description: eth2, the port of the visitor, is on guests
+    host: switch
+    run: bridge -d link show dev eth2
+    expect: {contains: "master guests"}
+  printer-port-on-guests:
+    description: used to choose a hint - eth1 is still on guests
+    host: switch
+    run: bridge -d link show dev eth1
+    expect: {contains: "master guests"}
+  laptop-address-unchanged:
+    description: the laptop still has 10.4.1.10/24 on eth0, and nothing else
+    host: laptop
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {stdout: "10.4.1.10/24"}
+  printer-address-unchanged:
+    description: the printer still has 10.4.1.20/24 on eth0, and nothing else
+    host: printer
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {stdout: "10.4.1.20/24"}

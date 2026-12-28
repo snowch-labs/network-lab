@@ -7,9 +7,13 @@ mount -t devtmpfs dev /dev 2>/dev/null
 mkdir -p /dev/pts /run /tmp; mount -t devpts devpts /dev/pts; mount -t tmpfs tmpfs /run; mount -t tmpfs tmpfs /tmp
 # root is the initramfs
 hostname lab
-for m in veth bridge 8021q vxlan sch_netem tcp_bbr wireguard mpls_router mpls_iptunnel vrf nf_tables; do modprobe -q $m; done
+for m in veth bridge 8021q vxlan sch_netem sch_prio tcp_bbr wireguard mpls_router mpls_iptunnel vrf nf_tables; do modprobe -q $m; done
 ip link set lo up
 # As on a Debian machine with systemd: removing an address keeps the others in its subnet. New hosts inherit this.
 sysctl -qw net.ipv4.conf.all.promote_secondaries=1 net.ipv4.conf.default.promote_secondaries=1
+# The networks themselves say nothing: without this, each bridge out here, and each cable's end on it, sends IPv6
+# messages of its own into the hosts' networks, and a switch among the hosts learns where they come from.
+# New hosts do not inherit it, so they have IPv6 as before.
+sysctl -qw net.ipv6.conf.default.disable_ipv6=1
 echo "LAB-READY"
 while true; do cd /root; HOME=/root setsid -c bash -l </dev/ttyS0 >/dev/ttyS0 2>&1; done

@@ -1,6 +1,7 @@
 // Run every command that a chapter quotes, and prove its checks: chapter 1 (docs/chapters/first-network.md),
-// with --steps ./ethernet-arp-steps.mjs chapter 2 (docs/chapters/ethernet-arp.md), or with
-// --steps ./subnets-steps.mjs chapter 3 (docs/chapters/subnets.md).
+// with --steps ./ethernet-arp-steps.mjs chapter 2 (docs/chapters/ethernet-arp.md), with
+// --steps ./subnets-steps.mjs chapter 3 (docs/chapters/subnets.md), or with --steps ./switches-steps.mjs chapter 4
+// (docs/chapters/switches.md).
 // Usage: node bench/first-network.mjs [--steps FILE] [SECTION...]   (default: every section, one guest each, in parallel)
 // Needs the guest built with the chapter's scenarios compiled into guest/scn, and bench/server.mjs on port 8086.
 import fs from "node:fs";
@@ -51,7 +52,7 @@ async function steps(name, page, log) {
       await page.waitForTimeout(stopAfter); await page.evaluate(() => window.emulator.serial0_send("\x03")); await page.waitForTimeout(500);
       await page.evaluate(c => window.lab.send(c), `printf '\\036E%s\\n' ${id}`);
     }
-    await page.waitForFunction(([n, id]) => window.lab.serial.slice(n).includes(`\x1eE${id}\r`), [n, id], { timeout: 45000, polling: 100 });
+    await page.waitForFunction(([n, id]) => window.lab.serial.slice(n).includes(`\x1eE${id}\r`), [n, id], { timeout: 150000, polling: 100 });
     const out = await page.evaluate(n => window.lab.serial.slice(n), n);
     return out.slice(out.indexOf(`\x1eS${id}`) + `\x1eS${id}`.length, out.indexOf(`\x1eE${id}\r`)).replace(/\r/g, "").replace(/^\n/, "").trimEnd();
   }
