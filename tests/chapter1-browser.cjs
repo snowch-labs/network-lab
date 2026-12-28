@@ -168,6 +168,8 @@ async function trouble(browser, options, log) {
   await page.click('#term-fix .term-tabs button[data-host=laptop]');
   await page.waitForFunction(() => /inet/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 2 * MINUTE});
   say(/laptop# ip addr show dev eth0[^]*10\.0\.2\.10\/24/.test(await out()), 'a command runs on the host it was typed on, also when another tab is chosen meanwhile');
+  // Its output shows before it ends, and the terminal takes no other command until then.
+  await page.waitForSelector('#term-fix [data-term-stop]', {state: 'hidden'});
   // A ping that nobody stops: the laptop pings itself, because the printer has no address yet.
   await page.fill('#term-fix input', 'ping 10.0.2.10');
   await page.press('#term-fix input', 'Enter');

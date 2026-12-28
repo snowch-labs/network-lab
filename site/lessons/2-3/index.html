@@ -96,7 +96,7 @@
 <summary>Try it (optional)</summary>
 <p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
 <ol>
-<li>Look at the list on pc-a, and then on pc-b:<pre class="code-block">ip neigh</pre></li>
+<li>Look at the list on pc-a, and then on pc-b. When pc-a has just forgotten, its list is empty for a moment: then run this again:<pre class="code-block">ip neigh</pre></li>
 <li>On pc-b, catch the question and the answer. To which hardware address does the answer go?<pre class="code-block">tcpdump -e -n -c 2 arp</pre></li>
 <li>Open the manual page, and search for <code>stale</code>. What does it say about such an entry?<pre class="code-block">man ip-neighbour</pre></li>
 </ol>
