@@ -53,6 +53,8 @@
 
 /* A terminal with one tab for each router (lab.mjs). The pressed tab is the router that runs the commands. */
 .term{margin:.6rem 0}
+.term-foot{display:flex;gap:.4rem;align-items:flex-start;justify-content:space-between;margin-top:.5rem}
+.term-clear{flex:none;min-width:44px;min-height:44px;border:0;background:none;color:var(--accent);font-weight:600;text-decoration:underline}
 .term-tabs{display:flex;flex-wrap:wrap;gap:.4rem}
 .term-tabs button{min-width:3.5rem;min-height:44px;border-radius:var(--round-s) var(--round-s) 0 0;border-bottom:0;font:600 .95rem var(--mono);background:var(--page)}
 .term-tabs button[aria-pressed=true]{background:var(--code-bg);color:var(--code-ink);border-color:var(--code-bg)}
@@ -62,9 +64,9 @@
 .term-form{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem}
 .term-prompt{font:.9rem var(--mono);color:var(--muted)}
 .term-input{flex:1 1 10rem;min-width:0;min-height:48px;padding:.5rem .65rem;border:1.5px solid var(--line);border-radius:var(--round-s);background:var(--page);color:var(--ink);font:1rem var(--mono)}
-.term-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+.term-chips{display:flex;flex-wrap:wrap;gap:.4rem}
 .term-chips button{min-height:44px;padding:.3rem .6rem;font:.85rem var(--mono);font-weight:400}
-@media print{.term-form,.term-chips,.machine{display:none}}
+@media print{.term-clear,.term-form,.term-chips,.machine{display:none}}
 .output .term-cmd{color:var(--accent)}
 
 /* Manuals (manuals.mjs): the header's panel, and the reader on its own page (manuals/). */
@@ -147,8 +149,10 @@
 /* One column: output, terminals and pictures use its whole width, and text keeps the width of
    the shared style's text (44rem), so that its lines stay easy to read. */
 .lab-lesson :is(p,dd,li:not(.step)){max-width:44rem}
-/* Room for the whole of `ip addr`, where the screen has it. */
-@media(min-width:48rem){.output-tall{max-height:26rem}}
+/* A box of feedback is as wide as its step, and its text as the other text. */
+.feedback-text{padding-right:max(.9rem,calc(100% - 44.9rem))}
+/* Room for the whole of `ip addr`, also on a router with three interfaces, where the screen has it. */
+@media(min-width:48rem){.output-tall{max-height:32rem}}
 /* A chapter task: its parts one below the other, each on a card. */
 .task-part{border:1px solid var(--soft);background:var(--paper);border-radius:var(--round);padding:1rem 1.1rem;margin-bottom:var(--gap)}
 @media(max-width:30rem){.task-part{padding:.8rem .6rem}}
