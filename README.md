@@ -41,7 +41,8 @@ The site is made the way C Foundry's is:
   one commit. `shell.sha256` pins each copy, `shared.sha256` the other shared files the checks use.
   `python3 -B shell_import.py COMMIT` moves the course to another shared commit.
 - `contents.py` writes the home page's contents from `plan.json` and the chapter pages, chapter 5's
-  lesson rows from `docs/chapters/routers.md`, and the plain list of pages on `site/manuals/`.
+  lesson rows from `docs/chapters/routers.md`, and the plain list of pages on `site/manuals/`. It also
+  writes `site/course.json`, the number of chapters that <https://snowch-labs.github.io/> shows.
 - `site/lesson-form.mjs` runs a lesson of chapter 1 or its task; a lesson's own `lesson.mjs` has only its
   networks, checks and hints. These lessons share one saved machine, `site/lessons/machine/`, which
   `spike/v86/bench/coursesnap.mjs` saves. Lesson 5.4 still has its own.
