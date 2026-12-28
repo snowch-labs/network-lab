@@ -1,8 +1,8 @@
-// Save the machine that the lessons of chapter 1 share: the phone guest with the network
+// Save the machine that every lesson shares (site/lessons/machine/): the phone guest with the network
 // first-loopback up and no fault. The examples of 1.1 to 1.4 all have this network (pc-a and
 // pc-b on net1); every other network is built in the running guest with lab-up.
 // Usage: node bench/server.mjs web 8086 &   node bench/coursesnap.mjs FILE.gz [STATE]
-// STATE, a saved state in web/ (such as a copy of site/lessons/5-4/lab.bin.gz), starts from that
+// STATE, a saved state in web/ (such as a copy of an earlier site/lessons/machine/lab.bin.gz), starts from that
 // machine in place of booting the image, so that both states hold the same build of the guest.
 import { createRequire } from "node:module";
 import fs from "node:fs";

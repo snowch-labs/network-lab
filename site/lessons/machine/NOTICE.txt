@@ -1,4 +1,15 @@
-Third-party software in the lessons of chapter 1
+Third-party software in the lessons of the course
+
+Every lesson runs the files of this folder: the v86 emulator, its BIOS files and one saved
+state of the emulated machine.
+
+libv86.js and v86.wasm
+  The v86 emulator, version 0.5.530, by the v86 contributors.
+  BSD-2-Clause licence: see LICENSE-v86.txt. Source: https://github.com/copy/v86
+
+seabios.bin and vgabios.bin
+  SeaBIOS rel-1.16.2 and its VGA BIOS, as shipped in the v86 repository (bios/).
+  GNU LGPL version 3. Source: https://www.seabios.org/ and https://github.com/copy/v86/tree/master/bios
 
 lab.bin.gz
   A saved state of the emulated machine. It holds a running Debian 12 (bookworm) i386 system:
@@ -16,8 +27,5 @@ lab.bin.gz
   with the source package and source version from the list, for example
   https://snapshot.debian.org/package/iproute2/6.1.0-3/ ; the same sources are also at
   https://sources.debian.org/
-
-The v86 emulator and the SeaBIOS files that run the machine are the ones of lesson 5.4: see
-  ../5-4/NOTICE.txt and ../5-4/LICENSE-v86.txt
 
 The course's own files are under the MIT licence: https://github.com/snowch-labs/network-lab

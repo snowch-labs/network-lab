@@ -40,16 +40,19 @@ for page in SITE.rglob("*.html"):
     for part in ('class="site-header"', 'id="source-and-licences"', 'shell/course-parts.css', '<link rel="icon" type="image/svg+xml"'):
         if part not in text:
             fail.append(f"{page.relative_to(ROOT)} has no {part}")
-# The lesson keeps the machine's protocol: framed commands, on HOST, lab-up, lab-check with a scale of 2.
-lab = (SITE / "lab.mjs").read_text() + (SITE / "lessons/5-4/lesson.mjs").read_text()
-for part in (r"\\036S%s", r"\\036E%s %s", "timeout -s INT 60 on ${host}", "lab-up ${name}", "LAB_TIMEOUT_SCALE=2 lab-check reaches-r4 r1-route-unchanged r3-forwards r2-forwards"):
+# The lessons keep the machine's protocol: framed commands, on HOST, lab-up, lab-check with a scale
+# of 2, and lesson 5.4 checks the four things that its scenario was checked with in the guest.
+lab = "".join((SITE / name).read_text() for name in ("lab.mjs", "lesson-form.mjs", "lessons/5-4/lesson.mjs"))
+for part in (r"\\036S%s", r"\\036E%s %s", "timeout -s INT 60 on ${host}", "lab-up ${name}", "LAB_TIMEOUT_SCALE=2 lab-check ${",
+             "checks: ['reaches-r4', 'r1-route-unchanged', 'r3-forwards', 'r2-forwards']"):
     if part not in lab:
-        fail.append(f"the lesson's machine code no longer has {part}")
+        fail.append(f"the lessons' machine code no longer has {part}")
 # No inline code in a lesson's text holds a space or an operator (course design guide). In chapter 1
 # that goes for the feedback and the hints too; words to search a manual for are the exception.
 SEARCH = {"new protocol address", "change the state", "ip route"}
 for page in sorted(SITE.glob("lessons/*/index.html")):
     text = page.read_text()
+    # Lesson 5.4's feedback and hints are older than the rule; they are left as they were.
     if page.parent.name == "5-4":
         text = re.sub(r"<template\b[^>]*>.*?</template>", "", text, flags=re.S)
     else:
@@ -57,7 +60,24 @@ for page in sorted(SITE.glob("lessons/*/index.html")):
     for code in re.findall(r"<code>([^<]*)</code>", text):
         if re.search(r"[ |=()\[\]]", code) and code not in SEARCH:
             fail.append(f"inline code with a space or an operator in {page.relative_to(ROOT)}: {code}")
-# The size that chapter 1's download shows is the size of its file.
+# One machine for every lesson: the saved state and the emulator are in lessons/machine/ only, so
+# that the browser downloads them once and the site stays under build.py's cap. Every lesson page
+# loads the emulator from there and links to its one notice.
+MACHINE_FILES = {"lab.bin.gz", "libv86.js", "v86.wasm", "seabios.bin", "vgabios.bin", "LICENSE-v86.txt", "files.sha256", "NOTICE.txt"}
+for folder in sorted(path for path in SITE.glob("lessons/*") if path.is_dir() and path.name != "machine"):
+    for path in sorted(folder.rglob("*")):
+        if path.name in MACHINE_FILES or path.suffix in (".gz", ".bin", ".wasm") or "v86" in path.name:
+            fail.append(f"{path.relative_to(ROOT)}: a lesson ships its own machine or emulator; use lessons/machine/")
+    page = folder / "index.html"
+    if page.exists():
+        text = page.read_text()
+        for part in ('<script src="../machine/libv86.js', 'href="../../lessons/machine/NOTICE.txt"', 'href="../../lessons/machine/LICENSE-v86.txt"'):
+            if part not in text:
+                fail.append(f"{page.relative_to(ROOT)} has no {part}")
+for path in sorted(SITE.rglob("*")):
+    if path.is_file() and path.name in MACHINE_FILES - {"NOTICE.txt", "files.sha256"} and SITE / "lessons" not in path.parents:
+        fail.append(f"{path.relative_to(ROOT)} is a copy of a machine file outside lessons/")
+# The size that the download shows is the size of its file.
 size = (SITE / "lessons/machine/lab.bin.gz").stat().st_size
 if f"bytes: {size}," not in (SITE / "lessons/machine/machine.mjs").read_text():
     fail.append(f"lessons/machine/machine.mjs does not give the size of lab.bin.gz, {size}")
