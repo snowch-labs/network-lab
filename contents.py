@@ -46,6 +46,8 @@ HEADING = 'Learn how networks work by building them'
 LEAD = ('Each lab is a small network of real Linux routers, running in your browser, on a phone too. '
         'You type real commands, find out why a packet does not arrive, and mend it.')
 STATUS = 'The course is being written. Chapters 1, 2 and 5 are online so far; the rest is planned.'
+# The question of a new learner, and the page that answers it (site/how-it-works/).
+HOW = ('how-it-works/', 'How can I run a whole network in a browser tab?')
 FACTS = ('Real Linux routers', 'Nothing to install', 'No sign-up', 'Works on a phone')
 
 
@@ -211,6 +213,7 @@ def main_html(found, plan=None):
     live = {chapter['folder']: chapter for chapter in found}
     first = found[0]['lessons'][0]
     out = [START, f'<h1>{escape(HEADING)}</h1>', f'<p class="lead">{escape(LEAD)}</p>',
+           f'<p class="how-link"><a href="{HOW[0]}">{escape(HOW[1])}</a></p>',
            '<ul class="home-facts">' + ''.join(f'<li>{escape(fact)}</li>' for fact in FACTS) + '</ul>',
            f'<p>{escape(STATUS)}</p>',
            # home.mjs changes this card for a returning learner. Without scripts it starts the course.
