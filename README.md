@@ -28,6 +28,8 @@ chapters 1 to 5, and the manual reader. The other chapters are planned.
   all four lessons and the chapter task written out in full and checked in a real guest. All online.
 - [`docs/chapters/routers.md`](docs/chapters/routers.md): chapter 5, "Routers and forwarding", with
   all five lessons and the chapter task written out in full and checked in a real guest. All online.
+- [`docs/projects/small-office.md`](docs/projects/small-office.md): the optional project of Part 1, "Wire up a small
+  office", in five steps, checked in a real guest. Its page is not online yet.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by
   `manuals/build.sh` and checked by `manuals/check.py`. The site's **Manuals** control, its page
   [`manuals/`](https://snowch-labs.github.io/network-lab/manuals/) and `man PAGE` in a lesson's terminal

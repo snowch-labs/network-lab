@@ -1,33 +1,38 @@
 // Run every command that a chapter quotes, and prove its checks: chapter 1 (docs/chapters/first-network.md),
 // with --steps ./ethernet-arp-steps.mjs chapter 2 (docs/chapters/ethernet-arp.md), with
-// --steps ./subnets-steps.mjs chapter 3 (docs/chapters/subnets.md), or with --steps ./switches-steps.mjs chapter 4
-// (docs/chapters/switches.md).
+// --steps ./subnets-steps.mjs chapter 3 (docs/chapters/subnets.md), with --steps ./switches-steps.mjs chapter 4
+// (docs/chapters/switches.md), or with --steps ./small-office-steps.mjs the project of Part 1 (docs/projects/small-office.md).
+// A steps file may also export before: steps that run once, after which every section starts.
 // Usage: node bench/first-network.mjs [--steps FILE] [SECTION...]   (default: every section, one guest each, in parallel)
 // Needs the guest built with the chapter's scenarios compiled into guest/scn, and bench/server.mjs on port 8086.
 import fs from "node:fs";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const want = process.argv.slice(2), file = want[0] === "--steps" ? want.splice(0, 2)[1] : "./first-network-steps.mjs";
-const { sections } = await import(new URL(file, import.meta.url));
+const { sections, before } = await import(new URL(file, import.meta.url));
 const names = want.length ? want : Object.keys(sections);
 const browser = await chromium.launch();
 let bad = 0;
 // Boot once and keep the state, so that each section starts from it in about a second.
 const state = "web/state-boot.gz";
-if (!fs.existsSync(state) || fs.statSync(state).mtimeMs < fs.statSync("web/initrd-min.img").mtimeMs) {
-  const page = await browser.newPage();
-  await page.goto("http://localhost:8086/dev-index.html?mem=128");
-  await page.waitForFunction(() => window.lab && window.lab.serial.includes("LAB-READY"), null, { timeout: 120000, polling: 250 });
-  await page.waitForTimeout(2000);
+async function save(page, file) {
   const b64 = await page.evaluate(async () => {
     const z = new Blob([await window.emulator.save_state()]).stream().pipeThrough(new CompressionStream("gzip"));
     const u = new Uint8Array(await new Response(z).arrayBuffer());
     let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
     return btoa(s);
   });
-  fs.writeFileSync(state, Buffer.from(b64, "base64"));
+  fs.writeFileSync(file, Buffer.from(b64, "base64"));
+}
+if (!fs.existsSync(state) || fs.statSync(state).mtimeMs < fs.statSync("web/initrd-min.img").mtimeMs) {
+  const page = await browser.newPage();
+  await page.goto("http://localhost:8086/dev-index.html?mem=128");
+  await page.waitForFunction(() => window.lab && window.lab.serial.includes("LAB-READY"), null, { timeout: 120000, polling: 250 });
+  await page.waitForTimeout(2000);
+  await save(page, state);
   await page.close();
 }
+let from = "state-boot.gz";
 async function run(name) {
   const page = await browser.newPage(), log = [];
   try { await steps(name, page, log); }
@@ -35,8 +40,8 @@ async function run(name) {
   console.log(`===== ${name} =====\n${log.join("\n")}`);
   await page.close();
 }
-async function steps(name, page, log) {
-  await page.goto("http://localhost:8086/dev-index.html?mem=128&state=state-boot.gz");
+async function steps(name, page, log, list = sections[name]) {
+  await page.goto("http://localhost:8086/dev-index.html?mem=128&state=" + from);
   // The line that the page types right after a restore waits in the serial port until the next key, so press Enter.
   await page.waitForFunction(() => window.lab && window.lab.marks.ready, null, { timeout: 30000, polling: 100 });
   await page.waitForTimeout(500);
@@ -57,12 +62,20 @@ async function steps(name, page, log) {
     return out.slice(out.indexOf(`\x1eS${id}`) + `\x1eS${id}`.length, out.indexOf(`\x1eE${id}\r`)).replace(/\r/g, "").replace(/^\n/, "").trimEnd();
   }
   await sh("dmesg -n 1; stty cols 200");
-  for (const [cmd, expect, stopAfter] of sections[name]) {
+  for (const [cmd, expect, stopAfter] of list) {
     const out = await sh(cmd, stopAfter).catch(e => { throw new Error(`${cmd}: ${e.message}`); });
     let mark = "";
     if (expect) { const ok = expect instanceof RegExp ? expect.test(out) : out.includes(expect); if (!ok) bad++; mark = ok ? "   [as expected]" : `   [NOT AS EXPECTED: ${expect}]`; }
     log.push(`$ ${cmd}${mark}\n${out}\n`);
   }
+}
+if (before) {
+  const page = await browser.newPage(), log = [];
+  await steps("before", page, log, before);
+  console.log(`===== before =====\n${log.join("\n")}`);
+  await save(page, "web/state-before.gz");
+  await page.close();
+  from = "state-before.gz";
 }
 const queue = [...names];
 await Promise.all([0, 1, 2, 3].map(async () => { for (let s; (s = queue.shift());) await run(s); }));
