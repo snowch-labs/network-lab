@@ -393,14 +393,24 @@ async function tabs(browser, options, log) {
   say(await out() === 'What you run on printer shows here.', "a host's tab shows only its own output");
   say(await marked() === 'laptop' && await stop.textContent() === 'Stop laptop' && await page.locator(`${T} [data-term-run]`).isDisabled(),
     "a command goes on when another tab is chosen: its tab has a mark, and Stop names it");
+  const wait = page.locator(`${T} .term-wait`);
+  await page.locator(`${T} .term-chips button`).first().click();
+  say(/^laptop is still busy\. /.test(await wait.textContent()) && await page.inputValue(`${T} input`) === 'ip addr', 'a tapped command that has to wait stays in the input, and the page says why');
+  await tab('laptop');
+  await tab('printer');
+  const before = await wait.textContent();
+  await type('hostname');
+  say(before === '' && /^laptop is still busy\. /.test(await wait.textContent()), 'so does one that is typed');
   await type('clear');
   await tab('laptop');
   const first = await out();
   say(/laptop# hostname\nlaptop\n/.test(first) && /icmp_seq=1 /.test(first), "clear on one tab leaves the other's output");
   await shows('icmp_seq=5 ');
   await tab('printer');
+  await type('hostname');
   await stop.click();
   await ended();
+  say(await wait.textContent() === '' && await page.inputValue(`${T} input`) === 'hostname', 'when the command ends, the message goes and the waiting command is still there');
   say(await marked() === '' && await out() === 'What you run on printer shows here.' && await width() === busy, 'Stop works from another tab, the mark goes, and the tabs keep their width');
   await type('hostname');
   await shows('printer# hostname\nprinter\n');
@@ -412,6 +422,9 @@ async function tabs(browser, options, log) {
   await shows('The network was rebuilt.');
   await tab('printer');
   say(await out() === 'The network was rebuilt.', "Reset network empties every host's output");
+  await page.focus(`${T} .term-tabs button[data-host=laptop]`);
+  await page.keyboard.press('Enter');
+  say(await page.evaluate(() => document.activeElement.dataset.host === 'laptop'), 'a tab chosen by key keeps the focus');
   await page.close();
   // A touch screen: a chosen tab does not open the keyboard.
   const phone = await browser.newContext({...options, hasTouch: true, isMobile: true}), touch = await phone.newPage();

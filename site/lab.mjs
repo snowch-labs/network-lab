@@ -224,10 +224,13 @@ export function mountTerminal(element, {lab, hosts, network, chips, label}) {
     `<button type="button" aria-pressed="${name === host}" data-host="${name}">${name}<span class="visually-hidden"></span></button>`).join('')}</div>
 <pre class="term-out" tabindex="0"></pre>
 <form class="term-form"><label class="term-prompt" for="${id}-input"><span>${host}</span>#<span class="visually-hidden"> command</span></label><input class="term-input" id="${id}-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type a command"><button type="submit" data-term-run>Run</button><button type="button" data-term-stop hidden>Stop</button></form>
+<p class="term-wait" role="status"></p>
 <div class="term-foot"><div class="term-chips" role="group" aria-label="Commands to run">${chips.map(chip => `<button type="button">${esc(chip)}</button>`).join('')}</div><button type="button" class="term-clear" aria-label="Clear the terminal">Clear</button></div>`;
   const out = element.querySelector('.term-out'), input = element.querySelector('input'), form = element.querySelector('form');
   const runButton = form.querySelector('[data-term-run]'), stopButton = form.querySelector('[data-term-stop]'), prompt = form.querySelector('.term-prompt span');
-  const tabs = [...element.querySelectorAll('.term-tabs button')];
+  const tabs = [...element.querySelectorAll('.term-tabs button')], wait = element.querySelector('.term-wait');
+  // One command runs at a time. A command given meanwhile stays in the input, and the page says why.
+  const refuse = () => { wait.textContent = `${busy} is still busy. Run this when it has finished.`; };
   // Shows the chosen host's output, and which host is busy: a mark on its tab, and its name on Stop
   // when another tab is chosen.
   const show = () => {
@@ -246,6 +249,7 @@ export function mountTerminal(element, {lab, hosts, network, chips, label}) {
   };
   const choose = name => {
     host = name;
+    wait.textContent = '';
     for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.host === host));
     prompt.textContent = host;
     out.setAttribute('aria-label', `${label}: ${host}`);
@@ -269,8 +273,9 @@ export function mountTerminal(element, {lab, hosts, network, chips, label}) {
   element.querySelector('.term-clear').addEventListener('click', () => { clear(); out.focus(); });
   input.addEventListener('keydown', event => {
     // While a command runs, Run is off and Enter does not send the form; clear works all the same.
-    if (event.key === 'Enter' && busy && input.value.trim() === 'clear') {
+    if (event.key === 'Enter' && busy && input.value.trim()) {
       event.preventDefault();
+      if (input.value.trim() !== 'clear') return refuse();
       input.value = '';
       return clear();
     }
@@ -279,22 +284,24 @@ export function mountTerminal(element, {lab, hosts, network, chips, label}) {
     clear();
   });
   // With a mouse, a chosen host is ready to type on. On a touch screen the focus would open the
-  // keyboard over the output, and a tab is also chosen only to read.
-  for (const tab of tabs) tab.addEventListener('click', () => {
+  // keyboard over the output, and a tab is also chosen only to read. A tab chosen by key (a click
+  // without detail) keeps the focus.
+  for (const tab of tabs) tab.addEventListener('click', event => {
     choose(tab.dataset.host);
-    if (matchMedia('(pointer: fine)').matches) input.focus();
+    if (event.detail && matchMedia('(pointer: fine)').matches) input.focus();
   });
   for (const chip of element.querySelectorAll('.term-chips button')) chip.addEventListener('click', () => {
     input.value = chip.textContent;
     form.requestSubmit();
   });
   stopButton.addEventListener('click', () => lab.stop());
-  const idle = () => { busy = null; stopButton.hidden = true; showBusy(); };
+  const idle = () => { busy = null; wait.textContent = ''; stopButton.hidden = true; showBusy(); };
   form.addEventListener('submit', async event => {
     event.preventDefault();
     // The host is the one whose tab is chosen now, also when a network has to be built first.
     const command = input.value.trim(), on = host;
-    if (!command || busy) return;
+    if (!command) return;
+    if (busy && command !== 'clear') return refuse();
     if (command === 'clear') {
       input.value = '';
       return clear();
@@ -323,7 +330,10 @@ export function mountTerminal(element, {lab, hosts, network, chips, label}) {
       add(on, `<span class="term-cmd">${on}# ${esc(command)}</span>\n`);
       stopButton.hidden = false;
       screen.cut = 0;
-      paint(on, '');
+      // The network runs now, so a tab that still says that it could not be built is out of date.
+      for (const other of Object.values(screens)) other.live = null;
+      screen.live = '';
+      show();
     });
     if (!result) {
       screen.cut = 0;
