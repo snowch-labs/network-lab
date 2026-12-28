@@ -57,7 +57,7 @@ Picture: yes. It shows the switch for the first time, with the port that each ca
 Text before the choices:
 
 > A **switch** is a box that joins the hosts of one network. Each host has a cable to it, and the socket for a cable is
-> called a **port**. Every network in this course has had a switch in it. The pictures showed only a line.
+> called a **port**.
 >
 > This switch has no IP address. pc-a pings pc-b.
 
@@ -97,7 +97,7 @@ PING 10.0.1.20 (10.0.1.20) 56(84) bytes of data.
 rtt min/avg/max/mdev = 3.200/3.200/3.200/0.000 ms
 ```
 
-> The switch and a router both pass things on, but in different ways:
+> Every network in this course has had a switch in it. The pictures showed only a line. A switch and a router both pass things on, but in different ways:
 >
 > | | A switch | A router |
 > |---|---|---|
@@ -125,7 +125,7 @@ rtt min/avg/max/mdev = 3.200/3.200/3.200/0.000 ms
 >   only a number.
 > - `master br0` says which switch the port belongs to. This one is called br0.
 > - `state forwarding` means that the port passes frames on.
-> - `priority` and `cost` are for STP (lesson 4.4).
+> - `priority` and `cost` are for STP, which comes in lesson 4.4. This chapter does not need them.
 >
 > **Ports can change their switch.** One box can hold several switches, each with its own name. They are as separate as
 > two boxes. The first command here puts a port in a switch, and the second one takes it out:
@@ -389,7 +389,7 @@ Hints:
 |---|---|
 | `laptop-address-unchanged` fails | The laptop has other addresses than before, and its own was right. Choose **Reset network**. Then change only one port of the switch. |
 | `laptop-link-up` fails | The laptop's own `eth0` is off. Choose **Reset network**. Then turn off a port on the switch, and nothing on the laptop. |
-| `laptop-reaches-printer` and `laptop-reaches-camera` both fail | The laptop reaches neither the printer nor the camera now. That happens when the laptop's own port on the switch is off, or several ports are. Choose **Reset network**, and turn off only the port that you found in the table. |
+| `laptop-reaches-printer` and `laptop-reaches-camera` both fail | The laptop reaches neither the printer nor the camera now. That can happen when the laptop's own port is off or not in the switch, or when several ports are. Choose **Reset network**, and turn off only the port that you found in the table. |
 | One of the two fails | The laptop does not reach the printer (or: the camera) any more. Its port is off, or not in the switch. Choose **Reset network**, and turn off only the port that has the hardware address of 10.4.2.66 in the table. |
 | `stranger-is-cut-off` fails, first or second wrong check | The computer with 10.4.2.66 still gets replies. Ping it from the laptop, and find its hardware address in the output of `ip neigh`. Which line of the switch's table begins with the same address? |
 | `stranger-is-cut-off` fails, later wrong checks | The computer with 10.4.2.66 is at the port eth2. Turn that port off, on the switch. |
@@ -432,7 +432,7 @@ Text before the choices:
 > Every few seconds pc-a forgets the hardware addresses that it knows, and then pings pc-b. So each time it first asks
 > with ARP who has 10.0.1.20, and pc-b answers. pc-c has no part in this.
 >
-> The command shows the ARP packets that get to pc-c. It stops after two.
+> The command shows the ARP packets that get to pc-c. It stops after two, if there are that many.
 
 The command, on pc-c:
 
@@ -485,8 +485,8 @@ Output (verified), without the lines that tcpdump prints at the start and the en
 > bridge -d link
 > ```
 >
-> One of them is `bcast_flood on`: broadcasts go out of this port. Some networks turn it off to save traffic. This turns
-> it on again:
+> It prints many settings, and you need only one of them here: `bcast_flood`. When it is on, broadcasts go out of this
+> port. Some networks turn it off to save traffic. This turns it on again:
 >
 > ```text
 > bridge link set dev INTERFACE bcast_flood on
@@ -534,8 +534,8 @@ laptop ──── eth0 switch eth2 ──── printer
 > The laptop and the camera reach each other, but neither of them reaches the printer. All addresses are right, and all
 > three ports are on the same switch.
 >
-> **Should work:** the laptop and the camera can ask who has 10.4.3.20, and get an answer. So on the laptop,
-> `ping -c 1 10.4.3.20` gets a reply.
+> **Should work:** every host can ask for every other one, and gets an answer. So on the laptop, `ping -c 1 10.4.3.20`
+> gets a reply.
 >
 > 1. Ping the laptop from the printer:
 >
@@ -575,7 +575,7 @@ Hints:
 |---|---|
 | `ports-on-switch` fails | One of the three ports is not on the switch any more. They were all right there. Choose **Reset network**, and change only a setting of a port. |
 | `laptop-port-gets-broadcasts` or `camera-port-gets-broadcasts` fails | The switch does not send broadcasts to the laptop or the camera now, and before it did. Choose **Reset network**, and change only the port that is different. |
-| `printer-port-gets-broadcasts` passes, another check fails | Broadcasts go to the printer's port now, but one of the hosts still gets no answer. Something else changed. Choose **Reset network**, and change only that setting. |
+| `printer-port-gets-broadcasts` passes, another check fails | The setting of the printer's port is right now, but one of the hosts still gets no answer. Something else changed. Choose **Reset network**, and change only that setting. |
 | `laptop-reaches-printer` passes, first or second wrong check | The laptop gets a reply just now, because it already knows the printer's hardware address. But the check asked for the printer again, and no answer came. On the switch, run `bridge -d link`, and compare the words under the three ports. |
 | First or second wrong check | The question for the printer is a broadcast. On the switch, run `bridge -d link`, and compare the words under the three ports. One of them is different. |
 | Later wrong checks | Under eth2, the printer's port, stands `bcast_flood off`. So no question gets to the printer. Turn it on with the command in step 3. |
@@ -753,7 +753,7 @@ The terminal starts on the laptop.
 
 | Check | Must |
 |---|---|
-| `loop-is-open` | pass: the two ports of the cable do not both pass frames. The check waits up to 8 seconds for STP |
+| `loop-is-open` | pass: the two ports of the cable do not both pass frames in the same switch. The check waits up to 8 seconds for STP |
 | `laptop-reaches-all`, `printer-reaches-all` | pass: each forgets what it knows, asks again, and gets a reply from the other two |
 | `stp-is-on`, `laptop-port-works`, `camera-port-works`, `printer-port-works` | not needed to pass; they only choose a hint |
 
@@ -764,7 +764,7 @@ Hints:
 | `…-port-works` fails for a host | The port of HOST does not pass frames now. The ports of the three hosts are eth0, eth1 and eth2, and they were right. Choose **Reset network**, and turn off only a port of the extra cable. |
 | `loop-is-open` passes, another check fails | The loop is gone, but a host still gets no reply from another one. Wait ten seconds, and choose **Check** again. If that does not help, something else changed: choose **Reset network**, and end only the loop. |
 | `stp-is-on` passes, `loop-is-open` fails | STP is on, but it has not closed a port yet. Wait ten seconds, and choose **Check** again. |
-| `loop-is-open` fails, first or second wrong check | A broadcast still goes round. On the switch, run `bridge link`. At two ports, the name after the `@` is another port of the same switch. They are the two ends of one cable. |
+| `loop-is-open` fails, first or second wrong check | The circle is still closed: both ends of one cable are in the same switch, and both pass frames. On the switch, run `bridge link`. At two ports, the name after the `@` is another port of the same switch. |
 | `loop-is-open` fails, later wrong checks | The cable joins eth3 and eth4. Turn off one of them, or turn on STP for the switch office. |
 
 HOST is the first of the laptop, the camera and the printer whose port does not work.
@@ -793,8 +793,8 @@ cable first. The example's commands name br0, eth1 and a second switch.
 1. **The loop is slow on purpose.** A frame waits 0.1 seconds in the cables of the loop, and only three wait at a time. The
    flood then goes on for ever, as a real one does, but the emulator keeps up: see "The flood" under "What I verified". The lesson
    says so.
-2. **A shorter STP.** The scenario sets a forward delay of 2 seconds, not 15, and lets the table forget after 10 seconds,
-   not 300. With Linux's own values a port takes 30 seconds to open, and wrong entries from the flood can stay for minutes. The
+2. **A shorter STP.** The scenario sets a forward delay of 2 seconds, not 15, a maximum age of 6, not 20, and lets the
+   table forget after 10 seconds, not 300. With Linux's own values a port takes 30 seconds to open, and wrong entries from the flood can stay for minutes. The
    lesson says that STP often takes about 30 seconds.
 3. **Another loop in the fix step.** The plan had the loop between two switches in both steps. In the fix step both ends of a
    cable are in one switch, which is a common way to make a loop by mistake. So the example's commands do not mend it.
@@ -832,7 +832,7 @@ The terminal starts on the switch. The task has two parts.
 
 | Check | Must |
 |---|---|
-| `loop-is-open` | pass |
+| `loop-is-open` | pass. A cable from office to guests is not a loop, so that is right too |
 | `HOST-port-on-office`, `HOST-port-gets-broadcasts` for each host | pass |
 | `HOST-reaches-all` for each host | pass: it forgets what it knows, asks again, and gets three replies |
 | `stp-is-on` | not needed to pass; it only chooses a hint |
@@ -843,10 +843,10 @@ first that fits:
 | Result | Hint |
 |---|---|
 | `loop-is-open` fails, `stp-is-on` passes | STP is on, but it has not closed a port yet. Wait ten seconds, and choose **Check** again. |
-| `loop-is-open` fails | A broadcast still goes round. On the switch, run `bridge link`, and look for two ports of one cable. Lesson 4.4 has two ways to end a loop. |
+| `loop-is-open` fails | The circle is still closed: both ends of one cable are in the same switch, and both pass frames. On the switch, run `bridge link`, and look for the two ports. Lesson 4.4 has two ways to end a loop. |
 | `HOST-port-on-office` fails | The port of HOST is not on the switch office. Lesson 4.1 has the command that moves a port. |
 | `HOST-port-gets-broadcasts` fails | The switch sends no broadcasts to the port of HOST, so nobody can ask for it. Lesson 4.3 has the setting. |
-| Any other result | The switch is right now, but one host still gets no reply from another. Wait ten seconds, and choose **Check** again. If that does not help, something else changed: choose **Reset network**, and mend the three faults again. |
+| Any other result | The loop is gone, and all four ports are on office and get broadcasts. But one host still gets no reply from another. Wait ten seconds, and choose **Check** again. If that does not help, a port may be off, or have a setting that keeps it from another port. Choose **Reset network**, and mend the three faults again. |
 
 Passed: "Part 1 is done. The loop is gone, and all four hosts are on office and get broadcasts."
 
@@ -945,7 +945,8 @@ Of 128 steps, 101 say what they expect, and each of those gave it. Each section 
 same commands in the same guest. Times change from run to run, and so do the hardware addresses of the networks to fix.
 
 **The example is not the answer (issue #20).** For 4.1 to 4.4, the steps file runs the example's command and the Try it
-commands on every host of the network to fix, and then the checks. They still failed each time.
+commands on every host of the network to fix, and then the checks. They still failed each time. In 4.4 the check of the loop is
+the one that tells, because pings get lost by chance there.
 
 - **4.1** The reply has `ttl=64`. The switch has no address that begins with 10. Without its port, pc-b gives no reply, and with it
   it does. Refused: the printer's port on neither switch; the laptop's port on guests.
@@ -961,13 +962,13 @@ commands on every host of the network to fix, and then the checks. They still fa
   opens and pc-b replies again, after about 8 seconds. In the network to fix, pings get lost: five of five in one run, two of three in another.
   Accepted: STP; one port of the cable off; one port out of the switch. Refused: the printer's port off.
 - **Task** All four hosts miss somebody at first. With only the loop gone, they still do. Accepted: the three commands of the
-  answer. With `isolated on` for eth0 and eth1, the laptop and the printer reach the server and not each other.
+  answer; also the extra cable from office to guests, which is no loop. Refused: both its ends on guests. With `isolated on` for eth0 and eth1, the laptop and the printer reach the server and not each other.
 
 **The flood.** A loop without a limit goes round as fast as the emulator can: 72 frames came in 4 milliseconds. The machine still
 answered, but this would keep a phone busy all the time. With the slow cables, and after twelve different questions at once, the
 page's main thread was at 30 % of one processor core of this computer, against 15 % with the hosts idle (measured with a flood five to ten times bigger than the final one).
 With the browser slowed to a quarter and to a sixth of its speed, the final flood filled the processor, and the
-machine still answered a command within 0.2 seconds. **Stop** ended a tcpdump without `-c` at once.
+machine still answered a command within 0.2 seconds. These figures, and the 8 seconds above, are from runs of their own, not from the steps file. **Stop** ended a tcpdump without `-c` at once.
 
 **Found in the guest, and mended in the scenarios.** STP's messages got lost in the flood's queue, so they do not wait in it. The
 networks outside the hosts sent IPv6 messages of their own, and the switches learned addresses from them; `init-min` turns
