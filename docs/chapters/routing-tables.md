@@ -99,8 +99,10 @@ Output (verified):
 > | Route | r1 compares | 10.7.3.5 | 10.7.9.1 |
 > |---|---|---|---|
 > | default | nothing | fits | fits |
-> | 10.7.0.0/16 | the first two numbers | fits | fits |
-> | 10.7.3.0/24 | the first three numbers | fits, **longest** | does not fit |
+> | 10.7.0.0/16 | two numbers | fits | **fits** |
+> | 10.7.3.0/24 | three numbers | **fits** | no |
+>
+> For each address, the route with the longest prefix is in bold.
 >
 > The word *default* stands for 0.0.0.0/0. A prefix of 0 compares nothing, so this route fits every address. It also has the
 > shortest prefix there is, so it is used only when nothing else fits.
@@ -253,10 +255,10 @@ Text before the choices:
 > r1 has two links, and each leads to the server's network. So it has two routes to the same network. Both have the same
 > prefix, and a number called the **metric**:
 >
-> ```text
-> 10.0.2.0/24 via 10.0.12.2 metric 100
-> 10.0.2.0/24 via 10.0.13.3 metric 200
-> ```
+> | Route for | Through | Metric |
+> |---|---|---|
+> | 10.0.2.0/24 | 10.0.12.2, r2 | 100 |
+> | 10.0.2.0/24 | 10.0.13.3, r3 | 200 |
 >
 > The command shows the way that packets take to the server. This time it sends three probes for each line.
 
