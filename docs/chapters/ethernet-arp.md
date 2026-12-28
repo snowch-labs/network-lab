@@ -1042,7 +1042,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 node bench/first-network.mjs --steps ./ethernet-arp-steps.mjs
 ```
 
-All 150 steps ran, and the 125 that say what they expect gave it. Each section had a guest of its own. The outputs
+Of 150 steps, 125 say what they expect, and each of those gave it. Each section had a guest of its own. The outputs
 quoted in the lessons come from this run or an earlier one of the same commands in the same guest. Hardware
 addresses, times and `id` numbers change from run to run.
 
@@ -1069,7 +1069,7 @@ Try it commands on every host of the network to fix, and then the checks. They s
   the file on the scales; tcpdump's text sent to the file with `>`. Read with `-r`, the file shows the four lines.
 
 **In the guest.** No package was added, and `packages.txt` lists the same versions as before. The seven new networks and
-`pc-a-pings` are in `scenarios/`. Chapter 1's 140 steps still give what they gave.
+`pc-a-pings` are in `scenarios/`. Chapter 1's steps still give what they gave.
 
 **A detail that the lessons leave out.** In the examples, `delay_first_probe_time` is an hour on the hosts that
 answer. Otherwise pc-b would check pc-a's entry five seconds after a reply, and that question would now and then
