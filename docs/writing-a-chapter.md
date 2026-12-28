@@ -1,0 +1,88 @@
+# How to write a chapter and put it online
+
+For every chapter after 5. The owner decided on 2026-12-28 that all chapters are finished and put online without a question
+for each one, and that each chapter is written in a session of its own. This file is what those sessions follow. When a chapter teaches
+something about the work itself, add it here in the same pull request.
+
+## Read first
+
+1. `README.md`, then the chapter's rows in [course-plan.md](course-plan.md), with the notes above them, "How a network lesson uses the
+   lesson form" and "What the runtime has to provide".
+2. The shared rules in [course-and-lab-shared](https://github.com/snowch-labs/course-and-lab-shared): `AGENTS.md` and
+   `docs/course-design-guide.md` on its main branch. The commit that the README names is the one that the build uses.
+3. The newest chapter document in `docs/chapters/` as the model for the form, and the chapters that the new one relies on, to know
+   exactly what was taught.
+
+## What a chapter has
+
+- **`docs/chapters/FOLDER.md`:** each lesson with its question, the real mistakes behind the wrong choices, the output, the explanation, Try
+  it, the fix step with its checks and hint table, the answer, decisions, and "What I verified". Then the chapter task, with one question whose
+  answer is only in the manual. `FOLDER` and the titles are those of `plan.json`.
+- **`scenarios/`:** a network for each example and each fix step, in the shared format, which does not change.
+- **`spike/v86/bench/FOLDER-steps.mjs`:** every quoted command, run in the real guest, with what it must print; each fix, each wrong
+  answer that a hint names, and other right answers; and the commands of the example and of Try it on the network to fix, which must not mend it.
+- **The pages:** `site/chapters/FOLDER/`, `site/lessons/N-M/` and `N-task/`, on `lesson-form.mjs`. `CHAPTER_TEXTS` and `STATUS` in
+  `contents.py`.
+- **`tests/chapterN-browser.cjs`:** every lesson and the task at 390 px light and 1200 px dark. CI runs each `tests/*-browser.cjs` in a
+  job of its own, so the workflow needs no change. Give the test a port that no other test has.
+- **The plan and the README:** the chapter is online, its new commands and what it relies on.
+
+## Decide it yourself
+
+- **Follow the plan's rows.** Where the guest or the teaching shows that a row does not work, choose the nearest thing that teaches the same
+  idea, and write it under "Decisions" in the document. Do not stop to ask.
+- **A new package** is one that Debian 12 has under a free licence that allows passing it on. Follow the shared licensing checklist, and keep
+  `packages.txt`, `NOTICE.txt` and the manual set (`manuals/build.sh`, `manuals/check.py`) in step. If the rights to something are not
+  clear, choose another program.
+- **What is not decided here:** a change of the shared repository, of the shared scenario format or of the shared shell. Find a way
+  inside this repository. If there is none, leave that part out, say so in the document, and open an issue.
+
+## What the reviews found before, so check it yourself first
+
+- **A hint is false in a state that a learner can reach.** Walk each hint table from the top for every state: a second address, a missing
+  prefix, an interface off, a thing put back in another way, a step done ahead.
+- **A right answer is refused,** or a wrong state passes. A Check that waits for something to settle runs before the checks that need it settled:
+  see `first` in `site/project.mjs`.
+- **The text gives the answer away** before the guess, or in the name of a check or a network.
+- **The example does not run again** after the learner changed the network in Try it.
+- **Right ways to type a word are refused** in the task: capitals, quotation marks, the word in a whole command.
+- **An output has words that nothing explains.** Every word that the learner sees is explained where it is first shown, or stands in a closed
+  list that says what it means and which chapter comes back to it: see "What do all the other words mean?" in 1.1. The owner asked for
+  this twice.
+- **A step builds on what the learner may have changed.** Look at the state that the real page has, not only at a fresh network.
+- Text is short, plain English. Inline code is one name, without spaces or operators, and starts no sentence. Do the shared humanisation
+  review by hand when its skill is missing, and say so in the pull request.
+
+## The guest and the machine
+
+- "Rebuilding the v86 image" in `spike/README.md`. Start `dockerd` first, and run `npm install` in `.work/shared/platform/scenario`. The build
+  takes about two minutes.
+- To try a scenario without a build, compile it and append it to `initrd-min.img` as a second cpio archive: Linux unpacks both. A steps
+  file can export `before`, and the bench then builds a network once for all its sections.
+- `lab.bin.gz` is 25 MB. Commit it once in a chapter, at the end. The site stays under 60 MB.
+- `lab.bin.gz`, `files.sha256`, the size in `machine.mjs`, the build time in `NOTICE.txt` and `packages.txt` come from one build of the
+  newest main, with every scenario in it.
+- Four emulators at once run at less than half speed. Long runs go in the background.
+- Playwright: `export NODE_PATH=$(npm root -g)`.
+
+## Two pull requests, and who merges
+
+1. **The text:** document, scenarios, steps file, plan. No page goes online.
+2. **The pages:** pages, machine, browser test.
+
+Open them with `gh api` (REST). Each has a progress note in its body, kept up to date, so that another session can go on from it. After every
+change of `site/`: `python3 -B contents.py && python3 -B build.py seal`. When main moved, merge main into the branch, take main's side in
+`course.sha256`, `pages.sha256` and the `?v=` marks, and seal again.
+
+A pull request is ready when:
+
+- `build.py` preflight, build and verify, `tests/site_test.py`, `manuals/check.py` and the course-style check pass;
+- the steps file and the chapter's browser test pass, and you have looked at the screenshots;
+- a separate reviewer agent, which did not write the chapter, has read it and approves after its findings are mended;
+- CI is green at its head.
+
+**The writing session does not merge.** It reports the number and the head commit to the session that coordinates, which checks, merges with
+a merge commit, waits for the deploy, and compares the live pages with the tested ones. One merge to main at a time: a second one stops the
+deploy of the first (#40).
+
+Follow-ups are GitHub issues. Commits are by "Claude" <noreply@anthropic.com>, and no model name stands in a commit, a pull request or the code.
