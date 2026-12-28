@@ -45,7 +45,10 @@ async function lesson(browser, {name, width, theme}) {
   await page.goto(BASE);
   check(await page.locator('[data-next-link]').getAttribute('href') === 'lessons/1-1/', 'the home page starts at lesson 1.1');
   check((await text('[data-chapter="routers"] [data-state]')) === '', 'chapter 5 has every lesson online, so its row says nothing more');
-  check(await page.locator('.home-planned').count() > 30, 'the other chapters are Planned rows');
+  // Every chapter and every part's project of the plan without a page.
+  const has = (kind, {folder}) => fs.existsSync(path.join(__dirname, '../site', kind, folder, 'index.html'));
+  const planned = require('../plan.json').parts.flatMap(part => [...part.chapters.map(chapter => has('chapters', chapter)), ...(part.project ? [has('projects', part.project)] : [])]).filter(online => !online).length;
+  check(planned > 0 && await page.locator('.home-planned').count() === planned, `the other chapters and projects, ${planned} of them, are Planned rows`);
   await shot('1-home');
   await page.goto(BASE + 'chapters/routers/');
   await page.click('li[data-lesson="routers-4"] a');

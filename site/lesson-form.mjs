@@ -35,10 +35,10 @@ const article = document.querySelector('article[data-lesson]');
 const $ = selector => article.querySelector(selector);
 const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // Wrong checks before the answer is offered.
-const TRIES = 3;
+export const TRIES = 3;
 
 // The hosts' state, above the steps.
-function mountMachine({base, engine, bytes, start}, changed, noun) {
+export function mountMachine({base, engine, bytes, start}, changed, noun) {
   const machine = $('[data-machine]'), text = $('[data-machine-text]'), meter = $('[data-machine-meter]');
   const lab = createLab({base, engine, bytes, start, noun, status(message, part) {
     text.textContent = message;
@@ -48,6 +48,13 @@ function mountMachine({base, engine, bytes, start}, changed, noun) {
     changed();
   }});
   return lab;
+}
+
+// Runs checks on a network: {name: true or false}, or null when they did not run.
+export async function runChecks(lab, network, names) {
+  const answer = await lab.useNetwork(network) ? await lab.shell(`LAB_TIMEOUT_SCALE=2 lab-check ${names.join(' ')}`) : null;
+  const line = answer?.text.match(/LAB-CHECK (.+)/);
+  return line ? Object.fromEntries(line[1].trim().split(/\s+/).map(pair => pair.split('=')).map(([key, value]) => [key, value === 'pass'])) : null;
 }
 
 // The network to fix: its terminal, Check with its hints, and Reset network.
@@ -71,23 +78,18 @@ function mountFix(lab, record, save, {name, fix, changed, complete = () => true,
     lab.interrupt();
     show();
     result('', 'Checking…');
-    const answer = await lab.useNetwork(fix.network)
-      ? await lab.shell(`LAB_TIMEOUT_SCALE=2 lab-check ${[...fix.checks, ...(fix.hintChecks ?? [])].join(' ')}`) : null;
+    const ok = await runChecks(lab, fix.network, [...fix.checks, ...(fix.hintChecks ?? [])]);
     checking = false;
-    const line = answer?.text.match(/LAB-CHECK (.+)/);
-    if (!line) result('wrong', 'The check did not run. Choose <strong>Reset network</strong>, and try again.');
-    else {
-      const ok = Object.fromEntries(line[1].trim().split(/\s+/).map(pair => pair.split('=')).map(([key, value]) => [key, value === 'pass']));
-      if (fix.checks.every(key => ok[key])) {
-        record.fixed = true;
-        record.done = complete();
-        save();
-        result('', passed);
-      } else {
-        wrong++;
-        result('wrong', `<p><strong>${fix.notYet}</strong></p>${fix.hint(ok, wrong)}` +
-          (wrong >= TRIES ? `<details class="lesson-try"><summary>Show the answer</summary>${fix.answer}</details>` : ''));
-      }
+    if (!ok) result('wrong', 'The check did not run. Choose <strong>Reset network</strong>, and try again.');
+    else if (fix.checks.every(key => ok[key])) {
+      record.fixed = true;
+      record.done = complete();
+      save();
+      result('', passed);
+    } else {
+      wrong++;
+      result('wrong', `<p><strong>${fix.notYet}</strong></p>${fix.hint(ok, wrong)}` +
+        (wrong >= TRIES ? `<details class="lesson-try"><summary>Show the answer</summary>${fix.answer}</details>` : ''));
     }
     changed();
   }
@@ -115,7 +117,7 @@ function mountFix(lab, record, save, {name, fix, changed, complete = () => true,
   return {show};
 }
 
-function mountAgain(id, question) {
+export function mountAgain(id, question) {
   const again = $('[data-start-again]');
   again.addEventListener('click', () => {
     if (!confirm(question)) return;

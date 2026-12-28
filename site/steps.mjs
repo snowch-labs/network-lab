@@ -17,10 +17,11 @@ function make(tag, className = '', text = '') {
   return node;
 }
 
-export function mountSteps(form, {changed = () => {}} = {}) {
+// ids: the steps of the page, a lesson's four unless a project gives its own (project.mjs).
+export function mountSteps(form, {changed = () => {}, ids = STEPS} = {}) {
   const list = form.querySelector('.steps');
-  const rows = STEPS.map((id, index) => {
-    const item = list.querySelector(`[data-step=${id}]`), heading = item.querySelector('.step-title'), body = item.querySelector('.step-body');
+  const rows = ids.map((id, index) => {
+    const item = list.querySelector(`[data-step="${id}"]`), heading = item.querySelector('.step-title'), body = item.querySelector('.step-body');
     const button = make('button'), name = make('span', 'step-name', heading.textContent), result = make('span', 'step-result');
     button.type = 'button';
     // The step's address leads to its button.
@@ -28,15 +29,15 @@ export function mountSteps(form, {changed = () => {}} = {}) {
     heading.removeAttribute('id');
     body.id = button.id + '-body';
     button.setAttribute('aria-controls', body.id);
-    button.append(make('span', 'visually-hidden', `Step ${index + 1} of ${STEPS.length}: `), name, result);
+    button.append(make('span', 'visually-hidden', `Step ${index + 1} of ${ids.length}: `), name, result);
     heading.replaceChildren(button);
     return {id, item, body, button, result};
   });
   const row = id => rows.find(step => step.id === id);
   let current = null;
 
-  // Opens one step, or none. focus: the step's button takes the focus.
-  function open(id, {focus = false} = {}) {
+  // Opens one step, or none. focus: the step's button takes the focus. scroll: the step comes into view.
+  function open(id, {focus = false, scroll = true} = {}) {
     current = id;
     for (const step of rows) {
       const on = step.id === id;
@@ -49,7 +50,7 @@ export function mountSteps(form, {changed = () => {}} = {}) {
     if (id) {
       const step = row(id);
       if (focus) step.button.focus({preventScroll: true});
-      step.item.scrollIntoView({block: 'nearest'});
+      if (scroll) step.item.scrollIntoView({block: 'nearest'});
     }
   }
 

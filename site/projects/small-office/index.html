@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Project: wire up a small office · Part 1 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=b26afd1ad44e">
+<link rel="stylesheet" href="../../shell/app-status.css?v=b26afd1ad44e">
+<link rel="stylesheet" href="../../network-lab.css?v=b26afd1ad44e">
+<script src="../../theme.js?v=b26afd1ad44e"></script>
+<script src="../../lessons/machine/libv86.js?v=b26afd1ad44e"></script>
+<script type="module" src="project-steps.mjs?v=b26afd1ad44e"></script>
+<script type="module" src="../../app.mjs?v=b26afd1ad44e"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 1: One network</span></p>
+<article id="part-project" class="lab-lesson" data-lesson="part-1-project">
+<h1 aria-describedby="lesson-place">Project: wire up a small office</h1>
+<div class="intro">
+<p>In this project you set up the network of a small office. At first, four hosts know nothing about each other. At the end, two switches are joined by two cables, so that one of them can break.</p>
+<p>You need only what chapters 1 to 4 taught, and one word from the manual. This time you choose the commands yourself. There are five steps, all on the same network, and the page checks each one. The project is optional.</p>
+<p>The page remembers your step. The network itself lives in this tab only. When you come back later, the page builds the office again as it is at the start of your step.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form">
+<ol class="steps project-steps">
+<li class="step" data-step="1">
+<h2 class="step-title" id="step-1">Give every host its address</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The four hosts, and the port of the switch that each cable goes into</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 240" role="img" aria-label="Four hosts on switch-1. Desk is on the port eth0. Laptop is on the port eth1. Printer is on the port eth2. Server is on the port eth3."><line class="net-wire" x1="124" y1="40" x2="236" y2="40"/><rect class="net-box" x="12" y="20" width="112" height="40" rx="8"/><text class="net-name" x="68" y="46" text-anchor="middle">desk</text><text class="net-label" x="180" y="32" text-anchor="middle">eth0</text><line class="net-wire" x1="124" y1="96" x2="236" y2="96"/><rect class="net-box" x="12" y="76" width="112" height="40" rx="8"/><text class="net-name" x="68" y="102" text-anchor="middle">laptop</text><text class="net-label" x="180" y="88" text-anchor="middle">eth1</text><line class="net-wire" x1="124" y1="152" x2="236" y2="152"/><rect class="net-box" x="12" y="132" width="112" height="40" rx="8"/><text class="net-name" x="68" y="158" text-anchor="middle">printer</text><text class="net-label" x="180" y="144" text-anchor="middle">eth2</text><line class="net-wire" x1="124" y1="208" x2="236" y2="208"/><rect class="net-box" x="12" y="188" width="112" height="40" rx="8"/><text class="net-name" x="68" y="214" text-anchor="middle">server</text><text class="net-label" x="180" y="200" text-anchor="middle">eth3</text><rect class="net-switch" x="236" y="20" width="124" height="208" rx="14"/><text class="net-name" x="298" y="129" text-anchor="middle">switch-1</text></svg>
+</figure>
+<p>The network of the office begins at 192.168.30.64. Four hosts are there now, and it must have room for 25, because the office will grow. Choose the smallest network that has room for them. No other size is right here.</p>
+<div class="table-box"><table><thead><tr><th scope="col">Host</th><th scope="col">Its address</th></tr></thead><tbody><tr><td>desk</td><td>the first one that a host can have</td></tr><tr><td>laptop</td><td>the second one</td></tr><tr><td>printer</td><td>the last but one</td></tr><tr><td>server</td><td>the last one</td></tr></tbody></table></div>
+<p>Put each address on <code>eth0</code>, with the prefix of the network.</p>
+<p><strong>Done when:</strong> each of the four hosts has this one address with the right prefix, and no other.</p>
+<p>The hosts do not reach each other yet. That is step 2.</p>
+<details class="step-more"><summary>Hint 1</summary><p>25 hosts need 27 addresses, because two addresses in each network are not for hosts. The sizes are in <a href="../../lessons/3-2/">lesson 3.2</a>.</p></details><details class="step-more"><summary>Hint 2</summary><p>The two that are not for hosts are the first and the last one of the network (<a href="../../lessons/3-3/">lesson 3.3</a>). When you know the size, you know where the network ends.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Find the size with room for 27 addresses, and its prefix.</li><li>Work out the first and the last address of the network. They are not for hosts.</li><li>Write down the address of each host.</li><li>Add each address on its host, with the prefix, and look at the result.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="2">
+<h2 class="step-title" id="step-2">Make every pair reach each other</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The four hosts with their addresses, and their ports on switch-1</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 306" role="img" aria-label="Four hosts on switch-1. Desk, 192.168.30.65, is on the port eth0. Laptop, 192.168.30.66, is on the port eth1. Printer, 192.168.30.93, is on the port eth2. Server, 192.168.30.94, is on the port eth3."><line class="net-wire" x1="124" y1="40" x2="236" y2="40"/><rect class="net-box" x="12" y="20" width="112" height="40" rx="8"/><text class="net-name" x="68" y="46" text-anchor="middle">desk</text><text class="net-label" x="180" y="32" text-anchor="middle">eth0</text><text class="net-addr" x="68" y="78" text-anchor="middle">192.168.30.65</text><line class="net-wire" x1="124" y1="112" x2="236" y2="112"/><rect class="net-box" x="12" y="92" width="112" height="40" rx="8"/><text class="net-name" x="68" y="118" text-anchor="middle">laptop</text><text class="net-label" x="180" y="104" text-anchor="middle">eth1</text><text class="net-addr" x="68" y="150" text-anchor="middle">192.168.30.66</text><line class="net-wire" x1="124" y1="184" x2="236" y2="184"/><rect class="net-box" x="12" y="164" width="112" height="40" rx="8"/><text class="net-name" x="68" y="190" text-anchor="middle">printer</text><text class="net-label" x="180" y="176" text-anchor="middle">eth2</text><text class="net-addr" x="68" y="222" text-anchor="middle">192.168.30.93</text><line class="net-wire" x1="124" y1="256" x2="236" y2="256"/><rect class="net-box" x="12" y="236" width="112" height="40" rx="8"/><text class="net-name" x="68" y="262" text-anchor="middle">server</text><text class="net-label" x="180" y="248" text-anchor="middle">eth3</text><text class="net-addr" x="68" y="294" text-anchor="middle">192.168.30.94</text><rect class="net-switch" x="236" y="20" width="124" height="256" rx="14"/><text class="net-name" x="298" y="153" text-anchor="middle">switch-1</text></svg>
+</figure>
+<p>The four cables are in switch-1, but it passes nothing on yet. There is one switch in the box, called office, and no port belongs to it. Connect the four hosts. The ports <code>eth4</code> and <code>eth5</code> are for later: leave them as they are.</p>
+<p>Then ping from host to host, and see which pairs still get no reply. Two more things are in the way. Both are on the hosts, and not on the switch.</p>
+<p><strong>Done when:</strong> every host gets a reply from each of the other three.</p>
+<details class="step-more"><summary>Hint 1</summary><p>A port works for a switch only when it belongs to it. <a href="../../lessons/4-1/">Lesson 4.1</a> has the command that puts it there.</p></details><details class="step-more"><summary>Hint 2</summary><p>Write down which pairs fail. Is there a host that is in most of them? Look at its interface first (<a href="../../lessons/1-4/">lesson 1.4</a>).</p></details><details class="step-more"><summary>Hint 3</summary><p>When only one pair is left, ask how each of the two finds the other. A host keeps a list of the hardware addresses that it knows, and an entry in it can be wrong (<a href="../../lessons/2-3/">lesson 2.3</a>).</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Put the four ports into the switch office.</li><li>Ping between all pairs, and write down which ones fail.</li><li>One host reaches nobody. Find out what is wrong with its interface.</li><li>One pair is left. Compare what the two hosts know about each other with their real hardware addresses.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="3">
+<h2 class="step-title" id="step-3">One host is different</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The office as you left it</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 306" role="img" aria-label="Four hosts on switch-1. Desk, 192.168.30.65, is on the port eth0. Laptop, 192.168.30.66, is on the port eth1. Printer, 192.168.30.93, is on the port eth2. Server, 192.168.30.94, is on the port eth3."><line class="net-wire" x1="124" y1="40" x2="236" y2="40"/><rect class="net-box" x="12" y="20" width="112" height="40" rx="8"/><text class="net-name" x="68" y="46" text-anchor="middle">desk</text><text class="net-label" x="180" y="32" text-anchor="middle">eth0</text><text class="net-addr" x="68" y="78" text-anchor="middle">192.168.30.65</text><line class="net-wire" x1="124" y1="112" x2="236" y2="112"/><rect class="net-box" x="12" y="92" width="112" height="40" rx="8"/><text class="net-name" x="68" y="118" text-anchor="middle">laptop</text><text class="net-label" x="180" y="104" text-anchor="middle">eth1</text><text class="net-addr" x="68" y="150" text-anchor="middle">192.168.30.66</text><line class="net-wire" x1="124" y1="184" x2="236" y2="184"/><rect class="net-box" x="12" y="164" width="112" height="40" rx="8"/><text class="net-name" x="68" y="190" text-anchor="middle">printer</text><text class="net-label" x="180" y="176" text-anchor="middle">eth2</text><text class="net-addr" x="68" y="222" text-anchor="middle">192.168.30.93</text><line class="net-wire" x1="124" y1="256" x2="236" y2="256"/><rect class="net-box" x="12" y="236" width="112" height="40" rx="8"/><text class="net-name" x="68" y="262" text-anchor="middle">server</text><text class="net-label" x="180" y="248" text-anchor="middle">eth3</text><text class="net-addr" x="68" y="294" text-anchor="middle">192.168.30.94</text><rect class="net-switch" x="236" y="20" width="124" height="256" rx="14"/><text class="net-name" x="298" y="153" text-anchor="middle">switch-1</text></svg>
+</figure>
+<p>Since this morning, some pairs of hosts get no reply from each other. Nobody touched the switch or a cable. On one host, one setting is not as you left it.</p>
+<p>Find this host, and put the setting back. The others are right: change nothing there.</p>
+<p><strong>Done when:</strong> every pair reaches each other again, and each host has its address and prefix from step 1.</p>
+<details class="step-more"><summary>Hint 1</summary><p>Ping between all pairs, and write down which ones fail. Which host is in every one of them?</p></details><details class="step-more"><summary>Hint 2</summary><p>Read what ping says on that host. A host sends only to an address that it takes for local, or through a router, and there is no router here (lessons <a href="../../lessons/3-1/">3.1</a> and <a href="../../lessons/3-4/">3.4</a>).</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Find the pairs that fail, and the host that is in all of them.</li><li>Compare its address and prefix with those of another host.</li><li>Take the wrong one away, and add the right one.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="4">
+<h2 class="step-title" id="step-4">A second switch, and a spare cable</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">Two cables join the two switches. The screen is in the meeting room</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 256" role="img" aria-label="The four hosts are on switch-1, at eth0 to eth3. The screen, 192.168.30.90, is on switch-2, at eth2. One cable goes from eth4 of switch-1 to eth0 of switch-2, and a second one from eth5 of switch-1 to eth1 of switch-2."><line class="net-wire" x1="124" y1="52" x2="248" y2="52"/><line class="net-wire" x1="124" y1="106" x2="248" y2="106"/><line class="net-wire" x1="68" y1="136" x2="68" y2="186"/><line class="net-wire" x1="304" y1="136" x2="304" y2="186"/><rect class="net-switch" x="12" y="20" width="112" height="116" rx="14"/><text class="net-name" x="68" y="74" text-anchor="middle">switch-1</text><text class="net-label" x="68" y="96" text-anchor="middle">office</text><rect class="net-switch" x="248" y="20" width="112" height="116" rx="14"/><text class="net-name" x="304" y="74" text-anchor="middle">switch-2</text><text class="net-label" x="304" y="96" text-anchor="middle">meeting</text><text class="net-label" x="144" y="44" text-anchor="middle">eth4</text><text class="net-label" x="228" y="44" text-anchor="middle">eth0</text><text class="net-label" x="144" y="98" text-anchor="middle">eth5</text><text class="net-label" x="228" y="98" text-anchor="middle">eth1</text><text class="net-label" x="78" y="166" text-anchor="start">eth0 to eth3</text><text class="net-label" x="314" y="166" text-anchor="start">eth2</text><rect class="net-box" x="12" y="186" width="112" height="40" rx="8"/><text class="net-name" x="68" y="212" text-anchor="middle">four hosts</text><rect class="net-box" x="248" y="186" width="112" height="40" rx="8"/><text class="net-name" x="304" y="212" text-anchor="middle">screen</text><text class="net-addr" x="304" y="244" text-anchor="middle">192.168.30.90</text></svg>
+</figure>
+<p>The office gets a meeting room, with a screen and a switch of its own. Two cables go there from switch-1. One of them would be enough. The other is a spare: when a cable breaks, the screen must still work.</p>
+<p>On switch-2 the cables and the screen are in a switch called meeting already. On switch-1 the cables are in the ports <code>eth4</code> and <code>eth5</code>, and these belong to no switch yet. Connect the meeting room with both cables. You can change both switches.</p>
+<p><strong>Done when:</strong> the screen and the four hosts reach each other every time, and both cables are connected at both ends.</p>
+<p>The two cables are slow on purpose, so a ping to the screen takes about 0.2 seconds or more.</p>
+<details class="step-more"><summary>Hint 1</summary><p>Two cables between the same two switches make a circle. What happens to a broadcast there? (<a href="../../lessons/4-4/">Lesson 4.4</a>)</p></details><details class="step-more"><summary>Hint 2</summary><p>Lesson 4.4 has two ways to end a loop. Only one of them lets the spare cable take over by itself.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Turn on what keeps a circle from being a loop. Do this first, so that no broadcast goes round.</li><li>Put both ports into the switch office.</li><li>Wait ten seconds, and look at the ports of both switches. One of the four ports that the cables are in should be closed.</li><li>Ping the screen from each host.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="5">
+<h2 class="step-title" id="step-5">A stranger on the network</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">Your server, and a stranger with the same address. Nobody knows which port the stranger is plugged into</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 332" role="img" aria-label="The server, 192.168.30.94, is on switch-1, at eth3. The screen, 192.168.30.90, is on switch-2, at eth2. The two switches are joined by two cables. A box with a question mark has the address 192.168.30.94 too, and no cable is drawn to it."><line class="net-wire" x1="124" y1="52" x2="248" y2="52"/><line class="net-wire" x1="124" y1="106" x2="248" y2="106"/><line class="net-wire" x1="68" y1="136" x2="68" y2="186"/><line class="net-wire" x1="304" y1="136" x2="304" y2="186"/><rect class="net-switch" x="12" y="20" width="112" height="116" rx="14"/><text class="net-name" x="68" y="74" text-anchor="middle">switch-1</text><text class="net-label" x="68" y="96" text-anchor="middle">office</text><rect class="net-switch" x="248" y="20" width="112" height="116" rx="14"/><text class="net-name" x="304" y="74" text-anchor="middle">switch-2</text><text class="net-label" x="304" y="96" text-anchor="middle">meeting</text><text class="net-label" x="144" y="44" text-anchor="middle">eth4</text><text class="net-label" x="228" y="44" text-anchor="middle">eth0</text><text class="net-label" x="144" y="98" text-anchor="middle">eth5</text><text class="net-label" x="228" y="98" text-anchor="middle">eth1</text><text class="net-label" x="78" y="166" text-anchor="start">eth3</text><text class="net-label" x="314" y="166" text-anchor="start">eth2</text><rect class="net-box" x="12" y="186" width="112" height="40" rx="8"/><text class="net-name" x="68" y="212" text-anchor="middle">server</text><rect class="net-box" x="248" y="186" width="112" height="40" rx="8"/><text class="net-name" x="304" y="212" text-anchor="middle">screen</text><text class="net-addr" x="304" y="244" text-anchor="middle">192.168.30.90</text><text class="net-addr" x="68" y="244" text-anchor="middle">192.168.30.94</text><rect class="net-box net-unknown" x="136" y="262" width="100" height="40" rx="8"/><text class="net-name" x="186" y="288" text-anchor="middle">?</text><text class="net-addr" x="186" y="320" text-anchor="middle">192.168.30.94</text></svg>
+</figure>
+<p>Somebody has plugged a computer into one of the two switches, and it has the address of your server, 192.168.30.94. Desk still gets the real server. The screen in the meeting room gets the stranger.</p>
+<p>You cannot get to the stranger's terminal. So find its port, and turn that port off. Desk helps you: every few seconds it asks who has 192.168.30.94. When the port is off, the screen can still keep the stranger's hardware address for up to a minute.</p>
+<p>Then leave a note on the port, so that nobody turns it on again. Linux can keep a short text with an interface, beside its name. The note is this one word:</p>
+<pre class="code-block">stranger</pre>
+<p>The course has not shown how. The answer is in the manual, among the many things that <em>ip link set</em> can do:</p>
+<pre class="code-block">man ip-link</pre>
+<p><strong>Done when:</strong> the stranger is cut off, its port has the note, and everybody else still reaches each other.</p>
+<details class="step-more"><summary>Hint 1</summary><p>Two hosts with one address both answer. <a href="../../lessons/2-5/">Lesson 2.5</a> shows how to see the two answers. Each has a hardware address.</p></details><details class="step-more"><summary>Hint 2</summary><p>One of the two hardware addresses is your server's: look there. The other one is the stranger's.</p></details><details class="step-more"><summary>Hint 3</summary><p>The table of a switch says at which port a hardware address is (<a href="../../lessons/4-2/">lesson 4.2</a>). If the port leads to the other switch, go on there.</p></details><details class="step-more"><summary>Hint 4</summary><p>The manual says of the setting for the note that it is <em>for easy reference</em>. Search the page for <em>reference</em>.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>On desk, look at the answers to the question for 192.168.30.94.</li><li>Find out which hardware address is the stranger's.</li><li>Look for it in the table of switch-1, and then in the table of switch-2.</li><li>Turn that port off.</li><li>Find the setting for the note in the manual, and use it on this port.</li></ol></details>
+</div>
+</li>
+</ol>
+<section class="project-bench" data-bench aria-labelledby="bench-title">
+<h3 id="bench-title">The hosts</h3>
+<div class="term" id="term-project" data-terminal="project"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Project done.</strong> You wired up an office, found out why hosts did not reach each other, and tracked down a stranger.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this project again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","anchor":"ip-link-set-change-device-attributes","note":"Turns an interface on or off, puts it in a switch, and more. The word for the note of step 5 is one of its settings."},{"page":"ip-address.8","note":"Adds and takes away addresses."},{"page":"ip-neighbour.8","note":"Shows which hardware address goes with an IP address."},{"page":"bridge.8","note":"Shows the ports of a switch, and its table of hardware addresses."},{"page":"tcpdump.8","note":"Shows the frames that a host sends and gets."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../lessons/4-task/">Chapter 4 task: Bring four hosts together</a><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this project</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -48,6 +48,12 @@ export function mount(main) {
       row.classList.toggle('is-done', rows.filter(row => row.done).length === chapter.total);
       row.querySelector('[data-state]').textContent = progress(rows, chapter.planned, chapter.total);
     }
+    // An optional project counts for itself, and not towards the course.
+    for (const row of main.querySelectorAll('[data-project]')) {
+      const project = read(row.dataset.project), stage = project?.stage ?? 0;
+      row.classList.toggle('is-done', project?.done === true);
+      row.querySelector('[data-state]').textContent = project?.done === true ? 'Done' : stage ? `${stage} ${stage === 1 ? 'step' : 'steps'} done` : 'Optional';
+    }
     const total = lessons.length;
     parts.meter.hidden = state === 'start';
     parts.meter.style.setProperty('--part', Math.round(100 * count / total) + '%');

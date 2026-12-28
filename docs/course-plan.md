@@ -86,7 +86,7 @@ about 23 s when the lab is built after opening).
 
 ## Part 1: One network
 
-Project (optional): **Wire up a small office.** Drafted in [projects/small-office.md](projects/small-office.md). Four hosts and
+Project (optional): **Wire up a small office.** **Online**, from [projects/small-office.md](projects/small-office.md). Four hosts and
 a switch: give each host an address, make every pair reach each other, and find the one host that has the wrong prefix. Then join a
 second switch with a spare cable, and find a stranger who has the server's address. The owner approved the last two steps on
 2026-12-28: chapters 1 to 4 teach most of the first three one at a time.
