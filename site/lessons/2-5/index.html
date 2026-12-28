@@ -96,7 +96,7 @@ ARP, Request</code></span></label>
 <summary>Try it (optional)</summary>
 <p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
 <ol>
-<li>On pc-a, see which of the two answers it kept. Then find the host that has it, with <strong>ip link</strong> on pc-b and pc-c:<pre class="code-block">ip neigh</pre></li>
+<li>On pc-a, see which of the two answers it kept. Then find the host that has it, with <strong>ip link</strong> on pc-b and pc-c. When pc-a has just forgotten, its list is empty for a moment: then run this again:<pre class="code-block">ip neigh</pre></li>
 <li>Watch a whole round. Which line comes from which host?<pre class="code-block">tcpdump -e -n -c 5 arp or icmp</pre></li>
 </ol>
 <div class="step-slot" data-slot="why"></div>

@@ -90,7 +90,12 @@ async function lesson(context, name, label, log) {
     await fits('step 2');
     await page.click('[data-go-why]');
     check(await page.locator('[data-explain] .takeaway').isVisible(), 'step 3 explains what happened');
-    await run('#term-example', L.tryIt);
+    // pc-a empties its list before each ping, so the list can be empty for a moment. The lesson says so;
+    // look again only then, and only for that command.
+    const [host, command, want] = L.tryIt;
+    let seen = await run('#term-example', [host, command]);
+    for (let i = 0; command === 'ip neigh' && seen.trim() === `${host}# ip neigh` && i < 5; i++) seen = await run('#term-example', [host, command]);
+    check(want.test(seen), `on ${host}, ${command} prints what the lesson says`);
     await shot('3-why');
     await fits('step 3');
     await page.click('[data-go-fix]');
