@@ -6,7 +6,7 @@
 //
 // There is one column at every width, because commands print long lines and a network's
 // picture needs its width too. The shared form's two columns (is-wide) are for a program and
-// its steps. The picture stands in the step that is open: the lesson moves it (changed(step)).
+// its steps. The picture stands in the step that is open: the lesson moves it (mountPicture).
 
 export const STEPS = ['read', 'run', 'why', 'fix'];
 
@@ -67,5 +67,23 @@ export function mountSteps(form, {changed = () => {}} = {}) {
       step.item.classList.toggle('is-missed', state === 'missed');
       if (step.result.textContent !== result) step.result.textContent = result;
     },
+  };
+}
+
+// The picture of the example's network: it stands in the step that is open, or in the first
+// when that one has no place for it. Gives the function that moves it to a step's place.
+export function mountPicture(article) {
+  const picture = article.querySelector('[data-net=example]'), more = article.querySelector('[data-show-network]');
+  let step = null;
+  const put = name => article.querySelector(`[data-slot=${name}]`).append(picture);
+  const place = () => put(['run', 'why'].includes(step) ? step : 'read');
+  // Where the screen has the room, the step that runs the command shows the picture at once.
+  if (more && matchMedia('(min-width: 48rem)').matches) more.open = true;
+  // Paper leaves out what folds away, so the picture goes back to the first step for it.
+  addEventListener('beforeprint', () => put('read'));
+  addEventListener('afterprint', place);
+  return next => {
+    step = next;
+    place();
   };
 }

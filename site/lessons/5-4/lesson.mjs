@@ -2,7 +2,7 @@
 // tab (lab.mjs), and the check of the fix step with its hints. The learner's guess,
 // step and done mark are kept in this browser (progress.mjs); the output is not, so
 // a later visit shows output only after a run.
-import { mountSteps } from '../../steps.mjs';
+import { mountPicture, mountSteps } from '../../steps.mjs';
 import { createLab, mountTerminal } from '../../lab.mjs';
 import { clear, read, write } from '../../progress.mjs';
 
@@ -38,13 +38,10 @@ const lab = createLab({
   },
 });
 
-// The example's picture stands in the step that is open, or in the first when that one has no
-// place for it. The picture of the network to fix stays in its own step.
-const example = $('[data-net=example]');
-const slot = name => $(`[data-slot=${name}]`);
+const placePicture = mountPicture(article);
 const steps = mountSteps(form, {
   changed(step) {
-    slot(['run', 'why'].includes(step) ? step : 'read').append(example);
+    placePicture(step);
     if (step && step !== record.step) {
       record.step = step;
       save();
