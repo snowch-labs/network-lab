@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task Plan three networks · Chapter 3 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=ba4c8f1d1499">
+<link rel="stylesheet" href="../../shell/app-status.css?v=ba4c8f1d1499">
+<link rel="stylesheet" href="../../network-lab.css?v=ba4c8f1d1499">
+<script src="../../theme.js?v=ba4c8f1d1499"></script>
+<script src="../machine/libv86.js?v=ba4c8f1d1499"></script>
+<script type="module" src="lesson.mjs?v=ba4c8f1d1499"></script>
+<script type="module" src="../../app.mjs?v=ba4c8f1d1499"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/subnets/">Chapter 3: Addresses and subnets</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="subnets-task">
+<h1 aria-describedby="lesson-place">Task Plan three networks</h1>
+<div class="intro">
+<p>A shop has the addresses from 192.168.20.0 to 192.168.20.255. It needs three networks, and they lie one after the other. The router has its addresses already. You plan the sizes, and give the other three hosts their addresses.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to set up</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 492 208" role="img" aria-label="A router joins three networks. desk is on the network office at the router eth0, till is on sales at eth1, and provider is on link at eth2."><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">desk</text><line class="net-wire" x1="104" y1="44" x2="200" y2="44"/><text class="net-label" x="152" y="34" text-anchor="middle">office</text><text class="net-label" x="152" y="62" text-anchor="middle">eth0</text><rect class="net-box" x="200" y="24" width="92" height="40" rx="8"/><text class="net-name" x="246" y="50" text-anchor="middle">router</text><line class="net-wire" x1="292" y1="44" x2="388" y2="44"/><text class="net-label" x="340" y="34" text-anchor="middle">link</text><text class="net-label" x="340" y="62" text-anchor="middle">eth2</text><rect class="net-box" x="388" y="24" width="92" height="40" rx="8"/><text class="net-name" x="434" y="50" text-anchor="middle">provider</text><line class="net-wire" x1="246" y1="64" x2="246" y2="152"/><text class="net-label" x="254" y="116">sales</text><text class="net-label" x="254" y="82">eth1</text><rect class="net-box" x="200" y="152" width="92" height="40" rx="8"/><text class="net-name" x="246" y="178" text-anchor="middle">till</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: plan the networks, and give each host its address</h2>
+<div class="table-box"><table>
+<thead><tr><th>Network</th><th>Begins at</th><th>Hosts</th></tr></thead>
+<tbody>
+<tr><td>office</td><td>192.168.20.0</td><td>100</td></tr>
+<tr><td>sales</td><td>192.168.20.128</td><td>50</td></tr>
+<tr><td>link</td><td>192.168.20.192</td><td>2</td></tr>
+</tbody></table></div>
+<p data-fix-goal><em>Hosts</em> is how many the network has to hold, with the router. The picture shows which host you set up in each: desk, till or provider. For each network:</p>
+<ol class="step-how">
+<li>Choose the smallest size that has room for its hosts. No network here has the prefix <code>/31</code>.</li>
+<li>Work out the last address that a host can have there.</li>
+<li>Give your host this address, with the prefix:<pre class="code-block code-form">ip addr add ADDRESS/PREFIX dev INTERFACE</pre></li>
+</ol>
+<p><strong>Done when:</strong> desk, till and provider each have that one address, and get a reply from the router.</p>
+<h3>Where to look</h3>
+<ul>
+<li>The sizes: <a href="../3-2/">3.2 Smaller subnets</a></li>
+<li>The addresses that are not for hosts: <a href="../3-3/">3.3 Network and broadcast addresses</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Set up the hosts">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find a sign in the manual</h2>
+<p>Your three hosts show no broadcast address. On most computers it stands there, after the word <code>brd</code>, because somebody gave it together with the address:</p>
+<pre class="code-block code-form">ip addr add 10.0.1.10/26 brd 10.0.1.63 dev eth0</pre>
+<p>You do not have to work it out. In its place you can write one sign, and Linux works out the broadcast address from the prefix. <strong>Which sign?</strong></p>
+<p>The answer is in the manual page for this command. Open it, and search for <em>broadcast address</em>:</p>
+<pre class="code-block">man ip-address</pre>
+<form class="term-form"><label for="question-word">The sign</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the sign</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 3 done.</strong> You planned three networks, gave each host its address, and found a sign in the manual.</p><a class="button primary" href="../../chapters/subnets/">Back to Chapter 3</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-address.8","anchor":"synopsis","note":"How to write the commands of ip addr. The sign that part 2 asks for is on this page."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../3-4/">3.4 Same subnet, or through a router?</a><a rel="next" href="../../chapters/subnets/">Chapter 3 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

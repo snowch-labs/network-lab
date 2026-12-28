@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>3.1 The prefix says who is local · Chapter 3 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=ba4c8f1d1499">
+<link rel="stylesheet" href="../../shell/app-status.css?v=ba4c8f1d1499">
+<link rel="stylesheet" href="../../network-lab.css?v=ba4c8f1d1499">
+<script src="../../theme.js?v=ba4c8f1d1499"></script>
+<script src="../machine/libv86.js?v=ba4c8f1d1499"></script>
+<script type="module" src="lesson.mjs?v=ba4c8f1d1499"></script>
+<script type="module" src="../../app.mjs?v=ba4c8f1d1499"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/subnets/">Chapter 3: Addresses and subnets</a> <span>Lesson 1 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="subnets-1">
+<h1 aria-describedby="lesson-place">3.1 The prefix says who is local</h1>
+<div class="intro">
+<p>One cable joins pc-a and pc-b. Each address ends in <code>/24</code>, and this number is called the <strong>prefix</strong>.</p>
+<p>An address has 32 bits, eight for each of its four numbers. The prefix <code>/24</code> says that the first 24 bits, the first three numbers, name the network.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The hosts, and the cable net1</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts joined by the network net1: pc-a at 10.0.1.10/24 and pc-b at 10.0.2.20/24."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10/24</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net1</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">pc-b</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.2.20/24</text></svg>
+<pre class="net-command"><span class="net-on">on pc-a:</span> ping -c 1 10.0.2.20</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does this command print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">64 bytes from 10.0.2.20: icmp_seq=1 …</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">From 10.0.1.10 icmp_seq=1 Destination Host Unreachable</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">ping: connect: Network is unreachable</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The cable joins them, but by their prefixes they are on two networks. pc-a sends straight only to addresses on its own network.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> That message comes when a host has asked who has an address and nobody answered. Here pc-a does not even ask, because <code>10.0.2.20</code> is not on its network.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The first three numbers are different, so for pc-a this is another network. It knows no way there, and sends nothing.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The first three numbers are different, so for pc-a this is another network. It knows no way there, and sends nothing.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-a, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall output-fixed" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>pc-a compared the address with its own. The prefix says how much of it to compare:</p>
+<pre class="output output-fixed">        network   host
+pc-a    10.0.1    .10
+pc-b    10.0.2    .20</pre>
+<ul>
+<li><strong>The network parts are the same:</strong> the other host is <strong>local</strong>. The host asks for its hardware address, and sends straight to it.</li>
+<li><strong>They are different:</strong> the other host is on another network, and only a router leads there (lesson 3.4). pc-a knows no router, so ping stops at once.</li>
+</ul>
+<p>The bits that the prefix leaves over are the <strong>host bits</strong>. They tell the hosts of one network apart.</p>
+<h3>Other prefixes</h3>
+<p>Where the prefix ends, the network part ends. This is the network of <code>10.0.1.10</code> with three prefixes:</p>
+<div class="table-box"><table>
+<thead><tr><th>Prefix</th><th>These numbers name it</th><th>The network</th></tr></thead>
+<tbody>
+<tr><td><code>/8</code></td><td>the first</td><td><code>10.0.0.0/8</code></td></tr>
+<tr><td><code>/16</code></td><td>the first two</td><td><code>10.0.0.0/16</code></td></tr>
+<tr><td><code>/24</code></td><td>the first three</td><td><code>10.0.1.0/24</code></td></tr>
+</tbody></table></div>
+<p>The last column is how you write a network: its host bits are 0, and its prefix comes after the slash.</p>
+<h3>Two messages that look alike</h3>
+<dl class="flag-list">
+<dt>Network is unreachable</dt><dd>The address is not local, and the host knows no router for it. Nothing was sent.</dd>
+<dt>Destination Host Unreachable</dt><dd>The address looks local. The host asked who has it, and nobody answered.</dd>
+</dl>
+<h3>Watch for</h3>
+<p>Each host decides with its own prefix, and asks nobody else. So one host can treat another as local while the other does not. Then a ping arrives, and no reply comes back.</p>
+<p class="takeaway"><strong>Remember:</strong> a host compares as many bits as its prefix says. The same network part means local.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
+<ol>
+<li>Ask from the other side, on pc-b. Is the message the same?<pre class="code-block">ping -c 1 10.0.1.10</pre></li>
+<li>Give pc-a a second address, on pc-b's network, and ping again. The cable has not changed. Why does a reply come now?<pre class="code-block code-form">ip addr add 10.0.2.10/24 dev eth0</pre><pre class="code-block">ping -c 1 10.0.2.20</pre></li>
+<li>Reload this page to put the example back.</li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix: 10.2.0.0/16</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 190" role="img" aria-label="Three hosts joined by the network net11: laptop at 10.2.1.10, printer at 10.2.5.20 and camera at 10.2.9.30."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><line class="net-wire" x1="186" y1="58" x2="186" y2="112"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">laptop</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.2.1.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net11</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">printer</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.2.5.20</text><rect class="net-box" x="140" y="112" width="92" height="40" rx="8"/><text class="net-name" x="186" y="138" text-anchor="middle">camera</text><text class="net-addr" x="186" y="176" text-anchor="middle">10.2.9.30</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network, with three hosts.</strong> All three are on the network <code>10.2.0.0/16</code>, so the first two numbers name it. The addresses in the picture are right, but one host has another prefix. The laptop pings the camera, and no reply comes.</p>
+<p><strong>Should work:</strong> each host has its address from the picture with the prefix <code>/16</code>, and on the laptop this command gets a reply:</p>
+<pre class="code-block">ping -c 1 10.2.9.30</pre>
+<ol class="step-how">
+<li>On each host, look at the number after the slash:<pre class="code-block">ip addr</pre></li>
+<li>On the host with the other prefix, take its address away, and add it again with the right prefix:<pre class="code-block code-form">ip addr del ADDRESS/PREFIX dev INTERFACE
+ip addr add ADDRESS/PREFIX dev INTERFACE</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 3.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../3-2/">Next: 3.2 Smaller subnets</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-address.8","anchor":"ip-address-add-add-new-protocol-address","note":"ip addr add gives an interface an address, with its prefix after the slash. With del it takes one away."},{"page":"ping.8","anchor":"c","note":"-c 1 asks once."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../2-task/">Task Capture a ping and name each frame</a><a rel="next" href="../3-2/">3.2 Smaller subnets</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

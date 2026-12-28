@@ -452,10 +452,10 @@ ping -c 1 10.0.1.63
 
 Feedback after the run:
 
-- **A:** Not right. That message comes for an address such as 10.0.1.62, which a host could have. 10.0.1.63 is the last address of the network, and it means every host there.
-- **B:** Right. 10.0.1.63 is the last address of the network, and it means every host there. So ping asks whether you mean that.
-- **C:** Not right. 10.0.1.63 is on pc-a's network: it is the last of the 64 addresses. The last one means every host there.
-- **No guess:** Answer: B. 10.0.1.63 is the last address of the network, and it means every host there. So ping asks whether you mean that.
+- **A:** Not right. That message comes for an address such as 10.0.1.62, which a host could have. The address 10.0.1.63 is the last one of the network, and it means every host there.
+- **B:** Right. The address 10.0.1.63 is the last one of the network, and it means every host there. So ping asks whether you mean that.
+- **C:** Not right. The address 10.0.1.63 is on pc-a's network: it is the last of the 64 addresses. The last one means every host there.
+- **No guess:** Answer: B. The address 10.0.1.63 is the last one of the network, and it means every host there. So ping asks whether you mean that.
 
 ### What happened
 
@@ -627,9 +627,9 @@ tcpdump -n -c 1 arp
 Feedback after the run:
 
 - **A:** Not right. pc-a's question reaches only its own network, and pc-b is not there. pc-a sees that from its prefix, and asks for the router.
-- **B:** Right. 10.0.2.10 is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.
+- **B:** Right. The address 10.0.2.10 is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.
 - **C:** Not right. pc-a does ask for the router, but 10.0.2.1 is on the other network. pc-a's question reaches only its own network, where the router is 10.0.1.1.
-- **No guess:** Answer: B. 10.0.2.10 is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.
+- **No guess:** Answer: B. The address 10.0.2.10 is not local for pc-a, so the frame goes to the router. pc-a asks for the router's address on its own network.
 
 ### What happened
 
@@ -797,13 +797,14 @@ The terminal starts on desk. The task has two parts.
 
 **Part 1: plan the networks, and give each host its address**
 
-> | Network | Begins at | Has to hold | Your host |
-> |---|---|---|---|
-> | office | 192.168.20.0 | 100 hosts | desk |
-> | sales | 192.168.20.128 | 50 hosts | till |
-> | link | 192.168.20.192 | 2 hosts | provider |
+> | Network | Begins at | Hosts |
+> |---|---|---|
+> | office | 192.168.20.0 | 100 |
+> | sales | 192.168.20.128 | 50 |
+> | link | 192.168.20.192 | 2 |
 >
-> The router is counted in each of the three. For each network:
+> *Hosts* is how many the network has to hold, with the router. The picture shows which host you set up in each: desk,
+> till or provider. For each network:
 >
 > 1. Choose the smallest size that has room for its hosts. No network here has the prefix `/31`.
 > 2. Work out the last address that a host can have there.
@@ -882,7 +883,8 @@ Answer (shown after three wrong checks):
 > man ip-address
 > ```
 
-The learner types one sign. The page takes `+`, also with `brd` or `broadcast` before it, and in quotation marks.
+The learner types one sign. The page takes `+`, also with `brd` or `broadcast` before it, in a whole command, and in
+quotation marks.
 
 | Typed | Reply |
 |---|---|
@@ -922,6 +924,18 @@ Done: "Chapter 3 done. You planned three networks, gave each host its address, a
 | `tcpdump -n -c 1 arp` | Shows one ARP packet. | `man tcpdump` | [tcpdump(8)](https://manpages.debian.org/bookworm/tcpdump/tcpdump.8.en.html) |
 
 The course has all these pages already. In the task, the panel does not name the sign.
+
+---
+
+## The pages
+
+`site/lessons/3-1/` to `3-4/` and `3-task/`, with `site/chapters/subnets/`. They follow the text above. Commands with
+spaces stand in blocks, as the shared guide asks, so some sentences say "this command". Tables of two columns are lists of
+terms. 3.1 and 3.3 open with the course's one saved machine and change its addresses; the others build their network first.
+
+`tests/chapter3-browser.cjs` does each lesson from the guess to the done mark in Chromium, with the real hosts. On each
+network to fix it first runs commands of the example, and the first Check still fails. It also types right and wrong signs in
+the task, tries the search in the manual, and checks where the home page goes on after chapters 2 and 3.
 
 ---
 
