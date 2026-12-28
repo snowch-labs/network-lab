@@ -222,21 +222,23 @@ export function mountLesson({id, name, machine, right, example, fix, nouns: [man
   });
   verdict.after(otherRun);
   // The page brings the output into view when a run starts, and with it the verdict and the way on
-  // when it ends. A learner who scrolls during the run stays where they are.
-  const outputTitle = $('#output-title');
-  let moved = false;
-  for (const kind of ['wheel', 'touchmove', 'keydown']) addEventListener(kind, () => { moved = true; }, {passive: true});
+  // when it ends. A learner who scrolls away during the run, by any means, stays where they are:
+  // the output is then not where the page put it.
+  const outputTitle = $('#output-title'), outputTop = () => outputTitle.getBoundingClientRect().top;
   async function runExample() {
     if (running) return;
     running = true;
-    moved = false;
     show();
+    // The output keeps its height until the new one is there, so that the page does not jump.
+    output.style.minHeight = ranHere ? getComputedStyle(output).height : '';
     output.classList.remove('has-output');
     reveal(outputTitle, output);
+    const placed = outputTop();
     if (!lab.booted) {
       output.textContent = `The ${many} are still starting. The command runs as soon as they are ready…`;
       if (!(await lab.ready())) {
         output.textContent = lab.notReady();
+        output.style.minHeight = '';
         running = false;
         return show();
       }
@@ -245,6 +247,7 @@ export function mountLesson({id, name, machine, right, example, fix, nouns: [man
     if (!lab.isUp(example.network)) output.textContent = 'Building the network…';
     if (!(await lab.useNetwork(example.network))) {
       output.textContent = 'The network could not be built. Reload the page to try again.';
+      output.style.minHeight = '';
       running = false;
       return show();
     }
@@ -263,13 +266,15 @@ export function mountLesson({id, name, machine, right, example, fix, nouns: [man
       $(also.into).textContent = seen.trimEnd();
       $(also.label).textContent = 'your run';
     }
+    const stayed = Math.abs(outputTop() - placed) < 60;
+    output.style.minHeight = '';
     running = false;
     ranHere = true;
     record.ran = true;
     if (!other) record.marked = true;
     save();
     show();
-    if (!moved) reveal(outputTitle, afterRun);
+    if (stayed) reveal(outputTitle, afterRun, {smooth: true});
   }
 
   // The choices after the run: the answer, and the learner's own guess, in words.

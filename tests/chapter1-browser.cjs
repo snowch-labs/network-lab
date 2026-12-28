@@ -252,27 +252,42 @@ async function layout(browser, log) {
     log.push(`  ok ${name} at ${width} px: the output is ${run.width} px wide and shows every line, the picture is in view, and the text is at most 45 rem wide`);
     await page.close();
   }
-  // A small laptop: the end of a run brings the output and the way on into view, unless the
-  // learner scrolls while it runs.
-  for (const [name, scrolls] of [['1-1', false], ['1-2', false], ['1-2', true]]) {
+  // A small laptop: the end of a run brings the output and the way on into view, also when a key
+  // that does not scroll is pressed and in a second run, unless the learner scrolls while it runs.
+  // scrollTo stands for the scrollbar: it moves the page without a wheel, touch or key.
+  const acts = {
+    '': null,
+    'with Tab pressed': page => page.keyboard.press('Tab'),
+    'with the wheel': async page => { await page.mouse.move(600, 400); await page.mouse.wheel(0, -5000); },
+    'with the scrollbar': page => page.evaluate(() => scrollTo(0, 0)),
+  };
+  for (const [name, how] of [['1-1', ''], ['1-2', ''], ['1-2', 'with Tab pressed'], ['1-2', 'with the wheel'], ['1-2', 'with the scrollbar']]) {
+    const act = acts[how], scrolls = /wheel|scrollbar/.test(how);
     const page = await browser.newPage({viewport: {width: 1366, height: 768}});
     await page.goto(`${BASE}lessons/${name}/`);
     await page.waitForFunction(() => /are running/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 3 * MINUTE});
     await page.click('[data-go-run]');
-    if (scrolls) {
+    if (act) {
       await page.waitForFunction(() => /icmp_seq=1/.test(document.querySelector('[data-output]').textContent), null, {timeout: MINUTE});
-      await page.waitForTimeout(600);
-      await page.mouse.move(600, 400);
-      await page.mouse.wheel(0, -5000);
+      await act(page);
     }
     await page.waitForSelector('[data-verdict]:not([hidden])', {timeout: 3 * MINUTE});
     await page.waitForTimeout(1200);
-    const seen = await page.evaluate(() => {
+    const look = () => page.evaluate(() => {
       const next = document.querySelector('[data-go-why]').getBoundingClientRect(), title = document.querySelector('#output-title').getBoundingClientRect();
       return {title: Math.round(title.top), next: Math.round(next.bottom), screen: innerHeight, at: Math.round(scrollY)};
     });
-    if (scrolls ? seen.at !== 0 : seen.title < 0 || seen.next > seen.screen) throw new Error(`${name} on a laptop${scrolls ? ', scrolled away' : ''}: ${JSON.stringify(seen)}`);
-    log.push(`  ok ${name} at 1366 x 768 px: ${scrolls ? 'a learner who scrolls during the run stays there' : 'after the run the output, the verdict and Next are in view'}`);
+    const inView = seen => seen.title >= 0 && seen.next <= seen.screen, seen = await look();
+    if (scrolls ? seen.at !== 0 : !inView(seen)) throw new Error(`${name} on a laptop ${how}: ${JSON.stringify(seen)}`);
+    if (!how) {
+      await page.click('[data-run]');
+      await page.waitForFunction(() => document.querySelector('[data-run]').textContent === 'Running…');
+      await page.waitForFunction(() => document.querySelector('[data-run]').textContent === 'Run', null, {timeout: MINUTE});
+      await page.waitForTimeout(1200);
+      const again = await look();
+      if (!inView(again) || again.at !== seen.at) throw new Error(`${name} on a laptop, run again: ${JSON.stringify([seen, again])}`);
+    }
+    log.push(`  ok ${name} at 1366 x 768 px: ${scrolls ? `a learner who scrolls ${how} during the run stays there` : `after the run ${how || 'and a second one'} the output, the verdict and Next are in view`}`);
     await page.close();
   }
   // A tablet that is turned opens the picture, and leaves it folded once the learner folded it.

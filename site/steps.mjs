@@ -72,13 +72,13 @@ export function mountSteps(form, {changed = () => {}} = {}) {
 
 // Scrolls just enough to show everything from one element to another. When that is more than the
 // screen holds, it shows the start. In a step that is not open, nothing moves.
-export function reveal(from, to) {
+export function reveal(from, to, {smooth = false} = {}) {
   if (!from.offsetParent) return;
   const room = 12, top = from.getBoundingClientRect().top - room, bottom = to.getBoundingClientRect().bottom + room;
   const seen = document.documentElement.clientHeight;
   if (top >= 0 && bottom <= seen) return;
   scrollBy({top: top < 0 || bottom - top > seen ? top : bottom - seen,
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto'});
 }
 
 // The picture of the example's network: it stands in the step that is open, or in the first
