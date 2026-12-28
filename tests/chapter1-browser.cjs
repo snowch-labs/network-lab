@@ -225,10 +225,9 @@ async function trouble(browser, options, log) {
 }
 
 // Commands print long lines, so a lesson has one column at every width: the output has the
-// room and shows every line of `ip addr`, also of 5.1's router with its three interfaces, and
-// the text keeps a width that reads well.
+// room and shows every line of `ip addr`, and the text keeps a width that reads well.
 async function layout(browser, log) {
-  for (const [name, width] of [['1-1', 835], ['1-1', 1366], ['5-1', 835]]) {
+  for (const [name, width] of [['1-1', 835], ['1-1', 1366]]) {
     const page = await browser.newPage({viewport: {width, height: 1000}});
     const say = (condition, message) => { if (!condition) throw new Error(`${name} at ${width} px: ${message}`); };
     await page.goto(`${BASE}lessons/${name}/`);

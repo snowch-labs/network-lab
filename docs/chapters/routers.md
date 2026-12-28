@@ -99,6 +99,8 @@ Output (verified):
 > - `scope link` means that the network is right there on the link, with no other router in between.
 > - `src 10.0.1.1` is the address the router sends from when it uses this route.
 >
+> Every host has such a list, not only a router.
+>
 > **What an address does for a router.** The address 10.0.1.1 with the prefix `/24` does two things:
 >
 > - Hosts on lan-a can send to the router.
@@ -186,7 +188,7 @@ Hints:
 | `net3-address-has-prefix` passes, but `pc-3-reaches-pc-1` fails | The router has all three addresses now. Something else changed on the way: choose **Reset network**, and only add the missing address. |
 | `net3-address-on-eth2` passes, but `net3-address-has-prefix` fails | The address is on the right interface, but without `/24`: `ip addr` on the router shows `10.1.3.1` with another number after it. Run your command again, with `/24` straight after the address. |
 | `router-has-net3-address` passes, but `net3-address-on-eth2` fails | The router has 10.1.3.1 now, but not on the interface that leads to net3. Choose **Reset network**, and find that interface in the picture. |
-| Any other result | On the router, run `ip addr` and compare the `inet` line of each interface with the picture. At one interface they do not match. |
+| Any other result | On the router, run `ip addr`, and look for each address of the picture. One of the router's three addresses is not on its interface. |
 
 Done: "Lesson 5.1 done. The router has an address on net3 again, so pc-3 can send to it, and the router
 can send to pc-3."

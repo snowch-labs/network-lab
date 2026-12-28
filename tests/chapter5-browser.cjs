@@ -18,9 +18,10 @@ const SHOTS = process.env.SHOTS || '.work/shots', PORT = 8159, BASE = `http://12
 // Steps in a terminal: [host, command, what its output must show].
 const LESSONS = {
   '5-1': {id: 'routers-1', wrongGuess: 'A', right: 'B', begins: /^10\.0\.1\.0\/24 dev eth0/, run: /10\.0\.1\.0\/24 dev eth0[^]*10\.0\.2\.0\/24 dev eth1/,
-    tryIt: ['router', 'ip addr del 10.0.2.1/24 dev eth1; ip route', /^10\.0\.1\.0\/24 dev eth0 [^\n]*\s*$/m],
+    tryIt: ['router', 'ip addr del 10.0.2.1/24 dev eth1; ip route', /\n10\.0\.1\.0\/24 dev eth0 [^\n]*\s*$/],
+    tryMore: ['router', 'ip addr add 10.0.2.1/24 dev eth1; ip route', /\n10\.0\.2\.0\/24 dev eth1 /],
     // Try it once more on the network to fix: it mends nothing there.
-    example: ['pc-3', 'router', 'pc-1', 'pc-2'].map(host => [host, 'ip addr del 10.0.2.1/24 dev eth1; ip addr add 10.0.2.1/24 dev eth1; ip route']), untouched: /compare the inet line of each interface/,
+    example: ['pc-3', 'router', 'pc-1', 'pc-2'].map(host => [host, 'ip addr del 10.0.2.1/24 dev eth1; ip addr add 10.0.2.1/24 dev eth1; ip route']), untouched: /One of the router's three addresses is not on its interface/,
     wrong: [['router', 'ip addr add 10.1.3.1 dev eth2']], wrongHint: /but without \/24/, answerAfterThree: true, reset: true,
     fix: [['pc-3', 'ping -c 1 10.1.1.10', /Destination Host Unreachable/], ['router', 'ip addr add 10.1.3.1/24 dev eth2']]},
   '5-2': {id: 'routers-2', wrongGuess: 'A', right: 'C', begins: /^Error:/, run: /Error: Nexthop has invalid gateway\./,
@@ -110,6 +111,7 @@ async function lesson(context, name, label, log) {
     await page.click('[data-go-why]');
     check(await page.locator('[data-explain] .takeaway').isVisible(), 'step 3 explains what happened');
     await run('#term-example', L.tryIt);
+    if (L.tryMore) await run('#term-example', L.tryMore);
     if (L.stop) check(/packets transmitted/.test(await run('#term-example', L.stop, true)), 'Stop ends ping, which then prints its statistics');
     await shot('3-why');
     await fits('step 3');

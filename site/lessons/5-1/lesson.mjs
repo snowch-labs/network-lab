@@ -25,7 +25,7 @@ mountLesson({
       if (ok['net3-address-has-prefix'] && !ok['pc-3-reaches-pc-1']) return '<p>The router has all three addresses now. Something else changed on the way: choose <strong>Reset network</strong>, and only add the missing address.</p>';
       if (ok['net3-address-on-eth2'] && !ok['net3-address-has-prefix']) return `<p>The address is on the right interface, but without <code>/24</code>. On the router, this shows <code>10.1.3.1</code> with another number after it:</p>${block('ip addr')}<p>Run your command again, with <code>/24</code> straight after the address.</p>`;
       if (ok['router-has-net3-address'] && !ok['net3-address-on-eth2']) return '<p>The router has <code>10.1.3.1</code> now, but not on the interface that leads to net3. Choose <strong>Reset network</strong>, and find that interface in the picture.</p>';
-      return `<p>On the router, run this and compare the <code>inet</code> line of each interface with the picture. At one interface they do not match.</p>${block('ip addr')}`;
+      return `<p>On the router, run this, and look for each address of the picture. One of the router\'s three addresses is not on its interface.</p>${block('ip addr')}`;
     },
     answer: `<p>On the router, <code>eth2</code> has no <code>inet</code> line. It leads to net3, where the router should have <code>10.1.3.1</code>:</p>${block('ip addr add 10.1.3.1/24 dev eth2')}`,
     passed: 'The router has an address on net3 again, so pc-3 can send to it, and the router can send to pc-3.',

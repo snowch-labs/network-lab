@@ -7,13 +7,13 @@
 <title>5.1 A router joins two networks · Chapter 5 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=68eb96febb64">
-<link rel="stylesheet" href="../../shell/app-status.css?v=68eb96febb64">
-<link rel="stylesheet" href="../../network-lab.css?v=68eb96febb64">
-<script src="../../theme.js?v=68eb96febb64"></script>
-<script src="../machine/libv86.js?v=68eb96febb64"></script>
-<script type="module" src="lesson.mjs?v=68eb96febb64"></script>
-<script type="module" src="../../app.mjs?v=68eb96febb64"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=ad9387bab44f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=ad9387bab44f">
+<link rel="stylesheet" href="../../network-lab.css?v=ad9387bab44f">
+<script src="../../theme.js?v=ad9387bab44f"></script>
+<script src="../machine/libv86.js?v=ad9387bab44f"></script>
+<script type="module" src="lesson.mjs?v=ad9387bab44f"></script>
+<script type="module" src="../../app.mjs?v=ad9387bab44f"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/routers/">Chapter 5: Routers and forwarding</a> <span>Lesson 1 of 5</span></p>
@@ -81,6 +81,7 @@
 <dt>scope link</dt><dd>The network is right there on the link, with no other router in between.</dd>
 <dt>src 10.0.1.1</dt><dd>The address the router sends from when it uses this route.</dd>
 </dl>
+<p>Every host has such a list, not only a router.</p>
 <h3>What an address does for a router</h3>
 <p>The address 10.0.1.1 with the prefix <code>/24</code> does two things:</p>
 <ul>
@@ -135,7 +136,7 @@ ip route</pre></li>
 </ol>
 </div>
 </article>
-<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-address.8","anchor":"ip-address-show-look-at-protocol-addresses","note":"ip addr add gives an interface an address, and ip addr del takes it away."},{"page":"ip-route.8","anchor":"description-dev","note":"ip route lists the routes. dev names the interface that a route leads through."}]}</script>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-address.8","anchor":"ip-address-add-add-new-protocol-address","note":"ip addr add gives an interface an address, and ip addr del takes it away."},{"page":"ip-route.8","anchor":"description-dev","note":"ip route lists the routes. dev names the interface that a route leads through."}]}</script>
 <nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/routers/">Chapter 5 lessons</a><a rel="next" href="../5-2/">5.2 The default gateway</a></nav>
 </main>
 <footer>
