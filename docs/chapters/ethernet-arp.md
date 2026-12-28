@@ -113,7 +113,7 @@ rtt min/avg/max/mdev = 0.450/3.195/8.601/3.822 ms
 >
 > | In the manual | It means |
 > |---|---|
-> | `[ ]` | You may leave this out. The first pair here holds all the options of one letter, `-q` too. |
+> | `[ ]` | You may leave this out. The first pair here holds the options that need nothing after them, `-q` too. |
 > | `count` | A word that stands for something of your own. You type a number, such as 3. |
 > | `{ }` | You must give this. |
 > | `{ add \| del }` | Choose one of these. |
@@ -186,8 +186,9 @@ Hints:
 |---|---|
 | `laptop-address-unchanged` fails | The laptop's address changed, and it was right. Choose **Reset network**, then choose the tab **printer** before you run the command. |
 | `printer-keeps-right-address` fails | The printer has lost 10.0.6.20, the address that it should keep. Choose **Reset network**, and take away only 10.0.6.77. |
-| First or second wrong check, anything else | The printer still has 10.0.6.77. The manual does not use the words *take away*. Search the page for `delete`, and look for a line that begins with *ip address*. |
-| Later wrong checks, anything else | The printer still has 10.0.6.77. SYNOPSIS has a line with `del` in it. In place of `IFADDR`, write the address with its `/24`, and in place of `IFNAME` the interface, `eth0`. |
+| `printer-old-address-gone` fails, first or second wrong check | The printer still has 10.0.6.77. The manual does not use the words *take away*. Search the page for `delete`, and look for a line that begins with *ip address*. |
+| `printer-old-address-gone` fails, later wrong checks | The printer still has 10.0.6.77. SYNOPSIS has a line with `del` in it. In place of `IFADDR`, write the address with its `/24`, and in place of `IFNAME` the interface, `eth0`. |
+| Any other result | The printer has the right address, but the laptop gets no reply from it. Something else changed. Choose **Reset network**, and take away only 10.0.6.77. |
 
 Done: "Lesson 2.1 done. The printer has one address, and you found the command yourself. The manual has the rest of
 `ip addr` too."
@@ -236,7 +237,7 @@ Text before the choices:
 > address**, also called MAC address, comes with the network card.
 >
 > pc-a pings pc-b every few seconds. The command `tcpdump` prints one line for each packet that a host sends or
-> gets. Here it stops after two: a request and its reply.
+> gets. Here it stops after two: a request and its reply. The option `-e` is about which addresses it shows.
 
 The command, on pc-a:
 
@@ -452,14 +453,14 @@ Feedback after the run:
 Output (verified), without the lines that tcpdump prints at the start and the end:
 
 ```text
-04:41:00.093000 96:a1:b0:c3:9c:1f > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 10.0.1.20 tell 10.0.1.10, length 28
+04:47:05.280199 4e:0e:08:78:10:3e > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 10.0.1.20 tell 10.0.1.10, length 28
 ```
 
 > Read it as a sentence: *who has 10.0.1.20? Tell 10.0.1.10.* A frame to `ff:ff:ff:ff:ff:ff` is a **broadcast**:
 > every host on the network gets it. The hosts that do not have the address stay silent. pc-b answers:
 >
 > ```text
-> 04:41:03.214199 d6:e0:18:d0:a1:7d > 96:a1:b0:c3:9c:1f, ethertype ARP (0x0806), length 42: Reply 10.0.1.20 is-at d6:e0:18:d0:a1:7d, length 28
+> 04:47:05.280400 c2:2f:cd:f2:fa:23 > 4e:0e:08:78:10:3e, ethertype ARP (0x0806), length 42: Reply 10.0.1.20 is-at c2:2f:cd:f2:fa:23, length 28
 > ```
 >
 > The answer goes to pc-a only. It says that 10.0.1.20 *is at* pc-b's hardware address.
@@ -468,7 +469,7 @@ Output (verified), without the lines that tcpdump prints at the start and the en
 > *neighbour*, shows the list:
 >
 > ```text
-> 10.0.1.20 dev eth0 lladdr d6:e0:18:d0:a1:7d REACHABLE
+> 10.0.1.20 dev eth0 lladdr c2:2f:cd:f2:fa:23 REACHABLE
 > ```
 >
 > After `lladdr` stands the hardware address. The last word says how sure the host is:
@@ -562,8 +563,8 @@ Hints:
 | `laptop-old-entry-there` passes | The laptop still has the old entry. On the laptop, `ip neigh` shows a line that ends in `PERMANENT`. Which IP address is it for? That is the one to delete, on the laptop. |
 | Any other result | The old entry is gone, but there is still no reply. Something else changed. Choose **Reset network**, and take away only that entry. |
 
-Done: "Lesson 2.3 done. The laptop asked again, and the printer answered with its new hardware address. An entry that
-somebody wrote by hand never changes by itself."
+Done: "Lesson 2.3 done. The laptop has the new card's hardware address now, so its pings reach the printer. An
+entry that somebody wrote by hand never changes by itself."
 
 Answer (shown after three wrong checks):
 
@@ -641,7 +642,7 @@ Output (verified), without the lines at the start and the end:
 > 3. **Echo request.** Now pc-a can send its ping, in a frame to pc-b.
 > 4. **Echo reply.** pc-b replies at once. The question came from pc-a, so pc-b already has pc-a's hardware address.
 >
-> With the next ping, a host usually sends only the last two, because it still knows the address. This is why the
+> With the next ping, you usually see only the last two, because pc-a still knows the address. This is why the
 > first ping often takes longest.
 >
 > **When a ping fails, look which frame is missing.** Then run tcpdump on the other host too:
@@ -655,7 +656,8 @@ Output (verified), without the lines at the start and the end:
 > Watch for: on a network in use you see more ARP than this. A host checks its entries now and then, and then it
 > asks the one host that it knows, not everyone.
 >
-> Remember: ARP request, ARP reply, echo request, echo reply. The first one that is missing says where to look.
+> Remember: ARP request, ARP reply, echo request, echo reply. When a ping fails, look for the question that got no
+> answer. Seeing no ARP at all is normal: then the host knows the address already.
 
 ### Try it (optional)
 
@@ -808,8 +810,8 @@ Output (verified), without the lines at the start and the end:
 > pc-a does not say that anything is wrong. ping even gets its replies. They may just come from the wrong host.
 >
 > **Why this is hard to find.** Which host is faster can change from one time to the next. Another host on the network
-> can keep the other answer. So the printer works from one desk and not from the next, and tomorrow it is the other
-> way round.
+> can keep the other answer. In an office, a printer with this fault may work from one desk and not from
+> the next, and tomorrow it is the other way round.
 >
 > **How to see it.** Look for two ARP replies with different hardware addresses after one question. Then look for each
 > of the two addresses with `ip link` on the hosts.
@@ -870,17 +872,19 @@ The terminal starts on the laptop.
 | `scanner-has-address` | pass: `10.0.10.40/24` is |
 | `laptop-reaches-printer`, `laptop-reaches-scanner` | pass |
 | `laptop-address-unchanged`, `printer-address-unchanged`, `camera-address-unchanged` | pass |
-| `scanner-address-has-no-24` | not needed to pass; it only chooses a hint |
+| `scanner-address-has-no-24`, `scanner-eth0-on` | not needed to pass; they only choose a hint |
 
 Hints:
 
 | Result | Hint |
 |---|---|
 | One of the `-address-unchanged` checks fails | A host that was right has a different address now. Choose **Reset network**. The printer keeps its address: look for the other host that has it. |
+| `scanner-eth0-on` fails | The scanner's `eth0` is off. That hides the fault, but does not mend it. Turn it on again: `ip link set eth0 up`. Then look at its addresses. |
 | `scanner-has-address` fails and `scanner-address-has-no-24` passes | The scanner has the address, but without `/24`: it shows `10.0.10.40/32`. Add it again with `/24` straight after the address. |
 | `scanner-not-the-printer` passes, `scanner-has-address` fails | The printer has its address for itself now. The scanner still needs its own, the one in the picture. |
 | `scanner-has-address` passes, `scanner-not-the-printer` fails | The scanner has its own address now, but it still has the printer's too. Take 10.0.10.20 away from it: lesson 2.1 found the command. |
-| Any other result | Two hardware addresses answer for 10.0.10.20. On the printer, `ip link` shows one of them. Run `ip link` on the camera and on the scanner. Which one has the other? |
+| Any other result, `scanner-not-the-printer` fails | Two hardware addresses answer for 10.0.10.20. On the printer, `ip link` shows one of them. Run `ip link` on the camera and on the scanner. Which one has the other? |
+| Any other result | Every address is right now, but the laptop does not get every reply. Something else changed. Choose **Reset network**, and change only the host that has the printer's address. |
 
 Done: "Lesson 2.5 done. One question, one answer: only the printer has 10.0.10.20 now, and the scanner has its own
 address."
@@ -954,7 +958,7 @@ Hints:
 | `file-is-a-capture` fails | There is a file, but tcpdump cannot read it. It may hold the text that tcpdump prints. Let tcpdump write the packets itself, with the option from the manual. |
 | None of the four frames is in the file | The file holds no ARP and no ping. Let tcpdump run for at least five seconds, or until it has four packets. |
 | Neither ARP frame is in the file | The ping is there, but ARP is not. Which word goes with `icmp`, so that tcpdump takes ARP too? |
-| Neither echo frame is in the file | ARP is there, but the ping is not. Which word goes with `arp`, so that tcpdump takes the ping too? |
+| Neither echo frame is in the file | ARP is there, but the ping is not. Either tcpdump stopped too soon, or it took only ARP. It needs at least four packets, of both kinds. Lesson 2.4 has a command that chooses them. |
 | Any other result | Part of the round is there. Run tcpdump again, and let it take at least four packets. |
 
 Passed: "Part 1 is done. The till's file holds the whole ping."
@@ -1042,7 +1046,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 node bench/first-network.mjs --steps ./ethernet-arp-steps.mjs
 ```
 
-Of 150 steps, 125 say what they expect, and each of those gave it. Each section had a guest of its own. The outputs
+Of 156 steps, 129 say what they expect, and each of those gave it. Each section had a guest of its own. The outputs
 quoted in the lessons come from this run or an earlier one of the same commands in the same guest. Hardware
 addresses, times and `id` numbers change from run to run.
 
@@ -1065,7 +1069,7 @@ Try it commands on every host of the network to fix, and then the checks. They s
 - **2.5** One question and two answers. In four rounds, pc-a kept the first answer each time. In this guest pc-c
   was always the faster one. Accepted: delete and add in either order. Refused: both addresses on the scanner; no
   address; no `/24`; the printer's address deleted.
-- **Task** Accepted: `-w` with `-c 4` and `arp or icmp`, and `-w` alone, ended with Stop. Refused: nothing saved; only `icmp`;
+- **Task** Accepted: `-w` with `-c 4` and `arp or icmp`, and `-w` alone, ended with Stop. Refused: nothing saved; only `icmp`; only two packets;
   the file on the scales; tcpdump's text sent to the file with `>`. Read with `-r`, the file shows the four lines.
 
 **In the guest.** No package was added, and `packages.txt` lists the same versions as before. The seven new networks and

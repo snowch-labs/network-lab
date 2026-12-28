@@ -133,6 +133,9 @@ export const sections = {
   ],
   "2.5-more": [
     up("frames-shared-address", "scanner-has-printer-address"),
+    // Turned off, as in 2.2: the fault is hidden, not mended.
+    ["on scanner ip link set eth0 down"], checks({...all(F5), "scanner-not-the-printer": false, "scanner-has-address": false, "laptop-reaches-scanner": false, "scanner-eth0-on": false}),
+    ["on scanner ip link set eth0 up"], checks({"scanner-eth0-on": true}),
     ["on scanner ip addr del 10.0.10.20/24 dev eth0"], checks({...all(F5), "scanner-has-address": false, "laptop-reaches-scanner": false}),
     ["on scanner ip addr add 10.0.10.40 dev eth0"], checks({...all(F5), "scanner-has-address": false, "laptop-reaches-scanner": false, "scanner-address-has-no-24": true}),
     ["on scanner ip addr add 10.0.10.40/24 dev eth0"], checks(all(F5)),
@@ -144,6 +147,7 @@ export const sections = {
     ["on till tcpdump -n -c 4 arp or icmp", cap(4)], checks({...all(FT, false), "file-is-there": false}),
     ["on scales tcpdump -c 4 -w /tmp/ping.pcap arp or icmp", cap(4)], checks({...all(FT, false), "file-is-there": false, "file-is-on-the-scales": true}),
     ["on till tcpdump -c 2 -w /tmp/ping.pcap icmp", cap(2)], checks({"file-is-there": true, "file-is-a-capture": true, "has-arp-request": false, "has-arp-reply": false, "has-echo-request": true, "has-echo-reply": true}),
+    ["on till tcpdump -c 2 -w /tmp/ping.pcap arp or icmp", cap(2)], checks({"file-is-a-capture": true, "has-arp-request": true, "has-arp-reply": true, "has-echo-request": false, "has-echo-reply": false}),
     ["on till 'tcpdump -n -c 4 arp or icmp > /tmp/ping.pcap'"], checks({...all(FT, false), "file-is-there": true, "file-is-a-capture": false}),
     ["on till tcpdump -c 4 -w /tmp/ping.pcap arp or icmp", cap(4)], checks({"file-is-there": true, "file-is-a-capture": true, ...all(FT)}),
     ["on till tcpdump -n -r /tmp/ping.pcap", /^reading from file[^\n]*\n[^\n]*Request who-has 192\.168\.8\.20[^\n]*\n[^\n]*Reply 192\.168\.8\.20 is-at[^\n]*\n[^\n]*192\.168\.8\.10 > 192\.168\.8\.20: ICMP echo request[^\n]*\n[^\n]*192\.168\.8\.20 > 192\.168\.8\.10: ICMP echo reply[^\n]*$/],
