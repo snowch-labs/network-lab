@@ -959,7 +959,9 @@ machine still answered a command within 0.2 seconds. These figures, and the 8 se
 
 **Found in the guest, and mended in the scenarios.** STP's messages got lost in the flood's queue, so they do not wait in it. The
 networks outside the hosts sent IPv6 messages of their own, and the switches learned addresses from them; `init-min` turns
-that off for those networks only, and the hosts keep IPv6 as before. After STP had closed a port, the tables kept wrong entries for minutes.
+that off for those networks only, and the hosts keep IPv6 as before. After STP had closed a port, the tables kept wrong entries for minutes. Each
+cable is a bridge of its own outside the hosts, and it learned addresses as well, so after a flood it could swallow a frame. `lab-up` now
+gives these bridges no memory, as a cable has none.
 
 **In the guest.** One kernel module is new, `sch_prio`. No Debian package was added, and the versions are the same as in
 `packages.txt`. The seven new networks are in `scenarios/`. The steps of chapters 1 to 3
