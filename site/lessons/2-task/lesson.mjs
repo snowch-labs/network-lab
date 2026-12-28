@@ -31,12 +31,13 @@ mountTask({
     passed: 'The till\'s file holds the whole ping.',
   },
   question: {
-    accept: /^b[ ,]*e[ ,]*d[ ,]*a$/,
+    // Any signs but letters may stand between the letters and around them.
+    accept: /^[^a-z]*b[^a-z]*e[^a-z]*d[^a-z]*a[^a-z]*$/,
     replies: [
-      [/^[a-e ,]*c[a-e ,]*$/, '<p><strong>Not these.</strong> C did not happen. The scales learn the till\'s hardware address from the till\'s own question, so they need not ask.</p>'],
+      [/^(?=[^c]*c)(?:[^a-z]*[a-e])+[^a-z]*$/, '<p><strong>Not these.</strong> C did not happen. The scales learn the till\'s hardware address from the till\'s own question, so they need not ask.</p>'],
       // Anything but the letters a, b, d and e, each once.
-      [/^(?!([abde])[ ,]*(?!\1)([abde])[ ,]*(?!\1|\2)([abde])[ ,]*(?!\1|\2|\3)[abde]$)/, '<p><strong>Not these.</strong> Type four different letters, from A to E.</p>'],
-      [/^d/, '<p><strong>Not in this order.</strong> The ping cannot be first. Before it, the till needs the scales\' hardware address.</p>'],
+      [/^(?![^a-z]*([abde])[^a-z]*(?!\1)([abde])[^a-z]*(?!\1|\2)([abde])[^a-z]*(?!\1|\2|\3)[abde][^a-z]*$)/, '<p><strong>Not these.</strong> Type four different letters, from A to E.</p>'],
+      [/^[^a-z]*d/, '<p><strong>Not in this order.</strong> The ping cannot be first. Before it, the till needs the scales\' hardware address.</p>'],
     ],
     other: '<p><strong>Not in this order.</strong> In the file, <em>Request</em> and <em>Reply</em> are ARP\'s question and answer, and <em>echo request</em> and <em>echo reply</em> are the ping.</p>',
     answer: `<p>The option is <code>-r</code>. On the till:</p>${block('tcpdump -n -r /tmp/ping.pcap')}<p>The four frames are B, E, D, A.</p>`,

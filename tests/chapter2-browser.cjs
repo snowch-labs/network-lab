@@ -31,7 +31,7 @@ const LESSONS = {
     fix: [['laptop', 'ip neigh del 10.0.8.20 dev eth0'], ['laptop', 'ping -c 1 10.0.8.20', /1 received/]]},
   '2-4': {id: 'ethernet-arp-4', wrongGuess: 'B', right: 'A', run: /ARP, Request[^\n]*\n[^\n]*ARP, Reply[^\n]*\n[^\n]*echo request[^\n]*\n[^\n]*echo reply/,
     tryIt: ['pc-b', 'tcpdump -e -n -c 4 arp or icmp', /ff:ff:ff:ff:ff:ff[^]*echo reply/], look: [['laptop', 'tcpdump -n -c 4 icmp', /^(?![^]*echo reply)[^]*echo request/], ['printer', 'tcpdump -e -n -c 2 icmp', /echo reply/]],
-    untouched: /Does the reply go back to the same one/, wrong: [['laptop', 'ip neigh del 10.0.9.20 dev eth0']], wrongHint: /Does the reply go back to the same one/,
+    untouched: /Does the reply go back to the same one/, wrong: [['laptop', 'ip neigh del 10.0.9.20 dev eth0']], wrongHint: /Does the reply go back to the same one/, later: /look at the printer's own list/,
     fix: [['printer', 'ip neigh del 10.0.9.10 dev eth0'], ['laptop', 'ping -c 1 10.0.9.20', /1 received/]]},
   '2-5': {id: 'ethernet-arp-5', wrongGuess: 'C', right: 'B', run: re('Request who-has 10\\.0\\.1\\.20 [^\\n]*\\n[^\\n]*is-at MAC[^\\n]*\\n[^\\n]*is-at MAC'),
     tryIt: ['pc-a', 'ip neigh', re('10\\.0\\.1\\.20 dev eth0 lladdr MAC')], look: [['laptop', 'tcpdump -n -c 3 arp', /Request[^\n]*\n[^\n]*Reply[^\n]*\n[^\n]*Reply/], ['scanner', 'ip link', /link\/ether/]],
@@ -53,15 +53,11 @@ async function lesson(context, name, label, log) {
   const shot = part => page.screenshot({path: path.join(SHOTS, `${label}-${name}-${part}.png`), fullPage: true});
   const fits = async part => check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${part}: no sideways scroll of the page`);
   // Runs a command in a terminal and waits for its end.
-  async function run(term, [host, command, want], stopAfter) {
+  async function run(term, [host, command, want]) {
     await page.click(`${term} .term-tabs button[data-host=${host}]`);
     check((await text(`${term} .term-prompt span`)) === host, `the prompt names ${host}`);
     await page.fill(`${term} input`, command);
     await page.press(`${term} input`, 'Enter');
-    if (stopAfter) {
-      await page.waitForFunction(selector => document.querySelector(selector).textContent.length > 300, `${term} .term-out`, {timeout: MINUTE});
-      await page.click(`${term} [data-term-stop]`);
-    }
     await page.waitForFunction(([selector, line]) => {
       const box = document.querySelector(selector);
       return box.querySelector('[data-term-stop]').hidden && box.querySelector('.term-out').textContent.includes(line);
@@ -95,7 +91,6 @@ async function lesson(context, name, label, log) {
     await page.click('[data-go-why]');
     check(await page.locator('[data-explain] .takeaway').isVisible(), 'step 3 explains what happened');
     await run('#term-example', L.tryIt);
-    if (L.stop) check(/packets transmitted/.test(await run('#term-example', L.stop, true)), 'Stop ends ping, which then prints its statistics');
     await shot('3-why');
     await fits('step 3');
     await page.click('[data-go-fix]');
@@ -112,6 +107,11 @@ async function lesson(context, name, label, log) {
   if (L.reset) {
     await page.click('[data-reset-network]');
     await page.waitForFunction(() => /The network was rebuilt/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 2 * MINUTE});
+  }
+  if (L.later) {
+    check(await page.locator('[data-fix-feedback] summary').count() === 0, 'two wrong checks do not offer the answer');
+    await press(L.later, 'the third wrong check has a closer hint');
+    check((await text('[data-fix-feedback] summary')) === 'Show the answer', 'the third wrong check offers the answer');
   }
   if (!L.reset) await shot('4-hint');
   for (const step of L.fix) await run('#term-fix', step);
@@ -131,7 +131,7 @@ async function lesson(context, name, label, log) {
 // The task's second part: wrong letters get their own reply, and the right ones finish the task.
 async function letters(page, check) {
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
-  for (const [typed, want] of [['BCED', /C did not happen/], ['deba', /The ping cannot be first/], ['bed', /Type four different letters/], ['EBDA', /Not in this order/], ['b, e, d, a', /Right: B, E, D, A/]]) {
+  for (const [typed, want] of [['BCED', /C did not happen/], ['deba', /The ping cannot be first/], ['bed', /Type four different letters/], ['EBDA', /Not in this order/], ['deab,', /The ping cannot be first/], ['B, E, D, A.', /Right: B, E, D, A/]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');
     check(want.test(await page.locator('[data-question-feedback]').textContent()), `the letters ${typed} get their own reply`);
@@ -167,7 +167,7 @@ async function manual(context, log) {
   // 2.1's page does not name the command to find.
   await page.keyboard.press('Escape');
   await page.click('#step-4');
-  if (/ip addr(ess)? del/.test(await page.locator('main').innerText())) throw new Error('2.1 names the command that the learner has to find');
+  if (/ip addr(ess)? del/.test(await page.locator('main').textContent())) throw new Error('2.1 names the command that the learner has to find');
   log.push('  ok 2.1 does not name the command to find');
   await page.close();
 }
