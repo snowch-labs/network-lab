@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>2.1 Find an answer in the manual · Chapter 2 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=ed2f4c3afb9b">
+<link rel="stylesheet" href="../../shell/app-status.css?v=ed2f4c3afb9b">
+<link rel="stylesheet" href="../../network-lab.css?v=ed2f4c3afb9b">
+<script src="../../theme.js?v=ed2f4c3afb9b"></script>
+<script src="../machine/libv86.js?v=ed2f4c3afb9b"></script>
+<script type="module" src="lesson.mjs?v=ed2f4c3afb9b"></script>
+<script type="module" src="../../app.mjs?v=ed2f4c3afb9b"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ethernet-arp/">Chapter 2: Ethernet and ARP</a> <span>Lesson 1 of 5</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ethernet-arp-1">
+<h1 aria-describedby="lesson-place">2.1 Find an answer in the manual</h1>
+<div class="intro">
+<p>Every command has a <strong>manual page</strong> that lists all it can do. It is long, and you do not read it from start to end: you look up what you need.</p>
+<p>This is what ping's page says about an option that you have not used yet:</p>
+<pre class="code-block code-form">-q  Quiet output. Nothing is displayed except the summary lines at startup time and when finished.</pre>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts joined by the network net1: pc-a at 10.0.1.10 and pc-b at 10.0.1.20."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net1</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">pc-b</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command"><span class="net-on">on pc-a:</span> ping -q -c 3 10.0.1.20</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does this command print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>Nothing</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">PING 10.0.1.20 …
+3 packets transmitted, 3 received, …</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">PING 10.0.1.20 …
+64 bytes from 10.0.1.20: icmp_seq=1 …
+64 bytes from 10.0.1.20: icmp_seq=2 …
+64 bytes from 10.0.1.20: icmp_seq=3 …
+3 packets transmitted, 3 received, …</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The entry goes on after <em>Nothing is displayed</em>: except the summary lines, at the start and at the end.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The entry says which lines are left: the ones at the start and at the end.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The option <code>-q</code> leaves out the line for each reply. The entry says that only the summary lines are left.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The entry says which lines are left: the ones at the start and at the end.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-a, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>Three replies came back, and ping counted them without a line for each. Two lines of the manual told you that.</p>
+<h3>The parts of a manual page</h3>
+<p>Almost every page has the same parts, in the same order:</p>
+<dl class="flag-list">
+<dt>NAME</dt><dd>What the command is for, in one line. Read it first: is this the right page?</dd>
+<dt>SYNOPSIS</dt><dd>How to write the command.</dd>
+<dt>DESCRIPTION and OPTIONS</dt><dd>What each part does. Search here, and read the whole entry that you find.</dd>
+<dt>EXAMPLES</dt><dd>Commands to copy, near the end. Not every page has them.</dd>
+</dl>
+<h3>How to read SYNOPSIS</h3>
+<p>This is a piece of ping's:</p>
+<pre class="code-block code-form">ping [-aAbBdCDefhLnOqrRUvV46] [-c count] [-i interval] {destination}</pre>
+<dl class="flag-list">
+<dt>[ ]</dt><dd>You may leave this out. The first pair here holds the options that need nothing after them, <code>-q</code> too.</dd>
+<dt>count</dt><dd>A word that stands for something of your own. You type a number, such as 3.</dd>
+<dt>{ }</dt><dd>You must give this.</dd>
+<dt>{ add | del }</dt><dd>Choose one of these.</dd>
+<dt>IFNAME</dt><dd>On the pages of <code>ip</code>, the words to replace are in capitals. This one is the interface's name.</dd>
+</dl>
+<p>You do not type the brackets.</p>
+<h3>How to search</h3>
+<p>Type a word in <strong>Find in this page</strong>, and choose <strong>Next</strong> to go from one place to the next. The manual may use another word than you do. When you find nothing, or too much, try another one: for <em>how long</em>, try <code>seconds</code>.</p>
+<p>When you do not know which page to open, <strong>Search all manual pages</strong> looks in every page of this course.</p>
+<p>In an ordinary terminal, <code>man</code> shows the page there. To search, type <strong>/</strong> and the word, then press Enter. The key <strong>n</strong> goes to the next place, and <strong>q</strong> leaves the page.</p>
+<p class="takeaway"><strong>Remember:</strong> search for a word, read the whole entry, and leave the rest.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
+<ol>
+<li>Open ping's page, and find the entry for <code>-q</code> under OPTIONS:<pre class="code-block">man ping</pre></li>
+<li>On the same page, find the option that ends ping after a number of seconds, however many replies came. Search for <code>seconds</code>. Then let pc-a ping pc-b for three seconds.</li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts joined by the network net6: laptop at 10.0.6.10 and printer at 10.0.6.20."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">laptop</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.6.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net6</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">printer</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.6.20</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network: a laptop and a printer.</strong> The printer got a new address, <code>10.0.6.20</code>, but nobody took its old one away: <code>10.0.6.77</code> is still there too.</p>
+<p><strong>Should work:</strong> on the printer, <code>eth0</code> has <code>10.0.6.20/24</code>, and no longer <code>10.0.6.77</code>. This command shows its addresses:</p>
+<pre class="code-block">ip addr</pre>
+<p>This lesson does not say which command takes an address away. The manual does. Its page for <strong>ip addr</strong> is called <code>ip-address</code>:</p>
+<pre class="code-block">man ip-address</pre>
+<ol class="step-how">
+<li>In <strong>Find in this page</strong>, search for a word that says what you want to do.</li>
+<li>Look in SYNOPSIS for how to write that command.</li>
+<li>Choose the tab <strong>printer</strong>, and run it there.</li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 2.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../2-2/">Next: 2.2 Frames carry hardware addresses</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"q","note":"-q leaves out the line for each reply."},{"page":"ping.8","anchor":"synopsis","note":"How to write ping: which parts you may leave out, and which you must give."},{"page":"ip-address.8","anchor":"synopsis","note":"How to write each command of ip addr."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/ethernet-arp/">Chapter 2 lessons</a><a rel="next" href="../2-2/">2.2 Frames carry hardware addresses</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
