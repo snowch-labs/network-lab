@@ -879,11 +879,11 @@ Hints:
 | Result | Hint |
 |---|---|
 | One of the `-address-unchanged` checks fails | A host that was right has a different address now. Choose **Reset network**. The printer keeps its address: look for the other host that has it. |
-| `scanner-eth0-on` fails | The scanner's `eth0` is off. That hides the fault, but does not mend it. Turn it on again: `ip link set eth0 up`. Then look at its addresses. |
+| `scanner-eth0-on` fails | The scanner's `eth0` is off, and it has to be on. Turn it on again: `ip link set eth0 up`. Then compare its addresses with the picture. |
 | `scanner-has-address` fails and `scanner-address-has-no-24` passes | The scanner has the address, but without `/24`: it shows `10.0.10.40/32`. Add it again with `/24` straight after the address. |
 | `scanner-not-the-printer` passes, `scanner-has-address` fails | The printer has its address for itself now. The scanner still needs its own, the one in the picture. |
 | `scanner-has-address` passes, `scanner-not-the-printer` fails | The scanner has its own address now, but it still has the printer's too. Take 10.0.10.20 away from it: lesson 2.1 found the command. |
-| Any other result, `scanner-not-the-printer` fails | Two hardware addresses answer for 10.0.10.20. On the printer, `ip link` shows one of them. Run `ip link` on the camera and on the scanner. Which one has the other? |
+| Any other result, `scanner-not-the-printer` fails | The printer and another host both have 10.0.10.20, so two hardware addresses can answer for it. On the printer, `ip link` shows one of them. Run `ip link` on the camera and on the scanner. Which one has the other? |
 | Any other result | Every address is right now, but the laptop does not get every reply. Something else changed. Choose **Reset network**, and change only the host that has the printer's address. |
 
 Done: "Lesson 2.5 done. One question, one answer: only the printer has 10.0.10.20 now, and the scanner has its own
