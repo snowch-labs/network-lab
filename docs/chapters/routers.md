@@ -13,7 +13,7 @@ through a router?" (3.1, 3.4).
 
 | Lesson | Prediction | Misconception targeted | Fault in the fix step |
 |---|---|---|---|
-| 5.1 A router joins two networks | Yes, 3 choices | A router has one address, like a host, or none, like a switch | The router has no address on one of its three networks |
+| 5.1 A router joins two networks | Yes, 3 choices | Somebody has to write every route, or a router keeps a list of hosts | The router has no address on one of its three networks |
 | 5.2 The default gateway | Yes, 3 choices | The gateway can be any address of the router, even one on another network | pc-2 has no gateway, and must get the right one of the router's three addresses |
 | 5.3 traceroute shows each router on the way | Yes, 3 choices | The sending host is listed, or the destination is not | A route on r2 sends traffic the long way round |
 | **5.4 Why can't r1 reach r4?** | Yes, 3 choices | A router that does not forward cannot even answer for itself | r3 has every route but does not forward |
@@ -25,7 +25,7 @@ Commands this chapter teaches, in order: `ip route` (5.1), `ip route add` and `i
 
 Each lesson's idea in one sentence:
 
-- **5.1** A router has an address on each network it joins.
+- **5.1** A router knows each network that it has an address on.
 - **5.2** A host sends everything for other networks to its gateway, which must be on its own network.
 - **5.3** traceroute lists each router on the way, and then the destination.
 - **5.4** A router passes packets on only when forwarding is on.
@@ -42,16 +42,13 @@ that fits is shown.
 
 ### The example network (scenario `two-lans`)
 
-Before the guess, the picture shows the router with a question mark on each side:
-
 ```text
 pc-a ──── lan-a ──── router ──── lan-b ──── pc-b
-10.0.1.10            ?    ?            10.0.2.10
+10.0.1.10       10.0.1.1  10.0.2.1       10.0.2.10
 ```
 
-Picture: yes. The question is about what stands at the router's two links, so the learner has to see
-that it has two. The router's addresses are left out, because they are the answer. After the run, the
-picture shows them.
+Picture: yes. The learner compares the choices with the networks and the hosts, and sees which link leads where. The
+router's addresses are in it: lesson 3.4 has shown them already.
 
 Text before the choices:
 
@@ -59,75 +56,42 @@ Text before the choices:
 > than one network, and it passes packets from one to the other. Its links are called `eth0` (to lan-a)
 > and `eth1` (to lan-b).
 >
-> Below, **Run** lists the router's addresses.
+> For each packet, the router looks in a list of **routes**: what it can reach, and through which link. In this
+> network, nobody has written anything into the router's list. The command prints it.
 
 The command, on the router:
 
 ```sh
-ip addr
+ip route
 ```
 
 ### Prediction
 
-**Which addresses does the router have on `eth0` and `eth1`?** (Leave out `lo`, the router itself.)
+**What is in the router's list?** (Each choice shows the words that matter.)
 
 | Choice | Shown as | Real mistake it names |
 |---|---|---|
-| A | `eth0` has 10.0.1.1, and `eth1` has none | "One machine, one address." The learner expects the router to be like pc-a. |
-| B (answer) | `eth0` has 10.0.1.1, and `eth1` has 10.0.2.1 | — |
-| C | `eth0` and `eth1` have no address | "A router only passes packets on." The learner takes the router for a switch, which needs no address to do its work (chapter 4). |
+| A | Nothing: the list is empty | "Nobody has told the router anything, so it knows nothing." |
+| B (answer) | `10.0.1.0/24 dev eth0`, `10.0.2.0/24 dev eth1` | — |
+| C | `10.0.1.10 dev eth0`, `10.0.2.10 dev eth1` | "The router keeps a list of the hosts." The learner takes it for the list of ARP (2.3). |
 
 Feedback after the run:
 
-- **A:** Not right. The router has an address on `eth1` as well. Without it, no host on lan-b could send anything to the router.
-- **B:** Right. The router is a member of both networks, so it has an address on each.
-- **C:** Not right. A switch needs no address, because hosts never send to it. Hosts do send to a router, so it needs an address on each network.
-- **No guess:** Answer: B. The router is a member of both networks, so it has an address on each.
+- **A:** Not right. Linux wrote two lines by itself. When the router got an address on a link, that told Linux which network is there.
+- **B:** Right. The router has an address on each of the two networks. From each address and its prefix, Linux knows which network is on that link.
+- **C:** Not right. The list names networks, not hosts. One line covers every host on lan-a, so a new host there needs no new line.
+- **No guess:** Answer: B. The router has an address on each of the two networks. From each address and its prefix, Linux knows which network is on that link.
 
 ### What happened
 
-Output (verified). The page marks the two lines that begin with `inet 10.`:
-
-```text
-1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
-    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
-    inet 127.0.0.1/8 scope host lo
-       valid_lft forever preferred_lft forever
-    inet6 ::1/128 scope host 
-       valid_lft forever preferred_lft forever
-2: eth0@if5: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
-    link/ether 3e:34:99:99:b6:ac brd ff:ff:ff:ff:ff:ff link-netnsid 0
-    inet 10.0.1.1/24 scope global eth0
-       valid_lft forever preferred_lft forever
-    inet6 fe80::3c34:99ff:fe99:b6ac/64 scope link 
-       valid_lft forever preferred_lft forever
-3: eth1@if6: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
-    link/ether 16:89:89:ec:96:ff brd ff:ff:ff:ff:ff:ff link-netnsid 0
-    inet 10.0.2.1/24 scope global eth1
-       valid_lft forever preferred_lft forever
-    inet6 fe80::1489:89ff:feec:96ff/64 scope link 
-       valid_lft forever preferred_lft forever
-```
-
-> The router has one address on each network it joins: `10.0.1.1` on lan-a and `10.0.2.1` on lan-b.
-> A host sends straight only to addresses on its own network. So pc-a uses `10.0.1.1` for the router,
-> and pc-b uses `10.0.2.1`.
->
-> **How the router knows where to send.** Every host has a list of **routes**: which network is
-> reached which way. This command prints the list:
->
-> ```sh
-> ip route
-> ```
->
-> On the router it prints two lines:
+Output (verified):
 
 ```text
 10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.1 
 10.0.2.0/24 dev eth1 proto kernel scope link src 10.0.2.1
 ```
 
-> Read the first line from left to right:
+> The router's list has two lines, one for each network that it joins. Read the first line from left to right:
 >
 > - `10.0.1.0/24` is the network the route is for: every address that begins with 10.0.1.
 > - `dev eth0` is the interface that leads there. *Dev* is short for device.
@@ -135,24 +99,47 @@ Output (verified). The page marks the two lines that begin with `inet 10.`:
 > - `scope link` means that the network is right there on the link, with no other router in between.
 > - `src 10.0.1.1` is the address the router sends from when it uses this route.
 >
-> So an address does two things for a router. Hosts can send to it, and the router knows that
-> network.
+> Every host has such a list, not only a router.
 >
-> Watch for: the two addresses belong to one router, but they are on different networks. A router with
-> three networks has three addresses, and so on.
+> **What an address does for a router.** The address 10.0.1.1 with the prefix `/24` does two things:
 >
-> Remember: a router has an address on each network it joins.
+> - Hosts on lan-a can send to the router.
+> - The router knows that lan-a is behind `eth0`.
+>
+> So a packet for 10.0.2.10 fits the second line, and leaves through `eth1`.
+>
+> Watch for: the router knows only the networks it has an address on. For a network further away, somebody has to
+> add a route. Lesson 5.5 shows what happens when one is missing.
+>
+> Remember: a router knows each network that it has an address on.
 
 ### Try it (optional)
 
 > The lesson is done when you mend the network in the last step.
 >
-> 1. Choose the tab **pc-a** and run `ip addr`. How many addresses does pc-a have, leaving out `lo`?
-> 2. On pc-a, run `ip route`. One line you can read already. The other begins with `default`, and
->    lesson 5.2 explains it.
+> 1. On the router, take the address on lan-b away, and look at the list again. What is missing?
+>
+>    ```sh
+>    ip addr del 10.0.2.1/24 dev eth1
+>    ip route
+>    ```
+>
+> 2. Put the address back. Does the line come back too?
+>
+>    ```sh
+>    ip addr add 10.0.2.1/24 dev eth1
+>    ip route
+>    ```
+>
+> 3. Choose the tab **pc-a**, and list its routes. One line you can read already. The other begins with `default`,
+>    and lesson 5.2 explains it.
+>
+>    ```sh
+>    ip route
+>    ```
 
-For the reviewer: pc-a has one address, `10.0.1.10`. Its routes are `default via 10.0.1.1 dev eth0` and
-`10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10`.
+For the reviewer: the line for 10.0.2.0/24 goes with the address, and comes back with it. pc-a's routes are
+`default via 10.0.1.1 dev eth0` and `10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10`.
 
 ### Fix the network and check it (scenario `three-lans`, fault `router-no-net3-address`)
 
@@ -201,7 +188,7 @@ Hints:
 | `net3-address-has-prefix` passes, but `pc-3-reaches-pc-1` fails | The router has all three addresses now. Something else changed on the way: choose **Reset network**, and only add the missing address. |
 | `net3-address-on-eth2` passes, but `net3-address-has-prefix` fails | The address is on the right interface, but without `/24`: `ip addr` on the router shows `10.1.3.1` with another number after it. Run your command again, with `/24` straight after the address. |
 | `router-has-net3-address` passes, but `net3-address-on-eth2` fails | The router has 10.1.3.1 now, but not on the interface that leads to net3. Choose **Reset network**, and find that interface in the picture. |
-| Any other result | On the router, run `ip addr` and compare the `inet` line of each interface with the picture. At one interface they do not match. |
+| Any other result | On the router, run `ip addr`, and look for each address of the picture. One of the router's three addresses is not on its interface. |
 
 Done: "Lesson 5.1 done. The router has an address on net3 again, so pc-3 can send to it, and the router
 can send to pc-3."
@@ -214,27 +201,30 @@ Answer (shown after three wrong checks):
 > ip addr add 10.1.3.1/24 dev eth2
 > ```
 
-Why this fix step is not the example: the example only shows addresses and routes. This network has
-three links and other addresses, and the learner has to find which address is missing.
+Why this fix step is not the example: this network has three links and other addresses, and the learner has to find
+which address is missing. The address that Try it takes away and puts back, 10.0.2.1, is on none of these networks.
 
 ### Owner decisions for 5.1
 
 1. **Another fault than the plan's.** The plan had "pc-b has no gateway". Mending that needs
    `ip route add`, which 5.2 teaches, and it is 5.2's own idea. A router with a missing address tests
    this lesson's idea, and needs only a command from 1.1.
-2. **The full output of `ip addr` again.** It has 18 lines, and two matter. The page marks them, as
-   lesson 1.1 does.
+2. **The question is about routes, not addresses (#44).** The lesson first asked which addresses the router has. Lesson
+   3.4 now shows them, so its picture gave the answer away. What the learner cannot know yet is what the addresses do: with
+   each one, Linux adds a route. The fix step stays, because a missing address also takes a network out of the list.
 
 ### What I verified in 5.1
 
-- `two-lans` without a fault: the two outputs above are from this run, and all four checks pass.
+- `two-lans` without a fault: the output above is from this run, and all four checks pass. On the router, `ip addr del
+  10.0.2.1/24 dev eth1` takes the line for 10.0.2.0/24 away, and adding the address again brings it back.
 - `three-lans` with the fault: pc-3's ping prints `From 10.1.3.10 icmp_seq=1 Destination Host
   Unreachable` and `1 packets transmitted, 0 received, +1 errors, 100% packet loss`. On the router,
   `eth2` has no `inet` line. Only `router-keeps-net1-net2` passes.
 - After `ip addr add 10.1.3.1/24 dev eth2`, all five checks pass and pc-3 gets a reply.
 - Wrong tries: the address without `/24` fails only `net3-address-has-prefix` and the ping. The address
   on `eth1` passes `router-has-net3-address` and fails `net3-address-on-eth2`. The addresses 10.1.3.10 and
-  10.1.3.2 on `eth2`, and the example's 10.0.2.1 on `eth1`, get the last hint. Adding the right address
+  10.1.3.2 on `eth2`, and the example's 10.0.2.1 on `eth1`, get the last hint. The commands of the example and of Try it,
+  on every host of `three-lans`, leave the checks as they were (#20). Adding the right address
   after the one without `/24` passes.
 
 ---

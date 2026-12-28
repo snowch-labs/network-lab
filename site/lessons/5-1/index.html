@@ -7,13 +7,13 @@
 <title>5.1 A router joins two networks · Chapter 5 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=ba4c8f1d1499">
-<link rel="stylesheet" href="../../shell/app-status.css?v=ba4c8f1d1499">
-<link rel="stylesheet" href="../../network-lab.css?v=ba4c8f1d1499">
-<script src="../../theme.js?v=ba4c8f1d1499"></script>
-<script src="../machine/libv86.js?v=ba4c8f1d1499"></script>
-<script type="module" src="lesson.mjs?v=ba4c8f1d1499"></script>
-<script type="module" src="../../app.mjs?v=ba4c8f1d1499"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=ad9387bab44f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=ad9387bab44f">
+<link rel="stylesheet" href="../../network-lab.css?v=ad9387bab44f">
+<script src="../../theme.js?v=ad9387bab44f"></script>
+<script src="../machine/libv86.js?v=ad9387bab44f"></script>
+<script type="module" src="lesson.mjs?v=ad9387bab44f"></script>
+<script type="module" src="../../app.mjs?v=ad9387bab44f"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/routers/">Chapter 5: Routers and forwarding</a> <span>Lesson 1 of 5</span></p>
@@ -21,7 +21,7 @@
 <h1 aria-describedby="lesson-place">5.1 A router joins two networks</h1>
 <div class="intro">
 <p>Two networks, lan-a and lan-b, and a <strong>router</strong> between them. A router is a host with a link to more than one network, and it passes packets from one to the other. Its links are called <code>eth0</code> (to lan-a) and <code>eth1</code> (to lan-b).</p>
-<p>Below, <strong>Run</strong> lists the router's addresses.</p>
+<p>For each packet, the router looks in a list of <strong>routes</strong>: what it can reach, and through which link. In this network, nobody has written anything into the router's list. The command prints it.</p>
 </div>
 <div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The routers start when the page has loaded. They need JavaScript.</span></div>
 <div class="lesson-form is-steps">
@@ -32,21 +32,21 @@
 <div class="step-slot" data-slot="read">
 <figure class="net-figure" data-net="example">
 <figcaption class="net-caption">The network</figcaption>
-<svg class="net-picture net-3" viewBox="0 0 412 120" role="img" aria-label="Two networks and a router. pc-a at 10.0.1.10 is on lan-a, pc-b at 10.0.2.10 is on lan-b, and the router is on both. Its two addresses are the question." data-after-label="Two networks and a router. pc-a at 10.0.1.10 is on lan-a, pc-b at 10.0.2.10 is on lan-b, and the router is on both, with 10.0.1.1 on lan-a and 10.0.2.1 on lan-b."><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">lan-a</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">router</text><text class="net-addr" x="206" y="88" text-anchor="middle" data-after="eth0 10.0.1.1">eth0 ?</text><text class="net-addr" x="206" y="108" text-anchor="middle" data-after="eth1 10.0.2.1">eth1 ?</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">lan-b</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">pc-b</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.10</text></svg>
-<pre class="net-command code-form"><span class="net-on">on router:</span> ip addr</pre>
+<svg class="net-picture net-3" viewBox="0 0 412 120" role="img" aria-label="Two networks and a router. pc-a at 10.0.1.10 is on lan-a, pc-b at 10.0.2.10 is on lan-b, and the router is on both, with 10.0.1.1 on lan-a and 10.0.2.1 on lan-b."><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">lan-a</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">router</text><text class="net-addr" x="206" y="88" text-anchor="middle">eth0 10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">eth1 10.0.2.1</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">lan-b</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">pc-b</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.10</text></svg>
+<pre class="net-command code-form"><span class="net-on">on router:</span> ip route</pre>
 </figure>
 </div>
 <div class="lesson-predict" data-predict data-answer="B">
-<p><span class="lesson-question" id="question">Which addresses does the router have on <code>eth0</code> and <code>eth1</code>? (Leave out <code>lo</code>, the router itself.)</span></p>
+<p><span class="lesson-question" id="question">What is in the router's list? (Each choice shows the words that matter.)</span></p>
 <fieldset class="lesson-choices" data-choices aria-labelledby="question">
-<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code>eth0</code> has 10.0.1.1, and <code>eth1</code> has none</span></label>
-<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code>eth0</code> has 10.0.1.1, and <code>eth1</code> has 10.0.2.1</span></label>
-<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code>eth0</code> and <code>eth1</code> have no address</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>Nothing: the list is empty</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">10.0.1.0/24 dev eth0<br>10.0.2.0/24 dev eth1</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">10.0.1.10 dev eth0<br>10.0.2.10 dev eth1</code></span></label>
 </fieldset>
-<template data-feedback="A"><strong>Your guess was not right.</strong> The router has an address on <code>eth1</code> as well. Without it, no host on lan-b could send anything to the router.</template>
-<template data-feedback="B"><strong>Your guess was right.</strong> The router is a member of both networks, so it has an address on each.</template>
-<template data-feedback="C"><strong>Your guess was not right.</strong> A switch needs no address, because hosts never send to it. Hosts do send to a router, so it needs an address on each network.</template>
-<template data-feedback=""><strong>The answer is B.</strong> The router is a member of both networks, so it has an address on each.</template>
+<template data-feedback="A"><strong>Your guess was not right.</strong> Linux wrote two lines by itself. When the router got an address on a link, that told Linux which network is there.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The router has an address on each of the two networks. From each address and its prefix, Linux knows which network is on that link.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The list names networks, not hosts. One line covers every host on lan-a, so a new host there needs no new line.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The router has an address on each of the two networks. From each address and its prefix, Linux knows which network is on that link.</template>
 </div>
 <p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
 </div>
@@ -70,29 +70,8 @@
 <div class="step-body">
 <div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
-<p>This is the output of one run, with the two lines that begin with <code>inet</code> and <code>10.</code> marked. The hardware addresses differ from run to run.</p>
-<pre class="output has-output output-fixed" tabindex="0" aria-label="The output of ip addr on the router, with its two addresses on lan-a and lan-b marked">1: lo: &lt;LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
-    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
-    inet 127.0.0.1/8 scope host lo
-       valid_lft forever preferred_lft forever
-    inet6 ::1/128 scope host 
-       valid_lft forever preferred_lft forever
-2: eth0@if5: &lt;BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
-    link/ether 3e:34:99:99:b6:ac brd ff:ff:ff:ff:ff:ff link-netnsid 0
-<span class="out-look">    inet 10.0.1.1/24 scope global eth0</span>       valid_lft forever preferred_lft forever
-    inet6 fe80::3c34:99ff:fe99:b6ac/64 scope link 
-       valid_lft forever preferred_lft forever
-3: eth1@if6: &lt;BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000
-    link/ether 16:89:89:ec:96:ff brd ff:ff:ff:ff:ff:ff link-netnsid 0
-<span class="out-look">    inet 10.0.2.1/24 scope global eth1</span>       valid_lft forever preferred_lft forever
-    inet6 fe80::1489:89ff:feec:96ff/64 scope link 
-       valid_lft forever preferred_lft forever</pre>
-<p>The router has one address on each network it joins: <code>10.0.1.1</code> on lan-a and <code>10.0.2.1</code> on lan-b. A host sends straight only to addresses on its own network. So pc-a uses <code>10.0.1.1</code> for the router, and pc-b uses <code>10.0.2.1</code>.</p>
-<h3>How the router knows where to send</h3>
-<p>Every host has a list of <strong>routes</strong>: which network is reached which way. This command prints the list:</p>
-<pre class="code-block">ip route</pre>
-<p>On the router it prints two lines:</p>
-<pre class="output output-fixed">10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.1 
+<p>The router's list has two lines, one for each network that it joins:</p>
+<pre class="output output-fixed" tabindex="0" aria-label="The output of ip route on the router">10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.1 
 10.0.2.0/24 dev eth1 proto kernel scope link src 10.0.2.1</pre>
 <p>Read the first line from left to right:</p>
 <dl class="flag-list">
@@ -102,17 +81,27 @@
 <dt>scope link</dt><dd>The network is right there on the link, with no other router in between.</dd>
 <dt>src 10.0.1.1</dt><dd>The address the router sends from when it uses this route.</dd>
 </dl>
-<p>So an address does two things for a router. Hosts can send to it, and the router knows that network.</p>
+<p>Every host has such a list, not only a router.</p>
+<h3>What an address does for a router</h3>
+<p>The address 10.0.1.1 with the prefix <code>/24</code> does two things:</p>
+<ul>
+<li>Hosts on lan-a can send to the router.</li>
+<li>The router knows that lan-a is behind <code>eth0</code>.</li>
+</ul>
+<p>So a packet for 10.0.2.10 fits the second line, and leaves through <code>eth1</code>.</p>
 <h3>Watch for</h3>
-<p>The two addresses belong to one router, but they are on different networks. A router with three networks has three addresses, and so on.</p>
-<p class="takeaway"><strong>Remember:</strong> a router has an address on each network it joins.</p>
+<p>The router knows only the networks it has an address on. For a network further away, somebody has to add a route. Lesson 5.5 shows what happens when one is missing.</p>
+<p class="takeaway"><strong>Remember:</strong> a router knows each network that it has an address on.</p>
 </div>
 <details class="lesson-try" open>
 <summary>Try it (optional)</summary>
 <p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
 <ol>
-<li>Choose the tab <strong>pc-a</strong> and run this. How many addresses does pc-a have, leaving out <code>lo</code>?<pre class="code-block">ip addr</pre></li>
-<li>On pc-a, list its routes. One line you can read already. The other begins with <code>default</code>, and lesson 5.2 explains it.<pre class="code-block">ip route</pre></li>
+<li>On the router, take the address on lan-b away, and look at the list again. What is missing?<pre class="code-block code-form">ip addr del 10.0.2.1/24 dev eth1
+ip route</pre></li>
+<li>Put the address back. Does the line come back too?<pre class="code-block code-form">ip addr add 10.0.2.1/24 dev eth1
+ip route</pre></li>
+<li>Choose the tab <strong>pc-a</strong>, and list its routes. One line you can read already. The other begins with <code>default</code>, and lesson 5.2 explains it.<pre class="code-block">ip route</pre></li>
 </ol>
 <div class="step-slot" data-slot="why"></div>
 <div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
@@ -147,7 +136,7 @@
 </ol>
 </div>
 </article>
-<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-address.8","anchor":"ip-address-show-look-at-protocol-addresses","note":"ip addr shows the addresses of each interface. ip addr add gives an interface an address."},{"page":"ip-route.8","anchor":"description-dev","note":"ip route lists the routes. dev names the interface that a route leads through."}]}</script>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-address.8","anchor":"ip-address-add-add-new-protocol-address","note":"ip addr add gives an interface an address, and ip addr del takes it away."},{"page":"ip-route.8","anchor":"description-dev","note":"ip route lists the routes. dev names the interface that a route leads through."}]}</script>
 <nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/routers/">Chapter 5 lessons</a><a rel="next" href="../5-2/">5.2 The default gateway</a></nav>
 </main>
 <footer>

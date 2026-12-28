@@ -768,9 +768,8 @@ host that decides wrong, from the message that ping prints.
    hint knows the other order.
 3. **The lesson says that the prefix is wrong.** The learner's work is to see why a wrong prefix has this effect, and
    which one is right. To find a prefix among several hosts was 3.1's step.
-4. **5.1 asks something that 3.4 now shows.** 3.4's picture has the router's address on each network, and 5.1's question is
-   which addresses a router has. The question of 3.4 needs both in view. A learner who comes from chapter 3 will find
-   5.1's guess easy, so an issue asks for another question there (#44).
+4. **3.4 shows what 5.1 used to ask.** 3.4's picture has the router's address on each network, and the question of 3.4
+   needs both in view. 5.1 used to ask which addresses a router has. It now asks what is in the router's list of routes (#44).
 
 ---
 
