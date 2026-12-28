@@ -70,7 +70,7 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 |---|---|
 | Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
 | Part 2 | traceroute, nftables, dnsmasq (or busybox udhcpd/udhcpc), unbound and dig |
-| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server that can redirect (16.5), a program that can turn keepalive on (13.5), a small proxy (16.4) |
+| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server that can redirect (16.6), a program that can turn keepalive on (13.5), a small proxy, or two (16.4, 16.5) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
 | Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
 | Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
@@ -321,11 +321,29 @@ bytes.
 proxy can try the next server by itself (nginx does by default), so set it not to, or the fault does not show. The
 error may be 502 or 503: write the one that this proxy gives.
 
-16.5 was added on 2026-12-28; it builds on the port forward of 9.3. Its example is a web server that redirects,
+16.4 uses the name **reverse proxy**, because the manuals of nginx and HAProxy do. It also says in a sentence how the
+server can still learn the visitor's address: the proxy writes it into the request, in the header `X-Forwarded-For`. A
+visitor can write that header too, so a server believes it only from its own proxy.
+
+16.5, on the forward proxy, was added on 2026-12-28. Its faults look like faults of the network: ping fails while the
+web works, or one program works and another does not, because only one of them knows about the proxy. The lesson ends
+with the three side by side: NAT (9.1) changes the packets without the client's knowledge, a forward proxy acts for
+the client, and a reverse proxy acts for the server. For HTTPS it says in a sentence that the client asks the proxy to
+open a connection (`CONNECT`), and that the proxy then passes on bytes that it cannot read (16.2).
+
+To settle for 16.4 and 16.5, not tried in the guest yet:
+
+- One program for both, if its memory allows. nginx and HAProxy are reverse proxies and do not take `CONNECT`; Apache
+  httpd can do both jobs, and tinyproxy is small but does not share work between servers.
+- Where the client's setting lives. Each command in a lesson's terminal has a shell of its own, so a variable set with
+  `export` is gone at the next one. A file that curl reads, `.curlrc`, stays.
+- The client must have no route out, or the web works without the proxy and the lesson shows nothing.
+
+16.6 was added on 2026-12-28; it builds on the port forward of 9.3. Its example is a web server that redirects,
 because 16.1 teaches curl: `curl -v` shows the `Location` line, and `curl -L` follows it and fails on an address that
 the learner never typed.
 
-After the run, 16.5 has a short table, "Where you meet this again", so that the learner knows the same fault in
+After the run, 16.6 has a short table, "Where you meet this again", so that the learner knows the same fault in
 other services. It says first how to recognise it: the first connection works, and then the client fails on an
 address that nobody typed. Then a row for each service: what it tells the client, and the setting that changes it.
 
@@ -343,7 +361,7 @@ client can reach, or a proxy that understands the service's messages rewrites th
 of these services, and nothing in the fix step asks for it. Check each setting against the service's own manual when
 the lesson is written, and link to it.
 
-To settle for 16.5: the client must have no route to the server's network, or the inside address works and the fault
+To settle for 16.6: the client must have no route to the server's network, or the inside address works and the fault
 does not show. The web server has to be one that can be told where to redirect, by one line that the lesson shows.
 It redirects with a full address, not only a path. Not tried in the guest yet.
 
@@ -352,8 +370,9 @@ It redirects with a full address, not only a path. Not tried in the guest yet.
 | 16.1 A web request by hand | A request and response with curl -v | The client asks for the wrong host name |
 | 16.2 A certificate proves a name | The chain from server to a trusted root | The server sends the wrong certificate |
 | 16.3 When the check fails | Expired and wrong-name errors | Read which check failed |
-| 16.4 A proxy in front of the server | The visitor connects to the proxy, and the proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Half of the requests fail with an error from the proxy (502 or 503): find the server behind it that does not listen |
-| 16.5 An address inside the message | A server can answer with another address that the client has to go to next. A port forward changes the address on the packets, and not the one inside the message | The client reaches the web server through a port forward, and is redirected to an address that works only inside the server's network: set the server to give out the router's outside address and the forwarded port |
+| 16.4 A proxy in front of the server | A reverse proxy: the visitor connects to the proxy, and the proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Half of the requests fail with an error from the proxy (502 or 503): find the server behind it that does not listen |
+| 16.5 A proxy on the client's side | A forward proxy: the client has no way out of its own, and is told to send its web requests to a proxy, which makes the connection for it. Only programs that know about the proxy can use it, so ping still fails | The web outside works, and a server on the client's own network does not: the client sends that request to the proxy too, and the proxy cannot reach the server. Find who answers with the error, and tell the client not to use the proxy for that server |
+| 16.6 An address inside the message | A server can answer with another address that the client has to go to next. A port forward changes the address on the packets, and not the one inside the message | The client reaches the web server through a port forward, and is redirected to an address that works only inside the server's network: set the server to give out the router's outside address and the forwarded port |
 | Task | Serve a page over HTTPS with your own certificate authority | |
 
 ---
