@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>How can I run a whole network in a browser tab? · Network Lab</title>
+<meta name="network-lab-base" content="../">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<link rel="stylesheet" href="../shell/course-parts.css?v=ab5c95443089">
+<link rel="stylesheet" href="../shell/app-status.css?v=ab5c95443089">
+<link rel="stylesheet" href="../network-lab.css?v=ab5c95443089">
+<script src="../theme.js?v=ab5c95443089"></script>
+<script type="module" src="../app.mjs?v=ab5c95443089"></script>
+<header class="site-header"><a class="brand" href="../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-how>
+<p class="place"><a href="../">Contents</a></p>
+<h1>How can I run a whole network in a browser tab?</h1>
+<p class="lead">Your browser runs a program that behaves like a computer. Real Linux runs on that computer, and divides it into several hosts that are joined by a network.</p>
+<figure class="how-map">
+<p class="how-you">You type a command</p>
+<div class="how-browser">
+<p class="how-label">All of this happens in your browser</p>
+<ol>
+<li><strong>The page gives your command to one host</strong><span>It is the host whose tab you chose, or the one that the lesson names.</span></li>
+</ol>
+<p class="how-pick">The network runs in one simulated computer</p>
+<div class="how-machines">
+<div class="how-machine">
+<p class="how-name"><strong>The network of a lesson</strong></p>
+<div class="how-row"><div class="how-part is-yours">Host</div><div class="how-part">Switch</div><div class="how-part is-yours">Host</div></div>
+<div class="how-part">Linux</div>
+<div class="how-part">Processor</div>
+<div class="how-part">Memory</div>
+<p class="how-text">Each host has its own interfaces, addresses and routes, and sees only its own. Linux makes the cables and switches between them too. When one host pings another, Linux sends real packets from one to the other.</p>
+</div>
+</div>
+</div>
+<p class="how-you">You see what the command printed</p>
+</figure>
+<div class="how-two">
+<section><h2>What is real</h2><ul>
+<li><strong>Linux.</strong> It is Debian 12, one of the well-known kinds of Linux. It handles the packets here as it does on a server or a router.</li>
+<li><strong>The commands.</strong> ping, ip and tcpdump are the programs that Debian ships, with their manual pages. No output is prepared in advance.</li>
+<li><strong>The faults.</strong> A lesson breaks a setting of the network, and your command mends it.</li>
+</ul></section>
+<section><h2>What is different</h2><ul>
+<li><strong>One Linux for all hosts.</strong> Real hosts are separate computers. These share one Linux, as containers on a server do.</li>
+<li><strong>Cables.</strong> No cable or network card is real here, so a few words in the output differ. The lesson says so.</li>
+<li><strong>The internet.</strong> The hosts reach only each other. Nothing goes out of this browser tab.</li>
+<li><strong>Speed.</strong> The simulated computer is much slower than a real one, so times are longer and vary more.</li>
+<li><strong>Long runs.</strong> The page stops a command that still runs after 60 seconds.</li>
+</ul></section>
+</div>
+<h2>How can one Linux be several hosts?</h2>
+<p>Linux can give a group of programs a network of their own. This is called a network namespace. Containers use it too.</p>
+<h2>What makes this possible in a browser?</h2>
+<p>WebAssembly does. It is a form of program that every modern browser can run, so you have nothing to install. WebAssembly itself is fast. The simulation takes the time, because every instruction needs extra work.</p>
+<p class="how-link"><a href="https://webassembly.org/">The web page of WebAssembly</a></p>
+<h2>What is v86?</h2>
+<p>v86, the simulated computer, is an open source program that behaves like a PC. A lesson downloads the saved computer, about 24 MB, and starts it where it was saved, so you do not wait for Linux to start. The makers of v86, Linux and Debian have no part in this course.</p>
+<p class="how-link"><a href="https://github.com/copy/v86">v86 on GitHub</a></p>
+<h2>Where your work is kept</h2>
+<p>Your commands run on your own device, and the course does not send them anywhere. This browser keeps your guesses, your place in each lesson and what you have done. It does not keep the networks: when you open a lesson again, its network starts from the beginning. The lessons need a connection. The manual pages work without one, once you have opened Manuals.</p>
+<p><a class="button primary" href="../">Go to the lessons</a></p>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../manuals/LICENCES.md">Their licences</a> <a href="../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../LICENSE.txt">MIT licence</a> <a href="../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
