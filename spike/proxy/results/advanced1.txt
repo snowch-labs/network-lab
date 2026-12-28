@@ -1,0 +1,16 @@
+# state balance-sq, 128 MB guest, processor slowed 1x, 2026-12-28T23:07:46.956Z
+page to restored: {"state-downloaded":339,"ready":422} ms, tab 444 MB
+all fast: 41.02/s mean=48.752ms half=38ms 95%=106ms 99%=152ms
+one of three slow: 8.67/s mean=230.774ms half=18ms 95%=632ms 99%=647ms
+capacity, 1 at once: 4.64/s mean=215.462ms half=213ms 95%=220ms 99%=220ms
+capacity, 3 at once: 12.44/s mean=241.179ms half=212ms 95%=223ms 99%=223ms
+capacity, 6 at once: 13.24/s mean=453.275ms half=423ms 95%=436ms 99%=448ms
+capacity, 12 at once: 13.64/s mean=879.854ms half=846ms 95%=862ms 99%=876ms
+cascade, three servers: 503 x8  web1 x16  web2 x14  web3 x16  
+cascade, web2 stopped: 503 x27  web1 x26  web3 x28  
+states: [web1=UP web2=DOWN web3=UP ] [web1=UP web2=DOWN web3=UP ] [web1=UP web2=DOWN web3=UP ] [web1=UP web2=DOWN web3=UP ] [web1=UP web2=DOWN web3=UP ] [web1=UP web2=DOWN web3=UP ] [web1=UP web2=DOWN web3=UP 1/2 ] [web1=UP web2=DOWN web3=UP ] 
+with a limit in front, web2 stopped: 503 x38  web1 x23  web3 x20  
+10 visitors, plain: 10 requests reached the servers
+script advanced1: 92.3 s
+10 visitors, retries: 40 requests reached the servers
+tab 703 MB at the end

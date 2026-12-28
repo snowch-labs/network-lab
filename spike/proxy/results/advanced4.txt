@@ -1,0 +1,11 @@
+# state balance-sq, 128 MB guest, processor slowed 1x, 2026-12-28T23:07:46.965Z
+page to restored: {"state-downloaded":332,"ready":441} ms, tab 431 MB
+web2 answers 500, the check only-connects: 500 x7  web1 x7  web3 x7  
+web2 answers 500, the check asks-for-a-page: web1 x11  web3 x10  
+web2 answers 500, the check watches-answers: 500 x3  web1 x9  web3 x9  
+script advanced4: 32.9 s
+tab 652 MB at the end
+http/2, six requests, passes-on-bytes: hello from web1 2/1 hello from web1 2/0 hello from web1 2/0 hello from web1 2/0 hello from web1 2/0 hello from web1 2/0 
+http/2, six requests, passes-on-bytes: hello from web2 2/1 hello from web2 2/0 hello from web2 2/0 hello from web2 2/0 hello from web2 2/0 hello from web2 2/0 
+http/2, six requests, reads-requests: hello from web1 2/1 hello from web2 2/0 hello from web3 2/0 hello from web1 2/0 hello from web2 2/0 hello from web3 2/0 
+http/2, six requests, reads-requests: hello from web1 2/1 hello from web2 2/0 hello from web3 2/0 hello from web1 2/0 hello from web2 2/0 hello from web3 2/0 

@@ -1,0 +1,12 @@
+# state balance-sq, 128 MB guest, processor slowed 1x, 2026-12-28T23:07:46.928Z
+page to restored: {"state-downloaded":305,"ready":406} ms, tab 437 MB
+direct routing: web1 x2  web2 x2  web3 x2  
+through lb1: packets in 30, packets out 0
+balancer replaced, in turn: hello from web3 / 
+balancer replaced, in turn: hello from web3 / 
+balancer replaced, in turn: hello from web3 / 
+balancer replaced, same hash on both: hello from web2 / hello from web2
+balancer replaced, same hash on both: hello from web2 / hello from web2
+balancer replaced, same hash on both: hello from web2 / hello from web2
+script advanced3: 25.1 s
+tab 554 MB at the end

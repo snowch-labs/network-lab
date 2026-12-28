@@ -1,0 +1,15 @@
+# state balance-sq, 128 MB guest, processor slowed 1x, 2026-12-28T23:05:29.488Z
+page to restored: {"state-downloaded":355,"ready":447} ms, tab 439 MB
+one slow server, one random: web1 x16  web2 x10  web3 x25  in all 51, mean 851 ms
+one slow server, better of two random: web1 x63  web2 x51  web3 x32  in all 146, mean 299 ms
+everyone wants one page, hash: web2 x110  in all 110, mean 382 ms
+everyone wants one page, bounded hash: web1 x40  web2 x61  web3 x20  in all 121, mean 348 ms
+http/2, six requests on one connection, passes-on-bytes: web1 x1   connections: 1 0 0 
+http/2, six requests on one connection, reads-requests: web1 x1   connections: 1 0 0 
+found by name, one in the list: web1 x6  
+three in the list, all used after 1539 ms: web1 x2  web2 x2  web3 x2  
+one left in the list, only that used after 1526 ms: web3 x6  
+eight slow visitors, no-limit: the ninth got 200 after 7524 ms
+eight slow visitors, request-within-2s: the ninth got 200 after 1442 ms
+script advanced2: 77.6 s
+tab 584 MB at the end
