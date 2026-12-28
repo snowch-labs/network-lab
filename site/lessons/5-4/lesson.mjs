@@ -7,7 +7,7 @@ mountLesson({
   id: 'routers-4',
   name: 'Lesson 5.4',
   machine,
-  nouns: ['routers', 'router'],
+  noun: 'routers',
   right: 'C',
   example: {
     network: ['r2-not-forwarding', 'the network of the example'], hosts: ['r1', 'r2', 'r3'], host: 'r1',

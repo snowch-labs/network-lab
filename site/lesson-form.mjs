@@ -13,8 +13,7 @@
 //   fix       {network, hosts, chips, checks, hintChecks, notYet, hint, answer, passed}
 // A lesson also takes:
 //   right     the letter of the answer
-//   nouns     (optional) what the page calls the machines in it, many and one, such as
-//             ['routers', 'router']. The default is ['hosts', 'host']
+//   noun      (optional) what the page calls the machines in it, such as routers. The default is hosts
 //   example   {network, hosts, chips, host, command, ran, wide, also}: ran matches the output of a
 //             run that shows the answer; wide keeps long lines of output whole, with a scroll;
 //             also (optional) {before, after, into, shows, label}: guest lines run before and
@@ -51,9 +50,9 @@ function mountMachine({base, engine, bytes, start}, changed, noun) {
 }
 
 // The network to fix: its terminal, Check with its hints, and Reset network.
-function mountFix(lab, record, save, {name, fix, changed, complete = () => true, part = '', noun = 'host'}) {
+function mountFix(lab, record, save, {name, fix, changed, complete = () => true, part = ''}) {
   const feedback = $('[data-fix-feedback]'), checkButton = $('[data-check]'), resetButton = $('[data-reset-network]');
-  const terminal = mountTerminal($('[data-terminal=fix]'), {lab, hosts: fix.hosts, network: fix.network, chips: fix.chips, noun,
+  const terminal = mountTerminal($('[data-terminal=fix]'), {lab, hosts: fix.hosts, network: fix.network, chips: fix.chips,
     label: 'Terminal output, the network to fix'});
   const passed = part ? `<strong>Fixed. ${part}</strong> ${fix.passed}` : `<strong>Fixed. ${name} is done.</strong> ${fix.passed}`;
   let wrong = 0, checking = false;
@@ -175,12 +174,12 @@ export function mountTask({id, name, machine, fix, question}) {
   lab.boot();
 }
 
-export function mountLesson({id, name, machine, right, example, fix, nouns: [many, one] = ['hosts', 'host']}) {
+export function mountLesson({id, name, machine, right, example, fix, noun = 'hosts'}) {
   const form = $('.lesson-form');
   // What is kept: {step, guess, marked, ran, done}. marked: a run has shown the answer.
   const record = {...read(id)}, save = () => write(id, record);
   let steps = null, part = null;
-  const lab = mountMachine(machine, () => show(), many);
+  const lab = mountMachine(machine, () => show(), noun);
 
   const placePicture = mountPicture(article);
   steps = mountSteps(form, {
@@ -223,7 +222,8 @@ export function mountLesson({id, name, machine, right, example, fix, nouns: [man
   verdict.after(otherRun);
   // The page brings the output into view when a run starts, and with it the verdict and the way on
   // when it ends. A learner who scrolls away during the run, by any means, stays where they are:
-  // the output is then not where the page put it.
+  // the page has moved, and the output is not where the page put it. (Folding the picture moves
+  // only the output; a change above it can move only the page.)
   const outputTitle = $('#output-title'), outputTop = () => outputTitle.getBoundingClientRect().top;
   async function runExample() {
     if (running) return;
@@ -233,9 +233,9 @@ export function mountLesson({id, name, machine, right, example, fix, nouns: [man
     output.style.minHeight = ranHere ? getComputedStyle(output).height : '';
     output.classList.remove('has-output');
     reveal(outputTitle, output);
-    const placed = outputTop();
+    const placed = outputTop(), at = scrollY;
     if (!lab.booted) {
-      output.textContent = `The ${many} are still starting. The command runs as soon as they are ready…`;
+      output.textContent = `The ${noun} are still starting. The command runs as soon as they are ready…`;
       if (!(await lab.ready())) {
         output.textContent = lab.notReady();
         output.style.minHeight = '';
@@ -266,7 +266,7 @@ export function mountLesson({id, name, machine, right, example, fix, nouns: [man
       $(also.into).textContent = seen.trimEnd();
       $(also.label).textContent = 'your run';
     }
-    const stayed = Math.abs(outputTop() - placed) < 60;
+    const stayed = Math.abs(scrollY - at) < 2 || Math.abs(outputTop() - placed) < 60;
     output.style.minHeight = '';
     running = false;
     ranHere = true;
@@ -295,9 +295,9 @@ export function mountLesson({id, name, machine, right, example, fix, nouns: [man
   }
 
   // Steps 3 and 4: the terminals and the check.
-  mountTerminal($('[data-terminal=example]'), {lab, hosts: example.hosts, network: example.network, chips: example.chips, noun: one,
+  mountTerminal($('[data-terminal=example]'), {lab, hosts: example.hosts, network: example.network, chips: example.chips,
     label: 'Terminal output, the network of the example'});
-  part = mountFix(lab, record, save, {name, fix, changed: () => show(), noun: one});
+  part = mountFix(lab, record, save, {name, fix, changed: () => show()});
   const again = mountAgain(id, `Start this lesson again? This clears your guess, your place in the lesson and the done mark of lesson ${name.replace(/^Lesson /, '')}.`);
 
   // Everything that follows from the state: marks, texts and which button is the main one.
@@ -311,7 +311,7 @@ export function mountLesson({id, name, machine, right, example, fix, nouns: [man
     markChoices();
     $('[data-go-run]').textContent = marked ? 'Go to the result' : guess ? 'Run it' : 'Skip the guess, and run it';
     // One main button: Run until the run has shown its output, then the way on.
-    runButton.textContent = running ? 'Running…' : lab.booted || lab.failed ? 'Run' : `Run (the ${many} are starting)`;
+    runButton.textContent = running ? 'Running…' : lab.booted || lab.failed ? 'Run' : `Run (the ${noun} are starting)`;
     runButton.disabled = running;
     $('[data-try-again]').disabled = running;
     runButton.classList.toggle('primary', !ranHere);

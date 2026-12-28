@@ -34,7 +34,9 @@ which checks pass and which fail.
 A command runs on the host whose tab is chosen. This is the one control that the course adds to the
 lesson form. The owner approved it on 2026-12-27, after trying it in the lesson 5.4 page on a phone.
 Each tab is a button at least 44 px square that says whether it is chosen (`aria-pressed`), and the
-prompt beside the input names the chosen host.
+prompt beside the input names the chosen host. Each tab shows only its own host's output, as a window of its
+own would (the owner chose this on 2026-12-28). A command goes on when another tab is chosen: its tab has a
+mark, and Stop names its host.
 
 **One column at every width.** Commands print long lines, and a network's picture needs its width too, so
 a lesson has one column on a desktop as on a phone. The picture stands in the step that is open.

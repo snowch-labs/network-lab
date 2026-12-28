@@ -164,10 +164,11 @@ async function trouble(browser, options, log) {
   await page.waitForFunction(() => /Building the network/.test(document.querySelector('#term-fix .term-out').textContent));
   say(await page.locator('#term-fix [data-term-stop]').isHidden(), 'no Stop while a network is built');
   await page.click('#term-fix .term-tabs button[data-host=printer]');
+  say(/^What you run on printer shows here/.test(await out()), 'the tab of another host does not show it');
+  await page.click('#term-fix .term-tabs button[data-host=laptop]');
   await page.waitForFunction(() => /inet/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 2 * MINUTE});
   say(/laptop# ip addr show dev eth0[^]*10\.0\.2\.10\/24/.test(await out()), 'a command runs on the host it was typed on, also when another tab is chosen meanwhile');
   // A ping that nobody stops: the laptop pings itself, because the printer has no address yet.
-  await page.click('#term-fix .term-tabs button[data-host=laptop]');
   await page.fill('#term-fix input', 'ping 10.0.2.10');
   await page.press('#term-fix input', 'Enter');
   await page.waitForSelector('#term-fix [data-term-stop]:not([hidden])');
@@ -258,10 +259,11 @@ async function layout(browser, log) {
   const acts = {
     '': null,
     'with Tab pressed': page => page.keyboard.press('Tab'),
+    'with the picture folded': page => page.click('[data-show-network] summary'),
     'with the wheel': async page => { await page.mouse.move(600, 400); await page.mouse.wheel(0, -5000); },
     'with the scrollbar': page => page.evaluate(() => scrollTo(0, 0)),
   };
-  for (const [name, how] of [['1-1', ''], ['1-2', ''], ['1-2', 'with Tab pressed'], ['1-2', 'with the wheel'], ['1-2', 'with the scrollbar']]) {
+  for (const [name, how] of [['1-1', ''], ['1-2', ''], ['1-2', 'with Tab pressed'], ['1-2', 'with the picture folded'], ['1-2', 'with the wheel'], ['1-2', 'with the scrollbar']]) {
     const act = acts[how], scrolls = /wheel|scrollbar/.test(how);
     const page = await browser.newPage({viewport: {width: 1366, height: 768}});
     await page.goto(`${BASE}lessons/${name}/`);
@@ -320,7 +322,7 @@ async function layout(browser, log) {
 async function clearing(browser, options, log) {
   const page = await browser.newPage(options), T = '#term-example';
   const say = (condition, message) => { if (!condition) throw new Error(message); log.push('  ok ' + message); };
-  const out = () => page.locator(`${T} .term-out`).textContent(), empty = async () => (await out()).trim() === 'Commands run on the chosen host.';
+  const out = () => page.locator(`${T} .term-out`).textContent(), empty = async () => (await out()).trim() === 'What you run on pc-a shows here.';
   const type = async (command, want) => {
     await page.fill(`${T} input`, command);
     await page.press(`${T} input`, 'Enter');
@@ -368,6 +370,58 @@ async function clearing(browser, options, log) {
   await page.close();
 }
 
+// Each host's tab has its own output. A command goes on while another tab is chosen.
+async function tabs(browser, options, log) {
+  const page = await browser.newPage(options), T = '#term-fix';
+  const say = (condition, message) => { if (!condition) throw new Error(message); log.push('  ok ' + message); };
+  const out = () => page.locator(`${T} .term-out`).textContent(), tab = host => page.click(`${T} .term-tabs button[data-host=${host}]`);
+  const shows = want => page.waitForFunction(([selector, want]) => document.querySelector(selector).textContent.includes(want), [`${T} .term-out`, want], {timeout: 2 * MINUTE});
+  const type = async command => { await page.fill(`${T} input`, command); await page.press(`${T} input`, 'Enter'); };
+  const stop = page.locator(`${T} [data-term-stop]`), marked = () => page.locator(`${T} .is-busy`).evaluateAll(all => all.map(one => one.dataset.host).join());
+  const ended = () => stop.waitFor({state: 'hidden', timeout: MINUTE});
+  await page.goto(BASE + 'lessons/1-1/');
+  await page.waitForFunction(() => /are running/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 3 * MINUTE});
+  await page.click('#step-4');
+  await type('hostname');
+  await shows('laptop\n');
+  await ended();
+  await type('ping 10.0.2.10');
+  await shows('icmp_seq=1 ');
+  const width = () => page.locator(`${T} .term-tabs`).evaluate(box => [...box.children].map(one => one.getBoundingClientRect().width).join());
+  const busy = await width();
+  await tab('printer');
+  say(await out() === 'What you run on printer shows here.', "a host's tab shows only its own output");
+  say(await marked() === 'laptop' && await stop.textContent() === 'Stop laptop' && await page.locator(`${T} [data-term-run]`).isDisabled(),
+    "a command goes on when another tab is chosen: its tab has a mark, and Stop names it");
+  await type('clear');
+  await tab('laptop');
+  const first = await out();
+  say(/laptop# hostname\nlaptop\n/.test(first) && /icmp_seq=1 /.test(first), "clear on one tab leaves the other's output");
+  await shows('icmp_seq=5 ');
+  await tab('printer');
+  await stop.click();
+  await ended();
+  say(await marked() === '' && await out() === 'What you run on printer shows here.' && await width() === busy, 'Stop works from another tab, the mark goes, and the tabs keep their width');
+  await type('hostname');
+  await shows('printer# hostname\nprinter\n');
+  await ended();
+  await page.click(`${T} .term-clear`);
+  await tab('laptop');
+  say(/packets transmitted/.test(await out()) && !/printer/.test(await out()), 'the end of the ping is on its own tab');
+  await page.click('[data-reset-network]');
+  await shows('The network was rebuilt.');
+  await tab('printer');
+  say(await out() === 'The network was rebuilt.', "Reset network empties every host's output");
+  await page.close();
+  // A touch screen: a chosen tab does not open the keyboard.
+  const phone = await browser.newContext({...options, hasTouch: true, isMobile: true}), touch = await phone.newPage();
+  await touch.goto(BASE + 'lessons/1-1/');
+  await touch.tap('#step-4');
+  await touch.tap(`${T} .term-tabs button[data-host=printer]`);
+  say(await touch.evaluate(() => document.activeElement.tagName !== 'INPUT'), 'on a touch screen a tab does not open the keyboard');
+  await phone.close();
+}
+
 (async () => {
   fs.mkdirSync(SHOTS, {recursive: true});
   const server = await serve(root, PORT), browser = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM} : {});
@@ -376,7 +430,7 @@ async function clearing(browser, options, log) {
     const [width, theme] = label.split('-'), log = [label];
     const options = {viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme};
     const context = await browser.newContext(options);
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log), () => clearing(browser, options, log), ...(theme === 'light' ? [() => layout(browser, log)] : [])])];
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log), () => clearing(browser, options, log), () => tabs(browser, options, log), ...(theme === 'light' ? [() => layout(browser, log)] : [])])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });
