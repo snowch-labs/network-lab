@@ -27,7 +27,7 @@
 // A network is [scenario, label, fault]. checks must all pass; hintChecks only choose a
 // hint. hint(ok, wrong) gives the hint for the result of the checks, {name: true or false}, and
 // wrong is how many Checks have failed, this one included.
-import { mountSteps } from './steps.mjs';
+import { mountPicture, mountSteps } from './steps.mjs';
 import { createLab, mountTerminal } from './lab.mjs';
 import { clear, read, write } from './progress.mjs';
 
@@ -182,13 +182,10 @@ export function mountLesson({id, name, machine, right, example, fix, nouns: [man
   let steps = null, part = null;
   const lab = mountMachine(machine, () => show(), many);
 
-  // The example's picture stands in the step that is open, or in the first when that one has no
-  // place for it. The picture of the network to fix stays in its own step.
-  const exampleNet = $('[data-net=example]');
-  const slot = key => $(`[data-slot=${key}]`);
+  const placePicture = mountPicture(article);
   steps = mountSteps(form, {
     changed(step) {
-      slot(['run', 'why'].includes(step) ? step : 'read').append(exampleNet);
+      placePicture(step);
       if (step && step !== record.step) {
         record.step = step;
         save();

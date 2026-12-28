@@ -222,24 +222,82 @@ async function trouble(browser, options, log) {
 }
 
 // Commands print long lines, so a lesson has one column at every width: the output has the
-// room, shows every line of `ip addr`, and the text keeps a width that reads well.
+// room and shows every line of `ip addr`, also of 5.1's router with its three interfaces, and
+// the text keeps a width that reads well.
 async function layout(browser, log) {
-  for (const width of [835, 1366]) {
+  for (const [name, width] of [['1-1', 835], ['1-1', 1366], ['5-1', 835]]) {
     const page = await browser.newPage({viewport: {width, height: 1000}});
-    await page.goto(BASE + 'lessons/1-1/');
+    const say = (condition, message) => { if (!condition) throw new Error(`${name} at ${width} px: ${message}`); };
+    await page.goto(`${BASE}lessons/${name}/`);
     await page.click('[data-go-run]');
     await page.waitForSelector('[data-verdict]:not([hidden])', {timeout: 3 * MINUTE});
     const run = await page.evaluate(() => {
       const box = document.querySelector('[data-output]');
       return {width: box.clientWidth, line: box.scrollWidth, cut: box.scrollHeight - box.clientHeight, sideways: document.documentElement.scrollWidth > innerWidth + 1};
     });
-    if (run.width < 700 || run.cut > 20 || run.sideways || (width > 1300 && run.line > run.width + 1)) throw new Error(`the output at ${width} px: ${JSON.stringify(run)}`);
+    say(run.width >= 700 && run.cut <= 20 && !run.sideways && (width < 1300 || run.line <= run.width + 1), `the output: ${JSON.stringify(run)}`);
+    say(await page.locator('[data-slot=run] [data-net=example]').isVisible(), 'the picture is not in view beside the run');
+    // The width of the text itself, in rem: the feedback's first, then the explanation's.
+    const widest = selector => page.evaluate(selector => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), range = document.createRange();
+      return Math.max(...[...document.querySelectorAll(selector)].filter(node => node.offsetParent).map(node => {
+        range.selectNodeContents(node);
+        return range.getBoundingClientRect().width / rem;
+      }));
+    }, selector);
+    const feedback = await widest('[data-verdict]');
     await page.click('[data-go-why]');
-    const text = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-explain] p')].map(p => p.getBoundingClientRect().width)) / parseFloat(getComputedStyle(document.documentElement).fontSize));
-    if (text > 44.5) throw new Error(`the text at ${width} px is ${text} rem wide`);
-    log.push(`  ok at ${width} px the output is ${run.width} px wide and shows every line, and the text is at most 44 rem wide`);
+    const text = await widest('[data-explain] p');
+    say(feedback <= 45 && text <= 45, `the text is ${feedback} and ${text} rem wide`);
+    log.push(`  ok ${name} at ${width} px: the output is ${run.width} px wide and shows every line, the picture is in view, and the text is at most 45 rem wide`);
     await page.close();
   }
+  const phone = await browser.newPage({viewport: {width: 390, height: 844}});
+  await phone.goto(BASE + 'lessons/1-1/');
+  await phone.click('#step-2');
+  if (await phone.locator('[data-slot=run] [data-net=example]').isVisible()) throw new Error('on a phone the picture is open in step 2');
+  await phone.evaluate(() => dispatchEvent(new Event('beforeprint')));
+  const printed = await phone.locator('[data-slot=read] [data-net=example]').count();
+  await phone.evaluate(() => dispatchEvent(new Event('afterprint')));
+  if (!printed || !await phone.locator('[data-slot=run] [data-net=example]').count()) throw new Error('printing does not move the picture to step 1 and back');
+  log.push('  ok on a phone step 2 folds the picture away, and paper has it in step 1');
+  await phone.close();
+}
+
+// clear, Ctrl+L and the Clear button empty the terminal, also while a command runs.
+async function clearing(browser, options, log) {
+  const page = await browser.newPage(options), T = '#term-example';
+  const say = (condition, message) => { if (!condition) throw new Error(message); log.push('  ok ' + message); };
+  const out = () => page.locator(`${T} .term-out`).textContent(), empty = async () => (await out()).trim() === 'Commands run on the chosen host.';
+  const type = async (command, want) => {
+    await page.fill(`${T} input`, command);
+    await page.press(`${T} input`, 'Enter');
+    if (want) await page.waitForFunction(([selector, want]) => document.querySelector(selector).textContent.includes(want), [`${T} .term-out`, want], {timeout: MINUTE});
+  };
+  await page.goto(BASE + 'lessons/1-1/');
+  await page.waitForFunction(() => /are running/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 3 * MINUTE});
+  await page.click('#step-3');
+  await type('ip addr', '10.0.1.10/24');
+  await page.waitForSelector(`${T} [data-term-stop]`, {state: 'hidden'});
+  await type('clear');
+  say(await empty(), 'clear empties the terminal, and prints no codes');
+  await type('hostname', 'pc-a\n');
+  await page.waitForSelector(`${T} [data-term-stop]`, {state: 'hidden'});
+  await page.press(`${T} input`, 'Control+l');
+  say(await empty(), 'Ctrl+L empties the terminal');
+  await type('ping 10.0.1.20', 'icmp_seq=2');
+  await page.click(`${T} .term-clear`);
+  const box = await page.locator(`${T} .term-clear`).boundingBox();
+  say(box.width >= 44 && box.height >= 44, 'the Clear button is at least 44 px');
+  await page.waitForFunction(selector => /icmp_seq=4/.test(document.querySelector(selector).textContent), `${T} .term-out`, {timeout: MINUTE});
+  const during = await out();
+  await page.click(`${T} [data-term-stop]`);
+  await page.waitForFunction(selector => /packets transmitted/.test(document.querySelector(selector).textContent), `${T} .term-out`, {timeout: MINUTE});
+  await page.waitForSelector(`${T} [data-term-stop]`, {state: 'hidden'});
+  say(![during, await out()].some(text => /icmp_seq=1 /.test(text)) && /packets transmitted/.test(await out()), 'Clear during a ping removes the lines so far, and the ping goes on');
+  await type('hostname', 'pc-a\n');
+  say(/pc-a# hostname\npc-a\n/.test(await out()), 'the next command shows whole');
+  await page.close();
 }
 
 (async () => {
@@ -250,7 +308,7 @@ async function layout(browser, log) {
     const [width, theme] = label.split('-'), log = [label];
     const options = {viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme};
     const context = await browser.newContext(options);
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log), ...(theme === 'light' ? [() => layout(browser, log)] : [])])];
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log), () => clearing(browser, options, log), ...(theme === 'light' ? [() => layout(browser, log)] : [])])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });

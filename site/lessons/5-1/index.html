@@ -7,13 +7,13 @@
 <title>5.1 A router joins two networks · Chapter 5 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=5a7ea871f6a4">
-<link rel="stylesheet" href="../../shell/app-status.css?v=5a7ea871f6a4">
-<link rel="stylesheet" href="../../network-lab.css?v=5a7ea871f6a4">
-<script src="../../theme.js?v=5a7ea871f6a4"></script>
-<script src="../machine/libv86.js?v=5a7ea871f6a4"></script>
-<script type="module" src="lesson.mjs?v=5a7ea871f6a4"></script>
-<script type="module" src="../../app.mjs?v=5a7ea871f6a4"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=9db4d3bb1f1e">
+<link rel="stylesheet" href="../../shell/app-status.css?v=9db4d3bb1f1e">
+<link rel="stylesheet" href="../../network-lab.css?v=9db4d3bb1f1e">
+<script src="../../theme.js?v=9db4d3bb1f1e"></script>
+<script src="../machine/libv86.js?v=9db4d3bb1f1e"></script>
+<script type="module" src="lesson.mjs?v=9db4d3bb1f1e"></script>
+<script type="module" src="../../app.mjs?v=9db4d3bb1f1e"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/routers/">Chapter 5: Routers and forwarding</a> <span>Lesson 1 of 5</span></p>
@@ -61,7 +61,7 @@
 <h3 class="output-title" id="output-title">Output</h3>
 <pre class="output output-tall" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
 </div>
-<div class="lesson-feedback" data-verdict role="status" hidden></div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
 <div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
 </div>
 </li>
@@ -127,7 +127,7 @@
 <div class="step-slot" data-slot="fix">
 <figure class="net-figure" data-net="fix">
 <figcaption class="net-caption">The network to fix</figcaption>
-<svg class="net-picture net-4" viewBox="0 0 492 228" role="img" aria-label="A router joins three networks. On net1, pc-1 has 10.1.1.10 and the router eth0 10.1.1.1. On net2, pc-2 has 10.1.2.10 and the router eth1 10.1.2.1. On net3, pc-3 has 10.1.3.10 and the router eth2 10.1.3.1."><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-1</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.1.1.10</text><line class="net-wire" x1="104" y1="44" x2="200" y2="44"/><text class="net-label" x="152" y="34" text-anchor="middle">net1</text><text class="net-label" x="152" y="62" text-anchor="middle">eth0 10.1.1.1</text><rect class="net-box" x="200" y="24" width="92" height="40" rx="8"/><text class="net-name" x="246" y="50" text-anchor="middle">router</text><line class="net-wire" x1="292" y1="44" x2="388" y2="44"/><text class="net-label" x="340" y="34" text-anchor="middle">net3</text><text class="net-label" x="340" y="62" text-anchor="middle">eth2 10.1.3.1</text><rect class="net-box" x="388" y="24" width="92" height="40" rx="8"/><text class="net-name" x="434" y="50" text-anchor="middle">pc-3</text><text class="net-addr" x="434" y="88" text-anchor="middle">10.1.3.10</text><line class="net-wire" x1="246" y1="64" x2="246" y2="152"/><text class="net-label" x="272" y="110" text-anchor="middle">net2</text><text class="net-label" x="246" y="82" text-anchor="middle">eth1 10.1.2.1</text><rect class="net-box" x="200" y="152" width="92" height="40" rx="8"/><text class="net-name" x="246" y="178" text-anchor="middle">pc-2</text><text class="net-addr" x="246" y="216" text-anchor="middle">10.1.2.10</text></svg>
+<svg class="net-picture net-4" viewBox="0 0 492 228" role="img" aria-label="A router joins three networks. On net1, pc-1 has 10.1.1.10 and the router eth0 10.1.1.1. On net2, pc-2 has 10.1.2.10 and the router eth1 10.1.2.1. On net3, pc-3 has 10.1.3.10 and the router eth2 10.1.3.1."><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-1</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.1.1.10</text><line class="net-wire" x1="104" y1="44" x2="200" y2="44"/><text class="net-label" x="152" y="34" text-anchor="middle">net1</text><text class="net-label" x="152" y="62" text-anchor="middle">eth0 10.1.1.1</text><rect class="net-box" x="200" y="24" width="92" height="40" rx="8"/><text class="net-name" x="246" y="50" text-anchor="middle">router</text><line class="net-wire" x1="292" y1="44" x2="388" y2="44"/><text class="net-label" x="340" y="34" text-anchor="middle">net3</text><text class="net-label" x="340" y="62" text-anchor="middle">eth2 10.1.3.1</text><rect class="net-box" x="388" y="24" width="92" height="40" rx="8"/><text class="net-name" x="434" y="50" text-anchor="middle">pc-3</text><text class="net-addr" x="434" y="88" text-anchor="middle">10.1.3.10</text><line class="net-wire" x1="246" y1="64" x2="246" y2="152"/><text class="net-label" x="254" y="116">net2</text><text class="net-label" x="254" y="82">eth1 10.1.2.1</text><rect class="net-box" x="200" y="152" width="92" height="40" rx="8"/><text class="net-name" x="246" y="178" text-anchor="middle">pc-2</text><text class="net-addr" x="246" y="216" text-anchor="middle">10.1.2.10</text></svg>
 </figure>
 </div>
 <p data-fix-goal><strong>This is another network: a router that joins three networks.</strong> The picture shows the address that each interface should have, but one of the router's addresses is missing. So pc-3 cannot reach pc-1.</p>
@@ -138,7 +138,7 @@
 <p>Then choose <strong>Check</strong>.</p>
 <div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
 <div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
-<div class="lesson-feedback" data-fix-feedback role="status" hidden></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
 </section>
 <div class="lesson-done" data-donebar hidden><p><strong>Lesson 5.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/routers/">Back to Chapter 5</a></div>
 <p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>

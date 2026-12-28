@@ -93,7 +93,8 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
     });
   }
 
-  const clean = text => text.replace(/lab:~# /g, '');
+  // Without the shell's prompt, and without the codes that colour text or move a cursor.
+  const clean = text => text.replace(/lab:~# /g, '').replace(/\x1b(?:\[[0-?]*[ -\/]*[@-~]|[@-Z\\-_])/g, '');
   // Run a shell line in the guest: {text, code}. onText gets the output so far.
   // started is called with the line's number when the guest begins it.
   function shell(line, onText, started) {
@@ -211,19 +212,36 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
 // A terminal with one tab for each host. The tabs are buttons; the pressed one is the
 // host that runs the commands, and the prompt names it. chips are commands to tap.
 export function mountTerminal(element, {lab, hosts, network, chips, label, noun = 'router'}) {
-  let host = hosts[0], log = '', running = false;
+  // log is what stays; live is the text of the command that runs, and cut how much of it a
+  // learner cleared away.
+  let host = hosts[0], log = '', live = null, cut = 0, running = false;
+  const hint = `Commands run on the chosen ${noun}.`;
   const id = element.id || (element.id = 'terminal-' + Math.random().toString(36).slice(2, 8));
   element.innerHTML = `<div class="term-tabs" role="group" aria-label="Run commands on">${hosts.map(name =>
     `<button type="button" aria-pressed="${name === host}" data-host="${name}">${name}</button>`).join('')}</div>
-<pre class="term-out" tabindex="0" aria-label="${esc(label)}"><span class="term-muted">Commands run on the chosen ${noun}.</span></pre>
+<pre class="term-out" tabindex="0" aria-label="${esc(label)}"><span class="term-muted">${hint}</span></pre>
 <form class="term-form"><label class="term-prompt" for="${id}-input"><span>${host}</span>#<span class="visually-hidden"> command</span></label><input class="term-input" id="${id}-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type a command"><button type="submit" data-term-run>Run</button><button type="button" data-term-stop hidden>Stop</button></form>
-<div class="term-chips" role="group" aria-label="Commands to run">${chips.map(chip => `<button type="button">${esc(chip)}</button>`).join('')}</div>`;
+<div class="term-foot"><div class="term-chips" role="group" aria-label="Commands to run">${chips.map(chip => `<button type="button">${esc(chip)}</button>`).join('')}</div><button type="button" class="term-clear" aria-label="Clear the terminal">Clear</button></div>`;
   const out = element.querySelector('.term-out'), input = element.querySelector('input'), form = element.querySelector('form');
   const runButton = form.querySelector('[data-term-run]'), stopButton = form.querySelector('[data-term-stop]'), prompt = form.querySelector('.term-prompt span');
-  const paint = live => {
-    out.innerHTML = log + (live == null ? '' : esc(live));
+  const paint = text => {
+    live = text ?? null;
+    out.innerHTML = log + (live == null ? '' : esc(live.slice(cut))) || `<span class="term-muted">${hint}</span>`;
     out.scrollTop = out.scrollHeight;
   };
+  // Empties the terminal, as `clear` and Ctrl+L do in any other. A command that runs goes on.
+  const clear = () => {
+    log = '';
+    cut = live?.length ?? 0;
+    paint(live);
+  };
+  // The focus moves to the emptied terminal: on the input, it would open a phone's keyboard.
+  element.querySelector('.term-clear').addEventListener('click', () => { clear(); out.focus(); });
+  input.addEventListener('keydown', event => {
+    if (event.key.toLowerCase() !== 'l' || !event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    clear();
+  });
   for (const tab of element.querySelectorAll('.term-tabs button')) tab.addEventListener('click', () => {
     host = tab.dataset.host;
     for (const other of element.querySelectorAll('.term-tabs button')) other.setAttribute('aria-pressed', String(other === tab));
@@ -241,6 +259,10 @@ export function mountTerminal(element, {lab, hosts, network, chips, label, noun 
     // The host is the one whose tab is chosen now, also when a network has to be built first.
     const command = input.value.trim(), on = host;
     if (!command || running) return;
+    if (command === 'clear') {
+      input.value = '';
+      return clear();
+    }
     const man = await manCommand(command).catch(() => ({kind: 'failed'}));
     if (man) {
       input.value = '';
@@ -262,20 +284,26 @@ export function mountTerminal(element, {lab, hosts, network, chips, label, noun 
     const result = await lab.typed(network, on, command, text => paint(text), () => {
       log += `<span class="term-cmd">${on}# ${esc(command)}</span>\n`;
       stopButton.hidden = false;
+      cut = 0;
       paint('');
     });
     if (!result) {
+      cut = 0;
       paint('The network could not be built. Run the command again to try once more.\n');
       return idle();
     }
-    log += esc(result.text) + (result.code === 124 ? '(stopped after 60 seconds)\n' : '');
+    log += esc(result.text.slice(cut)) + (result.code === 124 ? '(stopped after 60 seconds)\n' : '');
+    cut = 0;
     if (log.length > 60000) log = log.slice(-40000);
     paint();
     idle();
   });
   return {
+    // Empties the terminal and says why.
     clear(text) {
       log = '';
+      live = null;
+      cut = 0;
       out.innerHTML = `<span class="term-muted">${esc(text)}</span>`;
     },
   };
