@@ -797,13 +797,14 @@ The terminal starts on desk. The task has two parts.
 
 **Part 1: plan the networks, and give each host its address**
 
-> | Network | Begins at | Hosts | Yours |
-> |---|---|---|---|
-> | office | 192.168.20.0 | 100 | desk |
-> | sales | 192.168.20.128 | 50 | till |
-> | link | 192.168.20.192 | 2 | provider |
+> | Network | Begins at | Hosts |
+> |---|---|---|
+> | office | 192.168.20.0 | 100 |
+> | sales | 192.168.20.128 | 50 |
+> | link | 192.168.20.192 | 2 |
 >
-> *Hosts* is how many each network has to hold, with the router, and *Yours* is the one that you set up. For each network:
+> *Hosts* is how many the network has to hold, with the router. The picture shows which host you set up in each: desk,
+> till or provider. For each network:
 >
 > 1. Choose the smallest size that has room for its hosts. No network here has the prefix `/31`.
 > 2. Work out the last address that a host can have there.

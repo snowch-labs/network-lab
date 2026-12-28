@@ -31,13 +31,13 @@
 </figure>
 <h2 id="task-goal">Part 1: plan the networks, and give each host its address</h2>
 <div class="table-box"><table>
-<thead><tr><th>Network</th><th>Begins at</th><th>Hosts</th><th>Yours</th></tr></thead>
+<thead><tr><th>Network</th><th>Begins at</th><th>Hosts</th></tr></thead>
 <tbody>
-<tr><td>office</td><td>192.168.20.0</td><td>100</td><td>desk</td></tr>
-<tr><td>sales</td><td>192.168.20.128</td><td>50</td><td>till</td></tr>
-<tr><td>link</td><td>192.168.20.192</td><td>2</td><td>provider</td></tr>
+<tr><td>office</td><td>192.168.20.0</td><td>100</td></tr>
+<tr><td>sales</td><td>192.168.20.128</td><td>50</td></tr>
+<tr><td>link</td><td>192.168.20.192</td><td>2</td></tr>
 </tbody></table></div>
-<p data-fix-goal><em>Hosts</em> is how many each network has to hold, with the router, and <em>Yours</em> is the one that you set up. For each network:</p>
+<p data-fix-goal><em>Hosts</em> is how many the network has to hold, with the router. The picture shows which host you set up in each: desk, till or provider. For each network:</p>
 <ol class="step-how">
 <li>Choose the smallest size that has room for its hosts. No network here has the prefix <code>/31</code>.</li>
 <li>Work out the last address that a host can have there.</li>
