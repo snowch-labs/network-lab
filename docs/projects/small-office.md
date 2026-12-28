@@ -27,8 +27,8 @@ the top, and the first one that fits is shown.
 - **The page says what is wanted, not how.** There is no example to run and no command to fill in. Each step has closed
   hints and an outline, which open when the learner asks for them. After a wrong Check, the page also says what it
   found. The answer comes after three wrong Checks of a step.
-- **One step at a time.** The terminal and Check stand in the step that the learner is at. Every step can be read at any time, and a
-  later one says when the hosts come to it.
+- **One step at a time.** The terminal and Check stand in the step that the learner is at. Every step can be read at any time. A
+  later step says that its terminal opens when the step before it has passed.
 - **A reload keeps the step, not the network.** The network lives in the tab. When the learner comes back, the page builds
   the office as it is at the start of the step. **Reset network** does the same.
 - **It does not count.** The chapters and the part are done without it, and Start and Continue never offer it. Its row on the home

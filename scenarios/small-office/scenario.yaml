@@ -170,7 +170,7 @@ faults:
       - {host: desk, run: "sysctl -qw net.ipv4.neigh.eth0.delay_first_probe_time=3600"}
       - {host: server, run: "sysctl -qw net.ipv4.neigh.eth0.delay_first_probe_time=3600"}
       - {host: stranger, run: "sysctl -qw net.ipv4.neigh.eth0.delay_first_probe_time=3600 && ip addr add 192.168.30.94/27 dev eth0"}
-      - {host: switch-2, run: "ip link set eth3 master meeting && ip link set eth3 up; for i in 1 2 3 4 5 6 7 8 9 10; do bridge link show dev eth3 | grep -q 'state forwarding' && break; sleep 1; done"}
+      - {host: switch-2, run: "ip link set eth3 master meeting && ip link set eth3 up || exit 1; for i in 1 2 3 4 5 6 7 8 9 10; do bridge link show dev eth3 | grep -q 'state forwarding' && break; sleep 1; done"}
       - {host: screen, run: "ip neigh del 192.168.30.94 dev eth0 2>/dev/null; ip neigh flush dev eth0"}
       - {host: desk, run: "ip neigh del 192.168.30.94 dev eth0 2>/dev/null || true"}
       - host: desk
