@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task Five networks, few routes · Chapter 6 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=5e704cc48d22">
+<link rel="stylesheet" href="../../shell/app-status.css?v=5e704cc48d22">
+<link rel="stylesheet" href="../../network-lab.css?v=5e704cc48d22">
+<script src="../../theme.js?v=5e704cc48d22"></script>
+<script src="../machine/libv86.js?v=5e704cc48d22"></script>
+<script type="module" src="lesson.mjs?v=5e704cc48d22"></script>
+<script type="module" src="../../app.mjs?v=5e704cc48d22"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/routing-tables/">Chapter 6: Routing tables</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="routing-tables-task">
+<h1 aria-describedby="lesson-place">Task Five networks, few routes</h1>
+<div class="intro">
+<p>Five networks are behind two routers, and r1 has no route to any of them. It has only its default route, to the provider's router, isp.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The routers start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The routers, and the networks behind them</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 440 310" role="img" aria-label="r1 has three links. One leads to isp at 10.6.1.9, and to everything else. One leads to r2 at 10.6.2.2, which has the networks 10.6.8.0/24, 10.6.9.0/24, 10.6.10.0/24 and 10.6.12.0/24. One leads to r3 at 10.6.3.3, which has 10.6.11.0/24."><line class="net-wire" x1="58" y1="130" x2="58" y2="28"/><line class="net-wire" x1="58" y1="28" x2="160" y2="28"/><line class="net-wire" x1="104" y1="150" x2="160" y2="150"/><line class="net-wire" x1="58" y1="160" x2="58" y2="254"/><line class="net-wire" x1="58" y1="254" x2="160" y2="254"/><line class="net-wire" x1="252" y1="28" x2="316" y2="28"/><line class="net-wire" x1="252" y1="150" x2="316" y2="96"/><line class="net-wire" x1="252" y1="150" x2="316" y2="130"/><line class="net-wire" x1="252" y1="150" x2="316" y2="164"/><line class="net-wire" x1="252" y1="150" x2="316" y2="198"/><line class="net-wire" x1="252" y1="254" x2="316" y2="254"/><rect class="net-box" x="12" y="130" width="92" height="40" rx="8"/><text class="net-name" x="58" y="156" text-anchor="middle">r1</text><rect class="net-box" x="160" y="8" width="92" height="40" rx="8"/><text class="net-name" x="206" y="34" text-anchor="middle">isp</text><text class="net-addr" x="206" y="72" text-anchor="middle">10.6.1.9</text><rect class="net-box" x="160" y="130" width="92" height="40" rx="8"/><text class="net-name" x="206" y="156" text-anchor="middle">r2</text><text class="net-addr" x="206" y="194" text-anchor="middle">10.6.2.2</text><rect class="net-box" x="160" y="234" width="92" height="40" rx="8"/><text class="net-name" x="206" y="260" text-anchor="middle">r3</text><text class="net-addr" x="206" y="298" text-anchor="middle">10.6.3.3</text><rect class="net-switch" x="316" y="14" width="112" height="28" rx="14"/><text class="net-label" x="372" y="33" text-anchor="middle">everything else</text><rect class="net-switch" x="316" y="82" width="112" height="28" rx="14"/><text class="net-addr" x="372" y="101" text-anchor="middle">10.6.8.0/24</text><rect class="net-switch" x="316" y="116" width="112" height="28" rx="14"/><text class="net-addr" x="372" y="135" text-anchor="middle">10.6.9.0/24</text><rect class="net-switch" x="316" y="150" width="112" height="28" rx="14"/><text class="net-addr" x="372" y="169" text-anchor="middle">10.6.10.0/24</text><rect class="net-switch" x="316" y="184" width="112" height="28" rx="14"/><text class="net-addr" x="372" y="203" text-anchor="middle">10.6.12.0/24</text><rect class="net-switch" x="316" y="240" width="112" height="28" rx="14"/><text class="net-addr" x="372" y="259" text-anchor="middle">10.6.11.0/24</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: route five networks</h2>
+<p data-fix-goal>Give r1 routes to all five networks, and use as few as you can. Two are enough.</p>
+<p><strong>Done when:</strong> r1 gets a reply from each of these addresses, with no more than two new routes:</p>
+<pre class="code-block">10.6.8.1
+10.6.9.1
+10.6.10.1
+10.6.11.1
+10.6.12.1</pre>
+<p>Your routes reach no further than they have to. So packets for 10.6.7.1 and 10.6.16.1, for example, still go to isp.</p>
+<p>Write the third numbers side by side first, and mark which router has each.</p>
+<h3>Where to look</h3>
+<ul>
+<li>One route for several networks: <a href="../6-4/">6.4 How far does a route reach?</a></li>
+<li>Exceptions: <a href="../6-1/">6.1 When several routes fit</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Set up the routes">
+<h2>The routers</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find a word in the manual</h2>
+<p>One route for several networks can also cover a network that nobody has. When r2 gets a packet for such a network, it has only its default route for it, and that one leads back to r1. So the packet goes round in a loop.</p>
+<p>r2 can have a route that drops such packets, and tells nobody. It has a word in front of the network, and no router after it. The network is the one of your route to r2:</p>
+<pre class="code-block code-form">ip route add WORD NETWORK</pre>
+<p><strong>Which word stands in place of WORD?</strong></p>
+<p>The answer is in the manual page for <strong>ip route</strong>, which is called <code>ip-route</code>. Look for the types of route:</p>
+<pre class="code-block">man ip-route</pre>
+<form class="term-form"><label for="question-word">The word</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 6 done.</strong> Two routes lead to five networks, and you found the word for a route that drops packets.</p><a class="button primary" href="../../chapters/routing-tables/">Back to Chapter 6</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-route.8","anchor":"description","note":"The types of route, each with what it does to a packet. The word that part 2 asks for is one of them."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../6-4/">6.4 How far does a route reach?</a><a rel="next" href="../../chapters/routing-tables/">Chapter 6 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

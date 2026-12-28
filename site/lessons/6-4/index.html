@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>6.4 How far does a route reach? · Chapter 6 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=5e704cc48d22">
+<link rel="stylesheet" href="../../shell/app-status.css?v=5e704cc48d22">
+<link rel="stylesheet" href="../../network-lab.css?v=5e704cc48d22">
+<script src="../../theme.js?v=5e704cc48d22"></script>
+<script src="../machine/libv86.js?v=5e704cc48d22"></script>
+<script type="module" src="lesson.mjs?v=5e704cc48d22"></script>
+<script type="module" src="../../app.mjs?v=5e704cc48d22"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/routing-tables/">Chapter 6: Routing tables</a> <span>Lesson 4 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="routing-tables-4">
+<h1 aria-describedby="lesson-place">6.4 How far does a route reach?</h1>
+<div class="intro">
+<p>Four networks are behind r2. In r1's list, two routes lead to other routers:</p>
+<pre class="code-block">default via 10.0.3.3
+10.0.4.0/22 via 10.0.2.2</pre>
+<p>The command asks r1 which route it would use for 10.0.7.10, an address on the last of the four networks.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The routers start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network, with four networks behind r2</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 440 240" role="img" aria-label="r1 has two links. One leads to r2 at 10.0.2.2, which has the four networks 10.0.4.0/24, 10.0.5.0/24, 10.0.6.0/24 and 10.0.7.0/24. The other leads to r3 at 10.0.3.3."><line class="net-wire" x1="104" y1="106" x2="160" y2="68"/><line class="net-wire" x1="104" y1="126" x2="160" y2="184"/><line class="net-wire" x1="252" y1="58" x2="316" y2="22"/><line class="net-wire" x1="252" y1="58" x2="316" y2="56"/><line class="net-wire" x1="252" y1="58" x2="316" y2="90"/><line class="net-wire" x1="252" y1="58" x2="316" y2="124"/><rect class="net-box" x="12" y="96" width="92" height="40" rx="8"/><text class="net-name" x="58" y="122" text-anchor="middle">r1</text><rect class="net-box" x="160" y="38" width="92" height="40" rx="8"/><text class="net-name" x="206" y="64" text-anchor="middle">r2</text><text class="net-addr" x="206" y="102" text-anchor="middle">10.0.2.2</text><rect class="net-box" x="160" y="164" width="92" height="40" rx="8"/><text class="net-name" x="206" y="190" text-anchor="middle">r3</text><text class="net-addr" x="206" y="228" text-anchor="middle">10.0.3.3</text><rect class="net-switch" x="316" y="8" width="112" height="28" rx="14"/><text class="net-addr" x="372" y="27" text-anchor="middle">10.0.4.0/24</text><rect class="net-switch" x="316" y="42" width="112" height="28" rx="14"/><text class="net-addr" x="372" y="61" text-anchor="middle">10.0.5.0/24</text><rect class="net-switch" x="316" y="76" width="112" height="28" rx="14"/><text class="net-addr" x="372" y="95" text-anchor="middle">10.0.6.0/24</text><rect class="net-switch" x="316" y="110" width="112" height="28" rx="14"/><text class="net-addr" x="372" y="129" text-anchor="middle">10.0.7.0/24</text></svg>
+<pre class="net-command code-form"><span class="net-on">on r1:</span> ip route get 10.0.7.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="A">
+<p><span class="lesson-question" id="question">What does this command print? (Each choice shows the words that matter.)</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">10.0.7.10 via 10.0.2.2</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">10.0.7.10 via 10.0.3.3</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">RTNETLINK answers: Network is unreachable</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was right.</strong> With <code>/22</code>, the route covers four networks, from 10.0.4.0 to 10.0.7.0. So 10.0.7.10 fits, and goes to r2.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The prefix is <code>/22</code> and not <code>/24</code> here, so r1 does not compare the whole third number. The route covers 10.0.4.0 to 10.0.7.0.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> r1 has a default route, so it knows a way to every address. And the route with <code>/22</code> fits better: it covers 10.0.4.0 to 10.0.7.0.</template>
+<template data-feedback=""><strong>The answer is A.</strong> With <code>/22</code>, the route covers four networks, from 10.0.4.0 to 10.0.7.0. So 10.0.7.10 fits, and goes to r2.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on r1, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p>
+<pre class="output output-fixed">10.0.7.10 via 10.0.2.2 dev eth0 src 10.0.2.1 uid 0 
+    cache</pre>
+<h3>What the prefix compares</h3>
+<p>With <code>/22</code>, r1 compares 22 bits: the first two numbers, and six bits of the third. This is the third number in bits, with a line after the sixth:</p>
+<pre class="code-block">4   000001|00
+5   000001|01
+6   000001|10
+7   000001|11
+8   000010|00</pre>
+<p>From 4 to 7, the first six bits are the same, so one route fits all four networks. At 8 they are different.</p>
+<p>A route that stands for several networks is called a <strong>summary</strong>. It keeps the list short: here one route does the work of four, and r1 needs no new route when r2 gets another network in this range.</p>
+<h3>Which networks a summary can cover</h3>
+<p>Each bit less in the prefix doubles the size:</p>
+<div class="table-box"><table>
+<thead><tr><th>Prefix</th><th>Networks with /24 in it</th><th>The third number can begin at</th></tr></thead>
+<tbody>
+<tr><td>/24</td><td>1</td><td>every number</td></tr>
+<tr><td>/23</td><td>2</td><td>0, 2, 4, 6 and so on</td></tr>
+<tr><td>/22</td><td>4</td><td>0, 4, 8, 12 and so on</td></tr>
+<tr><td>/21</td><td>8</td><td>0, 8, 16, 24 and so on</td></tr>
+</tbody>
+</table></div>
+<p>A network begins at a multiple of its size, and so does a summary. So 10.0.4.0/22 is possible, and 10.0.6.0/22 is not: Linux refuses it.</p>
+<h3>Watch for</h3>
+<p>A summary covers everything in its range, also a network that is behind another router, or one that nobody has. For an exception, there is the longest prefix: a route for one network with <code>/24</code> wins over the summary.</p>
+<p class="takeaway"><strong>Remember:</strong> one route can stand for all the networks in its range. The prefix says how far the range reaches.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Run these on r1.</p>
+<ol>
+<li>Which way do packets for the next network go? Say it before you ask.<pre class="code-block">ip route get 10.0.8.10</pre></li>
+<li>r2 has the address 10.0.7.1 on the last of the four networks. Does the summary work in practice?<pre class="code-block">ping -c 1 10.0.7.1</pre></li>
+<li>Try a summary for the four networks from 10.0.6.0 to 10.0.9.0. What does Linux say?<pre class="code-block code-form">ip route add 10.0.6.0/22 via 10.0.2.2</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 240" role="img" aria-label="pc at 10.6.1.10 is on net1 with r1 at 10.6.1.1. r1 has two more links. One leads to r2 at 10.6.2.2, which has the networks 10.6.4.0/24 and 10.6.5.0/24. The other leads to r3 at 10.6.3.3, which has 10.6.6.0/24."><line class="net-wire" x1="104" y1="116" x2="150" y2="116"/><line class="net-wire" x1="242" y1="106" x2="288" y2="58"/><line class="net-wire" x1="242" y1="126" x2="288" y2="184"/><line class="net-wire" x1="380" y1="44" x2="436" y2="32"/><line class="net-wire" x1="380" y1="44" x2="436" y2="68"/><line class="net-wire" x1="380" y1="184" x2="436" y2="184"/><rect class="net-box" x="12" y="96" width="92" height="40" rx="8"/><text class="net-name" x="58" y="122" text-anchor="middle">pc</text><text class="net-addr" x="58" y="160" text-anchor="middle">10.6.1.10</text><text class="net-label" x="127" y="106" text-anchor="middle">net1</text><rect class="net-box" x="150" y="96" width="92" height="40" rx="8"/><text class="net-name" x="196" y="122" text-anchor="middle">r1</text><text class="net-addr" x="196" y="160" text-anchor="middle">10.6.1.1</text><rect class="net-box" x="288" y="24" width="92" height="40" rx="8"/><text class="net-name" x="334" y="50" text-anchor="middle">r2</text><text class="net-addr" x="334" y="88" text-anchor="middle">10.6.2.2</text><rect class="net-box" x="288" y="164" width="92" height="40" rx="8"/><text class="net-name" x="334" y="190" text-anchor="middle">r3</text><text class="net-addr" x="334" y="228" text-anchor="middle">10.6.3.3</text><rect class="net-switch" x="436" y="18" width="112" height="28" rx="14"/><text class="net-addr" x="492" y="37" text-anchor="middle">10.6.4.0/24</text><rect class="net-switch" x="436" y="54" width="112" height="28" rx="14"/><text class="net-addr" x="492" y="73" text-anchor="middle">10.6.5.0/24</text><rect class="net-switch" x="436" y="170" width="112" height="28" rx="14"/><text class="net-addr" x="492" y="189" text-anchor="middle">10.6.6.0/24</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> r2 has two networks, and r3 has one. The router's address in each of them ends in 1. The pc reaches 10.6.4.1 and 10.6.5.1, but not 10.6.6.1.</p>
+<p><strong>Should work:</strong> the pc gets a reply from all three addresses, and r1 sends packets for each whole network to the router that has it.</p>
+<ol class="step-how">
+<li>On the pc, ping the address on r3's network:<pre class="code-block">ping -c 1 10.6.6.1</pre></li>
+<li>On r1, look at the routes, and ask which one it uses:<pre class="code-block">ip route
+ip route get 10.6.6.1</pre></li>
+<li>Mend r1's routes. These commands take a route away, and add one:<pre class="code-block code-form">ip route del NETWORK
+ip route add NETWORK via ADDRESS</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 6.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/routing-tables/">Back to Chapter 6</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-route.8","anchor":"to","note":"The network that a route is for, written as an address, a slash and the prefix."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../6-3/">6.3 A packet that nobody can deliver</a><a rel="next" href="../6-task/">Chapter 6 task</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

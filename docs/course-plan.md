@@ -201,7 +201,7 @@ through a router?" (3.1, 3.4). 5.3 first explains that each router takes one off
 ### 6. Routing tables
 
 New commands: `ip route get` and `ip route del` (6.1), `metric` in `ip route add` (6.2). New words: metric (6.2), routing loop
-(6.3), summary (6.4). `blackhole`, a route that drops packets, is the answer of the task's manual question. **Drafted:**
+(6.3), summary (6.4). `blackhole`, a route that drops packets, is the answer of the task's manual question. **Online**, from
 [chapters/routing-tables.md](chapters/routing-tables.md).
 
 Relies on: addresses and `ip addr` (1.1), ping and its output, including `ttl` (1.2), turning an interface on and off (1.3),

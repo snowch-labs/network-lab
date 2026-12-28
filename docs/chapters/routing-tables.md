@@ -870,10 +870,10 @@ Hints. The second and third are tried for the five networks in order, and NETWOR
 | `lan11-goes-to-r3` fails, and the other four are right | r1 does not send all packets for 10.6.11.0/24 to r3 yet. A summary may cover it as well. Which rule decides when two routes fit? Lesson 6.1 has it. |
 | `lanN-goes-to-rM` fails | r1 does not send all packets for NETWORK to ROUTER yet. On r1, run `ip route`. Which line fits this network with the longest prefix, and does it lead to the right router? |
 | `others-go-to-isp` fails | All five networks are right, but one route covers more than it has to: packets for some networks below 10.6.8.0, or from 10.6.16.0 on, do not go to isp now. Lesson 6.4 has a table of what each prefix covers. |
-| `two-routes-are-enough` fails | All five networks work, with more than two routes. Look at r2's third numbers: 8, 9, 10 and 12. One summary can cover them all. It may cover 11 too, because r3's route can have a longer prefix. |
+| `two-routes-are-enough` fails | Every network goes to the right router, but with more than two routes. Look at r2's third numbers: 8, 9, 10 and 12. One summary can cover them all. It may cover 11 too, because r3's route can have a longer prefix. |
 | Any other result | r1's routes are right now, but a ping gets no reply. Something else changed: choose **Reset network**, and add only the two routes on r1. |
 
-Passed: "Part 1 is done. One summary and one exception lead to five networks. The summary also covers 10.6.14.0/24, which nobody has. To
+Passed: "Right. Part 1 is done. One summary and one exception lead to five networks. The summary also covers 10.6.14.0/24, which nobody has. To
 see where a packet for it goes, run this on isp:", with `traceroute -n -q 1 -w 1 -m 6 10.6.14.1` in a block. The trace prints r1 and r2 in turn.
 
 Answer (shown after three wrong checks):
@@ -911,6 +911,7 @@ command.
 
 | Typed | Reply |
 |---|---|
+| `black hole` | Almost. Write it as one word. |
 | `blackhole` with other words around it | Almost. The right word is in there. Type it alone. |
 | `unreachable`, `prohibit` | Not this one. It drops the packets too, but it sends the sender a message. Look for the type that drops them silently. |
 | `throw` | Not this one. It ends the search in one list of routes, as if no route was found. Look for the type that drops packets silently. |
@@ -950,6 +951,18 @@ Done: "Chapter 6 done. Two routes lead to five networks, and you found the word 
 | `traceroute -n -m 6 ADDRESS` | Shows the routers on the way, and gives up after line 6. | `man traceroute` | [traceroute(1)](https://manpages.debian.org/bookworm/traceroute/traceroute.db.1.en.html) |
 
 The course has these pages already. In the task, the panel does not name the word.
+
+---
+
+## The pages
+
+`site/lessons/6-1/` to `6-4/` and `6-task/`, with `site/chapters/routing-tables/`. They follow the text above. Commands with spaces stand
+in blocks, as the shared guide asks, so some sentences say "look at the routes" where a hint here names the command. Every network of the
+chapter is built in the page; the saved machine starts with chapter 1's.
+
+`tests/chapter6-browser.cjs` does each lesson from the guess to the done mark in Chromium, with the real hosts. On each network to fix
+it first runs commands of the example, and the first Check still fails. It runs 6.1 and 6.3 again after Try it has taken a route away, types
+right and wrong words in the task, and checks that the page does not show the summary or the word before the learner has found them.
 
 ---
 
