@@ -168,6 +168,8 @@ async function trouble(browser, options, log) {
   await page.click('#term-fix .term-tabs button[data-host=laptop]');
   await page.waitForFunction(() => /inet/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 2 * MINUTE});
   say(/laptop# ip addr show dev eth0[^]*10\.0\.2\.10\/24/.test(await out()), 'a command runs on the host it was typed on, also when another tab is chosen meanwhile');
+  // Its output shows before it ends, and the terminal takes no other command until then.
+  await page.waitForSelector('#term-fix [data-term-stop]', {state: 'hidden'});
   // A ping that nobody stops: the laptop pings itself, because the printer has no address yet.
   await page.fill('#term-fix input', 'ping 10.0.2.10');
   await page.press('#term-fix input', 'Enter');
@@ -401,7 +403,14 @@ async function tabs(browser, options, log) {
   const before = await wait.textContent();
   await type('hostname');
   say(before === '' && /^laptop is still busy\. /.test(await wait.textContent()), 'so does one that is typed');
-  await type('clear');
+  await page.press(`${T} input`, 'Backspace');
+  say(await wait.textContent() === '', 'the message goes when the waiting command is changed');
+  // clear without typing over the message: the value is set, so only clear itself can empty it.
+  await type('hostname');
+  const refused = await wait.textContent();
+  await page.evaluate(selector => { document.querySelector(selector).value = 'clear'; }, `${T} input`);
+  await page.press(`${T} input`, 'Enter');
+  say(/^laptop is still busy/.test(refused) && await wait.textContent() === '' && await page.inputValue(`${T} input`) === '', 'and when the terminal is cleared');
   await tab('laptop');
   const first = await out();
   say(/laptop# hostname\nlaptop\n/.test(first) && /icmp_seq=1 /.test(first), "clear on one tab leaves the other's output");

@@ -16,6 +16,15 @@ def run(*args):
 # The home page matches plan.json and the chapter pages.
 if not run("contents.py", "--check"):
     fail.append("site/index.html is out of date: run contents.py")
+# The home page asks a new learner's first question right under its description, and the words of
+# the link are the title of the page that answers it (course design guide, "The home page").
+folder, question = re.search(r"^HOW = \('([^']+)', '([^']+)'\)", (ROOT / "contents.py").read_text(), re.M).groups()
+if f'</p>\n<p class="how-link"><a href="{folder}">{question}</a></p>\n<ul class="home-facts">' not in (SITE / "index.html").read_text():
+    fail.append("the home page does not ask the new learner's question right under its description")
+how = (SITE / folder / "index.html").read_text()
+for part in (f"<h1>{question}</h1>", "<h2>What is real</h2>", "<h2>What is different</h2>", "<h2>Where your work is kept</h2>", "have no part in this course"):
+    if part not in how:
+        fail.append(f"site/{folder}index.html has no {part}")
 # site/shell/ is the shared shell at the pinned commit, and every input matches its pin.
 rev = re.search(r"REV = '([0-9a-f]{40})'", (ROOT / "build.py").read_text())[1]
 if not run("shell_import.py", rev, "--check"):

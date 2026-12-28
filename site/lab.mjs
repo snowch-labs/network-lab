@@ -263,12 +263,15 @@ export function mountTerminal(element, {lab, hosts, network, chips, label}) {
   };
   // Empties the chosen host's output, as `clear` and Ctrl+L do in any terminal. A command that runs goes on.
   const clear = () => {
+    wait.textContent = '';
     const screen = screens[host];
     screen.log = '';
     screen.note = usual(host);
     screen.cut = screen.live?.length ?? 0;
     show();
   };
+  // The message is about the command in the input, so it goes when that is changed.
+  input.addEventListener('input', () => { wait.textContent = ''; });
   // The focus moves to the emptied terminal: on the input, it would open a phone's keyboard.
   element.querySelector('.term-clear').addEventListener('click', () => { clear(); out.focus(); });
   input.addEventListener('keydown', event => {

@@ -7,13 +7,13 @@
 <title>2.3 ARP asks who has an address · Chapter 2 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=ed2f4c3afb9b">
-<link rel="stylesheet" href="../../shell/app-status.css?v=ed2f4c3afb9b">
-<link rel="stylesheet" href="../../network-lab.css?v=ed2f4c3afb9b">
-<script src="../../theme.js?v=ed2f4c3afb9b"></script>
-<script src="../machine/libv86.js?v=ed2f4c3afb9b"></script>
-<script type="module" src="lesson.mjs?v=ed2f4c3afb9b"></script>
-<script type="module" src="../../app.mjs?v=ed2f4c3afb9b"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=ab5c95443089">
+<link rel="stylesheet" href="../../shell/app-status.css?v=ab5c95443089">
+<link rel="stylesheet" href="../../network-lab.css?v=ab5c95443089">
+<script src="../../theme.js?v=ab5c95443089"></script>
+<script src="../machine/libv86.js?v=ab5c95443089"></script>
+<script type="module" src="lesson.mjs?v=ab5c95443089"></script>
+<script type="module" src="../../app.mjs?v=ab5c95443089"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/ethernet-arp/">Chapter 2: Ethernet and ARP</a> <span>Lesson 3 of 5</span></p>
@@ -96,7 +96,7 @@
 <summary>Try it (optional)</summary>
 <p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
 <ol>
-<li>Look at the list on pc-a, and then on pc-b:<pre class="code-block">ip neigh</pre></li>
+<li>Look at the list on pc-a, and then on pc-b. When pc-a has just forgotten, its list is empty for a moment: then run this again:<pre class="code-block">ip neigh</pre></li>
 <li>On pc-b, catch the question and the answer. To which hardware address does the answer go?<pre class="code-block">tcpdump -e -n -c 2 arp</pre></li>
 <li>Open the manual page, and search for <code>stale</code>. What does it say about such an entry?<pre class="code-block">man ip-neighbour</pre></li>
 </ol>

@@ -70,9 +70,9 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 |---|---|
 | Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
 | Part 2 | traceroute, nftables, dnsmasq (or busybox udhcpd/udhcpc), unbound and dig |
-| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server, a program that can turn keepalive on (13.5), a small proxy (16.4) |
+| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server that can redirect (16.6), a program that can turn keepalive on (13.5), a small proxy, or two (16.4, 16.5) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
-| Part 5 | bridge (iproute2), wireguard-tools, kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
+| Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
 | Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
 | eBPF (optional) | bpftool, a kernel with BTF; desktop only until it is measured on a phone |
 
@@ -321,12 +321,58 @@ bytes.
 proxy can try the next server by itself (nginx does by default), so set it not to, or the fault does not show. The
 error may be 502 or 503: write the one that this proxy gives.
 
+16.4 uses the name **reverse proxy**, because the manuals of nginx and HAProxy do. It also says in a sentence how the
+server can still learn the visitor's address: the proxy writes it into the request, in the header `X-Forwarded-For`. A
+visitor can write that header too, so a server believes it only from its own proxy.
+
+16.5, on the forward proxy, was added on 2026-12-28. Its faults look like faults of the network: ping fails while the
+web works, or one program works and another does not, because only one of them knows about the proxy. The lesson ends
+with the three side by side: NAT (9.1) changes the packets without the client's knowledge, a forward proxy acts for
+the client, and a reverse proxy acts for the server. For HTTPS it says in a sentence that the client asks the proxy to
+open a connection (`CONNECT`), and that the proxy then passes on bytes that it cannot read (16.2).
+
+To settle for 16.4 and 16.5, not tried in the guest yet:
+
+- One program for both, if its memory allows. nginx and HAProxy are reverse proxies and do not take `CONNECT`; Apache
+  httpd can do both jobs, and tinyproxy is small but does not share work between servers.
+- Where the client's setting lives. Each command in a lesson's terminal has a shell of its own, so a variable set with
+  `export` is gone at the next one. A file that curl reads, `.curlrc`, stays.
+- The client must have no route out, or the web works without the proxy and the lesson shows nothing.
+
+16.6 was added on 2026-12-28; it builds on the port forward of 9.3. Its example is a web server that redirects,
+because 16.1 teaches curl: `curl -v` shows the `Location` line, and `curl -L` follows it and fails on an address that
+the learner never typed.
+
+After the run, 16.6 has a short table, "Where you meet this again", so that the learner knows the same fault in
+other services. It says first how to recognise it: the first connection works, and then the client fails on an
+address that nobody typed. Then a row for each service: what it tells the client, and the setting that changes it.
+
+| Service | What it tells the client | Setting |
+|---|---|---|
+| Kafka | The address of every broker | `advertised.listeners` |
+| Redis Cluster | The node that has the key | `cluster-announce-ip` |
+| MongoDB replica set | The addresses of all members | `host` of each member |
+| Cassandra | The addresses of the other nodes | `broadcast_rpc_address` |
+| FTP, passive mode | Where to open the data connection | `pasv_address` (vsftpd) |
+| A web app behind a proxy | Redirects and links | The public address of the app |
+
+There are two ways to mend it, and they are the same for all of them: the service gives out an address that the
+client can reach, or a proxy that understands the service's messages rewrites them. The learner needs no knowledge
+of these services, and nothing in the fix step asks for it. Check each setting against the service's own manual when
+the lesson is written, and link to it.
+
+To settle for 16.6: the client must have no route to the server's network, or the inside address works and the fault
+does not show. The web server has to be one that can be told where to redirect, by one line that the lesson shows.
+It redirects with a full address, not only a path. Not tried in the guest yet.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 16.1 A web request by hand | A request and response with curl -v | The client asks for the wrong host name |
 | 16.2 A certificate proves a name | The chain from server to a trusted root | The server sends the wrong certificate |
 | 16.3 When the check fails | Expired and wrong-name errors | Read which check failed |
-| 16.4 A proxy in front of the server | The visitor connects to the proxy, and the proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Half of the requests fail with an error from the proxy (502 or 503): find the server behind it that does not listen |
+| 16.4 A proxy in front of the server | A reverse proxy: the visitor connects to the proxy, and the proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Half of the requests fail with an error from the proxy (502 or 503): find the server behind it that does not listen |
+| 16.5 A proxy on the client's side | A forward proxy: the client has no way out of its own, and is told to send its web requests to a proxy, which makes the connection for it. Only programs that know about the proxy can use it, so ping still fails | The web outside works, and a server on the client's own network does not: the client sends that request to the proxy too, and the proxy cannot reach the server. Find who answers with the error, and tell the client not to use the proxy for that server |
+| 16.6 An address inside the message | A server can answer with another address that the client has to go to next. A port forward changes the address on the packets, and not the one inside the message | The client reaches the web server through a port forward, and is redirected to an address that works only inside the server's network: set the server to give out the router's outside address and the forwarded port |
 | Task | Serve a page over HTTPS with your own certificate authority | |
 
 ---
@@ -419,11 +465,25 @@ bridge, with NAT to the outside and one published port: what a container runtime
 
 ### 24. Tunnels
 
+24.4 was added on 2026-12-28. It carries connections, where 24.1 to 24.3 carry packets or whole frames. It says in
+a few sentences what sshuttle does: it looks like a VPN, but catches TCP connections on this host and makes new ones
+at the far end, so `ping` does not go through it. sshuttle needs Python, so the guest does not have it.
+
+To try in the guest before 24.4 is written: an SSH client and server, their memory, and the time that a login takes
+on a phone. The lab sets the keys up, as the shared example `ssh-jump` does, and also writes the far host's key into
+`known_hosts`: without that, `ssh` asks a question that the lesson's terminal cannot answer. That terminal waits for
+a command to end, so the forward runs in the background (`-f -N`).
+
+The wrong forward goes on in the background and holds its port, so a second one on the same port does not start. No
+earlier lesson ends a background program, so 24.4 shows how, and the fix begins with that. Use
+`-o ExitOnForwardFailure=yes`, so that a forward that cannot listen ends with an error.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 24.1 GRE: a network inside a network | Two headers in tcpdump | The tunnel's far address is wrong |
 | 24.2 WireGuard | An encrypted tunnel with keys | A peer's allowed addresses leave out a network |
 | 24.3 VXLAN | A layer 2 network over a routed one | MTU too big for the tunnel |
+| 24.4 A tunnel for one port | `ssh -L` listens on this host, and the host at the other end of the SSH connection makes a new connection from there. So the target is looked up at the far end, where `localhost` is the far host | A forward to `localhost` leads to the far host itself, which has no web server, and not to the web server behind it: end that forward, and start one that names the web server |
 | Task | Join two sites with WireGuard | |
 
 ### 25. Traffic control
@@ -453,7 +513,11 @@ guest: 100 such rounds took about 4 s, and 4 ms with `TCP_NODELAY`. Try it in th
 
 ## Data-centre networks (optional)
 
-Needs validation in the guest first: ECMP, and EVPN (BIRD 3 or FRR).
+Needs validation in the guest first: EVPN (BIRD 3 or FRR), and BGP that installs several paths. Equal-cost paths
+themselves work (tried on 2026-12-28): 16 connections to one address on two servers were split 9 and 7, with
+`net.ipv4.fib_multipath_hash_policy` set to 1. With the default, 0, all connections from one client to one address
+go to the same server. Chapter 27 uses several clients instead, so that this setting stays for the last project of
+the final part.
 
 | Chapter | Lessons |
 |---|---|
@@ -469,6 +533,56 @@ Needs a 64-bit guest with BTF; desktop only until measured on a phone.
 |---|---|
 | 30. Watching the network with eBPF | Count packets per protocol · Trace TCP connections · Measure latency in the kernel |
 | 31. Dropping packets early with XDP | Load an XDP program · Drop by address · Compare with nftables |
+
+## Rebuild real systems (optional)
+
+The owner asked for this final part on 2026-12-28. The project at the end of a part uses that part. These four join
+several parts, and each builds by hand what a real tool does. The last three together show the main things that
+Kubernetes does on the network, and need no Kubernetes.
+
+Each has four or five steps that the page checks, hints and an outline when the learner asks for them, and the
+answer after three wrong tries, as the shared guide says for part projects. One step in each, marked "manual"
+below, has its answer only in the manual. A project uses what its chapters taught, and is written when they are
+online. The home router comes first, because it needs only Parts 1 and 2.
+
+| Project | The real thing | Steps | Needs |
+|---|---|---|---|
+| **A home router from nothing** | The box from an internet provider | Give the router its two addresses and a default route, and turn forwarding on · Hand out addresses with DHCP, and always the same one to the printer (manual) · Answer names · Share one outside address · Drop everything from outside except replies | Chapters 5, 8, 9 and 10 |
+| **One address, many programs** | A Kubernetes Service | Send an address that no host has to one program · Share the connections between three · Find the program that does not listen, and take it out · Keep each client with the same program (manual) | Chapters 9, 10, 12, 13 and 22 |
+| **Containers on two machines** | Kubernetes pod networking: routes or VXLAN between the machines, as Flannel does it, and then BGP, as Calico does | Join two containers to a bridge on each machine · Say why they reach each other on one machine only · Join the machines with routes · Do it again with VXLAN, and enter the other machine by hand (manual) · Do it again with BGP, and compare what the link between the machines carries | Chapters 2, 5, 18, 22 and 24 |
+| **One address, three servers** | MetalLB, in its layer 2 mode and its BGP mode | Let one server answer ARP for the address · Stop it, and let another take the address over and announce it · Let all three announce the address with BGP · Stop one, and compare the two ways · Make the router choose a server by port as well as by address (manual) | Chapters 2, 6, 18, 21 and 27 |
+
+Three of them are near other pages, and differ like this:
+
+- **A home router from nothing** is one router with DHCP and names. The Part 2 project is two offices with routes
+  between them.
+- **Containers on two machines** starts where the Part 5 project ends: that one is a container network on one machine.
+- **One address, three servers** compares two ways to move one address. Chapter 29 teaches BGP's way only.
+
+To settle before they are written:
+
+- **A home router from nothing:** the step for the manual is in `man dnsmasq`. So the guest needs `dnsmasq` itself,
+  not busybox in its place, and the manual set needs its page. Neither has it yet.
+- **One address, many programs:** the guest has none of the kernel modules `nft_nat`, `nft_numgen` (shares
+  connections out) and `nft_hash` (keeps a client with one program; `man nft`). Put the client on another network than
+  the programs. On the same bridge, the replies go around the translation and every connection fails (tried outside
+  the guest).
+- **Containers on two machines:** six hosts and perhaps a router. Measure the memory and the time to build it on a
+  phone. The containers of each machine have their own network, and each step first takes away the routes of the step
+  before. Calico itself normally uses no bridge, and the page says so.
+- **Containers on two machines, VXLAN:** the page gives the command that makes the tunnel with learning off
+  (`nolearning`). The learner enters the other machine by hand, as Flannel does: its hardware address with
+  `bridge fdb` (the step for the manual, `man bridge`), and a fixed neighbour entry with `ip neigh`. Without the
+  neighbour entry nothing gets through, because ARP's question has nowhere to go (tried outside the guest). 24.3
+  shows `remote`, so that is not the answer.
+- **One address, three servers, taking over:** the server that takes the address over must announce it with a
+  gratuitous ARP (`arping`, which the guest has), as MetalLB does. Without it, the router kept the old hardware
+  address for about 35 s (tried outside the guest). No lesson teaches this, so the page explains the command.
+- **One address, three servers, BGP:** BIRD installs one path unless its `kernel` protocol has `merge paths on` (tried
+  outside the guest with BIRD 2.14; the guest has 2.0.12). The page gives that line. The last step is
+  `net.ipv4.fib_multipath_hash_policy`, from the manual page `ip-sysctl`.
+- **The home page:** `plan.json` has parts made of chapters, and no row for a part made of projects. So the site does
+  not show this part yet.
 
 ---
 
@@ -490,8 +604,8 @@ may need another guest. The shared runtime does not serve this guest; the course
 
 1. **The engine.** Decided on 2026-12-27: an exception (see below).
 2. **Host tabs above the terminal.** Approved on 2026-12-27.
-3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. Parts 2 and 3 also have an
-   optional practice page, "Find the fault" (added on 2026-12-28). `plan.json` has no row for such a page yet, so
-   the site does not show it. "Write it yourself" pages are left out: this is a course about systems and tools, not
-   about writing programs.
+3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. A final part has four larger
+   projects, "Rebuild real systems", and Parts 2 and 3 have an optional practice page, "Find the fault" (both added on
+   2026-12-28). `plan.json` has no row for either yet, so the site does not show them. "Write it yourself" pages are
+   left out: this is a course about systems and tools, not about writing programs.
 4. **The course name.** "Network Lab" is a working title.

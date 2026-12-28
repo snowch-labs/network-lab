@@ -494,7 +494,8 @@ Output (verified), without the lines that tcpdump prints at the start and the en
 
 > The lesson is done when you mend the network in the last step.
 >
-> 1. Look at the list on pc-a, and then on pc-b:
+> 1. Look at the list on pc-a, and then on pc-b. When pc-a has just forgotten, its list is empty for a moment: then
+>    run this again:
 >
 >    ```sh
 >    ip neigh
@@ -825,7 +826,8 @@ Output (verified), without the lines at the start and the end:
 
 > The lesson is done when you mend the network in the last step.
 >
-> 1. On pc-a, see which of the two answers it kept. Then find the host, with `ip link` on pc-b and pc-c:
+> 1. On pc-a, see which of the two answers it kept. Then find the host, with `ip link` on pc-b and pc-c.
+>    When pc-a has just forgotten, its list is empty for a moment: then run this again:
 >
 >    ```sh
 >    ip neigh
