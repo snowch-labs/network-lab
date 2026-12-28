@@ -1,0 +1,18 @@
+#!/bin/bash
+# One visitor after another asks the balancer for a page, with bash alone, so that no program has to start. Each
+# result goes to the page over the serial line, between \035 and \037: V, the HTTP status, the server, milliseconds.
+# lesson.mjs takes these out before the terminal sees them.
+mkfifo /tmp/pause; exec 9<>/tmp/pause
+while :; do
+  code=000 who=- a=${EPOCHREALTIME/./}
+  if exec 3<>/dev/tcp/10.0.1.1/80; then
+    printf 'GET / HTTP/1.1\r\nHost: shop.example\r\nConnection: close\r\n\r\n' >&3
+    read -r -t 20 line <&3; line=${line#* }; code=${line%% *}
+    while read -r -t 20 line <&3; do [ "$line" = $'\r' ] && break; done
+    read -r -t 20 line <&3; [ "$code" = 200 ] && who=${line##* }
+    exec 3<&- 3>&-
+  fi 2>/dev/null
+  b=${EPOCHREALTIME/./}
+  printf '\035V %s %s %s\037' "${code:-000}" "$who" $(((b - a) / 1000)) > /dev/ttyS0
+  read -r -t 0.4 -u 9
+done

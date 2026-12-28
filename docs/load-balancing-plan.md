@@ -112,16 +112,16 @@ each request. The terminal runs one command at a time, so without the strip the 
 
 ## Build one trial lesson first
 
-**5.1, "A server stops".** Three servers share the work. The learner guesses what visitors see when one stops, stops it, and watches: one slow error, and
-then only the other two servers. In the fix step, the balancer goes on sending visitors to a dead server, because its line has no
-`check`. The learner adds the word in the editor, checks the file and reloads.
+**5.1, "A server stops".** Built on 2026-12-28, in [`prototype/a-server-stops`](../prototype/a-server-stops/README.md), for the owner to
+try on a phone. Three servers share the work, and one stops. One or two visitors wait 3 s and get an error, and then only the
+other two servers are used. In the fix step, the balancer goes on sending visitors to a dead server, because its line has no `check`.
 
-It would prove the two new parts, the editor and the strip, and give real times on a phone. If editing is unpleasant, or a reload takes more than
-about 5 s, think again before writing more.
+It tries the two new parts, the editor and the strip, and measures its times on the phone. If editing is unpleasant, or a reload takes
+more than about 5 s, think again before writing more.
 
 ## Decisions for the owner
 
-1. **The trial lesson:** build it now, as a page in `prototype/`? I recommend it; it needs no unwritten chapter.
+1. **The trial lesson:** is it comfortable on a phone, and does it teach?
 2. **The size and order above:** right, too much, or something missing?
 3. **When to write the rest:** after Network Lab's chapters 12, 13 and 16, as I recommend?
 4. **Its own repository, name and site,** with Network Lab's exception to the v64 rule?

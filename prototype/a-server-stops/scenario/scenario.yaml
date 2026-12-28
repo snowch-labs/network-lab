@@ -1,0 +1,39 @@
+# Load balancing, trial lesson 5.1, "A server stops": one visitor after another comes to a balancer with three web servers.
+#   visitor 10.0.1.10 ---- lb 10.0.1.1 | 10.0.2.1 ---- web1 .11, web2 .12, web3 .13
+# The example and the network to fix are the same hosts: `scene example` and `scene fix` (guest/scene) set them up.
+version: 1
+name: server-stops
+title: A server stops
+description: A balancer shares visitors between three web servers.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+networks:
+  front: {subnet: 10.0.1.0/24}
+  back: {subnet: 10.0.2.0/24}
+services:
+  web:
+    description: nginx, which answers with the name of its host
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'nginx -s stop'
+    check: 'ss -ltn "sport = :80" | grep -q LISTEN'
+  balancer:
+    description: HAProxy
+    start: 'haproxy -D -f /etc/haproxy/haproxy.cfg -p /run/haproxy.pid'
+    stop: 'kill "$(cat /run/haproxy.pid)"'
+    check: 'ss -ltn "sport = :80" | grep -q LISTEN'
+  visitors:
+    description: one visitor after another; each result goes to the page (guest/visitors)
+    start: 'setsid visitors </dev/null >/dev/null 2>&1 & true'
+    stop: 'kill $(pgrep -f bin/visitors)'
+    check: 'pgrep -f bin/visitors >/dev/null'
+hosts:
+  web1: {networks: {back: 10.0.2.11}, services: [web]}
+  web2: {networks: {back: 10.0.2.12}, services: [web]}
+  web3: {networks: {back: 10.0.2.13}, services: [web]}
+  lb:
+    networks: {front: 10.0.1.1, back: 10.0.2.1}
+    private_dirs: [/etc/haproxy]
+    services: [balancer]
+  visitor:
+    networks: {front: 10.0.1.10}
+    etc_hosts: {10.0.1.1: shop.example}
+    services: [visitors]

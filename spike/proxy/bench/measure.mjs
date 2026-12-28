@@ -6,6 +6,7 @@
 // --mem MB         guest memory (128)             --throttle N  make the page's processor N times slower
 // --up SCENARIO    build this network first       --run A,B     run guest/bench/A.sh, then B.sh
 // --patch NAME     put the latest network NAME into the guest first (after a change that needs no new image)
+// --clean 1        leave nothing of the measuring in the guest, for a state that a lesson uses
 // --sh LINE        run one shell line and print it --save NAME  save web/state-NAME.gz at the end
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
@@ -48,20 +49,20 @@ async function sh(cmd, ms = 900000) {
 }
 // The first request through the proxies after a restore, timed from here
 if (opt.first) { const t = Date.now(); const out = await sh(opt.first); note(`first: ${Date.now() - t} ms\n${out.trim()}`); }
-await sh("dmesg -n 1; stty -echo cols 400; mkdir -p /root/pbench");
+await sh(opt.clean ? "dmesg -n 1; stty -echo" : "dmesg -n 1; stty -echo cols 400; mkdir -p /root/pbench");
 async function put(file, to) {
   await sh(`: > /tmp/b64`);
   for (const part of fs.readFileSync(file).toString("base64").match(/.{1,700}/g)) await sh(`echo ${part} >> /tmp/b64`);
   await sh(`base64 -d < /tmp/b64 > ${to}; rm /tmp/b64`);
 }
-for (const f of fs.readdirSync(here + "guest/bench")) await put(here + "guest/bench/" + f, `/root/pbench/${f}`);
+if (!opt.clean) for (const f of fs.readdirSync(here + "guest/bench")) await put(here + "guest/bench/" + f, `/root/pbench/${f}`);
 if (opt.patch) for (const f of fs.globSync("**/*", { cwd: here + `out/scn/${opt.patch}` })) {
   const from = here + `out/scn/${opt.patch}/` + f, to = `/root/scn/${opt.patch}/` + f;
   if (fs.statSync(from).isDirectory()) await sh(`mkdir -p ${to}`); else if (/assets|up.sh/.test(f)) await put(from, to);
 }
 // A throwaway RSA certificate for the handshake test, made here because the guest needs too long for its key
-execSync(`openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=shop.example -days 30 -keyout /tmp/rsa-${process.pid}.pem -out /tmp/rsa-${process.pid}.crt 2>/dev/null; cat /tmp/rsa-${process.pid}.crt >> /tmp/rsa-${process.pid}.pem`);
-await sh(`mkdir -p /etc/lab-tls; echo ${execSync("openssl rand -hex 32").toString().trim()} > /tmp/seed`);
+if (!opt.clean) execSync(`openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=shop.example -days 30 -keyout /tmp/rsa-${process.pid}.pem -out /tmp/rsa-${process.pid}.crt 2>/dev/null; cat /tmp/rsa-${process.pid}.crt >> /tmp/rsa-${process.pid}.pem`);
+if (!opt.clean) await sh(`mkdir -p /etc/lab-tls; echo ${execSync("openssl rand -hex 32").toString().trim()} > /tmp/seed`);
 if (/setup/.test(opt.run)) await put(`/tmp/rsa-${process.pid}.pem`, "/etc/lab-tls/rsa.pem");
 execSync(`rm -f /tmp/rsa-${process.pid}.*`);
 const timed = async (what, cmd) => { const t = Date.now(), out = await sh(cmd); note(`${what}: ${((Date.now() - t) / 1000).toFixed(1)} s`); return out; };

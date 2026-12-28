@@ -28,6 +28,49 @@ pack() {
   echo "$1 $(du -sk --apparent-size $R | cut -f1) $(stat -c %s /out/initrd-$1.img)" >> /out/sizes.txt
 }
 new() { R=/img-$1; cp -a /min $R; }
+squash() {  # squash NAME: pack $R as initrd-NAME.img, with its files kept compressed in memory
+  K=$(ls /lib/modules)
+  apt-get install -y -qq --no-install-recommends squashfs-tools >/dev/null 2>&1
+  Q=/sq-$1; mkdir -p $Q/bin $Q/m $Q/proc $Q/dev $Q/low $Q/up $Q/new
+  mksquashfs $R $Q/root.sqfs -comp zstd -Xcompression-level 19 -b 131072 -noappend -quiet -no-progress
+  cp /bin/busybox $Q/bin/; for m in loop squashfs overlay; do modprobe -S $K --show-depends $m | awk '/^insmod/ {print $2}'; done | awk '!s[$0]++' > /tmp/mods
+  n=10; while read f; do cp $f $Q/m/$n-$(basename $f); n=$((n + 1)); done < /tmp/mods
+  cat > $Q/init <<'I'
+#!/bin/busybox sh
+b=/bin/busybox
+$b mount -t proc proc /proc; $b mount -t devtmpfs dev /dev
+for f in /m/*; do $b insmod $f; done
+$b mknod /dev/loop0 b 7 0 2>/dev/null
+$b losetup -r /dev/loop0 /root.sqfs && $b mount -t squashfs -o ro /dev/loop0 /low
+$b mount -t tmpfs -o size=60m tmpfs /up; $b mkdir /up/u /up/w
+$b mount -t overlay -o lowerdir=/low,upperdir=/up/u,workdir=/up/w overlay /new
+$b umount /proc; $b umount /dev
+exec $b switch_root /new /init
+I
+  chmod +x $Q/init; (cd $Q && find . | cpio -o -H newc --quiet | xz --check=crc32 --lzma2=preset=1,dict=1MiB) > /out/initrd-$1.img
+  echo "$1 $(du -sk --apparent-size $Q | cut -f1) $(stat -c %s /out/initrd-$1.img)" >> /out/sizes.txt
+}
+# ONLY=stops builds the image of the trial lesson prototype/a-server-stops (copied to out/lesson by its build.sh)
+if [ "${ONLY:-}" = stops ]; then
+  L=/proxy/out/lesson
+  printf 'www-data:x:33:33::/var/www:/usr/sbin/nologin\nhaproxy:x:101:103::/var/lib/haproxy:/usr/sbin/nologin\nnobody:x:65534:65534::/nonexistent:/usr/sbin/nologin\n' >> /min/etc/passwd
+  printf 'www-data:x:33:\nhaproxy:x:103:\nnogroup:x:65534:\n' >> /min/etc/group
+  new stops; nginx_files; haproxy_files; tool_files
+  rm -rf $R/root/lab $R/root/scn; mkdir -p $R/root/scn $R/etc/scenes; cp -r $L/scn/. $R/root/scn/
+  rm -f $R/bin/bird $R/bin/birdc $R/bin/iperf3 $R/bin/ethtool $R/bin/traceroute $R/bin/nft $R/bin/openssl
+  for m in wireguard vxlan mpls_router mpls_iptunnel vrf 8021q tcp_bbr ipip ip_gre ip6_tunnel tun ifb macvlan cls_bpf nf_tables nft_ct nft_masq; do find $R/lib/modules -name "$m.ko" -delete; done
+  depmod -b $R $(ls $R/lib/modules)
+  # only the libraries of the programs that are left
+  rm -f $R/lib/*.so* $R/lib/i386-linux-gnu/*; cp -L /lib/ld-linux.so.2 $R/lib/
+  for p in $R/bin/*; do [ -L $p ] || ldd $p 2>/dev/null || true; done | awk '/=>/ {print $3}' | sort -u | while read l; do
+    [ -f "$l" ] && cp -L $l $R/lib/ && ln -sf ../$(basename $l) $R/lib/i386-linux-gnu/$(basename $l); done
+  echo "libraries: $(ls $R/lib/*.so* | wc -l)"
+  R=$R; for p in haproxy nginx mount curl socat; do chroot $R /bin/$p --help >/dev/null 2>/tmp/err || grep -q "error while loading" /tmp/err && { cat /tmp/err; }; done || true
+  cp $L/guest/scene $L/guest/visitors $R/bin/; cp $L/guest/*.cfg $R/etc/scenes/; cp $L/guest/example.cfg $R/etc/haproxy/haproxy.cfg; cp $L/guest/nginx.conf $R/etc/nginx/nginx.conf
+  squash stops
+  { grep '^#' /out/packages.txt; find $R/bin $R/lib -type f -name '[a-z]*' | sed "s#^$R##" | while read f; do for g in /usr$f $f /usr/lib/i386-linux-gnu/$(basename $f) /lib/i386-linux-gnu/$(basename $f) /usr/s$(echo $f | cut -c2-) /s$(echo $f | cut -c2-); do dpkg -S "$g" 2>/dev/null && break; done; done | cut -d: -f1 | sort -u | xargs dpkg-query -W -f='${Package} ${Version} ${source:Package} ${source:Version}\n'; } > /out/packages-stops.txt
+  exit
+fi
 # ONLY=balance builds the one image for the load balancing measurements: tools + dnsmasq, keepalived, ipvsadm and ab,
 # and the kernel's modules for balancing (IPVS, and nftables' numgen and nat)
 if [ "${ONLY:-}" = balance ]; then
@@ -47,25 +90,7 @@ if [ "${ONLY:-}" = balance ]; then
   pack balance; echo "balance-added-kB $(($(du -sk --apparent-size $R | cut -f1) - pack_base))" >> /out/sizes.txt
   # The same files, kept compressed in memory: a small first system mounts root.sqfs (SquashFS) with a layer in memory
   # above it for changes, and starts the guest's own init from there. Files are unpacked only when they are read.
-  apt-get install -y -qq --no-install-recommends squashfs-tools >/dev/null 2>&1
-  Q=/img-sq; mkdir -p $Q/bin $Q/m $Q/proc $Q/dev $Q/low $Q/up $Q/new
-  mksquashfs $R $Q/root.sqfs -comp zstd -Xcompression-level 19 -b 131072 -noappend -quiet -no-progress
-  cp /bin/busybox $Q/bin/; for m in loop squashfs overlay; do modprobe -S $K --show-depends $m | awk '/^insmod/ {print $2}'; done | awk '!s[$0]++' > /tmp/mods
-  n=10; while read f; do cp $f $Q/m/$n-$(basename $f); n=$((n + 1)); done < /tmp/mods
-  cat > $Q/init <<'I'
-#!/bin/busybox sh
-b=/bin/busybox
-$b mount -t proc proc /proc; $b mount -t devtmpfs dev /dev
-for f in /m/*; do $b insmod $f; done
-$b mknod /dev/loop0 b 7 0 2>/dev/null
-$b losetup -r /dev/loop0 /root.sqfs && $b mount -t squashfs -o ro /dev/loop0 /low
-$b mount -t tmpfs -o size=60m tmpfs /up; $b mkdir /up/u /up/w
-$b mount -t overlay -o lowerdir=/low,upperdir=/up/u,workdir=/up/w overlay /new
-$b umount /proc; $b umount /dev
-exec $b switch_root /new /init
-I
-  chmod +x $Q/init; (cd $Q && find . | cpio -o -H newc --quiet | xz --check=crc32 --lzma2=preset=1,dict=1MiB) > /out/initrd-balance-sq.img
-  echo "balance-sq $(du -sk --apparent-size $Q | cut -f1) $(stat -c %s /out/initrd-balance-sq.img)" >> /out/sizes.txt
+  squash balance-sq
   dpkg-query -W -f='${Package} ${Version}\n' dnsmasq-base keepalived ipvsadm redis-server nfs-kernel-server > /out/programs-balance.txt
   exit
 fi

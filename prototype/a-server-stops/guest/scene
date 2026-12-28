@@ -1,0 +1,16 @@
+#!/bin/sh
+# scene example: all three servers run, and the balancer checks them all.
+# scene fix: web3 is off, and its line in the balancer's file has no `check`.
+# Either can be run at any time: it puts everything back, whatever the learner did.
+for w in 1 2 3; do
+  if [ $1$w = fix3 ]; then on web$w 'nginx -s stop 2>/dev/null'; else on web$w 'pgrep -x nginx >/dev/null || nginx'; fi
+done
+if ! cat /etc/scenes/$1.cfg | on lb 'cmp -s - /etc/haproxy/haproxy.cfg' || ! on lb 'pgrep -x haproxy >/dev/null' || [ "$1" = fix ]; then
+  on lb "cat > /etc/haproxy/haproxy.cfg; haproxy -D -f /etc/haproxy/haproxy.cfg -p /run/haproxy.pid -sf \$(pgrep -x haproxy)" < /etc/scenes/$1.cfg
+fi
+# ready when the balancer counts the servers that run
+i=0; while [ $i -lt 100 ]; do
+  n=$(on lb 'echo "show stat" | socat stdio /run/haproxy.sock' | awk -F, '$2 ~ /^web/ && $18 ~ /^(UP|no check)$/ {n++} END {print n+0}')
+  [ "$n" = 3 ] && break; sleep 0.2; i=$((i + 1))
+done
+echo "SCENE $1"

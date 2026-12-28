@@ -1,0 +1,13 @@
+Third-party software in the trial lesson "A server stops"
+
+libv86.js, v86.wasm: the v86 emulator, version 0.5.530, BSD-2-Clause licence. https://github.com/copy/v86
+bios.json: SeaBIOS rel-1.16.2 and its VGA BIOS, GNU LGPL version 3. https://www.seabios.org/
+editor.mjs, editor.css: the shared course editor, MIT licence. https://github.com/snowch-labs/course-and-lab-shared
+lab-*.json: a saved state of a running Debian 12 (bookworm) i386 system: the Linux kernel (GNU GPL version 2), HAProxy
+(GNU GPL version 2 or later, with an exception for OpenSSL), nginx (BSD-2-Clause) and the other Debian packages below,
+each under its own licence. It was built by spike/proxy/guest/build-proxy.sh in
+https://github.com/snowch-labs/network-lab from Debian's binary packages.
+
+The packages in the guest: binary package, version, source package, source version. The source of each is at
+https://snapshot.debian.org/package/SOURCE/VERSION/ and at https://sources.debian.org/
+

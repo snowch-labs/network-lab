@@ -1,0 +1,87 @@
+// Goes through the trial page as a learner does: node test.mjs [phone|wide] [light|dark] [SLOWER]
+// Needs dist/ (build.sh) and Playwright. Pictures go to dist/../shots/.
+import { createRequire } from 'node:module';
+import http from 'node:http';
+import fs from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const [size = 'phone', theme = 'light', slower = '1'] = process.argv.slice(2), here = new URL('.', import.meta.url).pathname;
+const port = 8100 + Math.floor(Math.random() * 800);
+const types = {html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm'};
+const server = http.createServer((request, response) => {
+  const file = here + 'dist' + new URL(request.url, 'http://x').pathname;
+  if (file.includes('..') || !fs.existsSync(file)) { response.writeHead(404); return response.end(); }
+  response.writeHead(200, {'Content-Type': types[file.split('.').pop()] ?? 'text/plain'});
+  fs.createReadStream(file).pipe(response);
+}).listen(port);
+fs.mkdirSync(here + 'shots', {recursive: true});
+const browser = await chromium.launch(), page = await browser.newPage({viewport: size === 'phone' ? {width: 390, height: 780} : {width: 1200, height: 900},
+  hasTouch: size === 'phone', isMobile: size === 'phone', colorScheme: theme, deviceScaleFactor: 1});
+const errors = [], fail = text => { errors.push(text); console.log('FAIL', text); }, ok = (good, text) => good ? console.log('ok  ', text) : fail(text);
+page.on('pageerror', e => fail('page error: ' + e.message));
+page.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('favicon.ico')) fail(r.status() + ' ' + r.url()); });
+page.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) fail('console: ' + m.text()); });
+if (+slower > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: +slower});
+const shot = name => page.screenshot({path: `${here}shots/${size}-${theme}-${name}.png`});
+const text = selector => page.locator(selector).first().innerText();
+const until = (selector, pattern, ms = 60000) => page.waitForFunction(([s, p]) => new RegExp(p).test(document.querySelector(s)?.innerText), [selector, pattern.source], {timeout: ms * +slower});
+try {
+  await new Promise(resolve => setTimeout(resolve, 500));
+  await page.goto(`http://localhost:${port}/index.html`);
+  await page.waitForSelector('.step button', {timeout: 10000});
+  await shot('1-read');
+  await page.getByText('Every third visitor gets an error.').click();
+  await page.locator('[data-go-run]').click();
+  await page.waitForSelector('[data-after-run]:not([hidden])', {timeout: 90000 * +slower});
+  await shot('2-run');
+  ok(/web2 got no more visitors|stopped sending visitors there/.test(await text('[data-verdict]')), 'the run shows its verdict: ' + (await text('[data-verdict]')).slice(0, 90));
+  ok(/^In your run, (one visitor|2 visitors) waited [34]/.test(await page.locator('[data-your-run]').textContent()), 'one or two visitors got an error, after 3 s');
+  await page.locator('[data-go-why]').click();
+  ok(!/unusual/.test(await page.locator('[data-verdict]').textContent()), await text('[data-your-run]'));
+  await shot('3-why');
+  await page.locator('[data-step=why] summary').click();
+  await page.locator('#term-example .term-chips button', {hasText: 'show stat'}).click();
+  await page.locator('#term-example .term-tabs button', {hasText: 'lb'}).click();
+  await page.waitForTimeout(1500 * +slower);
+  await page.locator('#term-example .term-chips button', {hasText: 'show stat'}).click();
+  await until('#term-example .term-out', /web2,DOWN/, 15000);
+  const out = await text('#term-example .term-out');
+  ok(!/V \d+ /.test(out), 'no visitor marks in the terminal');
+  await page.locator('[data-go-fix]').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-strip=fix] .is-error .is-on')].length >= 1, null, {timeout: 40000 * +slower});
+  ok(true, 'the balancer to fix gives errors');
+  await shot('4-fix');
+  await page.locator('[data-check]').click();
+  await until('[data-fix-feedback]', /Not fixed yet/);
+  ok(/still sends visitors to web3/.test(await text('[data-fix-feedback]')), 'hint: ' + (await text('[data-fix-feedback]')).slice(0, 120));
+  const type = async add => { await page.evaluate(add => { const f = document.querySelector('#config'); f.focus(); f.setSelectionRange(f.value.trimEnd().length, f.value.length); }, add); await page.keyboard.type(add); };
+  await type(' chekc');
+  await page.locator('[data-reload]').click();
+  await until('[data-file-output]', /Not reloaded/);
+  ok(/line 19|:19\]/.test(await text('[data-file-output]')), 'a mistake is named: ' + (await text('[data-file-output]')).slice(0, 260));
+  await page.locator('.file').scrollIntoViewIfNeeded();
+  await page.locator('[data-file-output] button').click();
+  await shot('5-mistake');
+  await page.locator('[data-original]').click();
+  await type(' check');
+  await page.locator('[data-check]').click();
+  await until('[data-fix-feedback]', /has not read it/);
+  ok(true, 'a file that is not loaded gets its hint');
+  await page.locator('[data-reload]').click();
+  await until('[data-file-output]', /Reloaded/);
+  await page.locator('[data-check]').click();
+  await until('[data-fix-feedback]', /Fixed|still get an error/);
+  ok(/Fixed/.test(await text('[data-fix-feedback]')), 'fixed');
+  await page.locator('.file').scrollIntoViewIfNeeded();
+  await page.locator('.file').evaluate(e => e.scrollIntoView());
+  await shot('6-fixed');
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing is wider than the screen');
+  await page.locator('[data-times]').scrollIntoViewIfNeeded();
+  await shot('7-times');
+  await page.locator('[data-reset-network]').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-strip=fix] .is-error .is-on').length >= 1, null, {timeout: 40000 * +slower});
+  ok(!/check$/.test((await page.locator('#config').inputValue()).trim()), 'Reset brings the fault back');
+  console.log(await text('[data-times]'));
+} catch (error) { fail(error.message.split('\n')[0]); await shot('failed'); }
+await browser.close();
+server.close();
+process.exit(errors.length ? 1 : 0);
