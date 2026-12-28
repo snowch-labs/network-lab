@@ -66,8 +66,8 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 |---|---|
 | Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
 | Part 2 | traceroute, nftables, dnsmasq (or busybox udhcpd/udhcpc), unbound and dig |
-| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server |
-| Part 4 | bird2 |
+| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server, a program that can turn keepalive on (13.5), a small proxy (16.4) |
+| Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
 | Part 5 | bridge (iproute2), wireguard-tools, kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
 | Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
 | eBPF (optional) | bpftool, a kernel with BTF; desktop only until it is measured on a phone |
@@ -144,6 +144,12 @@ New commands: `bridge fdb`, `bridge link`.
 Project (optional): **Connect two branch offices.** Two offices, each with its own network and
 router, joined over a link: routes both ways, NAT to an "internet" host, and one firewall rule.
 
+Practice (optional): **Find the fault.** A lesson says roughly where to look, and a real problem does not. The
+page breaks a network that the learner knows, with one of several faults chosen at random, and says only what
+does not work. The learner checks in a fixed order: link, address, route, forwarding, firewall, name. Every
+fault is one that a lesson of Parts 1 and 2 taught. Reset brings the same fault back, and Another fault gives a
+new one.
+
 ### 5. Routers and forwarding
 
 New commands: `ip route` (5.1), `ip route add` and `ip route replace` (5.2), `traceroute` (5.3), `sysctl`
@@ -184,12 +190,16 @@ through a router?" (3.1, 3.4). 5.3 first explains that each router takes one off
 
 ### 8. DHCP and DNS
 
+8.5 was added on 2026-12-28. DNS calls the seconds that an answer may be kept its TTL, the word that 1.2 and 5.3
+use for the number of routers left to pass. 8.5 says that the two are different.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 8.1 A host asks for an address | DHCP discover, offer, request, acknowledge | The client is on a network with no server |
 | 8.2 What DHCP hands out | Address, prefix, gateway and DNS server | The server hands out the wrong gateway |
 | 8.3 Names to addresses | A resolver asks a server; `dig` shows the answer | A host has no resolver |
 | 8.4 Asking the right server | Recursive and authoritative servers | A delegation points at the wrong server |
+| 8.5 An answer that is out of date | A resolver keeps an answer for as long as the answer allows, so a change takes time to reach everyone. `dig` shows the seconds that are left | A server has moved to a new address, and one host, which asks another resolver than the rest, still goes to the old one: find where the old answer is kept, and clear it |
 | Task | Bring up a small network where every host gets its address and resolves names | |
 
 ### 9. Address translation
@@ -237,22 +247,39 @@ sends router announcements; bird2, which is in the guest, should be able to (not
 Project (optional): **Find out why a download is slow.** A client, a server and three links, one
 of which has loss and one a long delay: measure, find both, and explain the speed you get.
 
+Practice (optional): **Find the fault, with programs.** The same as at the end of Part 2, with one more
+step at the end: is the program there, does it listen, and does it read what arrives?
+
 ### 12. Ports and UDP
+
+12.4 was added on 2026-12-28. The manual page for filters is `man pcap-filter`, so the chapter's task can end with
+a question whose answer is there.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 12.1 Ports name programs | An address finds the host; a port finds the program | The client sends to the wrong port |
 | 12.2 Who is listening? | `ss -lun` shows listening programs | The server listens only on 127.0.0.1 |
 | 12.3 UDP does not notice loss | A message sent is not a message received | Messages vanish at a firewall |
-| Task | Send a message from one host to a program on another | |
+| 12.4 Choose what tcpdump shows | A filter keeps the packets you ask for: `host`, `port`, `and`, `not` | One of several clients sends to the wrong port on a busy link: write the filter that shows only its packets, and find the port |
+| Task | Send a message from one host to a program on another. Then find one word for a filter in the manual | |
 
 ### 13. TCP connections
+
+13.2 and 13.5 were added on 2026-12-28. 14.2 relies on the numbers of 13.2, and 13.5 on connection state
+(10.3). In 13.2 the firewall must drop every copy of the lost message, and the lesson says in a sentence that the
+repeated lines are TCP trying again (14.2).
+
+To try in the guest before 13.5 is written: a program that can turn keepalive on, and a firewall that forgets a
+connection after seconds, not days. By default Linux picks a forgotten connection up again when the client
+speaks, so let the server speak first, or set `net.netfilter.nf_conntrack_tcp_loose` to 0.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 13.1 Three packets open a connection | SYN, SYN-ACK, ACK in tcpdump | Nothing listens: read the reset |
-| 13.2 The states of a connection | `ss -tan` shows ESTABLISHED, TIME-WAIT and others | Predict the state after the client closes |
-| 13.3 A firewall that drops, and one that rejects | A timeout and a reset look different | Tell which one a firewall does |
+| 13.2 TCP numbers every byte | Each end numbers the bytes that it sends, and the other end says which byte it expects next: `seq`, `ack` and `length` in tcpdump | The last of three messages does not arrive: read from the numbers which bytes are missing |
+| 13.3 The states of a connection | `ss -tan` shows ESTABLISHED, TIME-WAIT and others | Predict the state after the client closes |
+| 13.4 A firewall that drops, and one that rejects | A timeout and a reset look different | Tell which one a firewall does |
+| 13.5 A connection that one end has forgotten | TCP sends nothing while nobody speaks, so one end can keep a connection that the other end, or a firewall between them, has given up. Keepalive asks now and then whether the other end is still there | A firewall forgets a quiet connection: turn keepalive on, and let it ask before the firewall forgets |
 | Task | Open a connection and name every packet | |
 
 ### 14. Loss and retransmission
@@ -266,20 +293,32 @@ of which has loss and one a long delay: measure, find both, and explain the spee
 
 ### 15. Throughput and congestion control
 
+15.2 was added on 2026-12-28, because 15.3 divides by the round-trip time a window that no lesson had
+explained. Tried in the guest: with the iperf3 server paused, tcpdump shows `win 0`, `ss` shows the data that
+waits, and the transfer goes on when the server does. tcpdump prints `win` before the scale factor from the
+opening packets (`wscale`) is applied, so 15.2 uses only 0 and not 0, and 15.3 says where to read the window in
+bytes.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 15.1 Measuring with iperf3 | Throughput is bytes per second over a run | A shaped link: find it |
-| 15.2 Delay limits speed | The window divided by the round-trip time | Predict the speed with a longer delay |
-| 15.3 CUBIC and BBR | Two congestion controls on a lossy link | Choose the one that suits the link |
+| 15.2 A receiver that says stop | The receiver says how much more it has room for: the window, `win` in tcpdump. At 0 the sender waits, although nothing is wrong with the network | A transfer stands still: find `win 0`, and the program on the receiving host that has stopped reading |
+| 15.3 Delay limits speed | The window divided by the round-trip time | Predict the speed with a longer delay |
+| 15.4 CUBIC and BBR | Two congestion controls on a lossy link | Choose the one that suits the link |
 | Task | Explain the throughput of a path | |
 
 ### 16. HTTP and TLS
+
+16.4 was added on 2026-12-28. The guest needs a small proxy for it: choose one and measure its memory first. A
+proxy can try the next server by itself (nginx does by default), so set it not to, or the fault does not show. The
+error may be 502 or 503: write the one that this proxy gives.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 16.1 A web request by hand | A request and response with curl -v | The client asks for the wrong host name |
 | 16.2 A certificate proves a name | The chain from server to a trusted root | The server sends the wrong certificate |
 | 16.3 When the check fails | Expired and wrong-name errors | Read which check failed |
+| 16.4 A proxy in front of the server | The visitor connects to the proxy, and the proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Half of the requests fail with an error from the proxy (502 or 503): find the server behind it that does not listen |
 | Task | Serve a page over HTTPS with your own certificate authority | |
 
 ---
@@ -292,11 +331,16 @@ grown into a design task.
 
 ### 17. OSPF inside one network
 
+17.1 was added on 2026-12-28. Tried in the guest: a router replies to a ping to a group's address only after it
+has joined, and only with `net.ipv4.icmp_echo_ignore_broadcasts` set to 0. Linux ignores such pings by default, so
+the lab must set it. IPv6 uses multicast in place of broadcasts, so 11.3 says what it needs of it in a sentence.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 17.1 Routers share their links | Neighbours, and the routes that OSPF installs | An interface left out of OSPF |
-| 17.2 Shortest paths | Costs decide the path | A cost that sends traffic the long way |
-| 17.3 A link fails | OSPF finds another path | Predict the new path |
+| 17.1 One packet for every host that joined | Multicast: a host joins a group, and takes the packets sent to the group's address. OSPF's routers find each other this way | A router has not joined the group, so it misses the messages: let it join |
+| 17.2 Routers share their links | Neighbours, and the routes that OSPF installs | An interface left out of OSPF |
+| 17.3 Shortest paths | Costs decide the path | A cost that sends traffic the long way |
+| 17.4 A link fails | OSPF finds another path | Predict the new path |
 | Task | Run OSPF across five routers | |
 
 ### 18. BGP sessions
@@ -328,11 +372,15 @@ grown into a design task.
 
 ### 21. Failure and convergence
 
+21.4 was added on 2026-12-28. The routers find each other by multicast (17.1). The guest needs a program for VRRP,
+such as keepalived; not tried yet.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 21.1 Cutting a link | Measured: under a second when the link goes down | Predict the path afterwards |
 | 21.2 A silent failure | Hold timers: the link stays up but nothing passes | Shorten the timers |
 | 21.3 Faster detection | BFD | Turn BFD on |
+| 21.4 A second gateway takes over | Hosts have one gateway address. Two routers can share it: one holds it, and the other takes it over when the first one fails (VRRP) | The two routers have different VRRP numbers (virtual router ID), so neither knows of the other, and both hold the address at once: give them the same number |
 | Task | Make a network recover from a link failure within one second | |
 
 ---
@@ -381,13 +429,16 @@ bridge, with NAT to the outside and one published port: what a container runtime
 
 ### 26. Sockets from C
 
-Uses the C toolchain from runtime-linux; links to C Foundry for C itself.
+Uses the C toolchain from runtime-linux; links to C Foundry for C itself. 26.4 was added on 2026-12-28. The
+delay shows only when a program sends two or more small pieces and then waits for an answer. Tried outside the
+guest: 100 such rounds took about 4 s, and 4 ms with `TCP_NODELAY`. Try it in the guest first.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 26.1 A UDP sender in C | `socket`, `sendto` | Wrong byte order for the port |
 | 26.2 A TCP server in C | `bind`, `listen`, `accept` | The server binds to the wrong address |
 | 26.3 The system calls underneath | `strace` on a client | Find the call that fails |
+| 26.4 Small pieces that wait | TCP holds a small piece back while an earlier one is not acknowledged (Nagle's algorithm), and the receiver may wait before it acknowledges | A program sends each request in two small pieces and then waits for the answer, so it is slow on a fast link: set `TCP_NODELAY` |
 | Task | Write a client and server that exchange one line | |
 
 ---
@@ -431,6 +482,8 @@ may need another guest. The shared runtime does not serve this guest; the course
 
 1. **The engine.** Decided on 2026-12-27: an exception (see below).
 2. **Host tabs above the terminal.** Approved on 2026-12-27.
-3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. "Write it
-   yourself" pages are left out: this is a course about systems and tools, not about writing programs.
+3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. Parts 2 and 3 also have an
+   optional practice page, "Find the fault" (added on 2026-12-28). `plan.json` has no row for such a page yet, so
+   the site does not show it. "Write it yourself" pages are left out: this is a course about systems and tools, not
+   about writing programs.
 4. **The course name.** "Network Lab" is a working title.
