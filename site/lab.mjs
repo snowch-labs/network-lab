@@ -172,6 +172,7 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
 
   // A network with a fault is another network than the same one without it.
   const key = ([name, , fault = '']) => fault ? `${name} ${fault}` : name;
+  // fault may name several, in the order in which lab-up applies them (a project's step).
   // Build a network ([name, label, fault]) unless it is the one that runs. One at a time, so
   // that a network asked for while another is being built is not taken for the one that runs.
   function useNetwork(network) {
@@ -184,7 +185,7 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
     if (current === key(network)) return true;
     status(`Building ${label}…`, null);
     // The network is up without its fault, as in the saved state: add the fault to it.
-    const result = await shell(fault && current === name
+    const result = await shell(fault && current === name && !fault.includes(' ')
       ? `sh /root/scn/${name}/faults/${fault}.apply.sh >/dev/null && echo LAB-UP ${name} ${fault}`
       : `lab-up ${name}${fault ? ' ' + fault : ''}`);
     if (!/LAB-UP /.test(result.text)) {
@@ -197,8 +198,26 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
     return true;
   }
 
+  // Goes on from one network to the next one of a project: only fault is applied, and everything
+  // that the learner did stays. When the first is not the one that runs, the next is built.
+  function goOn(from, to, fault) {
+    const job = turn.then(async () => {
+      if (current !== key(from)) return build(to);
+      const result = await shell(`sh /root/scn/${from[0]}/faults/${fault}.apply.sh >/dev/null && echo LAB-UP`);
+      if (!/LAB-UP/.test(result.text)) {
+        current = null;
+        return build(to);
+      }
+      current = key(to);
+      status(`The ${noun} are running: ${to[1]}.`, null);
+      return true;
+    });
+    turn = job.catch(() => {});
+    return job;
+  }
+
   return {
-    boot, shell, onHost, typed, interrupt, stop, useNetwork,
+    boot, shell, onHost, typed, interrupt, stop, useNetwork, goOn,
     get booted() { return booted; },
     get failed() { return failed; },
     // True when the machine runs, false when it could not start.

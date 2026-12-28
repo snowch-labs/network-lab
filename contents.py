@@ -5,8 +5,9 @@ order, one row for each chapter. A chapter with a page in site/chapters/ is a
 link; its lessons are on the chapter page, which lists every lesson planned for
 the chapter. A lesson that is online is a link there; the others are plain rows,
 marked Planned. Any chapter without a page is plain text, marked Planned. A
-part's optional project is a plain row, Optional project, Planned, until it has
-a page. Every part is in the same list, in the same form, so the page shows the
+part's optional project is a link to its page in site/projects/, or, until it has one,
+a plain row: Optional project, Planned. Projects count for themselves and not towards
+the course, so they are not in the course's data, and Continue never leads to one. Every part is in the same list, in the same form, so the page shows the
 whole course. The parts with "optional": true stand last, under Optional.
 
 It follows C Foundry's contents.py. One difference: a chapter page may list
@@ -171,10 +172,20 @@ def planned_html(chapter):
             f'<span class="what">{escape(chapter["title"])}</span> <span class="state">Planned</span></span></li>')
 
 
-def project_html(project):
-    """The optional project at the end of a part. None has a page yet."""
-    return [] if not project else ['<li><span class="home-planned"><span class="n"></span> <span class="what">Optional project</span> '
-                                   '<span class="state">Planned</span></span></li>']
+def project_html(project, site=SITE):
+    """The optional project at the end of a part: a link to its page, or a plain row, marked Planned."""
+    if not project:
+        return []
+    page = site/'projects'/project['folder']/'index.html'
+    if not page.is_file():
+        return ['<li><span class="home-planned"><span class="n"></span> <span class="what">Optional project</span> '
+                '<span class="state">Planned</span></span></li>']
+    name = f'Project: {project["title"][0].lower() + project["title"][1:]}'
+    text = page.read_text()
+    require(ChapterPage(text).title == name, f'The heading of {page} is not "{name}", as in plan.json')
+    require(f'data-lesson="{project["id"]}"' in text, f'{page} does not have the id {project["id"]} of plan.json')
+    return [f'<li><a href="projects/{project["folder"]}/" data-project="{project["id"]}"><span class="n"></span> '
+            f'<span class="what">{escape(name)}</span> <span class="state" data-state>Optional</span></a></li>']
 
 
 def part_html(number, part, live, opened):

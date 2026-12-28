@@ -2,10 +2,10 @@
 # package, the source version. Written by spike/v86/guest/build-min.sh in the same build as the guest
 # image (initrd-min.img and bzImage), from these archives (the Date of each archive's InRelease file):
 #   deb.debian.org/debian-security bookworm-security: Mon, 28 Dec 2026 11:53:13 UTC
-#   deb.debian.org/debian bookworm-updates: Mon, 28 Dec 2026 08:10:29 UTC
+#   deb.debian.org/debian bookworm-updates: Mon, 28 Dec 2026 14:14:41 UTC
 #   deb.debian.org/debian bookworm: Sat, 11 Jul 2026 10:16:37 UTC
 # Base image: debian:bookworm (linux/386), Debian 12.15.
-# Built at 20261228T123337Z. To repeat the build, run it with
+# Built at 20261228T152923Z. To repeat the build, run it with
 # DEBIAN_SNAPSHOT set to a snapshot.debian.org time that has all the archive dates above, such as the
 # build time. Each source package is at https://snapshot.debian.org/package/SOURCE/VERSION/
 bash 5.2.15-2+b13 bash 5.2.15-2

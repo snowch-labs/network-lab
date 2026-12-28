@@ -29,7 +29,7 @@ chapters 1 to 5, and the manual reader. The other chapters are planned.
 - [`docs/chapters/routers.md`](docs/chapters/routers.md): chapter 5, "Routers and forwarding", with
   all five lessons and the chapter task written out in full and checked in a real guest. All online.
 - [`docs/projects/small-office.md`](docs/projects/small-office.md): the optional project of Part 1, "Wire up a small
-  office", in five steps, checked in a real guest. Its page is not online yet.
+  office", in five steps, checked in a real guest. Online.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by
   `manuals/build.sh` and checked by `manuals/check.py`. The site's **Manuals** control, its page
   [`manuals/`](https://snowch-labs.github.io/network-lab/manuals/) and `man PAGE` in a lesson's terminal
@@ -52,7 +52,8 @@ The site is made the way C Foundry's is:
   lesson rows from `docs/chapters/routers.md`, and the plain list of pages on `site/manuals/`. It also
   writes `site/course.json`, the number of chapters that <https://snowch-labs.github.io/> shows.
 - `site/lesson-form.mjs` runs every lesson of chapters 1 to 5 and their tasks; a lesson's own `lesson.mjs`
-  has only its networks, checks and hints. Every lesson uses one machine, `site/lessons/machine/`: the
+  has only its networks, checks and hints. `site/project.mjs` runs a part's project: several checked steps on
+  one network that goes on from step to step. Every lesson and project uses one machine, `site/lessons/machine/`: the
   v86 emulator, its BIOS files, the saved state that `spike/v86/bench/coursesnap.mjs` saves, and their one
   `NOTICE.txt`. `tests/site_test.py` fails if a lesson's folder ships its own machine or emulator.
 - `build.py` checks every input against its pin and copies `site/`, and the manual set to `manuals/`,
@@ -88,6 +89,7 @@ node tests/chapter2-browser.cjs .work/web  # chapter 2, the same widths
 node tests/chapter3-browser.cjs .work/web  # chapter 3, the same widths
 node tests/chapter4-browser.cjs .work/web  # chapter 4, the same widths
 node tests/chapter5-browser.cjs .work/web  # chapter 5's other lessons and task, the same widths
+node tests/small-office-browser.cjs .work/web  # the project of Part 1, the same widths
 ~~~
 
 Adjust CHROMIUM for the installed browser. `node tests/serve.cjs .work/web` serves the built site at

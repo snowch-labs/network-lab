@@ -504,6 +504,18 @@ The course has all these pages already.
 
 ---
 
+## The page
+
+`site/projects/small-office/` follows the text above. `site/project.mjs` runs it, beside `lesson-form.mjs`, and the projects of the other
+parts can use it: a project gives its steps, and each step its hosts, checks, hints and answer. The browser keeps how many steps have passed,
+and the wrong Checks of the step that the learner is at. `contents.py` makes a part's project a link when `site/projects/` has its page.
+Projects are not in the course's data, so nothing counts them, and Continue never leads to one.
+
+`tests/small-office-browser.cjs` does all five steps in Chromium with the real hosts, at 390 px light and 1200 px dark: wrong answers and
+their hints, the fix of each step, a reload, Reset network, and the row on the home page.
+
+---
+
 ## What I verified
 
 In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), built with

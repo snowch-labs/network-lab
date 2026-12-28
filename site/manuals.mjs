@@ -147,7 +147,7 @@ export function createReader(root, {mode = 'panel', lesson = null, heading = 'h2
   const uid = mode === 'page' ? 'man' : 'man-panel';
   root.classList.add('man-reader');
   root.innerHTML = `${lesson?.length ? `<details class="man-lesson" open>
-<summary><${sub} class="man-lesson-title">In this lesson</${sub}><span class="man-lesson-count">${lesson.length} pages</span></summary>
+<summary><${sub} class="man-lesson-title">In this ${document.querySelector('.project-steps') ? 'project' : 'lesson'}</${sub}><span class="man-lesson-count">${lesson.length} pages</span></summary>
 <ul class="man-lesson-list" data-man-lesson></ul></details>` : ''}
 <form class="man-search" role="search" data-man-search>
 <label class="man-label" for="${uid}-search">Search all manual pages</label>
