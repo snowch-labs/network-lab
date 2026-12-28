@@ -117,9 +117,24 @@ Output (verified). The page marks lines 1, 3, 7 and 9:
 > usually shows a plain name, and it may be another one, such as `enp3s0` for a cable or `wlan0` for
 > Wi-Fi.
 >
-> **The rest can wait.** The words between `<` and `>` say whether the interface works, and lesson 1.4
+> **The rest can wait.** Some of the words between `<` and `>` say whether the interface works, and lesson 1.4
 > reads them. The line `link/ether` is the hardware address (chapter 2), and `inet6` is a newer kind
-> of address (chapter 11). Nothing in this chapter needs the other words.
+> of address (chapter 11). You can do this chapter without the other words.
+>
+> **What do all the other words mean?** (closed on the page, so that nobody has to read it now)
+>
+> | Word | Meaning |
+> |---|---|
+> | `LOOPBACK`, `BROADCAST`, `MULTICAST` | What kind of interface it is. Lesson 1.4. |
+> | `mtu` | The size of the biggest packet that it sends in one piece, in bytes. Chapter 7. |
+> | `qdisc` | How packets wait their turn before they are sent. `noqueue` means that they do not wait. Chapter 25. |
+> | `state` | Whether the interface works, in one word. `UNKNOWN` is normal for `lo`. Lesson 1.3. |
+> | `group` | Interfaces can be put in groups, to change several at once. `default` means that nobody did. |
+> | `qlen` | How many packets can wait to be sent, where they do wait. |
+> | `brd` | On the line `link/ether`: the hardware address that means every host. Lesson 2.3. |
+> | `scope` | Where the address can be used: `host` is inside this host only, `link` is on this network only, and `global` is on other networks too. |
+> | `valid_lft`, `preferred_lft` | How long the address stays. An address that you give by hand stays `forever`. Chapter 8 has one that runs out. |
+> | `link-netnsid` | The other end of the cable is in another part of this lab. Chapter 22. |
 >
 > Remember: `ip addr` shows the addresses of one host, the host it runs on, for each of its
 > interfaces.
@@ -315,7 +330,8 @@ From 10.0.1.10 icmp_seq=1 Destination Host Unreachable
 ```
 
 > Watch for: the line that begins with `From` is not a reply. The address in it, `10.0.1.10`, is pc-a's own:
-> pc-a itself is saying that nobody at 10.0.1.99 answered. The last line agrees: `0 received`.
+> pc-a itself is saying that nobody at 10.0.1.99 answered. The last line agrees: `0 received`. Its
+> `+1 errors` counts the line that begins with `From`.
 >
 > Remember: one line for each reply that comes back, and the statistics line counts them.
 
@@ -644,6 +660,7 @@ Output for `eth0` (verified). The page marks `NO-CARRIER`:
 > | `UP` and `LOWER_UP` | The interface is on, and gets a signal through its cable. |
 > | `NO-CARRIER` and `UP` | The interface is on, but gets no signal. The cable is out, or the other end is off. |
 > | no `UP` | The interface is turned off on this host. |
+> | `BROADCAST`, `MULTICAST`, `LOOPBACK` | What kind of interface it is. These words stay the same when the link breaks, so you can skip them when you look for a fault. |
 >
 > The command `ip link` prints the same first lines without the addresses, so they are easier to
 > compare:

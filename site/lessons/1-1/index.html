@@ -92,7 +92,21 @@
 <h3>What is @if3?</h3>
 <p>It says where the lab's cable goes, and the number can differ. Your own computer usually shows a plain name, and it may be another one, such as <code>enp3s0</code> for a cable or <code>wlan0</code> for Wi-Fi.</p>
 <h3>The rest can wait</h3>
-<p>The words between <code>&lt;</code> and <code>&gt;</code> say whether the interface works, and lesson 1.4 reads them. The line <code>link/ether</code> is the hardware address (chapter 2), and <code>inet6</code> is a newer kind of address (chapter 11). Nothing in this chapter needs the other words.</p>
+<p>Some of the words between <code>&lt;</code> and <code>&gt;</code> say whether the interface works, and lesson 1.4 reads them. The line <code>link/ether</code> is the hardware address (chapter 2), and <code>inet6</code> is a newer kind of address (chapter 11). You can do this chapter without the other words.</p>
+<details class="step-more"><summary>What do all the other words mean?</summary>
+<dl class="flag-list">
+<dt><code>LOOPBACK</code>, <code>BROADCAST</code>, <code>MULTICAST</code></dt><dd>What kind of interface it is. Lesson 1.4.</dd>
+<dt><code>mtu</code></dt><dd>The size of the biggest packet that it sends in one piece, in bytes. Chapter 7.</dd>
+<dt><code>qdisc</code></dt><dd>How packets wait their turn before they are sent. <code>noqueue</code> means that they do not wait. Chapter 25.</dd>
+<dt><code>state</code></dt><dd>Whether the interface works, in one word. <code>UNKNOWN</code> is normal for <code>lo</code>. Lesson 1.3.</dd>
+<dt><code>group</code></dt><dd>Interfaces can be put in groups, to change several at once. <code>default</code> means that nobody did.</dd>
+<dt><code>qlen</code></dt><dd>How many packets can wait to be sent, where they do wait.</dd>
+<dt><code>brd</code></dt><dd>On the line <code>link/ether</code>: the hardware address that means every host. Lesson 2.3.</dd>
+<dt><code>scope</code></dt><dd>Where the address can be used: <code>host</code> is inside this host only, <code>link</code> is on this network only, and <code>global</code> is on other networks too.</dd>
+<dt><code>valid_lft</code>, <code>preferred_lft</code></dt><dd>How long the address stays. An address that you give by hand stays <code>forever</code>. Chapter 8 has one that runs out.</dd>
+<dt><code>link-netnsid</code></dt><dd>The other end of the cable is in another part of this lab. Chapter 22.</dd>
+</dl>
+</details>
 <p class="takeaway"><strong>Remember:</strong> this command shows the addresses of one host, the host it runs on, for each of its interfaces.</p>
 </div>
 <details class="lesson-try" open>

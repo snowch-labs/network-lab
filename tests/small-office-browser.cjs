@@ -42,7 +42,10 @@ async function project(browser, label, log) {
       return box.querySelector('[data-term-stop]').hidden && box.querySelector('.term-out').textContent.split(line).length > before;
     }, [TERM, line, before], {timeout: 3 * MINUTE});
     const out = await text(`${TERM} .term-out`), last = out.slice(out.lastIndexOf(line));
-    if (want) check(want.test(last), `on ${host}, ${command} prints what the project says`);
+    if (want) {
+      const right = want.test(last);
+      check(right, `on ${host}, ${command} prints what the project says${right ? '' : ', and not this: ' + JSON.stringify(last.length > 1200 ? last.slice(0, 600) + ' … ' + last.slice(-600) : last)}`);
+    }
     return last;
   }
   async function press(want, message) {

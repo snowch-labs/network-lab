@@ -72,7 +72,10 @@ async function lesson(context, name, label, log) {
       return !box.querySelector('[data-term-run]').disabled && box.querySelector('.term-out').textContent.includes(line);
     }, [term, `${host}# ${command}\n`], {timeout: 2 * MINUTE});
     const out = await text(`${term} .term-out`), last = out.slice(out.lastIndexOf(`${host}# ${command}\n`));
-    if (want) check(want.test(last), `on ${host}, ${command} prints what the lesson says`);
+    if (want) {
+      const right = want.test(last);
+      check(right, `on ${host}, ${command} prints what the lesson says${right ? '' : ', and not this: ' + JSON.stringify(last.length > 1200 ? last.slice(0, 600) + ' … ' + last.slice(-600) : last)}`);
+    }
     return last;
   }
   async function press(want, message) {
