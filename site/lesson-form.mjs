@@ -10,7 +10,8 @@
 //   id        the lesson's id in progress.mjs, such as first-network-1
 //   name      what the page calls it: Lesson 1.1, The chapter 1 task
 //   machine   {base, engine, bytes, start}: the saved state (lab.mjs)
-//   fix       {network, hosts, chips, checks, hintChecks, notYet, hint, answer, passed}
+//   fix       {network, hosts, chips, checks, hintChecks, notYet, hint, answer, passed, word}: word (optional) stands
+//             in place of "Fixed." where nothing was broken
 // A lesson also takes:
 //   right     the letter of the answer
 //   nouns     (optional) what the page calls the machines in it, many and one, such as
@@ -55,7 +56,7 @@ function mountFix(lab, record, save, {name, fix, changed, complete = () => true,
   const feedback = $('[data-fix-feedback]'), checkButton = $('[data-check]'), resetButton = $('[data-reset-network]');
   const terminal = mountTerminal($('[data-terminal=fix]'), {lab, hosts: fix.hosts, network: fix.network, chips: fix.chips, noun,
     label: 'Terminal output, the network to fix'});
-  const passed = part ? `<strong>Fixed. ${part}</strong> ${fix.passed}` : `<strong>Fixed. ${name} is done.</strong> ${fix.passed}`;
+  const passed = `<strong>${fix.word ?? 'Fixed.'} ${part || `${name} is done.`}</strong> ${fix.passed}`;
   let wrong = 0, checking = false;
 
   function result(state, html) {

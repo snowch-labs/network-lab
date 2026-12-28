@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>2.3 ARP asks who has an address · Chapter 2 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=e151edeb20ed">
+<link rel="stylesheet" href="../../shell/app-status.css?v=e151edeb20ed">
+<link rel="stylesheet" href="../../network-lab.css?v=e151edeb20ed">
+<script src="../../theme.js?v=e151edeb20ed"></script>
+<script src="../machine/libv86.js?v=e151edeb20ed"></script>
+<script type="module" src="lesson.mjs?v=e151edeb20ed"></script>
+<script type="module" src="../../app.mjs?v=e151edeb20ed"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ethernet-arp/">Chapter 2: Ethernet and ARP</a> <span>Lesson 3 of 5</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ethernet-arp-3">
+<h1 aria-describedby="lesson-place">2.3 ARP asks who has an address</h1>
+<div class="intro">
+<p>pc-a wants to ping <code>10.0.1.20</code>. The frame needs pc-b's hardware address on its label, and pc-a does not know it. So pc-a first sends a question: <em>who has 10.0.1.20?</em> The question is called <strong>ARP</strong>, short for Address Resolution Protocol.</p>
+<p>pc-a does this every few seconds here, because it forgets the answer each time. The command shows one question, as it arrives at pc-b.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network. pc-a asks, and then pings, all the time</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts joined by the network net1: pc-a at 10.0.1.10 and pc-b at 10.0.1.20."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-a</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net1</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">pc-b</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command"><span class="net-on">on pc-b:</span> tcpdump -e -n -c 1 arp</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">The question travels in a frame too. To which hardware address does pc-a send it?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>pc-b's hardware address</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">00:00:00:00:00:00</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">ff:ff:ff:ff:ff:ff</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> pc-a does not know pc-b's hardware address yet: that is what it asks for. It sends the question to <code>ff:ff:ff:ff:ff:ff</code>, which means every host on the network.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> A frame always has an address to go to. pc-a uses <code>ff:ff:ff:ff:ff:ff</code>, which means every host on the network.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> This address means every host on the network, because pc-a does not know yet which one has <code>10.0.1.20</code>.</template>
+<template data-feedback=""><strong>The answer is C.</strong> This address means every host on the network, because pc-a does not know yet which one has <code>10.0.1.20</code>.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-b, in the network in the picture. It waits for the next question, so it can take a few seconds.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the question, from one run:</p>
+<pre class="output output-fixed">04:41:00.093000 96:a1:b0:c3:9c:1f &gt; ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 10.0.1.20 tell 10.0.1.10, length 28</pre>
+<p>Read the end as a sentence: <em>who has 10.0.1.20? Tell 10.0.1.10.</em> A frame to <code>ff:ff:ff:ff:ff:ff</code> is a <strong>broadcast</strong>: every host on the network gets it. The hosts that do not have the address stay silent. pc-b answers:</p>
+<pre class="output output-fixed">04:41:03.214199 d6:e0:18:d0:a1:7d &gt; 96:a1:b0:c3:9c:1f, ethertype ARP (0x0806), length 42: Reply 10.0.1.20 is-at d6:e0:18:d0:a1:7d, length 28</pre>
+<p>The answer goes to pc-a only. It says that <code>10.0.1.20</code> <em>is at</em> pc-b's hardware address.</p>
+<h3>pc-a writes the answer down</h3>
+<p>So it does not have to ask before every packet. This command, short for <em>neighbour</em>, shows the list:</p>
+<pre class="code-block">ip neigh</pre><pre class="output output-fixed">10.0.1.20 dev eth0 lladdr d6:e0:18:d0:a1:7d REACHABLE</pre>
+<p>After <code>lladdr</code> stands the hardware address. The last word says how sure the host is:</p>
+<dl class="flag-list">
+<dt><code>REACHABLE</code></dt><dd>The host answered a short time ago.</dd>
+<dt><code>STALE</code></dt><dd>The entry is older. The host still uses it, and then checks it.</dd>
+<dt><code>DELAY</code></dt><dd>The host has just used an older entry, and will check it soon.</dd>
+<dt><code>FAILED</code></dt><dd>Nobody answered.</dd>
+<dt><code>PERMANENT</code></dt><dd>Somebody wrote this entry by hand. The host never asks and never checks.</dd>
+</dl>
+<h3>When nobody answers</h3>
+<p>Then the packet cannot leave, because its frame has no address. That is what ping's message <em>Destination Host Unreachable</em> means here.</p>
+<h3>Watch for</h3>
+<p>Here pc-a forgets the address before each ping, so that you can see the question. A host usually keeps an entry for minutes, so you see far fewer questions.</p>
+<p class="takeaway"><strong>Remember:</strong> to send to an address on its own network, a host first asks every host there who has it.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
+<ol>
+<li>Look at the list on pc-a, and then on pc-b:<pre class="code-block">ip neigh</pre></li>
+<li>On pc-b, catch the question and the answer. To which hardware address does the answer go?<pre class="code-block">tcpdump -e -n -c 2 arp</pre></li>
+<li>Open the manual page, and search for <code>stale</code>. What does it say about such an entry?<pre class="code-block">man ip-neighbour</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 100" role="img" aria-label="Two hosts joined by the network net8: laptop at 10.0.8.10 and printer at 10.0.8.20."><line class="net-wire" x1="104" y1="44" x2="152" y2="44"/><line class="net-wire" x1="220" y1="44" x2="268" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">laptop</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.8.10</text><rect class="net-switch" x="152" y="30" width="68" height="28" rx="14"/><text class="net-label" x="186" y="49" text-anchor="middle">net8</text><rect class="net-box" x="268" y="24" width="92" height="40" rx="8"/><text class="net-name" x="314" y="50" text-anchor="middle">printer</text><text class="net-addr" x="314" y="88" text-anchor="middle">10.0.8.20</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network: a laptop and a printer.</strong> The printer got a new network card, and a new card has a new hardware address. Since then the laptop gets no reply from the printer. Both IP addresses are right, and both links work.</p>
+<p><strong>Should work:</strong> on the laptop, this command gets a reply:</p>
+<pre class="code-block">ping -c 1 10.0.8.20</pre>
+<ol class="step-how">
+<li>On the laptop, look at the entry for <code>10.0.8.20</code>:<pre class="code-block">ip neigh</pre></li>
+<li>Compare it with the printer's own hardware address:<pre class="code-block">ip link</pre></li>
+<li>This command takes an entry away. The next time, the host asks again:<pre class="code-block code-form">ip neigh del ADDRESS dev INTERFACE</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 2.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../2-4/">Next: 2.4 Watching a ping in tcpdump</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-neighbour.8","anchor":"description","note":"ip neigh shows the hardware addresses that this host knows. With del it takes one away."},{"page":"ip-neighbour.8","anchor":"stale","note":"What the words at the end of an entry mean."},{"page":"arp.7","anchor":"description","note":"How Linux asks for a hardware address, and how long it keeps the answer."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../2-2/">2.2 Frames carry hardware addresses</a><a rel="next" href="../2-4/">2.4 Watching a ping in tcpdump</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

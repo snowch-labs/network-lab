@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 2: Ethernet and ARP · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=e151edeb20ed">
+<link rel="stylesheet" href="../../shell/app-status.css?v=e151edeb20ed">
+<link rel="stylesheet" href="../../network-lab.css?v=e151edeb20ed">
+<script src="../../theme.js?v=e151edeb20ed"></script>
+<script type="module" src="../../app.mjs?v=e151edeb20ed"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 2: Ethernet and ARP</h1>
+<p class="lead">See the frames on a link, and how a host finds the hardware address that goes with an IP address.</p>
+<p>You need chapter 1. Do the lessons in order: each one uses the ones before it.</p>
+<ol class="lessons">
+<li data-lesson="ethernet-arp-1"><a href="../../lessons/2-1/"><span class="tick" aria-hidden="true"></span><span class="n">2.1</span> <span class="what"><span class="name">Find an answer in the manual</span> <span class="objective">Look up how to do something that no lesson has told you.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="ethernet-arp-2"><a href="../../lessons/2-2/"><span class="tick" aria-hidden="true"></span><span class="n">2.2</span> <span class="what"><span class="name">Frames carry hardware addresses</span> <span class="objective">See which addresses are on what a host sends, and find a host by them.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="ethernet-arp-3"><a href="../../lessons/2-3/"><span class="tick" aria-hidden="true"></span><span class="n">2.3</span> <span class="what"><span class="name">ARP asks who has an address</span> <span class="objective">Watch a host find out where to send a packet, and mend a list that is out of date.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="ethernet-arp-4"><a href="../../lessons/2-4/"><span class="tick" aria-hidden="true"></span><span class="n">2.4</span> <span class="what"><span class="name">Watching a ping in tcpdump</span> <span class="objective">See every frame of one ping, and find out where the replies go.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="ethernet-arp-5"><a href="../../lessons/2-5/"><span class="tick" aria-hidden="true"></span><span class="n">2.5</span> <span class="what"><span class="name">Two hosts with one address</span> <span class="objective">Find out what happens when two hosts have the same address, and mend it.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="ethernet-arp-task"><a href="../../lessons/2-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Capture a ping and name each frame</span> <span class="objective">Save a ping in a file, and say what each frame in it is.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

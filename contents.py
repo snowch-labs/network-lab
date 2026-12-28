@@ -45,7 +45,7 @@ PLAN = Path(__file__).parent/'plan.json'
 HEADING = 'Learn how networks work by building them'
 LEAD = ('Each lab is a small network of real Linux routers, running in your browser, on a phone too. '
         'You type real commands, find out why a packet does not arrive, and mend it.')
-STATUS = 'The course is being written. Chapters 1 and 5 are online so far; the rest is planned.'
+STATUS = 'The course is being written. Chapters 1, 2 and 5 are online so far; the rest is planned.'
 FACTS = ('Real Linux routers', 'Nothing to install', 'No sign-up', 'Works on a phone')
 
 
@@ -233,7 +233,7 @@ def main_html(found, plan=None):
 # order, then "## Chapter N task: Title". So a title on the page cannot drift from the
 # text. The line under each title is the page's own (it says what the lesson asks
 # without giving the answer away), and every lesson must have one.
-CHAPTER_TEXTS = {'first-network': 'docs/chapters/first-network.md', 'routers': 'docs/chapters/routers.md'}
+CHAPTER_TEXTS = {'first-network': 'docs/chapters/first-network.md', 'ethernet-arp': 'docs/chapters/ethernet-arp.md', 'routers': 'docs/chapters/routers.md'}
 LESSONS_START, LESSONS_END = '<ol class="lessons">', '</ol>'
 
 
