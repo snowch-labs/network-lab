@@ -169,7 +169,7 @@ checks:
     timeout: 20
     expect: {stdout: ""}
   stp-is-on:
-    description: used to choose a hint - STP is on
+    description: used to choose a hint - STP is on for the switch that eth5, an end of the extra cable, is in
     host: switch
-    run: cat /sys/class/net/office/bridge/stp_state
+    run: cat /sys/class/net/eth5/master/bridge/stp_state
     expect: {stdout: "1"}

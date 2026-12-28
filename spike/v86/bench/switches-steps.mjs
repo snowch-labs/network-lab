@@ -132,7 +132,8 @@ export const sections = {
     checks({"loop-is-open": true, ...all(T4.flatMap(h => [`${h}-port-on-office`, `${h}-port-gets-broadcasts`, `${h}-reaches-all`]))}),
     // The cable from office to guests makes no loop; with both ends on guests it does.
     ["on switch 'ip link set eth5 up; ip link set eth4 master guests'"], checks({"loop-is-open": true, ...all(T4.map(h => `${h}-reaches-all`))}),
-    ["on switch ip link set eth5 master guests"], checks({"loop-is-open": false}), ["on switch ip link set eth5 down"],
+    ["on switch 'ip link set eth5 master guests; ip link set office type bridge stp_state 1'"], checks({"loop-is-open": false, "stp-is-on": false}),
+    ["on switch ip link set office type bridge stp_state 0"], ["on switch ip link set eth5 down"],
     // Part 2: two isolated ports reach the others, and not each other.
     ["on switch bridge link set dev eth0 isolated on; on switch bridge link set dev eth1 isolated on"],
     ["on laptop ping -c 1 10.4.5.20", SILENT], ["on laptop ping -c 1 10.4.5.40", REPLY], ["on printer ping -c 1 10.4.5.40", REPLY],
