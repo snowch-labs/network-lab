@@ -102,9 +102,12 @@ function mountFix(lab, record, save, {name, fix, changed, complete = () => true,
     if (files?.touched() && !confirm('Build the network again? What you wrote in the field goes too, and the first text comes back. To keep your text, choose Cancel and reload the page.')) return;
     resetButton.disabled = true;
     lab.interrupt();
-    await files?.hold();
-    lab.forget();
-    const built = await lab.useNetwork(fix.network);
+    let built = false;
+    try {
+      await files?.hold();
+      lab.forget();
+      built = await lab.useNetwork(fix.network);
+    } catch { /* the machine did not answer: the page says that the network could not be built */ }
     files?.release(built);
     terminal.clear(built ? 'The network was rebuilt.' : 'The network could not be built. Choose Reset network to try again.');
     if (!record.fixed && !record.done) feedback.hidden = true;
