@@ -7,14 +7,14 @@
 <title>Practice: Find the fault, with programs · Part 3 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=5d936ee9b35a">
-<link rel="stylesheet" href="../../shell/app-status.css?v=5d936ee9b35a">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=5d936ee9b35a">
-<link rel="stylesheet" href="../../network-lab.css?v=5d936ee9b35a">
-<script src="../../theme.js?v=5d936ee9b35a"></script>
-<script src="../../lessons/machine/libv86.js?v=5d936ee9b35a"></script>
-<script type="module" src="page.mjs?v=5d936ee9b35a"></script>
-<script type="module" src="../../app.mjs?v=5d936ee9b35a"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=5a20deeae0aa">
+<link rel="stylesheet" href="../../shell/app-status.css?v=5a20deeae0aa">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=5a20deeae0aa">
+<link rel="stylesheet" href="../../network-lab.css?v=5a20deeae0aa">
+<script src="../../theme.js?v=5a20deeae0aa"></script>
+<script src="../../lessons/machine/libv86.js?v=5a20deeae0aa"></script>
+<script type="module" src="page.mjs?v=5a20deeae0aa"></script>
+<script type="module" src="../../app.mjs?v=5a20deeae0aa"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 3: Connections</span></p>
@@ -48,7 +48,7 @@
 <li><strong>web:</strong> 10.7.3.80/24, default route to 10.7.3.1. It is www.bikes.test and rental.bikes.test. nginx listens at ports 80 and 443, and gets the page of the rental from the program rental, at port 8000 of web itself.</li>
 </ul>
 <p>stock, door and rental start again by themselves when somebody stops them, and then they read their files again. stock and rental have theirs in <code>/etc/stock</code> and <code>/etc/rental</code>. The other programs do not start by themselves. r1 has a firewall for what goes through it. No other host has rules. These are the rules of r1:</p>
-<pre class="code-block code-form practice-rules">table ip shield {
+<pre class="code-block practice-code">table ip shield {
 	chain transit {
 		type filter hook forward priority filter; policy drop;
 		ct state established,related accept
@@ -61,9 +61,9 @@
 }</pre>
 <p><strong>What should work:</strong></p>
 <ul class="practice-plan">
-<li>The sales of the till arrive at the store, and the messages of the door too. Each has a file on the store, and the newest one stands at its end:<pre class="code-block code-form">cat /srv/stock.txt
+<li>The sales of the till arrive at the store, and the messages of the door too. Each has a file on the store, and the newest one stands at its end:<pre class="code-block practice-code">cat /srv/stock.txt
 cat /srv/door.txt</pre></li>
-<li>These pages open on the pc. The first two print <em>Welcome to the bike shop.</em>, and the third <em>Rent a bike for a day: 12.00</em><pre class="code-block code-form">curl http://www.bikes.test
+<li>These pages open on the pc. The first two print <em>Welcome to the bike shop.</em>, and the third <em>Rent a bike for a day: 12.00</em><pre class="code-block practice-code">curl http://www.bikes.test
 curl https://www.bikes.test
 curl http://rental.bikes.test</pre></li>
 <li>The books at 10.7.1.60:8080 open in the office, and not in the shop.</li>
