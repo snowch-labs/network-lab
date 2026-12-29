@@ -484,7 +484,8 @@ From 10.0.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1400)
 > ip link set INTERFACE mtu NUMBER
 > ```
 >
-> Both ends of a link need the same MTU. An interface drops a packet that is bigger than its own MTU, and sends no message about it.
+> Both ends of a link need the same MTU. When a packet *arrives* at an interface with a smaller MTU, it is dropped, and nobody sends a
+> message. The router's message comes only when it has to send the packet *out*.
 >
 > Watch for: a host remembers the size that a router told it. When you ping again at once, the pc itself says *message too long, mtu=1400*, and sends nothing. Linux
 > remembers this for ten minutes. In these labs it is one second.
@@ -759,8 +760,8 @@ pc ── net1 ── r1 ── net12 ── r2 ── net23 ── r3 ══ ne
 >    ping -c 1 -M do -s 1400 10.7.3.10
 >    ```
 >
-> 2. Do the same with tcpdump on r2, and then on r1: start it, and ping from the pc again. Each one shows the packets on the link towards the pc, until you choose Stop. The message
->    comes from r3. Which router does not pass it on?
+> 2. Do the same with tcpdump on r2, and then on r1: start it, and ping from the pc again. Each one shows the packets on the link towards the pc, until you choose Stop. Which
+>    router gets the message, and does not pass it on?
 >
 > 3. On that router, look at the rules, and take away the table that drops the message:
 >

@@ -47,7 +47,7 @@ export const sections = {
       /^[\d:.]+ IP 10\.0\.1\.10 > 10\.0\.3\.99: ICMP echo request, id \d+, seq 1, length 64\n[\d:.]+ IP 10\.0\.12\.2 > 10\.0\.1\.10: ICMP host 10\.0\.3\.99 unreachable, length 92$/],
     // The other rows of the table.
     ping("pc", "-t 1 10.0.3.10", from("10.0.1.1", "Time to live exceeded")),
-        ["on r1 'timeout -s INT 5 tcpdump -n icmp >/tmp/seen 2>/dev/null &'; sleep 2; on pc traceroute -n -q 1 -w 1 10.0.3.10 >/dev/null; sleep 4; on r1 cat /tmp/seen", /10\.0\.3\.10 > 10\.0\.1\.10: ICMP 10\.0\.3\.10 udp port \d+ unreachable/],
+    ["on r1 'timeout -s INT 5 tcpdump -n icmp >/tmp/seen 2>/dev/null &'; sleep 2; on pc traceroute -n -q 1 -w 1 10.0.3.10 >/dev/null; sleep 4; on r1 cat /tmp/seen", /10\.0\.3\.10 > 10\.0\.1\.10: ICMP 10\.0\.3\.10 udp port \d+ unreachable/],
   ],
   // Four routers on one link. r2 sends r1's packet on to r3, and tells r1 that r3 is nearer. The packet arrives all the same.
   "7.1-redirect": [
