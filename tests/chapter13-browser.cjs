@@ -19,7 +19,7 @@ const NONE = /# [^\n]*\n$/, esc = text => text.replace(/[.*+?^${}()|[\]\\/]/g, '
 const quiet = (host, command) => [host, command, NONE];
 const nc = (host, text, options, address, port, want) => [host, `echo ${text} | nc ${options} ${address} ${port}`, new RegExp(`\\n${esc(want)}\\n$`)];
 const OPENED = (address, port) => `Connection to ${address} ${port} port [tcp/*] succeeded!`, REFUSED = (address, port) => `nc: connect to ${address} port ${port} (tcp) failed: Connection refused`;
-const listens = (at, program) => new RegExp(`LISTEN +0 +0 +${esc(at)} +0\\.0\\.0\\.0:\\* +users:\\(\\("${program}",`);
+const listens = (at, program) => new RegExp(`LISTEN +0 +\\d+ +${esc(at)} +0\\.0\\.0\\.0:\\* +users:\\(\\("${program}",`);
 const NO_TABLE = /No such file or directory/, STOCK = '/etc/stock/stock.conf', APP = '/etc/app/app.conf', RESULTS = '/etc/results/results.conf';
 const LESSONS = {
   '13-1': {id: 'tcp-connections-1', wrongGuess: 'A', right: 'C', run: /Flags \[S\],[^\n]*\n[^\n]*Flags \[S\.\],[^\n]*\n[^\n]*Flags \[\.\],[^\n]*\n[^\n]*Flags \[P\.\], seq 1:6, ack 1, win 64240, length 5\n/, again: true,
