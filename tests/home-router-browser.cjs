@@ -119,7 +119,7 @@ async function project(browser, label, log) {
   await fits('the answer of step 1');
   await run('router', 'ip route add default via 203.0.113.1');
   await run('router', 'ping -c 1 198.51.100.80', /1 received/);
-  await press(/keeps packets that are for others/, 'step 1: no forwarding');
+  await press(/drops packets that are for others/, 'step 1: no forwarding');
   await run('router', 'sysctl -w net.ipv4.ip_forward=1');
   await pass(1);
 
@@ -179,7 +179,7 @@ async function project(browser, label, log) {
   await run('laptop', 'wget -qO - www.news.test', /timed out/);
   await press(/carry an address of the house/, 'step 4: the answers are lost');
   await run('router', 'nft add rule ip nat postrouting masquerade');
-  await press(/changes the sender of packets that go into the house too/, 'step 4: a rule for both sides');
+  await press(/does not say on which side the packets leave/, 'step 4: a rule for both sides');
   await run('router', 'nft flush chain ip nat postrouting');
   await run('router', 'nft add rule ip nat postrouting oifname eth1 masquerade');
   await run('laptop', 'wget -qO - www.news.test', /News of the day\./);
@@ -190,7 +190,7 @@ async function project(browser, label, log) {
   await run('neighbour', 'wget -qO - 192.168.8.20', /The printer is ready\./);
   await press(/Packets to the router itself meet one list/, 'step 5: both doors are open');
   await run('router', 'nft add rule ip guard incoming iifname eth1 drop');
-  await press(/the router gets no answer when it asks the provider's server/, 'step 5: no rule for replies');
+  await press(/the router itself does not get every answer from outside/, 'step 5: no rule for replies');
   await run('router', 'nft flush chain ip guard incoming');
   await run('router', 'nft add rule ip guard incoming iifname eth1 ct state established,related accept');
   await run('router', 'nft add rule ip guard incoming iifname eth1 drop');
