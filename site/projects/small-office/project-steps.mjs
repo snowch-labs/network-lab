@@ -35,6 +35,7 @@ mountProject({
   name: 'The project of Part 1',
   machine,
   scenario: 'small-office',
+  place: 'the office',
   steps: [
     {
       start: [],
