@@ -1,7 +1,7 @@
 // Run every command that a chapter quotes, and prove its checks: chapter 1 (docs/chapters/first-network.md),
 // with --steps ./ethernet-arp-steps.mjs chapter 2 (docs/chapters/ethernet-arp.md), with
 // --steps ./subnets-steps.mjs chapter 3 (docs/chapters/subnets.md), with --steps ./switches-steps.mjs chapter 4
-// (docs/chapters/switches.md), with --steps ./routing-tables-steps.mjs chapter 6 (docs/chapters/routing-tables.md), with --steps ./icmp-mtu-steps.mjs chapter 7 (docs/chapters/icmp-mtu.md), or with --steps ./small-office-steps.mjs the project of Part 1 (docs/projects/small-office.md).
+// (docs/chapters/switches.md), with --steps ./routing-tables-steps.mjs chapter 6 (docs/chapters/routing-tables.md), with --steps ./icmp-mtu-steps.mjs chapter 7 (docs/chapters/icmp-mtu.md), with --steps ./dhcp-dns-steps.mjs chapter 8 (docs/chapters/dhcp-dns.md), or with --steps ./small-office-steps.mjs the project of Part 1 (docs/projects/small-office.md).
 // A steps file may also export before: steps that run once, after which every section starts.
 // Usage: node bench/first-network.mjs [--steps FILE] [SECTION...]   (default: every section, one guest each, in parallel)
 // Needs the guest built with the chapter's scenarios compiled into guest/scn, and bench/server.mjs on port 8086.

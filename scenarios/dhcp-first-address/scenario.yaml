@@ -1,0 +1,52 @@
+# A pc without an address, and a server that hands them out: the example of lesson 8.1.
+#
+#   pc ------------- net1 ------------- server
+#   no address        |                 10.0.1.2, hands out 10.0.1.100 to 10.0.1.199
+#                   printer
+#                   10.0.1.20
+version: 1
+name: dhcp-first-address
+title: A host without an address
+description: A pc that has no address yet, a printer, and a server that hands addresses out.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  dnsmasq:
+    description: hands out addresses, and answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+  starts-without-an-address:
+    description: the host has nothing set, as after it was switched on
+    private_dirs: [/var/lib/dhcp]
+    start: 'ip addr flush dev eth0; : > /etc/resolv.conf'
+    stop: 'true'
+    check: '! ip -4 addr show dev eth0 | grep -q inet'
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "one network"}
+
+hosts:
+  server:
+    description: hands out addresses with DHCP
+    networks: {net1: 10.0.1.2}
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/office.conf:
+        content: |
+          dhcp-range=10.0.1.100,10.0.1.199,1h
+  printer:
+    description: another host on the same network
+    networks: {net1: 10.0.1.20}
+  pc:
+    description: the host that has no address; the one written here is taken away at once
+    networks: {net1: 10.0.1.10}
+    services: [starts-without-an-address]
+
+checks:
+  pc-has-a-lease:
+    description: the pc has an address from DHCP
+    host: pc
+    run: ip -4 addr show dev eth0
+    expect: {regex: "inet 10\\.0\\.1\\.1[0-9][0-9]/24 .* dynamic"}

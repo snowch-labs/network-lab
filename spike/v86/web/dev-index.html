@@ -47,7 +47,7 @@ const emulator = new V86({
     hda: { url: "disk.img", async: true, size: 335544320 },
   } : stateBuf ? {} : {
     initrd: { url: "initrd-min.img" },
-    cmdline: "rdinit=/init init_on_free=1 console=ttyS0 tsc=reliable mitigations=off random.trust_cpu=on quiet loglevel=3",
+    cmdline: "rdinit=/init rootfstype=ramfs init_on_free=1 console=ttyS0 tsc=reliable mitigations=off random.trust_cpu=on quiet loglevel=3",
   }),
   memory_size: memMB * 1024 * 1024,
   vga_memory_size: 2 * 1024 * 1024,

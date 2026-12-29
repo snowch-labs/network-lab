@@ -1,0 +1,100 @@
+# Two pcs, and one of them asks the router for names: the network to fix in lesson 8.3.
+#
+#   pc-1 ---- net1 ---- r1 ---- net3 ---- web
+#   pc-2 ------|     10.7.1.1  10.7.3.1   10.7.3.10, www.shop.test
+#             dns
+#             10.7.1.53
+#
+# The fault: pc-1's /etc/resolv.conf names r1, and r1 answers no questions about names.
+version: 1
+name: dns-no-resolver
+title: A pc that finds no names
+description: Two pcs, a name server, a router, and a web server that has a name.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  dnsmasq:
+    description: hands out addresses, and answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "the pcs' network"}
+  net3: {subnet: 10.7.3.0/24, description: "web server's network"}
+
+hosts:
+  pc-1:
+    description: the host that finds no names
+    networks: {net1: 10.7.1.10}
+    gateway: 10.7.1.1
+    resolver: 10.7.1.53
+  pc-2:
+    description: a host that finds names
+    networks: {net1: 10.7.1.11}
+    gateway: 10.7.1.1
+    resolver: 10.7.1.53
+  dns:
+    description: answers questions about names
+    networks: {net1: 10.7.1.53}
+    gateway: 10.7.1.1
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/names.conf:
+        content: |
+          host-record=www.shop.test,10.7.3.10,300
+          local=/shop.test/
+  r1:
+    description: joins net1 and net3
+    networks: {net1: 10.7.1.1, net3: 10.7.3.1}
+    forwarding: true
+  web:
+    description: the host that www.shop.test is the name of
+    networks: {net3: 10.7.3.10}
+    gateway: 10.7.3.1
+
+faults:
+  pc-1-asks-r1:
+    description: pc-1 asks the router for names, and the router has no name server
+    apply:
+      - {host: pc-1, run: "echo 'nameserver 10.7.1.1' > /etc/resolv.conf"}
+    revert:
+      - {host: pc-1, run: "echo 'nameserver 10.7.1.53' > /etc/resolv.conf"}
+
+checks:
+  pc-1-pings-www:
+    description: pc-1 finds www.shop.test by its name, and gets a reply
+    host: pc-1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) www.shop.test
+    expect: {regex: "1 (packets )?received"}
+  pc-1-asks-and-learns:
+    description: pc-1's name server gives the address of www.shop.test
+    host: pc-1
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) www.shop.test
+    expect: {regex: "^10\\.7\\.3\\.10$"}
+  pc-2-pings-www:
+    description: pc-2 finds www.shop.test by its name, as at first
+    host: pc-2
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) www.shop.test
+    expect: {regex: "1 (packets )?received"}
+  dns-answers:
+    description: the name server gives the address of www.shop.test, as at first
+    host: dns
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.53 www.shop.test
+    expect: {stdout: "10.7.3.10"}
+  pc-1-reaches-web:
+    description: pc-1 gets a reply from the web server's address
+    host: pc-1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.10
+    expect: {regex: "1 (packets )?received"}
+  pc-1-still-asks-r1:
+    description: pc-1's file names r1
+    host: pc-1
+    run: cat /etc/resolv.conf
+    expect: {regex: "^nameserver[ \t]+10\\.7\\.1\\.1[ \t]*$"}
+  pc-1-names-a-server:
+    description: pc-1's file has a line that Linux understands
+    host: pc-1
+    run: cat /etc/resolv.conf
+    expect: {regex: "^nameserver[ \t]+[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+[ \t]*$"}

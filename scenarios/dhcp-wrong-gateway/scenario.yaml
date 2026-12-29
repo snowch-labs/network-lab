@@ -1,0 +1,120 @@
+# A DHCP server that names itself as the gateway: the network to fix in lesson 8.2.
+#
+#   pc-1 ---- net1 ---- r1 ---- net3 ---- web
+#   pc-2 ------|     10.7.1.1  10.7.3.1   10.7.3.10
+#   from DHCP  |
+#            server
+#            10.7.1.2, hands out addresses
+#
+# The fault: the server's settings name the server itself, 10.7.1.2, as the gateway, and it does not forward.
+version: 1
+name: dhcp-wrong-gateway
+title: Nobody gets out
+description: Two pcs that have their addresses from DHCP, the server that gave them, a router, and a web server behind it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  dnsmasq:
+    description: hands out addresses, and answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+  asks-for-an-address:
+    description: the host has its address from DHCP, not from this file
+    private_dirs: [/var/lib/dhcp]
+    start: 'ip addr flush dev eth0; : > /etc/resolv.conf; dhclient eth0'
+    stop: 'dhclient -r eth0'
+    check: 'ip -4 addr show dev eth0 | grep -q dynamic'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "the pcs' network"}
+  net3: {subnet: 10.7.3.0/24, description: "web server's network"}
+
+hosts:
+  server:
+    description: hands out addresses with DHCP
+    networks: {net1: 10.7.1.2}
+    gateway: 10.7.1.1
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/office.conf:
+        content: |
+          dhcp-range=10.7.1.100,10.7.1.199,1h
+          dhcp-option=option:router,10.7.1.1
+  r1:
+    description: joins net1 and net3
+    networks: {net1: 10.7.1.1, net3: 10.7.3.1}
+    forwarding: true
+  web:
+    description: a web server on another network
+    networks: {net3: 10.7.3.10}
+    gateway: 10.7.3.1
+  pc-1:
+    description: a host that has its address from the server
+    networks: {net1: 10.7.1.10}
+    services: [asks-for-an-address]
+  pc-2:
+    description: another host that has its address from the server
+    networks: {net1: 10.7.1.11}
+    services: [asks-for-an-address]
+
+faults:
+  names-itself:
+    description: the server hands out its own address as the gateway, and both pcs have it
+    apply:
+      - {host: server, run: "sed -i 's/router,10.7.1.1/router,10.7.1.2/' /etc/dnsmasq.d/office.conf && kill $(cat /run/dnsmasq.pid) && while pgrep dnsmasq >/dev/null; do sleep 0.1; done; dnsmasq"}
+      - {host: pc-1, run: "dhclient -r eth0; dhclient eth0"}
+      - {host: pc-2, run: "dhclient -r eth0; dhclient eth0"}
+    revert:
+      - {host: server, run: "sed -i 's/router,10.7.1.2/router,10.7.1.1/' /etc/dnsmasq.d/office.conf && kill $(cat /run/dnsmasq.pid) && while pgrep dnsmasq >/dev/null; do sleep 0.1; done; dnsmasq"}
+      - {host: pc-1, run: "dhclient -r eth0; dhclient eth0"}
+      - {host: pc-2, run: "dhclient -r eth0; dhclient eth0"}
+
+checks:
+  pc-1-reaches-web:
+    description: pc-1 gets a reply from the web server
+    host: pc-1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.10
+    expect: {regex: "1 (packets )?received"}
+  pc-2-reaches-web:
+    description: pc-2 gets a reply from the web server
+    host: pc-2
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.10
+    expect: {regex: "1 (packets )?received"}
+  pc-1-uses-r1:
+    description: pc-1's default route leads to r1
+    host: pc-1
+    run: ip route show default
+    expect: {contains: "via 10.7.1.1 "}
+  pc-2-uses-r1:
+    description: pc-2's default route leads to r1
+    host: pc-2
+    run: ip route show default
+    expect: {contains: "via 10.7.1.1 "}
+  pc-1-has-a-lease:
+    description: pc-1 has its address from DHCP
+    host: pc-1
+    run: ip -4 addr show dev eth0
+    expect: {contains: " dynamic "}
+  pc-2-has-a-lease:
+    description: pc-2 has its address from DHCP
+    host: pc-2
+    run: ip -4 addr show dev eth0
+    expect: {contains: " dynamic "}
+  server-hands-out-r1:
+    description: a host that asks the server now is told to use r1; the question changes nothing on the pc
+    host: pc-1
+    run: |
+      printf '#!/bin/sh\necho "$1 $router"\n' > /run/told && chmod +x /run/told && udhcpc -i eth0 -C -f -n -q -t 5 -T $LAB_TIMEOUT_SCALE -s /run/told 2>/dev/null
+    expect: {regex: "^bound 10\\.7\\.1\\.1$"}
+  file-names-r1:
+    description: the server's file names r1 as the gateway
+    host: server
+    run: cat /etc/dnsmasq.d/office.conf
+    expect: {regex: "^dhcp-option=(option:router|3),10\\.7\\.1\\.1$"}
+  server-runs:
+    description: the DHCP server runs
+    host: server
+    run: pgrep dnsmasq
+    expect: {status: 0}

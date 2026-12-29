@@ -1,0 +1,114 @@
+# Two resolvers, and one still has the old address of the web server: the network to fix in lesson 8.5.
+#
+#   pc-1 ---- net1 ------------------- dns-1  10.7.1.53
+#   pc-2 ------|   |      |            dns-2  10.7.1.54
+#   10.7.1.10  |  shop    web
+#   10.7.1.11     .20     10.7.1.90, at 10.7.1.80 before
+#
+# The fault: dns-2 was asked while www.shop.test was at 10.7.1.80, and keeps that answer for a day.
+version: 1
+name: dns-old-answer
+title: One pc goes to the old address
+description: Two pcs that ask different resolvers, the shop's name server, and a web server that has moved.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  dnsmasq:
+    description: hands out addresses, and answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "one network"}
+
+hosts:
+  pc-1:
+    description: a host that asks dns-1 for names
+    networks: {net1: 10.7.1.10}
+    resolver: 10.7.1.53
+  pc-2:
+    description: a host that asks dns-2 for names
+    networks: {net1: 10.7.1.11}
+    resolver: 10.7.1.54
+  dns-1:
+    description: asks the shop's name server, and keeps the answer
+    networks: {net1: 10.7.1.53}
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/names.conf:
+        content: |
+          server=/shop.test/10.7.1.20
+  dns-2:
+    description: asks the shop's name server, and keeps the answer
+    networks: {net1: 10.7.1.54}
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/names.conf:
+        content: |
+          server=/shop.test/10.7.1.20
+  shop:
+    description: has the names that end in shop.test
+    networks: {net1: 10.7.1.20}
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/names.conf:
+        content: |
+          host-record=www.shop.test,10.7.1.90,86400
+          local=/shop.test/
+  web:
+    description: the web server, at its new address
+    networks: {net1: 10.7.1.90}
+
+faults:
+  dns-2-has-the-old-one:
+    description: dns-2 asked for the name before it got its new address, and keeps the answer
+    apply:
+      - {host: shop, run: "sed -i 's/10.7.1.90/10.7.1.80/' /etc/dnsmasq.d/names.conf && kill $(cat /run/dnsmasq.pid) && while pgrep dnsmasq >/dev/null; do sleep 0.1; done; dnsmasq"}
+      - {host: pc-2, run: 'for i in 1 2 3 4 5; do [ "$(dig +short +tries=1 www.shop.test)" = 10.7.1.80 ] && exit 0; sleep 1; done; exit 1'}
+      - {host: shop, run: "sed -i 's/10.7.1.80/10.7.1.90/' /etc/dnsmasq.d/names.conf && kill $(cat /run/dnsmasq.pid) && while pgrep dnsmasq >/dev/null; do sleep 0.1; done; dnsmasq"}
+    revert:
+      - {host: dns-2, run: "kill $(cat /run/dnsmasq.pid) && while pgrep dnsmasq >/dev/null; do sleep 0.1; done; dnsmasq"}
+
+checks:
+  pc-2-pings-www:
+    description: pc-2 finds www.shop.test by its name, and gets a reply
+    host: pc-2
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) www.shop.test
+    expect: {regex: "1 (packets )?received"}
+  dns-2-has-the-new-address:
+    description: dns-2 gives the new address
+    host: pc-2
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.54 www.shop.test
+    expect: {stdout: "10.7.1.90"}
+  dns-2-has-the-old-address:
+    description: dns-2 gives the old address
+    host: pc-2
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.54 www.shop.test
+    expect: {stdout: "10.7.1.80"}
+  pc-1-pings-www:
+    description: pc-1 finds www.shop.test by its name, and gets a reply, as at first
+    host: pc-1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) www.shop.test
+    expect: {regex: "1 (packets )?received"}
+  dns-1-answers:
+    description: dns-1 gives the new address, as at first
+    host: pc-1
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.53 www.shop.test
+    expect: {stdout: "10.7.1.90"}
+  shop-answers:
+    description: the shop's name server gives the new address, as at first
+    host: pc-1
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.20 www.shop.test
+    expect: {stdout: "10.7.1.90"}
+  dns-2-runs:
+    description: the resolver on dns-2 runs
+    host: dns-2
+    run: pgrep dnsmasq
+    expect: {status: 0}
+  pc-2-asks-dns-2:
+    description: pc-2's file names dns-2, as at first
+    host: pc-2
+    run: cat /etc/resolv.conf
+    expect: {contains: "nameserver 10.7.1.54"}

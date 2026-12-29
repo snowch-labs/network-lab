@@ -5,14 +5,14 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Seven are drafted: chapter 1, "Your first network", in
+the lessons of each chapter. Eight are drafted: chapter 1, "Your first network", in
 [chapters/first-network.md](chapters/first-network.md), chapter 2, "Ethernet and ARP", in
 [chapters/ethernet-arp.md](chapters/ethernet-arp.md), chapter 3, "Addresses and subnets", in
 [chapters/subnets.md](chapters/subnets.md), chapter 4, "Switches and broadcasts", in
 [chapters/switches.md](chapters/switches.md), chapter 5, "Routers and forwarding", in
 [chapters/routers.md](chapters/routers.md), chapter 6, "Routing tables", in
-[chapters/routing-tables.md](chapters/routing-tables.md), and chapter 7, "ICMP, TTL and packet size", in
-[chapters/icmp-mtu.md](chapters/icmp-mtu.md).
+[chapters/routing-tables.md](chapters/routing-tables.md), chapter 7, "ICMP, TTL and packet size", in
+[chapters/icmp-mtu.md](chapters/icmp-mtu.md), and chapter 8, "DHCP and DNS", in [chapters/dhcp-dns.md](chapters/dhcp-dns.md).
 
 "Network Lab" is a working title.
 
@@ -64,7 +64,7 @@ says what each one means and which chapter comes back to it, as under the first 
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapters 1 to 7 have the list now; the others get it when they are written.
+before a lesson is written. Chapters 1 to 8 have the list now; the others get it when they are written.
 
 ## What the runtime has to provide
 
@@ -74,7 +74,7 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 | Needed from | Packages |
 |---|---|
 | Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
-| Part 2 | traceroute, nftables, dnsmasq (or busybox udhcpd/udhcpc), unbound and dig |
+| Part 2 | traceroute, nftables, dnsmasq, isc-dhcp-client (dhclient), unbound and dig |
 | Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server that can redirect (16.7), a program that can turn keepalive on (13.5), a small proxy, or two (16.5, 16.6) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
 | Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
@@ -248,17 +248,29 @@ Chapter 10 can build on 7.4, which shows one rule of a firewall, and leaves the 
 
 ### 8. DHCP and DNS
 
+New commands: `dhclient -v` and `-r`, `pgrep -a` and `dnsmasq` (8.1), `cat`, `sed -i 's/OLD/NEW/' FILE` and `pkill` (8.2), `dig NAME` and `echo 'LINE' > FILE` (8.3),
+`dig @SERVER`, `dig +trace` and `unbound` (8.4). New words: DHCP and lease (8.1), DHCP option (8.2), DNS, resolver and record (8.3), delegation, recursive and authoritative (8.4), the
+TTL of an answer (8.5). New messages: `No DHCPOFFERS received` (8.1), `Temporary failure in name resolution`, `NOERROR` and `NXDOMAIN` (8.3), `SERVFAIL` (8.4). The option `-x` of dig is
+the answer of the task's manual question. **Drafted:** [chapters/dhcp-dns.md](chapters/dhcp-dns.md).
+
+Relies on: `ip addr` and an address that stays `forever` (1.1), ping and its output (1.2), a prefix (3.1), the broadcast address (3.3), reading a manual page (2.1), hardware addresses (2.2), `ip route` (5.1),
+the default gateway (5.2), forwarding (5.4), and the TTL of a packet (5.3, 7.2).
+
+Tried in the guest: dhclient, dnsmasq, unbound and dig together need 10 MB more in the guest, in a compressed image. A host that has a lease does not take a new gateway until it gives the address back (`dhclient -r`).
+A resolver keeps a failure for five seconds. dnsmasq names itself as the gateway and the resolver when its file names nobody. The page's terminal has no editor, so files are changed with `sed -i` and `echo`; a scenario puts such a file in
+a folder of `private_dirs`, because `sed -i` cannot replace a file that is mounted by itself.
+
 8.5 was added on 2026-12-28. DNS calls the seconds that an answer may be kept its TTL, the word that 1.2 and 5.3
 use for the number of routers left to pass. 8.5 says that the two are different.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 8.1 A host asks for an address | DHCP discover, offer, request, acknowledge | The client is on a network with no server |
-| 8.2 What DHCP hands out | Address, prefix, gateway and DNS server | The server hands out the wrong gateway |
-| 8.3 Names to addresses | A resolver asks a server; `dig` shows the answer | A host has no resolver |
-| 8.4 Asking the right server | Recursive and authoritative servers | A delegation points at the wrong server |
-| 8.5 An answer that is out of date | A resolver keeps an answer for as long as the answer allows, so a change takes time to reach everyone. `dig` shows the seconds that are left | A server has moved to a new address, and one host, which asks another resolver than the rest, still goes to the old one: find where the old answer is kept, and clear it |
-| Task | Bring up a small network where every host gets its address and resolves names | |
+| 8.1 A host without an address | DHCP discover, offer, request, acknowledge, and an address on loan | The DHCP server of one of two networks does not run |
+| 8.2 Can the pc leave its network? | DHCP hands out the address, prefix, gateway and DNS server | The server hands out its own address as the gateway |
+| 8.3 Who knows the address of a name? | A host asks its resolver; `dig` shows the answer | A host asks the router for names |
+| 8.4 Ask the server at the top | Recursive and authoritative servers | A delegation points at the shop's old server |
+| 8.5 A name gets a new address | A resolver keeps an answer for as long as the answer allows, so a change takes time to reach everyone. `dig` shows the seconds that are left | A server has moved to a new address, and one host, which asks another resolver than the rest, still goes to the old one: find where the old answer is kept, and clear it |
+| Task | Bring up a small network where every host gets its address and resolves names. Then find in the manual the option of dig that asks for the name of an address | |
 
 ### 9. Address translation
 
@@ -621,8 +633,8 @@ Three of them are near other pages, and differ like this:
 
 To settle before they are written:
 
-- **A home router from nothing:** the step for the manual is in `man dnsmasq`. So the guest needs `dnsmasq` itself,
-  not busybox in its place, and the manual set needs its page. Neither has it yet.
+- **A home router from nothing:** the step for the manual is in `man dnsmasq`. The guest has `dnsmasq`
+  since chapter 8, and so has the manual set. No lesson says how to give one host always the same address.
 - **One address, many programs:** the guest has none of the kernel modules `nft_nat`, `nft_numgen` (shares
   connections out) and `nft_hash` (keeps a client with one program; `man nft`). Put the client on another network than
   the programs. On the same bridge, the replies go around the translation and every connection fails (tried outside
