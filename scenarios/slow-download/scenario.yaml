@@ -6,7 +6,7 @@
 #
 # link-2 loses one packet of 32 on the way to the pc, always the same ones by their numbers. link-3 takes 80 ms there and back, and 200 ms
 # from step 4 on. Both carry 4 Mbit/s towards the pc. A relay takes a connection and opens one of its own to the server, with a window of
-# 20 000 bytes. So: the direct download has about 0.8 Mbit/s (one connection has the loss and the delay), over r1 it is the same, and over
+# 20 000 bytes. So, by the sum (measured, it is a little less): the direct download has about 0.8 Mbit/s (one connection has the loss and the delay), over r1 it is the same, and over
 # r2 it has 2 (the window in each round trip of link-3), then 0.8 when the archive has moved, and 3 with a window of 75 000 bytes on r2.
 #
 # begin-N is what changes when step N begins (4 and 5), and done-N is what the learner does in it.

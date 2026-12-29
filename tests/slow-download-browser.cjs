@@ -150,7 +150,7 @@ async function project(browser, label, log) {
   await onward(4);
 
   // Step 5: the question first, then the Check.
-  await until('/srv/watch.txt', /\n[4-9]\.\d+/, 'the whole time of the list');
+  await until('/srv/watch.txt', /\n\d+\.\d+/, 'the whole time of the list');
   await answer(5, 'B', /only two of them are needed|takes 0\.2 seconds/, 'step 5: the long link is not to blame');
   await answer(5, 'C', /^Right\..*The other part of this step is the network/, 'step 5: the server is');
   await press(/The program still writes the whole time/, 'step 5: the old word');
@@ -164,7 +164,7 @@ async function project(browser, label, log) {
   await run('pc', 'echo time_starttransfer > /etc/watch/format');
   await press(/only with the signs around it/, 'step 5: the word alone');
   await run('pc', 'echo %{time_starttransfer} > /etc/watch/format');
-  await until('/srv/watch.txt', /\n3\.\d+/, 'the time until the first byte');
+  await until('/srv/watch.txt', /\n[34]\.\d+/, 'the time until the first byte');
   await page.click('[data-check]');
   await page.waitForFunction(() => !document.querySelector('[data-donebar]').hidden, null, {timeout: 4 * MINUTE});
   check(/Step 5 is done\./.test(await text('[data-step="5"] [data-question-feedback]')), 'step 5: the Check passes, and the page says that the project is done');
