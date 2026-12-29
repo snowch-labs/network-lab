@@ -1,0 +1,248 @@
+# A server that needs a firewall: the task of chapter 10.
+#
+#   admin, server ---- office ---- r1 ==== line, MTU 1300 ==== r2 ---- outside ---- visitor, stranger
+#   10.7.1.10, .80    10.7.1.1  10.7.2.1            10.7.2.2  10.7.3.1       10.7.3.50, .66
+#
+# The line between the routers is narrow, so the server needs the message "Frag needed" to send its long page.
+# The fault leaves only the first rule in the server's list. /etc/nftables.d/new.conf, for part 2, has a mistake in it.
+version: 1
+name: fw-task
+title: A server that needs a firewall
+description: An office with a server and its admin, two routers with a narrow line between them, a visitor and a stranger.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  firewall:
+    description: the finished firewall of the server
+    start: "nft add table ip guard && nft add chain ip guard incoming '{ type filter hook input priority 0; policy drop; }' && nft add rule ip guard incoming iifname lo accept && nft add rule ip guard incoming ct state established,related accept && nft add rule ip guard incoming ip saddr 10.7.3.66 drop && nft add rule ip guard incoming icmp type echo-request accept && nft add rule ip guard incoming tcp dport 80 accept && nft add rule ip guard incoming ip saddr 10.7.1.10 tcp dport 8080 accept"
+    stop: 'nft delete table ip guard'
+    check: 'nft list table ip guard'
+  website:
+    description: two pages for everybody, at port 80
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  staff-page:
+    description: a page for the admin, at port 8080
+    start: 'httpd -h /srv/admin -p 8080'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :8080" | grep -q LISTEN'
+  forgotten-page:
+    description: a test page that somebody forgot, at port 8000
+    start: 'httpd -h /srv/test -p 8000'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :8000" | grep -q LISTEN'
+  mtu-1300:
+    description: the line between the routers carries at most 1300 bytes, so both of its ends have this MTU
+    start: 'i=$(ip -o -4 addr show | sed -n "s/^[0-9]*: \([^ ]*\) .* 10\.7\.2\..*/\1/p"); ip link set "$i" mtu 1300'
+    stop: 'true'
+    check: 'ip link | grep -q " mtu 1300 "'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the office"}
+  line: {subnet: 10.7.2.0/24, description: "the narrow line between the routers, MTU 1300"}
+  outside: {subnet: 10.7.3.0/24, description: "stands for the internet"}
+
+hosts:
+  admin:
+    description: the pc of the person who looks after the server
+    networks: {office: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [gives-up-soon]
+  server:
+    description: a small server, with three web pages
+    networks: {office: 10.7.1.80}
+    gateway: 10.7.1.1
+    services: [firewall, website, staff-page, forgotten-page, gives-up-soon]
+    private_dirs: [/etc/nftables.d]
+    files:
+      /srv/www/index.html: {content: "Welcome to the bus company.\n"}
+      /srv/www/times.txt:
+        content: |
+          Buses from the market square
+          06:05  line 4  to the harbour, by the old bridge and the mill
+          06:35  line 7  to the hospital, by the school and the park
+          07:05  line 4  to the harbour, by the old bridge and the mill
+          07:35  line 7  to the hospital, by the school and the park
+          08:05  line 4  to the harbour, by the old bridge and the mill
+          08:35  line 7  to the hospital, by the school and the park
+          09:05  line 4  to the harbour, by the old bridge and the mill
+          09:35  line 7  to the hospital, by the school and the park
+          10:05  line 4  to the harbour, by the old bridge and the mill
+          10:35  line 7  to the hospital, by the school and the park
+          11:05  line 4  to the harbour, by the old bridge and the mill
+          11:35  line 7  to the hospital, by the school and the park
+          12:05  line 4  to the harbour, by the old bridge and the mill
+          12:35  line 7  to the hospital, by the school and the park
+          13:05  line 4  to the harbour, by the old bridge and the mill
+          13:35  line 7  to the hospital, by the school and the park
+          14:05  line 4  to the harbour, by the old bridge and the mill
+          14:35  line 7  to the hospital, by the school and the park
+          15:05  line 4  to the harbour, by the old bridge and the mill
+          15:35  line 7  to the hospital, by the school and the park
+          16:05  line 4  to the harbour, by the old bridge and the mill
+          16:35  line 7  to the hospital, by the school and the park
+          17:05  line 4  to the harbour, by the old bridge and the mill
+          17:35  line 7  to the hospital, by the school and the park
+          18:05  line 4  to the harbour, by the old bridge and the mill
+          18:35  line 7  to the hospital, by the school and the park
+          19:05  line 4  to the harbour, by the old bridge and the mill
+          19:35  line 7  to the hospital, by the school and the park
+          This is the last line.
+      /srv/admin/index.html: {content: "For the admin only.\n"}
+      /srv/test/index.html: {content: "Test page. Please delete me.\n"}
+      /etc/nftables.d/new.conf:
+        content: |
+          #!/usr/sbin/nft -f
+
+          flush ruleset
+
+          table ip guard {
+          	chain incoming {
+          		type filter hook input priority filter; policy drop;
+          		tcp dport 80 acept
+          	}
+          }
+  r1:
+    description: the office's router
+    networks: {office: 10.7.1.1, line: 10.7.2.1}
+    forwarding: true
+    gateway: 10.7.2.2
+    services: [mtu-1300]
+  r2:
+    description: the router at the other end of the line
+    networks: {line: 10.7.2.2, outside: 10.7.3.1}
+    forwarding: true
+    gateway: 10.7.2.1
+    services: [mtu-1300]
+  visitor:
+    description: somebody who wants the pages
+    networks: {outside: 10.7.3.50}
+    gateway: 10.7.3.1
+    services: [website, gives-up-soon]
+    files:
+      /srv/www/index.html: {content: "News of the day.\n"}
+  stranger:
+    description: somebody who has tried to break in
+    networks: {outside: 10.7.3.66}
+    gateway: 10.7.3.1
+    services: [gives-up-soon]
+
+faults:
+  only-begun:
+    description: the list has only its first rule
+    apply:
+      - {host: server, run: "nft flush chain ip guard incoming && nft add rule ip guard incoming iifname lo accept"}
+    revert:
+      - {host: server, run: "nft flush chain ip guard incoming && nft add rule ip guard incoming iifname lo accept && nft add rule ip guard incoming ct state established,related accept && nft add rule ip guard incoming ip saddr 10.7.3.66 drop && nft add rule ip guard incoming icmp type echo-request accept && nft add rule ip guard incoming tcp dport 80 accept && nft add rule ip guard incoming ip saddr 10.7.1.10 tcp dport 8080 accept"}
+
+checks:
+  visitor-gets-the-page:
+    description: the visitor gets the first page
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80
+    timeout: 60
+    expect: {contains: "Welcome to the bus company."}
+  visitor-gets-the-timetable:
+    description: the visitor gets the long page to its end
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80/times.txt
+    timeout: 60
+    expect: {contains: "This is the last line."}
+  visitor-pings-the-server:
+    description: the visitor gets a reply to its ping
+    host: visitor
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.80
+    expect: {regex: "1 (packets )?received"}
+  admin-pings-the-server:
+    description: the admin gets a reply to its ping
+    host: admin
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.80
+    expect: {regex: "1 (packets )?received"}
+  server-gets-a-page:
+    description: the server gets the visitor's page
+    host: server
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.3.50
+    timeout: 60
+    expect: {contains: "News of the day."}
+  server-reaches-itself:
+    description: the server gets its page for the admin at 127.0.0.1
+    host: server
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 127.0.0.1:8080
+    timeout: 60
+    expect: {contains: "For the admin only."}
+  admin-gets-the-page:
+    description: the admin gets the first page
+    host: admin
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80
+    timeout: 60
+    expect: {contains: "Welcome to the bus company."}
+  admin-gets-the-admin-page:
+    description: the admin gets the page at port 8080
+    host: admin
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8080
+    timeout: 60
+    expect: {contains: "For the admin only."}
+  only-the-admin:
+    description: the visitor does not get the page at port 8080
+    host: visitor
+    run: if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8080 | grep -q .; then echo open; else echo closed; fi
+    timeout: 90
+    expect: {stdout: "closed"}
+  nor-the-office:
+    description: another host in the office does not get the page at port 8080
+    host: r1
+    run: if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8080 | grep -q .; then echo open; else echo closed; fi
+    timeout: 90
+    expect: {stdout: "closed"}
+  test-page-is-closed:
+    description: the admin does not get the test page at port 8000
+    host: admin
+    run: if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8000 | grep -q .; then echo open; else echo closed; fi
+    timeout: 90
+    expect: {stdout: "closed"}
+  port-80-opens-no-door:
+    description: nobody gets the page at port 8080 or the test page by asking from port 80
+    host: r2
+    # The kernel gets only this port to choose from. Without the first number, a connection that has ended would keep the
+    # port for a minute, and a second check would find it taken.
+    run: p=/proc/sys/net/ipv4; echo 0 > $p/tcp_max_tw_buckets; echo 80 > $p/ip_unprivileged_port_start; echo 80 80 > $p/ip_local_port_range; if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8080 | grep -q . || timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8000 | grep -q .; then echo open; else echo closed; fi; echo 32768 60999 > $p/ip_local_port_range; echo 1024 > $p/ip_unprivileged_port_start
+    timeout: 90
+    expect: {stdout: "closed"}
+  no-rule-for-a-sender-port:
+    description: no rule lets in what comes from a port of the sender, whatever its state
+    host: server
+    run: nft list chain ip guard incoming | grep accept | grep sport | grep -vE "ct (state (!= new|(established|related)(,(established|related))*)|direction reply) "
+    expect: {status: 1}
+  stranger-gets-no-page:
+    description: the stranger gets no page
+    host: stranger
+    run: if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80 | grep -q . || timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8080 | grep -q . || timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8000 | grep -q .; then echo open; else echo closed; fi
+    timeout: 90
+    expect: {stdout: "closed"}
+  stranger-gets-no-reply:
+    description: the stranger gets no reply to its ping
+    host: stranger
+    run: ping -c 1 -W $LAB_TIMEOUT_SCALE 10.7.1.80
+    expect: {status: 1, regex: " 0 received"}
+  server-has-its-pages:
+    description: the program with the page for the admin still runs on the server
+    host: server
+    run: ss -lnt "sport = :8080"
+    expect: {contains: "LISTEN"}
+  list-is-there:
+    description: the server drops what its list does not name
+    host: server
+    run: nft list chain ip guard incoming
+    expect: {regex: "policy drop"}
+  rule-for-the-stranger:
+    description: a rule in the list drops what comes from the stranger
+    host: server
+    run: nft list chain ip guard incoming
+    expect: {regex: "ip saddr 10\\.7\\.3\\.66 (counter .*)?(drop|reject)"}

@@ -1,0 +1,118 @@
+# A firewall that drops the wrong port: the network to fix in lesson 10.1.
+#
+#   visitor, stranger ---- outside ---- r1 ---- inside ---- web
+#   10.7.1.50, .66        10.7.1.1  10.7.2.1     10.7.2.80
+#
+# web has a page for everybody at port 80, and one for its staff at port 8080. The fault: r1 drops port 80, and not 8080.
+version: 1
+name: fw-wrong-port
+title: Visitors get no page
+description: Two hosts outside, a router with a firewall, and a web server with two pages behind it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  firewall:
+    description: drops everything from one address, and port 8080
+    start: "nft add table ip shield && nft add chain ip shield transit '{ type filter hook forward priority 0; policy accept; }' && nft add rule ip shield transit ip saddr 10.7.1.66 drop && nft add rule ip shield transit tcp dport 8080 drop"
+    stop: 'nft delete table ip shield'
+    check: 'nft list table ip shield'
+  website:
+    description: a page for everybody, at port 80
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  staff-page:
+    description: a page for the staff, at port 8080
+    start: 'httpd -h /srv/admin -p 8080'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :8080" | grep -q LISTEN'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  outside: {subnet: 10.7.1.0/24, description: "the network of the visitors"}
+  inside: {subnet: 10.7.2.0/24, description: "the web server's network"}
+
+hosts:
+  visitor:
+    description: somebody who wants the page
+    networks: {outside: 10.7.1.50}
+    gateway: 10.7.1.1
+    services: [gives-up-soon]
+  stranger:
+    description: somebody who has sent web far too many requests
+    networks: {outside: 10.7.1.66}
+    gateway: 10.7.1.1
+    services: [gives-up-soon]
+  r1:
+    description: the router between the two networks, with a firewall
+    networks: {outside: 10.7.1.1, inside: 10.7.2.1}
+    forwarding: true
+    services: [firewall]
+  web:
+    description: the web server, with two pages
+    networks: {inside: 10.7.2.80}
+    gateway: 10.7.2.1
+    services: [website, staff-page]
+    files:
+      /srv/www/index.html: {content: "Welcome to the theatre.\n"}
+      /srv/admin/index.html: {content: "For staff only.\n"}
+
+faults:
+  drops-the-page:
+    description: r1 drops port 80, where the page for everybody is
+    apply:
+      - {host: r1, run: "nft flush chain ip shield transit && nft add rule ip shield transit ip saddr 10.7.1.66 drop && nft add rule ip shield transit tcp dport 80 drop"}
+    revert:
+      - {host: r1, run: "nft flush chain ip shield transit && nft add rule ip shield transit ip saddr 10.7.1.66 drop && nft add rule ip shield transit tcp dport 8080 drop"}
+
+checks:
+  visitor-gets-the-page:
+    description: the visitor gets the page for everybody
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80
+    timeout: 60
+    expect: {contains: "Welcome to the theatre."}
+  staff-page-is-closed:
+    description: the visitor does not get the page for the staff
+    host: visitor
+    run: if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80:8080 | grep -q .; then echo open; else echo closed; fi
+    timeout: 90
+    expect: {stdout: "closed"}
+  stranger-stays-out:
+    description: the stranger gets neither page
+    host: stranger
+    run: if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80 | grep -q . || timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80:8080 | grep -q .; then echo open; else echo closed; fi
+    timeout: 90
+    expect: {stdout: "closed"}
+  web-has-its-page:
+    description: web gives its page inside, as at first
+    host: r1
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80
+    timeout: 60
+    expect: {contains: "Welcome to the theatre."}
+  web-has-its-staff-page:
+    description: web gives the page for the staff inside, as at first
+    host: r1
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80:8080
+    timeout: 60
+    expect: {contains: "For staff only."}
+  list-is-there:
+    description: r1 has the list transit in the table shield
+    host: r1
+    run: nft list chain ip shield transit
+    expect: {regex: "hook forward"}
+  rule-drops-80:
+    description: a rule in the list drops port 80
+    host: r1
+    run: nft list chain ip shield transit
+    expect: {regex: "tcp dport 80 (drop|reject)"}
+  rule-drops-8080:
+    description: a rule in the list drops port 8080
+    host: r1
+    run: nft list chain ip shield transit
+    expect: {regex: "tcp dport 8080 (drop|reject)"}

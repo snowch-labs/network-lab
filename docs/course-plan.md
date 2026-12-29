@@ -5,15 +5,15 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Nine are drafted: chapter 1, "Your first network", in
+the lessons of each chapter. Ten are drafted: chapter 1, "Your first network", in
 [chapters/first-network.md](chapters/first-network.md), chapter 2, "Ethernet and ARP", in
 [chapters/ethernet-arp.md](chapters/ethernet-arp.md), chapter 3, "Addresses and subnets", in
 [chapters/subnets.md](chapters/subnets.md), chapter 4, "Switches and broadcasts", in
 [chapters/switches.md](chapters/switches.md), chapter 5, "Routers and forwarding", in
 [chapters/routers.md](chapters/routers.md), chapter 6, "Routing tables", in
 [chapters/routing-tables.md](chapters/routing-tables.md), chapter 7, "ICMP, TTL and packet size", in
-[chapters/icmp-mtu.md](chapters/icmp-mtu.md), chapter 8, "DHCP and DNS", in [chapters/dhcp-dns.md](chapters/dhcp-dns.md), and chapter 9, "Address
-translation", in [chapters/nat.md](chapters/nat.md).
+[chapters/icmp-mtu.md](chapters/icmp-mtu.md), chapter 8, "DHCP and DNS", in [chapters/dhcp-dns.md](chapters/dhcp-dns.md), chapter 9, "Address
+translation", in [chapters/nat.md](chapters/nat.md), and chapter 10, "Firewalls", in [chapters/firewalls.md](chapters/firewalls.md).
 
 "Network Lab" is a working title.
 
@@ -65,7 +65,7 @@ says what each one means and which chapter comes back to it, as under the first 
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapters 1 to 9 have the list now; the others get it when they are written.
+before a lesson is written. Chapters 1 to 10 have the list now; the others get it when they are written.
 
 ## What the runtime has to provide
 
@@ -299,13 +299,23 @@ rule that fits counts has one in a hint of 9.3.
 
 ### 10. Firewalls
 
+New commands: `nft add rule ip TABLE CHAIN tcp dport PORT drop`, `nft -a list ruleset` and `nft delete rule ip TABLE CHAIN handle NUMBER` (10.1), `nft insert rule`, also with `handle NUMBER` (10.2),
+`ct state established,related accept` (10.3), `iifname lo accept` and `icmp type echo-request accept` (10.4). New words: handle (10.1), connection tracking and state (10.3), default drop (10.4). No new messages. The option `-c` of nft is the answer
+of the task's manual question. **Drafted:** [chapters/firewalls.md](chapters/firewalls.md).
+
+Relies on: loopback (1.3), ping and its output (1.2), reading a manual page (2.1), tcpdump (2.2, 2.4), a prefix (3.1), forwarding (5.4), a narrow link and `Frag needed` (7.3, 7.4), a firewall with its table, chain and rule, `nft list ruleset` and
+`nft delete table` (7.4), `nft add rule` and `nft flush chain` (9.1), `tcpdump -i any`, `ip saddr ADDRESS accept` and the router's note about each conversation (9.2), `wget -qO - ADDRESS`, ports, `Connection refused` and `Connection timed out` (9.3).
+
+Tried in the guest: a new list, and a new policy for a list, need braces, semicolons and quotation marks, so the networks bring the lists, and the learner types only rules. tcpdump sees a packet before the list for `hook input` does. A host with
+*policy drop* also drops what it sends to 127.0.0.1. With `ct state established` and without `related`, short web pages pass a narrow link and long ones stop. The guest has the kernel module for `reject`, which 13.4 needs; no lesson before that names the word.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 10.1 A rule that drops | An nftables table, chain and rule | A rule drops the wrong port |
-| 10.2 The order of rules | The first matching rule decides | An accept rule below a drop rule |
-| 10.3 Replies and connection state | Allow established traffic back in | Replies are dropped because state is not allowed |
-| 10.4 Default drop | Drop everything, then allow what is needed | The default drop also drops ping that should work |
-| Task | Write a firewall for a small server | |
+| 10.1 A firewall on the way | A list for *hook input* is for packets to the host itself, and one for *hook forward* for packets that it passes on. One rule is taken away by its handle | A router drops the port of the page for everybody, and not that of the page for the staff |
+| 10.2 Two rules for one host | The first rule that accepts or drops a packet decides, not the more exact or the newer one | The rule for the office stands below the one that drops the port, and a stolen laptop must stay out |
+| 10.3 An office that lets nobody in | A reply is a packet of its own. The state of its conversation lets it in | A shop's own firewall drops the answers that the shop asked for |
+| 10.4 Only what is on the list | Default drop: everything that should work needs a rule, also what a host sends to itself | A router's list does not name the pings of a monitor |
+| Task | Write a firewall for a small server, with a long page behind a narrow line. Then find in the manual the option of nft that only looks for mistakes | |
 
 ### 11. IPv6
 

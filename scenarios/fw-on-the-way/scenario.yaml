@@ -1,0 +1,62 @@
+# A router with a firewall between a visitor and a web server: the example of lesson 10.1.
+#
+#   visitor ---- outside ---- r1 ---- inside ---- web
+#   10.0.1.50    10.0.1.1  10.0.2.1     10.0.2.80
+#
+# r1 drops port 80 in its list for hook input, and its list for hook forward is empty. r1 has a page of its own too.
+version: 1
+name: fw-on-the-way
+title: A firewall on the way
+description: A visitor, a router with a firewall, and a web server behind it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  firewall:
+    description: two lists; the one for packets to r1 itself drops port 80
+    start: "nft add table ip guard && nft add chain ip guard incoming '{ type filter hook input priority 0; policy accept; }' && nft add rule ip guard incoming tcp dport 80 drop && nft add chain ip guard passing '{ type filter hook forward priority 0; policy accept; }'"
+    stop: 'nft delete table ip guard'
+    check: 'nft list table ip guard'
+  website:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  outside: {subnet: 10.0.1.0/24, description: "the visitor's network"}
+  inside: {subnet: 10.0.2.0/24, description: "the web server's network"}
+
+hosts:
+  visitor:
+    description: somebody who wants the page
+    networks: {outside: 10.0.1.50}
+    gateway: 10.0.1.1
+    services: [gives-up-soon]
+  r1:
+    description: the router between the two networks, with a firewall
+    networks: {outside: 10.0.1.1, inside: 10.0.2.1}
+    forwarding: true
+    services: [firewall, website]
+    files:
+      /srv/www/index.html: {content: "Router r1: all is well.\n"}
+  web:
+    description: the web server
+    networks: {inside: 10.0.2.80}
+    gateway: 10.0.2.1
+    services: [website]
+    files:
+      /srv/www/index.html: {content: "Welcome to the library.\n"}
+
+checks:
+  visitor-gets-the-page:
+    description: the visitor gets web's page
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.0.2.80
+    timeout: 60
+    expect: {contains: "Welcome to the library."}
