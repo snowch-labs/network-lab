@@ -182,7 +182,7 @@ async function word(page, check) {
   const RIGHT = /^Right: fibmatch\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
   for (const [typed, want] of [['show', /command of its own beside get/], ['nexthop', /words under get/], ['from', /still one way/], ['ip route get oif', /still one way/], ['cached', /shows the list/], ['ip -d route get 10.7.3.1', /options stand before route/], ['-details', /options stand before route/], ['whole', /get a single route/],
-    ['Fibmatch', RIGHT], ['"fibmatch"', RIGHT], ['fibmatch.', RIGHT], ['the word fibmatch', RIGHT], ['ip route get fibmatch', RIGHT], ['ip r get fibmatch 10.7.3.1', RIGHT], ['leaf1# ip route get fibmatch 10.7.3.1', RIGHT], ['ip route get 10.7.3.1 fibmatch', RIGHT], ['get fibmatch', RIGHT], ['fibmatch', RIGHT]]) {
+    ['Fibmatch', RIGHT], ['"fibmatch"', RIGHT], ['fibmatch.', RIGHT], ['the word fibmatch', RIGHT], ['ip route get fibmatch', RIGHT], ['ip r get fibmatch 10.7.3.1', RIGHT], ['leaf1# ip route get fibmatch 10.7.3.1', RIGHT], ['ip route get 10.7.3.1 fibmatch', RIGHT], ['get fibmatch', RIGHT], ['ip -4 route get fibmatch 10.7.3.1', RIGHT], ['the word is fibmatch', RIGHT], ['ip route get to 10.7.3.1 fibmatch', RIGHT], ['fibmatch', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');
     check(want.test(await page.locator('[data-question-feedback]').textContent()), `the word ${typed} gets its own reply`);

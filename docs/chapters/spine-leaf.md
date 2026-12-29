@@ -268,9 +268,9 @@ traceroute -n -w 1 10.0.2.11
 
 **What is on line 2?** (The times are left out.)
 
-| Choice | Shown as output | Real mistake it names |
+| Choice | Shown as | Real mistake it names |
 |---|---|---|
-| A | `2  10.0.11.1  10.0.21.1  10.0.11.1`: the spines take turns | "Both ways are used, so one packet goes here and the next one there." |
+| A | The spines take turns: 10.0.11.1, 10.0.21.1, 10.0.11.1 | "Both ways are used, so one packet goes here and the next one there." |
 | B | Six addresses: both spines, for each packet | "Both ways are used, so each packet goes out twice, to be safe." |
 | C (answer) | One address: the same spine for all three packets | — |
 
@@ -666,7 +666,7 @@ Hints:
 | `spine1-is-as-planned` or `spine2-is-as-planned` fails | An address or a file on a spine has changed, and both spines were right. Choose **Reset network**, and change only the leaves. |
 | `nobody-typed-a-route-on-leaf1` or `nobody-typed-a-route-on-leaf2` fails | leaf1 or leaf2 has a route that somebody typed, and at first they had none. BGP should bring all the ways. Choose **Reset network**, and begin again. |
 | `leaf1-has-its-planned-addresses` or `leaf2-has-its-planned-addresses` fails | An address on leaf1 or leaf2 has changed, and these were right. Choose **Reset network**, and begin again. |
-| `leaf1-keeps-the-rest`, `leaf2-keeps-its-files` or `leaf3-keeps-its-files` fails | In a file about a spine on one of the leaves, something has changed that was right. Only one line in all of these files is wrong. Choose **Reset network**, and begin again. |
+| `leaf1-keeps-the-rest`, `leaf2-keeps-its-files` or `leaf3-keeps-its-files` fails | In a file on one of the leaves, something has changed that was right. Choose **Reset network**, and begin again. |
 | `leaf1-names-spine2` fails | leaf1 and spine2 do not agree about a number. Look at the session on both. Which one says *BGP Error*? Compare its file about the other one with the plan. |
 | `leaf3-has-its-planned-addresses` fails | Compare the addresses of leaf3 with the plan, digit by digit. Each interface has one address, with /24 at the end. |
 | `leaf2-file-is-right` fails | leaf2 has a session with both spines. But does its file let it use more than one way? |
@@ -772,7 +772,7 @@ The course has these pages already. Before the guess, no note says how many swit
 - **The smallest networks that teach it.** With a pc and a server, the whole fabric has seven hosts, as many as the largest network of chapter 19. 27.2's example has two leaves, and so six hosts. Where only routes and sessions are read (four of the seven networks), the five switches are enough. 27.3's network to fix has a pc too.
 - **leaf1 starts last of the switches,** and waits until it has both ways to every rack.
 - **A broken cable is off at both ends.** The network between two hosts is a switch of its own, so an interface that is off at one end does not show at the other.
-- **Linux sends *Destination Net Unreachable* at most once a second** when `net.ipv4.icmp_ratelimit` is 0. So 27.3 uses one ping, and not a trace right after it: that one would show stars.
+- **Linux also limits *Destination Net Unreachable* by itself.** With `net.ipv4.icmp_ratelimit` set to 0, as here, such a message was left out when it came within a second of another one. So 27.3 uses one ping, and not a trace right after it: that one would show stars.
 
 ---
 

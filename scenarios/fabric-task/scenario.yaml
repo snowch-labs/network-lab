@@ -357,7 +357,7 @@ checks:
   leaf1-keeps-the-rest:
     description: the file about spine1 on leaf1 is as it was, and so is what leaf1 takes and announces
     host: leaf1
-    run: '[ "$(cat /etc/bird/spine1.conf | tr ''\n'' '' '')" = ''local as 65010; neighbor 10.7.11.1 as 65200; ipv4 { import all; export all; }; '' ] && grep -qx ''ipv4 { import all; export all; };'' /etc/bird/spine2.conf'
+    run: '[ "$(cat /etc/bird/spine1.conf | tr ''\n'' '' '')" = ''local as 65010; neighbor 10.7.11.1 as 65200; ipv4 { import all; export all; }; '' ] && grep -qx ''ipv4 { import all; export all; };'' /etc/bird/spine2.conf && grep -qE ''^ *merge paths( on| yes)?( limit [0-9]+)?;'' /etc/bird/ways.conf'
     timeout: 20
     expect: {status: 0}
   leaf2-keeps-its-files:
@@ -369,7 +369,7 @@ checks:
   leaf3-keeps-its-files:
     description: the files about the spines on leaf3 are as they were
     host: leaf3
-    run: '[ "$(cat /etc/bird/spine1.conf /etc/bird/spine2.conf | tr ''\n'' '' '')" = ''local as 65030; neighbor 10.7.13.1 as 65200; ipv4 { import all; export all; }; local as 65030; neighbor 10.7.23.1 as 65200; ipv4 { import all; export all; }; '' ]'
+    run: '[ "$(cat /etc/bird/spine1.conf /etc/bird/spine2.conf | tr ''\n'' '' '')" = ''local as 65030; neighbor 10.7.13.1 as 65200; ipv4 { import all; export all; }; local as 65030; neighbor 10.7.23.1 as 65200; ipv4 { import all; export all; }; '' ] && grep -qE ''^ *merge paths( on| yes)?( limit [0-9]+)?;'' /etc/bird/ways.conf'
     timeout: 20
     expect: {status: 0}
   leaf2-file-is-right:

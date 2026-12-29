@@ -23,7 +23,7 @@ mountTask({
       if (!ok['spine1-is-as-planned'] || !ok['spine2-is-as-planned']) return '<p>An address or a file on a spine has changed, and both spines were right. Choose <strong>Reset network</strong>, and change only the leaves.</p>';
       if (!ok['nobody-typed-a-route-on-leaf1'] || !ok['nobody-typed-a-route-on-leaf2']) return '<p>leaf1 or leaf2 has a route that somebody typed, and at first they had none. BGP should bring all the ways. Choose <strong>Reset network</strong>, and begin again.</p>';
       if (!ok['leaf1-has-its-planned-addresses'] || !ok['leaf2-has-its-planned-addresses']) return '<p>An address on leaf1 or leaf2 has changed, and these were right. Choose <strong>Reset network</strong>, and begin again.</p>';
-      if (!ok['leaf1-keeps-the-rest'] || !ok['leaf2-keeps-its-files'] || !ok['leaf3-keeps-its-files']) return '<p>In a file about a spine on one of the leaves, something has changed that was right. Only one line in all of these files is wrong. Choose <strong>Reset network</strong>, and begin again.</p>';
+      if (!ok['leaf1-keeps-the-rest'] || !ok['leaf2-keeps-its-files'] || !ok['leaf3-keeps-its-files']) return '<p>In a file on one of the leaves, something has changed that was right. Choose <strong>Reset network</strong>, and begin again.</p>';
       if (!ok['leaf1-names-spine2']) return '<p>leaf1 and spine2 do not agree about a number. Look at the session on both. Which one says <em>BGP Error</em>? Compare its file about the other one with the plan.</p>';
       if (!ok['leaf3-has-its-planned-addresses']) return '<p>Compare the addresses of leaf3 with the plan, digit by digit. Each interface has one address, with /24 at the end.</p>';
       if (!ok['leaf2-file-is-right']) return '<p>leaf2 has a session with both spines. But does its file let it use more than one way?</p>';
@@ -37,7 +37,7 @@ mountTask({
   },
   question: {
     // The word alone, or in a whole command, with an address before or after it.
-    accept: when(/^(?:[\d.\/]+ )?(?:to )?fibmatch(?: .*)?$/i),
+    accept: when(/^(?:-.* r[a-z]* g[a-z]* )?(?:is )?(?:(?:to )?[\d.\/]+ )?fibmatch(?: .*)?$/i),
     replies: [
       [when(/^(?:show|list|ls)\b/i), '<p><strong>Not this one.</strong> It is a command of its own beside <code>get</code>, and it prints every route of the list. Look for a word that is used together with <code>get</code>.</p>'],
       [when(/^(?:nexthop|via|weight)\b/i), '<p><strong>Not this one.</strong> It stands in a route that you add, or in the output. Look at the words under <em>get</em>.</p>'],

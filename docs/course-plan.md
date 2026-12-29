@@ -622,7 +622,7 @@ Nothing of chapters 12 to 16 and 20 to 26.
 
 The fabric runs BGP, with an AS number for each leaf and one for both spines, because chapters 28 (EVPN) and 29 (anycast) build on BGP. Tried in the guest: BIRD 2.0.12 gives Linux several BGP ways with `merge paths on` in `protocol kernel`, and `birdc configure` changes it while the sessions stay up.
 Two spines, three leaves, a pc and a server leave 23 of 95 MB free. Where a lesson only reads routes and sessions, the five switches are enough. With Linux's default, all packets between the same two addresses take the same way: 16 connections to one address on two servers
-were split 9 and 7 only with `net.ipv4.fib_multipath_hash_policy` set to 1 (tried on 2026-12-28). That setting stays for the last project of the final part. Which way a pair of addresses gets can differ from one learner to the next, so no question asks for it.
+were split 9 and 7 only with `net.ipv4.fib_multipath_hash_policy` set to 1 (tried on 2026-12-28). That setting stays for the last project of the final part. Which way a pair of addresses gets is the same for every learner, but can change with a new machine, so no question asks for it.
 
 | Lesson | The idea | Fix step |
 |---|---|---|

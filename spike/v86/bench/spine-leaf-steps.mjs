@@ -58,7 +58,7 @@ export const sections = {
   ],
   "27.1-more": [
     // The right address beside the wrong one; the wrong prefix; spine2 made to fit leaf2.
-    up("fabric-silent-leaf", "wrong-address"), add("leaf2", "10.7.22.2"), checks(but(OK1, "leaf2-lost-the-other-address")), del("leaf2", "10.7.23.2"), checks(OK1), del("leaf2", "10.7.22.2"), on("leaf2", "ip addr add 10.7.22.2/16 dev eth2", NONE), checks({...but(OLD1, "leaf2-lost-the-other-address"), "spine2-has-three-leaves": true}),
+    up("fabric-silent-leaf", "wrong-address"), add("leaf2", "10.7.22.2"), checks(but(OK1, "leaf2-lost-the-other-address")), del("leaf2", "10.7.23.2"), checks(OK1), del("leaf2", "10.7.22.2"), on("leaf2", "ip addr add 10.7.22.2/16 dev eth2", NONE), checks(but(OLD1, "spine2-has-three-leaves")),
     // The right address on the wrong interface, left there; both prefixes side by side.
     add("leaf2", "10.7.22.2"), checks(but(OK1, "leaf2-lost-the-other-address")), on("leaf2", "ip addr del 10.7.22.2/16 dev eth2", NONE), checks(OK1), add("leaf2", "10.7.22.2", "eth1"), checks(but(OK1, "leaf2-keeps-the-rest")),
   ],
