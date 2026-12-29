@@ -411,4 +411,33 @@ service on node loads them. So no other lesson changes, and the machine stays as
 
 ## What I verified
 
-VERIFIED
+In the course's own machine (Debian 12, kernel 6.1.0-59-686, 32-bit, 128 MB, under v86 in headless Chromium), with the two modules of `site/nft-modules/` put in as the page does it. This runs
+the commands of step 1 and compares the results:
+
+```sh
+node bench/first-network.mjs --steps ./many-programs-steps.mjs "1 one program" "1 other ways"
+```
+
+The other sections go in pairs too: four guests with these checks starve each other on a computer with four processors. There are 128 expectations, and each of them held.
+
+- **Step 1** Without a rule, wget says *Network is unreachable*. Refused: a rule for everything that comes in at `eth0`, which takes web-2 and web-3 away; the interface `eth1` of 9.3; web-3 in place of web-1; an address that no host has;
+  the address of the service on web-1 with a route to it, which gives the right page; the table taken away. Accepted: with the port, with the interface `eth0`, with a counter, and with 10.96.0.1 on node.
+- **Step 2** Nine connections go to web-1, web-2 and web-3 in turn, three times. Refused: the new rule below the old one; `mod 4` and `mod 2` with a map of three; an empty list; `jhash ip saddr`; one rule for each program where each counts for itself. Accepted:
+  `numgen random`; one rule for each program with a chance of one in three and then one in two; the new rule above the old one; `symhash`, which looks at the ports too.
+- **Step 3** Of nine connections some fail with *curl: (7)*. web-2 replies to a ping, wget says *Connection refused*, and `ss -ltn` shows 127.0.0.1:80. Refused: the right rule below the old one; `mod 3` with a map of two; a gap in the numbers of the map; all to web-1; web-2 mended
+  and left in the rule; web-3 stopped. Accepted: three numbers for two programs; by chance.
+- **Step 4** The state that step 3 leaves fails after `begin-4`. Refused: a counter; the right rule below it; `symhash`; `jhash tcp sport`; web-2 left out; a number without a program. Accepted: `jhash ip saddr` seven times, each with another random start; with `ip daddr` beside it;
+  a map with ranges of addresses; and with masquerade on node, where every program greets node.
+- **The build** of step 4 from nothing, with its five faults, gives the same results of the checks as going there step by step.
+
+`tests/many-programs-browser.cjs` does all four steps in Chromium at 390 px light and 1200 px dark, with the rules typed as the page shows them.
+
+**Kubernetes.** Read in the sources of its documentation (*Virtual IPs and Service Proxies*, *Service*, *Pod Lifecycle*) and in kube-proxy's own code for nftables (`pkg/proxy/nftables/proxier.go`), on 2026-12-29: ClusterIP and
+endpoints; a program chosen at random, with `numgen random mod N map`; the readiness probe that takes a pod out; and session affinity, which is off by default and lasts 10800 seconds.
+
+**The manual page.** Read in the course's own set, nft(8): the part on hash expressions comes right after the one on numgen, and has the word *load-balancing*.
+
+**Not verified**
+
+- The links to manpages.debian.org, and kubernetes.io itself: this session's network does not allow those hosts.
+- Nothing was run on a real phone. No learner has tried the text.
