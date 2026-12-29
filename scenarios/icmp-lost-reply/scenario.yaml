@@ -66,7 +66,7 @@ checks:
     run: for a in 10.7.1.10; do ip route get $a | grep -q "via 10.7.12.1 " || exit 1; done
     expect: {status: 0}
   request-arrives:
-    description: every router on the way there has its route
+    description: r1 gets a reply from the server, so the way there works from r1 on
     host: r1
     run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.10
     expect: {regex: "1 (packets )?received"}
@@ -75,3 +75,8 @@ checks:
     host: r2
     run: '! ip route get 10.7.1.10'
     expect: {status: 0}
+  pc-gets-past-r1:
+    description: the pc gets a reply from r1's address on net12
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.12.1
+    expect: {regex: "1 (packets )?received"}

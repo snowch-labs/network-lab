@@ -111,8 +111,18 @@ checks:
     host: pc
     run: cat /sys/class/net/eth0/mtu
     expect: {stdout: "1500"}
-  routers-send-1500:
-    description: the links between the pc and r3 have an MTU of 1500
+  r1-is-1500:
+    description: both of r1's interfaces have an MTU of 1500
+    host: r1
+    run: cat /sys/class/net/eth0/mtu /sys/class/net/eth1/mtu | sort -u
+    expect: {stdout: "1500"}
+  r2-is-1500:
+    description: both of r2's interfaces have an MTU of 1500
     host: r2
     run: cat /sys/class/net/eth0/mtu /sys/class/net/eth1/mtu | sort -u
+    expect: {stdout: "1500"}
+  r3-other-is-1500:
+    description: r3's interface on net23 has an MTU of 1500
+    host: r3
+    run: cat /sys/class/net/{if:net23}/mtu
     expect: {stdout: "1500"}

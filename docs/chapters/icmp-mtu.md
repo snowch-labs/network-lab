@@ -21,7 +21,7 @@ the messages `Destination Net Unreachable` (6.1) and `Time to live exceeded` (6.
 Commands and options this chapter teaches, in order: `ping -s` and `ping -M do` (7.3), `ip link set INTERFACE mtu NUMBER` (7.3), `nft list ruleset` and
 `nft delete table ip NAME` (7.4; chapter 10 teaches `nft` itself). New settings and options that are only shown: `net.ipv4.ip_default_ttl` (7.2) and `ping -t` (7.2).
 New words: **ICMP message** (7.1), **MTU**, **header**, **fragment** and **DF** (7.3), **firewall** and **path MTU discovery** (7.4). New messages:
-`Destination Port Unreachable` and `Redirect Host` in a table (7.1), `Frag needed and DF set` and `message too long` (7.3). The option of the task's manual question
+`Destination Port Unreachable` and `Redirect Host` in one sentence each (7.1), `Frag needed and DF set` and `message too long` (7.3). The option of the task's manual question
 is `--mtu` of traceroute.
 
 Each lesson's idea in one sentence:
@@ -99,7 +99,10 @@ From 10.0.12.2 icmp_seq=1 Destination Host Unreachable
 > IP 10.0.12.2 > 10.0.1.10: ICMP host 10.0.3.99 unreachable, length 92
 > ```
 >
-> Read two things in such a message:
+> tcpdump writes *host* or *net*, and then the address that the packet was for. The message also carries the beginning of the lost packet, so it is longer than the
+> words that you see.
+>
+> Read two things in a message about a lost packet:
 >
 > 1. **Who sent it.** That is where the packet ended. Here it is 10.0.12.2, r2's address on the link that leads back to the pc.
 > 2. **What it says.** That is the reason.
@@ -107,18 +110,20 @@ From 10.0.12.2 icmp_seq=1 Destination Host Unreachable
 > | ping prints | Who sends it, and why |
 > |---|---|
 > | Destination Net Unreachable | A router that has no route for the address. |
-> | Destination Host Unreachable | The last router. The network is there, but no host answers for the address. On your own network, your own host says this. |
+> | Destination Host Unreachable | A router that asked with ARP and got no answer: from the host, or from the next router. On your own network, your own host says this. |
 > | Time to live exceeded | A router where the TTL got to 0. |
-> | Redirect Host | A router that knows a shorter way, through another router on your network. It still passes the packet on. |
 >
-> There is one more, Destination Port Unreachable: the host is there, but no program takes the packet. At the end of the way, traceroute
-> gets this one. Chapter 12 explains ports.
+> Another one is *Destination Port Unreachable*: the host is there, but no program takes the packet. traceroute gets this one at the end of the way. Chapter 12
+> explains ports.
+>
+> One message is not about a lost packet: *Redirect Host*. A router sends it when another router on your network is the shorter way. It still passes the packet on.
 >
 > **The message goes to the sender of the lost packet.** When a request is lost, that is the host that pings. When a *reply* is
 > lost, it is the other host, because that one sent the reply. Then ping prints nothing.
 >
-> Watch for: nobody sends a message about a lost message. A router also limits how often it sends them. So no message does not prove
-> that all is well.
+> Watch for: when nothing comes back, ping waits about ten seconds before it prints its statistics.
+>
+> Watch for: nobody sends a message about a lost message, and a router limits how often it sends them. So when no message comes, something can still be wrong.
 >
 > Remember: the router that drops a packet tells the sender of that packet. The address says where, and the words say why.
 
@@ -183,7 +188,7 @@ The terminal starts on the pc. On the server, tcpdump prints the request, the re
 |---|---|
 | `pc-reaches-server` | pass |
 | `r2-sends-net1-to-r1` | pass: r2 uses r1 for four addresses of the pc's network, from both halves |
-| `r2-sends-pc-to-r1`, `r2-knows-no-way`, `request-arrives` | not needed to pass; they only choose a hint |
+| `r2-sends-pc-to-r1`, `r2-knows-no-way`, `request-arrives`, `pc-gets-past-r1` | not needed to pass; they only choose a hint |
 
 A default route on r2 through r1 is right too.
 
@@ -192,6 +197,7 @@ Hints:
 | Result | Hint |
 |---|---|
 | `r2-sends-net1-to-r1` passes, but `pc-reaches-server` fails | r2 knows the way back to the pc now. Something else changed on the way: choose **Reset network**, and add only the one route. |
+| `pc-gets-past-r1` fails | The pc does not get as far as r1's other side now, and at first it did. Choose **Reset network**, and add only the one route. |
 | `request-arrives` fails | r1's own pings do not reach the server now, and at first they did. Choose **Reset network**, and add only the one route. |
 | `r2-sends-pc-to-r1` passes | r2 sends packets for the pc to r1 now, but not for every address of its network, 10.7.1.0/24. Give the route the whole network. |
 | `r2-knows-no-way` fails | r2 has a route for the pc's address now, but it does not lead to r1. In the picture, the pc's network is behind r1. What is r1's address on net12? |
@@ -216,8 +222,8 @@ the message goes to the server. The learner has to look there.
 1. **The title.** The plan's title, "Messages that routers send back", says who answers, and that is the question.
 2. **An unknown host, not an unknown network.** Lesson 6.1 has shown `Destination Net Unreachable`. The last router and ARP are new, and the
    learner has seen the same words from the pc itself in 1.2.
-3. **The table names redirects.** Chapter 6 turned them off, because no lesson explained them. A learner meets them on real networks, so
-   they get one row.
+3. **The text names redirects.** Chapter 6 turned them off, because no lesson explained them. A learner meets them on real networks, so
+   they get two sentences.
 4. **A lost reply in the fix step.** The plan says "Read which router sent the error". With a lost request, ping prints the router's address, and
    nobody needs tcpdump. The fault is the one of 5.5, but now the learner finds it from one message.
 
@@ -279,7 +285,7 @@ PING 10.0.3.10 (10.0.3.10) 56(84) bytes of data.
 rtt min/avg/max/mdev = 5.499/5.499/5.499/0.000 ms
 ```
 
-> So one ping tells you how far away a host is, without traceroute: 64 less 61 makes three routers.
+> So one ping tells you how far away a host is, without traceroute: 64 minus 61 is 3, so its reply passed three routers.
 >
 > **You need to know where the TTL started.** The sender chooses the number:
 >
@@ -289,8 +295,8 @@ rtt min/avg/max/mdev = 5.499/5.499/5.499/0.000 ms
 > | Windows | 128 |
 > | Many routers that do not run Linux | 255 |
 >
-> A way through the internet rarely has more than 30 routers. So take the next higher number of the three. A reply with 116 started with 128, and
-> passed 12 routers.
+> A way through the internet rarely has more than 30 routers. So take the smallest of the three that is not below the TTL that you see. A reply
+> with 116 started with 128, and passed 12 routers. A reply with 64 started with 64, and passed none.
 >
 > **It counts the way back.** The reply can take another way than the request, with more routers or fewer. ping does not show how many routers the
 > request passed.
@@ -360,17 +366,17 @@ The terminal starts on the pc.
 |---|---|
 | `pc-reaches-server` | pass |
 | `server-starts-at-64` | pass |
-| `pc-starts-at-64` | pass (it was right) |
+| `pc-starts-at-64`, `r1-starts-at-64`, `r2-starts-at-64`, `r3-starts-at-64` | pass (they were right) |
 | `server-start-changed` | not needed to pass; it only chooses a hint |
 
-Hints:
+Hints. The first one is tried for the pc, r1, r2 and r3 in order, and HOST stands for the first that fits:
 
 | Result | Hint |
 |---|---|
-| `pc-starts-at-64` fails | The pc started its packets with 64, and that was right. Put it back with `sysctl -w net.ipv4.ip_default_ttl=64`. Then look for the host whose replies start too low. |
+| One of the others does not start at 64 | HOST started its packets with 64, and that was right. Put it back on HOST with `sysctl -w net.ipv4.ip_default_ttl=64`, and choose **Check** again. |
 | `server-starts-at-64` passes, but `pc-reaches-server` fails | The server starts with 64 now. Something else changed on the way: choose **Reset network**, and change only this one setting. |
 | `server-start-changed` passes | The server starts with another number than before, but not with 64. Every other host here starts with 64, so give the server the same. |
-| Any other result, first or second wrong check | Ping the server from r3, then from r2 and r1. Each router on the way back takes one off. What is left when the reply gets to r1, and what does r1 do with it? |
+| Any other result, first or second wrong check | Ping the server from r3, then from r2 and r1. Each router on the way back takes one off. What is left when a reply for the pc gets to r1, and what does r1 do with it? |
 | Any other result, later wrong checks | r3 is on the server's own network, so its reply has passed no router. The TTL that r3 sees is the number that the server starts with: 3. Three routers use that up before the pc. |
 
 Done: "Lesson 7.2 done. The server starts with 64 now, and its replies get to the pc with 61."
@@ -450,7 +456,7 @@ From 10.0.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1400)
 ```
 
 > **The size counts the headers.** A *header* is the label at the front of a packet. The IP header has 20 bytes, and ping's own has 8. So the packet has 1400 + 28 = 1428 bytes, and
-> ping shows both numbers in its first line. For an MTU of 1400, the largest ping has 1372 bytes of data.
+> ping shows both numbers in its first line. A line for a reply counts the data and ping's own header, and says 1408. For an MTU of 1400, the largest ping has 1372 bytes of data.
 >
 > **The message** comes from r1, the router in front of the narrow link:
 >
@@ -478,12 +484,13 @@ From 10.0.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1400)
 > ip link set INTERFACE mtu NUMBER
 > ```
 >
-> Both ends of a link need the same MTU.
+> Both ends of a link need the same MTU. An interface drops a packet that is bigger than its own MTU, and sends no message about it.
 >
 > Watch for: a host remembers the size that a router told it. When you ping again at once, the pc itself says *message too long, mtu=1400*, and sends nothing. Linux
 > remembers this for ten minutes. In these labs it is one second.
 >
-> Watch for: use `-M do` for every such test. Without it, Linux decides for itself whether a packet may be split.
+> Watch for: use `-M do` for every such test. Without it, Linux still sets the mark on a packet that fits its own interface. When a router then names a smaller
+> size, Linux splits the next one. So the same ping can fail once, and then work.
 >
 > Remember: a packet with its headers has to fit the MTU of every link on the way. If it may not be split, a router refuses it, and says which size fits.
 
@@ -564,7 +571,7 @@ Hints. The first one is tried for the pc, r1, r2, r3 and the server in order, an
 
 | Result | Hint |
 |---|---|
-| One of the other interfaces has not 1500 | An MTU on HOST changed, and it was right. Choose **Reset network**, and change only the interface that the message is about. |
+| One of the other interfaces does not have 1500 | An MTU on HOST changed, and it was right. Choose **Reset network**, and change only the interface that the message is about. |
 | `r2-link-is-1500` passes, but `large-gets-through` fails | r2's MTU is right now. Something else changed on the way: choose **Reset network**, and change only this one MTU. |
 | `r2-link-is-1000` fails | r2's interface has another MTU than before, but not 1500. Every link here carries 1500 bytes, so every interface needs that number. |
 | `r2-link-is-1000` passes, first or second wrong check | On the pc, run `ping -c 1 -M do -s 1472 10.7.3.10`. The address after `From` belongs to one of the routers in the picture. On that router, look for the MTU that the message names. |
@@ -652,7 +659,8 @@ PING 10.0.3.10 (10.0.3.10) 1400(1428) bytes of data.
 > IP 10.0.12.2 > 10.0.1.10: ICMP 10.0.3.10 unreachable - need to frag (mtu 1400), length 556
 > ```
 >
-> The second line is what ping calls *Frag needed*. Here you see the word *unreachable*, which the rule is about.
+> The second line is what ping calls *Frag needed*. Here you see the word *unreachable*, which the rule is about. Its length of 556 is that of the message, which carries
+> the beginning of the lost packet.
 >
 > **Programs need this message.** Most of them mark their packets *don't fragment*. When a router says which size fits, the sender uses that size from then on.
 > This is called **path MTU discovery**. Without the message, the sender goes on with packets that are too big. A web page then begins to load, and stops: the request is small, and
@@ -751,7 +759,8 @@ pc ── net1 ── r1 ── net12 ── r2 ── net23 ── r3 ══ ne
 >    ping -c 1 -M do -s 1400 10.7.3.10
 >    ```
 >
-> 2. Do the same with tcpdump on r2, and then on r1. Each one shows the packets on the link towards the pc. Which router is the first that does not pass the message on?
+> 2. Do the same with tcpdump on r2, and then on r1: start it, and ping from the pc again. Each one shows the packets on the link towards the pc, until you choose Stop. The message
+>    comes from r3. Which router does not pass it on?
 >
 > 3. On that router, look at the rules, and take away the table that drops the message:
 >
@@ -768,7 +777,7 @@ The terminal starts on the pc.
 |---|---|
 | `pc-hears-too-big` | pass: ping prints r3's message with the MTU of 1300 |
 | `r1-firewall-as-it-was` | pass: r1 still drops redirects |
-| `narrow-link-as-it-was`, `server-link-as-it-was`, `pc-is-1500`, `routers-send-1500` | pass (they were right) |
+| `narrow-link-as-it-was`, `server-link-as-it-was`, `pc-is-1500`, `r1-is-1500`, `r2-is-1500`, `r3-other-is-1500` | pass (they were right) |
 | `r2-still-drops` | not needed to pass; it only chooses a hint |
 
 Hints:
@@ -776,7 +785,7 @@ Hints:
 | Result | Hint |
 |---|---|
 | `narrow-link-as-it-was` or `server-link-as-it-was` fails | The MTU of the server's link changed. This link cannot carry more than 1300 bytes, whatever its ends are set to. Choose **Reset network**, and mend only the router that drops the message. |
-| `pc-is-1500` or `routers-send-1500` fails | An MTU on the way changed, and all of them were right. A smaller one on the pc helps the pc, but every other host would still get no message. Choose **Reset network**, and mend only the router that drops the message. |
+| `pc-is-1500`, `r1-is-1500`, `r2-is-1500` or `r3-other-is-1500` fails | An MTU on the way changed, and all of them were right. A smaller one on the pc would help only the pc, and no other host. Choose **Reset network**, and mend only the router that drops the message. |
 | `r1-firewall-as-it-was` fails | r1's rule dropped only redirects, and that does no harm. Choose **Reset network**, and take away only the table that drops *destination unreachable*. |
 | `r2-still-drops` fails | r2 does not drop the message any more. Something else changed on the way: choose **Reset network**, and take away only that one table. |
 | `r2-still-drops` passes, first or second wrong check | Watch the link towards the pc with `tcpdump -n icmp`, first on r3, then on r2 and r1, and ping from the pc each time. r3 sends a message to the pc. On which router do you not see it any more? |
@@ -825,6 +834,9 @@ The terminal starts on the pc. The task has two parts.
 >
 > **Done when:** `eth0` on the pc has the smallest MTU of the way, and no other MTU has changed.
 >
+> Leave r1 as it is, although it is at the other end of the pc's link. Everything that comes from the server has already passed the narrowest link, so it is small
+> enough for the pc.
+>
 > Where to look: the largest ping for an MTU is in 7.3, and so is the command that sets one. A router names only the MTU of its own next link, so ask again after each answer.
 
 | Check | Must |
@@ -838,13 +850,13 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| One of the links changed | An MTU on a router or on the server changed. Those links cannot carry more. Choose **Reset network**, and change only the pc's `eth0`. |
+| One of the links changed | An MTU on a router or on the server changed. This task changes only the pc. Choose **Reset network**, and set only the MTU of the pc's `eth0`. |
 | `pc-sends-what-fits` passes, but `largest-gets-through` fails | The pc's MTU is right now. Something else changed: choose **Reset network**, and change only the pc's MTU. |
 | `pc-is-1500` passes | The pc's `eth0` still has an MTU of 1500. Ping the server with a packet of that size, `ping -c 1 -M do -s 1472 10.7.3.10`. Which MTU does the message name? |
 | `pc-is-1420` or `pc-is-1360` passes | An MTU of 1420 (or: 1360) fits the link that the message was about, but a later one is narrower. Take 28 off for the headers, and ping with that size. Which router answers now? |
-| `pc-is-1288` passes | A ping with 1288 bytes of data gets through. But the MTU counts the headers too, and they have 28 bytes. |
+| `pc-is-1288` passes | 1288 is only the number of data bytes. The MTU counts the headers too, and they have 28 bytes. How big is the whole packet? |
 | `pc-not-too-large` fails | The pc's MTU is still larger than that of the narrowest link. Choose **Reset network**, and ping with 1472 bytes of data. Take the MTU that the message names, less 28 for the headers, and ping again, until the server replies. |
-| Any other result | Every packet gets through now, but the pc could send larger ones. Which is the last MTU that a router's message names? |
+| Any other result | The pc's MTU is smaller than it has to be, so the pc itself refuses larger pings. Choose **Reset network**, and ping again, beginning with 1472 bytes of data. The last MTU that a router's message names is the one that you need. |
 
 Passed: "Right. Part 1 is done. The narrowest link has an MTU of 1316, and the pc sends nothing larger now."
 
@@ -873,9 +885,9 @@ The learner types the option. The page takes `--mtu`, also in capitals, in quota
 | Typed | Reply |
 |---|---|
 | `mtu` or `-mtu` | Almost. The manual writes it with two dashes in front. |
-| `-F`, `--dont-fragment` | Not this one. It only forbids splitting. Look for the option that finds the size. |
+| `-F`, `-f`, `--dont-fragment` | Not this one. -F only forbids splitting, and -f sets the first line. Look for the option that finds the size. |
 | `packet_len` or a number | Not this one. That sets the size of the probes. Look for the option that finds the size. |
-| `-m`, `--max-hops` | Not this one. It sets the last line. Look for the option that finds the size. |
+| `-m`, `--max-hops` | Not this one. It sets how many routers traceroute tries at most. Look for the option that finds the size. |
 | `tracepath` | Not this one. That is another program that finds the size too. Here it is an option of traceroute. |
 | Anything else | Not this one. In the manual, look for an option that finds something out along the path. |
 
@@ -893,7 +905,8 @@ Done: "Chapter 7 done. You found the narrowest link from the outside, and the op
 3. **The pc's MTU is the thing to check.** It shows that the learner found the number, and people do this in practice, for example for a VPN. The page could take a typed number, but the smallest MTU
    is worth something only when the pc uses it.
 4. **The learner could read the MTUs on the routers.** The tabs are there, as in every lesson. The page asks for a test from the pc, and the number is the same either way.
-5. **Part 2 does not say MTU.** The option's name is that word, so the question speaks of a size.
+5. **Only the pc's end of its link changes.** 7.3 says that both ends need the same MTU, so the page says why this works here: nothing larger comes from the server.
+6. **Part 2 does not say MTU.** The option's name is that word, so the question speaks of a size.
 
 ---
 
@@ -924,23 +937,25 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./icmp-mtu-steps.mjs
 ```
 
-Each of its 134 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+Each of its 156 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
 one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines. Times change from run to run.
 
 **The example is not the answer (issue #20).** For 7.1 to 7.4, the steps file runs the example's command and the Try it commands on
 every host of the network to fix, and then the checks. The result was the same as before each time.
 
 - **7.1** r2 answers for 10.0.3.99 after three seconds with `Destination Host Unreachable`, and for 10.0.9.10 with `Destination Net Unreachable`. tcpdump on r1
-  shows both packets. The rows of the table: `Time to live exceeded` with `-t 1`; `Redirect Host` when r1 has a route through a host on net1; the port message at the end
+  shows both packets. Other messages: `Time to live exceeded` with `-t 1`; the port message at the end
   of traceroute. In the network to fix, ping prints nothing, and the server's tcpdump shows the request, the reply and r2's message. Accepted: a route for the whole
-  network; a default route through r1. Refused: a route for the pc alone; a default route through r3.
+  network; a default route through r1. Refused: a route for the pc alone; a default route through r3. In a network with four routers on one link (`routes-three-ways`), ping prints
+  `Redirect Host`, and the reply comes too.
 - **7.2** The server's reply has 61, and the office computer's 126. With `-t 3`, r3 drops the request. In the network to fix, r3, r2 and r1 see 3, 2 and 1, the pc
-  gets nothing, and r1 tells the server `time exceeded`. Accepted: 64 on the server. Refused: 128 or 2 on the server; another number on the pc.
-- **7.3** 1400 bytes are refused by r1, 1372 get a reply, and 1373 are refused. A second ping at once prints `message too long, mtu=1400`. A ping of 3000 bytes leaves the pc as
+  gets nothing, and r1 tells the server `time exceeded`. Accepted: 64 on the server. Refused: 128 or 2 on the server; another number on the pc or on a router.
+- **7.3** 1400 bytes are refused by r1, 1372 get a reply, and 1373 are refused. A second ping at once prints `message too long, mtu=1400`. Without `-M do`, the first ping of 1400 bytes is refused in the same words, and the next one gets a
+  reply. When only the receiving interface has a smaller MTU, a packet is lost without a message. A ping of 3000 bytes leaves the pc as
   three packets. In the network to fix, r2 names 1000. Accepted: 1500. Refused: 1400 or 9000 on r2; 1500 there with a smaller MTU on r1.
 - **7.4** ping prints nothing, and tcpdump on r2 shows its message. Without r1's table, ping prints it. In the network to fix, the message is on r3's link towards the pc, and not on r2's
-  or r1's. Accepted: r2's table taken away. Refused: r1's table taken away; a smaller MTU on the pc; the server's link set to 1500; another MTU on r2.
-- **Task** The messages name 1420, 1360 and 1316, and 1288 bytes get a reply. `traceroute --mtu` prints the four sizes. Accepted: 1316. Refused: 1500, 1420, 1360, 1344,
+  or r1's. Accepted: r2's table taken away. Refused: r1's table taken away; a smaller MTU on the pc; the server's link set to 1500; another MTU on r1, r2 or r3.
+- **Task** The messages name 1420, 1360 and 1316, 1288 bytes get a reply, and 1289 are refused. `traceroute --mtu` prints the four sizes. Accepted: 1316. Refused: 1500, 1420, 1360, 1344,
   1288, 1000, and 1316 with another MTU on r1.
 
 **In the guest.** No package, program or kernel module is new; `nft` was there. The nine networks are in `scenarios/`.

@@ -71,3 +71,18 @@ checks:
     host: server
     run: '[ "$(cat /proc/sys/net/ipv4/ip_default_ttl)" != 3 ]'
     expect: {status: 0}
+  r1-starts-at-64:
+    description: r1 starts its packets with a TTL of 64
+    host: r1
+    run: cat /proc/sys/net/ipv4/ip_default_ttl
+    expect: {stdout: "64"}
+  r2-starts-at-64:
+    description: r2 starts its packets with a TTL of 64
+    host: r2
+    run: cat /proc/sys/net/ipv4/ip_default_ttl
+    expect: {stdout: "64"}
+  r3-starts-at-64:
+    description: r3 starts its packets with a TTL of 64
+    host: r3
+    run: cat /proc/sys/net/ipv4/ip_default_ttl
+    expect: {stdout: "64"}
