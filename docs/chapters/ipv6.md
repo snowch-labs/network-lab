@@ -970,12 +970,12 @@ Hints:
 | `pc-has-no-address-by-hand` fails | The pc has an address that somebody typed. Every new host in the office would need one too. Take it away, and look at the host that sends the announcements. |
 | `r1-has-the-right-address` passes, `r1-has-one-address` fails | r1 has the right address now, and another one beside it. It announces the networks of both. Take the other one away. |
 | `r1-has-the-right-address` passes, `pc-has-made-the-right-address` fails | r1 has the right address now. The pc has not made its own yet. Wait a few seconds, and choose **Check** again. If that does not help, choose **Reset network**. |
-| `r1-has-the-right-address` passes | The pc has an address in the right network, and still no reply. Choose **Reset network**, and change only one address. |
+| `r1-has-the-right-address` passes | The pc has an address in the right network, and still no reply. Wait ten seconds, and choose **Check** again. If that does not help, choose **Reset network**, and change only one address. |
 | `r1-has-one-address` and `r1-is-in-the-network` pass, `r1-has-it-with-any-prefix` fails | r1 announces the right network now. But its own address is not the first one in it, the one that ends in ::1. Take it away, and add the right one. |
 | `r1-has-it-with-any-prefix` passes | r1 has the right address, but not with the prefix `/64`. Take it away with the prefix that `ip -6 addr` shows, and add it with `/64`. |
 | `r1-has-one-address` fails | The address that r1 has in the office is not right yet, or it has none there. It is the first one in the network that the provider has given, and it needs the prefix `/64`. |
 | Any other result, first or second wrong check | Compare the first four groups of the pc's address with the network in the picture. The pc has them from an announcement. Which host sends it, and from where does that host take the network? |
-| Any other result, later wrong checks | The pc's address begins with *2001:db8:7:9*, and the office's network with *2001:db8:7:1*. r1 has an address of the wrong network on eth0, and announces that one. |
+| Any other result, later wrong checks | The address of r1 on eth0 is not right yet. r1 announces the network of this address, and the pc takes the first half of its own address from there. The office's network is 2001:db8:7:1::/64, and r1 should have the first address in it, with the prefix `/64`. |
 
 Done: "Lesson 11.5 done. r1 announces the right network, and every host in the office makes itself a right address."
 
