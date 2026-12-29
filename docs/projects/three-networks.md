@@ -111,6 +111,34 @@ Then:
 
 Why this is not the task of chapter 17 again: there a plan gives every cost, and the learner compares files with it. Here there is a wish, and the learner finds costs that fit it.
 
+Passed:
+
+> **Step 1 is done.** The routers of North have found every way inside it. The old line waits, and takes over by itself when another one breaks.
+
+Answer (shown after three wrong Checks):
+
+> The way round has two lines. With 10 for each of them, the old line has to cost more than 20, at both ends. It is `eth2` on r1, and `eth0` on r3. On r1:
+>
+> ```sh
+> sed -i 4s/COST/100/ /etc/bird/ospf.conf
+> sed -i s/COST/10/ /etc/bird/ospf.conf
+> bird
+> ```
+> On r2:
+>
+> ```sh
+> sed -i s/COST/10/ /etc/bird/ospf.conf
+> bird
+> ```
+> On r3:
+>
+> ```sh
+> sed -i 2s/COST/100/ /etc/bird/ospf.conf
+> sed -i s/COST/10/ /etc/bird/ospf.conf
+> bird
+> ```
+> If BIRD runs there already, use *birdc configure* in place of *bird*. If you have changed something else before, choose **Reset network** first.
+
 ---
 
 ## Step 2: Join the three networks
@@ -165,6 +193,41 @@ Tabs, from here on: all eight hosts. Closed hints:
 | `HOST-has-its-sessions` fails | A session is not up. Count to ten, and check again. |
 
 Why this is not the task of chapter 18 again: there two networks have one router each, and the learner finds a wrong number on the other side. Here the new thing is the session inside a network, which no lesson has.
+
+Passed:
+
+> **Step 2 is done.** Every host reaches every other one, and nobody typed a route.
+>
+> Look at the routes of r4 before you go on. North announces even the lines between its own routers. Not every owner wants that.
+
+Answer (shown after three wrong Checks):
+
+> Inside North, the neighbours have the same AS number as the router itself. On r1:
+>
+> ```sh
+> sed -i s/NUMBER/65010/ /etc/bird/r2.conf
+> sed -i s/NUMBER/65010/ /etc/bird/r3.conf
+> birdc configure
+> ```
+> On r2:
+>
+> ```sh
+> sed -i s/NUMBER/65010/ /etc/bird/r1.conf
+> sed -i s/NUMBER/65010/ /etc/bird/r3.conf
+> sed -i s/NUMBER/65020/ /etc/bird/r4.conf
+> sed -i s/ADDRESS/10.7.24.4/ /etc/bird/r4.conf
+> birdc configure
+> ```
+> On r3:
+>
+> ```sh
+> sed -i s/NUMBER/65010/ /etc/bird/r1.conf
+> sed -i s/NUMBER/65010/ /etc/bird/r2.conf
+> sed -i s/NUMBER/65030/ /etc/bird/r5.conf
+> sed -i s/ADDRESS/10.7.35.5/ /etc/bird/r5.conf
+> birdc configure
+> ```
+> If you have changed something else before, choose **Reset network** first.
 
 ---
 
@@ -239,6 +302,37 @@ The four files, for the reviewer. North on r2 lets 10.7.1.0/24 (given) and 10.7.
 
 Why this is not the tasks of chapters 19 and 20 again: in 19 the way is given, and nothing is filtered. In 20 one router of one firm has a policy in four exact points. Here three owners say what they want in their own words, and the learner finds the router, the file and the network for each.
 
+Passed:
+
+> **Step 3 is done.** The packets between North and South go through East, there and back. The satellite is ready, and no packet of a host uses it until it is needed.
+>
+> One number on one router of North is enough. The other two follow it, because the routers of one network tell each other the local preference.
+
+Answer (shown after three wrong Checks):
+
+> r2 hears of the way through East. So the routes from r4 get a higher number there, and r2 tells r1 and r3. To East, North announces its own network and that of South. On r2:
+>
+> ```sh
+> sed -i s/100/200/ /etc/bird/r4.conf
+> sed -i s/OTHER/10.7.5.0/ /etc/bird/r4.conf
+> birdc configure
+> ```
+> To South, North announces its own network and that of its customer, East. On r3:
+>
+> ```sh
+> sed -i s/OTHER/10.7.4.0/ /etc/bird/r5.conf
+> birdc configure
+> ```
+> South prefers the way through East, and announces only its own network to both. On r5:
+>
+> ```sh
+> sed -i s/100/200/ /etc/bird/r4.conf
+> sed -i s/OWN/10.7.5.0/ /etc/bird/r4.conf
+> sed -i s/OWN/10.7.5.0/ /etc/bird/r3.conf
+> birdc configure
+> ```
+> Other numbers are right too, as long as the way through East has the higher one. If you have changed something else before, choose **Reset network** first.
+
 ---
 
 ## Step 4: The pc is cut off
@@ -285,6 +379,40 @@ When the step begins, r4 announces 10.7.1.0/25, and each filter for what comes i
 | Any of step 3 | The hint of step 3. |
 
 Why this is not 20.3 again: there somebody else protects itself against a false route to a third network. Here the network that is taken is one's own, so the pc loses even its own router, and one closed door mends the ping but not the policy.
+
+Passed:
+
+> **Step 4 is done.** North does not take a false route to its own network any more, whoever announces it. The same mistake cannot cut East or South off from their own hosts either.
+
+Answer (shown after three wrong Checks):
+
+> r4 announces 10.7.1.0/25, the lower half of North's network, and r2 believed it. Each network refuses its own addresses at all its doors. On r2:
+>
+> ```sh
+> sed -i s/OWN/10.7.1.0/ /etc/bird/r4.conf
+> birdc configure
+> ```
+> On r3:
+>
+> ```sh
+> sed -i s/OWN/10.7.1.0/ /etc/bird/r5.conf
+> birdc configure
+> ```
+> On r4:
+>
+> ```sh
+> sed -i s/OWN/10.7.4.0/ /etc/bird/r2.conf
+> sed -i s/OWN/10.7.4.0/ /etc/bird/r5.conf
+> birdc configure
+> ```
+> On r5:
+>
+> ```sh
+> sed -i s/OWN/10.7.5.0/ /etc/bird/r3.conf
+> sed -i s/OWN/10.7.5.0/ /etc/bird/r4.conf
+> birdc configure
+> ```
+> If you have changed something else before, choose **Reset network** first.
 
 ---
 
@@ -357,6 +485,49 @@ Every pair of times is right that fits the wishes: 200 milliseconds or more, two
 | Any other result, in steps 2 to 5 | A host does not reach another one yet. Count to ten, and check again. |
 
 Why this is not the task of chapter 21 again: there the times are given, and the faults are to be found. Here the learner works the times out, and the second half is new.
+
+Passed:
+
+> **Step 5 is done.** When the radio link falls silent, the satellite takes over within about a second, and the copies wait until the link is back.
+>
+> Try it once more. On the pc:
+>
+> ```sh
+> ping -q -i 0.1 -c 70 10.7.5.10
+> ```
+> Within fifteen seconds after that, ping the archive from the server, first as the copies do and then as everybody else:
+>
+> ```sh
+> ping -c 1 -I 10.7.4.20 10.7.5.10
+> ping -c 1 10.7.5.10
+> ```
+
+Answer (shown after three wrong Checks):
+
+> On r4 and on r5, three packets every 300 milliseconds make 0.9 seconds:
+>
+> ```sh
+> sed -i s/TIME/300/ /etc/bird/bfd.conf
+> sed -i s/COUNT/3/ /etc/bird/bfd.conf
+> ```
+> On r4, let the session with r5 ask for BFD:
+>
+> ```sh
+> sed -i s/off/on/ /etc/bird/r5.conf
+> birdc configure
+> ```
+> On r5, let the session with r4 ask for it:
+>
+> ```sh
+> sed -i s/off/on/ /etc/bird/r4.conf
+> birdc configure
+> ```
+> On r3, refuse what comes from the copies. The words *blackhole* and *unreachable* are right too:
+>
+> ```sh
+> ip rule add from 10.7.4.20 prohibit
+> ```
+> If you have changed something else before, choose **Reset network** first.
 
 ---
 

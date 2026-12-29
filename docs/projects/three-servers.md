@@ -10,7 +10,7 @@ shared format. Every command and output below was run in a real guest: see "What
 
 | Step | What the learner does | Ideas from | What is in the way |
 |---|---|---|---|
-| 1. One server gets the address | Gives web1 the address that the visitors ask for | 1.3, 2.3, 2.5 | No host has it |
+| 1. One server gets the address | Gives web1 the address that the visitors ask for | 1.1, 2.3, 2.5 | No host has it |
 | 2. Another server takes over | Gives the address to web2, sees that this is not enough, and announces it | 2.3, 21.4, and the page | web1 has no power, and the router keeps web1's hardware address |
 | 3. All three at once | Lets every server announce the address with BGP, and lets the router use all three ways | 18, 27.2, 29.1 | The address is on one server, BIRD runs on none, and the router uses one way only |
 | 4. One stops: compare | Turns one server off, looks at who gets a page, and answers a question about the two ways | 21.2, 27.3 | Nothing is broken. The learner breaks it |
@@ -62,7 +62,7 @@ Closed hints:
 
 > **Hint 1.** A host answers every ARP question for an address that it has (lesson 2.5). An interface can have more than one address.
 >
-> **Hint 2.** Lesson 1.3 has the command that gives a host an address. The network of the servers is 10.9.1.0/24.
+> **Hint 2.** Lesson 1.1 has the command that gives a host an address. The network of the servers is 10.9.1.0/24.
 >
 > **Outline**
 >

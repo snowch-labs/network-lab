@@ -138,7 +138,13 @@ async function project(browser, label, log) {
   for (const web of WEB) await run(web, 'ip addr add 10.9.1.100/32 dev lo');
   await press(/BIRD does not run on web1 yet/, 'step 3: BIRD does not run');
   for (const web of WEB) await run(web, 'bird');
-  await page.waitForTimeout(10_000 * SLOW);
+  // Until the router has heard from all three.
+  for (const end = Date.now() + 3 * MINUTE; ;) {
+    const heard = await run('router', 'birdc show route for 10.9.1.100');
+    if (WEB.every((web, n) => heard.includes(`via 10.9.1.1${n + 1} `))) break;
+    if (Date.now() > end) throw new Error('the router has not heard from all three servers: ' + heard);
+    await page.waitForTimeout(2000);
+  }
   // This is the third wrong Check, so the hint names the file.
   await press(/The word has to be on, in small letters/, 'step 3: one way only');
   await run('router', 'sed -i s/off/on/ /etc/bird/ways.conf');

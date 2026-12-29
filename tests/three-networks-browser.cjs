@@ -78,6 +78,11 @@ async function project(browser, label, log) {
 
   const configure = async (...hosts) => { for (const host of hosts) await run(host, 'birdc configure', /Reconfigured|Reconfiguration in progress/); };
   const LONG = /10\.7\.12\.2[^]*10\.7\.24\.4[^]*10\.7\.45\.5[^]*10\.7\.5\.10/, SATELLITE = /10\.7\.12\.2[^]*10\.7\.23\.3[^]*10\.7\.35\.5[^]*10\.7\.5\.10/, TRACE = 'traceroute -n -q 1 -w 1 10.7.5.10';
+  // One reply that is late gives a star, so the trace is tried again, as the checks of the scenario do.
+  const trace = async want => {
+    for (let more = 3; more && !want.test(await run('pc', TRACE)); more--);
+    await run('pc', TRACE, want);
+  };
 
   await page.goto(PAGE);
   await page.waitForTimeout(1000);
@@ -131,7 +136,7 @@ async function project(browser, label, log) {
   await pass(2, () => run('r4', 'ip route', /10\.7\.13\.0\/24 via 10\.7\.24\.2/));
 
   // Step 3
-  await run('pc', TRACE, SATELLITE);
+  await trace(SATELLITE);
   await run('r2', 'cat -n /etc/bird/r4.conf', /8\t  if net = OTHER\/24 then accept;/);
   await run('r2', 'sed -i s/OTHER/10.7.5.0/ /etc/bird/r4.conf');
   await run('r3', 'sed -i s/OTHER/10.7.5.0/ /etc/bird/r5.conf');
@@ -155,7 +160,7 @@ async function project(browser, label, log) {
   await run('r5', 'sed -i s/OWN/10.7.5.0/ /etc/bird/r*.conf');
   await run('r5', 'sed -i s/100/50/ /etc/bird/r3.conf');
   await configure('r2', 'r3', 'r5');
-  await pass(3, () => run('pc', TRACE, LONG));
+  await pass(3, () => trace(LONG));
 
   // Step 4
   await run('pc', 'ping -c 1 -W 1 10.7.1.1', /0 received/);
