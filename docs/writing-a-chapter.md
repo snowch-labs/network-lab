@@ -70,10 +70,16 @@ something about the work itself, add it here in the same pull request.
   `ldd` first: one library can be larger than the guest. Its settings that are the same in every lab go into `spike/v86/guest/etc/`.
 - The page's terminal has one line and no editor. A learner changes a file with `sed -i s/OLD/NEW/ FILE` (8.2) or `echo LINE > FILE` (8.3), without quotation marks, which are hard to type on a phone.
   The file has to be in a folder of `private_dirs`: `sed -i` cannot replace a file that is mounted by itself.
+- **A program that listens for UDP:** `lab-listen NAME ADDRESS PORT [ANSWER [WORD]]` in a service of the scenario (`spike/v86/guest/lesson/lab-listen`, and `scenarios/ports-*`). It writes what it gets into `/srv/NAME.txt`, so the host needs `/srv` in its
+  `private_dirs`. A loop in a service runs in a shell of its own: write `\$` for the variables in it.
+- **The services of a scenario start host by host.** One that waits for the routes of others has to be on the host that starts last.
 - A steps file can export `before`, and the bench then builds a network once for all its sections.
 - **IPv6 in a scenario:** the shared format knows IPv4 only, and a service's variables take no colon. Give the host a file `/etc/lab/ipv6` and the service `ipv6`, as in `scenarios/ip6-*`: one line for each
   address, route or hardware address, and one for forwarding.
-- `lab.bin.gz` is 35 MB since chapter 8. A pull request with a new machine commits it once, at the end. The site stays under 60 MB.
+- **Where the learner traces,** set `net.ipv4.icmp_ratelimit` to 0 on every host that answers, the server too: Linux limits how often a host sends ICMP errors, so a second trace soon after the first
+  one shows stars. Run the trace several times in a row in the steps file. Where the way back is another one, set `net.ipv4.icmp_errors_use_inbound_ifaddr` to 1 on
+  the routers, or the trace shows an address that is not on the way. Leave the limit as it is where a lesson needs *Destination Net Unreachable* (see chapter 7 in the plan).
+- `lab.bin.gz` is 39.8 million bytes (38 MB on the page) since chapter 24. A new machine changes the size in `site/app.mjs` and `site/how-it-works/` too. A pull request with a new machine commits it once, at the end. The site stays under 60 MB.
 - `lab.bin.gz`, `files.sha256`, the size in `machine.mjs`, the build time in `NOTICE.txt`, `packages.txt` and `LICENCES-guest.txt` come from one build of the
   newest main. `coursesnap.mjs` prints the command for `files.sha256`.
 - Four emulators at once run at less than half speed. Long runs go in the background.

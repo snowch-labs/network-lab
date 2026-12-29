@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>18.1 Three firms at one exchange · Chapter 18 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=8792f3247a72">
+<link rel="stylesheet" href="../../shell/app-status.css?v=8792f3247a72">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=8792f3247a72">
+<link rel="stylesheet" href="../../network-lab.css?v=8792f3247a72">
+<script src="../../theme.js?v=8792f3247a72"></script>
+<script src="../machine/libv86.js?v=8792f3247a72"></script>
+<script type="module" src="lesson.mjs?v=8792f3247a72"></script>
+<script type="module" src="../../app.mjs?v=8792f3247a72"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/bgp-sessions/">Chapter 18: BGP sessions</a> <span>Lesson 1 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="bgp-sessions-1">
+<h1 aria-describedby="lesson-place">18.1 Three firms at one exchange</h1>
+<div class="intro">
+<p>Three firms have put a router each on one network, an exchange, where firms join their networks. BIRD speaks <strong>BGP</strong> on all three. In this language, routers of different owners tell each other about their networks.</p><p>All the networks that one owner runs count as one, and have one number: the <strong>AS number</strong>. The file of each router names one neighbour: r1 names r2, r2 names r1, and r3 names r1. The command asks r1 what its BIRD is doing.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The routers start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Three routers on one exchange</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 212" role="img" aria-label="Three routers on one network, the exchange. r1 is AS 65001 at 10.0.9.1, and names r2. r2 is AS 65002 at 10.0.9.2, and names r1. r3 is AS 65003 at 10.0.9.3, and names r1."><line class="net-wire" x1="58" y1="52" x2="58" y2="94"/><line class="net-wire" x1="206" y1="52" x2="206" y2="94"/><line class="net-wire" x1="354" y1="52" x2="354" y2="94"/><rect class="net-switch" x="12" y="24" width="388" height="28" rx="14"/><text class="net-label" x="206" y="43" text-anchor="middle">exchange</text><rect class="net-box" x="12" y="94" width="92" height="40" rx="8"/><text class="net-name" x="58" y="120" text-anchor="middle">r1</text><text class="net-addr" x="58" y="158" text-anchor="middle">10.0.9.1</text><text class="net-addr" x="58" y="178" text-anchor="middle">AS 65001</text><text class="net-label" x="58" y="200" text-anchor="middle">names r2</text><rect class="net-box" x="160" y="94" width="92" height="40" rx="8"/><text class="net-name" x="206" y="120" text-anchor="middle">r2</text><text class="net-addr" x="206" y="158" text-anchor="middle">10.0.9.2</text><text class="net-addr" x="206" y="178" text-anchor="middle">AS 65002</text><text class="net-label" x="206" y="200" text-anchor="middle">names r1</text><rect class="net-box" x="308" y="94" width="92" height="40" rx="8"/><text class="net-name" x="354" y="120" text-anchor="middle">r3</text><text class="net-addr" x="354" y="158" text-anchor="middle">10.0.9.3</text><text class="net-addr" x="354" y="178" text-anchor="middle">AS 65003</text><text class="net-label" x="354" y="200" text-anchor="middle">names r1</text></svg>
+<pre class="net-command code-form"><span class="net-on">on r1:</span> birdc show protocols</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which routers tell r1 about their networks?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>r2 and r3</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Only r2</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Neither of them</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The list has no line for r3. r3 names r1, but r1 does not name r3, and cuts it off.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> r1 names r2, and r2 names r1. r3 names r1, but r1 does not name r3, so there is no line for it.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> BGP is made for networks with different numbers. r1 and r2 name each other, and the line for r2 says <em>Established</em>.</template>
+<template data-feedback=""><strong>The answer is B.</strong> r1 names r2, and r2 names r1. r3 names r1, but r1 does not name r3, so there is no line for it.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on r1, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output has-output output-fixed" tabindex="0" aria-label="What birdc prints">BIRD 2.0.12 ready.
+Name       Proto      Table      State  Since         Info
+device1    Device     ---        up     05:12:54.631
+direct1    Direct     ---        up     05:12:54.631
+kernel1    Kernel     master4    up     05:12:54.631
+r2         BGP        ---        up     05:12:55.616  Established</pre><p>The last line is the one to read. r1 has a BGP <strong>session</strong> with r2: the two are connected, and tell each other about their networks. <em>Established</em> means that the session is up. The table is wide, so on a phone the terminal breaks its lines. The values still come in the order of the columns.</p><p><strong>An autonomous system,</strong> AS for short, is all the networks that one owner runs together: a firm, a university, an internet provider. The internet is made of many thousands of these systems. Each has a number that nobody else has. The numbers in this course, from 64512 to 65534, are for private use and for labs.</p><p><strong>Why BGP does not look for neighbours.</strong> Inside its own network, an owner is glad when routers find each other. Between owners it is different: who joins whom is a decision, and often a contract. So a person writes the neighbour into the file. On r1:</p><pre class="code-block code-form">cat /etc/bird/bgp.conf</pre><pre class="output output-fixed">local as 65001;
+neighbor 10.0.9.2 as 65002;</pre><p>The first line is r1's own number. The second says where the neighbour is, and which number it has. The other settings are in BIRD's main file, which takes in this one.</p><p><strong>How a session starts:</strong></p><ol>
+<li>Each router calls the address of its neighbour. A BGP session runs over TCP, which connects two programs, and BIRD waits for calls at port 179. A call from an address that is not in the file is cut off.</li>
+<li>Each says its own AS number. The other one compares it with its file.</li>
+<li>When both are content, the session is up.</li>
+</ol><p>When the number is not the one in the file, that router ends the session, and says <em>BGP Error: Bad peer AS</em>. <em>Peer</em> is another word for a neighbour in BGP. The router at the other end gets this as a message, and says <em>Received: Bad peer AS</em>.</p><h3>Watch for</h3><p><em>Bad peer AS</em> does not say which file is wrong. Compare both with the plan.</p>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<div class="table-box"><table>
+<thead><tr><th>Words</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code></td><td>What the main file calls this part of BIRD. In this course, a session has the name of the neighbour.</td></tr>
+<tr><td><code>Proto</code></td><td>The kind of part.</td></tr>
+<tr><td><code>device1</code></td><td>Watches the interfaces of the router.</td></tr>
+<tr><td><code>direct1</code></td><td>Knows the network behind eth0 of this router, which it announces.</td></tr>
+<tr><td><code>kernel1</code></td><td>Gives routes to Linux.</td></tr>
+<tr><td><code>Table</code></td><td>The list of routes that this part works with. <em>master4</em> is BIRD's list for IPv4. For the others, this column says nothing.</td></tr>
+<tr><td><code>State</code></td><td><em>up</em> means that it works, and <em>start</em> that it is not ready yet.</td></tr>
+<tr><td><code>Since</code></td><td>The time of the last change.</td></tr>
+<tr><td><code>Info</code></td><td>For BGP, how far the session is, and the last message about it.</td></tr>
+</tbody>
+</table></div>
+</details>
+<p class="takeaway"><strong>Remember:</strong> two routers have a BGP session only when each one names the other, with the right address and the right number.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>r1 has learned the network of r2. Is there a route to 10.0.3.0/24, the network of r3?<pre class="code-block code-form">ip route</pre></li>
+<li>What does r3 say about its session with r1?<pre class="code-block code-form">birdc show protocols</pre><p>r3 calls r1 again and again, and r1 cuts it off, because its file does not name r3. BIRD calls this <em>Connection closed</em> or <em>Connection reset by peer</em>. The word <em>Active</em> is explained in 18.2.</p></li>
+<li>From r3, ping r1. Is it the link?<pre class="code-block code-form">ping -c 1 10.0.9.1</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 224" role="img" aria-label="The pc, r1 and r2 are in a line, and the server is below r2. The pc has 10.7.1.10, and is behind eth0 of r1. r1 is AS 65010, with 10.7.12.1 on eth1, towards r2. r2 is AS 65020, with 10.7.12.2 on eth1, towards r1. The server is behind eth0 of r2, and has 10.7.2.10."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="116" x2="354" y2="150"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><rect class="net-box" x="308" y="150" width="92" height="40" rx="8"/><text class="net-name" x="354" y="176" text-anchor="middle">server</text><text class="net-addr" x="354" y="214" text-anchor="middle">10.7.2.10</text><text class="net-addr" x="206" y="88" text-anchor="middle">AS 65010</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.12.1</text><text class="net-addr" x="354" y="88" text-anchor="middle">AS 65020</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.12.2</text><text class="net-label" x="156" y="60" text-anchor="end">eth0</text><text class="net-label" x="256" y="60" text-anchor="start">eth1</text><text class="net-label" x="304" y="34" text-anchor="end">eth1</text><text class="net-label" x="362" y="132" text-anchor="start">eth0</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The pc gets no reply from the server. The link between the two routers works, and BIRD runs on both. But there is no session.</p><p><strong>Should work:</strong> r1 and r2 have a session, with the numbers in the picture, and the pc gets a reply from 10.7.2.10.</p>
+<ol class="step-how">
+<li>On both routers, look at the session. What does each one say?<pre class="code-block code-form">birdc show protocols</pre></li>
+<li>On both, read the file, and compare it with the picture:<pre class="code-block code-form">cat /etc/bird/bgp.conf</pre></li>
+<li>Change the number that is wrong, and let BIRD read the file again:<pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/bgp.conf</pre><pre class="code-block code-form">birdc configure</pre><p>BIRD says <em>Reconfiguration in progress</em>. It ends the session, and starts it again with the new number.</p></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 18.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/bgp-sessions/">Back to Chapter 18</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."},{"page":"bird.8","anchor":"files","note":"The file that BIRD reads."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/bgp-sessions/">Chapter 18 lessons</a><a rel="next" href="../18-2/">18.2 The session is Active</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -1,0 +1,105 @@
+# Two tills whose sales reach nobody: the network to fix in lesson 13.1.
+#
+#   till-1  10.7.1.10 --+
+#   till-2  10.7.1.20 --+-- line      prices listens at TCP port 6001, and stock at the port in /etc/stock/stock.conf
+#   server  10.7.1.80 --+
+#
+# The fault: stock listens at port 6020, and the tills open their connections to 6002. The learner has no terminal on the tills.
+version: 1
+name: tcp-nobody-listens
+title: The sales reach nobody
+description: Two tills that ask for prices and report their sales to one server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  prices:
+    description: a program that tells the price of bread to whoever opens a connection to port 6001
+    start: "mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/prices; setsid /run/bin/prices TCP4-LISTEN:6001,reuseaddr,fork SYSTEM:'read x; echo bread 3.20' >/dev/null 2>&1 </dev/null &"
+    stop: 'pkill -x prices'
+    check: 'ss -lnt "sport = :6001" | grep -q LISTEN'
+  stock:
+    description: >-
+      writes down the sales that come to the port in its file. When somebody stops it, it starts again, and reads its file
+    start: |-
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/stock; setsid sh -c "while :; do /run/bin/stock -u TCP4-LISTEN:\$(sed -n s/^port=//p /etc/stock/stock.conf),reuseaddr,fork OPEN:/srv/stock.txt,creat,append; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/stock.pid
+    stop: 'kill $(cat /run/stock.pid); pkill -x stock'
+    check: 'ss -lntp | grep -q stock'
+  sells-bread:
+    description: asks for the price of bread, and reports a sale one and a half seconds later, again and again
+    start: 'setsid sh -c "while :; do echo bread | nc -w 1 10.7.1.80 6001; sleep 1.5; echo till-1 sold bread | nc -N -w 1 10.7.1.80 6002; sleep 1.5; done" >/dev/null 2>&1 </dev/null & echo $! >/run/sells.pid'
+    stop: 'kill $(cat /run/sells.pid)'
+    check: 'kill -0 $(cat /run/sells.pid)'
+  sells-rolls:
+    description: asks for the price of bread, and reports a sale one and a half seconds later, again and again
+    start: 'setsid sh -c "while :; do echo bread | nc -w 1 10.7.1.80 6001; sleep 1.5; echo till-2 sold rolls | nc -N -w 1 10.7.1.80 6002; sleep 1.5; done" >/dev/null 2>&1 </dev/null & echo $! >/run/sells.pid'
+    stop: 'kill $(cat /run/sells.pid)'
+    check: 'kill -0 $(cat /run/sells.pid)'
+
+networks:
+  line: {subnet: 10.7.1.0/24, description: "the line between the shops and the server"}
+
+hosts:
+  server:
+    description: has the prices and the stock
+    networks: {line: 10.7.1.80}
+    services: [plain-tcp, prices, stock]
+    private_dirs: [/srv, /etc/stock]
+    files:
+      /etc/stock/stock.conf: {content: "# The program stock reads this file when it starts.\nport=6002\n"}
+  till-1:
+    description: the till in the first shop
+    networks: {line: 10.7.1.10}
+    services: [plain-tcp, sells-bread]
+  till-2:
+    description: the till in the second shop
+    networks: {line: 10.7.1.20}
+    services: [plain-tcp, sells-rolls]
+
+faults:
+  moved-port:
+    description: the program stock listens at another port than the one that the tills use
+    apply:
+      - {host: server, run: "sed -i s/6002/6020/ /etc/stock/stock.conf; pkill -x stock; sleep 1.5; : > /srv/stock.txt"}
+    revert:
+      - {host: server, run: "sed -i s/6020/6002/ /etc/stock/stock.conf; pkill -x stock"}
+
+checks:
+  stock-listens:
+    description: the program stock listens at some port. After somebody has stopped it, it needs a moment to start again
+    host: server
+    run: for i in $(seq $((3 * LAB_TIMEOUT_SCALE))); do ss -Hltnp | grep '"stock"' && break; sleep 1; done
+    timeout: 60
+    expect: {contains: "stock"}
+  both-sales-arrive:
+    description: a new sale of each till comes to the program stock
+    host: server
+    run: |-
+      : > /srv/stock.txt; for i in $(seq $((4 * LAB_TIMEOUT_SCALE))); do if grep -q till-1 /srv/stock.txt && grep -q till-2 /srv/stock.txt; then echo both; exit 0; fi; sleep 1; done; echo not both; exit 1
+    timeout: 60
+    expect: {stdout: "both"}
+  prices-answers:
+    description: the program prices still answers at port 6001
+    host: server
+    run: echo bread | nc -w $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.80 6001
+    timeout: 60
+    expect: {stdout: "bread 3.20"}
+  file-has-another-port:
+    description: the file has a port that is not the one at which stock listens
+    host: server
+    run: p=$(sed -n 's/^port=//p' /etc/stock/stock.conf); [ -n "$p" ] && ! ss -Hltnp | grep '"stock"' | grep -q ":$p "
+    expect: {status: 0}
+  file-has-the-port-of-prices:
+    description: the file names the port at which prices listens
+    host: server
+    run: cat /etc/stock/stock.conf
+    expect: {regex: "^port=6001\\s*$"}
+  file-has-the-tills-port:
+    description: the file has the port that the tills use
+    host: server
+    run: cat /etc/stock/stock.conf
+    expect: {regex: "^port=6002\\s*$"}

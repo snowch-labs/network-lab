@@ -1,0 +1,66 @@
+# A pc with an SSH forward to localhost, and a web server on each of the two hosts: the example of lesson 24.4.
+#
+#   pc ---- lan ---- gate
+#   10.0.1.10        10.0.1.22
+version: 1
+name: tun-ssh-localhost
+title: Two hosts with a web server each
+description: A pc and a host called gate on one network. ssh on the pc carries port 8080 to gate.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+# The key pairs are made in the guest each time the network is built. No key stands in this file.
+keys:
+  pc: {type: ed25519, comment: "the pc"}
+  gate-host: {type: ed25519, comment: "gate"}
+
+services:
+  ssh-server:
+    description: sshd, with the host key that the pc knows. Its settings are in the guest's /etc/ssh/sshd_config. -r keeps it from starting itself again for each login, which saves a sixth of the time
+    start: 'mkdir -p /run/sshd && "$(command -v sshd)" -r -h /etc/lab-ssh/host_key'
+    stop: 'kill "$(cat /run/sshd.pid)"'
+    check: 'ss -ltn "sport = :22" | grep -q LISTEN'
+  knows-gate:
+    description: gate's host key in known_hosts, so that ssh does not ask whether it is the right host
+    start: 'echo "gate,10.0.1.22 $(cut -d " " -f 1,2 /root/.ssh/gate.pub)" > /root/.ssh/known_hosts'
+    stop: 'rm -f /root/.ssh/known_hosts'
+    check: 'grep -q ^gate /root/.ssh/known_hosts'
+  forward:
+    description: an ssh in the background that carries port 8080 of this host to a port of the far side
+    vars: {target: {default: localhost}}
+    start: 'ssh -f -N -L 8080:{{target}}:80 gate 2>/dev/null'
+    stop: 'pkill -x ssh'
+    check: 'ss -ltn "sport = :8080" | grep -q LISTEN'
+  website:
+    description: a page at port 80
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the pc and gate"}
+
+hosts:
+  gate:
+    description: takes logins with ssh, and has a web server
+    networks: {lan: 10.0.1.22}
+    private_dirs: [/root]
+    keys: [{key: gate-host, private: /etc/lab-ssh/host_key}, {key: pc, authorized_keys: /root/.ssh/authorized_keys}]
+    files:
+      /srv/www/index.html: {content: "This page is on gate.\n"}
+    services: [ssh-server, website]
+  pc:
+    description: has a web server too, and a forward to gate
+    networks: {lan: 10.0.1.10}
+    private_dirs: [/root]
+    etc_hosts: {10.0.1.22: gate}
+    keys: [{key: pc, private: /root/.ssh/id_ed25519}, {key: gate-host, public: /root/.ssh/gate.pub}]
+    files:
+      /srv/www/index.html: {content: "This page is on the pc.\n"}
+    services: [website, knows-gate, {name: forward, vars: {target: localhost}}]
+
+checks:
+  forward-works:
+    description: port 8080 of the pc leads to gate's page
+    host: pc
+    run: wget -qO - 127.0.0.1:8080
+    expect: {contains: "This page is on gate."}

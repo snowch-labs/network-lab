@@ -1131,7 +1131,7 @@ server ─┴── net1 ──── r1 ──── net2 ──── web, www
 >    dig www.shop.test AAAA
 >    ```
 >
->    *No route* comes from r1, which is 2001:db8:7:1::1. It means that r1 knows no way to this address.
+>    *No route* comes from r1, which is 2001:db8:7:1::1. It means that r1 knows no way to the address that ping uses.
 >
 > 2. On the server, the names are in a file. Look at it:
 >
@@ -1499,7 +1499,7 @@ Answer (shown after three wrong checks):
 > man ip-sysctl
 > ```
 
-The learner types the word. The page takes `use_tempaddr`, also in quotation marks, with its full name, with a value, and in a whole command.
+The learner types the word. The page takes `use_tempaddr`, also in quotation marks, with its full name or a part of it, with a value, and in a whole command.
 
 | Typed | Reply |
 |---|---|

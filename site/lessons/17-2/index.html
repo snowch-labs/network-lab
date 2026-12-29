@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>17.2 Three routers, and nobody typed a route · Chapter 17 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=8c91355a1ce7">
+<link rel="stylesheet" href="../../shell/app-status.css?v=8c91355a1ce7">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=8c91355a1ce7">
+<link rel="stylesheet" href="../../network-lab.css?v=8c91355a1ce7">
+<script src="../../theme.js?v=8c91355a1ce7"></script>
+<script src="../machine/libv86.js?v=8c91355a1ce7"></script>
+<script type="module" src="lesson.mjs?v=8c91355a1ce7"></script>
+<script type="module" src="../../app.mjs?v=8c91355a1ce7"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ospf/">Chapter 17: OSPF inside one network</a> <span>Lesson 2 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ospf-2">
+<h1 aria-describedby="lesson-place">17.2 Three routers, and nobody typed a route</h1>
+<div class="intro">
+<p>Three routers stand between the pc and the server. Each router was given only its addresses. Nobody has typed a route.</p><p>But BIRD, a program that speaks OSPF, runs on every router. In this language, routers tell each other about their networks. The command shows the routes of r1.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Three routers between a pc and a server</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 268" role="img" aria-label="Five in a line: the pc, r1, r2, r3 and the server. The pc has 10.0.1.10. r1 has 10.0.1.1 on eth0, towards the pc, and 10.0.12.1 on eth1, towards r2. r2 has 10.0.12.2 on eth0, towards r1, and 10.0.23.2 on eth1, towards r3. r3 has 10.0.23.3 on eth0, towards r2, and 10.0.3.1 on eth1, towards the server. The server has 10.0.3.10."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><line class="net-wire" x1="252" y1="180" x2="308" y2="180"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.12.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.12.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.23.2</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">r3</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.0.23.3</text><text class="net-addr" x="354" y="244" text-anchor="middle">10.0.3.1</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">server</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.0.3.10</text><text class="net-label" x="156" y="60" text-anchor="end">eth0</text><text class="net-label" x="256" y="60" text-anchor="start">eth1</text><text class="net-label" x="304" y="34" text-anchor="end">eth0</text><text class="net-label" x="362" y="130" text-anchor="start">eth1</text><text class="net-label" x="362" y="154" text-anchor="start">eth0</text><text class="net-label" x="304" y="196" text-anchor="end">eth1</text></svg>
+<pre class="net-command code-form"><span class="net-on">on r1:</span> ip route</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does r1 have for 10.0.3.0/24, the network of the server?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>No line for this network</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">10.0.3.0/24 via 10.0.23.3 dev eth1 proto bird metric 32</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">10.0.3.0/24 via 10.0.12.2 dev eth1 proto bird metric 32</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> r1 has learned about this network from the other routers, and BIRD has added a route for it.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> r3 does have the network, but r1 cannot send to r3 directly. A route names the next router, and that is r2.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> r1 has learned about the network from the other routers. The route names the next router on the way, and that is r2.</template>
+<template data-feedback=""><strong>The answer is C.</strong> r1 has learned about the network from the other routers. The route names the next router on the way, and that is r2.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on r1, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.1
+10.0.3.0/24 via 10.0.12.2 dev eth1 proto bird metric 32
+10.0.12.0/24 dev eth1 proto kernel scope link src 10.0.12.1
+10.0.23.0/24 via 10.0.12.2 dev eth1 proto bird metric 32</pre><p>Two of the routes come from Linux itself, for r1's own networks. The other two say <em>proto bird</em>: BIRD has added them. It gives all its routes the metric 32.</p><p><strong>How r1 knows about the server's network:</strong></p><ol>
+<li>Every second, each router sends a hello out of the interfaces that lead to other routers. Two routers that hear each other become <strong>neighbours</strong>.</li>
+<li>Each router describes itself: these are my networks, and these are my neighbours. It gives this description to its neighbours, and they pass it on unchanged.</li>
+<li>So every router ends up with the same descriptions. Together they are a map of the whole network. Each router looks for its own ways in this map, and gives them to Linux as routes.</li>
+</ol><p><strong>To talk to BIRD while it runs,</strong> use <code>birdc</code>. The <em>c</em> is for <em>control</em>. This shows the neighbours of r1:</p><pre class="code-block code-form">birdc show ospf neighbors</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="The neighbours of r1">BIRD 2.0.12 ready.
+ospf1:
+Router ID   	Pri	     State     	DTime	Interface  Router IP
+2.2.2.2     	  1	Full/PtP  	 3.179	eth1       10.0.12.2</pre><p>The neighbour is r2. The first line is BIRD's greeting, and <em>ospf1</em> is BIRD's name for its OSPF part. The table is wide, so on a phone the terminal breaks its lines. The values still come in the order of the columns.</p><div class="table-box"><table>
+<thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>Router ID</em></td><td>The name of the router in OSPF. It looks like an address, but nobody sends packets to it. In this course r1 is 1.1.1.1, r2 is 2.2.2.2, and so on.</td></tr>
+<tr><td><code>Pri</code></td><td>Priority. It counts only where many routers share one network.</td></tr>
+<tr><td><code>State</code></td><td><em>Full</em>: the two have the same map. <em>PtP</em> is short for <em>point to point</em>, a link with one router at each end.</td></tr>
+<tr><td><code>DTime</code></td><td>The neighbour counts as gone after this many seconds without a hello. Each hello puts it back to 4.</td></tr>
+<tr><td><code>Interface</code>, <em>Router IP</em></td><td>Where the neighbour is, and its address there.</td></tr>
+</tbody>
+</table></div><p>If birdc prints <em>Unable to connect to server control socket</em>, BIRD does not run on this router.</p><p><strong>Which interfaces speak OSPF?</strong> BIRD reads that from files. Here the lines about the interfaces are in a small file of their own. On r1:</p><pre class="code-block code-form">cat /etc/bird/ospf.conf</pre><pre class="output output-fixed">interface "eth0" { stub; };
+interface "eth1" { type ptp; hello 1; dead 4; };</pre><div class="table-box"><table>
+<thead><tr><th>Words</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>stub</code></td><td>Only hosts are here. r1 tells the others about this network, but looks for no routers in it.</td></tr>
+<tr><td><em>type ptp</em></td><td>A link with one router at each end.</td></tr>
+<tr><td><em>hello 1</em></td><td>Send a hello every second.</td></tr>
+<tr><td><em>dead 4</em></td><td>Give a neighbour up after 4 seconds without a hello.</td></tr>
+</tbody>
+</table></div><p>Many routers use 10 and 40 seconds. The times in this course are short, so that you do not have to wait.</p><p><strong>After a change of the file,</strong> BIRD has to read it again:</p><pre class="code-block code-form">birdc configure</pre><p>It names its main file, <code>/etc/bird/bird.conf</code>, which takes in the small one, and then says <em>Reconfigured</em>. If there is a mistake in the file, it prints the file, the line and the place of the mistake with <em>syntax error</em>, and goes on with its old settings.</p><h3>Watch for</h3><p>An interface that is not in the file is not in OSPF. The link works, and ping gets through it, but the routers at its ends do not become neighbours.</p>
+<p class="takeaway"><strong>Remember:</strong> routers that speak OSPF tell each other about their networks, and each one works out its own routes.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>How many neighbours does r2 have?<pre class="code-block code-form">birdc show ospf neighbors</pre></li>
+<li>On r1, look at the map. r1 has a part in it for every router, also for r3, which is not its neighbour:<pre class="code-block code-form">birdc show ospf state</pre><details class="step-more"><summary>What do the words in the map mean?</summary>
+<div class="table-box"><table>
+<thead><tr><th>Words</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>area 0.0.0.0</em></td><td>A very large network can be cut into areas, each with its own map. Here there is one.</td></tr>
+<tr><td><em>router 3.3.3.3</em> at the front</td><td>Here begins the description that this router gave of itself.</td></tr>
+<tr><td><code>distance</code></td><td>How far away it is from the router that you ask. Lesson 17.3 is about this number.</td></tr>
+<tr><td><em>router 2.2.2.2 metric 10</em></td><td>One of its neighbours, and what the link to it costs (17.3).</td></tr>
+<tr><td><em>stubnet 10.0.3.0/24</em></td><td>One of its networks.</td></tr>
+</tbody>
+</table></div>
+</details></li>
+<li>On r3, stop BIRD. Count to five, and look at the routes of r1. Which one is gone?<pre class="code-block code-form">pkill bird</pre><pre class="code-block code-form">ip route</pre></li>
+<li>On r3, start BIRD again. Count to fifteen, and look at r1 once more.<pre class="code-block code-form">bird</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 268" role="img" aria-label="Five in a line: the pc, r1, r2, r3 and the server. The pc has 10.7.1.10. r1 has 10.7.1.1 on eth0, towards the pc, and 10.7.12.1 on eth1, towards r2. r2 has 10.7.12.2 on eth0, towards r1, and 10.7.23.2 on eth1, towards r3. r3 has 10.7.23.3 on eth0, towards r2, and 10.7.3.1 on eth1, towards the server. The server has 10.7.3.10."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><line class="net-wire" x1="252" y1="180" x2="308" y2="180"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.12.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.23.2</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">r3</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.7.23.3</text><text class="net-addr" x="354" y="244" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">server</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.7.3.10</text><text class="net-label" x="156" y="60" text-anchor="end">eth0</text><text class="net-label" x="256" y="60" text-anchor="start">eth1</text><text class="net-label" x="304" y="34" text-anchor="end">eth0</text><text class="net-label" x="362" y="130" text-anchor="start">eth1</text><text class="net-label" x="362" y="154" text-anchor="start">eth0</text><text class="net-label" x="304" y="196" text-anchor="end">eth1</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The pc gets no reply from the server. All links work, and BIRD runs on every router. But two routers next to each other are not neighbours.</p><p><strong>Should work:</strong> the pc gets a reply from 10.7.3.10, and all routes come from OSPF.</p>
+<ol class="step-how">
+<li>On each router, look at its neighbours. Which two do not know each other?<pre class="code-block code-form">birdc show ospf neighbors</pre></li>
+<li>On these two, read the file. Compare it with the interfaces in the picture:<pre class="code-block code-form">cat /etc/bird/ospf.conf</pre></li>
+<li>Change the word that is wrong, and let BIRD read the file again:<pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/ospf.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 17.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/ospf/">Back to Chapter 17</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-route.8","anchor":"description","note":"ip route shows the routes of this host."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."},{"page":"bird.8","anchor":"files","note":"The files that BIRD reads."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../17-1/">17.1 One ping, how many replies?</a><a rel="next" href="../17-3/">17.3 Two ways to one server</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

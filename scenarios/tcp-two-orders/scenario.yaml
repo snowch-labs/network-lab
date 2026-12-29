@@ -1,0 +1,56 @@
+# Two orders over one connection: the example of lesson 13.2.
+#
+#   pc    10.0.1.10 --+-- lan      kitchen listens at TCP port 5001, and bar at 5002
+#   cafe  10.0.1.80 --+
+#
+# While the network is built, the pc sends two orders over one connection to the kitchen, which says nothing, and then one to
+# the bar, which answers. tcpdump on cafe records each connection from its first packet, in /srv/kitchen.pcap and
+# /srv/bar.pcap. Whoever starts tcpdump in the middle of a connection gets other numbers.
+version: 1
+name: tcp-two-orders
+title: Two orders over one connection
+description: A pc that sent two orders over one connection, and a cafe that has recorded the packets.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  kitchen:
+    description: a program that writes down the orders that come over TCP to port 5001, and says nothing
+    start: 'mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/kitchen; setsid /run/bin/kitchen -u TCP4-LISTEN:5001,reuseaddr,fork OPEN:/srv/kitchen.txt,creat,append >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x kitchen'
+    check: 'ss -lnt "sport = :5001" | grep -q LISTEN'
+  bar:
+    description: a program that answers an order over TCP at port 5002
+    start: "mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/bar; setsid /run/bin/bar TCP4-LISTEN:5002,reuseaddr,fork EXEC:'sh /etc/lab/bar' >/dev/null 2>&1 </dev/null &"
+    stop: 'pkill -x bar'
+    check: 'ss -lnt "sport = :5002" | grep -q LISTEN'
+  recorder:
+    description: records what comes and goes at the two ports, each into a file of its own
+    start: 'for p in kitchen:5001 bar:5002; do setsid tcpdump -n -U -Z root -w /srv/${p%:*}.pcap tcp port ${p#*:} >/dev/null 2>&1 </dev/null & done'
+    stop: 'pkill tcpdump'
+    check: '[ "$(ls /srv/*.pcap | wc -l)" = 2 ] && [ "$(pgrep -c tcpdump)" = 2 ]'
+  orders:
+    description: sends two orders over one connection to the kitchen, and one to the bar. Once
+    start: '(echo soup for the kitchen; sleep 0.5; echo tea) | nc -N -w 2 10.0.1.80 5001; echo tea | nc -w 2 10.0.1.80 5002; sleep 1.5; echo sent > /run/orders'
+    stop: 'true'
+    check: 'grep -q sent /run/orders'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the cafe"}
+
+hosts:
+  cafe:
+    description: the computer on which the kitchen and the bar listen
+    networks: {lan: 10.0.1.80}
+    services: [plain-tcp, kitchen, bar, recorder]
+    private_dirs: [/srv]
+    files:
+      /etc/lab/bar: {content: "read x; sleep 0.3; echo 'Bar: I have it.'\n"}
+  pc:
+    description: sent the orders
+    networks: {lan: 10.0.1.10}
+    services: [plain-tcp, orders]

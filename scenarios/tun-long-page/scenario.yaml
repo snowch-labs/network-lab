@@ -1,0 +1,128 @@
+# One network in two buildings, whose hosts send packets that are too big for the tunnel: the network to fix in lesson 24.3.
+#
+#   pc -------- sw1 ---- net1 ---- r1 ---- net2 ---- sw2 -------- web
+#   10.7.5.10    10.7.1.2     10.7.1.1  10.7.2.1     10.7.2.2     10.7.5.80
+#
+# Everything on the way has an MTU of 1500, so the tunnel takes 1450. The fault: the pc and web have 1500 too.
+version: 1
+name: tun-long-page
+title: The long list does not come
+description: A pc and a web server with addresses from one network, a switch in each building, and a router between the switches.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: a short page and a long one, at port 80
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  plugged-in:
+    description: >-
+      a host with one cable, to a switch. Every cable is a network of its own in this file, so eth0 gets the
+      host's real address here. mac is the last number of an easy hardware address
+    vars: {address: {default: 10.0.5.10/24}, mac: {default: "0a"}, mtu: {default: "1450"}}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link set eth0 address 02:00:00:00:00:{{mac}} mtu {{mtu}}
+      ip addr flush dev eth0 && ip addr add {{address}} dev eth0
+    stop: 'ip addr flush dev eth0'
+    check: 'ip addr show dev eth0 | grep -q "inet {{address}} "'
+  switch:
+    description: >-
+      makes a host a switch - a bridge that joins eth0 and a VXLAN tunnel to the other switch. eth1 keeps its address, on
+      the way to the router
+    vars: {remote: {default: none}, id: {default: "7"}}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link add br0 type bridge forward_delay 200 mcast_snooping 0 && ip link set br0 up || exit 1
+      ip link add vxlan{{id}} type vxlan id {{id}} remote {{remote}} dstport 4789 dev eth1 && ip link set vxlan{{id}} up || exit 1
+      ip addr flush dev eth0 && ip link set eth0 master br0 && ip link set vxlan{{id}} master br0
+    stop: 'ip link del vxlan{{id}}; ip link del br0'
+    check: 'bridge link show dev eth0 | grep -q "state forwarding" && bridge link show dev vxlan{{id}} | grep -q "state forwarding"'
+
+# Every cable is a network of its own, because a switch is a host here. The addresses on cables go when the services start.
+networks:
+  cable-a: {subnet: 10.255.0.0/30, description: "from the pc to eth0 of sw1"}
+  cable-b: {subnet: 10.255.1.0/30, description: "from web to eth0 of sw2"}
+  net1: {subnet: 10.7.1.0/24, description: "between sw1 and r1"}
+  net2: {subnet: 10.7.2.0/24, description: "between r1 and sw2"}
+
+hosts:
+  pc:
+    description: has 10.7.5.10/24, in the first building
+    networks: {cable-a: 10.255.0.1}
+    services: [{name: plugged-in, vars: {address: 10.7.5.10/24, mac: "0a"}}]
+  sw1:
+    description: the switch of the first building
+    networks: {cable-a: 10.255.0.2, net1: 10.7.1.2}
+    gateway: 10.7.1.1
+    services: [{name: switch, vars: {remote: 10.7.2.2, id: "20"}}]
+  r1:
+    description: the router between the buildings
+    networks: {net1: 10.7.1.1, net2: 10.7.2.1}
+    forwarding: true
+  sw2:
+    description: the switch of the second building
+    networks: {cable-b: 10.255.1.2, net2: 10.7.2.2}
+    gateway: 10.7.2.1
+    services: [{name: switch, vars: {remote: 10.7.1.2, id: "20"}}]
+  web:
+    description: the web server, with 10.7.5.80/24, in the second building
+    networks: {cable-b: 10.255.1.1}
+    services: [{name: plugged-in, vars: {address: 10.7.5.80/24, mac: "50"}}, website]
+    files:
+      /srv/www/index.html: {content: "Welcome to the library.\n"}
+      /srv/www/shelves.txt: {content: "Shelf 01: Maps of the town, old and new\nShelf 02: The river and its bridges\nShelf 03: Trains, trams and buses\nShelf 04: Birds of the marsh\nShelf 05: How bread is made\nShelf 06: Songs for a choir\nShelf 07: The history of the harbour\nShelf 08: Knots and ropes\nShelf 09: Letters of a teacher\nShelf 10: Stars of the winter sky\nShelf 11: Mushrooms, and how to know them\nShelf 12: Games for a long evening\nShelf 13: The weather, year by year\nShelf 14: Boats and those who built them\nShelf 15: Gardens on a balcony\nShelf 16: Tales from the islands\nShelf 17: Maps of the town, old and new\nShelf 18: The river and its bridges\nShelf 19: Trains, trams and buses\nShelf 20: Birds of the marsh\nShelf 21: How bread is made\nShelf 22: Songs for a choir\nShelf 23: The history of the harbour\nShelf 24: Knots and ropes\nShelf 25: Letters of a teacher\nShelf 26: Stars of the winter sky\nShelf 27: Mushrooms, and how to know them\nShelf 28: Games for a long evening\nShelf 29: The weather, year by year\nShelf 30: Boats and those who built them\nShelf 31: Gardens on a balcony\nShelf 32: Tales from the islands\nShelf 33: Maps of the town, old and new\nShelf 34: The river and its bridges\nShelf 35: Trains, trams and buses\nShelf 36: Birds of the marsh\nShelf 37: How bread is made\nShelf 38: Songs for a choir\nShelf 39: The history of the harbour\nShelf 40: Knots and ropes\nShelf 41: Letters of a teacher\nShelf 42: Stars of the winter sky\nShelf 43: Mushrooms, and how to know them\nShelf 44: Games for a long evening\nShelf 45: The weather, year by year\nShelf 46: Boats and those who built them\nShelf 47: Gardens on a balcony\nShelf 48: Tales from the islands\nThis is the last shelf.\n"}
+
+faults:
+  too-big-for-the-tunnel:
+    description: the pc and web have an MTU of 1500, and the tunnel between them takes 1450
+    apply:
+      - {host: pc, run: "ip link set eth0 mtu 1500"}
+      - {host: web, run: "ip link set eth0 mtu 1500"}
+    revert:
+      - {host: pc, run: "ip link set eth0 mtu 1450"}
+      - {host: web, run: "ip link set eth0 mtu 1450"}
+
+checks:
+  pc-reaches-web:
+    description: the pc gets a reply to a small ping
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.5.80
+    expect: {regex: "1 (packets )?received"}
+  pc-gets-the-long-list:
+    description: the pc gets the long list down to its last line
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.5.80/shelves.txt
+    timeout: 60
+    expect: {contains: "This is the last shelf."}
+  large-ping-both-ways:
+    description: a ping with 3000 bytes of data arrives, and so does the reply
+    host: pc
+    run: ping -c 1 -s 3000 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.5.80
+    expect: {regex: "1 (packets )?received"}
+  way-is-as-it-was:
+    description: r1 still takes packets of 1500 bytes on both sides
+    host: r1
+    run: cat /sys/class/net/eth0/mtu /sys/class/net/eth1/mtu | sort -u
+    expect: {stdout: "1500"}
+  switches-as-they-were:
+    description: sw1 still has eth0 with an MTU of 1500, and the tunnel with 1450, in its bridge
+    host: sw1
+    run: cat /sys/class/net/br0/lower_eth0/mtu /sys/class/net/eth1/mtu /sys/class/net/br0/lower_vxlan20/mtu | tr '\n' ' '
+    expect: {contains: "1500 1500 1450"}
+  sw2-as-it-was:
+    description: sw2 still has eth0 with an MTU of 1500, and the tunnel with 1450, in its bridge
+    host: sw2
+    run: cat /sys/class/net/br0/lower_eth0/mtu /sys/class/net/eth1/mtu /sys/class/net/br0/lower_vxlan20/mtu | tr '\n' ' '
+    expect: {contains: "1500 1500 1450"}
+  pc-fits:
+    description: the pc's interface has an MTU of 1450 or less
+    host: pc
+    run: '[ $(cat /sys/class/net/eth0/mtu) -le 1450 ] && echo fits'
+    expect: {stdout: "fits"}
+  web-fits:
+    description: web's interface has an MTU of 1450 or less
+    host: web
+    run: '[ $(cat /sys/class/net/eth0/mtu) -le 1450 ] && echo fits'
+    expect: {stdout: "fits"}
