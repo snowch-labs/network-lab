@@ -239,6 +239,7 @@ Why this fix step is not the example: the example looks at a tunnel that works. 
 3. **`ttl 64` stands in the command.** Without it, Linux copies the TTL of the inner packet to the outer one. Then the probe of traceroute that should reach r2 ends at isp, and the line for r2 has only stars (tried).
 4. **The fault has a cause from real life:** the provider gave one end another address. isp still answers for the old one, so tcpdump names it.
 5. **The first ping after the mend can fail.** Linux keeps count of the errors that it heard about a tunnel, and reports one for each packet that it sends. The text says so, and the check sends twelve pings.
+6. **IPv6 is off on the tunnels of both networks.** In its first minute, Linux asks for an IPv6 router through a new GRE tunnel. tcpdump then shows lines that no lesson explains, and the other end can refuse them.
 
 ---
 

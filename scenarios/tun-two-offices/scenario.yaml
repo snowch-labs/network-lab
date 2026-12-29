@@ -19,9 +19,11 @@ services:
     stop: 'kill $(cat /run/pings.pid)'
     check: 'kill -0 $(cat /run/pings.pid)'
   tunnel:
-    description: a GRE tunnel to the other router, and a route through it
+    description: >-
+      a GRE tunnel to the other router, and a route through it. IPv6 is off on it, or tcpdump would also show the questions for a
+      router that Linux sends into a new tunnel, which no lesson explains
     vars: {remote: {default: none}, local: {default: none}, net: {default: none}}
-    start: 'ip link add tun1 type gre remote {{remote}} local {{local}} ttl 64 && ip link set tun1 up && ip route add {{net}} dev tun1'
+    start: 'ip link add tun1 type gre remote {{remote}} local {{local}} ttl 64 && echo 1 > /proc/sys/net/ipv6/conf/tun1/disable_ipv6 && ip link set tun1 up && ip route add {{net}} dev tun1'
     stop: 'ip link del tun1'
     check: 'ip route show dev tun1 | grep -q .'
 
