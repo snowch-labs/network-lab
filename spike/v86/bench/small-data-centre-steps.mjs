@@ -85,7 +85,8 @@ export const sections = {
     ["on leaf2 sh /etc/rack/tunnel 30 10.255.6.2"], check(2, "still has a word in capitals"),
     sed("leaf2", "s/VNI/30/", "shop.conf"), sed("leaf2", "s/TARGET/20/", "shop.conf"), ...configure("leaf2"), wait(2), check(2, "does not say the same as the one on leaf1"),
     sed("leaf2", "s/20/30/", "shop.conf"), check(2, "do not know each other"),
-    ...configure("leaf2"), check(2), ["on web1 ping -c 2 10.6.5.12", "2 received"], ["on spine1 ip route", /^(?![^]*10\.6\.5)/], ["on leaf1 bridge fdb show dev vxlan0", /00:00:00:00:00:00 dst 10\.255\.6\.2 self extern_learn permanent/],
+    // As in lesson 28.2: what leaf2 has announced about itself keeps the wrong route target until the network begins anew.
+    ...configure("leaf2"), check(2, "birdc restart shop"), on("leaf2", "birdc restart shop", "shop: restarted"), wait(2), check(2), ["on web1 ping -c 2 10.6.5.12", "2 received"], ["on spine1 ip route", /^(?![^]*10\.6\.5)/], ["on leaf1 bridge fdb show dev vxlan0", /00:00:00:00:00:00 dst 10\.255\.6\.2 self extern_learn permanent/],
   ],
   "2 answer, and what must stay": [
     start(2), ...answer(2), check(2),
@@ -157,7 +158,12 @@ export const sections = {
     start(4), quiet("spine1", `sed -i '5s/export all/export filter { reject; }/' ${BIRD}leaf1.conf ${BIRD}leaf2.conf`), ...configure("spine1"), check(4),
     // A leaf that tells spine1 nothing: spine1 cannot pass on what is on its way there.
     sed("leaf2", "5s/all/none/", "spine1.conf"), ...configure("leaf2"), wait(1), check(4, "spine1 has no route to leaf2 any more"), sed("leaf2", "5s/none/all/", "spine1.conf"), ...configure("leaf2"), wait(1), check(4),
-    quiet("leaf1", "ip route replace 10.6.50.1 via 10.6.5.11"), check(4, "does not share the visitors 1 to 3"),
+    quiet("leaf1", "ip route replace 10.6.50.1 via 10.6.5.11"), check(4, "does not share the visitors 1 to 3"), ...answer(3), check(4), fault("begin-5"), ...answer(5), check(5),
+  ],
+  "another number to the end": [
+    // leaf2 is AS 65042, and the learner goes on from step to step.
+    start(1), ...answer(1).map(([command, want]) => [command.replaceAll("65002", "65042"), want]), check(1), fault("begin-2"), ...answer(2), check(2), ...answer(3), check(3), ...answer(4), check(4),
+    fault("begin-5"), ...answer(5), check(5, "spine1 has no session with leaf2 yet"), sed("spine1", "s/65002/65042/", "leaf2.conf"), ...configure("spine1"), check(5),
   ],
   // Step 5
   "5 answer, and wrong ways": [

@@ -32,6 +32,15 @@ async function project(browser, label, log) {
   const fits = async part => {
     const cut = await page.evaluate(() => [...document.querySelectorAll('main .code-block, main .table-box, main .net-figure')].filter(box => box.offsetParent && box.scrollWidth > box.clientWidth + 1).map(box => box.textContent));
     check(!cut.length && !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${part}: every command shows whole, and the page does not scroll sideways${cut.length ? ': ' + cut.join(' | ') : ''}`);
+    // A text in a picture is whole when it is inside the picture and no box covers a part of it.
+    const hidden = await page.evaluate(() => [...document.querySelectorAll('main .net-picture')].filter(svg => svg.getBoundingClientRect().width).flatMap(svg => {
+      const {width, height} = svg.viewBox.baseVal, boxes = [...svg.querySelectorAll('.net-box')].map(box => box.getBBox());
+      return [...svg.querySelectorAll('.net-addr, .net-label')].filter(text => {
+        const t = text.getBBox();
+        return t.x < 0 || t.x + t.width > width || t.y + t.height > height || boxes.some(b => t.x < b.x + b.width && b.x < t.x + t.width && t.y < b.y + b.height && b.y < t.y + t.height);
+      }).map(text => text.textContent);
+    }));
+    check(!hidden.length, `${part}: every text in the picture is whole${hidden.length ? ': ' + hidden.join(' | ') : ''}`);
   };
   // Runs a command on a host, and waits for its end.
   async function run(host, command, want) {
