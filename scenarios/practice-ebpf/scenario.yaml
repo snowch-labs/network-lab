@@ -1,0 +1,700 @@
+# The museum of the page "Find the fault, with eBPF": a house and a street, and between them a router with programs in its kernel.
+#
+#   desk  10.7.1.20 --+                                      +-- guest  10.7.2.36
+#                     +-- house ---- gate ---- street -------+
+#   web   10.7.1.80 --+      10.7.1.1    10.7.2.1            +-- robot  10.7.2.63
+#                                eth0    eth1
+#
+# web    has its pages at port 80, one for the staff at 8080, and a program book that takes the messages of guests at UDP port 6001.
+# guest  opens the list of events and sends a message every few seconds, robot asks for the first page about once in a second.
+# gate   at eth1, drop_blocked drops what the robot sends, and count counts what comes in from the street. Behind them is a
+#        firewall of nft for what goes through. eth1 has MTU 1300.
+#
+# Each fault of the page is one fault here (docs/practice/find-the-fault-ebpf.md). as-planned is not one of them: it puts every
+# host back to the plan, whatever a learner has changed, so that the page can go on with another fault in seconds. The page
+# runs the checks after it, and builds the network anew when one of them does not pass.
+version: 1
+name: practice-ebpf
+title: A museum with a robot at its gate
+description: A house and a street, joined by a router whose kernel counts what comes in and drops what one host sends.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  as-planned:
+    description: sets up what the format does not (/etc/lab/start)
+    start: 'sh /etc/lab/start'
+    stop: 'true'
+    check: '[ -e /run/ready ]'
+
+networks:
+  house: {subnet: 10.7.1.0/24, description: "the house of the museum"}
+  street: {subnet: 10.7.2.0/24, description: "the street"}
+
+hosts:
+  desk:
+    description: the pc of the staff
+    networks: {house: 10.7.1.20}
+    gateway: 10.7.1.1
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. No message about a
+          # shorter way. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          # Ready for programs in the kernel: the place for their names, and the two hooks of each interface.
+          grep -q " /sys/fs/bpf " /proc/mounts || mount -t bpf bpf /sys/fs/bpf
+          for i in /sys/class/net/eth*; do tc qdisc show dev ${i##*/} | grep -q clsact || tc qdisc add dev ${i##*/} clsact; done
+          : > /run/ready
+      /etc/lab/plan:
+        content: |
+          # Puts desk back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          ip link set dev eth0 xdp off; ip link set dev eth0 xdpgeneric off; tc qdisc del dev eth0 clsact 2>/dev/null; tc qdisc del dev eth0 root 2>/dev/null
+          ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add 10.7.1.20/24 dev eth0
+          ip route add default via 10.7.1.1
+          sysctl -qw net.ipv4.conf.all.forwarding=0
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 1 ] || echo link; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.1.20/24" ] || echo address; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.2.36 "via 10.7.1.1" && way 192.0.2.1 "via 10.7.1.1" || echo route; fi
+  web:
+    description: the web server of the museum, with its guest book
+    networks: {house: 10.7.1.80}
+    gateway: 10.7.1.1
+    private_dirs: [/srv]
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. No message about a
+          # shorter way. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          # Ready for programs in the kernel: the place for their names, and the two hooks of each interface.
+          grep -q " /sys/fs/bpf " /proc/mounts || mount -t bpf bpf /sys/fs/bpf
+          for i in /sys/class/net/eth*; do tc qdisc show dev ${i##*/} | grep -q clsact || tc qdisc add dev ${i##*/} clsact; done
+          sh /etc/lab/programs
+          : > /run/ready
+      /etc/lab/plan:
+        content: |
+          # Puts web back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          ip link set dev eth0 xdp off; ip link set dev eth0 xdpgeneric off; tc qdisc del dev eth0 clsact 2>/dev/null; tc qdisc del dev eth0 root 2>/dev/null
+          ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add 10.7.1.80/24 dev eth0
+          ip route add default via 10.7.1.1
+          sysctl -qw net.ipv4.conf.all.forwarding=0
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 1 ] || echo link; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.1.80/24" ] || echo address; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.2.36 "via 10.7.1.1" && way 192.0.2.1 "via 10.7.1.1" || echo route; fi
+      /etc/lab/programs:
+        content: |
+          pgrep -f "httpd -h /srv/www" >/dev/null || httpd -h /srv/www
+          pgrep -f "httpd -h /srv/staff" >/dev/null || httpd -h /srv/staff -p 8080
+          kill $(cat /run/book.pid 2>/dev/null) 2>/dev/null; pkill -x book
+          setsid sh -c 'while :; do lab-listen book 0.0.0.0 6001; sleep 1; done' >/dev/null 2>&1 </dev/null &
+          echo $! > /run/book.pid
+          for i in $(seq 100); do ss -Hlun "sport = :6001" | grep -q . && break; sleep 0.1; done
+      /srv/www/index.html:
+        content: |
+          Welcome to the museum.
+      /srv/www/events.txt:
+        content: |
+          Events of the museum, this spring
+          March 1  10:00  the big clock is wound up, and children may help
+          March 2  14:00  a walk through the hall of the steam engines
+          March 4  11:00  how a lock on a canal works, with a small one of glass
+          March 7  15:00  we print a poster on the old press, and you take it home
+          March 9  10:00  the big clock is wound up, and children may help
+          March 11 14:00  a talk about bridges, and why some of them sing
+          March 14 11:00  open workshop, bring a radio that does not play
+          March 16 10:00  the big clock is wound up, and children may help
+          March 18 15:00  a walk along the river to the old water mill
+          March 21 14:00  how maps were drawn before there were aeroplanes
+          March 23 10:00  the big clock is wound up, and children may help
+          March 25 11:00  we bake bread in the oven of the mill
+          March 28 15:00  a talk about the first telephone in our town
+          March 30 10:00  the big clock is wound up, and children may help
+          April 1  14:00  the museum of things that never worked, for one day
+          April 4  11:00  open workshop, bring a lamp that does not shine
+          April 6  10:00  the big clock is wound up, and children may help
+          April 8  15:00  a walk through the hall of the steam engines
+          April 11 14:00  how a signal box works, and you move the levers
+          April 13 10:00  the big clock is wound up, and children may help
+          April 15 11:00  a talk about tunnels, and who dug them
+          April 18 15:00  we print a poster on the old press, and you take it home
+          April 20 10:00  the big clock is wound up, and children may help
+          April 22 14:00  the last day of the glass lock, with cake
+          This is the last line.
+      /srv/staff/index.html:
+        content: |
+          This page is for the staff of the museum.
+  guest:
+    description: somebody in the street who visits the pages of the museum
+    networks: {street: 10.7.2.36}
+    gateway: 10.7.2.1
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. No message about a
+          # shorter way. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          # Ready for programs in the kernel: the place for their names, and the two hooks of each interface.
+          grep -q " /sys/fs/bpf " /proc/mounts || mount -t bpf bpf /sys/fs/bpf
+          for i in /sys/class/net/eth*; do tc qdisc show dev ${i##*/} | grep -q clsact || tc qdisc add dev ${i##*/} clsact; done
+          sh /etc/lab/visits
+          : > /run/ready
+      /etc/lab/plan:
+        content: |
+          # Puts guest back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          ip link set dev eth0 xdp off; ip link set dev eth0 xdpgeneric off; tc qdisc del dev eth0 clsact 2>/dev/null; tc qdisc del dev eth0 root 2>/dev/null
+          ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add 10.7.2.36/24 dev eth0
+          ip route add default via 10.7.2.1
+          sysctl -qw net.ipv4.conf.all.forwarding=0
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 1 ] || echo link; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.2.36/24" ] || echo address; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.1.80 "via 10.7.2.1" && way 192.0.2.1 "via 10.7.2.1" || echo route; fi
+      /etc/lab/visits:
+        content: |
+          # The guest opens the list of events and writes into the guest book, again and again.
+          kill $(cat /run/visits.pid 2>/dev/null) 2>/dev/null
+          setsid sh -c 'while :; do timeout 3 wget -qO /dev/null 10.7.1.80/events.txt; sleep 2; done' >/dev/null 2>&1 </dev/null &
+          echo $! > /run/visits.pid
+          setsid sh -c 'while :; do echo I like the big clock | nc -u -w 1 10.7.1.80 6001; sleep 1; done' >/dev/null 2>&1 </dev/null &
+          echo $! >> /run/visits.pid
+  robot:
+    description: a machine that asks for the page of the museum again and again
+    networks: {street: 10.7.2.63}
+    gateway: 10.7.2.1
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. No message about a
+          # shorter way. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          # Ready for programs in the kernel: the place for their names, and the two hooks of each interface.
+          grep -q " /sys/fs/bpf " /proc/mounts || mount -t bpf bpf /sys/fs/bpf
+          for i in /sys/class/net/eth*; do tc qdisc show dev ${i##*/} | grep -q clsact || tc qdisc add dev ${i##*/} clsact; done
+          sh /etc/lab/asks
+          : > /run/ready
+      /etc/lab/plan:
+        content: |
+          # Puts robot back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          ip link set dev eth0 xdp off; ip link set dev eth0 xdpgeneric off; tc qdisc del dev eth0 clsact 2>/dev/null; tc qdisc del dev eth0 root 2>/dev/null
+          ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add 10.7.2.63/24 dev eth0
+          ip route add default via 10.7.2.1
+          sysctl -qw net.ipv4.conf.all.forwarding=0
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 1 ] || echo link; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.2.63/24" ] || echo address; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.1.80 "via 10.7.2.1" && way 192.0.2.1 "via 10.7.2.1" || echo route; fi
+      /etc/lab/asks:
+        content: |
+          # The robot asks for the first page about once in a second.
+          kill $(cat /run/asks.pid 2>/dev/null) 2>/dev/null
+          setsid sh -c 'while :; do timeout 2 wget -qO /dev/null 10.7.1.80; sleep 0.7; done' >/dev/null 2>&1 </dev/null &
+          echo $! > /run/asks.pid
+  gate:
+    description: the router of the museum. Programs in its kernel count and drop, and it has a firewall for what goes through it
+    networks: {house: 10.7.1.1, street: 10.7.2.1}
+    forwarding: true
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. No message about a
+          # shorter way. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          # Ready for programs in the kernel: the place for their names, and the two hooks of each interface.
+          grep -q " /sys/fs/bpf " /proc/mounts || mount -t bpf bpf /sys/fs/bpf
+          for i in /sys/class/net/eth*; do tc qdisc show dev ${i##*/} | grep -q clsact || tc qdisc add dev ${i##*/} clsact; done
+          ip link set eth1 mtu 1300
+          sh /etc/lab/rules && sh /etc/lab/programs || exit 1
+          : > /run/ready
+      /etc/lab/plan:
+        content: |
+          # Puts gate back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          ip link set dev eth0 xdp off; ip link set dev eth0 xdpgeneric off; tc qdisc del dev eth0 clsact 2>/dev/null; tc qdisc del dev eth0 root 2>/dev/null
+          ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add 10.7.1.1/24 dev eth0
+          ip link set dev eth1 xdp off; ip link set dev eth1 xdpgeneric off; tc qdisc del dev eth1 clsact 2>/dev/null; tc qdisc del dev eth1 root 2>/dev/null
+          ip link set eth1 down; ip -4 addr flush dev eth1; ip link set eth1 mtu 1300 up; ip addr add 10.7.2.1/24 dev eth1
+          sysctl -qw net.ipv4.conf.all.forwarding=1
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 2 ] || echo link; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.1.1/24 eth1 10.7.2.1/24" ] || echo address; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.1.80 "dev eth0" && way 10.7.1.99 "dev eth0" && way 10.7.2.36 "dev eth1" && way 10.7.2.63 "dev eth1" && way 10.7.2.99 "dev eth1" || echo route; fi
+          if see forwarding; then read -r a < /proc/sys/net/ipv4/conf/eth0/forwarding; read -r b < /proc/sys/net/ipv4/conf/eth1/forwarding; [ "$a$b" = 11 ] || echo forwarding; fi
+      /etc/lab/rules:
+        content: |
+          nft flush ruleset
+          nft add table ip wall
+          nft add chain ip wall passing '{ type filter hook forward priority 0; policy drop; }'
+          nft add rule ip wall passing ct state established,related accept
+          nft add rule ip wall passing iifname eth0 accept
+          nft add rule ip wall passing icmp type echo-request accept
+          nft add rule ip wall passing tcp dport 80 counter accept
+          nft add rule ip wall passing udp dport 6001 counter accept
+          nft -s list ruleset > /run/plan-rules
+      /etc/lab/clear:
+        content: |
+          # Takes every program off the interfaces of this host.
+          for i in eth0 eth1; do for w in ingress egress; do tc filter del dev $i $w 2>/dev/null; done; ip link set dev $i xdp off; ip link set dev $i xdpgeneric off; done
+      /etc/lab/programs:
+        content: |
+          # drop_blocked with the robot in its map, and count. bpftool finds a map by its name, and a map goes away a moment after its
+          # program. So first wait until no older one is left.
+          sh /etc/lab/clear
+          for i in $(seq 150); do bpftool map show 2>/dev/null | grep -qE "name (blocked|packets) " || break; sleep 0.2; done
+          ip link set dev eth1 xdp obj /srv/blocked.o sec xdp || exit 1
+          bpftool map update name blocked key 10 7 2 63 value 0 0 0 0 || exit 1
+          tc filter add dev eth1 ingress bpf da obj /srv/count.o
+      /etc/lab/addresses:
+        content: |
+          # The addresses in the map of drop_blocked at eth1, one in a line.
+          id=$(ip link show dev eth1 | sed -n 's/.*prog.xdp id \([0-9]*\) name drop_blocked.*/\1/p'); [ "$id" ] || exit 1
+          map=$(bpftool prog show id $id | sed -n 's/.*map_ids \([0-9]*\).*/\1/p')
+          bpftool -j map dump id $map | grep -o '"address":\[[0-9,]*\]' | tr -dc '0-9,\n'
+      /etc/lab/messages:
+        content: |
+          # How many UDP packets the programs count on this host have in their maps, all together.
+          sum=0
+          for id in $(for i in eth0 eth1; do for w in ingress egress; do tc filter show dev $i $w; done; done | sed -n 's/.* id \([0-9]*\) .*/\1/p' | sort -u); do
+            map=$(bpftool prog show id $id | sed -n 's/.* name count .*/yes/;s/.*map_ids \([0-9]*\).*/\1/p' | tail -n 1)
+            n=$(bpftool map lookup id $map key 17 0 0 0 2>/dev/null | sed -n 's/.*"value": \([0-9]*\).*/\1/p'); sum=$((sum + ${n:-0}))
+          done
+          echo $sum
+
+faults:
+  as-planned:
+    description: not a fault of the page. Every host is put back to the plan, and gate is the last, when no other host has a program any more
+    apply:
+      - {host: desk, run: "sh /etc/lab/plan"}
+      - {host: web, run: "sh /etc/lab/plan"}
+      - {host: guest, run: "sh /etc/lab/plan"}
+      - {host: robot, run: "sh /etc/lab/plan"}
+      - {host: gate, run: "sh /etc/lab/plan"}
+    revert:
+      - {host: gate, run: "true"}
+  receiver-in-the-map:
+    description: the map of drop_blocked has the address of web, whom the robot asks, and not that of the robot
+    apply:
+      - {host: gate, run: "bpftool map delete name blocked key 10 7 2 63 && bpftool map update name blocked key 10 7 1 80 value 0 0 0 0"}
+    revert:
+      - {host: gate, run: "sh /etc/lab/programs"}
+  only-pings:
+    description: the program at eth1 of gate is no_icmp, and not drop_blocked
+    apply:
+      - {host: gate, run: "ip link set dev eth1 xdp off && ip link set dev eth1 xdp obj /srv/no-icmp.o sec xdp"}
+    revert:
+      - {host: gate, run: "sh /etc/lab/programs"}
+  swapped-digits:
+    description: the map of drop_blocked has the address of the guest, 36, in the place of that of the robot, 63
+    apply:
+      - {host: gate, run: "bpftool map delete name blocked key 10 7 2 63 && bpftool map update name blocked key 10 7 2 36 value 0 0 0 0"}
+    revert:
+      - {host: gate, run: "sh /etc/lab/programs"}
+  page-rule:
+    description: the rule of gate for the pages names port 8000, and web listens at 80
+    apply:
+      - {host: gate, run: "nft replace rule ip wall passing handle $(nft -a list chain ip wall passing | sed -n 's/.*dport 80 .* handle //p') tcp dport 8000 counter accept"}
+    revert:
+      - {host: gate, run: "sh /etc/lab/rules"}
+  web-no-way-back:
+    description: web has no default route, so its answers to the street go nowhere
+    apply:
+      - {host: web, run: "ip route del default"}
+    revert:
+      - {host: web, run: "ip route replace default via 10.7.1.1"}
+  counts-the-house:
+    description: count is at eth0 of gate, the side of the house
+    apply:
+      - {host: gate, run: "tc filter del dev eth1 ingress && tc filter add dev eth0 ingress bpf da obj /srv/count.o"}
+    revert:
+      - {host: gate, run: "sh /etc/lab/programs"}
+  web-hears-no-icmp:
+    description: web has the program no_icmp, which also drops the message that a packet is too big. What web has learned about the size goes with the route
+    apply:
+      - {host: web, run: "ip link set dev eth0 xdp obj /srv/no-icmp.o sec xdp && ip route del default && ip route add default via 10.7.1.1"}
+    revert:
+      - {host: web, run: "ip link set dev eth0 xdp off"}
+
+checks:
+  # What works for the people of the museum.
+  guest-opens-the-page:
+    description: the guest gets the first page
+    host: guest
+    run: |-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80
+    timeout: 60
+    expect: {contains: "Welcome to the museum."}
+  guest-gets-the-events:
+    description: the guest gets the long list of events to its end
+    host: guest
+    run: |-
+      timeout $((5 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80/events.txt
+    timeout: 60
+    expect: {contains: "This is the last line."}
+  guest-reaches-web:
+    description: web answers a ping of the guest
+    host: guest
+    run: |-
+      ping -c 1 -W $LAB_TIMEOUT_SCALE 10.7.1.80 || ping -c 2 -W $LAB_TIMEOUT_SCALE 10.7.1.80
+    timeout: 60
+    expect: {contains: "bytes from"}
+  desk-opens-the-page:
+    description: the desk gets the first page
+    host: desk
+    run: |-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80
+    timeout: 60
+    expect: {contains: "Welcome to the museum."}
+  desk-reaches-web:
+    description: web answers a ping of the desk
+    host: desk
+    run: |-
+      ping -c 1 -W $LAB_TIMEOUT_SCALE 10.7.1.80 || ping -c 2 -W $LAB_TIMEOUT_SCALE 10.7.1.80
+    timeout: 60
+    expect: {contains: "bytes from"}
+  messages-arrive:
+    description: a new message of the guest comes into the guest book. The guest sends one every two seconds or so
+    host: web
+    run: |-
+      t=$(date +%T); for n in $(seq $((8 * LAB_TIMEOUT_SCALE))); do
+        awk -v t="$t" '$1 > t' /srv/book.txt | grep -q "10.7.2.36: I like" && echo new && exit 0; sleep 1
+      done; exit 1
+    timeout: 90
+    expect: {stdout: "new"}
+  messages-are-counted:
+    description: a program count on gate counts a new UDP packet, wherever it is attached
+    host: gate
+    run: |-
+      a=$(sh /etc/lab/messages); for n in $(seq $((8 * LAB_TIMEOUT_SCALE))); do
+        sleep 1; [ "$(sh /etc/lab/messages)" -gt "$a" ] && echo counted && exit 0
+      done; exit 1
+    timeout: 90
+    expect: {stdout: "counted"}
+  robot-gets-nothing:
+    description: the robot does not get the page
+    host: robot
+    run: |-
+      if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80 | grep -q .; then echo open; else echo closed; fi
+    timeout: 60
+    expect: {stdout: "closed"}
+  staff-page-is-closed:
+    description: the guest does not get the page for the staff
+    host: guest
+    run: |-
+      if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8080 | grep -q .; then echo open; else echo closed; fi
+    timeout: 60
+    expect: {stdout: "closed"}
+  # The plan of each host. HOST-plan is all its layers in one check.
+  desk-plan:
+    description: the interfaces, addresses, ways and forwarding of desk are those of the plan
+    host: desk
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  desk-link:
+    description: layer link of desk. Every interface is on
+    host: desk
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  desk-address:
+    description: layer address of desk. The addresses of the plan with their prefix, and no other
+    host: desk
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  desk-route:
+    description: layer route of desk. Packets go the way that the plan says, whatever routes make them do so
+    host: desk
+    run: |-
+      sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  web-plan:
+    description: the interfaces, addresses, ways and forwarding of web are those of the plan
+    host: web
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  web-link:
+    description: layer link of web. Every interface is on
+    host: web
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  web-address:
+    description: layer address of web. The addresses of the plan with their prefix, and no other
+    host: web
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  web-route:
+    description: layer route of web. Packets go the way that the plan says, whatever routes make them do so
+    host: web
+    run: |-
+      sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  guest-plan:
+    description: the interfaces, addresses, ways and forwarding of guest are those of the plan
+    host: guest
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  guest-link:
+    description: layer link of guest. Every interface is on
+    host: guest
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  guest-address:
+    description: layer address of guest. The addresses of the plan with their prefix, and no other
+    host: guest
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  guest-route:
+    description: layer route of guest. Packets go the way that the plan says, whatever routes make them do so
+    host: guest
+    run: |-
+      sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  robot-plan:
+    description: the interfaces, addresses, ways and forwarding of robot are those of the plan
+    host: robot
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  robot-link:
+    description: layer link of robot. Every interface is on
+    host: robot
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  robot-address:
+    description: layer address of robot. The addresses of the plan with their prefix, and no other
+    host: robot
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  robot-route:
+    description: layer route of robot. Packets go the way that the plan says, whatever routes make them do so
+    host: robot
+    run: |-
+      sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  gate-plan:
+    description: the interfaces, addresses, ways and forwarding of gate are those of the plan
+    host: gate
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  gate-link:
+    description: layer link of gate. Every interface is on
+    host: gate
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  gate-address:
+    description: layer address of gate. The addresses of the plan with their prefix, and no other
+    host: gate
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  gate-route:
+    description: layer route of gate. Packets go the way that the plan says, whatever routes make them do so
+    host: gate
+    run: |-
+      sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  gate-forwarding:
+    description: layer forwarding of gate. Passes on what comes in at both interfaces
+    host: gate
+    run: |-
+      sh /etc/lab/compare forwarding
+    timeout: 30
+    expect: {stdout: ""}
+  # The programs at the interfaces.
+  gate-has-the-program:
+    description: drop_blocked is at eth1 of gate, and no program at eth0
+    host: gate
+    run: |-
+      ip link show dev eth1 | grep -q "name drop_blocked " && ! ip link show dev eth0 | grep -q prog/xdp && echo yes
+    expect: {stdout: "yes"}
+  gate-drops-the-robot:
+    description: the map of drop_blocked has the address of the robot
+    host: gate
+    run: |-
+      sh /etc/lab/addresses
+    expect: {regex: "(^|\\n)10,7,2,63(\\n|$)"}
+  gate-drops-nobody-else:
+    description: the map of drop_blocked, when it is there, has no other address
+    host: gate
+    run: |-
+      sh /etc/lab/addresses | grep -vx 10,7,2,63 | wc -l
+    expect: {regex: "^ *0$"}
+  desk-has-no-program:
+    description: desk has no XDP program
+    host: desk
+    run: |-
+      ip link show dev eth0 | grep -c prog/xdp; true
+    expect: {stdout: "0"}
+  web-has-no-program:
+    description: web has no XDP program
+    host: web
+    run: |-
+      ip link show dev eth0 | grep -c prog/xdp; true
+    expect: {stdout: "0"}
+  guest-has-no-program:
+    description: guest has no XDP program
+    host: guest
+    run: |-
+      ip link show dev eth0 | grep -c prog/xdp; true
+    expect: {stdout: "0"}
+  robot-has-no-program:
+    description: robot has no XDP program
+    host: robot
+    run: |-
+      ip link show dev eth0 | grep -c prog/xdp; true
+    expect: {stdout: "0"}
+  robot-asks:
+    description: the robot still asks for the page
+    host: robot
+    run: |-
+      kill -0 $(cat /run/asks.pid)
+    expect: {status: 0}
+  counter-at-the-street:
+    description: count is attached at eth1 of gate, once, for the packets that come in
+    host: gate
+    run: |-
+      tc filter show dev eth1 ingress | grep -c " name count "
+    expect: {stdout: "1"}
+  counter-nowhere-else:
+    description: no program is attached with tc at another place of gate
+    host: gate
+    run: |-
+      { tc filter show dev eth1 egress; tc filter show dev eth0 ingress; tc filter show dev eth0 egress; } | grep -c " bpf .* id "; true
+    expect: {stdout: "0"}
+  gate-protects:
+    description: gate drops what its list does not name
+    host: gate
+    run: |-
+      nft list chain ip wall passing
+    expect: {regex: "hook forward .*policy drop"}
+  gate-lets-answers-in:
+    description: a rule on gate lets in what belongs to a conversation
+    host: gate
+    run: |-
+      nft list chain ip wall passing
+    expect: {regex: "ct (state (!= new|.*established.*)|direction reply) (counter .*)?accept"}
+  # These only choose a hint.
+  gate-rules:
+    description: the rules of gate are those of the plan
+    host: gate
+    run: |-
+      nft -s list ruleset | cmp -s - /run/plan-rules
+    expect: {status: 0}
+  gate-has-no-icmp:
+    description: no_icmp is at eth1 of gate
+    host: gate
+    run: |-
+      ip link show dev eth1
+    expect: {contains: "name no_icmp "}
+  blocked-at-the-street:
+    description: drop_blocked is at eth1 of gate
+    host: gate
+    run: |-
+      ip link show dev eth1
+    expect: {contains: "name drop_blocked "}
+  program-at-the-house:
+    description: an XDP program is at eth0 of gate
+    host: gate
+    run: |-
+      ip link show dev eth0
+    expect: {contains: "prog/xdp"}
+  guest-in-the-map:
+    description: the map of drop_blocked has the address of the guest
+    host: gate
+    run: |-
+      sh /etc/lab/addresses
+    expect: {regex: "(^|\\n)10,7,2,36(\\n|$)"}
+  web-in-the-map:
+    description: the map of drop_blocked has the address of web
+    host: gate
+    run: |-
+      sh /etc/lab/addresses
+    expect: {regex: "(^|\\n)10,7,1,80(\\n|$)"}
+  counter-for-egress:
+    description: count is at eth1 of gate for the packets that go out
+    host: gate
+    run: |-
+      tc filter show dev eth1 egress
+    expect: {contains: " name count "}
+  counter-at-the-house:
+    description: count is at eth0 of gate, for one direction or the other
+    host: gate
+    run: |-
+      tc filter show dev eth0 ingress; tc filter show dev eth0 egress
+    expect: {contains: " name count "}
