@@ -1,0 +1,107 @@
+# A shop whose web server sends the wrong certificate: the fix step of lesson 16.3.
+#
+#   pc ---- net ---- web
+#   10.7.1.10        10.7.1.80
+#
+# web has three certificates for one key: test.crt, which this key has signed itself, and mail.crt and www.crt, which
+# the labs' CA has signed. The fault lets nginx send test.crt.
+version: 1
+name: tls-wrong-certificate
+title: A shop with three certificates
+description: A customer's pc, and the web server of a shop with three certificates.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with the sites in /etc/nginx/conf.d. Its three certificates are made here
+    start: 'lab-cert key /etc/nginx/tls/shop.key && lab-cert self /etc/nginx/tls/test.crt /etc/nginx/tls/shop.key www.shop.test && lab-cert sign /etc/nginx/tls/mail.crt /etc/nginx/tls/shop.key mail.shop.test && lab-cert sign /etc/nginx/tls/www.crt /etc/nginx/tls/shop.key www.shop.test && mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :443" | grep -q LISTEN'
+  knows-the-ca:
+    description: this host has the labs' CA on its list of those it trusts (lab-cert in spike/v86/guest/lesson)
+    start: 'lab-cert ca'
+    stop: 'true'
+    check: 'grep -q BEGIN /etc/ssl/certs/ca-certificates.crt'
+
+networks:
+  net: {subnet: 10.7.1.0/24, description: "stands for the internet"}
+
+hosts:
+  pc:
+    description: the pc of a customer
+    networks: {net: 10.7.1.10}
+    etc_hosts: {10.7.1.80: www.shop.test}
+    services: [knows-the-ca]
+    private_dirs: [/etc/ssl/certs]
+  web:
+    description: the web server of the shop
+    networks: {net: 10.7.1.80}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d, /etc/nginx/tls]
+    files:
+      /srv/www/index.html: {content: "Welcome to the shop.\n"}
+      /etc/nginx/conf.d/shop.conf:
+        content: |
+          server {
+            listen 443 ssl;
+            server_name www.shop.test;
+            ssl_certificate /etc/nginx/tls/www.crt;
+            ssl_certificate_key /etc/nginx/tls/shop.key;
+            root /srv/www;
+          }
+
+faults:
+  sends-the-test-certificate:
+    description: nginx sends the certificate that was made for a test
+    apply:
+      - {host: web, run: "sed -i s/www.crt/test.crt/ /etc/nginx/conf.d/shop.conf && nginx -s reload && sleep 1"}
+    revert:
+      - {host: web, run: "sed -i s/test.crt/www.crt/ /etc/nginx/conf.d/shop.conf && nginx -s reload"}
+
+checks:
+  pc-gets-the-page:
+    description: the pc gets the page over HTTPS, and takes the certificate
+    host: pc
+    run: sleep 1; timeout $((3 * LAB_TIMEOUT_SCALE)) curl -q -s https://www.shop.test
+    timeout: 60
+    expect: {stdout: "Welcome to the shop."}
+  pc-trusts-only-the-ca:
+    description: the list of the pc still has the labs' CA and no other
+    host: pc
+    run: cmp /etc/ssl/certs/ca-certificates.crt /var/lib/lab-ca/root.crt
+    expect: {status: 0}
+  web-listens:
+    description: a program on web listens at port 443
+    host: web
+    run: ss -Hlnt "sport = :443"
+    expect: {contains: ":443 "}
+  settings-are-there:
+    description: the settings of nginx on this host still have a line with listen
+    host: web
+    run: grep -hE "^ *listen " /etc/nginx/conf.d/*.conf
+    expect: {contains: "listen"}
+  settings-are-right:
+    description: nginx can read its settings and the files that they name
+    host: web
+    run: nginx -t 2>&1
+    expect: {contains: "test is successful"}
+  file-names-test:
+    description: the settings name test.crt
+    host: web
+    run: cat /etc/nginx/conf.d/shop.conf
+    expect: {regex: "ssl_certificate +/etc/nginx/tls/test.crt;"}
+  test-signs-itself:
+    description: the certificate in test.crt is still the one that its own key has signed
+    host: web
+    run: s=$(openssl x509 -noout -subject -in /etc/nginx/tls/test.crt) && [ "${s#subject=}" = "$(openssl x509 -noout -issuer -in /etc/nginx/tls/test.crt | sed s/^issuer=//)" ]
+    expect: {status: 0}
+  file-names-mail:
+    description: the settings name mail.crt
+    host: web
+    run: cat /etc/nginx/conf.d/shop.conf
+    expect: {regex: "ssl_certificate +/etc/nginx/tls/mail.crt;"}
+  file-names-www:
+    description: the settings name www.crt
+    host: web
+    run: cat /etc/nginx/conf.d/shop.conf
+    expect: {regex: "ssl_certificate +/etc/nginx/tls/www.crt;"}

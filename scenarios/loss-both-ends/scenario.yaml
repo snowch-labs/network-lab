@@ -1,0 +1,44 @@
+# Two hosts, and each loses half of what it sends: the example of lesson 14.1.
+#
+#   pc      10.0.1.10 --+-- link
+#   server  10.0.1.80 --+
+#
+# netem loses packets by chance, so the learner's numbers differ. 200 requests are enough for a safe answer.
+version: 1
+name: loss-both-ends
+title: A link that loses packets
+description: A pc and a server. Each end loses half of the packets that it sends.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv4-only:
+    description: this lab is about IPv4, so IPv6 is off
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv6/conf/all/disable_ipv6'
+
+networks:
+  link: {subnet: 10.0.1.0/24, description: "the cable between the two hosts"}
+
+hosts:
+  server:
+    description: answers the pings
+    networks: {link: 10.0.1.80}
+    services: [ipv4-only]
+  pc:
+    description: sends the pings
+    networks: {link: 10.0.1.10}
+    services: [ipv4-only]
+
+faults:
+  both-lose-half:
+    description: >-
+      each end loses half of what it sends. The hosts keep each other's hardware address, because a lost ARP question would stop ping
+    apply:
+      - {host: pc, run: "ping -c 1 -W 5 10.0.1.80 >/dev/null && ip neigh change 10.0.1.80 dev eth0 nud permanent"}
+      - {host: server, run: "ping -c 1 -W 5 10.0.1.10 >/dev/null && ip neigh change 10.0.1.10 dev eth0 nud permanent"}
+      - {host: pc, run: "tc qdisc replace dev eth0 root netem loss 50%"}
+      - {host: server, run: "tc qdisc replace dev eth0 root netem loss 50%"}
+    revert:
+      - {host: pc, run: "tc qdisc del dev eth0 root"}
+      - {host: server, run: "tc qdisc del dev eth0 root"}

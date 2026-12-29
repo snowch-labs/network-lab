@@ -1,0 +1,43 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: tinyproxy
+Upstream-Contact: Michael Adam <obnox@samba.org>
+Source: https://github.com/tinyproxy/tinyproxy
+Comment:
+ This package was debianized by Ed Boraas <ed@debian.org> on
+ Sun, 13 Jun 1999 02:40:21 -0600.
+ .
+ Jordi Mallach <jordi@debian.org> has been taking care of it since 2008.
+ .
+ Mike Gabriel <sunweaver@debian.org> took over maintenance in 2017.
+
+Files: *
+Copyright: 1998       , Steven Young <sdyoung@miranda.org>
+           1998 - 2002, Robert James Kaes <rjkaes@users.sourceforge.net>
+           2000       , Chris Lightfoot <chris@ex-parrot.com>
+           2009 - 2011, Mukund Sivaraman <muks@banu.com>
+           2009 - 2011, Michael Adam <obnox@samba.org>
+License: GPL-2+
+
+Files: debian/*
+Copyright: 1999-2008, Ed Boras <ed@debian.org>
+           2008-2017, Jordi Mallach <jordi@debian.org>
+           2018, Mike Gabriel <mike.gabriel@das-netzwerkteam.de>
+License: GPL-2+
+
+License: GPL-2+
+ This program is free software; you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation; either version 2 of the License, or
+ (at your option) any later version.
+ .
+ This program is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ .
+ You should have received a copy of the GNU General Public License along
+ with this program; if not, write to the Free Software Foundation, Inc.,
+ 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ .
+ On Debian systems, the complete text of the GNU General Public
+ License, version 2, can be found in /usr/share/common-licenses/GPL-2.

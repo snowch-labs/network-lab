@@ -68,9 +68,9 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 |---|---|
 | Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
 | Part 2 | traceroute, nftables, dnsmasq, isc-dhcp-client (dhclient), unbound and dig |
-| Part 3 | netcat-openbsd, socat, iperf3, curl, openssl, a small static web server that can redirect (16.7), a small proxy, or two (16.5, 16.6) |
+| Part 3 | netcat-openbsd, socat, iperf3, curl, openssl, nginx (web server and reverse proxy), tinyproxy (forward proxy) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
-| Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
+| Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, and tcc and strace on the pages of chapter 26 only (`site/c-tools/`) |
 | Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
 | eBPF (optional) | bpftool, a kernel with BTF; desktop only until it is measured on a phone |
 
@@ -391,12 +391,22 @@ socat turns keepalive on (`keepalive,keepidle=N,keepintvl=N,keepcnt=N`), and eac
 
 ### 14. Loss and retransmission
 
+**Written:** [chapters/tcp-loss.md](chapters/tcp-loss.md).
+
+New commands: `ping -i SECONDS`, `tc qdisc show`, `tc qdisc del dev INTERFACE root` and `tc qdisc replace dev INTERFACE root netem loss PERCENT` (14.1), and `tcpdump -ttttt` (14.3).
+New words: netem (14.1), retransmission (14.2), retransmission timeout (14.3). In tc: *qdisc*, *noqueue*, *netem*, *root*, *refcnt*, *limit* and *loss* in a sentence each (14.1), for chapter 25. In tcpdump: a repeated `ack` (14.2), and `sack 1 {…}` in a sentence (14.2). In ss: `timer:(on,…)` (14.3). The setting `tcp_retries2` is the answer of the task's manual question.
+
+Relies on: ping's statistics and `-q` (1.2, 2.1), reading a manual page (2.1), tcpdump (2.2, 2.4), the default route (5.2), `sysctl` (5.4), `cat` (8.2), `echo LINE > FILE` (8.3), address translation (9.1), tcpdump's filter word `host` (12.4), a connection and its flags (13.1), `tcpdump -r`, `seq` and `ack` (13.2), and `ss -tno` (13.5).
+
+Tried in the guest: `ss -ti` shows *retrans:0/1* among about thirty other words, so 14.2 counts retransmissions in recordings of tcpdump. The lessons of chapter 15 can bring `ss -ti` in with the words that they need.
+`ct original packets N drop` in a rule of nft, with `nf_conntrack_acct` at 1, loses the same packet of a connection each time. Linux puts small packets together when it sends them again, unless they are as large as the other end allows.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 14.1 Losing packets on purpose | `tc netem loss` drops packets on a link | Find the lossy link |
-| 14.2 TCP sends again | Retransmissions in tcpdump and `ss -ti` | Count the retransmissions |
-| 14.3 Waiting longer each time | The retransmission timeout doubles | Predict when the next retry comes |
-| Task | Measure the loss on a path | |
+| 14.1 200 requests over a bad link | ping counts a loss in either direction, and only many requests show how much gets lost. netem loses packets on purpose | A forgotten setting of netem on one of two routers: find it with ping, and take it away |
+| 14.2 The second of six packets | The other end repeats its `ack`, and TCP sends only the missing packet again | One of three cables loses many packets: count the retransmissions |
+| 14.3 A message without an answer | Without an answer TCP waits, and each wait is twice as long as the one before | A radio is on for one second: work out when the next try comes |
+| Task | Measure the loss of three lines, and send over the best one. Then find in the manual the setting for how often TCP tries | |
 
 ### 15. Throughput and congestion control
 
@@ -416,72 +426,26 @@ bytes.
 
 ### 16. HTTP and TLS
 
-16.2, on the layers, was added on 2026-12-28. The course teaches what each layer does and never says the word, and the plan
-itself uses "layer 2" in 24.3 and in the project with MetalLB. The lesson comes here because the learner has now seen every layer at
-work: frames (2.2), IP packets (chapters 3 and 5), TCP (chapter 13) and HTTP (16.1). It goes on from the envelope of 2.2: each
-layer is put inside the one below it. It says in a sentence or two that the numbers come from the OSI model with its seven layers, and that
-on the Internet nobody needs 5 and 6 as layers of their own. It also explains three words that the learner will meet: a layer 2 switch, a
-layer 3 switch, and a layer 7 load balancer, which is the proxy of 16.5. Not tried in the guest yet: one tcpdump command that shows
-all four layers of one request, short enough for a phone.
+New commands: `curl`, `curl -v` and `curl -H LINE` (16.1), `tcpdump -A`, the filter word `greater`, `nginx -s reload`, and in hints `nginx -t` and `nginx` (16.2), `curl -k`, `openssl s_client -connect NAME:443`, `openssl x509 -noout -subject -issuer -in FILE` and `ls` (16.3), `openssl req -new`, `openssl x509 -req`, `openssl x509 -dates` and `date`
+(16.4), a line with `noproxy` in `/root/.curlrc`, and `echo LINE >> FILE` (16.6), `curl -L` (16.7), `openssl ecparam -genkey`, `openssl req -x509` and `cp` (task). New words: HTTP, request, response, header line, status (16.1), layer, OSI model, layer 2 and layer 3 switch (16.2), certificate, TLS, HTTPS, key, certificate authority, chain,
+self-signed (16.3), proxy, reverse proxy, layer 7 load balancer (16.5), forward proxy (16.6), redirect (16.7). The option `-checkend` is the answer of the task's manual question. **Online**, from [chapters/http-tls.md](chapters/http-tls.md).
 
-16.5 was added on 2026-12-28. The guest needs a small proxy for it: choose one and measure its memory first. A
-proxy can try the next server by itself (nginx does by default), so set it not to, or the fault does not show. The
-error may be 502 or 503: write the one that this proxy gives.
+Relies on: the envelope and tcpdump (2.2), `ip neigh` (2.3), the default gateway (5.2), `cat`, `sed -i` and `pkill` (8.2), a name server and `echo LINE > FILE` (8.3), address translation (9.1), a port forward (9.3), ports and `ss -ltn` (12.1, 12.2), filter words (12.4), and a TCP connection (13.1). Nothing of chapters 14 and 15.
 
-16.5 uses the name **reverse proxy**, because the manuals of nginx and HAProxy do. It also says in a sentence how the
-server can still learn the visitor's address: the proxy writes it into the request, in the header `X-Forwarded-For`. A
-visitor can write that header too, so a server believes it only from its own proxy.
-
-16.6, on the forward proxy, was added on 2026-12-28. Its faults look like faults of the network: ping fails while the
-web works, or one program works and another does not, because only one of them knows about the proxy. The lesson ends
-with the three side by side: NAT (9.1) changes the packets without the client's knowledge, a forward proxy acts for
-the client, and a reverse proxy acts for the server. For HTTPS it says in a sentence that the client asks the proxy to
-open a connection (`CONNECT`), and that the proxy then passes on bytes that it cannot read (16.3).
-
-To settle for 16.5 and 16.6, not tried in the guest yet:
-
-- One program for both, if its memory allows. nginx and HAProxy are reverse proxies and do not take `CONNECT`; Apache
-  httpd can do both jobs, and tinyproxy is small but does not share work between servers.
-- Where the client's setting lives. Each command in a lesson's terminal has a shell of its own, so a variable set with
-  `export` is gone at the next one. A file that curl reads, `.curlrc`, stays.
-- The client must have no route out, or the web works without the proxy and the lesson shows nothing.
-
-16.7 was added on 2026-12-28; it builds on the port forward of 9.3. Its example is a web server that redirects,
-because 16.1 teaches curl: `curl -v` shows the `Location` line, and `curl -L` follows it and fails on an address that
-the learner never typed.
-
-After the run, 16.7 has a short table, "Where you meet this again", so that the learner knows the same fault in
-other services. It says first how to recognise it: the first connection works, and then the client fails on an
-address that nobody typed. Then a row for each service: what it tells the client, and the setting that changes it.
-
-| Service | What it tells the client | Setting |
-|---|---|---|
-| Kafka | The address of every broker | `advertised.listeners` |
-| Redis Cluster | The node that has the key | `cluster-announce-ip` |
-| MongoDB replica set | The addresses of all members | `host` of each member |
-| Cassandra | The addresses of the other nodes | `broadcast_rpc_address` |
-| FTP, passive mode | Where to open the data connection | `pasv_address` (vsftpd) |
-| A web app behind a proxy | Redirects and links | The public address of the app |
-
-There are two ways to mend it, and they are the same for all of them: the service gives out an address that the
-client can reach, or a proxy that understands the service's messages rewrites them. The learner needs no knowledge
-of these services, and nothing in the fix step asks for it. Check each setting against the service's own manual when
-the lesson is written, and link to it.
-
-To settle for 16.7: the client must have no route to the server's network, or the inside address works and the fault
-does not show. The web server has to be one that can be told where to redirect, by one line that the lesson shows.
-It redirects with a full address, not only a path. Not tried in the guest yet.
+Tried in the guest: nginx is the web server, the server for HTTPS, the redirect and the reverse proxy; tinyproxy is the forward proxy, because nginx takes no `CONNECT`. Each takes about 1 MB. nginx tries the next server by itself, so the labs set `proxy_next_upstream off` and `max_fails=0`. An RSA key takes 24 seconds, so every key is an elliptic-curve
+one (0.3 to 0.6 seconds). `lab-cert` in the guest makes the keys and certificates when a network is built, so no key stands in the repository. The guest's clock goes on from the time when the machine was saved, so these certificates are good on any day, and one that ended on 1 April 2025 has always expired. curl reads `/root/.curlrc`
+at each command. The table of 16.7, "Where you meet this again", is in the chapter's document, with what was checked for each service.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 16.1 A web request by hand | A request and response with curl -v | The client asks for the wrong host name |
-| 16.2 One request, four layers | A web page travels as HTTP text (layer 7) inside a TCP segment (4) inside an IP packet (3) inside a frame (2). Each of the lower three says in its own way who it is for: a hardware address, an IP address, a port. A switch reads layer 2, and a router layer 3 | A page does not load, although ping works: check from layer 2 up, and mend the first one that fails. Here it is layer 4: the web server listens on another port |
-| 16.3 A certificate proves a name | The chain from server to a trusted root | The server sends the wrong certificate |
-| 16.4 When the check fails | Expired and wrong-name errors | Read which check failed |
-| 16.5 A proxy in front of the server | A reverse proxy: the visitor connects to the proxy, and the proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Half of the requests fail with an error from the proxy (502 or 503): find the server behind it that does not listen |
-| 16.6 A proxy on the client's side | A forward proxy: the client has no way out of its own, and is told to send its web requests to a proxy, which makes the connection for it. Only programs that know about the proxy can use it, so ping still fails | The web outside works, and a server on the client's own network does not: the client sends that request to the proxy too, and the proxy cannot reach the server. Find who answers with the error, and tell the client not to use the proxy for that server |
-| 16.7 An address inside the message | A server can answer with another address that the client has to go to next. A port forward changes the address on the packets, and not the one inside the message | The client reaches the web server through a port forward, and is redirected to an address that works only inside the server's network: set the server to give out the router's outside address and the forwarded port |
-| Task | Serve a page over HTTPS with your own certificate authority | |
+| 16.1 Two web sites, one address | A request and a response with `curl -v`. The address finds the web server, and the line *Host* finds the site | A display asks for a name that leads to the server and that no site there has |
+| 16.2 One request, four layers | A web page travels as HTTP text (layer 7) inside a TCP segment (4) inside an IP packet (3) inside a frame (2), and each layer says in its own way who it is for. A switch reads layer 2, and a router layer 3 | A page does not load, although ping works: go up from layer 2. The web server listens at another port |
+| 16.3 Is this the bank? | A certificate proves a name only if somebody that the client trusts has signed it: the chain from the server to a trusted root | The server sends a self-signed certificate, and has a signed one, and one for another name |
+| 16.4 When the check fails | Signed, good today, for this name: the error says which of the three failed. A certificate comes from a request that a CA signs | The certificate has ended: sign the request again, and let nginx read it |
+| 16.5 A proxy in front of the server | A reverse proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Every second request fails with 502: find the server behind the proxy that does not listen |
+| 16.6 A proxy on the client's side | A forward proxy makes the requests for a client that has no way out. Only programs that know about it can use it, so ping still fails | The client sends requests for its own network's server to the proxy too: name the exception |
+| 16.7 The visitor is sent on | A port forward changes the address on the packets, and not the one inside the message | A redirect names an address that works only inside: give out the router's outside address and the forwarded port |
+| Task | Serve a page over HTTPS with your own certificate authority: its key, its certificate, a request, a signature, and the list of the pc. Then find in the manual the option that tells whether a certificate ends soon | |
 
 ---
 
@@ -552,25 +516,42 @@ the other side notices after the hold time, so a trace prints lines with `*` for
 
 ### 20. BGP policy
 
+New commands: `cat -n FILE` and `sed -i 5s/OLD/NEW/ FILE`, for one line only (20.1), `birdc show route` (20.3). New words: filter, rule and policy (20.1), route leak (20.2), hijack and RPKI (20.3). In the file for BIRD: `import filter`, `accept`, `reject`, `if net = NETWORK then` and `bgp_local_pref = NUMBER` (20.1), `export filter` (20.2), `net ~ NETWORK`, for a network and all its parts (20.3).
+The option `-I` of ping is the answer of the task's manual question.
+**Online**, from [chapters/bgp-policy.md](chapters/bgp-policy.md).
+
+Relies on: ping (1.2), smaller subnets (3.2), `traceroute` (5.3), the longest prefix (6.1), *Destination Net Unreachable* (6.1, 7.1), `cat` and `sed -i` (8.2), rules that are read from the top (10.1), and chapters 17 to 19.
+Nothing of chapters 12 to 16.
+
+Tried in the guest: a change of a filter keeps the session up, and counts within about a second. BIRD lists the networks in no fixed order. A network that a router announces without having it is a `protocol static` route to an interface in BIRD's own file; with `export where gw != ::` Linux does not get it.
+Linux limits how often a router says that it has no route, so traceroute prints `*` there, and ping is the better command.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 20.1 Filtering what you accept | Import filters | A neighbour's bad route is accepted |
-| 20.2 Filtering what you announce | Export filters | A network announces routes it learned from another provider (a route leak) |
-| 20.3 Taking over someone's prefix | A more specific announcement wins | Find the hijack |
-| Task | Write the policy for a network with two providers | |
+| 20.1 A filter with two rules | Import filters: the first *accept* or *reject* that fits decides | The last rule lets everything in, and a neighbour announces a network that is not its own |
+| 20.2 A firm between two providers | Export filters: a firm announces only its own networks | A network announces routes it learned from another provider (a route leak) |
+| 20.3 Half of a network | A more specific announcement wins, whatever the paths and the numbers are | Find the hijack, and refuse it |
+| Task | Write the policy for a network with two providers. Then find in the manual the option of ping that chooses the address of the sender | |
 
 ### 21. Failure and convergence
 
-21.4 was added on 2026-12-28. The routers find each other by multicast (17.1). The program for VRRP is
-keepalived, in the guest since the machine of chapter 24.
+New commands: `ping -i SECONDS` and `birdc show protocols NAME` (21.1), `birdc show bfd sessions` (21.3), `keepalived` (21.4). New words: convergence (21.1), hold time and *keepalive* of BGP (21.2), BFD (21.3), VRRP and virtual router ID (21.4). In the files for BIRD: `hold time` (21.2), `bfd on`, `interval` and `multiplier` (21.3).
+In the file for keepalived: `vrrp_instance`, `interface`, `virtual_router_id`, `priority`, `advert_int` and `virtual_ipaddress` (21.4). New messages: *BGP Error: Hold timer expired* (21.2) and *Error: BFD session down* (21.3). The option `-O` of ping is the answer of the task's manual question.
+**Online**, from [chapters/convergence.md](chapters/convergence.md).
+
+Relies on: ping and its summary (1.2), interfaces (1.3, 1.4), `ping -q` and the manual (2.1), tcpdump and `ip neigh` (2.2, 2.3), a switch (4.1), `ip route` (5.1), `traceroute` (5.3), a route back (5.5), `ip route del` (6.1), `metric` (6.2), `cat`, `sed -i` and `pkill` (8.2), address translation (9.1), multicast and BIRD (17.1, 17.2),
+hello and dead time (17.4), BGP sessions and their messages (18.1, 18.2), and a file for each neighbour and the second way (19.1, 19.2). Nothing of chapters 12 to 16 and 20.
+
+Tried in the guest: BFD with 200 milliseconds stays up in a browser at a quarter of its speed, and with 100 it does not. BIRD works out the routes of OSPF only once a second, so these networks use BGP. A program of the scenario breaks the network three seconds after fast pings begin, and mends it after 25 seconds, because the terminal runs one command at a time.
+Lost pings with a fixed time between them measure a failure on a slow phone too. Debian's keepalived needs 28 MB of libraries: the guest has one that `build-min.sh` builds from Debian's source, and it needs only libc.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 21.1 Cutting a link | Measured: under a second when the link goes down | Predict the path afterwards |
-| 21.2 A silent failure | Hold timers: the link stays up but nothing passes | Shorten the timers |
-| 21.3 Faster detection | BFD | Turn BFD on |
-| 21.4 A second gateway takes over | Hosts have one gateway address. Two routers can share it: one holds it, and the other takes it over when the first one fails (VRRP) | The two routers have different VRRP numbers (virtual router ID), so neither knows of the other, and both hold the address at once: give them the same number |
-| Task | Make a network recover from a link failure within one second | |
+| 21.1 The link goes off while the pc pings | A router that sees its own link go off changes to its next best way in a fraction of a second | A typed route over the dead link wins over BIRD's route |
+| 21.2 Both ends of the link stay up | A switch between the routers breaks without a sign: only the hold time notices | The routers wait 90 seconds: shorten the time |
+| 21.3 Five packets a second | BFD: three missing packets in a row, and BGP ends the session at once | BFD is on at one of the two routers only |
+| 21.4 One gateway address, two routers | Hosts have one gateway address. With VRRP one router holds it, and the other takes it over when it hears nothing more from the first one | The two routers have different virtual router IDs, so both hold the address at once: give them the same number |
+| Task | Make a network ready for the day when its switch breaks, so that the pc has its replies again within a second. Then find in the manual the option of ping that reports a missing reply | |
 
 ---
 
@@ -640,42 +621,88 @@ The page's terminal has one shell, so `ssh HOST` without a command ends at once 
 
 ### 25. Traffic control
 
+New commands: `tc -s qdisc show`, `netem` with `rate RATE` and `limit PACKETS` (25.1), `tc qdisc replace dev INTERFACE root tbf rate RATE burst SIZE latency TIME` (25.2), `netem` with `delay TIME JITTER`, and several settings in one command (25.3). New words: queue (25.1), token bucket filter (25.2), jitter (25.3).
+In the output of tc: `rate`, `Sent`, `dropped`, `overlimits`, `requeues` and `backlog` (25.1), `tbf`, `burst` and `lat` (25.2), `delay` (25.3). The word `slot` is the answer of the task's manual question. **Online**, from [chapters/traffic-control.md](chapters/traffic-control.md).
+
+Relies on: ping and its statistics (1.2), reading a manual page (2.1), ARP (2.3), routers and their interfaces (5.1, 5.2), a full-size packet (7.3), ports (12.2), sending again (14.2), `ping -i`, `tc qdisc show`, `tc qdisc del` and netem's loss (14.1), and iperf3 (15.1), whose last line 25.2 explains again. Nothing of chapters 16 to 24.
+
+Tried in the guest: most interfaces of a lab say `noqueue`, so a lesson about a queue needs a slow line. Its queue has the same length on a fast and on a slow phone when the receiver limits what is under way. `tc qdisc replace` on netem keeps an old rate or slot that the command does not name, but not an old delay or loss.
+Classes and priorities (`prio`, `htb`) are not in the chapter.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 25.1 Every interface has a queue | `tc qdisc show` | Read the queue on an interface |
-| 25.2 Limiting a rate | tbf | A limit on the wrong direction |
-| 25.3 Delay, jitter and loss | netem, as the course has used all along | Predict ping times with jitter |
-| Task | Make one link behave like a mobile network | |
+| 25.1 A ping beside a large file | Packets wait in front of the slowest place on their way, and `tc -s` shows how many | Two routers at the ends of a slow line: find the queue that is full, and make it short |
+| 25.2 Limiting a rate | tbf, and a limit holds only for what leaves the interface | A limit on the wrong direction: move it to the other interface of the router |
+| 25.3 Delay, jitter and loss | netem's delay is the middle of the times, and the jitter goes to both sides | Somebody typed the shortest and the longest time: find the delay and the jitter that make the times asked for |
+| Task | Make one link behave like a mobile network, with another rate in each direction. Then find in the manual how packets are made to wait for their turn | |
 
 ### 26. Sockets from C
 
-Uses the C toolchain from runtime-linux; links to C Foundry for C itself. 26.4 was added on 2026-12-28. The
-delay shows only when a program sends two or more small pieces and then waits for an answer. Tried outside the
-guest: 100 such rounds took about 4 s, and 4 ms with `TCP_NODELAY`. Try it in the guest first.
+Links to C Foundry for C itself. The text is in [chapters/sockets-c.md](chapters/sockets-c.md).
+Relies on 12.1 to 12.4 (ports, UDP, where a program listens) and 13.1 to 13.3 (connections, resets, *ack*, states).
+New commands: `tcc -o PROGRAM FILE`, a program started by its path, `cat -n FILE`, `strace -e trace=network PROGRAM`, `man 7 ip`.
+
+Tried in the guest: tcc compiles a small program in about a second, and gcc is too large. The compiler, the headers and strace are one file of
+0.8 MB, which only this chapter's pages load and put into the running machine. The learner changes a program in a field on the page.
+50 orders in two pieces took about two seconds, and in one piece less than a tenth of a second.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 26.1 A UDP sender in C | `socket`, `sendto` | Wrong byte order for the port |
-| 26.2 A TCP server in C | `bind`, `listen`, `accept` | The server binds to the wrong address |
-| 26.3 The system calls underneath | `strace` on a client | Find the call that fails |
-| 26.4 Small pieces that wait | TCP holds a small piece back while an earlier one is not acknowledged (Nagle's algorithm), and the receiver may wait before it acknowledges | A program sends each request in two small pieces and then waits for the answer, so it is slow on a fast link: set `TCP_NODELAY` |
-| Task | Write a client and server that exchange one line | |
+| 26.1 An order from a program in C | `socket`, `sendto`, `htons`: the call hands the bytes to the kernel, and does not hear whether anybody got them | A port without `htons`: the reports come to port 28951 |
+| 26.2 A server in C | `bind`, `listen`, `accept`: one call of `accept` serves one client | The server binds to an address that its host no longer has |
+| 26.3 What the program asks the kernel | `strace` on a client: each call, and what came back | A program without its source says only *Sorry.*: find the call that fails |
+| 26.4 An order in two pieces | TCP holds a small piece back while an earlier one is not acknowledged (Nagle's algorithm), and the receiver may wait before it acknowledges | A server writes each answer in two pieces: set `TCP_NODELAY`, or send it in one |
+| Task | Write a client and a server that exchange one line. Then find in the manual the name for 0.0.0.0 in C | |
 
 ---
 
 ## Data-centre networks (optional)
 
-Needs validation in the guest first: EVPN (BIRD 3 or FRR), and BGP that installs several paths. Equal-cost paths
-themselves work (tried on 2026-12-28): 16 connections to one address on two servers were split 9 and 7, with
-`net.ipv4.fib_multipath_hash_policy` set to 1. With the default, 0, all connections from one client to one address
-go to the same server. Chapter 27 uses several clients instead, so that this setting stays for the last project of
-the final part.
+Needs validation in the guest first: EVPN (BIRD 3 or FRR), for chapter 28.
+
+### 27. Spine and leaf
+
+New commands: none. New words: rack, leaf, spine and fabric (27.1), equal-cost multipath or ECMP (27.2). New in the output: `nexthop` and `weight 1` in `ip route` (27.2). In the files for BIRD: `merge paths on` and `off`, in `/etc/bird/ways.conf` (27.2).
+The word `fibmatch` of `ip route get` is the answer of the task's manual question. **Online**, from [chapters/spine-leaf.md](chapters/spine-leaf.md).
+
+Relies on: ping (1.2), `ip addr add` (1.1), `ip addr del` (2.1), `ip route` (5.1), `traceroute` (5.3), `ip route get` and `ip route del` (6.1), `metric` (6.2), *Destination Net Unreachable* (6.1, 7.1), `cat`, `sed -i` and `pkill` (8.2), BIRD (chapter 17), and chapters 18 and 19.
+Nothing of chapters 12 to 16 and 20 to 26.
+
+The fabric runs BGP, with an AS number for each leaf and one for both spines, because chapters 28 (EVPN) and 29 (anycast) build on BGP. Tried in the guest: BIRD 2.0.12 gives Linux several BGP ways with `merge paths on` in `protocol kernel`, and `birdc configure` changes it while the sessions stay up.
+Two spines, three leaves, a pc and a server leave 23 of 95 MB free. Where a lesson only reads routes and sessions, the five switches are enough. With Linux's default, all packets between the same two addresses take the same way: 16 connections to one address on two servers
+were split 9 and 7 only with `net.ipv4.fib_multipath_hash_policy` set to 1 (tried on 2026-12-28). That setting stays for the last project of the final part. Which way a pair of addresses gets is the same for every learner, but can change with a new machine, so no question asks for it.
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 27.1 Five switches for three racks | Every leaf has a cable to every spine, so from any rack to any other a packet passes a leaf, one spine and a leaf | A leaf has the address of another leaf on one cable, so it has only one way out, and nobody notices: find it from the sessions of the spines |
+| 27.2 Two ways, three packets | A leaf uses all its equally good ways, and the packets between the same two addresses all take the same one | One leaf gives Linux only one of its two ways |
+| 27.3 A spine loses one cable | A spine that cannot reach a rack stops announcing it, and the leaves drop that way for this rack only | A route that somebody typed still leads to the spine that has lost its cable |
+| Task | Get a fabric ready for its second spine: a wrong number, a leaf with one way, a wrong address and an old route. Then find in the manual the word that shows all the ways of a route | |
+
+### 28. VXLAN with EVPN
 
 | Chapter | Lessons |
 |---|---|
-| 27. Spine and leaf | Wire a two-spine, three-leaf fabric · Equal-cost paths · A failed spine |
 | 28. VXLAN with EVPN | One network across the fabric · BGP tells each switch where hosts are · A host that moves |
-| 29. Anycast and load balancing | One address on several servers · The nearest one answers · A server that fails |
+
+### 29. Anycast and load balancing
+
+New commands: `curl -K FILE` (29.1), `curl -s -f` (29.3). New words: anycast, load balancer for packets, shared address (29.1), health check and watch (29.3). A server that runs BIRD and announces an address on its `lo` (29.1).
+The option `-m`, or `--max-time`, of curl is the answer of the task's manual question. **Online**, from [chapters/load-balancing.md](chapters/load-balancing.md).
+
+Relies on: `lo` (1.3), two hosts with one address (2.5), `ip addr del` (2.1), the longest prefix (6.1), `cat`, `sed -i`, `pkill` and `echo LINE > FILE` (8.2, 8.3), `curl` (16.1), the reverse proxy and nginx (16.5), BIRD (chapter 17), chapters 18 and 19, and several equally good ways (27.2).
+Nothing of chapters 20 to 26 and 28.
+
+Tried in the guest: BIRD with `protocol direct` on `lo` announces an address as soon as it is there, takes it back as soon as it is gone, and leaves 127.0.0.1 out. One host with twelve addresses stands for the visitors. Which server a visitor gets depends on the machine, so no text and no check
+names it. The router chooses by the two addresses only. That it can choose by the ports as well stays for the last project of the final part, and so does the address that moves with ARP.
+In 16.5, a proxy shares requests out and ends each connection. Here a router shares packets out, and knows nothing of pages: 29.1 says so in a paragraph.
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 29.1 Twelve visitors and three servers | Several servers can have one address when each of them announces it, and the router shares the visitors out between them | A new server does not have the shared address on `lo`, so it announces nothing |
+| 29.2 One address in two cities | When no owner prefers another way, each router takes the shortest AS path, so visitors get the server that is the fewest networks away | The server in the other city announces half of the network, and gets everybody |
+| 29.3 One page is off | An announcement says that a server is there, and not that its program works, so something has to ask | The watch on a server pings the host in place of asking for the page |
+| Task | Finish a service with two servers in one city and a reserve in another: a wrong prefix, a page that is off, and a new server to join. Then find in curl's manual the option that limits the time of a request | |
 
 ## eBPF and fast paths (optional)
 

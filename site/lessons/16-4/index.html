@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>16.4 When the check fails · Chapter 16 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=8c6ba7a1fac5">
+<link rel="stylesheet" href="../../shell/app-status.css?v=8c6ba7a1fac5">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=8c6ba7a1fac5">
+<link rel="stylesheet" href="../../network-lab.css?v=8c6ba7a1fac5">
+<script src="../../theme.js?v=8c6ba7a1fac5"></script>
+<script src="../machine/libv86.js?v=8c6ba7a1fac5"></script>
+<script type="module" src="lesson.mjs?v=8c6ba7a1fac5"></script>
+<script type="module" src="../../app.mjs?v=8c6ba7a1fac5"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Lesson 4 of 7</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="http-tls-4">
+<h1 aria-describedby="lesson-place">16.4 When the check fails</h1>
+<div class="intro">
+<p>Two names lead to the museum's web server, www.museum.test and museum.test. Its certificate is for www.museum.test. A CA that the pc trusts has signed it, and it is good for 60 more days.</p>
+<p>With <em>www</em> in front, curl prints <em>Welcome to the museum.</em> This visitor leaves it out.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">A museum's web server</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 142" role="img" aria-label="Two hosts on one network, net. The pc has 10.0.1.10. The web server web has 10.0.1.80, and two names lead to it: www.museum.test and museum.test."><line class="net-wire" x1="104" y1="44" x2="308" y2="44"/><text class="net-label" x="206" y="34" text-anchor="middle">net</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.80</text><text class="net-label" x="354" y="108" text-anchor="middle">www.museum.test</text><text class="net-label" x="354" y="128" text-anchor="middle">museum.test</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> curl https://museum.test</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does curl print first?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">Welcome to the museum.</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">curl: (60) SSL certificate problem: self-signed certificate</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">curl: (60) SSL: no alternative certificate subject name matches target host name 'museum.test'</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> curl cannot know that both names belong to the same people. The certificate says www.museum.test, and the visitor asked for museum.test.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The signature is good here. What does not fit is the name: the certificate says www.museum.test, and the visitor asked for museum.test.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The certificate says www.museum.test, and the visitor asked for museum.test. curl cannot know that both belong to the same people.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The certificate says www.museum.test, and the visitor asked for museum.test. curl cannot know that both belong to the same people.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">curl: (60) SSL: no alternative certificate subject name matches target host name 'museum.test'</pre><p>Below its error, curl prints a few lines on where to read more. They are the same each time, so the course leaves them out.</p>
+<p><strong>curl tests three things, and its error says which one failed.</strong> <em>Subject alternative names</em> are the names in a certificate. So this error says: none of them is museum.test.</p>
+<div class="table-box table-tight"><table>
+<thead><tr><th>Question</th><th>Error of curl</th><th>Where to mend it</th></tr></thead>
+<tbody>
+<tr><td>Has somebody that I trust signed it?</td><td><em>self-signed certificate</em>, or <em>unable to get local issuer certificate</em></td><td>The server sends the wrong certificate, or not the whole chain. Or a CA is missing on your list</td></tr>
+<tr><td>Is it good today?</td><td><em>certificate has expired</em></td><td>The server needs a new one</td></tr>
+<tr><td>Is it for this name?</td><td><em>no alternative certificate subject name matches</em></td><td>A certificate with this name, or the right name in the address</td></tr>
+</tbody>
+</table></div>
+<p>All three have the number 60, so read the words. A browser says the same in other words.</p>
+<p><strong>The remedy here</strong> is a certificate with both names. The owner of the server makes it in two steps. First comes a <strong>request</strong>: a file with the names and the public half of the server's key.</p>
+<pre class="code-block code-form">openssl req -new -key /etc/nginx/tls/web.key -subj /CN=museum.test -addext subjectAltName=DNS:museum.test,DNS:www.museum.test -out /etc/nginx/tls/web.csr</pre>
+<p>Then the CA signs it, with its own key. What comes out is the certificate, for 90 days:</p>
+<pre class="code-block code-form">openssl x509 -req -in /etc/nginx/tls/web.csr -CA /ca/ca.crt -CAkey /ca/ca.key -copy_extensions copy -days 90 -out /etc/nginx/tls/web.crt</pre>
+<p><strong>Certificates end on purpose.</strong> If a key gets stolen, the harm ends with the certificate. Many are good for 90 days, and a program on the server gets a new one in time. An expired certificate often means that this program stopped, and that nobody noticed.</p>
+<p><strong>And who signs the last CA in a chain,</strong> such as <em>Harbour Root</em>? It signs itself. Its certificate is good only because it is on your list. That is how a CA begins, and the task of this chapter makes one.</p>
+<h3>Watch for</h3>
+<ul>
+<li>A wrong clock on your own computer has the same effect. If every site has expired, look at your date first.</li>
+<li>Here the files of the CA are on the web server, so that you can use them. A real CA keeps its key on a computer of its own. Whoever has this key can sign any name.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> a certificate has to be signed by somebody you trust, good today, and for the name you asked for, and the error says which of the three failed.</p>
+</div>
+<details class="step-more"><summary>What do the parts of the two commands mean?</summary>
+<dl class="flag-list">
+<dt>req -new</dt><dd>Make a request.</dd>
+<dt>-key</dt><dd>The file with the server's own key. Only its public half goes into the request.</dd>
+<dt>-subj</dt><dd>The subject. <em>CN</em> is one name.</dd>
+<dt>-addext</dt><dd>Add a part. <em>subjectAltName</em> has all the names, each with <em>DNS:</em> in front, and a comma between them.</dd>
+<dt>-out</dt><dd>The file to write.</dd>
+<dt>x509 -req</dt><dd>Turn a request into a certificate.</dd>
+<dt>-in</dt><dd>The file to read, here the request.</dd>
+<dt>-CA and -CAkey</dt><dd>The certificate and the key of the CA that signs.</dd>
+<dt>-copy_extensions copy</dt><dd>Take the names over from the request.</dd>
+<dt>-days</dt><dd>For how long it is good, from now on.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On web, make a request with both names:<pre class="code-block code-form">openssl req -new -key /etc/nginx/tls/web.key -subj /CN=museum.test -addext subjectAltName=DNS:museum.test,DNS:www.museum.test -out /etc/nginx/tls/web.csr</pre></li>
+<li>On web, sign it with the CA's key, and let nginx read the new certificate:<pre class="code-block code-form">openssl x509 -req -in /etc/nginx/tls/web.csr -CA /ca/ca.crt -CAkey /ca/ca.key -copy_extensions copy -days 90 -out /etc/nginx/tls/web.crt</pre><pre class="code-block code-form">nginx -s reload</pre></li>
+<li>On the pc, try both names:<pre class="code-block code-form">curl https://museum.test</pre><pre class="code-block code-form">curl https://www.museum.test</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 102" role="img" aria-label="Two hosts on one network, net. The customer&#x27;s pc has 10.7.1.10, and the web server web has 10.7.1.80."><line class="net-wire" x1="104" y1="44" x2="308" y2="44"/><text class="net-label" x="206" y="34" text-anchor="middle">net</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.80</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A zoo sells tickets on web. The page worked for a long time, and nobody changed anything. Now the customers get an error.</p>
+<p><strong>Should work:</strong> on the pc, this prints <em>Two tickets for the zoo?</em> The pc belongs to a customer, so leave it as it is.</p><pre class="code-block code-form">curl https://tickets.zoo.test</pre>
+<ol class="step-how">
+<li>On the pc, ask for the page. Which of the three tests fails?<pre class="code-block code-form">curl https://tickets.zoo.test</pre></li>
+<li>On web, look at the certificate. <code>date</code> prints today's date in the lab:<pre class="code-block code-form">openssl x509 -noout -subject -issuer -dates -in /etc/nginx/tls/tickets.crt</pre><pre class="code-block code-form">date</pre></li>
+<li>On web, do what this error needs. The files of the CA are in <code>/ca</code>, and the request from the first time is still there, as <code>/etc/nginx/tls/tickets.csr</code>:<pre class="code-block code-form">openssl x509 -req -in REQUEST -CA /ca/ca.crt -CAkey /ca/ca.key -copy_extensions copy -days DAYS -out CERTIFICATE</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 16.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/http-tls/">Back to Chapter 16</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"openssl-req.1","anchor":"addext","note":"openssl req with -addext puts a part such as the names into a request."},{"page":"openssl-x509.1","anchor":"req","note":"openssl x509 with -req turns a request into a certificate."},{"page":"openssl-x509.1","anchor":"dates","note":"openssl x509 with -dates prints when a certificate begins and ends."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../16-3/">16.3 Is this the bank?</a><a rel="next" href="../16-5/">16.5 A proxy in front of the server</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

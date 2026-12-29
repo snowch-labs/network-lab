@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>25.3 Delay, jitter and loss · Chapter 25 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=4c4d3b8cf055">
+<link rel="stylesheet" href="../../shell/app-status.css?v=4c4d3b8cf055">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=4c4d3b8cf055">
+<link rel="stylesheet" href="../../network-lab.css?v=4c4d3b8cf055">
+<script src="../../theme.js?v=4c4d3b8cf055"></script>
+<script src="../machine/libv86.js?v=4c4d3b8cf055"></script>
+<script type="module" src="lesson.mjs?v=4c4d3b8cf055"></script>
+<script type="module" src="../../app.mjs?v=4c4d3b8cf055"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/traffic-control/">Chapter 25: Traffic control</a> <span>Lesson 3 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="traffic-control-3">
+<h1 aria-describedby="lesson-place">25.3 Delay, jitter and loss</h1>
+<div class="intro">
+<p>A line can be slow in two ways: it carries little, or everything on it comes late. netem plays the second kind too. This was run on the pc, and the server has no such setting:</p><pre class="code-block code-form">tc qdisc replace dev eth0 root netem delay 300ms 100ms</pre><p>The first time is the delay. The second one is the <strong>jitter</strong>: the delay is not the same for each packet, but changes by chance. The pc sends 15 pings.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The pc holds back what it sends</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 120" role="img" aria-label="The pc with 10.0.4.10 and the server with 10.0.4.20 are on the network lab. A delay of 300 ms with a jitter of 100 ms is set on eth0 of the pc."><line class="net-wire" x1="104" y1="36" x2="308" y2="36"/><rect class="net-box" x="12" y="16" width="92" height="40" rx="8"/><text class="net-name" x="58" y="42" text-anchor="middle">pc</text><text class="net-addr" x="58" y="80" text-anchor="middle">10.0.4.10</text><rect class="net-box" x="308" y="16" width="92" height="40" rx="8"/><text class="net-name" x="354" y="42" text-anchor="middle">server</text><text class="net-addr" x="354" y="80" text-anchor="middle">10.0.4.20</text><text class="net-label" x="206" y="28" text-anchor="middle">lab</text><text class="net-label" x="110" y="54" text-anchor="start">eth0</text><text class="net-label" x="206" y="76" text-anchor="middle">on eth0 of the pc:</text><text class="net-label" x="206" y="94" text-anchor="middle">delay 300 ms, jitter 100 ms</text></svg>
+<pre class="net-command code-form"><span class="net-on">on the pc:</span> ping -c 15 -i 0.3 10.0.4.20</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="A">
+<p><span class="lesson-question" id="question">Between which two times are the replies?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>About 200 and 400 ms</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>About 300 and 400 ms</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>About 400 and 800 ms</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was right.</strong> The delay is the middle, and the jitter goes to both sides of it.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The jitter goes to both sides of the delay. So some packets leave earlier than 300 ms, and others later.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> Each ping waits once, when it leaves the pc. The reply leaves the server, and there nothing holds it back.</template>
+<template data-feedback=""><strong>The answer is A.</strong> The delay is the middle, and the jitter goes to both sides of it.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output has-output output-fixed" tabindex="0" aria-label="The output of the command">PING 10.0.4.20 (10.0.4.20) 56(84) bytes of data.
+64 bytes from 10.0.4.20: icmp_seq=1 ttl=64 time=360 ms
+64 bytes from 10.0.4.20: icmp_seq=2 ttl=64 time=362 ms
+64 bytes from 10.0.4.20: icmp_seq=3 ttl=64 time=274 ms
+64 bytes from 10.0.4.20: icmp_seq=4 ttl=64 time=296 ms
+64 bytes from 10.0.4.20: icmp_seq=5 ttl=64 time=381 ms
+64 bytes from 10.0.4.20: icmp_seq=6 ttl=64 time=331 ms
+64 bytes from 10.0.4.20: icmp_seq=7 ttl=64 time=348 ms
+64 bytes from 10.0.4.20: icmp_seq=8 ttl=64 time=278 ms
+64 bytes from 10.0.4.20: icmp_seq=9 ttl=64 time=221 ms
+64 bytes from 10.0.4.20: icmp_seq=10 ttl=64 time=358 ms
+64 bytes from 10.0.4.20: icmp_seq=11 ttl=64 time=223 ms
+64 bytes from 10.0.4.20: icmp_seq=12 ttl=64 time=400 ms
+64 bytes from 10.0.4.20: icmp_seq=13 ttl=64 time=321 ms
+64 bytes from 10.0.4.20: icmp_seq=14 ttl=64 time=345 ms
+64 bytes from 10.0.4.20: icmp_seq=15 ttl=64 time=297 ms
+
+--- 10.0.4.20 ping statistics ---
+15 packets transmitted, 15 received, 0% packet loss, time 4240ms
+rtt min/avg/max/mdev = 220.801/319.511/399.800/52.063 ms, pipe 2</pre><h3>Your times are different</h3><p>Chance decides them. They lie between 200 and 400 ms, and each time in between is as likely as the next one. On a slow phone, a few milliseconds come on top.</p><h3>Delay and jitter in one line</h3><p>The times go from 300 − 100 to 300 + 100 ms. If the jitter is larger than the delay, the lowest would be below 0: such a packet leaves at once. The manual page says something else about two things here: that times in the middle come more often, and that a number without a unit is in ms. What you see is what Linux does.</p><h3>Only once</h3><p>netem holds the ping when it leaves the pc. The reply leaves the server at once. For a line that is slow both ways, both ends need a setting, as with the loss in 14.1.</p><h3>One command can hold it all</h3><p>Delay, loss and the rate from 25.1 can stand in any order. Only the jitter has to come straight after the delay:</p><pre class="code-block code-form">tc qdisc replace dev eth0 root netem delay 300ms 100ms loss 20%</pre><p>When you set netem again, name everything that you want. A delay or a loss that you leave out is gone. A rate stays until you take the setting away with <em>tc qdisc del</em>.</p><h3>Who needs this?</h3><p>Everybody who writes programs for bad lines. On a good line, nobody notices that a program cannot cope with waiting.</p><h3>Watch for</h3><p>A number without <em>ms</em>. Then tc takes it as millionths of a second, and you notice no delay at all. It prints <em>us</em> for them.</p><p class="takeaway"><strong>Remember:</strong> delay is the middle, and jitter is how far the times go to both sides.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt><code>mdev</code></dt><dd>How far the times are from their average, on average (1.2). This number grows with the jitter.</dd>
+<dt><em>pipe 2</em></dt><dd>So many pings were under way at the same time, because the next one left before the reply came.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host above the terminal. Type a command, or tap one.</p><ol>
+<li>Send the pings faster. Look at <code>icmp_seq</code>: in which order do the replies come?<pre class="code-block code-form">ping -c 15 -i 0.02 10.0.4.20</pre><p>A packet with a short wait passes one with a long wait.</p></li>
+<li>Take the jitter away, and ping again:<pre class="code-block code-form">tc qdisc replace dev eth0 root netem delay 300ms</pre><pre class="code-block code-form">ping -c 5 10.0.4.20</pre></li>
+<li>Now delay, jitter and loss together. Read the setting, and count the replies:<pre class="code-block code-form">tc qdisc replace dev eth0 root netem delay 300ms 100ms loss 20%</pre><pre class="code-block code-form">tc qdisc show dev eth0</pre><pre class="code-block code-form">ping -c 15 -i 0.3 10.0.4.20</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The tester, the bad line on r1, and the server</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="The tester has 10.7.6.10 on the network desk. r1 is there with eth0 and 10.7.6.1, and on the network rack with eth1 and 10.7.7.1. The server has 10.7.7.10 on rack."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">tester</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.6.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.6.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.7.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.7.10</text><text class="net-label" x="132" y="34" text-anchor="middle">desk</text><text class="net-label" x="280" y="34" text-anchor="middle">rack</text><text class="net-label" x="157" y="60" text-anchor="end">eth0</text><text class="net-label" x="255" y="60" text-anchor="start">eth1</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A studio tries out its new game on a bad line. r1 plays this line with netem. The tester has asked for ping times between 100 and 200 ms. But some replies come at once, and others take almost 300 ms.</p><p><strong>Should work:</strong> each ping from the tester takes between 100 and 200 ms, and nothing gets lost.</p><ol class="step-how">
+<li>On the tester, look at the shortest and the longest time:<pre class="code-block code-form">ping -c 15 -i 0.3 10.7.7.10</pre></li>
+<li>On r1, read the setting. Which times does it make?<pre class="code-block code-form">tc qdisc show</pre></li>
+<li>Which delay and which jitter make 100 to 200 ms? On r1, set them:<pre class="code-block code-form">tc qdisc replace dev INTERFACE root netem delay DELAY JITTER</pre></li>
+</ol><p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 25.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/traffic-control/">Back to Chapter 25</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tc-netem.8","note":"The setting delay of netem.","anchor":"delay"},{"page":"tc-netem.8","note":"The setting loss of netem.","anchor":"loss-random"},{"page":"tc.8","note":"The units of a time, such as ms.","anchor":"TIMES"}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../25-2/">25.2 Limiting a rate</a><a rel="next" href="../25-task/">Task: Make one link behave like a mobile network</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

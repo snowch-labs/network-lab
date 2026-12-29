@@ -9,9 +9,10 @@
 // Both take:
 //   id        the lesson's id in progress.mjs, such as first-network-1
 //   name      what the page calls it: Lesson 1.1, The chapter 1 task
-//   machine   {base, engine, bytes, start}: the saved state (lab.mjs)
-//   fix       {network, hosts, chips, checks, hintChecks, notYet, hint, answer, passed, word}: word (optional) stands
-//             in place of "Fixed." where nothing was broken
+//   machine   {base, engine, bytes, start, tools}: the saved state (lab.mjs)
+//   fix       {network, hosts, chips, checks, hintChecks, notYet, hint, answer, passed, word, files}: word (optional) stands
+//             in place of "Fixed." where nothing was broken; files (optional) is mountFiles of file-field.mjs, for a page
+//             with fields in which the learner changes a file of a host
 // A lesson also takes:
 //   right     the letter of the answer
 //   noun      (optional) what the page calls the machines in it, such as routers. The default is hosts
@@ -38,9 +39,9 @@ const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 export const TRIES = 3;
 
 // The hosts' state, above the steps.
-export function mountMachine({base, engine, bytes, start}, changed, noun) {
+export function mountMachine({base, engine, bytes, start, tools}, changed, noun) {
   const machine = $('[data-machine]'), text = $('[data-machine-text]'), meter = $('[data-machine-meter]');
-  const lab = createLab({base, engine, bytes, start, noun, status(message, part) {
+  const lab = createLab({base, engine, bytes, start, tools, noun, status(message, part) {
     text.textContent = message;
     meter.hidden = part == null;
     if (part != null) meter.style.setProperty('--part', Math.round(100 * part) + '%');
@@ -62,6 +63,7 @@ function mountFix(lab, record, save, {name, fix, changed, complete = () => true,
   const feedback = $('[data-fix-feedback]'), checkButton = $('[data-check]'), resetButton = $('[data-reset-network]');
   const terminal = mountTerminal($('[data-terminal=fix]'), {lab, hosts: fix.hosts, network: fix.network, chips: fix.chips,
     label: 'Terminal output, the network to fix'});
+  const files = fix.files?.({lab, network: fix.network, record, save});
   const passed = `<strong>${fix.word ?? 'Fixed.'} ${part || `${name} is done.`}</strong> ${fix.passed}`;
   let wrong = 0, checking = false;
 
@@ -74,6 +76,7 @@ function mountFix(lab, record, save, {name, fix, changed, complete = () => true,
   async function check() {
     if (checking) return;
     if (!lab.booted) return result('wrong', lab.notReady());
+    if (files?.unsaved()) return result('wrong', `You have changed ${files.unsaved()}, and not saved it yet. Choose <strong>Save</strong> first.`);
     checking = true;
     lab.interrupt();
     show();
@@ -96,16 +99,23 @@ function mountFix(lab, record, save, {name, fix, changed, complete = () => true,
 
   async function reset() {
     if (!lab.booted || checking) return;
+    if (files?.touched() && !confirm('Build the network again? What you wrote in the field goes too, and the first text comes back. To keep your text, choose Cancel and reload the page.')) return;
     resetButton.disabled = true;
     lab.interrupt();
-    lab.forget();
-    const built = await lab.useNetwork(fix.network);
+    let built = false;
+    try {
+      await files?.hold();
+      lab.forget();
+      built = await lab.useNetwork(fix.network);
+    } catch { /* the machine did not answer: the page says that the network could not be built */ }
+    files?.release(built);
     terminal.clear(built ? 'The network was rebuilt.' : 'The network could not be built. Choose Reset network to try again.');
     if (!record.fixed && !record.done) feedback.hidden = true;
     resetButton.disabled = false;
   }
 
   function show() {
+    files?.show();
     checkButton.disabled = checking;
     checkButton.textContent = checking ? 'Checking…' : 'Check';
     $('[data-donebar]').hidden = !record.done;

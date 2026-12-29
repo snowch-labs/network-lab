@@ -1,0 +1,113 @@
+# A program in C that writes a port number without htons: the network to fix in lesson 26.1.
+#
+#   sensor ---- greenhouse ---- station      log listens at UDP port 6001
+#   10.7.1.10                   10.7.1.80
+#
+# The fault: the sensor's program leaves out htons, so the two bytes of the port are the other way round on the network: port 28951.
+version: 1
+name: c-turned-port
+title: The station hears nothing
+description: A sensor in a greenhouse with a program in C, and a station that writes its reports down.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  compiled:
+    description: the program report, made from its source
+    start: 'tcc -o /srv/report /srv/report.c'
+    stop: 'true'
+    check: '[ -x /srv/report ]'
+  reports:
+    description: runs the program report every two seconds
+    start: 'setsid sh -c "while :; do /srv/report; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/reports.pid'
+    stop: 'kill $(cat /run/reports.pid)'
+    check: 'kill -0 $(cat /run/reports.pid)'
+  log:
+    description: writes down each report that comes to UDP port 6001
+    start: 'setsid lab-listen log 0.0.0.0 6001 >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x log'
+    check: 'ss -lun "sport = :6001" | grep -q 6001'
+
+networks:
+  greenhouse: {subnet: 10.7.1.0/24, description: "the network of the greenhouse"}
+
+hosts:
+  sensor:
+    description: sends the temperature
+    networks: {greenhouse: 10.7.1.10}
+    services: [compiled, reports]
+    files:
+      /srv/report.c:
+        content: |
+          #include <arpa/inet.h>
+
+          int main(void)
+          {
+            int s = socket(AF_INET,
+                           SOCK_DGRAM, 0);
+
+            struct sockaddr_in to = {0};
+            to.sin_family = AF_INET;
+            to.sin_port = htons(6001);
+            to.sin_addr.s_addr =
+              inet_addr("10.7.1.80");
+
+            sendto(s, "21 degrees\n", 11, 0,
+                   (struct sockaddr *)&to,
+                   sizeof to);
+            return 0;
+          }
+    private_dirs: [/srv]
+  station:
+    description: writes the reports down
+    networks: {greenhouse: 10.7.1.80}
+    services: [log]
+
+faults:
+  without-htons:
+    description: the program writes the port number as the computer keeps it
+    apply:
+      - {host: sensor, run: "sed -i 's/htons(6001)/6001/' /srv/report.c && tcc -o /srv/report /srv/report.c"}
+      - {host: station, run: "sleep 1; : > /srv/log.txt"}
+    revert:
+      - {host: sensor, run: "sed -i 's/= 6001/= htons(6001)/' /srv/report.c && tcc -o /srv/report /srv/report.c"}
+
+checks:
+  station-hears:
+    description: a new report of the sensor comes into the station's file
+    host: station
+    run: |-
+      last() { grep ' 10.7.1.10: ' /srv/log.txt | tail -n 1; }
+      old=$(last); for i in $(seq $((3 * LAB_TIMEOUT_SCALE))); do new=$(last); [ "$new" != "$old" ] && break; sleep 1; done; [ -n "$new" ] && [ "$new" != "$old" ] && echo heard
+    timeout: 60
+    expect: {stdout: "heard"}
+  log-listens:
+    description: the program log listens at port 6001, as before
+    host: station
+    run: ss -lunpH "sport = :6001"
+    expect: {contains: '"log"'}
+  file-compiles:
+    description: the compiler takes the file
+    host: sensor
+    run: |-
+      tcc -o /run/try /srv/report.c 2>/dev/null
+    timeout: 60
+    expect: {status: 0}
+  program-is-from-the-file:
+    description: the program was made from the file as it is now
+    host: sensor
+    run: |-
+      tcc -o /run/try /srv/report.c 2>/dev/null && cmp -s /run/try /srv/report
+    timeout: 60
+    expect: {status: 0}
+  file-turns-four-bytes:
+    description: the file uses htonl, which is for addresses
+    host: sensor
+    run: |-
+      grep -q 'sin_port.*htonl' /srv/report.c
+    expect: {status: 0}
+  file-turns-the-port:
+    description: the file uses htons, or ntohs, which does the same
+    host: sensor
+    run: |-
+      grep -qE 'sin_port.*(htons|ntohs)' /srv/report.c
+    expect: {status: 0}

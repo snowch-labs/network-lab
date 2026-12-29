@@ -1,0 +1,440 @@
+# The task of chapter 27. With the fault half-ready, spine2 was added, and four things on the leaves are not as planned: the number of spine2
+# on leaf1, the ways of leaf2, the address of eth2 on leaf3, and a typed route on leaf3.
+#
+#          spine1              spine2         each spine has a cable to each leaf
+#
+#   leaf1          leaf2          leaf3       each leaf is the switch of one rack
+#
+# The cable between spine S and leaf L is 10.7.SL.0/24, with .1 on the spine and .2 on the leaf.
+version: 1
+name: fabric-task
+title: A second spine
+description: Two spines and three leaves.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bird:
+    description: >-
+      speaks BGP. Its settings are in /etc/bird/bird.conf, and the lines about each neighbour in a short file with the name of this
+      neighbour, such as /etc/bird/spine1.conf, which the learner reads and changes. On a leaf, /etc/bird/ways.conf says whether equally
+      good ways are all used. BIRD announces the network of the rack, on eth0 of a leaf. It tries again after two seconds, so that nobody
+      has to wait. With the settings, a switch answers traceroute from the address where the packet came in, and answers every packet of a trace
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0 net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  ready-leaf1:
+    description: the network is ready when this leaf has every way that it will have
+    start: 'true'
+    stop: 'true'
+    check: '[ $(ip route show 10.7.2.0/24 proto bird | grep -cE ''nexthop via 10[.]7[.](1|2)1[.]1 '') = 2 ] && [ $(ip route show 10.7.3.0/24 proto bird | grep -cE ''nexthop via 10[.]7[.](1|2)1[.]1 '') = 2 ]'
+
+networks:
+  rack1: {subnet: 10.7.1.0/24, description: "the network of rack 1"}
+  rack2: {subnet: 10.7.2.0/24, description: "the network of rack 2"}
+  rack3: {subnet: 10.7.3.0/24, description: "the network of rack 3"}
+  link11: {subnet: 10.7.11.0/24, description: "cable between spine1 and leaf1"}
+  link12: {subnet: 10.7.12.0/24, description: "cable between spine1 and leaf2"}
+  link13: {subnet: 10.7.13.0/24, description: "cable between spine1 and leaf3"}
+  link21: {subnet: 10.7.21.0/24, description: "cable between spine2 and leaf1"}
+  link22: {subnet: 10.7.22.0/24, description: "cable between spine2 and leaf2"}
+  link23: {subnet: 10.7.23.0/24, description: "cable between spine2 and leaf3"}
+
+hosts:
+  spine1:
+    description: joins the leaves
+    networks: {link11: 10.7.11.1, link12: 10.7.12.1, link13: 10.7.13.1}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as leaf1.conf.
+          router id 10.0.0.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp leaf1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf1.conf";
+          }
+          protocol bgp leaf2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf2.conf";
+          }
+          protocol bgp leaf3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf3.conf";
+          }
+      /etc/bird/leaf1.conf:
+        content: |
+          local as 65200;
+          neighbor 10.7.11.2 as 65010;
+          ipv4 { import all; export all; };
+      /etc/bird/leaf2.conf:
+        content: |
+          local as 65200;
+          neighbor 10.7.12.2 as 65020;
+          ipv4 { import all; export all; };
+      /etc/bird/leaf3.conf:
+        content: |
+          local as 65200;
+          neighbor 10.7.13.2 as 65030;
+          ipv4 { import all; export all; };
+  spine2:
+    description: joins the leaves
+    networks: {link21: 10.7.21.1, link22: 10.7.22.1, link23: 10.7.23.1}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as leaf1.conf.
+          router id 10.0.0.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp leaf1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf1.conf";
+          }
+          protocol bgp leaf2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf2.conf";
+          }
+          protocol bgp leaf3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf3.conf";
+          }
+      /etc/bird/leaf1.conf:
+        content: |
+          local as 65200;
+          neighbor 10.7.21.2 as 65010;
+          ipv4 { import all; export all; };
+      /etc/bird/leaf2.conf:
+        content: |
+          local as 65200;
+          neighbor 10.7.22.2 as 65020;
+          ipv4 { import all; export all; };
+      /etc/bird/leaf3.conf:
+        content: |
+          local as 65200;
+          neighbor 10.7.23.2 as 65030;
+          ipv4 { import all; export all; };
+  leaf2:
+    description: the switch of rack 2
+    networks: {rack2: 10.7.2.1, link12: 10.7.12.2, link22: 10.7.22.2}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as spine1.conf.
+          router id 10.0.0.12;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            include "/etc/bird/ways.conf";
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp spine1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine1.conf";
+          }
+          protocol bgp spine2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine2.conf";
+          }
+      /etc/bird/ways.conf:
+        content: |
+          merge paths on;
+      /etc/bird/spine1.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.12.1 as 65200;
+          ipv4 { import all; export all; };
+      /etc/bird/spine2.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.22.1 as 65200;
+          ipv4 { import all; export all; };
+  leaf3:
+    description: the switch of rack 3
+    networks: {rack3: 10.7.3.1, link13: 10.7.13.2, link23: 10.7.23.2}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as spine1.conf.
+          router id 10.0.0.13;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            include "/etc/bird/ways.conf";
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp spine1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine1.conf";
+          }
+          protocol bgp spine2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine2.conf";
+          }
+      /etc/bird/ways.conf:
+        content: |
+          merge paths on;
+      /etc/bird/spine1.conf:
+        content: |
+          local as 65030;
+          neighbor 10.7.13.1 as 65200;
+          ipv4 { import all; export all; };
+      /etc/bird/spine2.conf:
+        content: |
+          local as 65030;
+          neighbor 10.7.23.1 as 65200;
+          ipv4 { import all; export all; };
+  leaf1:
+    description: the switch of rack 1
+    networks: {rack1: 10.7.1.1, link11: 10.7.11.2, link21: 10.7.21.2}
+    forwarding: true
+    services: [bird, ready-leaf1]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as spine1.conf.
+          router id 10.0.0.11;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            include "/etc/bird/ways.conf";
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp spine1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine1.conf";
+          }
+          protocol bgp spine2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine2.conf";
+          }
+      /etc/bird/ways.conf:
+        content: |
+          merge paths on;
+      /etc/bird/spine1.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.11.1 as 65200;
+          ipv4 { import all; export all; };
+      /etc/bird/spine2.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.21.1 as 65200;
+          ipv4 { import all; export all; };
+
+faults:
+  half-ready:
+    description: leaf1 expects another number from spine2, leaf2 uses one way, and leaf3 has a wrong address and an old route
+    apply:
+      - {host: leaf1, run: 'sed -i s/65200/65201/ /etc/bird/spine2.conf && birdc configure'}
+      - {host: leaf2, run: 'sed -i s/on/off/ /etc/bird/ways.conf && birdc configure'}
+      - {host: leaf3, run: 'ip addr del 10.7.23.2/24 dev eth2 && ip addr add 10.7.32.2/24 dev eth2 && ip route add 10.7.1.0/24 via 10.7.13.1'}
+      - {host: spine2, run: 'birdc restart leaf3'}
+      - {host: leaf2, run: 'for i in $(seq 40); do [ -z "$(birdc show route protocol spine2 | grep -E ''10[.]7[.][13][.]0/24'')" ] && exit 0; sleep 0.5; done; exit 1'}
+    revert:
+      - {host: leaf1, run: 'sed -i s/65201/65200/ /etc/bird/spine2.conf && birdc configure'}
+      - {host: leaf2, run: 'sed -i s/off/on/ /etc/bird/ways.conf && birdc configure'}
+      - {host: leaf3, run: 'ip route del 10.7.1.0/24 via 10.7.13.1 && ip addr del 10.7.32.2/24 dev eth2 && ip addr add 10.7.23.2/24 dev eth2'}
+
+checks:
+  spine2-has-three-leaves:
+    description: spine2 has a session with every leaf. Nothing to wait for before leaf3 answers on its cable
+    host: spine2
+    run: 'ping -c 1 -W 1 10.7.23.2 || exit 1; for i in $(seq 16); do [ $(birdc show protocols | grep -c Established) = 3 ] && exit 0; sleep 0.5; done; exit 1'
+    timeout: 40
+    expect: {status: 0}
+  leaf1-has-two-ways:
+    description: leaf1 has a way through each spine to the other racks
+    host: leaf1
+    run: 'for i in 1 2 3; do [ $(ip route show 10.7.2.0/24 proto bird | grep -cE ''nexthop via 10[.]7[.](1|2)1[.]1 '') = 2 ] && [ $(ip route show 10.7.3.0/24 proto bird | grep -cE ''nexthop via 10[.]7[.](1|2)1[.]1 '') = 2 ] && exit 0; sleep 0.5; done; exit 1'
+    timeout: 30
+    expect: {status: 0}
+  leaf2-has-two-ways:
+    description: leaf2 has a way through each spine to the other racks
+    host: leaf2
+    run: 'for i in $(seq 8); do [ $(ip route show 10.7.1.0/24 proto bird | grep -cE ''nexthop via 10[.]7[.](1|2)2[.]1 '') = 2 ] && [ $(ip route show 10.7.3.0/24 proto bird | grep -cE ''nexthop via 10[.]7[.](1|2)2[.]1 '') = 2 ] && exit 0; sleep 0.5; done; exit 1'
+    timeout: 30
+    expect: {status: 0}
+  leaf3-has-two-ways:
+    description: leaf3 has a way through each spine to the other racks
+    host: leaf3
+    run: 'for i in 1 2 3; do [ $(ip route show 10.7.1.0/24 proto bird | grep -cE ''nexthop via 10[.]7[.](1|2)3[.]1 '') = 2 ] && [ $(ip route show 10.7.2.0/24 proto bird | grep -cE ''nexthop via 10[.]7[.](1|2)3[.]1 '') = 2 ] && exit 0; sleep 0.5; done; exit 1'
+    timeout: 30
+    expect: {status: 0}
+  spine1-has-three-leaves:
+    description: spine1 has a session with every leaf
+    host: spine1
+    run: '[ $(birdc show protocols | grep -c Established) = 3 ]'
+    timeout: 20
+    expect: {status: 0}
+  leaf1-has-its-planned-addresses:
+    description: leaf1 has the addresses of the plan, and no others
+    host: leaf1
+    run: '[ "$(ip -4 -o addr show scope global | awk ''{print $4}'' | sort | tr ''\n'' '' '')" = ''10.7.1.1/24 10.7.11.2/24 10.7.21.2/24 '' ]'
+    timeout: 20
+    expect: {status: 0}
+  leaf2-has-its-planned-addresses:
+    description: leaf2 has the addresses of the plan, and no others
+    host: leaf2
+    run: '[ "$(ip -4 -o addr show scope global | awk ''{print $4}'' | sort | tr ''\n'' '' '')" = ''10.7.12.2/24 10.7.2.1/24 10.7.22.2/24 '' ]'
+    timeout: 20
+    expect: {status: 0}
+  leaf3-has-its-planned-addresses:
+    description: leaf3 has the addresses of the plan, and no others
+    host: leaf3
+    run: '[ "$(ip -4 -o addr show scope global | awk ''{print $4}'' | sort | tr ''\n'' '' '')" = ''10.7.13.2/24 10.7.23.2/24 10.7.3.1/24 '' ]'
+    timeout: 20
+    expect: {status: 0}
+  leaf1-names-spine2:
+    description: leaf1 has the numbers of the plan in the file about spine2
+    host: leaf1
+    run: '[ "$(grep -v ipv4 /etc/bird/spine2.conf | tr ''\n'' '' '')" = ''local as 65010; neighbor 10.7.21.1 as 65200; '' ]'
+    timeout: 20
+    expect: {status: 0}
+  leaf1-keeps-the-rest:
+    description: the file about spine1 on leaf1 is as it was, and so is what leaf1 takes and announces
+    host: leaf1
+    run: '[ "$(cat /etc/bird/spine1.conf | tr ''\n'' '' '')" = ''local as 65010; neighbor 10.7.11.1 as 65200; ipv4 { import all; export all; }; '' ] && grep -qx ''ipv4 { import all; export all; };'' /etc/bird/spine2.conf && grep -qE ''^ *merge paths( on| yes)?( limit [0-9]+)?;'' /etc/bird/ways.conf'
+    timeout: 20
+    expect: {status: 0}
+  leaf2-keeps-its-files:
+    description: the files about the spines on leaf2 are as they were
+    host: leaf2
+    run: '[ "$(cat /etc/bird/spine1.conf /etc/bird/spine2.conf | tr ''\n'' '' '')" = ''local as 65020; neighbor 10.7.12.1 as 65200; ipv4 { import all; export all; }; local as 65020; neighbor 10.7.22.1 as 65200; ipv4 { import all; export all; }; '' ]'
+    timeout: 20
+    expect: {status: 0}
+  leaf3-keeps-its-files:
+    description: the files about the spines on leaf3 are as they were
+    host: leaf3
+    run: '[ "$(cat /etc/bird/spine1.conf /etc/bird/spine2.conf | tr ''\n'' '' '')" = ''local as 65030; neighbor 10.7.13.1 as 65200; ipv4 { import all; export all; }; local as 65030; neighbor 10.7.23.1 as 65200; ipv4 { import all; export all; }; '' ] && grep -qE ''^ *merge paths( on| yes)?( limit [0-9]+)?;'' /etc/bird/ways.conf'
+    timeout: 20
+    expect: {status: 0}
+  leaf2-file-is-right:
+    description: the file on leaf2 lets it use every equally good way
+    host: leaf2
+    run: 'grep -qE ''^ *merge paths( on| yes)?( limit [0-9]+)?;'' /etc/bird/ways.conf'
+    timeout: 20
+    expect: {status: 0}
+  spine1-is-as-planned:
+    description: spine1 has the addresses and the files of the plan
+    host: spine1
+    run: '[ "$(ip -4 -o addr show scope global | awk ''{print $4}'' | sort | tr ''\n'' '' '')" = ''10.7.11.1/24 10.7.12.1/24 10.7.13.1/24 '' ] && [ "$(cat /etc/bird/leaf1.conf /etc/bird/leaf2.conf /etc/bird/leaf3.conf | tr ''\n'' '' '')" = ''local as 65200; neighbor 10.7.11.2 as 65010; ipv4 { import all; export all; }; local as 65200; neighbor 10.7.12.2 as 65020; ipv4 { import all; export all; }; local as 65200; neighbor 10.7.13.2 as 65030; ipv4 { import all; export all; }; '' ]'
+    timeout: 20
+    expect: {status: 0}
+  spine2-is-as-planned:
+    description: spine2 has the addresses and the files of the plan
+    host: spine2
+    run: '[ "$(ip -4 -o addr show scope global | awk ''{print $4}'' | sort | tr ''\n'' '' '')" = ''10.7.21.1/24 10.7.22.1/24 10.7.23.1/24 '' ] && [ "$(cat /etc/bird/leaf1.conf /etc/bird/leaf2.conf /etc/bird/leaf3.conf | tr ''\n'' '' '')" = ''local as 65200; neighbor 10.7.21.2 as 65010; ipv4 { import all; export all; }; local as 65200; neighbor 10.7.22.2 as 65020; ipv4 { import all; export all; }; local as 65200; neighbor 10.7.23.2 as 65030; ipv4 { import all; export all; }; '' ]'
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-leaf1:
+    description: no route on leaf1 was typed
+    host: leaf1
+    run: '[ -z "$(ip route show proto boot)" ]'
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-leaf2:
+    description: no route on leaf2 was typed
+    host: leaf2
+    run: '[ -z "$(ip route show proto boot)" ]'
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-leaf3:
+    description: no route on leaf3 was typed
+    host: leaf3
+    run: '[ -z "$(ip route show proto boot)" ]'
+    timeout: 20
+    expect: {status: 0}
+  spine1-runs-bird:
+    description: BIRD runs on spine1
+    host: spine1
+    run: 'pgrep -x bird'
+    timeout: 20
+    expect: {status: 0}
+  spine2-runs-bird:
+    description: BIRD runs on spine2
+    host: spine2
+    run: 'pgrep -x bird'
+    timeout: 20
+    expect: {status: 0}
+  leaf1-runs-bird:
+    description: BIRD runs on leaf1
+    host: leaf1
+    run: 'pgrep -x bird'
+    timeout: 20
+    expect: {status: 0}
+  leaf2-runs-bird:
+    description: BIRD runs on leaf2
+    host: leaf2
+    run: 'pgrep -x bird'
+    timeout: 20
+    expect: {status: 0}
+  leaf3-runs-bird:
+    description: BIRD runs on leaf3
+    host: leaf3
+    run: 'pgrep -x bird'
+    timeout: 20
+    expect: {status: 0}

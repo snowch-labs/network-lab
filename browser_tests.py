@@ -34,9 +34,10 @@ LIST, HOME = 'site/index.html <main>', 'lesson'
 # Tests beside tests/chapterN-browser.cjs that open a chapter's pages.
 MORE = {1: ['offline'], 2: ['offline'], 5: ['lesson', 'networks']}
 # How long the tests take on GitHub's runners, in minutes, for jobs(). A test that is not here counts as USUAL.
-MINUTES = {'chapter1': 6, 'chapter2': 5, 'chapter3': 4, 'chapter4': 8, 'chapter5': 6, 'chapter6': 5, 'chapter7': 6, 'chapter8': 8, 'chapter9': 6,
-           'chapter10': 11, 'lesson': 3, 'networks': 1, 'offline': 1, 'small-office': 6}
-USUAL, LONG, JOBS = 6, 12, 6
+MINUTES = {'chapter1': 5, 'chapter2': 4, 'chapter3': 4, 'chapter4': 8, 'chapter5': 6, 'chapter6': 5, 'chapter7': 5, 'chapter8': 6, 'chapter9': 6,
+           'chapter10': 11, 'chapter11': 9, 'chapter12': 7, 'chapter13': 7, 'chapter17': 10, 'chapter18': 6, 'chapter19': 8, 'chapter21': 12, 'chapter22': 4,
+           'chapter23': 5, 'chapter24': 6, 'lesson': 2, 'networks': 1, 'offline': 1, 'small-office': 5}
+USUAL, LONG, JOBS = 7, 12, 6
 
 
 def git(*args):

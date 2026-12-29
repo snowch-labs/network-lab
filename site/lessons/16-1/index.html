@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>16.1 Two web sites, one address · Chapter 16 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a95d8f5509e5">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a95d8f5509e5">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=a95d8f5509e5">
+<link rel="stylesheet" href="../../network-lab.css?v=a95d8f5509e5">
+<script src="../../theme.js?v=a95d8f5509e5"></script>
+<script src="../machine/libv86.js?v=a95d8f5509e5"></script>
+<script type="module" src="lesson.mjs?v=a95d8f5509e5"></script>
+<script type="module" src="../../app.mjs?v=a95d8f5509e5"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Lesson 1 of 7</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="http-tls-1">
+<h1 aria-describedby="lesson-place">16.1 Two web sites, one address</h1>
+<div class="intro">
+<p>web is one web server with two sites, a cafe and a bookshop. Each site has a name of its own, and both names lead to 10.0.1.80. nginx, the web server program, reads the cafe's settings first.</p>
+<p>The program <code>curl</code> fetches a page, as <code>wget</code> does. With <code>-v</code> it also shows what the two programs say to each other. The page itself is one line.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">A web server with two sites</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 142" role="img" aria-label="Two hosts on one network, lan. The pc has 10.0.1.10. The web server web has 10.0.1.80, and it has two sites: www.cafe.test and www.books.test."><line class="net-wire" x1="104" y1="44" x2="308" y2="44"/><text class="net-label" x="206" y="34" text-anchor="middle">lan</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.80</text><text class="net-label" x="354" y="108" text-anchor="middle">www.cafe.test</text><text class="net-label" x="354" y="128" text-anchor="middle">www.books.test</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> curl -v http://www.books.test</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which page does curl print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">Welcome to the cafe.</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">Welcome to the bookshop.</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">Welcome to the cafe.
+Welcome to the bookshop.</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The address alone would not tell the two sites apart, that is so. But curl also writes the name into its request, in the line that begins with <em>Host</em>.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The address leads to the web server. The name of the site stands in the request, in the line that begins with <em>Host</em>.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> One request gets one page. curl writes into its request which site it wants, in the line that begins with <em>Host</em>.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The address leads to the web server. The name of the site stands in the request, in the line that begins with <em>Host</em>.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">*   Trying 10.0.1.80:80...
+* Connected to www.books.test (10.0.1.80) port 80 (#0)
+&gt; GET / HTTP/1.1
+&gt; Host: www.books.test
+&gt; User-Agent: curl/7.88.1
+&gt; Accept: */*
+&gt; 
+&lt; HTTP/1.1 200 OK
+&lt; Server: nginx/1.22.1
+&lt; Date: Tue, 29 Dec 2026 08:45:53 GMT
+&lt; Content-Type: text/html
+&lt; Content-Length: 25
+&lt; Last-Modified: Tue, 29 Dec 2026 08:45:46 GMT
+&lt; Connection: keep-alive
+&lt; Accept-Ranges: bytes
+&lt; 
+Welcome to the bookshop.
+* Connection #0 to host www.books.test left intact</pre>
+<p><strong>A web request is text.</strong> The language is called <strong>HTTP</strong>. (Newer versions of it pack the same lines into a shorter form.) curl opens a TCP connection to port 80 (chapter 13), and then writes a few lines. The first sign of each line that curl prints says who speaks:</p>
+<div class="table-box"><table>
+<thead><tr><th>Sign</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>*</code></td><td>curl tells you what it does</td></tr>
+<tr><td><code>&gt;</code></td><td>curl sends this line: the <strong>request</strong></td></tr>
+<tr><td><code>&lt;</code></td><td>web sends this line: the <strong>response</strong></td></tr>
+<tr><td>none</td><td>The page</td></tr>
+</tbody>
+</table></div>
+<p><strong>The request</strong> begins with what curl wants:</p>
+<pre class="output output-fixed">GET / HTTP/1.1
+Host: www.books.test</pre>
+<p><em>GET</em> asks for a page, and <code>/</code> is the page at the top of the site. For the address <code>http://www.books.test/prices.html</code> this line has <em>GET /prices.html</em>. The next line names the site. A line like this, with a name, a colon and a value, is a <strong>header line</strong>. An empty line ends the request.</p>
+<p><strong>The response</strong> begins with a number, the <strong>status</strong>:</p>
+<div class="table-box"><table>
+<thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>200</td><td>Here is the page</td></tr>
+<tr><td>301</td><td>The page is somewhere else. 16.7 is about that</td></tr>
+<tr><td>404</td><td>There is no such page here</td></tr>
+<tr><td>500 to 599</td><td>The server itself has a problem</td></tr>
+</tbody>
+</table></div>
+<p>After the header lines comes an empty line, and then the page.</p>
+<p><strong>One address, many sites.</strong> On web, a file has one part for each site:</p>
+<pre class="output output-fixed">server {
+  listen 80;
+  server_name www.cafe.test;
+  root /srv/cafe;
+}
+server {
+  listen 80;
+  server_name www.books.test;
+  root /srv/books;
+}</pre>
+<p>nginx compares the line <em>Host</em> with each <code>server_name</code>. In <code>root</code> stands the folder with the pages of the site. If no site has the name, nginx takes the first one, without a warning.</p>
+<h3>Watch for</h3>
+<ul>
+<li>A page that you did not expect often means that the request had another name in it. The network is fine then.</li>
+<li><em>Date</em> is the clock of the lab. It stands still while nobody uses the lab, so it is often behind.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> the address finds the web server, and the line <em>Host</em> in the request finds the site.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt>GET / HTTP/1.1</dt><dd>What curl wants, and the version of HTTP that it speaks.</dd>
+<dt>User-Agent</dt><dd>The program that asks.</dd>
+<dt>Accept: */*</dt><dd>curl takes every kind of file.</dd>
+<dt>Server</dt><dd>The program that answers.</dd>
+<dt>Content-Type</dt><dd>The kind of file. <em>text/html</em> is a web page.</dd>
+<dt>Content-Length</dt><dd>The size of the page in bytes.</dd>
+<dt>Last-Modified</dt><dd>When the file on the server last changed.</dd>
+<dt>Connection: keep-alive</dt><dd>The TCP connection stays open for the next request. The last line of curl says the same.</dd>
+<dt>Accept-Ranges</dt><dd>The client may ask for a part of the file.</dd>
+<dt>#0</dt><dd>The number that curl gives to this connection.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, ask for the other site:<pre class="code-block code-form">curl http://www.cafe.test</pre></li>
+<li>On the pc, ask at the address, with no name. Which site do you get?<pre class="code-block code-form">curl http://10.0.1.80</pre></li>
+<li>Ask at the address once more. With <code>-H</code> you write a header line yourself:<pre class="code-block code-form">curl -H Host:www.books.test http://10.0.1.80</pre></li>
+<li>Ask for a page that is not there. What is the status?<pre class="code-block code-form">curl -v http://www.books.test/prices.html</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 102" role="img" aria-label="Two hosts on one network, station. The display board has 10.7.1.20, and the web server web has 10.7.1.80."><line class="net-wire" x1="104" y1="44" x2="308" y2="44"/><text class="net-label" x="206" y="34" text-anchor="middle">station</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">board</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.20</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.80</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A railway station has a display in its hall, board. It fetches a page from web every two seconds and shows it. What it shows is in the file <code>/srv/screen.txt</code> on board. Today it shows what there is to eat in the canteen.</p>
+<p><strong>Should work:</strong> the display shows the next train, <em>10:15 Aberdeen, platform 3</em>. web has other visitors too, so leave it as it is.</p>
+<ol class="step-how">
+<li>On board, look at what it shows, and at its settings:<pre class="code-block code-form">cat /srv/screen.txt</pre><pre class="code-block code-form">cat /etc/board/board.conf</pre></li>
+<li>On web, look at the sites. Which one has the trains?<pre class="code-block code-form">cat /etc/nginx/conf.d/sites.conf</pre></li>
+<li>On board, put the right name into the settings:<pre class="code-block code-form">sed -i s/OLD/NEW/ FILE</pre></li>
+</ol>
+<p>The display reads its settings before each request, so you need not start anything again.</p>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 16.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/http-tls/">Back to Chapter 16</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"curl.1","anchor":"v","note":"curl with -v shows the request and the response."},{"page":"curl.1","anchor":"H","note":"curl with -H adds a header line to the request."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/http-tls/">Chapter 16 lessons</a><a rel="next" href="../16-2/">16.2 One request, four layers</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

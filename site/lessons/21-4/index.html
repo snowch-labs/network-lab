@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>21.4 One gateway address, two routers · Chapter 21 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=1333ec3e8425">
+<link rel="stylesheet" href="../../shell/app-status.css?v=1333ec3e8425">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=1333ec3e8425">
+<link rel="stylesheet" href="../../network-lab.css?v=1333ec3e8425">
+<script src="../../theme.js?v=1333ec3e8425"></script>
+<script src="../machine/libv86.js?v=1333ec3e8425"></script>
+<script type="module" src="lesson.mjs?v=1333ec3e8425"></script>
+<script type="module" src="../../app.mjs?v=1333ec3e8425"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/convergence/">Chapter 21: Failure and convergence</a> <span>Lesson 4 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="convergence-4">
+<h1 aria-describedby="lesson-place">21.4 One gateway address, two routers</h1>
+<div class="intro">
+<p>The pc has one gateway: 10.0.1.1. Two routers in the office can lead to the internet: r1 with the address 10.0.1.2, and r2 with 10.0.1.3. A program called <code>keepalived</code> runs on both. r1 also has the address 10.0.1.1, and the packets of the pc go through r1.</p><p>The pc sends 100 pings to a server on the internet, ten in a second. Three seconds after the first one, somebody switches r1 off. Nobody changes anything on the pc.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two routers in one office</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 270" role="img" aria-label="The pc, at 10.0.1.10, and the two routers r1 and r2 are in one office network. r1 has 10.0.1.2 on eth0, and r2 has 10.0.1.3 on eth0. The gateway of the pc is 10.0.1.1. Both routers lead to the internet, where the server has 10.0.2.10."><line class="net-wire" x1="104" y1="128" x2="160" y2="66"/><line class="net-wire" x1="104" y1="144" x2="160" y2="206"/><line class="net-wire" x1="252" y1="66" x2="308" y2="128"/><line class="net-wire" x1="252" y1="206" x2="308" y2="144"/><rect class="net-box" x="12" y="116" width="92" height="40" rx="8"/><text class="net-name" x="58" y="142" text-anchor="middle">pc</text><text class="net-addr" x="58" y="180" text-anchor="middle">10.0.1.10</text><text class="net-label" x="52" y="202" text-anchor="middle">gateway</text><text class="net-addr" x="52" y="222" text-anchor="middle">10.0.1.1</text><rect class="net-box" x="160" y="40" width="92" height="40" rx="8"/><text class="net-name" x="206" y="66" text-anchor="middle">r1</text><text class="net-addr" x="206" y="104" text-anchor="middle">10.0.1.2</text><rect class="net-box" x="160" y="192" width="92" height="40" rx="8"/><text class="net-name" x="206" y="218" text-anchor="middle">r2</text><text class="net-addr" x="206" y="256" text-anchor="middle">10.0.1.3</text><rect class="net-box" x="308" y="116" width="92" height="40" rx="8"/><text class="net-name" x="354" y="142" text-anchor="middle">server</text><text class="net-addr" x="354" y="180" text-anchor="middle">10.0.2.10</text><text class="net-label" x="154" y="58" text-anchor="end">eth0</text><text class="net-label" x="154" y="236" text-anchor="end">eth0</text><text class="net-label" x="58" y="30" text-anchor="middle">office</text><text class="net-label" x="354" y="30" text-anchor="middle">internet</text></svg>
+<pre class="net-command code-form"><span class="net-on">on the pc:</span> ping -q -i 0.1 -c 100 10.0.2.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">How many of the 100 pings get no reply?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>None of them</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Between 25 and 50</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>About 70, all after r1 is off</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> Only one router has the address 10.0.1.1 at a time. r2 waits for more than three seconds before it is sure that r1 is gone. Then it takes the address.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> r2 hears nothing more from r1. After a little more than three seconds it takes the address 10.0.1.1 itself, and the packets of the pc go through r2.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The gateway of the pc is an address, and not a router. r2 hears nothing more from r1. After a little more than three seconds it takes the address 10.0.1.1 itself.</template>
+<template data-feedback=""><strong>The answer is B.</strong> r2 hears nothing more from r1. After a little more than three seconds it takes the address 10.0.1.1 itself, and the packets of the pc go through r2.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture. It takes ten seconds, and prints its result at the end.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
+
+--- 10.0.2.10 ping statistics ---
+100 packets transmitted, 66 received, 34% packet loss, time 10144ms
+rtt min/avg/max/mdev = 1.151/3.039/13.950/2.505 ms</pre><p>Here 34 pings are missing, so it took 3.4 seconds. r1 is off, and the pc still sends to 10.0.1.1. But this address is on r2 now. While r1 is off, eth0 of r2 has two addresses:</p><pre class="code-block code-form">ip addr show dev eth0</pre><pre class="output output-fixed">    inet 10.0.1.3/24 scope global eth0
+       valid_lft forever preferred_lft forever
+    inet 10.0.1.1/24 scope global secondary eth0
+       valid_lft forever preferred_lft forever</pre><p>The word <em>secondary</em> means that it is not the first address in this network on this interface.</p><p><strong>How the two routers agree.</strong> They speak <strong>VRRP</strong>, short for <em>virtual router redundancy protocol</em>:</p><ol>
+<li>The router that has the address says so once a second. It sends this to a group, 224.0.0.18, and the other router listens.</li>
+<li>When the other router hears nothing for a little more than three seconds, it puts the address on its own interface.</li>
+<li>Then it tells the whole network, with an ARP message that nobody asked for: 10.0.1.1 is at my hardware address now. So the pc sends its next packets to r2.</li>
+</ol><p><strong>The program keepalived</strong> speaks VRRP on Linux. This is its file on r1:</p><pre class="code-block code-form">cat /etc/keepalived/keepalived.conf</pre><pre class="output output-fixed">vrrp_instance office {
+  interface eth0
+  virtual_router_id 1
+  priority 200
+  advert_int 1
+  virtual_ipaddress {
+    10.0.1.1/24
+  }
+}</pre><div class="table-box"><table>
+<thead><tr><th>Words</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>vrrp_instance office</em></td><td>Here begins one shared address. The name <em>office</em> is only for people.</td></tr>
+<tr><td><em>interface eth0</em></td><td>Where the routers hear each other.</td></tr>
+<tr><td><em>virtual_router_id 1</em></td><td>The number of the group of routers that share this address. It has to be the same on all of them.</td></tr>
+<tr><td><em>priority 200</em></td><td>The router with the highest number gets the address. r2 has 100.</td></tr>
+<tr><td><em>advert_int 1</em></td><td>Say every second who has the address.</td></tr>
+<tr><td><code>virtual_ipaddress</code></td><td>The address that they share.</td></tr>
+</tbody>
+</table></div><p><strong>When r1 comes back,</strong> it has the higher priority, so it takes the address again, and r2 removes it. This costs no ping, or only a few.</p><p><strong>In this lab,</strong> a small program turns off both links of r1, and turns them on again after 25 seconds. So you can still type on r1. Each router translates addresses, as in 9.1. So the server always answers the router that sent the packet.</p><h3>Watch for</h3><p>The number of the group, the <strong>virtual router ID</strong>, has nothing to do with the router ID of OSPF. Two pairs of routers on one network need two different numbers.</p>
+<p class="takeaway"><strong>Remember:</strong> a gateway is an address, and with VRRP a second router takes it over when it hears nothing more from the first one.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. In this lab r1 is on again 25 seconds after somebody switched it off. So count to forty before you ping again. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, listen to the group. With <code>host</code> and an address, tcpdump shows only packets from this address or to it. Who speaks, and how often?<pre class="code-block code-form">tcpdump -n -c 3 host 224.0.0.18</pre><details class="step-more"><summary>What do the words mean?</summary><p>One line looks like this, after its time:</p><pre class="output has-output output-fixed" tabindex="0" aria-label="A line of tcpdump">IP 10.0.1.2 &gt; 224.0.0.18: VRRPv2, Advertisement, vrid 1, prio 200, authtype none, intvl 1s, length 20</pre><div class="table-box"><table>
+<thead><tr><th>Words</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>VRRPv2, Advertisement</em></td><td>The message "I have the address", in version 2 of VRRP.</td></tr>
+<tr><td><em>vrid 1</em></td><td>The virtual router ID.</td></tr>
+<tr><td><em>prio 200</em></td><td>The priority.</td></tr>
+<tr><td><em>authtype none</em></td><td>No password.</td></tr>
+<tr><td><em>intvl 1s</em></td><td>The next one comes in a second.</td></tr>
+</tbody>
+</table></div></details></li>
+<li>Which hardware address does the pc have for 10.0.1.1? Look at it, ping, and look again:<pre class="code-block code-form">ip neigh</pre><pre class="code-block code-form">ping -q -i 0.1 -c 100 10.0.2.10</pre><pre class="code-block code-form">ip neigh</pre></li>
+<li>Count to forty. Then stop the program on r1. It tells the group that it stops, so r2 does not have to wait. Look at the addresses of r2:<pre class="code-block code-form">pkill keepalived</pre><pre class="code-block code-form">ip addr show dev eth0</pre></li>
+<li>On r1, start it again. After five seconds, who has 10.0.1.1?<pre class="code-block code-form">keepalived</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 270" role="img" aria-label="The pc, at 10.7.1.10, and the two routers r1 and r2 are in one office network. r1 has 10.7.1.2 on eth0, and r2 has 10.7.1.3 on eth0. The gateway of the pc is 10.7.1.1. Both routers lead to the internet, where the server has 10.7.2.10."><line class="net-wire" x1="104" y1="128" x2="160" y2="66"/><line class="net-wire" x1="104" y1="144" x2="160" y2="206"/><line class="net-wire" x1="252" y1="66" x2="308" y2="128"/><line class="net-wire" x1="252" y1="206" x2="308" y2="144"/><rect class="net-box" x="12" y="116" width="92" height="40" rx="8"/><text class="net-name" x="58" y="142" text-anchor="middle">pc</text><text class="net-addr" x="58" y="180" text-anchor="middle">10.7.1.10</text><text class="net-label" x="52" y="202" text-anchor="middle">gateway</text><text class="net-addr" x="52" y="222" text-anchor="middle">10.7.1.1</text><rect class="net-box" x="160" y="40" width="92" height="40" rx="8"/><text class="net-name" x="206" y="66" text-anchor="middle">r1</text><text class="net-addr" x="206" y="104" text-anchor="middle">10.7.1.2</text><rect class="net-box" x="160" y="192" width="92" height="40" rx="8"/><text class="net-name" x="206" y="218" text-anchor="middle">r2</text><text class="net-addr" x="206" y="256" text-anchor="middle">10.7.1.3</text><rect class="net-box" x="308" y="116" width="92" height="40" rx="8"/><text class="net-name" x="354" y="142" text-anchor="middle">server</text><text class="net-addr" x="354" y="180" text-anchor="middle">10.7.2.10</text><text class="net-label" x="154" y="58" text-anchor="end">eth0</text><text class="net-label" x="154" y="236" text-anchor="end">eth0</text><text class="net-label" x="58" y="30" text-anchor="middle">office</text><text class="net-label" x="354" y="30" text-anchor="middle">internet</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> In this office, r1 and r2 should share the gateway address 10.7.1.1 with VRRP. r1 has the higher priority, so it should have the address, and r2 should wait. But both have it at the same time. The pc uses the one that it heard last.</p><p><strong>Should work:</strong> r1 has 10.7.1.1, r2 does not have it, and keepalived runs on both.</p>
+<ol class="step-how">
+<li>On both routers, look at the addresses:<pre class="code-block code-form">ip addr show dev eth0</pre></li>
+<li>On the pc, listen to the group. Who speaks? What is different in the lines, apart from the priority?<pre class="code-block code-form">tcpdump -n -c 4 host 224.0.0.18</pre></li>
+<li>On both routers, read the file:<pre class="code-block code-form">cat /etc/keepalived/keepalived.conf</pre></li>
+<li>Change what is wrong on one router. Then stop the program there, count to three, and start it again:<pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/keepalived/keepalived.conf</pre><pre class="code-block code-form">pkill keepalived</pre><pre class="code-block code-form">keepalived</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 21.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/convergence/">Back to Chapter 21</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"i","note":"ping -i 0.1 sends ten pings in a second, and -q prints only the summary."},{"page":"keepalived.8","anchor":"description","note":"keepalived shares an address between routers."},{"page":"ip-neighbour.8","anchor":"description","note":"ip neigh shows the hardware addresses that this host knows."},{"page":"tcpdump.8","anchor":"description","note":"tcpdump shows the packets that pass an interface."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../21-3/">21.3 Five packets a second</a><a rel="next" href="../21-task/">Task Back within a second</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

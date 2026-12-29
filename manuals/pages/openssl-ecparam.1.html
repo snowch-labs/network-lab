@@ -1,0 +1,191 @@
+<article class="man-page" data-page="openssl-ecparam.1" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">OPENSSL-ECPARAM(1SSL)</td>
+    <td class="head-vol">OpenSSL</td>
+    <td class="head-rtitle">OPENSSL-ECPARAM(1SSL)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<br/>
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">openssl-ecparam - EC parameter manipulation and generation</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<p class="Pp"><b>openssl ecparam</b> [<b>-help</b>] [<b>-inform</b>
+    <b>DER</b>|<b>PEM</b>] [<b>-outform</b> <b>DER</b>|<b>PEM</b>] [<b>-in</b>
+    <i>filename</i>] [<b>-out</b> <i>filename</i>] [<b>-noout</b>]
+    [<b>-text</b>] [<b>-check</b>] [<b>-check_named</b>] [<b>-name</b>
+    <i>arg</i>] [<b>-list_curves</b>] [<b>-conv_form</b> <i>arg</i>]
+    [<b>-param_enc</b> <i>arg</i>] [<b>-no_seed</b>] [<b>-genkey</b>]
+    [<b>-engine</b> <i>id</i>] [<b>-rand</b> <i>files</i>] [<b>-writerand</b>
+    <i>file</i>] [<b>-provider</b> <i>name</i>] [<b>-provider-path</b>
+    <i>path</i>] [<b>-propquery</b> <i>propq</i>]</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp">This command is used to manipulate or generate EC parameter
+  files.</p>
+<p class="Pp">OpenSSL is currently not able to generate new groups and therefore
+    this command can only create EC parameters from known (named) curves.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="options">OPTIONS</h1>
+<dl class="Bl-tag">
+  <dt id="help"><b>-help</b></dt>
+  <dd>Print out a usage message.</dd>
+  <dt id="inform"><b>-inform</b>
+    <b>DER</b>|<b>PEM</b></dt>
+  <dd>The EC parameters input format; unspecified by default. See
+      <b>openssl-format-options</b>(1) for details.</dd>
+  <dt id="outform"><b>-outform</b>
+    <b>DER</b>|<b>PEM</b></dt>
+  <dd>The EC parameters output format; the default is <b>PEM</b>. See
+      <b>openssl-format-options</b>(1) for details.
+    <p class="Pp">Parameters are encoded as <b>EcpkParameters</b> as specified
+        in IETF RFC 3279.</p>
+  </dd>
+  <dt id="in"><b>-in</b>
+    <i>filename</i></dt>
+  <dd>This specifies the input filename to read parameters from or standard
+      input if this option is not specified.</dd>
+  <dt id="out"><b>-out</b>
+    <i>filename</i></dt>
+  <dd>This specifies the output filename parameters to. Standard output is used
+      if this option is not present. The output filename should <b>not</b> be
+      the same as the input filename.</dd>
+  <dt id="noout"><b>-noout</b></dt>
+  <dd>This option inhibits the output of the encoded version of the
+    parameters.</dd>
+  <dt id="text"><b>-text</b></dt>
+  <dd>This option prints out the EC parameters in human readable form.</dd>
+  <dt id="check"><b>-check</b></dt>
+  <dd>Validate the elliptic curve parameters.</dd>
+  <dt id="check_named"><b>-check_named</b></dt>
+  <dd>Validate the elliptic name curve parameters by checking if the curve
+      parameters match any built-in curves.</dd>
+  <dt id="options-name"><b>-name</b>
+    <i>arg</i></dt>
+  <dd>Use the EC parameters with the specified 'short' name. Use
+      <b>-list_curves</b> to get a list of all currently implemented EC
+      parameters.</dd>
+  <dt id="list_curves"><b>-list_curves</b></dt>
+  <dd>Print out a list of all currently implemented EC parameters names and
+      exit.</dd>
+  <dt id="conv_form"><b>-conv_form</b>
+    <i>arg</i></dt>
+  <dd>This specifies how the points on the elliptic curve are converted into
+      octet strings. Possible values are: <b>compressed</b>, <b>uncompressed</b>
+      (the default value) and <b>hybrid</b>. For more information regarding the
+      point conversion forms please read the X9.62 standard. <b>Note</b> Due to
+      patent issues the <b>compressed</b> option is disabled by default for
+      binary curves and can be enabled by defining the preprocessor macro
+      <b>OPENSSL_EC_BIN_PT_COMP</b> at compile time.</dd>
+  <dt id="param_enc"><b>-param_enc</b>
+    <i>arg</i></dt>
+  <dd>This specifies how the elliptic curve parameters are encoded. Possible
+      value are: <b>named_curve</b>, i.e. the ec parameters are specified by an
+      OID, or <b>explicit</b> where the ec parameters are explicitly given (see
+      RFC 3279 for the definition of the EC parameters structures). The default
+      value is <b>named_curve</b>. <b>Note</b> the <b>implicitlyCA</b>
+      alternative, as specified in RFC 3279, is currently not implemented in
+      OpenSSL.</dd>
+  <dt id="no_seed"><b>-no_seed</b></dt>
+  <dd>This option inhibits that the 'seed' for the parameter generation is
+      included in the ECParameters structure (see RFC 3279).</dd>
+  <dt id="genkey"><b>-genkey</b></dt>
+  <dd>This option will generate an EC private key using the specified
+      parameters.</dd>
+  <dt id="engine"><b>-engine</b>
+    <i>id</i></dt>
+  <dd>See &quot;Engine Options&quot; in <b>openssl</b>(1). This option is
+      deprecated.</dd>
+  <dt id="rand"><b>-rand</b> <i>files</i>,
+    <b>-writerand</b> <i>file</i></dt>
+  <dd>See &quot;Random State Options&quot; in <b>openssl</b>(1) for
+    details.</dd>
+  <dt id="provider"><b>-provider</b>
+    <i>name</i></dt>
+  <dd></dd>
+  <dt id="provider-path"><b>-provider-path</b>
+    <i>path</i></dt>
+  <dd></dd>
+  <dt id="propquery"><b>-propquery</b>
+    <i>propq</i></dt>
+  <dd>See &quot;Provider Options&quot; in <b>openssl</b>(1), <b>provider</b>(7),
+      and <b>property</b>(7).</dd>
+</dl>
+<p class="Pp">The <b>openssl-genpkey</b>(1) and <b>openssl-pkeyparam</b>(1)
+    commands are capable of performing all the operations this command can, as
+    well as supporting other public key types.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="examples">EXAMPLES</h1>
+<p class="Pp">The documentation for the <b>openssl-genpkey</b>(1) and
+    <b>openssl-pkeyparam</b>(1) commands contains examples equivalent to the
+    ones listed here.</p>
+<p class="Pp">To create EC parameters with the group 'prime192v1':</p>
+<p class="Pp"></p>
+<pre>  openssl ecparam -out ec_param.pem -name prime192v1
+</pre>
+<p class="Pp">To create EC parameters with explicit parameters:</p>
+<p class="Pp"></p>
+<pre>  openssl ecparam -out ec_param.pem -name prime192v1 -param_enc explicit
+</pre>
+<p class="Pp">To validate given EC parameters:</p>
+<p class="Pp"></p>
+<pre>  openssl ecparam -in ec_param.pem -check
+</pre>
+<p class="Pp">To create EC parameters and a private key:</p>
+<p class="Pp"></p>
+<pre>  openssl ecparam -out ec_key.pem -name prime192v1 -genkey
+</pre>
+<p class="Pp">To change the point encoding to 'compressed':</p>
+<p class="Pp"></p>
+<pre>  openssl ecparam -in ec_in.pem -out ec_out.pem -conv_form compressed
+</pre>
+<p class="Pp">To print out the EC parameters to standard output:</p>
+<p class="Pp"></p>
+<pre>  openssl ecparam -in ec_param.pem -noout -text
+</pre>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><b>openssl</b>(1), <b>openssl-pkeyparam</b>(1),
+    <b>openssl-genpkey</b>(1), <b>openssl-ec</b>(1),
+  <b>openssl-dsaparam</b>(1)</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="history">HISTORY</h1>
+<p class="Pp">The <b>-engine</b> option was deprecated in OpenSSL 3.0.</p>
+<p class="Pp">The <b>-C</b> option was removed in OpenSSL 3.0.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="copyright">COPYRIGHT</h1>
+<p class="Pp">Copyright 2003-2021 The OpenSSL Project Authors. All Rights
+    Reserved.</p>
+<p class="Pp">Licensed under the Apache License 2.0 (the &quot;License&quot;).
+    You may not use this file except in compliance with the License. You can
+    obtain a copy in the file LICENSE in the source distribution or at
+    &lt;https://www.openssl.org/source/license.html&gt;.</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">2026-08-25</td>
+    <td class="foot-os">3.0.22</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>openssl</b> version <b>3.0.22-1~deb12u2</b> (source package openssl 3.0.22-1~deb12u2).</p>
+<p>Licence: <a class="licence" href="../licences/openssl-LICENSE.txt">Apache License 2.0</a> (SPDX: <code>Apache-2.0</code>), as stated in the page&#x27;s own COPYRIGHT section.</p>
+<p>Authors and copyright as stated in the page: <a href="#copyright">COPYRIGHT</a>.</p>
+<p>Source of this page, unmodified: <a class="source" href="../source/openssl-3.0.22-1~deb12u2/installed/usr/share/man/man1/openssl-ecparam.1ssl">usr/share/man/man1/openssl-ecparam.1ssl</a> (as installed by the .deb); <a class="source" href="../source/openssl-3.0.22-1~deb12u2/upstream/doc/man1/openssl-ecparam.pod.in">doc/man1/openssl-ecparam.pod.in</a> (source package). Online: <a href="https://sources.debian.org/src/openssl/3.0.22-1~deb12u2/doc/man1/openssl-ecparam.pod.in/">sources.debian.org/src/openssl/3.0.22-1~deb12u2/doc/man1/openssl-ecparam.pod.in</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-29: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

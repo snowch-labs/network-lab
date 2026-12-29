@@ -1,0 +1,21 @@
+Third-party software in c-tools.tar.gz: a C compiler, the headers of the C library, and strace. The pages of
+chapter 26 put it into the emulated machine. Every file in it is Debian's, unchanged.
+
+tcc, the Tiny C Compiler: GNU LGPL version 2.1 or later, and parts of it version 2 or later. Its small library
+libtcc1.a: GNU GPL version 2 or later.
+strace: GNU LGPL version 2.1 or later.
+The headers, start files and small libraries of the GNU C Library: GNU LGPL version 2.1 or later.
+The headers of the Linux kernel: GNU GPL version 2, with the exception for programs that use its system calls.
+The copyright file of each package and the licence texts that they name are in LICENCES.txt in this folder.
+
+Built by spike/v86/guest/build-c-tools.sh in https://github.com/snowch-labs/network-lab, at 20261229T091748Z, from
+the archive of Debian 12.15 (i386). Each line: binary package, its version, its source package, the source version.
+
+  libc6 2.36-9+deb12u15 glibc 2.36-9+deb12u15
+  libc6-dev 2.36-9+deb12u15 glibc 2.36-9+deb12u15
+  linux-libc-dev 6.1.195-1 linux 6.1.195-1
+  strace 6.1-0.1 strace 6.1-0.1
+  tcc 0.9.27+git20200814.62c30a4a-1 tcc 0.9.27+git20200814.62c30a4a-1
+
+To fetch the source of a package, open https://snapshot.debian.org/package/SOURCE/VERSION/ with its source package
+and source version. The same sources are at https://sources.debian.org/

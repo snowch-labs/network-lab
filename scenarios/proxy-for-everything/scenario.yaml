@@ -1,0 +1,117 @@
+# An office where the internet works and the office's own server does not: the fix step of lesson 16.6.
+#
+#   pc, files ---- office ---- proxy ---- internet ---- web
+#   10.7.1.10, .80       10.7.1.3  203.0.113.3         203.0.113.80
+#
+# files.office.test is a name of the office's own. The pc has it in its list /etc/hosts. The proxy belongs to the
+# provider and does not know it. The fault takes the line with noproxy out of /root/.curlrc on the pc.
+version: 1
+name: proxy-for-everything
+title: An office with a proxy and a server of its own
+description: A pc and a web server in an office, a proxy with a leg in the office and one on the internet, and a web server there.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  forward-proxy:
+    description: tinyproxy, with the settings in /etc/tinyproxy, which are the same in every lab
+    start: 'tinyproxy -c /etc/tinyproxy/tinyproxy.conf'
+    stop: 'pkill tinyproxy'
+    check: 'ss -lnt "sport = :8080" | grep -q LISTEN'
+  website:
+    description: nginx, with the sites in /etc/nginx/conf.d
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the network of the office"}
+  internet: {subnet: 203.0.113.0/24, description: "stands for the internet"}
+
+hosts:
+  pc:
+    description: a pc in the office, without a gateway
+    networks: {office: 10.7.1.10}
+    etc_hosts: {10.7.1.80: files.office.test}
+    files:
+      /root/.curlrc: {content: "proxy = http://10.7.1.3:8080\nnoproxy = files.office.test\n"}
+  files:
+    description: the office's own web server
+    networks: {office: 10.7.1.80}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /srv/www/index.html: {content: "The files of the office.\n"}
+      /etc/nginx/conf.d/files.conf:
+        content: |
+          server {
+            listen 80;
+            server_name files.office.test;
+            root /srv/www;
+          }
+  proxy:
+    description: the proxy, which belongs to the provider
+    networks: {office: 10.7.1.3, internet: 203.0.113.3}
+    etc_hosts: {203.0.113.80: www.weather.test}
+    services: [forward-proxy]
+  web:
+    description: a web server on the internet
+    networks: {internet: 203.0.113.80}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /srv/www/index.html: {content: "Tomorrow: rain.\n"}
+      /etc/nginx/conf.d/weather.conf:
+        content: |
+          server {
+            listen 80;
+            server_name www.weather.test;
+            root /srv/www;
+          }
+
+faults:
+  no-exception:
+    description: curl on the pc sends every request to the proxy
+    apply:
+      - {host: pc, run: "echo proxy = http://10.7.1.3:8080 > /root/.curlrc"}
+    revert:
+      - {host: pc, run: "echo proxy = http://10.7.1.3:8080 > /root/.curlrc; echo noproxy = files.office.test >> /root/.curlrc"}
+
+checks:
+  pc-gets-the-files:
+    description: curl on the pc gets the page of the office's own server
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s http://files.office.test
+    timeout: 60
+    expect: {stdout: "The files of the office."}
+  pc-asks-files-itself:
+    description: curl on the pc asks files itself, and not through the proxy
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -v -s http://files.office.test 2>&1
+    timeout: 60
+    expect: {contains: "(10.7.1.80) port 80"}
+  pc-gets-the-weather:
+    description: curl on the pc gets a page from the internet
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s http://www.weather.test
+    timeout: 60
+    expect: {stdout: "Tomorrow: rain."}
+  file-names-the-proxy:
+    description: the file of curl names the proxy
+    host: pc
+    run: cat /root/.curlrc
+    expect: {regex: "^\\s*(--?)?proxy[ =:]+\"?(http://)?10\\.7\\.1\\.3:8080"}
+  file-has-an-exception:
+    description: the file of curl has a line with noproxy
+    host: pc
+    run: cat /root/.curlrc
+    expect: {regex: "^\\s*(--?)?noproxy[ =:]"}
+  proxy-runs:
+    description: the proxy listens at port 8080
+    host: proxy
+    run: ss -Hlnt "sport = :8080"
+    expect: {contains: ":8080 "}
+  files-listens:
+    description: the office's own web server listens at port 80
+    host: files
+    run: ss -Hlnt "sport = :80"
+    expect: {contains: ":80 "}

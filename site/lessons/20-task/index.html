@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task A policy for two providers · Chapter 20 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=6418ec91020b">
+<link rel="stylesheet" href="../../shell/app-status.css?v=6418ec91020b">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=6418ec91020b">
+<link rel="stylesheet" href="../../network-lab.css?v=6418ec91020b">
+<script src="../../theme.js?v=6418ec91020b"></script>
+<script src="../machine/libv86.js?v=6418ec91020b"></script>
+<script type="module" src="lesson.mjs?v=6418ec91020b"></script>
+<script type="module" src="../../app.mjs?v=6418ec91020b"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/bgp-policy/">Chapter 20: BGP policy</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="bgp-policy-task">
+<h1 aria-describedby="lesson-place">Task A policy for two providers</h1>
+<div class="intro">
+<p>A firm, with r1, gets two providers. The line to r3 is cheap, and the line to r2 is expensive. The owner of the firm has written down the policy:</p><ol>
+<li>r1 announces the firm's network, 10.7.1.0/24, to both providers, and nothing else.</li>
+<li>The firm's packets leave by the cheap line, through r3.</li>
+<li>Only packets to 10.7.5.0/24, the network of the backup, leave by the expensive line, through r2. The nightly copies would fill the cheap one.</li>
+<li>When one line fails, the other one takes over. So r1 takes the routes of both providers.</li>
+</ol>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The firm, its two providers, and the two networks behind them</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 478" role="img" aria-label="The pc, at 10.7.1.10, is behind r1, the router of the firm, AS 65010. r1 has a line to r2, AS 65020, at 10.7.12.2, which is expensive, and a line to r3, AS 65030, at 10.7.13.3, which is cheap. Both have a line to r4, AS 65040. Behind r4 are the server, at 10.7.4.10, and the backup, at 10.7.5.10."><line class="net-wire" x1="58" y1="64" x2="58" y2="190"/><line class="net-wire" x1="104" y1="200" x2="160" y2="160"/><line class="net-wire" x1="104" y1="220" x2="160" y2="290"/><line class="net-wire" x1="252" y1="160" x2="308" y2="200"/><line class="net-wire" x1="252" y1="290" x2="308" y2="220"/><line class="net-wire" x1="354" y1="64" x2="354" y2="190"/><line class="net-wire" x1="354" y1="230" x2="354" y2="390"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><rect class="net-box" x="12" y="190" width="92" height="40" rx="8"/><text class="net-name" x="58" y="216" text-anchor="middle">r1</text><rect class="net-box" x="308" y="190" width="92" height="40" rx="8"/><text class="net-name" x="354" y="216" text-anchor="middle">r4</text><rect class="net-box" x="160" y="130" width="92" height="40" rx="8"/><text class="net-name" x="206" y="156" text-anchor="middle">r2</text><text class="net-addr" x="206" y="122" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="206" y="102" text-anchor="middle">AS 65020</text><rect class="net-box" x="160" y="280" width="92" height="40" rx="8"/><text class="net-name" x="206" y="306" text-anchor="middle">r3</text><text class="net-addr" x="206" y="344" text-anchor="middle">AS 65030</text><text class="net-addr" x="206" y="364" text-anchor="middle">10.7.13.3</text><rect class="net-box" x="308" y="390" width="92" height="40" rx="8"/><text class="net-name" x="354" y="416" text-anchor="middle">backup</text><text class="net-addr" x="354" y="454" text-anchor="middle">10.7.5.10</text><text class="net-addr" x="68" y="88" text-anchor="start">10.7.1.10</text><text class="net-addr" x="346" y="88" text-anchor="end">10.7.4.10</text><text class="net-addr" x="58" y="254" text-anchor="middle">AS 65010</text><text class="net-label" x="58" y="274" text-anchor="middle">the firm</text><text class="net-addr" x="346" y="254" text-anchor="end">AS 65040</text><text class="net-label" x="66" y="158" text-anchor="start">expensive</text><text class="net-label" x="120" y="300" text-anchor="end">cheap</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: write the policy</h2>
+<p data-fix-goal>BIRD does not run on r1 yet. The file about r2 is still a form: put the right words and numbers in the place of the words in capitals. The file about r3 is ready, says a colleague. It gives the routes from r3 the number 100. Nobody has checked it.</p><p>This is the form, the file <code>/etc/bird/r2.conf</code> on r1:</p><pre class="output output-fixed">     1	local as 65010;
+     2	neighbor 10.7.12.2 as 65020;
+     3	ipv4 { import filter {
+     4	  bgp_local_pref = NORMAL;
+     5	  if net = 10.7.5.0/24 then bgp_local_pref = SPECIAL;
+     6	  accept;
+     7	}; export filter {
+     8	  if net = 10.7.1.0/24 then OWN;
+     9	  REST;
+    10	}; };</pre>
+<p><strong>Done when:</strong> r1 does what the four points say, and has both networks from both providers.</p><p>When you change a file while BIRD runs, let it read the file again:</p><pre class="code-block code-form">birdc configure</pre>
+<h3>Where to look</h3>
+<ul>
+<li>Rules, line numbers, and a number for one network: <a href="../20-1/">20.1 A filter with two rules</a></li>
+<li>What a firm announces: <a href="../20-2/">20.2 A firm between two providers</a></li>
+<li>Which number wins: <a href="../19-3/">19.3 A number for each neighbour</a></li>
+</ul>
+<p>If you want to begin again, choose <strong>Reset network</strong>.</p>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Write the policy">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find an option in the manual</h2>
+<p>Once part 1 is done, you want to try the line to the backup from r1. But a plain ping from there to 10.7.5.10 gets no reply. r1 sends it with its address on the line, 10.7.12.1. Nobody announces the network of the line, so r4 has no way back to it.</p><p>r1 has another address, 10.7.1.1, in the network that the firm announces. <strong>Which option of ping sends the pings with an address that you choose?</strong> Type it as the manual writes it.</p><p>The answer is in the manual page of ping, under <code>OPTIONS</code>:</p><pre class="code-block code-form">man ping</pre>
+<form class="term-form"><label for="question-word">The option</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the option</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 20 done.</strong> You can write down what a network takes, announces and prefers, and you can find a false announcement.</p><a class="button primary" href="../../chapters/bgp-policy/">Back to Chapter 20</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"options","note":"The option that part 2 asks for stands in this section."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../20-3/">20.3 Half of a network</a><a rel="next" href="../../chapters/bgp-policy/">Chapter 20 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

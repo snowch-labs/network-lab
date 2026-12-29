@@ -1,0 +1,66 @@
+# A visitor who is sent on to an address that only the shop knows: the example of lesson 16.7.
+#
+#   web ---- shop ---- r1 ---- internet ---- visitor
+#   10.0.1.80   10.0.1.1  203.0.113.2     203.0.113.50
+#
+# r1 sends port 8080 on to web. web answers the first request with the address of another page. The visitor has no route to
+# the network of the shop.
+version: 1
+name: redirect-inside-address
+title: A shop behind a port forward
+description: The web server of a shop, the shop's router, which sends visitors on to it, and a visitor on the internet.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with the sites in /etc/nginx/conf.d
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  lets-visitors-in:
+    description: r1 sends visitors who ask at port 8080 to web's port 80
+    start: "nft add table ip nat && nft add chain ip nat prerouting '{ type nat hook prerouting priority -100; }' && nft add rule ip nat prerouting iifname eth1 tcp dport 8080 dnat to 10.0.1.80:80"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+
+networks:
+  shop: {subnet: 10.0.1.0/24, description: "the network of the shop, with private addresses"}
+  internet: {subnet: 203.0.113.0/24, description: "stands for the internet"}
+
+hosts:
+  web:
+    description: the web server of the shop
+    networks: {shop: 10.0.1.80}
+    gateway: 10.0.1.1
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /srv/www/flowers/index.html: {content: "Today: tulips.\n"}
+      /etc/nginx/conf.d/shop.conf:
+        content: |
+          server {
+            listen 80;
+            server_name www.flowers.test;
+            location = / {
+              return 301 http://10.0.1.80/flowers/;
+            }
+            location / {
+              root /srv/www;
+            }
+          }
+  r1:
+    description: the router of the shop
+    networks: {shop: 10.0.1.1, internet: 203.0.113.2}
+    forwarding: true
+    services: [lets-visitors-in]
+  visitor:
+    description: a visitor on the internet
+    networks: {internet: 203.0.113.50}
+
+checks:
+  visitor-is-sent-on:
+    description: the visitor's first request gets the address of another page
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s -v http://203.0.113.2:8080 2>&1
+    timeout: 60
+    expect: {contains: "Location: http://10.0.1.80/flowers/"}

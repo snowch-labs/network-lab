@@ -1,0 +1,57 @@
+# A museum with two names, and a certificate for one of them: the example of lesson 16.4.
+#
+#   pc ---- net ---- web
+#   10.0.1.10        10.0.1.80
+#
+# The files of the CA are in /ca on web, so that the learner can sign a certificate for both names.
+version: 1
+name: tls-other-name
+title: A museum with two names
+description: A visitor's pc, and the web server of a museum, whose certificate has one of its two names.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with the sites in /etc/nginx/conf.d. The CA is on this host too
+    start: 'lab-cert ca && cat /var/lib/lab-ca/root.key > /ca/ca.key && cat /var/lib/lab-ca/root.crt > /ca/ca.crt && lab-cert key /etc/nginx/tls/web.key && LAB_BY=root lab-cert sign /etc/nginx/tls/web.crt /etc/nginx/tls/web.key www.museum.test && mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :443" | grep -q LISTEN'
+  knows-the-ca:
+    description: this host has the labs' CA on its list of those it trusts (lab-cert in spike/v86/guest/lesson)
+    start: 'lab-cert ca'
+    stop: 'true'
+    check: 'grep -q BEGIN /etc/ssl/certs/ca-certificates.crt'
+
+networks:
+  net: {subnet: 10.0.1.0/24, description: "stands for the internet"}
+
+hosts:
+  pc:
+    description: the pc of a visitor
+    networks: {net: 10.0.1.10}
+    etc_hosts: {10.0.1.80: [www.museum.test, museum.test]}
+    services: [knows-the-ca]
+  web:
+    description: the web server of the museum
+    networks: {net: 10.0.1.80}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d, /etc/nginx/tls, /ca]
+    files:
+      /srv/www/index.html: {content: "Welcome to the museum.\n"}
+      /etc/nginx/conf.d/museum.conf:
+        content: |
+          server {
+            listen 443 ssl;
+            server_name www.museum.test museum.test;
+            ssl_certificate /etc/nginx/tls/web.crt;
+            ssl_certificate_key /etc/nginx/tls/web.key;
+            root /srv/www;
+          }
+
+checks:
+  pc-gets-the-page:
+    description: the pc gets the page at the name that the certificate has
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s https://www.museum.test
+    timeout: 60
+    expect: {stdout: "Welcome to the museum."}

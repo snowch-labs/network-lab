@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 16 task: A page over HTTPS · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=945b2a11f709">
+<link rel="stylesheet" href="../../shell/app-status.css?v=945b2a11f709">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=945b2a11f709">
+<link rel="stylesheet" href="../../network-lab.css?v=945b2a11f709">
+<script src="../../theme.js?v=945b2a11f709"></script>
+<script src="../machine/libv86.js?v=945b2a11f709"></script>
+<script type="module" src="lesson.mjs?v=945b2a11f709"></script>
+<script type="module" src="../../app.mjs?v=945b2a11f709"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="http-tls-task">
+<h1 aria-describedby="lesson-place">Task A page over HTTPS</h1>
+<div class="intro">
+<p>A chess club wants its page over HTTPS, for its own computers only. So it needs no CA that the whole world trusts: it makes its own. You run the club's network, and the pc is yours.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The pc of the person who runs the network, and the web server</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 102" role="img" aria-label="Two hosts on one network, club. The pc has 10.7.1.10, and the web server web has 10.7.1.80."><line class="net-wire" x1="104" y1="44" x2="308" y2="44"/><text class="net-label" x="206" y="34" text-anchor="middle">club</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.80</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: a certificate of your own</h2>
+<ul data-fix-goal>
+<li>web has its key, <code>/etc/nginx/tls/www.key</code>, and settings for www.club.test. They name the certificate <code>/etc/nginx/tls/www.crt</code>, and this file is missing. So nginx does not start.</li>
+<li>The CA lives on the pc, in the folder <code>/ca</code>, which is empty. Its key is to be <code>/ca/ca.key</code>, and its certificate <code>/ca/ca.crt</code>.</li>
+<li>The folder <code>/stick</code> is a USB stick that both hosts can read. A key never goes there. A request and a certificate may.</li>
+</ul>
+<p><strong>Done when:</strong> on the pc, this prints <em>Welcome to the chess club.</em></p><pre class="code-block code-form">curl https://www.club.test</pre><p>Leave the settings of nginx as they are.</p>
+<h3>The way there</h3>
+<ol>
+<li>On the pc, make the key of the CA. <em>prime256v1</em> is a common kind of key, and a quick one:<pre class="code-block code-form">openssl ecparam -name prime256v1 -genkey -noout -out /ca/ca.key</pre></li>
+<li>On the pc, make the certificate of the CA. With <code>-x509</code> the tool <code>req</code> signs it itself:<pre class="code-block code-form">openssl req -x509 -key /ca/ca.key -subj /CN=Club-CA -days 365 -out /ca/ca.crt</pre></li>
+<li>On web, make a request for www.club.test, as in 16.4, and write it to the stick.</li>
+<li>On the pc, sign it, as in 16.4, and write the certificate to the stick.</li>
+<li>On web, copy the certificate to its place, and start nginx:<pre class="code-block code-form">cp FROM TO</pre><pre class="code-block code-form">nginx</pre></li>
+<li>On the pc, put the CA on the list of those that it trusts:<pre class="code-block code-form">cat /ca/ca.crt &gt;&gt; /etc/ssl/certs/ca-certificates.crt</pre></li>
+</ol>
+<h3>Where to look</h3>
+<ul>
+<li>A request, and a certificate from it: <a href="../16-4/">16.4 When the check fails</a></li>
+<li>What the list of CAs is for: <a href="../16-3/">16.3 Is this the bank?</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Set the hosts up">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find an option in the manual</h2>
+<p>The certificate ends in 90 days, and nobody should have to remember that. A program could ask every night whether the certificate is still good for another week.</p>
+<p><strong>Which option of the openssl tool <code>x509</code> tests whether a certificate ends within a number of seconds?</strong> Type it as the manual writes it.</p>
+<p>The answer is in the manual page for x509. Search it for <code>expires</code>:</p>
+<pre class="code-block code-form">man x509</pre>
+<form class="term-form"><label for="question-word">The option</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 16 done.</strong> You made a certificate authority, and a certificate that proves a name.</p><a class="button primary" href="../../chapters/http-tls/">Back to Chapter 16</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"openssl-req.1","anchor":"x509","note":"openssl req with -x509 makes a certificate that its own key signs."},{"page":"openssl-x509.1","anchor":"req","note":"openssl x509 with -req turns a request into a certificate."},{"page":"openssl-ecparam.1","anchor":"genkey","note":"openssl ecparam with -genkey makes a key."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../16-7/">16.7 The visitor is sent on</a><a rel="next" href="../../chapters/http-tls/">Chapter 16 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

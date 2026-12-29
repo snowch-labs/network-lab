@@ -73,6 +73,8 @@ something about the work itself, add it here in the same pull request.
 - **A program that listens for UDP:** `lab-listen NAME ADDRESS PORT [ANSWER [WORD]]` in a service of the scenario (`spike/v86/guest/lesson/lab-listen`, and `scenarios/ports-*`). It writes what it gets into `/srv/NAME.txt`, so the host needs `/srv` in its
   `private_dirs`. A loop in a service runs in a shell of its own: write `\$` for the variables in it.
 - **The services of a scenario start host by host.** One that waits for the routes of others has to be on the host that starts last.
+- **Programs for one chapter only** need no new machine: the page can put a file of the site into the running machine, as chapter 26 does with its C compiler (`site/programs.mjs`, `tools` in `lab.mjs`; the file and its licences are in a folder of `site/`).
+  A steps file that exports `tools = true` has them too. A page can have a field for a file of a host (`site/file-field.mjs`, `files` in `lesson-form.mjs`).
 - A steps file can export `before`, and the bench then builds a network once for all its sections.
 - **IPv6 in a scenario:** the shared format knows IPv4 only, and a service's variables take no colon. Give the host a file `/etc/lab/ipv6` and the service `ipv6`, as in `scenarios/ip6-*`: one line for each
   address, route or hardware address, and one for forwarding.

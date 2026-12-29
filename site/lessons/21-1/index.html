@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>21.1 The link goes off while the pc pings · Chapter 21 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=60e6e5e4cc3c">
+<link rel="stylesheet" href="../../shell/app-status.css?v=60e6e5e4cc3c">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=60e6e5e4cc3c">
+<link rel="stylesheet" href="../../network-lab.css?v=60e6e5e4cc3c">
+<script src="../../theme.js?v=60e6e5e4cc3c"></script>
+<script src="../machine/libv86.js?v=60e6e5e4cc3c"></script>
+<script type="module" src="lesson.mjs?v=60e6e5e4cc3c"></script>
+<script type="module" src="../../app.mjs?v=60e6e5e4cc3c"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/convergence/">Chapter 21: Failure and convergence</a> <span>Lesson 1 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="convergence-1">
+<h1 aria-describedby="lesson-place">21.1 The link goes off while the pc pings</h1>
+<div class="intro">
+<p>From the pc to the server there are two ways: a short one over the link between r1 and r2, and a longer one through r3. The three routers speak BGP. All their sessions are <em>Established</em>, and the packets take the short way.</p><p>The pc sends 500 pings, fifty in a second. Three seconds after the first one, somebody turns the link between r1 and r2 off: first at r1, and 0.2 seconds later at r2.</p><p>With <code>-i</code> and 0.02, ping waits only 0.02 seconds between two pings. The option <code>-q</code> leaves out the line for each reply.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two ways to the server. The short one goes off while the pc pings</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 350" role="img" aria-label="The pc, at 10.0.1.10, is behind r1, and the server, at 10.0.2.10, is behind r2. There are two ways between r1 and r2. The short one goes from 10.0.12.1 on eth1 of r1 directly to 10.0.12.2 on eth1 of r2. The long one goes through r3, which has 10.0.13.3 towards r1 and 10.0.23.3 towards r2."><line class="net-wire" x1="58" y1="94" x2="58" y2="126"/><line class="net-wire" x1="354" y1="94" x2="354" y2="126"/><line class="net-wire" x1="104" y1="146" x2="308" y2="146"/><line class="net-wire" x1="104" y1="160" x2="162" y2="262"/><line class="net-wire" x1="250" y1="262" x2="308" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.10</text><rect class="net-box" x="12" y="126" width="92" height="40" rx="8"/><text class="net-name" x="58" y="152" text-anchor="middle">r1</text><rect class="net-box" x="308" y="126" width="92" height="40" rx="8"/><text class="net-name" x="354" y="152" text-anchor="middle">r2</text><rect class="net-box" x="160" y="250" width="92" height="40" rx="8"/><text class="net-name" x="206" y="276" text-anchor="middle">r3</text><text class="net-addr" x="50" y="190" text-anchor="middle">10.0.12.1</text><text class="net-addr" x="362" y="190" text-anchor="middle">10.0.12.2</text><text class="net-addr" x="206" y="314" text-anchor="middle">10.0.13.3</text><text class="net-addr" x="206" y="334" text-anchor="middle">10.0.23.3</text><text class="net-label" x="108" y="138" text-anchor="start">eth1</text><text class="net-label" x="304" y="138" text-anchor="end">eth1</text><text class="net-label" x="126" y="182" text-anchor="start">eth2</text><text class="net-label" x="286" y="182" text-anchor="end">eth2</text><text class="net-label" x="206" y="116" text-anchor="middle">off after 3 seconds</text></svg>
+<pre class="net-command code-form"><span class="net-on">on the pc:</span> ping -q -i 0.02 -c 500 10.0.2.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">How many of the 500 pings get no reply?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>None of them</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Some, but fewer than 50</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>About 350, all after the link goes off</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The second way is ready. But each router first has to notice that the link is off, and change its routes. The pings and replies that are on the way in this short time are lost.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> Each router notices at once when its own end is off, and changes to the way through r3. Only the pings and replies that are on the way in this short time are lost.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> Each router notices at once when its own end is off, and changes to the way through r3 while the pings go on. Only the pings and replies that are on the way in this short time are lost.</template>
+<template data-feedback=""><strong>The answer is B.</strong> Each router notices at once when its own end is off, and changes to the way through r3. Only the pings and replies that are on the way in this short time are lost.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture. It takes ten seconds, and prints its result at the end.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
+
+--- 10.0.2.10 ping statistics ---
+500 packets transmitted, 492 received, 1.6% packet loss, time 10679ms
+rtt min/avg/max/mdev = 1.299/2.385/22.800/1.811 ms</pre><p>The numbers in your output are a little different. Each lost ping stands for 0.02 seconds. Take the number of <em>received</em> pings away from 500, and multiply by 0.02. In the run above, 8 pings are missing. That is 0.16 seconds, so about 0.2 seconds without a connection.</p><p>On a slow computer, two more words can stand in the output. <em>+1 errors</em> means that a router sent an error message in place of a reply. <em>pipe 2</em> means that two pings were on the way at the same time.</p><p><strong>What the routers did in this time:</strong></p><ol>
+<li>r1's end of the link went off first. Linux on r1 told BIRD so. BIRD ended the session with r2, and threw away every route that it had from r2.</li>
+<li>For the network of the server, BIRD on r1 had a second route all the time: the one from r3. It gave this one to Linux. From now on, the pings got to the server again.</li>
+<li>For about 0.2 seconds more, r2's end was up. r2 had not noticed anything, and sent the replies over the dead link. They were lost.</li>
+<li>Then r2's end went off, and r2 changed over in the same way.</li>
+</ol><p>So for a short time the two routers did not agree. The time until all routers have ways again that fit together is called <strong>convergence</strong>. When it is over, the network has <em>converged</em>.</p><p><strong>In this lab,</strong> a small program turns the link off when the pc sends pings as fast as this. It turns the link on again after 25 seconds. So count to forty before you run the command again. While the link is off, no ping gets lost: the packets take the other way already.</p><h3>Watch for</h3><p>The second way has to be ready before the first one fails. While all is well, nobody notices that it is not.</p>
+<p class="takeaway"><strong>Remember:</strong> when a router sees its own link go off, it changes to its next best way in a fraction of a second.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>Ping again from the pc. Within ten seconds after that, ask r1 for its session with r2. With a name at the end, BIRD shows only this one:<pre class="code-block code-form">ping -q -i 0.02 -c 500 10.0.2.10</pre><pre class="code-block code-form">birdc show protocols r2</pre><p>While the link is off, the state is <em>Idle</em>, and the message is <em>Error: Neighbor lost</em>.</p></li>
+<li>Right after step 1, trace the way from the pc. Trace it once more half a minute later:<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.0.2.10</pre></li>
+<li>Ping only ten times a second. How many pings does the same failure cost now?<pre class="code-block code-form">ping -q -i 0.1 -c 100 10.0.2.10</pre><p>The failure is as long as before, but each lost ping stands for 0.1 seconds. So it is only a few pings. The number of lost pings says nothing without the time between them.</p></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 350" role="img" aria-label="The pc, at 10.7.1.10, is behind r1, and the server, at 10.7.2.10, is behind r2. There are two ways between r1 and r2. The short one goes from 10.7.12.1 on eth1 of r1 directly to 10.7.12.2 on eth1 of r2. The long one goes through r3, which has 10.7.13.3 towards r1 and 10.7.23.3 towards r2. At r1, the short way is off."><line class="net-wire" x1="58" y1="94" x2="58" y2="126"/><line class="net-wire" x1="354" y1="94" x2="354" y2="126"/><line class="net-wire" x1="104" y1="146" x2="308" y2="146"/><line class="net-wire" x1="104" y1="160" x2="162" y2="262"/><line class="net-wire" x1="250" y1="262" x2="308" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.10</text><rect class="net-box" x="12" y="126" width="92" height="40" rx="8"/><text class="net-name" x="58" y="152" text-anchor="middle">r1</text><rect class="net-box" x="308" y="126" width="92" height="40" rx="8"/><text class="net-name" x="354" y="152" text-anchor="middle">r2</text><rect class="net-box" x="160" y="250" width="92" height="40" rx="8"/><text class="net-name" x="206" y="276" text-anchor="middle">r3</text><text class="net-addr" x="50" y="190" text-anchor="middle">10.7.12.1</text><text class="net-addr" x="362" y="190" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="206" y="314" text-anchor="middle">10.7.13.3</text><text class="net-addr" x="206" y="334" text-anchor="middle">10.7.23.3</text><text class="net-label" x="108" y="138" text-anchor="start">eth1</text><text class="net-label" x="304" y="138" text-anchor="end">eth1</text><text class="net-label" x="126" y="182" text-anchor="start">eth2</text><text class="net-label" x="286" y="182" text-anchor="end">eth2</text><path class="net-cut" d="M149 137L167 155M167 137L149 155"/></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> Somebody is working on r1, and has turned off eth1, its link to r2. It stays off until tonight. That should be no problem: the way through r3 works, and BIRD on every router knows it. But the pc gets no reply from the server.</p><p><strong>Should work:</strong> the pc gets a reply from 10.7.2.10 while the link is off, and the routers use the ways that BIRD has found.</p>
+<ol class="step-how">
+<li>On the pc, ping the server:<pre class="code-block code-form">ping -c 3 -W 1 10.7.2.10</pre></li>
+<li>A ping needs a way there and a way back. On r1 and on r2, look for the route to the network at the other side:<pre class="code-block code-form">ip route</pre></li>
+<li>One router has two routes to the same network. Which one did BIRD put there, and which one did a person type? Delete the one that is wrong:<pre class="code-block code-form">ip route del NETWORK via ADDRESS</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 21.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/convergence/">Back to Chapter 21</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"i","note":"ping -i 0.02 waits 0.02 seconds between two pings, and -q prints only the summary."},{"page":"ip-route.8","anchor":"description","note":"ip route shows the routes of this host, and ip route del deletes one."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/convergence/">Chapter 21 lessons</a><a rel="next" href="../21-2/">21.2 Both ends of the link stay up</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

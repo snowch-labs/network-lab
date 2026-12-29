@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>16.7 The visitor is sent on · Chapter 16 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=ebaa799f6603">
+<link rel="stylesheet" href="../../shell/app-status.css?v=ebaa799f6603">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=ebaa799f6603">
+<link rel="stylesheet" href="../../network-lab.css?v=ebaa799f6603">
+<script src="../../theme.js?v=ebaa799f6603"></script>
+<script src="../machine/libv86.js?v=ebaa799f6603"></script>
+<script type="module" src="lesson.mjs?v=ebaa799f6603"></script>
+<script type="module" src="../../app.mjs?v=ebaa799f6603"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Lesson 7 of 7</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="http-tls-7">
+<h1 aria-describedby="lesson-place">16.7 The visitor is sent on</h1>
+<div class="intro">
+<p>A flower shop has a port forward, as in 9.3: r1 sends what comes to port 8080 on to port 80 of web. The visitor has no route to the network of the shop.</p>
+<p>web has no start page. It answers with the address of its page for today, and the browser should go there. This is a <strong>redirect</strong>, and web has this line for it:</p>
+<pre class="output output-fixed">return 301 http://10.0.1.80/flowers/;</pre>
+<p>With <code>-L</code>, curl follows a redirect.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">A shop behind a port forward</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 122" role="img" aria-label="Three in a line. The web server web has 10.0.1.80 in the shop. r1 has 10.0.1.1 there, and 203.0.113.2 on the internet. The visitor has 203.0.113.50 on the internet."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">shop</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">internet</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">web</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.80</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">203.0.113.2</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">visitor</text><text class="net-addr" x="354" y="88" text-anchor="middle">203.0.113.50</text></svg>
+<pre class="net-command code-form"><span class="net-on">on visitor:</span> curl -L http://203.0.113.2:8080</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does curl print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">Today: tulips.</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">curl: (7) Failed to connect to 10.0.1.80 port 80 after 0 ms: Couldn't connect to server</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">curl: (7) Failed to connect to 203.0.113.2 port 8080 after 0 ms: Couldn't connect to server</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> r1 changes the addresses on the packets, and does not read what is in them. So 10.0.1.80 reaches the visitor as web wrote it, and the visitor has no route there.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> r1 changes the addresses on the packets, and does not read what is in them. So 10.0.1.80 reaches the visitor as web wrote it, and the visitor has no route there.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The first request works: the port forward takes it to web. web's answer then sends the visitor to 10.0.1.80, and the visitor has no route there.</template>
+<template data-feedback=""><strong>The answer is B.</strong> r1 changes the addresses on the packets, and does not read what is in them. So 10.0.1.80 reaches the visitor as web wrote it, and the visitor has no route there.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the visitor, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">curl: (7) Failed to connect to 10.0.1.80 port 80 after 0 ms: Couldn't connect to server</pre><p>The number of milliseconds can be another one.</p>
+<p><strong>The error names an address that the visitor never typed.</strong> It came with the answer of web. With <code>-v</code> in place of <code>-L</code>, curl shows it:</p>
+<pre class="output output-fixed">&gt; GET / HTTP/1.1
+&gt; Host: 203.0.113.2:8080
+&lt; HTTP/1.1 301 Moved Permanently
+&lt; Location: http://10.0.1.80/flowers/</pre>
+<p>Status 301 says that the page is somewhere else, and the line <em>Location</em> says where.</p>
+<p><strong>A port forward changes the envelope, and not the letter.</strong> r1 puts another address on the packet, in layer 3, and another port, in layer 4. The line <em>Location</em> is text in layer 7, and r1 does not read that.</p>
+<p>web does not know what it is called outside. It has only ever seen its own address, 10.0.1.80. So somebody has to tell it.</p>
+<p><strong>There are two ways to mend it:</strong></p>
+<ul>
+<li>The server gives out an address that the client can reach.</li>
+<li>A proxy that understands the messages stands in between, and writes the right address into them. nginx does that for redirects.</li>
+</ul>
+<h3>Where you meet this again</h3>
+<p>You recognise it like this: <strong>the first connection works, and then the client fails at an address that nobody typed.</strong> Many services give their clients another address to go to. You need not know them now. Each has a setting for the address that it gives out:</p>
+<div class="table-box table-tight"><table>
+<thead><tr><th>Service, and what it tells the client</th><th>Setting</th></tr></thead>
+<tbody>
+<tr><td><strong>Kafka:</strong> the address of every broker</td><td><code>advertised.<wbr>listeners</code></td></tr>
+<tr><td><strong>Redis Cluster:</strong> the node that has the key</td><td><code>cluster-announce-ip</code></td></tr>
+<tr><td><strong>MongoDB replica set:</strong> the addresses of all members</td><td><code>host</code> of each member</td></tr>
+<tr><td><strong>Cassandra:</strong> the addresses of the other nodes</td><td><code>broadcast_<wbr>rpc_<wbr>address</code></td></tr>
+<tr><td><strong>FTP, passive mode:</strong> where to open the second connection</td><td><code>pasv_<wbr>address</code> of vsftpd</td></tr>
+<tr><td><strong>A web app behind a proxy, such as Grafana:</strong> redirects and links</td><td><code>root_url</code></td></tr>
+</tbody>
+</table></div>
+<p>The manual of each: <a href="https://kafka.apache.org/documentation/#brokerconfigs_advertised.listeners">Kafka</a>, <a href="https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/">Redis Cluster</a>, <a href="https://www.mongodb.com/docs/manual/reference/replica-configuration/">MongoDB replica set</a>, <a href="https://cassandra.apache.org/doc/4.0/cassandra/configuration/cass_yaml_file.html">Cassandra</a>, <a href="https://manpages.debian.org/bookworm/vsftpd/vsftpd.conf.5.en.html">FTP</a>, <a href="https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/">A web app behind a proxy</a>.</p>
+<p>For FTP, many routers do more: they know its messages, and change the address in the text too.</p>
+<h3>Watch for</h3>
+<ul>
+<li>On the shop's own network everything works, so whoever set it up does not notice.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> address translation changes the packets and not the message, so a server has to know the address that its clients use.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt>return 301</dt><dd>nginx answers with this status, and with the address behind it.</dd>
+<dt>Moved Permanently</dt><dd>The words for 301. The browser may remember the new address.</dd>
+<dt>(7)</dt><dd>The number that curl gives to this error: it could not open a connection.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the visitor, see the answer itself:<pre class="code-block code-form">curl -v http://203.0.113.2:8080</pre></li>
+<li>On the visitor, ask for the page at the address that works. The page is there all the time:<pre class="code-block code-form">curl http://203.0.113.2:8080/flowers/</pre></li>
+<li>On r1, look at the rule of the port forward:<pre class="code-block code-form">nft list ruleset</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 122" role="img" aria-label="Three in a line. The web server web has 10.7.1.80 in the museum. r1 has 10.7.1.1 there, and 203.0.113.7 on the internet. The visitor has 203.0.113.50 on the internet."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">museum</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">internet</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">web</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.80</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">203.0.113.7</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">visitor</text><text class="net-addr" x="354" y="88" text-anchor="middle">203.0.113.50</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A museum has the same trouble. r1 sends port 8080 on to web, and web sends its visitors on to the page with the tickets. They do not get there.</p>
+<p><strong>Should work:</strong> on the visitor, this prints <em>Tickets for the museum: 6 euros.</em> The rules of r1 and the routes of the visitor are right, so leave them.</p><pre class="code-block code-form">curl -L http://203.0.113.7:8080</pre>
+<ol class="step-how">
+<li>On the visitor, see where web sends you:<pre class="code-block code-form">curl -v http://203.0.113.7:8080</pre></li>
+<li>On web, find this address in the settings:<pre class="code-block code-form">cat /etc/nginx/conf.d/museum.conf</pre></li>
+<li>Which address and which port did the visitor use? Put these there, and let nginx read its settings again:<pre class="code-block code-form">sed -i s/OLD/NEW/ FILE</pre><pre class="code-block code-form">nginx -s reload</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 16.7 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/http-tls/">Back to Chapter 16</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"curl.1","anchor":"L","note":"curl with -L goes on to the address that a server names."},{"page":"curl.1","anchor":"v","note":"curl with -v shows the header lines of the response."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../16-6/">16.6 A proxy on the client's side</a><a rel="next" href="../16-task/">Chapter 16 task</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

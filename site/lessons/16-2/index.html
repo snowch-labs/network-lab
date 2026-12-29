@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>16.2 One request, four layers · Chapter 16 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=ea192b46c0c2">
+<link rel="stylesheet" href="../../shell/app-status.css?v=ea192b46c0c2">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=ea192b46c0c2">
+<link rel="stylesheet" href="../../network-lab.css?v=ea192b46c0c2">
+<script src="../../theme.js?v=ea192b46c0c2"></script>
+<script src="../machine/libv86.js?v=ea192b46c0c2"></script>
+<script type="module" src="lesson.mjs?v=ea192b46c0c2"></script>
+<script type="module" src="../../app.mjs?v=ea192b46c0c2"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Lesson 2 of 7</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="http-tls-2">
+<h1 aria-describedby="lesson-place">16.2 One request, four layers</h1>
+<div class="intro">
+<p>The pc asks web for a page every three seconds. One of these requests has 77 bytes of text, and it travels in one frame.</p>
+<p>tcpdump on web shows one such frame. With <code>-e</code> it prints the hardware addresses too, and right after them the length of the whole frame. The last words, <em>greater 60</em>, leave out the short packets that only open and close the connection.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">A web page through a router</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 122" role="img" aria-label="Three in a line. The pc has 10.0.1.10 on the network lan. r1 has 10.0.1.1 there, and 10.0.2.1 on the network servers. The web server web has 10.0.2.80."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">lan</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">servers</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.80</text></svg>
+<pre class="net-command code-form"><span class="net-on">on web:</span> tcpdump -n -e -c 1 dst port 80 and greater 60</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">How long is the frame that carries the 77 bytes?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">length 77</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">length 308</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">length 131</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The text alone would not find its way. TCP, IP and Ethernet each put a header in front of it, and together these have 54 bytes.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The text is in the frame only once. TCP, IP and Ethernet each put a short header in front of it, and together these have 54 bytes.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> TCP, IP and Ethernet each put a header in front of the text, and together these have 54 bytes.</template>
+<template data-feedback=""><strong>The answer is C.</strong> TCP, IP and Ethernet each put a header in front of the text, and together these have 54 bytes.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on web, in the network in the picture. It waits for the next request of the pc.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">08:55:41.395600 fe:16:c6:44:e6:b7 &gt; 32:cd:5b:33:5a:19, ethertype IPv4 (0x0800), length 131: 10.0.1.10.40486 &gt; 10.0.2.80.80: Flags [P.], seq 1953759013:1953759090, ack 2246779729, win 64240, length 77: HTTP: GET / HTTP/1.1</pre><p>The first <em>length</em> is that of the frame, and the second is that of the text. The line shows all four layers, from the outside to the inside. tcpdump prints a few more lines around it, on how it listens and how many packets it saw.</p>
+<p><strong>It goes on from the envelope of 2.2.</strong> There, an IP packet was the letter in the envelope of a frame. Now there is a letter in the letter in the letter. Each <strong>layer</strong> puts what it gets from the one above into an envelope of its own, with a header on it:</p>
+<div class="table-box table-tight"><table>
+<thead><tr><th>Layer</th><th>What it adds</th><th>Who it is for</th><th>In this line</th></tr></thead>
+<tbody>
+<tr><td>7, HTTP</td><td>The text, 77 bytes</td><td>A site, by its name</td><td><em>GET / HTTP/1.1</em></td></tr>
+<tr><td>4, TCP</td><td>20 bytes</td><td>A program, by its port</td><td><em>40486</em> and <em>80</em></td></tr>
+<tr><td>3, IP</td><td>20 bytes</td><td>A host, by its IP address</td><td><em>10.0.1.10</em> and <em>10.0.2.80</em></td></tr>
+<tr><td>2, Ethernet</td><td>14 bytes</td><td>The next card, by its hardware address</td><td><em>fe:16:…</em> and <em>32:cd:…</em></td></tr>
+</tbody>
+</table></div>
+<p>77 and 20 and 20 and 14 make 131.</p>
+<p><strong>Each device opens only the envelopes that it needs.</strong> A switch reads layer 2. A router takes the packet out of its frame, reads layer 3, and puts the packet into a new frame. So the first hardware address here is r1's, and not the pc's (5.2). TCP and HTTP are for the two ends.</p>
+<p><strong>Where the numbers come from.</strong> The <strong>OSI model</strong> describes a network in seven layers, and people still use its numbers. On the Internet, nobody needs 5 and 6 as layers of their own. Layer 1 is the cable or the radio.</p>
+<p><strong>Three words that you will meet:</strong></p>
+<div class="table-box"><table>
+<thead><tr><th>Word</th><th>What it reads</th></tr></thead>
+<tbody>
+<tr><td>Layer 2 switch</td><td>Hardware addresses. It is the switch of chapter 4</td></tr>
+<tr><td>Layer 3 switch</td><td>IP addresses too: a switch and a router in one box</td></tr>
+<tr><td>Layer 7 load balancer</td><td>The web request itself. It is the proxy of 16.5</td></tr>
+</tbody>
+</table></div>
+<p><strong>When something does not work, go up from the bottom.</strong> Each layer needs the one below it, so the first one that fails is the one to mend:</p>
+<div class="table-box"><table>
+<thead><tr><th>Layer</th><th>Question</th><th>Command</th></tr></thead>
+<tbody>
+<tr><td>2</td><td>Does the neighbour answer?</td><td><em>ip neigh</em></td></tr>
+<tr><td>3</td><td>Does the host answer?</td><td><em>ping</em></td></tr>
+<tr><td>4</td><td>Does a program listen at the port?</td><td><em>ss -ltn</em> on the server, or an error of curl</td></tr>
+<tr><td>7</td><td>Is it the right page?</td><td><em>curl -v</em></td></tr>
+</tbody>
+</table></div>
+<h3>Watch for</h3>
+<ul>
+<li>The headers can be longer. TCP often adds extras, and in this lab they are off, as in chapter 13.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> a web request is HTTP inside TCP inside IP inside a frame, and each layer says in its own way who it is for.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt>ethertype IPv4 (0x0800)</dt><dd>What is in the frame: an IPv4 packet. The number says the same (2.2).</dd>
+<dt>Flags [P.]</dt><dd>A packet with text. Chapter 13 has the flags.</dd>
+<dt>seq and ack</dt><dd>How TCP counts its bytes. Chapter 13 explains them.</dd>
+<dt>win</dt><dd>How many bytes the sender of this packet has room for (chapter 13).</dd>
+<dt>greater 60</dt><dd>In the filter: only packets of 60 bytes or more.</dd>
+<dt>dst port 80</dt><dd>In the filter: only packets to port 80 (12.4).</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On web, let tcpdump print the packet as text. The signs before <em>GET</em> are the headers of IP and TCP, read as if they were letters:<pre class="code-block code-form">tcpdump -n -A -c 1 dst port 80 and greater 60</pre></li>
+<li>On r1, look at a request that comes in, and then at one that goes out. Which addresses change on the way, and which stay?<pre class="code-block code-form">tcpdump -n -e -i eth0 -c 1 dst port 80 and greater 60</pre><pre class="code-block code-form">tcpdump -n -e -i eth1 -c 1 dst port 80 and greater 60</pre></li>
+<li>On the pc, look at the neighbours. Is web one of them?<pre class="code-block code-form">ip neigh</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 122" role="img" aria-label="Three in a line. The pc has 10.7.1.10 on the network school. r1 has 10.7.1.1 there, and 10.7.2.1 on the network servers. The web server web has 10.7.2.80."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">school</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">servers</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.80</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A school has a web server, web. The pc does not get its page. Go up from the bottom, and mend the first layer that fails.</p>
+<p><strong>Should work:</strong> on the pc, this prints <em>Welcome to the school.</em></p><pre class="code-block code-form">curl http://www.school.test</pre>
+<ol class="step-how">
+<li>On the pc, look at layer 2 and layer 3:<pre class="code-block code-form">ping -c 1 www.school.test</pre><pre class="code-block code-form">ip neigh</pre></li>
+<li>On the pc, ask for the page. Then look on web which ports have a program:<pre class="code-block code-form">curl http://www.school.test</pre><pre class="code-block code-form">ss -ltn</pre></li>
+<li>On web, look at the settings of the web server, and change what is wrong:<pre class="code-block code-form">cat /etc/nginx/conf.d/school.conf</pre><pre class="code-block code-form">sed -i s/OLD/NEW/ FILE</pre></li>
+<li>nginx reads its settings only when it starts, or when you tell it to:<pre class="code-block code-form">nginx -s reload</pre></li>
+</ol>
+<p>It then prints a line with <em>signal process started</em>. That is no error.</p>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 16.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/http-tls/">Back to Chapter 16</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tcpdump.8","anchor":"e","note":"tcpdump with -e prints the hardware addresses of each frame."},{"page":"tcpdump.8","anchor":"A","note":"tcpdump with -A prints each packet as text."},{"page":"nginx.8","anchor":"s","note":"nginx with -s sends a signal to the nginx that runs, such as reload."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../16-1/">16.1 Two web sites, one address</a><a rel="next" href="../16-3/">16.3 Is this the bank?</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
