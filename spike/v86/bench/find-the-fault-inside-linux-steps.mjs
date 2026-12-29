@@ -19,6 +19,9 @@ const {look, sections: faults} = sectionsOf(data, {"web-listens": true, "web-giv
     // The end alone, without what it loses on the way; and the address of orders in the wrong namespace.
     wrong: [{run: [["box", "ip netns exec web ip link set orders-in netns orders"]], fails: [...ORDERS, "box-address", "box-port"], slip: 0},
       {run: [["box", "ip netns exec web ip link set orders-in netns orders"], ["box", "ip netns exec orders ip addr add 10.30.10.50/24 dev orders-in"], ["box", "ip netns exec orders ip link set orders-in up"]], fails: ["workshop-opens-orders", "box-address"], slip: 0},
+      // The whole mend, and the other end of the cable off.
+      {run: [["box", "ip netns exec web ip link set orders-in netns orders"], ["box", "ip netns exec orders ip addr add 10.30.10.50/24 dev orders-in"], ["box", "ip netns exec orders ip link set orders-in up"],
+        ["box", "ip netns exec orders ip route add default via 10.30.10.1"], ["box", "ip link set v-orders down"]], fails: [...ORDERS, "box-port"], slip: 1},
       {run: [["box", "ip netns exec web ip addr add 10.30.10.50/24 dev orders-in"]], fails: ["desk-opens-orders", "workshop-opens-orders", "box-namespace", "box-address"]}],
     // A new cable, with other names.
     other: [["box", "ip netns exec web ip link del orders-in"], ["box", "ip link add o-port type veth peer name o-end"], ["box", "ip link set o-end netns orders"], ["box", "ip link set o-port master sw up"],
@@ -102,7 +105,9 @@ const {look, sections: faults} = sectionsOf(data, {"web-listens": true, "web-giv
     // No limit at all; and packets that are small enough.
     wrong: [{run: [["r1", "tc qdisc del dev eth1 root"]], hints: {"r1-has-a-limit": false}, fails: ["r1-queue"], slip: 0},
       {run: [["r1", "ip link set wg0 mtu 900"]], fails: ["r1-queue"], slip: 1},
-      {run: [["r1", "tc qdisc replace dev eth1 root tbf rate 8mbit burst 10kb latency 100ms"]], fails: ["r1-queue"], slip: 1}],
+      {run: [["r1", "tc qdisc replace dev eth1 root tbf rate 8mbit burst 10kb latency 100ms"]], fails: ["r1-queue"], slip: 1},
+      // The size of the bucket in bytes: right.
+      {run: [["r1", "tc qdisc replace dev eth1 root tbf rate 2mbit burst 10000 latency 100ms"]], fails: []}],
     other: [["r1", "tc qdisc del dev eth1 root"], ["r1", "tc qdisc add dev eth1 root netem rate 2mbit"]],
   },
   "orders-late": {

@@ -77,7 +77,7 @@ export default {
       bad: ['desk-opens-orders', 'workshop-opens-orders', 'orders-answers-soon', 'box-namespace', 'box-address'],
       clue: 'The end <code>orders-in</code> is in the namespace web. Move it to orders. An end that moves is off and has lost its address, so give orders its address and its default route again.',
       slips: [[['box-namespace', '!box-address'], 'orders has an end of a cable now. But an end that moves is off afterwards, and has lost its address and its routes. Compare the address and the default route of orders with the plan.'],
-        [['box-namespace', '!box-port'], 'orders has an end of a cable now. But an end that moves is off afterwards. Is everything on the way to orders on, and in the switch?', 'port']],
+        [['box-namespace', '!box-port'], 'orders has an end of a cable now. But an end that moves is off afterwards. On box and in its containers, is every end of a cable on, and in the switch?', 'port']],
       find: ['The desk does not get the list of orders either. The two are in one VLAN, so r1 and the tunnel are not the reason.', '<em>ip netns exec orders ip addr</em> on box shows only the loopback.', 'In web there are two ends: <code>web-in</code> and <code>orders-in</code>.'],
       mend: [['box', 'ip netns exec web ip link set orders-in netns orders'], ['box', 'ip netns exec orders ip addr add 10.30.10.50/24 dev orders-in'], ['box', 'ip netns exec orders ip link set orders-in up'], ['box', 'ip netns exec orders ip route add default via 10.30.10.1']]},
     {key: 'page-on-box', layer: 'namespace', lesson: ['22.1', 'Inside a new namespace'],
