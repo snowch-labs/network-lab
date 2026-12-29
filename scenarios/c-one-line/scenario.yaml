@@ -1,0 +1,195 @@
+# Two programs that the learner writes: the task of chapter 26.
+#
+#   pc ---- net1 ---- server      ask is the client on the pc, and answer the server, at TCP port 6001
+#   10.7.1.10         10.7.1.80
+#
+# The pages of chapter 26 put a C compiler into the machine before they build a network (site/programs.mjs).
+version: 1
+name: c-one-line
+title: One line there, and one line back
+description: A pc and a server, each with a program in C that has only its beginning.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  answer:
+    description: the server that the learner writes, at TCP port 6001. When it ends, or somebody stops it, it starts again after a second
+    start: 'echo 0 >/proc/sys/net/ipv4/tcp_max_tw_buckets; setsid sh -c "while :; do /srv/answer; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/answer.pid'
+    stop: 'kill $(cat /run/answer.pid); pkill -x answer'
+    check: 'kill -0 $(cat /run/answer.pid)'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "one network"}
+
+hosts:
+  server:
+    description: runs the learner's server
+    networks: {net1: 10.7.1.80}
+    services: [answer]
+    files:
+      /srv/answer.c:
+        content: |
+          #include <stdio.h>
+          #include <unistd.h>
+          #include <arpa/inet.h>
+
+          int main(void)
+          {
+            /* 1. Make a TCP socket. */
+
+            /* 2. Bind it to port 6001.
+                  If it fails: perror,
+                  and return 1. */
+
+            /* 3. Listen. */
+
+            /* 4. For ever: accept a client,
+                  read its line, send one line
+                  back, and close. */
+          }
+    private_dirs: [/srv]
+  pc:
+    description: runs the learner's client
+    networks: {net1: 10.7.1.10}
+    files:
+      /srv/ask.c:
+        content: |
+          #include <stdio.h>
+          #include <unistd.h>
+          #include <arpa/inet.h>
+
+          int main(void)
+          {
+            /* 1. Make a TCP socket. */
+
+            /* 2. The address of the server:
+                  10.7.1.80, port 6001. */
+
+            /* 3. Connect. If it fails:
+                  perror, and return 1. */
+
+            /* 4. Send one line. */
+
+            /* 5. Read the answer, print it. */
+
+            return 0;
+          }
+    private_dirs: [/srv]
+
+faults:
+  nothing-written:
+    description: neither program is written yet, and nothing is compiled
+    apply:
+      - {host: server, run: "rm -f /srv/answer"}
+      - {host: pc, run: "rm -f /srv/ask"}
+    revert:
+      - {host: pc, run: "true"}
+
+checks:
+  server-answers:
+    description: the server sends a line to whoever sends it one. After a change it needs a moment to start
+    host: pc
+    run: |-
+      for i in $(seq $((2 * LAB_TIMEOUT_SCALE))); do a=$(echo hello | nc -N -w 2 10.7.1.80 6001 2>/dev/null | tr -d '\0'); [ -n "$a" ] && break; [ $i -gt 2 ] && ! timeout 2 nc -z 10.7.1.80 6001 && [ $i -gt 4 ] && break; sleep 1; done; [ -n "$a" ]
+    timeout: 60
+    expect: {status: 0}
+  server-stays:
+    description: it answers the next client too, and closes each connection itself, because nc ends only then
+    host: pc
+    run: |-
+      sleep 0.5; for i in 1 2; do a=$(echo hello | timeout $((3 * LAB_TIMEOUT_SCALE)) nc -N 10.7.1.80 6001 2>/dev/null; [ $? = 0 ] && echo closed); case "$a" in closed|'') exit 1;; *closed) ;; *) exit 1;; esac; done
+    timeout: 60
+    expect: {status: 0}
+  client-prints-the-answer:
+    description: the client prints the text that it reads. strace shows both, so any line of the server will do
+    host: pc
+    run: |-
+      t=$(timeout $((3 * LAB_TIMEOUT_SCALE)) strace -s 4096 -e trace=read,recv,recvfrom,write /srv/ask 2>&1 >/dev/null </dev/null)
+      got=$(printf '%s\n' "$t" | sed -nE 's/^(read|recv|recvfrom)\(([3-9]|[1-9][0-9]+), "(.+)", .*/\3/p' | grep -v '^\\177ELF' | tail -n 1 | sed -E 's/(\\n|\\0)+$//')
+      said=$(printf '%s\n' "$t" | sed -nE 's/^write\(1, "(.*)", .*/\1/p' | tr -d '\n')
+      [ -n "$got" ] || exit 1; case "$said" in *"$got"*) ;; *) exit 1;; esac
+    timeout: 60
+    expect: {status: 0}
+  client-sends-a-line:
+    description: the client sends text with an end of line. A zero byte behind it does no harm
+    host: pc
+    run: |-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) strace -s 4096 -e trace=write,send,sendto /srv/ask 2>&1 >/dev/null </dev/null | grep -qE '^(write|send|sendto)\(([3-9]|[1-9][0-9]+), .*\\n(\\0)*",' 
+    timeout: 60
+    expect: {status: 0}
+  server-file-compiles:
+    description: the compiler takes the file
+    host: server
+    run: |-
+      tcc -o /run/try /srv/answer.c 2>/dev/null
+    timeout: 60
+    expect: {status: 0}
+  server-program-is-from-the-file:
+    description: the program was made from the file as it is now
+    host: server
+    run: |-
+      tcc -o /run/try /srv/answer.c 2>/dev/null && cmp -s /run/try /srv/answer
+    timeout: 60
+    expect: {status: 0}
+  old-program-runs:
+    description: the program that runs was started before the last one was compiled
+    host: server
+    run: |-
+      for p in $(pgrep -x answer); do readlink /proc/$p/exe; done | grep -q deleted
+    expect: {status: 0}
+  client-file-compiles:
+    description: the compiler takes the file
+    host: pc
+    run: |-
+      tcc -o /run/try /srv/ask.c 2>/dev/null
+    timeout: 60
+    expect: {status: 0}
+  client-program-is-from-the-file:
+    description: the program was made from the file as it is now
+    host: pc
+    run: |-
+      tcc -o /run/try /srv/ask.c 2>/dev/null && cmp -s /run/try /srv/ask
+    timeout: 60
+    expect: {status: 0}
+  server-is-begun:
+    description: the server has a call of accept
+    host: server
+    run: |-
+      grep -q 'accept *(' /srv/answer.c
+    expect: {status: 0}
+  client-is-begun:
+    description: the client has a call of connect
+    host: pc
+    run: |-
+      grep -q 'connect *(' /srv/ask.c
+    expect: {status: 0}
+  server-listens:
+    description: a program listens at port 6001 of the server
+    host: server
+    run: |-
+      ss -Hltn "sport = :6001" | grep -q LISTEN
+    expect: {status: 0}
+  server-listens-for-the-pc:
+    description: it listens at an address where the pc reaches it
+    host: server
+    run: |-
+      ss -Hltn "sport = :6001" | grep -qE "(0.0.0.0|\*|10.7.1.80):6001"
+    expect: {status: 0}
+  server-calls-listen:
+    description: the server has a call of listen
+    host: server
+    run: |-
+      grep -q 'listen *(' /srv/answer.c
+    expect: {status: 0}
+  server-listens-elsewhere:
+    description: the program answer listens at another port
+    host: server
+    run: |-
+      ss -Hltnp | grep '"answer"' | grep -qv ':6001 ' 
+    expect: {status: 0}
+  client-connects:
+    description: the client opens a connection to the server
+    host: pc
+    run: |-
+      timeout 5 strace -e trace=connect /srv/ask 2>&1 >/dev/null </dev/null | grep -q '^connect(.*htons(6001).*"10.7.1.80".* = 0$' 
+    timeout: 60
+    expect: {status: 0}

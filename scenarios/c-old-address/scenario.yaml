@@ -1,0 +1,137 @@
+# A server in C that binds to an address that its host no longer has: the network to fix in lesson 26.2.
+#
+#   desk ---- museum ---- server      tickets should listen at TCP port 6001
+#   10.7.1.10             10.7.1.80
+#
+# The pages of chapter 26 put a C compiler into the machine before they build a network (site/programs.mjs).
+version: 1
+name: c-old-address
+title: The server that does not start
+description: A museum with a desk, and a server whose program is in C.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  compiled:
+    description: the program tickets, made from its source
+    start: 'tcc -o /srv/tickets /srv/tickets.c'
+    stop: 'true'
+    check: '[ -x /srv/tickets ]'
+  tickets:
+    description: says how many tickets are left, at TCP port 6001. When it ends, or somebody stops it, it starts again after a second
+    start: 'echo 0 >/proc/sys/net/ipv4/tcp_max_tw_buckets; setsid sh -c "while :; do /srv/tickets; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/tickets.pid'
+    stop: 'kill $(cat /run/tickets.pid); pkill -x tickets'
+    check: 'kill -0 $(cat /run/tickets.pid)'
+
+networks:
+  museum: {subnet: 10.7.1.0/24, description: "the network of the museum"}
+
+hosts:
+  server:
+    description: has the program tickets
+    networks: {museum: 10.7.1.80}
+    services: [compiled, tickets]
+    files:
+      /srv/tickets.c:
+        content: |
+          #include <stdio.h>
+          #include <unistd.h>
+          #include <arpa/inet.h>
+
+          int main(void)
+          {
+            int s = socket(AF_INET,
+                           SOCK_STREAM, 0);
+
+            struct sockaddr_in me = {0};
+            me.sin_family = AF_INET;
+            me.sin_port = htons(6001);
+            me.sin_addr.s_addr =
+              inet_addr("10.7.1.80");
+
+            if (bind(s, (struct sockaddr *)&me,
+                     sizeof me) < 0) {
+              perror("bind");
+              return 1;
+            }
+            listen(s, 5);
+
+            for (;;) {
+              int c = accept(s, NULL, NULL);
+              char text[100];
+              read(c, text, sizeof text);
+              write(c, "12 tickets left.\n", 17);
+              close(c);
+            }
+          }
+    private_dirs: [/srv]
+  desk:
+    description: sells tickets
+    networks: {museum: 10.7.1.10}
+    private_dirs: [/srv]
+
+faults:
+  address-of-before:
+    description: the program binds to 10.7.1.8, the address that the server had before
+    apply:
+      - {host: server, run: "sed -i 's/10.7.1.80/10.7.1.8/' /srv/tickets.c && tcc -o /srv/tickets /srv/tickets.c; pkill -x tickets; true"}
+    revert:
+      - {host: server, run: "sed -i 's/10.7.1.8\"/10.7.1.80\"/' /srv/tickets.c && tcc -o /srv/tickets /srv/tickets.c; sleep 1.5"}
+
+checks:
+  desk-gets-an-answer:
+    description: the desk asks the program, and gets the answer. After a change the program needs a moment to start
+    host: desk
+    run: |-
+      for i in $(seq $((2 * LAB_TIMEOUT_SCALE))); do a=$(echo how many | nc -N -w 2 10.7.1.80 6001 2>/dev/null); [ -n "$a" ] && break; sleep 1; done; echo "$a"
+    timeout: 60
+    expect: {contains: "tickets left"}
+  server-has-its-address:
+    description: the server still has only the address that the picture shows
+    host: server
+    run: |-
+      ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {stdout: "10.7.1.80/24"}
+  file-compiles:
+    description: the compiler takes the file
+    host: server
+    run: |-
+      tcc -o /run/try /srv/tickets.c 2>/dev/null
+    timeout: 60
+    expect: {status: 0}
+  program-is-from-the-file:
+    description: the program was made from the file as it is now
+    host: server
+    run: |-
+      tcc -o /run/try /srv/tickets.c 2>/dev/null && cmp -s /run/try /srv/tickets
+    timeout: 60
+    expect: {status: 0}
+  old-program-runs:
+    description: the program that runs was started before the last one was compiled
+    host: server
+    run: |-
+      for p in $(pgrep -x tickets); do readlink /proc/$p/exe; done | grep -q deleted
+    expect: {status: 0}
+  listens-for-itself-only:
+    description: the program listens at 127.0.0.1
+    host: server
+    run: |-
+      ss -Hltn "sport = :6001" | grep -q "127.0.0.1:6001"
+    expect: {status: 0}
+  listens-at-the-port:
+    description: the program listens at port 6001
+    host: server
+    run: |-
+      ss -Hltn "sport = :6001" | grep -q LISTEN
+    expect: {status: 0}
+  listens-elsewhere:
+    description: the program tickets listens at another port
+    host: server
+    run: |-
+      ss -Hltnp | grep '"tickets"' | grep -qv ':6001 ' 
+    expect: {status: 0}
+  file-has-the-old-address:
+    description: the file still has the old address
+    host: server
+    run: |-
+      grep -q '"10.7.1.8"' /srv/tickets.c
+    expect: {status: 0}

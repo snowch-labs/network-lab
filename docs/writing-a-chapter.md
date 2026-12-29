@@ -70,6 +70,8 @@ something about the work itself, add it here in the same pull request.
   `ldd` first: one library can be larger than the guest. Its settings that are the same in every lab go into `spike/v86/guest/etc/`.
 - The page's terminal has one line and no editor. A learner changes a file with `sed -i s/OLD/NEW/ FILE` (8.2) or `echo LINE > FILE` (8.3), without quotation marks, which are hard to type on a phone.
   The file has to be in a folder of `private_dirs`: `sed -i` cannot replace a file that is mounted by itself.
+- **Programs for one chapter only** need no new machine: the page can put a file of the site into the running machine, as chapter 26 does with its C compiler (`site/programs.mjs`, `tools` in `lab.mjs`; the file and its licences are in a folder of `site/`).
+  A steps file that exports `tools = true` has them too. A page can have a field for a file of a host (`site/file-field.mjs`, `files` in `lesson-form.mjs`).
 - A steps file can export `before`, and the bench then builds a network once for all its sections.
 - **IPv6 in a scenario:** the shared format knows IPv4 only, and a service's variables take no colon. Give the host a file `/etc/lab/ipv6` and the service `ipv6`, as in `scenarios/ip6-*`: one line for each
   address, route or hardware address, and one for forwarding.

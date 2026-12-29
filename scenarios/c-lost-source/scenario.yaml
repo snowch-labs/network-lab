@@ -1,0 +1,122 @@
+# A client whose source is lost: the network to fix in lesson 26.3.
+#
+#   till ---- shop ---- server      prices, stock and cards listen at TCP ports 6001, 6002 and 6003
+#   10.7.1.10           10.7.1.80
+#
+# The pages of chapter 26 put a C compiler into the machine before they build a network (site/programs.mjs).
+version: 1
+name: c-lost-source
+title: The till says sorry
+description: A shop with a till whose program says only Sorry, and a server with three programs.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  till-program:
+    description: the program of the till, without its source
+    start: 'tcc -o /srv/till /etc/lab/till.c'
+    stop: 'true'
+    check: '[ -x /srv/till ]'
+  three-programs:
+    description: the programs prices, stock and cards, which say their name to whoever asks
+    start: 'mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/prices; setsid /run/bin/prices TCP4-LISTEN:6001,reuseaddr,fork EXEC:"sh /etc/lab/say prices" >/dev/null 2>&1 </dev/null & ln -sf $(command -v socat) /run/bin/stock; setsid /run/bin/stock TCP4-LISTEN:6002,reuseaddr,fork EXEC:"sh /etc/lab/say stock" >/dev/null 2>&1 </dev/null & ln -sf $(command -v socat) /run/bin/cards; setsid /run/bin/cards TCP4-LISTEN:6003,reuseaddr,fork EXEC:"sh /etc/lab/say cards" >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x prices; pkill -x stock; pkill -x cards'
+    check: '[ "$(ss -Hltn | grep -c ":600[123] ")" = 3 ]'
+
+networks:
+  shop: {subnet: 10.7.1.0/24, description: "the network of the shop"}
+
+hosts:
+  server:
+    description: has three programs
+    networks: {shop: 10.7.1.80}
+    services: [three-programs]
+    files:
+      /etc/lab/say:
+        content: |
+          read x; echo "$1: ready"
+    private_dirs: [/srv]
+  till:
+    description: has a program without its source
+    networks: {shop: 10.7.1.10}
+    services: [till-program]
+    files:
+      /etc/lab/till.c:
+        content: |
+          /* The learner does not see this file: the till has only the program that is made from it. */
+          #include <stdio.h>
+          #include <string.h>
+          #include <unistd.h>
+          #include <arpa/inet.h>
+
+          int main(void)
+          {
+            char name[20], text[100];
+            int port, bad = 0, lines = 0;
+            FILE *f = fopen("/etc/till/till.conf", "r");
+            while (f && fscanf(f, " %19[a-z]=%d", name, &port) == 2) {
+              struct sockaddr_in to = {0};
+              int s = socket(AF_INET, SOCK_STREAM, 0);
+              lines++;
+              to.sin_family = AF_INET;
+              to.sin_port = htons(port);
+              to.sin_addr.s_addr = inet_addr("10.7.1.80");
+              if (connect(s, (struct sockaddr *)&to, sizeof to) < 0) {
+                bad++;
+              } else {
+                send(s, "hello\n", 6, 0);
+                int n = recv(s, text, sizeof text - 1, 0);
+                text[n > 0 ? n : 0] = 0;
+                if (strncmp(text, name, strlen(name))) bad++;
+              }
+              close(s);
+            }
+            puts(bad || lines != 3 ? "Sorry." : "The till is ready.");
+            return bad || lines != 3;
+          }
+      /etc/till/till.conf:
+        content: |
+          prices=6001
+          stock=6002
+          cards=6003
+    private_dirs: [/srv, /etc/till]
+
+faults:
+  wrong-port:
+    description: the file of the till has another port for the program stock
+    apply:
+      - {host: till, run: "sed -i s/6002/6012/ /etc/till/till.conf"}
+    revert:
+      - {host: till, run: "sed -i s/6012/6002/ /etc/till/till.conf"}
+
+checks:
+  till-is-ready:
+    description: the program of the till reaches all three
+    host: till
+    run: |-
+      /srv/till
+    timeout: 60
+    expect: {stdout: "The till is ready."}
+  server-is-as-it-was:
+    description: the three programs listen where they did
+    host: server
+    run: |-
+      ss -Hltnp | grep -oE ':600[123] .*"(prices|stock|cards)"' | sed 's/^:\([0-9]*\) .*"\(.*\)"$/\1 \2/' | sort | tr '\n' ' ' 
+    expect: {stdout: "6001 prices 6002 stock 6003 cards "}
+  file-has-three-lines:
+    description: the file has a line with a port for each program
+    host: till
+    run: |-
+      [ "$(grep -cE "^(prices|stock|cards)=[0-9]+$" /etc/till/till.conf)" = 3 ]
+    expect: {status: 0}
+  others-are-right:
+    description: the lines of prices and cards are as they were
+    host: till
+    run: |-
+      grep -qx prices=6001 /etc/till/till.conf && grep -qx cards=6003 /etc/till/till.conf
+    expect: {status: 0}
+  line-is-unchanged:
+    description: the line of stock still has the port with the fault
+    host: till
+    run: |-
+      grep -qx stock=6012 /etc/till/till.conf
+    expect: {status: 0}

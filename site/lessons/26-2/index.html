@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>26.2 A server in C · Chapter 26 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=8b0bbfe5092d">
+<link rel="stylesheet" href="../../shell/app-status.css?v=8b0bbfe5092d">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=8b0bbfe5092d">
+<link rel="stylesheet" href="../../network-lab.css?v=8b0bbfe5092d">
+<script src="../../theme.js?v=8b0bbfe5092d"></script>
+<script src="../machine/libv86.js?v=8b0bbfe5092d"></script>
+<script type="module" src="lesson.mjs?v=8b0bbfe5092d"></script>
+<script type="module" src="../../app.mjs?v=8b0bbfe5092d"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/sockets-c/">Chapter 26: Sockets from C</a> <span>Lesson 2 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="sockets-c-2">
+<h1 aria-describedby="lesson-place">26.2 A server in C</h1>
+<div class="intro">
+<p>The kitchen of the cafe has a server in C, which was started once. It takes TCP connections at port 5001. This is its last part, after it has made a socket for that port:</p><div class="lesson-code"><div class="editor"><pre class="code-block">listen(s, 5);
+
+int c = accept(s, NULL, NULL);
+char order[100];
+read(c, order, sizeof order);
+write(c, "It comes.\n", 10);
+close(c);
+return 0;</pre></div></div><p><code>accept</code> waits until a client opens a connection. <code>read</code> takes the order, and <code>write</code> sends the answer.</p><p>The till has ordered first, and got the answer <em>It comes.</em> Now the pc orders.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">A pc, a till, and a cafe with a server in C</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 208" role="img" aria-label="Three hosts on the network lan. The pc has 10.0.1.10, the till has 10.0.1.20 and the cafe has 10.0.1.80."><line class="net-wire" x1="104" y1="44" x2="180" y2="92"/><line class="net-wire" x1="104" y1="146" x2="180" y2="98"/><line class="net-wire" x1="240" y1="95" x2="308" y2="95"/><rect class="net-switch" x="172" y="81" width="68" height="28" rx="14"/><text class="net-label" x="206" y="100" text-anchor="middle">lan</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="12" y="126" width="92" height="40" rx="8"/><text class="net-name" x="58" y="152" text-anchor="middle">till</text><text class="net-addr" x="58" y="190" text-anchor="middle">10.0.1.20</text><rect class="net-box" x="308" y="75" width="92" height="40" rx="8"/><text class="net-name" x="354" y="101" text-anchor="middle">cafe</text><text class="net-addr" x="354" y="139" text-anchor="middle">10.0.1.80</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> echo soup | nc -v -N 10.0.1.80 5001</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does the pc get?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>The answer <em>It comes.</em></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><em>Connection refused</em></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Nothing: it has to wait</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The program has nothing that makes it begin again. After the first client it came to its last line, and ended.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> After the first client the program came to its last line, and ended. Now nobody listens at port 5001.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The till got its answer, and its connection was closed. Then the program came to its last line, and ended. So the kernel of the cafe refuses at once.</template>
+<template data-feedback=""><strong>The answer is B.</strong> After the first client the program came to its last line, and ended. Now nobody listens at port 5001.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">nc: connect to 10.0.1.80 port 5001 (tcp) failed: Connection refused</pre><h3>A program ends at its last line</h3><p>This program calls <code>accept</code> once, so it serves one client. A server that stays calls it again and again, in a loop. The bar of the cafe does it like this:</p><div class="lesson-code"><div class="editor"><pre class="code-block">for (;;) {
+  int c = accept(s, NULL, NULL);
+  char order[100];
+  read(c, order, sizeof order);
+  write(c, "Tea is ready.\n", 14);
+  close(c);
+}</pre></div></div><p><em>for (;;)</em> means: do this for ever.</p><h3>Four calls make a server</h3><div class="table-box"><table>
+<thead><tr><th>Call</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>bind</code></td><td>Gives the socket an address and a port of this host.</td></tr>
+<tr><td><code>listen</code></td><td>From now on the kernel opens connections for this port.</td></tr>
+<tr><td><code>accept</code></td><td>Waits for a connection, and gives back a new socket for it.</td></tr>
+<tr><td><code>close</code></td><td>Closes the connection with this one client.</td></tr>
+</tbody>
+</table></div><h3>Two sockets</h3><p>The socket <em>s</em> only waits for clients. For each client, <code>accept</code> gives a socket of its own, <em>c</em>. The program reads and writes with <em>c</em>. The bar closes <em>c</em> after each client, and <em>s</em> goes on waiting.</p><h3>The address for bind</h3><p>A client fills the form with the address of the other end. A server fills it with an address of its own host. This is the column <em>Local Address</em> of ss (12.2). Here it is 0.0.0.0, which means every address that this host has.</p><h3>Watch for</h3><p><code>bind</code> can fail, and then nobody listens. The program has to look at what it gives back, and say so.</p>
+<p class="takeaway"><strong>Remember:</strong> <code>accept</code> gives one connection. For the next client, call it again.</p>
+</div>
+<details class="step-more"><summary>Show the whole program</summary>
+<div class="lesson-code"><div class="editor"><pre class="code-block">#include &lt;stdio.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;arpa/inet.h&gt;
+
+int main(void)
+{
+  int s = socket(AF_INET,
+                 SOCK_STREAM, 0);
+
+  struct sockaddr_in me = {0};
+  me.sin_family = AF_INET;
+  me.sin_port = htons(5001);
+  me.sin_addr.s_addr =
+    inet_addr("0.0.0.0");
+
+  if (bind(s, (struct sockaddr *)&amp;me,
+           sizeof me) &lt; 0) {
+    perror("bind");
+    return 1;
+  }
+  listen(s, 5);
+
+  int c = accept(s, NULL, NULL);
+  char order[100];
+  read(c, order, sizeof order);
+  write(c, "It comes.\n", 10);
+  close(c);
+  return 0;
+}</pre></div></div><p><em>SOCK_STREAM</em> means TCP. <em>NULL</em> in <code>accept</code> means that the program does not ask who the client is. <em>char order[100]</em> makes room for 100 bytes, and <code>read</code> puts the text there. When <code>bind</code> gives back less than 0, it did not work, and <code>perror</code> prints the reason: <em>Cannot assign requested address</em> when this host does not have the address, and <em>Address already in use</em> when another program has the port.</p><p>The number after <em>s</em> in <code>listen</code> says how many connections may wait until the program accepts them.</p><p>On your own computer, a server that you start again in the same minute can also say <em>Address already in use</em>, because an old connection is still in <em>TIME-WAIT</em> (13.3). Servers turn that off with the option <em>SO_REUSEADDR</em> before they call <code>bind</code>. The hosts of this chapter do not wait, so the programs stay short.</p>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, order tea at the bar, twice:<pre class="code-block code-form">echo tea | nc -N 10.0.1.80 5002</pre></li>
+<li>On the cafe, look which of the two servers still listens:<pre class="code-block code-form">ss -ltnp</pre></li>
+<li>On the cafe, read the program of the bar with the number of each line, and find the loop:<pre class="code-block code-form">cat -n /srv/bar.c</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Two hosts in the network of the museum. The desk has 10.7.1.10. The server has 10.7.1.80, and the program tickets, which should listen at TCP port 6001."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">museum</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">desk</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.80</text><text class="net-label" x="354" y="108" text-anchor="middle">tickets: 6001</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A museum. The program <em>tickets</em> on the server says how many tickets are left. Last week the network got new addresses, and since then the desk gets only <em>Connection refused</em>.</p><p><strong>Should work:</strong> the desk opens a connection to port 6001 of the server, and gets the number of tickets.</p>
+<ol class="step-how">
+<li>On the server, start the program yourself, and read what it says:<pre class="code-block code-form">/srv/tickets</pre></li>
+<li>Mend the program in the field below. Then choose <strong>Save</strong>.</li>
+<li>On the server, compile it. A moment later it starts by itself.<pre class="code-block code-form">tcc -o /srv/tickets /srv/tickets.c</pre><p>When you compile again while it runs, stop the old one. The new one starts after a second:</p><pre class="code-block code-form">pkill tickets</pre></li>
+<li>On the desk, ask for the tickets:<pre class="code-block code-form">echo hello | nc -v -N 10.7.1.80 6001</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>. It compiles the program too, so it can take a few seconds.</p>
+<div class="lesson-code" data-file="/srv/tickets.c" data-host="server">
+<div class="bar"><label for="file-1">/srv/tickets.c on server</label><button type="button" data-save>Save</button></div>
+<div class="editor"><pre class="numbers" aria-hidden="true"></pre><textarea id="file-1" rows="31" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="file-1-said">
+#include &lt;stdio.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;arpa/inet.h&gt;
+
+int main(void)
+{
+  int s = socket(AF_INET,
+                 SOCK_STREAM, 0);
+
+  struct sockaddr_in me = {0};
+  me.sin_family = AF_INET;
+  me.sin_port = htons(6001);
+  me.sin_addr.s_addr =
+    inet_addr("10.7.1.8");
+
+  if (bind(s, (struct sockaddr *)&amp;me,
+           sizeof me) &lt; 0) {
+    perror("bind");
+    return 1;
+  }
+  listen(s, 5);
+
+  for (;;) {
+    int c = accept(s, NULL, NULL);
+    char text[100];
+    read(c, text, sizeof text);
+    write(c, "12 tickets left.\n", 17);
+    close(c);
+  }
+}
+</textarea></div>
+<p class="term-wait" id="file-1-said" role="status" data-said></p>
+</div>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 26.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/sockets-c/">Back to Chapter 26</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip.7","anchor":"description","note":"Sockets for IPv4, and what an address means for bind."},{"page":"socket.7","anchor":"description","note":"What a program can do with a socket."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../26-1/">26.1 An order from a program in C</a><a rel="next" href="../26-3/">26.3 What the program asks the kernel</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../c-tools/NOTICE.txt">Licences of the C compiler and strace</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

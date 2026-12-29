@@ -25,8 +25,9 @@ const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // Everything one lesson needs from its machine. base is the folder of the saved state, and
 // engine the folder of the emulator's files. status(text, part) shows the machine's state:
 // part is the share downloaded, or null. start is the network that is up in the saved
-// state, and noun what the learner calls the machines in it.
-export function createLab({base, engine = base, bytes, status, start, noun = 'routers'}) {
+// state, and noun what the learner calls the machines in it. tools (optional) puts more programs into the machine before
+// the page builds its first network: programs.mjs.
+export function createLab({base, engine = base, bytes, status, start, noun = 'routers', tools}) {
   let emulator = null, serial = '', booted = false, failed = false, active = 0, busy = Promise.resolve(), turn = Promise.resolve(), current = start, seq = 0;
   const listeners = new Set(), waiting = new Set();
   const url = (name, folder = engine) => new URL(name, folder).href;
@@ -116,6 +117,11 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
     } catch {
       return false;
     }
+  });
+  // The programs that a page adds to the machine: once, and nothing on a page that has none.
+  const equip = () => !tools ? true : once(placed, 'the programs of the page', () => {
+    status(`Loading ${tools.name}…`, null);
+    return tools.put({shell, write: (part, at) => emulator.write_memory(part, at), send: text => emulator.serial0_send(text)});
   });
   // Loads the files of these networks while the machine loads. Each is put into the guest once the first network is up.
   function expect(networks) {
@@ -228,6 +234,11 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
   async function build(network) {
     const [name, label, fault = ''] = network;
     if (current === key(network)) return true;
+    if (!(await equip())) {
+      const what = tools.name[0].toUpperCase() + tools.name.slice(1);
+      status(`${what} did not load. Check your connection, then try again, or reload the page.`, null);
+      return false;
+    }
     status(`Building ${label}…`, null);
     if (!(await place(name))) {
       status('The network did not load. Check your connection, then try again, or reload the page.', null);

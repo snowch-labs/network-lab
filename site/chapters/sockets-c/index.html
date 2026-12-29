@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 26: Sockets from C · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=50a254335a9f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=50a254335a9f">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=50a254335a9f">
+<link rel="stylesheet" href="../../network-lab.css?v=50a254335a9f">
+<script src="../../theme.js?v=50a254335a9f"></script>
+<script type="module" src="../../app.mjs?v=50a254335a9f"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 26: Sockets from C</h1>
+<p class="lead">Write a small client and server in C, and trace the system calls that they make.</p>
+<p>All four lessons and the chapter task are online.</p>
+<ol class="lessons">
+<li data-lesson="sockets-c-1"><a href="../../lessons/26-1/"><span class="tick" aria-hidden="true"></span><span class="n">26.1</span> <span class="what"><span class="name">An order from a program in C</span> <span class="objective">Read a program that sends one message, and see what it hears back.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="sockets-c-2"><a href="../../lessons/26-2/"><span class="tick" aria-hidden="true"></span><span class="n">26.2</span> <span class="what"><span class="name">A server in C</span> <span class="objective">Order from a server that has already served somebody.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="sockets-c-3"><a href="../../lessons/26-3/"><span class="tick" aria-hidden="true"></span><span class="n">26.3</span> <span class="what"><span class="name">What the program asks the kernel</span> <span class="objective">Look over the shoulder of a program while it orders.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="sockets-c-4"><a href="../../lessons/26-4/"><span class="tick" aria-hidden="true"></span><span class="n">26.4</span> <span class="what"><span class="name">An order in two pieces</span> <span class="objective">Send fifty orders in one piece each, and then in two.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="sockets-c-task"><a href="../../lessons/26-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">One line there, and one line back</span> <span class="objective">Write a client and a server that exchange one line, and find a name in the manual.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
