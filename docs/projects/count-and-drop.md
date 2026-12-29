@@ -534,3 +534,29 @@ The page puts two files into the running machine: `site/bpf-tools/` of chapters 
 (`spike/v86/guest/build-bpf-cc.sh`), and `tests/site_test.py` compares the archive with the sources. The machine stays as it is, and no other page loads the second file.
 
 `bpf-cc` reads whole numbers, pointers, arrays, structs, unions, bit fields, `if`, loops, maps with `__uint` and `__type`, and seven of the kernel’s helpers. It has the names of the kernel's headers in itself, and passes over an `#include` with `<` and `>`. It does not know `switch`, functions of the learner's own, or global variables, and its message says so.
+
+## What I verified
+
+In the course's own machine (Debian 12, kernel 6.1.0-59-686, 32-bit, 128 MB, under v86 in headless Chromium), with `site/bpf-tools/` and `site/bpf-cc/` put in as the page does it. This runs
+one section, and without a name all sixteen, with 263 expectations. Each of them held:
+
+```sh
+node bench/first-network.mjs --steps ./count-and-drop-steps.mjs "2 drop"
+```
+
+- **Step 1** Refused: no program, the file as it is, `udp->dest` without a turn, the sender's port, the protocol, `bpf_ntohl`, only UDP, a file that is right and not compiled, a missing semicolon. Accepted: `bpf_ntohs(udp->dest)`, and the two bytes turned by hand.
+- **Step 2** Without the longer look at the end, the verifier says *invalid access to packet, off=36 size=2, R0(id=0,off=36,r=34)*. Refused: the file as it is, by address, by length, every packet, every UDP packet, all but port 123, the number in the wrong order, the sender's port too, a rule of nft, `=` in place of `==`.
+  Accepted: the look at the end in one condition or in two, `bpf_ntohs(…) == 161`, *xdpgeneric*, and `ip -force`.
+- **Step 3** The verifier says *map_value_or_null* without the question for a place, and *scalar* with the question turned round. Refused: an empty map, one port of two, the file as it is, no count, no braces, the condition turned round, port 162 or 123 in the map, both ports in the program. Accepted: `if (n)`, `n > 0`, `n != NULL`, `!n` with `XDP_PASS`, and `__sync_fetch_and_add`.
+- **Step 4** Refused: the script as it is, `any`, `exist`, a mistyped word, the word on a line of its own without a sign before it, a list with one port. Accepted: *noexist* after the value or before it, and a script that looks first whether the entry is there.
+- **The build** of step 4 from nothing took 15 s beside three other guests, and gives the same results of the checks as going there step by step.
+- **The clock** answered 500 of 500 questions, five at a time, in four guests side by side.
+- **bpf-cc and clang** The reviewer ran more than 2000 random programs and about 240 short ones through both compilers and compared what they do with the same packets. What differed was mended. Clang 14 also takes the three files of the page, as they are and completed.
+
+`tests/count-and-drop-browser.cjs` does all four steps in Chromium at 390 px light and 1200 px dark.
+
+**Not verified**
+
+- The links to manpages.debian.org: this session's network was not used for them. That SNMP has port 161 and TFTP port 69 is known from the list of ports, and was not looked up again.
+- The clang command on a computer of a learner. It ran in a container of Debian 12 with the headers of 32 bits.
+- Nothing was run on a real phone. No learner has tried the text.
