@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Project: containers on two machines · Part 8 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=d3d5c6c04bb8">
+<link rel="stylesheet" href="../../shell/app-status.css?v=d3d5c6c04bb8">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=d3d5c6c04bb8">
+<link rel="stylesheet" href="../../network-lab.css?v=d3d5c6c04bb8">
+<script src="../../theme.js?v=d3d5c6c04bb8"></script>
+<script src="../../lessons/machine/libv86.js?v=d3d5c6c04bb8"></script>
+<script type="module" src="project-steps.mjs?v=d3d5c6c04bb8"></script>
+<script type="module" src="../../app.mjs?v=d3d5c6c04bb8"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 8: Rebuild real systems</span></p>
+<article id="part-project" class="lab-lesson" data-lesson="rebuild-3-project">
+<h1 aria-describedby="lesson-place">Project: containers on two machines</h1>
+<div class="intro">
+<p>Kubernetes runs containers on many machines, which it calls nodes. By default, every container can reach every other one, even on another machine. In this project you build such a network by hand, with two machines. You join them in three ways, one after the other, and compare what the link between them carries.</p>
+<p>You need <a href="../../chapters/ethernet-arp/">chapters 2</a>, <a href="../../chapters/routers/">5</a>, <a href="../../chapters/bgp-sessions/">18</a>, <a href="../../chapters/namespaces/">22</a> and <a href="../../chapters/tunnels/">24</a> and what they build on, and one word from the manual. You need no Kubernetes. There are five steps, all on the same two machines, and the page checks each one. The project is optional.</p>
+<p>Kubernetes gives an address to a <em>pod</em>: one container, or a few that belong together. Here each container stands for a pod.</p>
+<p>The page remembers your step. The network itself lives in this tab only. When you come back later, the page builds it again as it is at the start of your step.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form">
+<ol class="steps project-steps">
+<li class="step" data-step="1">
+<h2 class="step-title" id="step-1">Two containers on each machine</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The two machines. db has no cable yet, and mail has one. The picture shows the addresses that they get</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 260" role="img" aria-label="Two machines on one link: node1, 192.168.10.1, and node2, 192.168.10.2. On node1 is the bridge br0, 10.244.1.1, with web, 10.244.1.10. On node2 is the bridge br0, 10.244.2.1, with shop, 10.244.2.10. db on node1 gets 10.244.1.20, and has no cable. mail on node2 gets 10.244.2.20, and its cable is in br0."><line class="net-wire" x1="176" y1="40" x2="196" y2="40"/><rect class="net-switch" x="8" y="8" width="168" height="244" rx="14"/><text class="net-name" x="92" y="32" text-anchor="middle">node1</text><text class="net-addr" x="92" y="54" text-anchor="middle">192.168.10.1</text><line class="net-wire" x1="30" y1="102" x2="30" y2="154"/><line class="net-wire" x1="30" y1="154" x2="42" y2="154"/><rect class="net-box" x="18" y="72" width="148" height="32" rx="8"/><text class="net-addr" x="92" y="93" text-anchor="middle">br0 10.244.1.1</text><rect class="net-box" x="42" y="128" width="124" height="52" rx="8"/><text class="net-name" x="104" y="150" text-anchor="middle">web</text><text class="net-addr" x="104" y="170" text-anchor="middle">10.244.1.10</text><rect class="net-box net-unknown" x="42" y="191" width="124" height="52" rx="8"/><text class="net-name" x="104" y="213" text-anchor="middle">db</text><text class="net-addr" x="104" y="233" text-anchor="middle">10.244.1.20</text><rect class="net-switch" x="196" y="8" width="168" height="244" rx="14"/><text class="net-name" x="280" y="32" text-anchor="middle">node2</text><text class="net-addr" x="280" y="54" text-anchor="middle">192.168.10.2</text><line class="net-wire" x1="218" y1="102" x2="218" y2="218"/><line class="net-wire" x1="218" y1="154" x2="230" y2="154"/><line class="net-wire" x1="218" y1="217" x2="230" y2="217"/><rect class="net-box" x="206" y="72" width="148" height="32" rx="8"/><text class="net-addr" x="280" y="93" text-anchor="middle">br0 10.244.2.1</text><rect class="net-box" x="230" y="128" width="124" height="52" rx="8"/><text class="net-name" x="292" y="150" text-anchor="middle">shop</text><text class="net-addr" x="292" y="170" text-anchor="middle">10.244.2.10</text><rect class="net-box net-unknown" x="230" y="191" width="124" height="52" rx="8"/><text class="net-name" x="292" y="213" text-anchor="middle">mail</text><text class="net-addr" x="292" y="233" text-anchor="middle">10.244.2.20</text></svg>
+</figure>
+<p>node1 and node2 are two machines on one link. Each has a switch of its own, the bridge <code>br0</code>, and a network for its containers. The containers are namespaces, as in <a href="../../chapters/namespaces/">chapter 22</a>.</p>
+<p>web and shop are ready. db and mail are not. db has only its loopback. mail has a cable to the bridge, and nobody has set up its interface. Join both to the bridge of their machine. Each gets one address, and no other:</p>
+<div class="table-box"><table><thead><tr><th scope="col">Container</th><th scope="col">On</th><th scope="col">Address</th></tr></thead><tbody><tr><td>db</td><td>node1</td><td>10.244.1.20/24</td></tr><tr><td>mail</td><td>node2</td><td>10.244.2.20/24</td></tr></tbody></table></div>
+<p>They also need a way out of their own network. web and shop have one: look at how these two are joined.</p>
+<p><strong>Done when:</strong> the two containers of each machine reach each other. db and mail have the addresses of the table, and a default route as web and shop have.</p>
+<details class="step-more"><summary>Hint 1</summary><p>A cable has two ends (lessons <a href="../../lessons/22-2/">22.2</a> and <a href="../../lessons/22-3/">22.3</a>). One is an interface in the container. The other one is a port of <code>br0</code>.</p></details><details class="step-more"><summary>Hint 2</summary><p>An end that you move into a namespace is off, and has no address. A port of a bridge has to be on too.</p></details><details class="step-more"><summary>Hint 3</summary><p>The way out is a default route (<a href="../../lessons/5-2/">lesson 5.2</a>). The router of a container is its own machine, at the address of <code>br0</code>.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Look at the ports of the bridge on node1, and at the address and the routes of web.</li><li>Make a cable with one end in db.</li><li>Make the other end a port of the bridge, and turn it on.</li><li>In db, give the end its address, turn it on, and add the default route.</li><li>Do the last part for mail on node2. Its cable is there already.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="2">
+<h2 class="step-title" id="step-2">Why on one machine only?</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The two machines with their four containers</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 260" role="img" aria-label="Two machines on one link: node1, 192.168.10.1, and node2, 192.168.10.2. On node1 is the bridge br0, 10.244.1.1, with web, 10.244.1.10 and db, 10.244.1.20. On node2 is the bridge br0, 10.244.2.1, with shop, 10.244.2.10, and mail, 10.244.2.20."><line class="net-wire" x1="176" y1="40" x2="196" y2="40"/><rect class="net-switch" x="8" y="8" width="168" height="244" rx="14"/><text class="net-name" x="92" y="32" text-anchor="middle">node1</text><text class="net-addr" x="92" y="54" text-anchor="middle">192.168.10.1</text><line class="net-wire" x1="30" y1="102" x2="30" y2="218"/><line class="net-wire" x1="30" y1="154" x2="42" y2="154"/><line class="net-wire" x1="30" y1="217" x2="42" y2="217"/><rect class="net-box" x="18" y="72" width="148" height="32" rx="8"/><text class="net-addr" x="92" y="93" text-anchor="middle">br0 10.244.1.1</text><rect class="net-box" x="42" y="128" width="124" height="52" rx="8"/><text class="net-name" x="104" y="150" text-anchor="middle">web</text><text class="net-addr" x="104" y="170" text-anchor="middle">10.244.1.10</text><rect class="net-box" x="42" y="191" width="124" height="52" rx="8"/><text class="net-name" x="104" y="213" text-anchor="middle">db</text><text class="net-addr" x="104" y="233" text-anchor="middle">10.244.1.20</text><rect class="net-switch" x="196" y="8" width="168" height="244" rx="14"/><text class="net-name" x="280" y="32" text-anchor="middle">node2</text><text class="net-addr" x="280" y="54" text-anchor="middle">192.168.10.2</text><line class="net-wire" x1="218" y1="102" x2="218" y2="218"/><line class="net-wire" x1="218" y1="154" x2="230" y2="154"/><line class="net-wire" x1="218" y1="217" x2="230" y2="217"/><rect class="net-box" x="206" y="72" width="148" height="32" rx="8"/><text class="net-addr" x="280" y="93" text-anchor="middle">br0 10.244.2.1</text><rect class="net-box" x="230" y="128" width="124" height="52" rx="8"/><text class="net-name" x="292" y="150" text-anchor="middle">shop</text><text class="net-addr" x="292" y="170" text-anchor="middle">10.244.2.10</text><rect class="net-box" x="230" y="191" width="124" height="52" rx="8"/><text class="net-name" x="292" y="213" text-anchor="middle">mail</text><text class="net-addr" x="292" y="233" text-anchor="middle">10.244.2.20</text></svg>
+</figure>
+<p>web and db reach each other. But web and shop do not. And yet the two machines are joined by a link, and node1 reaches node2.</p>
+<p>Find out where the packet of web gets stuck, and why. Look only: change nothing yet. Then choose an answer.</p>
+<p>Linux limits how often it sends the same message. When ping prints no message, run it again.</p>
+<p><strong>Done when:</strong> you have chosen the right answer.</p>
+<details class="step-more"><summary>Hint 1</summary><p>Ping shop from web. Whose address does the message come from? The picture shows who has it.</p></details><details class="step-more"><summary>Hint 2</summary><p>Follow the packet. Where does the default route of web lead? And what does the next router need, so that it can pass the packet on (<a href="../../lessons/5-2/">lesson 5.2</a>)?</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Ping shop from web, and read the message.</li><li>Find the host that sent the message.</li><li>Look at the routes of this host.</li></ol></details>
+<section class="project-question" data-question aria-labelledby="question-2">
+<h3 id="question-2">Why does web get no reply from shop?</h3>
+<form>
+<fieldset class="lesson-choices" aria-labelledby="question-2">
+<label class="lesson-choice"><input type="radio" name="choice-2" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>The two bridges are not joined. Containers reach each other only when they are on one switch.</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-2" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>web has no route out of its own network, so the packet never leaves web.</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-2" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>The packet gets to node1, and node1 has no route to the network of shop.</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-2" value="D" autocomplete="off"><span class="lesson-letter">D</span><span>The packet gets to shop, but node2 has no route for the reply.</span></label>
+</fieldset>
+<button type="submit">Check the answer</button>
+</form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+</div>
+</li>
+<li class="step" data-step="3">
+<h2 class="step-title" id="step-3">Join the machines with routes</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The two machines with their four containers</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 260" role="img" aria-label="Two machines on one link: node1, 192.168.10.1, and node2, 192.168.10.2. On node1 is the bridge br0, 10.244.1.1, with web, 10.244.1.10 and db, 10.244.1.20. On node2 is the bridge br0, 10.244.2.1, with shop, 10.244.2.10, and mail, 10.244.2.20."><line class="net-wire" x1="176" y1="40" x2="196" y2="40"/><rect class="net-switch" x="8" y="8" width="168" height="244" rx="14"/><text class="net-name" x="92" y="32" text-anchor="middle">node1</text><text class="net-addr" x="92" y="54" text-anchor="middle">192.168.10.1</text><line class="net-wire" x1="30" y1="102" x2="30" y2="218"/><line class="net-wire" x1="30" y1="154" x2="42" y2="154"/><line class="net-wire" x1="30" y1="217" x2="42" y2="217"/><rect class="net-box" x="18" y="72" width="148" height="32" rx="8"/><text class="net-addr" x="92" y="93" text-anchor="middle">br0 10.244.1.1</text><rect class="net-box" x="42" y="128" width="124" height="52" rx="8"/><text class="net-name" x="104" y="150" text-anchor="middle">web</text><text class="net-addr" x="104" y="170" text-anchor="middle">10.244.1.10</text><rect class="net-box" x="42" y="191" width="124" height="52" rx="8"/><text class="net-name" x="104" y="213" text-anchor="middle">db</text><text class="net-addr" x="104" y="233" text-anchor="middle">10.244.1.20</text><rect class="net-switch" x="196" y="8" width="168" height="244" rx="14"/><text class="net-name" x="280" y="32" text-anchor="middle">node2</text><text class="net-addr" x="280" y="54" text-anchor="middle">192.168.10.2</text><line class="net-wire" x1="218" y1="102" x2="218" y2="218"/><line class="net-wire" x1="218" y1="154" x2="230" y2="154"/><line class="net-wire" x1="218" y1="217" x2="230" y2="217"/><rect class="net-box" x="206" y="72" width="148" height="32" rx="8"/><text class="net-addr" x="280" y="93" text-anchor="middle">br0 10.244.2.1</text><rect class="net-box" x="230" y="128" width="124" height="52" rx="8"/><text class="net-name" x="292" y="150" text-anchor="middle">shop</text><text class="net-addr" x="292" y="170" text-anchor="middle">10.244.2.10</text><rect class="net-box" x="230" y="191" width="124" height="52" rx="8"/><text class="net-name" x="292" y="213" text-anchor="middle">mail</text><text class="net-addr" x="292" y="233" text-anchor="middle">10.244.2.20</text></svg>
+</figure>
+<p>The two machines are on one link, so each can be the next router for the other one. Both pass packets on already (<a href="../../lessons/5-4/">lesson 5.4</a>).</p>
+<p>Give each machine one route to the containers of the other machine: for their whole network, and for nothing else.</p>
+<p>From now on, web pings shop every two seconds. So tcpdump always has something to show.</p>
+<p><strong>Done when:</strong> every container gets a reply from the containers of the other machine, and each machine has this one route.</p>
+<p>Flannel can work like this. It is a program that many Kubernetes clusters use for this network, and it calls this way <em>host-gw</em>. All machines have to be on one link for it.</p>
+<details class="step-more"><summary>Hint 1</summary><p>The next router has to be on a network that the machine is on itself. Which address of the other machine is that?</p></details><details class="step-more"><summary>Hint 2</summary><p>A ping needs a way there and a way back (<a href="../../lessons/5-5/">lesson 5.5</a>).</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Write down the container network of each machine, and the address of each machine on the link.</li><li>On node1, add a route to the containers of node2.</li><li>On node2, add a route to the containers of node1.</li><li>Ping in both directions.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="4">
+<h2 class="step-title" id="step-4">Do it again with VXLAN</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The link between the machines, and the tunnel through it, drawn with a broken line</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 228" role="img" aria-label="node1, 192.168.10.1, and node2, 192.168.10.2, are on one link. The end of the tunnel on node1 is vxlan1 with 10.244.0.1 and the hardware address 02:00:00:00:00:01. On node2 it is vxlan1 with 10.244.0.2 and 02:00:00:00:00:02. Behind node1 are web and db in 10.244.1.0/24, and behind node2 are shop and mail in 10.244.2.0/24."><line class="net-wire" x1="176" y1="40" x2="196" y2="40"/><rect class="net-switch" x="8" y="8" width="168" height="212" rx="14"/><text class="net-name" x="92" y="32" text-anchor="middle">node1</text><text class="net-addr" x="92" y="54" text-anchor="middle">192.168.10.1</text><rect class="net-box" x="14" y="72" width="156" height="74" rx="8"/><text class="net-name" x="92" y="92" text-anchor="middle">vxlan1</text><text class="net-addr" x="92" y="113" text-anchor="middle">10.244.0.1</text><text class="net-addr" x="92" y="134" text-anchor="middle">02:00:00:00:00:01</text><rect class="net-box" x="14" y="160" width="156" height="48" rx="8"/><text class="net-name" x="92" y="180" text-anchor="middle">web, db</text><text class="net-addr" x="92" y="200" text-anchor="middle">10.244.1.0/24</text><rect class="net-switch" x="196" y="8" width="168" height="212" rx="14"/><text class="net-name" x="280" y="32" text-anchor="middle">node2</text><text class="net-addr" x="280" y="54" text-anchor="middle">192.168.10.2</text><rect class="net-box" x="202" y="72" width="156" height="74" rx="8"/><text class="net-name" x="280" y="92" text-anchor="middle">vxlan1</text><text class="net-addr" x="280" y="113" text-anchor="middle">10.244.0.2</text><text class="net-addr" x="280" y="134" text-anchor="middle">02:00:00:00:00:02</text><rect class="net-box" x="202" y="160" width="156" height="48" rx="8"/><text class="net-name" x="280" y="180" text-anchor="middle">shop, mail</text><text class="net-addr" x="280" y="200" text-anchor="middle">10.244.2.0/24</text><line class="net-wire net-unknown" x1="170" y1="109" x2="202" y2="109"/></svg>
+</figure>
+<p>The page has taken your two routes away. They were enough because nothing stands between the machines. A router in the middle would not know the containers. A tunnel hides their packets from it, inside packets from machine to machine.</p>
+<p>The page has made a VXLAN tunnel (<a href="../../lessons/24-3/">lesson 24.3</a>) on each machine. On node1, it was this command:</p>
+<pre class="code-block code-form">ip link add vxlan1 address 02:00:00:00:00:01 type vxlan id 1 local 192.168.10.1 dstport 4789 dev eth0 nolearning</pre>
+<p>Then <code>vxlan1</code> got an address, and was turned on:</p>
+<ul><li><strong>node1:</strong> 10.244.0.1/24, with the hardware address 02:00:00:00:00:01</li><li><strong>node2:</strong> 10.244.0.2/24, with the hardware address 02:00:00:00:00:02</li></ul>
+<p>In lesson 24.3, <em>remote</em> named the one other end, and the tunnel learned from its frames. This one has no <em>remote</em>, because a cluster can have many machines. And with <em>nolearning</em>, it learns nothing by itself. So somebody has to tell it where the others are. In Flannel, a program on each machine does this. Here you do it, by hand.</p>
+<p>Each machine needs three things:</p>
+<ol><li>One route to the containers of the other machine, through the tunnel. Name the other end of the tunnel as the next router, with <em>via</em>. Then one neighbour entry is enough for all the containers there.</li><li>The hardware address of the other end of the tunnel. ARP cannot find it, because the tunnel does not know where to send the question. So enter it as a fixed neighbour. The course has not shown the command, and it looks like this:<pre class="code-block code-form">ip neigh replace ADDRESS lladdr HARDWARE-ADDRESS dev vxlan1</pre></li><li>The machine at which this hardware address is. That belongs in the table of <code>vxlan1</code>. You know <em>bridge fdb</em>, which shows such a table (<a href="../../lessons/4-2/">lesson 4.2</a>). It can also add a line. How it names the machine is only in the manual:<pre class="code-block code-form">man bridge</pre></li></ol>
+<p>At first, this prints nothing, because the table is empty:</p>
+<pre class="code-block code-form">bridge fdb show dev vxlan1</pre>
+<details class="step-more"><summary>What do the words after an entry mean?</summary><p><code>self</code>: the line belongs to the tunnel itself. <code>permanent</code>: the line stays, and does not go away after some time.</p></details>
+<p><strong>Done when:</strong> every container gets a reply from the containers of the other machine, through the tunnel, and each machine has the two entries for the other one.</p>
+<p>The tunnel uses port 4789, the standard port of VXLAN. Flannel uses 8472 on Linux.</p>
+<details class="step-more"><summary>Hint 1</summary><p>For the route, the next router is the other machine again. But this time it is at its address in the tunnel, not at the one on the link.</p></details><details class="step-more"><summary>Hint 2</summary><p>Both entries are about the other end, and not about the machine that you are on. The neighbour entry says which hardware address goes with 10.244.0.2, or with 10.244.0.1.</p></details><details class="step-more"><summary>Hint 3</summary><p>In the manual, look for <em>fdb add</em>. Below it, some words are only for a device of type VXLAN. One of them is for the IP address of the other machine, where the outer packet has to go.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>On node1, add the route to the containers of node2. The next router is the other end of the tunnel.</li><li>On node1, enter the hardware address of the other end as a fixed neighbour.</li><li>Find out in the manual how a line of the table names another machine. Add this line on node1.</li><li>Do all three on node2, for node1.</li><li>Ping in both directions.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="5">
+<h2 class="step-title" id="step-5">Do it again with BGP</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The two machines with their four containers</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 260" role="img" aria-label="Two machines on one link: node1, 192.168.10.1, and node2, 192.168.10.2. On node1 is the bridge br0, 10.244.1.1, with web, 10.244.1.10 and db, 10.244.1.20. On node2 is the bridge br0, 10.244.2.1, with shop, 10.244.2.10, and mail, 10.244.2.20."><line class="net-wire" x1="176" y1="40" x2="196" y2="40"/><rect class="net-switch" x="8" y="8" width="168" height="244" rx="14"/><text class="net-name" x="92" y="32" text-anchor="middle">node1</text><text class="net-addr" x="92" y="54" text-anchor="middle">192.168.10.1</text><line class="net-wire" x1="30" y1="102" x2="30" y2="218"/><line class="net-wire" x1="30" y1="154" x2="42" y2="154"/><line class="net-wire" x1="30" y1="217" x2="42" y2="217"/><rect class="net-box" x="18" y="72" width="148" height="32" rx="8"/><text class="net-addr" x="92" y="93" text-anchor="middle">br0 10.244.1.1</text><rect class="net-box" x="42" y="128" width="124" height="52" rx="8"/><text class="net-name" x="104" y="150" text-anchor="middle">web</text><text class="net-addr" x="104" y="170" text-anchor="middle">10.244.1.10</text><rect class="net-box" x="42" y="191" width="124" height="52" rx="8"/><text class="net-name" x="104" y="213" text-anchor="middle">db</text><text class="net-addr" x="104" y="233" text-anchor="middle">10.244.1.20</text><rect class="net-switch" x="196" y="8" width="168" height="244" rx="14"/><text class="net-name" x="280" y="32" text-anchor="middle">node2</text><text class="net-addr" x="280" y="54" text-anchor="middle">192.168.10.2</text><line class="net-wire" x1="218" y1="102" x2="218" y2="218"/><line class="net-wire" x1="218" y1="154" x2="230" y2="154"/><line class="net-wire" x1="218" y1="217" x2="230" y2="217"/><rect class="net-box" x="206" y="72" width="148" height="32" rx="8"/><text class="net-addr" x="280" y="93" text-anchor="middle">br0 10.244.2.1</text><rect class="net-box" x="230" y="128" width="124" height="52" rx="8"/><text class="net-name" x="292" y="150" text-anchor="middle">shop</text><text class="net-addr" x="292" y="170" text-anchor="middle">10.244.2.10</text><rect class="net-box" x="230" y="191" width="124" height="52" rx="8"/><text class="net-name" x="292" y="213" text-anchor="middle">mail</text><text class="net-addr" x="292" y="233" text-anchor="middle">10.244.2.20</text></svg>
+</figure>
+<p>The page has taken the tunnel and its routes away. Now nobody types a route. Calico is another program for the network of Kubernetes. It can run BIRD on every machine, and BGP tells each machine which containers are behind the others.</p>
+<p>BIRD is on both machines, and does not run yet. It knows the network of <code>br0</code>. On each machine, this short file is about the other one:</p>
+<pre class="code-block code-form">cat /etc/bird/bgp.conf</pre>
+<pre class="code-block code-form">local as 64512;
+neighbor THEIR-ADDRESS as 64512;
+ipv4 { import all; export none; };</pre>
+<p>Both machines have the same number, because both belong to one owner. 64512 is what Calico uses when nobody chooses another one. BGP inside one AS is called <em>internal BGP</em>. Its file and its session look as in <a href="../../chapters/bgp-sessions/">chapter 18</a>.</p>
+<p>Finish the two files, so that each machine finds the other one and tells it about its containers. Then start BIRD on both, with <code>bird</code> (<a href="../../lessons/17-1/">lesson 17.1</a>). When you change a file later, <em>birdc configure</em> makes BIRD read it again (<a href="../../lessons/17-2/">lesson 17.2</a>).</p>
+<p><strong>Done when:</strong> the two machines have a session, BIRD has written the route on each, and every container gets a reply from the containers of the other machine. The question at the end of this step is the second part.</p>
+<p>Calico itself normally uses no bridge. Each container has a cable to its machine, and the machine has a route to each container. Calico can also use a tunnel, where the link needs one.</p>
+<details class="step-more"><summary>Hint 1</summary><p>A neighbour is named by its address on the link. This changes a word in a file (<a href="../../lessons/8-2/">lesson 8.2</a>):</p><pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/bgp.conf</pre></details><details class="step-more"><summary>Hint 2</summary><p>The last line says what BIRD takes from the other machine, and what it tells it (<a href="../../lessons/18-3/">lesson 18.3</a>).</p></details><details class="step-more"><summary>Hint 3</summary><p>For the question, look at the link on node2 as you did in steps 3 and 4. Then find out whether a packet of 1500 bytes gets through (<a href="../../lessons/7-3/">lesson 7.3</a>). 1500 bytes are 1472 of data and 28 of headers.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>On each machine, write the address of the other one into the file.</li><li>On each machine, let BIRD announce its network.</li><li>Start BIRD on both, and look at the session and at the routes.</li><li>Watch the pings of web on the link.</li><li>Send a packet of 1500 bytes that nobody may split.</li></ol></details>
+<section class="project-question" data-question aria-labelledby="question-5">
+<h3 id="question-5">web still pings shop. What does the link carry now, and how large can a packet of a container be?</h3>
+<form>
+<fieldset class="lesson-choices" aria-labelledby="question-5">
+<label class="lesson-choice"><input type="radio" name="choice-5" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>Packets from machine to machine, with those of the containers inside. A packet of a container can have 1450 bytes.</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-5" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>The packets of the containers as they are. They can have 1500 bytes.</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-5" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Messages of BGP, with the packets of the containers inside. A packet of a container can have 1450 bytes.</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-5" value="D" autocomplete="off"><span class="lesson-letter">D</span><span>The packets of the containers as they are. They can have 1450 bytes, because BGP needs some room.</span></label>
+</fieldset>
+<button type="submit">Check the answer</button>
+</form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+</div>
+</li>
+</ol>
+<section class="project-bench" data-bench aria-labelledby="bench-title">
+<h3 id="bench-title">The two machines</h3>
+<div class="term" id="term-project" data-terminal="project"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Project done.</strong> You joined the containers of two machines with routes, with a tunnel, and with BGP.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this project again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-netns.8","note":"Runs a command in a namespace. ip -n NAME does the same for the commands of ip."},{"page":"ip-link.8","note":"Makes a cable, moves its ends, makes an end a port of a bridge, and turns interfaces on."},{"page":"ip-address.8","note":"Shows, adds and takes away addresses."},{"page":"ip-route.8","note":"Shows, adds and takes away routes."},{"page":"ip-neighbour.8","note":"Shows and changes which hardware address goes with an IP address."},{"page":"bridge.8","note":"Shows the ports of a bridge, and the table of hardware addresses. One word of step 4 is only here."},{"page":"tcpdump.8","note":"Shows the packets on an interface."},{"page":"bird.8","note":"The program that speaks BGP."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this project</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

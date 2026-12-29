@@ -794,14 +794,11 @@ To settle before they are written:
   `nft_numgen` (shares connections out) and `nft_hash` (keeps a client with one program; `man nft`) come with the page, from `site/nft-modules/`. Put the client on another network than
   the programs. On the same bridge, the replies go around the translation and every connection fails (tried outside
   the guest).
-- **Containers on two machines:** six hosts and perhaps a router. Measure the memory and the time to build it on a
-  phone. The containers of each machine have their own network, and each step first takes away the routes of the step
-  before. Calico itself normally uses no bridge, and the page says so.
-- **Containers on two machines, VXLAN:** the page gives the command that makes the tunnel with learning off
-  (`nolearning`). The learner enters the other machine by hand, as Flannel does: its hardware address with
-  `bridge fdb` (the step for the manual, `man bridge`), and a fixed neighbour entry with `ip neigh`. Without the
-  neighbour entry nothing gets through, because ARP's question has nowhere to go (tried outside the guest). 24.3
-  shows `remote`, so that is not the answer.
+- **Containers on two machines:** written, from [projects/two-machines.md](projects/two-machines.md). It has two hosts, and the containers are namespaces on them, as in
+  chapter 22, with no router in the middle. In the guest, building it took 12 s, and 16 s for the start of the last step, and it left 27 of 95 MB free. New command on the page:
+  `ip neigh replace ADDRESS lladdr HARDWARE-ADDRESS dev INTERFACE`. The page makes the VXLAN tunnel, and the learner enters the other machine by hand, as Flannel does. The word of the
+  manual is `dst` of `bridge fdb add`. After a packet that is too large for the tunnel, a container remembers 1450 for ten minutes, so the step with BGP begins with
+  `ip route flush cache`. Linux limits *Destination Net Unreachable* also when `net.ipv4.icmp_ratelimit` is 0, so nothing pings in the background where the learner looks for this message.
 - **One address, three servers, taking over:** the server that takes the address over must announce it with a
   gratuitous ARP (`arping`, which the guest has), as MetalLB does. Without it, the router kept the old hardware
   address for about 35 s (tried outside the guest). No lesson teaches this, so the page explains the command.
