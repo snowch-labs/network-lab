@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>19.3 A number for each neighbour · Chapter 19 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=1f60525c8165">
+<link rel="stylesheet" href="../../shell/app-status.css?v=1f60525c8165">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=1f60525c8165">
+<link rel="stylesheet" href="../../network-lab.css?v=1f60525c8165">
+<script src="../../theme.js?v=1f60525c8165"></script>
+<script src="../machine/libv86.js?v=1f60525c8165"></script>
+<script type="module" src="lesson.mjs?v=1f60525c8165"></script>
+<script type="module" src="../../app.mjs?v=1f60525c8165"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/bgp-paths/">Chapter 19: BGP routes and paths</a> <span>Lesson 3 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="bgp-paths-3">
+<h1 aria-describedby="lesson-place">19.3 A number for each neighbour</h1>
+<div class="intro">
+<p>r1 has three neighbours, and a way to the server through each of them. The way straight to r4 passes one network. The other two pass two.</p><p>The owner of r1 has given each neighbour a number, its <strong>local preference</strong>. The picture shows it: 50 for r2, 100 for r4, and 200 for r3.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Three ways from r1, and a number for each neighbour</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 440" role="img" aria-label="r1 has three ways to r4. The pc, at 10.0.1.10, is behind r1, and the server, at 10.0.4.10, is behind r4. One way goes through r2, at 10.0.12.2, with the number 50. One goes straight to r4, at 10.0.14.4, with the number 100. One goes through r3, at 10.0.13.3, with the number 200. r1 is AS 65001, r2 is AS 65002, r3 is AS 65003, and r4 is AS 65004."><line class="net-wire" x1="58" y1="94" x2="58" y2="210"/><line class="net-wire" x1="354" y1="94" x2="354" y2="210"/><line class="net-wire" x1="104" y1="216" x2="160" y2="166"/><line class="net-wire" x1="252" y1="166" x2="308" y2="216"/><line class="net-wire" x1="104" y1="230" x2="308" y2="230"/><line class="net-wire" x1="104" y1="244" x2="160" y2="344"/><line class="net-wire" x1="252" y1="344" x2="308" y2="244"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.4.10</text><rect class="net-box" x="12" y="210" width="92" height="40" rx="8"/><text class="net-name" x="58" y="236" text-anchor="middle">r1</text><text class="net-addr" x="58" y="274" text-anchor="middle">AS 65001</text><rect class="net-box" x="308" y="210" width="92" height="40" rx="8"/><text class="net-name" x="354" y="236" text-anchor="middle">r4</text><text class="net-addr" x="354" y="274" text-anchor="middle">AS 65004</text><text class="net-addr" x="354" y="294" text-anchor="middle">10.0.14.4</text><rect class="net-box" x="160" y="126" width="92" height="40" rx="8"/><text class="net-name" x="206" y="152" text-anchor="middle">r2</text><text class="net-addr" x="206" y="118" text-anchor="middle">10.0.12.2</text><text class="net-addr" x="206" y="98" text-anchor="middle">AS 65002</text><rect class="net-box" x="160" y="344" width="92" height="40" rx="8"/><text class="net-name" x="206" y="370" text-anchor="middle">r3</text><text class="net-addr" x="206" y="408" text-anchor="middle">AS 65003</text><text class="net-addr" x="206" y="428" text-anchor="middle">10.0.13.3</text><text class="net-label" x="122" y="184" text-anchor="end">50</text><text class="net-label" x="206" y="222" text-anchor="middle">100</text><text class="net-label" x="140" y="288" text-anchor="start">200</text></svg>
+<pre class="net-command code-form"><span class="net-on">on the pc:</span> traceroute -n -w 1 10.0.4.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">Line 1 is r1. Which router is on line 2?</span> (The times are left out.)</p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">2  10.0.14.4</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">2  10.0.12.2</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">2  10.0.13.3</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The way straight to r4 is the shortest. But the local preference decides first, and only between equal numbers does the length of the path count. The highest number wins, and that is the 200 of r3.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> A cost is something to keep low, and a preference is the opposite: the highest number wins. That is the 200 of r3.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The local preference decides before the length of the path, and the highest number wins. That is the 200 of r3.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The local preference decides before the length of the path, and the highest number wins. That is the 200 of r3.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">traceroute to 10.0.4.10 (10.0.4.10), 30 hops max, 60 byte packets
+ 1  10.0.1.1  1.300 ms  0.567 ms  2.000 ms
+ 2  10.0.13.3  2.750 ms  1.100 ms  1.350 ms
+ 3  10.0.34.4  1.659 ms  0.899 ms  1.250 ms
+ 4  10.0.4.10  2.760 ms  5.249 ms  1.659 ms</pre><p><strong>What decides, in this order:</strong></p><ol>
+<li>The highest local preference.</li>
+<li>Between equal numbers, the shortest AS path (19.2).</li>
+</ol><p>In 19.2, every neighbour had the same number, 100. So the first rule could not decide, and the second one did.</p><p><strong>The number is in the file about the neighbour.</strong> On r1:</p><pre class="code-block code-form">cat /etc/bird/r3.conf</pre><pre class="output output-fixed">local as 65001;
+neighbor 10.0.13.3 as 65003;
+ipv4 { import all; export all; };
+default bgp_local_pref 200;</pre><p>The last line gives every route from this neighbour the number 200. In the output of BIRD, it is the line <code>BGP.local_pref</code>:</p><pre class="code-block code-form">birdc show route for 10.0.4.10 all</pre><p><strong>Why somebody sets it.</strong> The AS path does not know what a line costs. A firm can have a cheap line and an expensive one, or a contract that says which provider comes first. The owner can put this into a number.</p><p><strong>It is called local because it stays at home.</strong> r1 uses it for the packets that it sends. It does not tell other networks about it. So r1 decides how its packets leave, and the others decide how their packets come in.</p><h3>Watch for</h3><p>A neighbour with a higher number gets the packets for every network that it announces, and not only for one.</p><p><code>(100)</code> in the first line of a route is something else. It is how much BIRD prefers BGP to other sources of routes.</p>
+<p class="takeaway"><strong>Remember:</strong> the highest local preference wins, before the path is even looked at.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the server, trace the way to the pc. Do these packets pass r3 too?<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.0.1.10</pre></li>
+<li>On r1, make the number of r3 the lowest, and let BIRD read the file:<pre class="code-block code-form">sed -i s/200/20/ /etc/bird/r3.conf</pre><pre class="code-block code-form">birdc configure</pre><p>BIRD says <em>Reconfiguration in progress</em>: it ends the session with r3, and starts it again with the new number.</p></li>
+<li>Count to five. Which of the three ways do the packets of the pc take now?<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.0.4.10</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 402" role="img" aria-label="A firm with two providers. The pc, at 10.7.1.10, is behind r1, and the server, at 10.7.4.10, is behind r4. r1 is AS 65010, and r4 is AS 65040. One line from r1 goes to r2, AS 65020, at 10.7.12.2. It is expensive, and its number in the plan is 100. The other line goes to r3, AS 65030, at 10.7.13.3. It is cheap, and its number in the plan is 200."><line class="net-wire" x1="58" y1="94" x2="58" y2="200"/><line class="net-wire" x1="354" y1="94" x2="354" y2="200"/><line class="net-wire" x1="104" y1="206" x2="160" y2="166"/><line class="net-wire" x1="252" y1="166" x2="308" y2="206"/><line class="net-wire" x1="104" y1="234" x2="160" y2="306"/><line class="net-wire" x1="252" y1="306" x2="308" y2="234"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.4.10</text><rect class="net-box" x="12" y="200" width="92" height="40" rx="8"/><text class="net-name" x="58" y="226" text-anchor="middle">r1</text><text class="net-addr" x="58" y="264" text-anchor="middle">AS 65010</text><rect class="net-box" x="308" y="200" width="92" height="40" rx="8"/><text class="net-name" x="354" y="226" text-anchor="middle">r4</text><text class="net-addr" x="354" y="264" text-anchor="middle">AS 65040</text><rect class="net-box" x="160" y="126" width="92" height="40" rx="8"/><text class="net-name" x="206" y="152" text-anchor="middle">r2</text><text class="net-addr" x="206" y="118" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="206" y="98" text-anchor="middle">AS 65020</text><rect class="net-box" x="160" y="306" width="92" height="40" rx="8"/><text class="net-name" x="206" y="332" text-anchor="middle">r3</text><text class="net-addr" x="206" y="370" text-anchor="middle">AS 65030</text><text class="net-addr" x="206" y="390" text-anchor="middle">10.7.13.3</text><text class="net-label" x="66" y="158" text-anchor="start">expensive,</text><text class="net-label" x="66" y="174" text-anchor="start">100</text><text class="net-label" x="110" y="300" text-anchor="end">cheap,</text><text class="net-label" x="110" y="316" text-anchor="end">200</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The picture shows the plan of this network. A firm, with r1, has two providers. The line to r2 is expensive, and is only there in case the other one fails. The line to r3 is cheap. The plan also has the local preference for each.</p><p>The network works, but the pc's packets leave by the expensive line.</p><p><strong>Should work:</strong> the packets go through r3, and r1 has the numbers of the plan.</p>
+<ol class="step-how">
+<li>On the pc, trace the way:<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.7.4.10</pre></li>
+<li>On r1, look at both ways, and find the number of each:<pre class="code-block code-form">birdc show route for 10.7.4.10 all</pre></li>
+<li>On r1, mend what is not as planned. NAME is the neighbour:<pre class="code-block code-form">cat /etc/bird/NAME.conf</pre><pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/NAME.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 19.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/bgp-paths/">Back to Chapter 19</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"traceroute.1","anchor":"w","note":"traceroute -n -w 1 shows the routers on the way, and waits at most a second for each reply. With -q 1 it sends one packet for each line."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../19-2/">19.2 A ring of five networks</a><a rel="next" href="../19-task/">Task Clear a line before the repair</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

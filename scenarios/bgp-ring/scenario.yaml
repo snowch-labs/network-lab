@@ -1,0 +1,268 @@
+# Five networks in a ring, and a server that can be reached both ways round: the example of lesson 19.2. The links of r5 are slow.
+#
+#               r2 ------- link23 ------- r3
+#              /  AS 65002       AS 65003   \
+#   pc ---- r1                               r4 ---- server
+#   10.0.1.10  \  AS 65005                  /        10.0.4.10
+#    AS 65001   ------------ r5 ------------  AS 65004
+version: 1
+name: bgp-ring
+title: A ring of five networks
+description: Five routers of five owners in a ring. The links of r5 are slow.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bird:
+    description: >-
+      speaks BGP. Its settings are in /etc/bird/bird.conf, and the lines about each neighbour in a short file of their own with
+      the name of this neighbour, such as /etc/bird/r2.conf, which the learner reads and changes. BIRD announces the network
+      behind a router. It tries again after two seconds, so that nobody has to wait. With the settings, a router answers every
+      ping that it cannot pass on, and answers traceroute from the address where the packet came in
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0 net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  slow-line:
+    description: this router sends every packet 20 ms later, out of each of its links
+    start: 'for i in eth0 eth1; do tc qdisc replace dev $i root netem delay 20ms; done'
+    stop: 'true'
+    check: 'tc qdisc show dev eth1 | grep -q netem'
+  ready:
+    description: the network is ready when the pc gets a reply from the server
+    start: 'true'
+    stop: 'true'
+    check: 'ping -c 1 -W 1 10.0.4.10'
+  ready-r1:
+    description: the network is ready when this router has every way that it will have
+    start: 'true'
+    stop: 'true'
+    check: 'ip route show 10.0.4.0/24 | grep -q ''via 10.0.15.5 '' && [ $(birdc show route for 10.0.4.0/24 | grep -c unicast) = 2 ]'
+  ready-server:
+    description: the network is ready when the packets of the server take the way that they will take
+    start: 'true'
+    stop: 'true'
+    check: 'traceroute -n -q 1 -w 1 -f 2 -m 2 10.0.1.10 | grep -q '' 2  10.0.45.5 '''
+
+networks:
+  lan1: {subnet: 10.0.1.0/24, description: "the network of the pc, in AS 65001"}
+  lan4: {subnet: 10.0.4.0/24, description: "the network of the server, in AS 65004"}
+  link12: {subnet: 10.0.12.0/24, description: "link between r1 and r2"}
+  link15: {subnet: 10.0.15.0/24, description: "link between r1 and r5"}
+  link23: {subnet: 10.0.23.0/24, description: "link between r2 and r3"}
+  link34: {subnet: 10.0.34.0/24, description: "link between r3 and r4"}
+  link45: {subnet: 10.0.45.0/24, description: "link between r4 and r5"}
+
+hosts:
+  r2:
+    description: the router of AS 65002
+    networks: {link12: 10.0.12.2, link23: 10.0.23.2}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r1.conf.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r1.conf";
+          }
+          protocol bgp r3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r3.conf";
+          }
+      /etc/bird/r1.conf:
+        content: |
+          local as 65002;
+          neighbor 10.0.12.1 as 65001;
+          ipv4 { import all; export all; };
+      /etc/bird/r3.conf:
+        content: |
+          local as 65002;
+          neighbor 10.0.23.3 as 65003;
+          ipv4 { import all; export all; };
+  r3:
+    description: the router of AS 65003
+    networks: {link23: 10.0.23.3, link34: 10.0.34.3}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r2.conf.
+          router id 3.3.3.3;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r2.conf";
+          }
+          protocol bgp r4 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r4.conf";
+          }
+      /etc/bird/r2.conf:
+        content: |
+          local as 65003;
+          neighbor 10.0.23.2 as 65002;
+          ipv4 { import all; export all; };
+      /etc/bird/r4.conf:
+        content: |
+          local as 65003;
+          neighbor 10.0.34.4 as 65004;
+          ipv4 { import all; export all; };
+  r4:
+    description: the router of AS 65004
+    networks: {lan4: 10.0.4.1, link34: 10.0.34.4, link45: 10.0.45.4}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r3.conf.
+          router id 4.4.4.4;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r3.conf";
+          }
+          protocol bgp r5 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r5.conf";
+          }
+      /etc/bird/r3.conf:
+        content: |
+          local as 65004;
+          neighbor 10.0.34.3 as 65003;
+          ipv4 { import all; export all; };
+      /etc/bird/r5.conf:
+        content: |
+          local as 65004;
+          neighbor 10.0.45.5 as 65005;
+          ipv4 { import all; export all; };
+  r5:
+    description: the router of AS 65005
+    networks: {link15: 10.0.15.5, link45: 10.0.45.5}
+    forwarding: true
+    services: [slow-line, bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r1.conf.
+          router id 5.5.5.5;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r1.conf";
+          }
+          protocol bgp r4 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r4.conf";
+          }
+      /etc/bird/r1.conf:
+        content: |
+          local as 65005;
+          neighbor 10.0.15.1 as 65001;
+          ipv4 { import all; export all; };
+      /etc/bird/r4.conf:
+        content: |
+          local as 65005;
+          neighbor 10.0.45.4 as 65004;
+          ipv4 { import all; export all; };
+  r1:
+    description: the router of AS 65001
+    networks: {lan1: 10.0.1.1, link12: 10.0.12.1, link15: 10.0.15.1}
+    forwarding: true
+    services: [bird, ready-r1]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r2.conf.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r2.conf";
+          }
+          protocol bgp r5 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r5.conf";
+          }
+      /etc/bird/r2.conf:
+        content: |
+          local as 65001;
+          neighbor 10.0.12.2 as 65002;
+          ipv4 { import all; export all; };
+      /etc/bird/r5.conf:
+        content: |
+          local as 65001;
+          neighbor 10.0.15.5 as 65005;
+          ipv4 { import all; export all; };
+  server:
+    description: is behind r4
+    networks: {lan4: 10.0.4.10}
+    gateway: 10.0.4.1
+    services: [ready-server]
+  pc:
+    description: is behind r1
+    networks: {lan1: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [ready]
