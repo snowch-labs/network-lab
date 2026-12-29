@@ -97,8 +97,8 @@ mountProject({
         if (!ok['names-the-printer']) return ok['settings-name-the-printer'] ? `<p>The settings have the printer's name now, but the router does not give it.</p>${OLD_SETTINGS}`
           : `<p>The router does not give the address 192.168.8.20 for <em>printer.home.test</em> yet. One line in its settings gives a name its address. You have seen such a line in the ${lesson('8-task', 'task of chapter 8')}.</p>`;
         if (!ok['names-all-others']) {
-          if (ok['names-the-news']) return '<p>The router gives the address of <em>www.news.test</em>, but only because its own settings have it. For any other name on the internet it has no answer. Let it ask the provider\'s server.</p>';
-          return ok['settings-name-the-provider'] ? `<p>The settings name the provider's server now, but the router does not ask it.</p>${OLD_SETTINGS}`
+          if (ok['settings-name-the-provider']) return `<p>The settings name the provider's server now, but the router does not ask it.</p>${OLD_SETTINGS}`;
+          return ok['names-the-news'] ? '<p>The router gives the address of <em>www.news.test</em>, but not those of other names on the internet. The provider\'s server has them all. Let the router ask it for every name that it does not know itself.</p>'
             : '<p>The router knows the printer\'s name. But it does not get answers about names on the internet: its settings do not name the provider\'s server yet. The address is in the letter of step 1.</p>';
         }
         return '<p>The router gets answers from the provider\'s server. But for <em>www.news.test</em> it gives a wrong address, because its own settings have a line for this name. Take that line away, and start dnsmasq again.</p>';
@@ -146,8 +146,8 @@ mountProject({
           : '<p>The house works, but the neighbour still gets in. Each of the two lists needs two rules, in this order: accept the replies that come in through <code>eth1</code>, and then drop the rest that comes in through <code>eth1</code>.</p>';
         if (!ok['outside-reaches-the-router']) return '<p>The neighbour gets nothing from the printer any more. But the router itself still answers something: a page, a name or a ping. The list for packets to the router is <em>incoming</em>. A rule for one port leaves all the others open.</p>';
         if (!ok['outside-reaches-the-house']) return '<p>The router itself is closed. But the neighbour still gets something from the printer: a page or a reply to a ping. What the router passes on meets the list <em>passing</em>. A rule for one port leaves all the others open.</p>';
-        if (!ok['a-port-opens-no-door']) return '<p>A rule lets in what comes from port 53 or port 80, whoever has begun. A sender can choose this port, and so the neighbour gets in. Take the rule with <em>sport</em> away. A rule for the state lets in replies, and nothing else.</p>';
-        return '<p>The neighbour gets nothing any more, but the provider\'s own router still does. A rule for one address keeps out only this one. Drop what comes in through <code>eth1</code>, from whatever address.</p>';
+        if (!ok['nor-does-the-provider']) return '<p>The neighbour gets nothing any more, but the provider\'s own router still does. A rule for one address keeps out only this one. Drop what comes in through <code>eth1</code>, from whatever address.</p>';
+        return '<p>The neighbour still gets in when it sends from port 53 or 80, or from another address. A sender can choose both. A rule for the state lets in replies, and nothing else. So accept only by the state, and drop the rest that comes in through <code>eth1</code>.</p>';
       },
       passed: '<p><strong>Step 5 is done.</strong> The house gets what it asks for, and nobody outside gets in.</p>',
       answer: `<p>The outside is <code>eth1</code>. Each list first accepts the replies, and then drops the rest. On the router:</p>${block('nft flush chain ip guard incoming\nnft flush chain ip guard passing\nnft add rule ip guard incoming iifname eth1 ct state established,related accept\nnft add rule ip guard incoming iifname eth1 drop\nnft add rule ip guard passing iifname eth1 ct state established,related accept\nnft add rule ip guard passing iifname eth1 drop')}`,

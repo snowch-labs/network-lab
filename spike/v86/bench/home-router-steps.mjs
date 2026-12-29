@@ -111,7 +111,7 @@ export const sections = {
     write("host-record=printer.home.test,192.168.8.20"), check(3, /The settings have the printer's name now, but the router does not give it/),
     again, ["on laptop dig printer.home.test", /status: NOERROR[^]*192\.168\.8\.20[^]*SERVER: 192\.168\.8\.1#53/], check(3, /its settings do not name the provider's server yet/),
     // Every name by hand is not the way.
-    write("host-record=www.news.test,198.51.100.80"), again, check(3, /only because its own settings have it/),
+    write("host-record=www.news.test,198.51.100.80"), again, check(3, /but not those of other names on the internet/),
     cmd("router", `sed -i /news/d ${FILE}`), write("server=203.0.113.1"), check(3, /The settings name the provider's server now, but the router does not ask it/),
     again, ["on laptop dig www.news.test", /198\.51\.100\.80[^]*SERVER: 192\.168\.8\.1#53/], ["on laptop ping -c 1 printer.home.test", OK], check(3),
     write("host-record=www.news.test,198.51.100.8"), again, check(3, /it gives a wrong address/),
@@ -173,10 +173,11 @@ export const sections = {
     start(5), rule("incoming", "iifname eth1 tcp dport 80 drop", "iifname eth1 icmp type echo-request drop"), rule("passing", REPLIES, DROP), check(5, /the router itself still answers something/),
     empty, rule("incoming", REPLIES, DROP), rule("passing", "iifname eth1 tcp dport 80 drop", "iifname eth1 icmp type echo-request drop"), check(5, /still gets something from the printer/),
     empty, ...["incoming", "passing"].map(list => rule(list, REPLIES, "ip saddr 203.0.113.66 drop")), check(5, /but the provider's own router still does/),
+    empty, ...["incoming", "passing"].map(list => rule(list, REPLIES, "ip saddr { 203.0.113.66, 203.0.113.1 } drop")), check(5, /when it sends from port 53 or 80, or from another address/),
   ],
   "5 a port of the sender": [
-    start(5), rule("incoming", REPLIES, "iifname eth1 udp sport 53 accept", DROP), rule("passing", REPLIES, DROP), check(5, /A rule lets in what comes from port 53 or port 80/),
-    empty, rule("incoming", REPLIES, DROP), rule("passing", REPLIES, "iifname eth1 tcp sport 80 accept", DROP), check(5, /A rule lets in what comes from port 53 or port 80/),
+    start(5), rule("incoming", REPLIES, "iifname eth1 udp sport 53 accept", DROP), rule("passing", REPLIES, DROP), check(5, /when it sends from port 53 or 80, or from another address/),
+    empty, rule("incoming", REPLIES, DROP), rule("passing", REPLIES, "iifname eth1 tcp sport 80 accept", DROP), check(5, /when it sends from port 53 or 80, or from another address/),
     // Once the neighbour got in from port 53, the closed door is closed at the next Check too.
     empty, rule("incoming", REPLIES, DROP), rule("passing", REPLIES, DROP), check(5),
   ],
