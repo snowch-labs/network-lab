@@ -226,7 +226,7 @@ interface where it came in; the scenarios turn that off, because no lesson expla
 New commands: `ping -s`, `ping -M do` and `ip link set … mtu` (7.3), `nft list ruleset` and `nft delete table ip NAME` (7.4). Shown, and not
 needed later: `ping -t` and the setting `net.ipv4.ip_default_ttl` (7.2). New words: ICMP message (7.1), MTU, header, fragment and DF (7.3),
 firewall and path MTU discovery (7.4). New messages: `Destination Port Unreachable` and `Redirect Host`, in one sentence each (7.1), `Frag needed and DF set`
-and `message too long` (7.3). The option `--mtu` of traceroute is the answer of the task's manual question. **Drafted:**
+and `message too long` (7.3). The option `--mtu` of traceroute is the answer of the task's manual question. **Online**, from
 [chapters/icmp-mtu.md](chapters/icmp-mtu.md).
 
 Relies on: `ip addr` (1.1), ping and its output, the echo request and echo reply (1.2), turning an interface on and off (1.3), `ip link` (1.4),

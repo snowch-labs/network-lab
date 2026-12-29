@@ -345,7 +345,7 @@ pc ── net1 ── r1 ── net12 ── r2 ── net23 ── r3 ── ne
 >
 >    ```text
 >    sysctl net.ipv4.ip_default_ttl
->    sysctl -w net.ipv4.ip_default_ttl=NUMBER
+>    sysctl -w net.ipv4.ip_default_ttl=N
 >    ```
 >
 > Then choose **Check**.
@@ -731,7 +731,7 @@ pc ── net1 ── r1 ── net12 ── r2 ── net23 ── r3 ══ ne
 >
 > **Should work:** on the pc, `ping -c 1 -M do -s 1400 10.7.3.10` prints the message *Frag needed* from r3. Every MTU, and each rule that does no harm, stays as it is.
 >
-> 1. The pc sends the server a ping of this size every three seconds. Watch two packets on r3. Does r3 send the message?
+> 1. The pc sends the server a ping with 1400 bytes of data every three seconds. Watch two packets on r3. Does r3 send the message?
 >
 >    ```sh
 >    tcpdump -n -c 2 icmp
@@ -861,10 +861,11 @@ The learner types the option. The page takes `--mtu`, also in capitals, in quota
 
 | Typed | Reply |
 |---|---|
+| `--mtu` with other words around it | Almost. The right option is in there. Type it alone. |
 | `mtu` or `-mtu` | Almost. The manual writes it with two dashes in front. |
 | `-F`, `-f`, `--dont-fragment` | Not this one. -F only forbids splitting, and -f sets the first line. Look for the option that finds the size. |
 | `packet_len` or a number | Not this one. That sets the size of the probes. Look for the option that finds the size. |
-| `-m`, `--max-hops` | Not this one. It sets how many routers traceroute tries at most. Look for the option that finds the size. |
+| `-m`, `-M`, `--max-hops` | Not this one. -m sets how many routers traceroute tries at most, and -M chooses the kind of probe. Look for the option that finds the size. |
 | `tracepath` | Not this one. That is another program that finds the size too. Here it is an option of traceroute. |
 | Anything else | Not this one. In the manual, look for an option that finds something out along the path. |
 
@@ -901,6 +902,17 @@ Done: "Chapter 7 done. You found the narrowest link from the outside, and the op
 | `nft delete table ip NAME` | Takes a table away, with all its rules. | `man nft` | the same page |
 
 The course has these pages already. In 7.3 and 7.4 the panel does not say which line the example prints. In the task it does not name the option.
+
+---
+
+## The pages
+
+`site/lessons/7-1/` to `7-4/` and `7-task/`, with `site/chapters/icmp-mtu/`. They follow the text above. Commands with spaces stand
+in blocks, as the shared guide asks, so some sentences say "look at the rules" where a hint here names the command. Every network of the
+chapter is built in the page; the saved machine starts with chapter 1's.
+
+`tests/chapter7-browser.cjs` does each lesson from the guess to the done mark in Chromium, with the real hosts. On each network to fix it first runs commands of the example, and the first Check still fails. It runs each example again after Try it, types right and wrong options in the
+task, and checks that the page shows neither the sizes nor the option before the learner has found them.
 
 ---
 
