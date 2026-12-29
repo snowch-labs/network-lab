@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "26837e91474e0b8ea370b0e57b7360c6c1f92bf7cfd4726449fa424162cc734f",
+ "id": "7c45974b30a8552773ca68070d7c3e81e3a1d64f7445005c4a575db8a72cd7e9",
  "runtime": null,
- "bytes": 57978931,
+ "bytes": 58017234,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -4158,6 +4158,21 @@
    "path": "networks/xdp-wrong-side.tar.gz",
    "bytes": 6587,
    "sha256": "d1bbf930b8ea84fd4fe1589e93327b060fba1723d75122d3a3123ed1e5c9d7c7"
+  },
+  {
+   "path": "nft-modules/LICENCES.txt",
+   "bytes": 31706,
+   "sha256": "3014fa09cdcc36a4a9d7ae51120e74c886ff5724b8a56e5e593671b255fdf99f"
+  },
+  {
+   "path": "nft-modules/NOTICE.txt",
+   "bytes": 808,
+   "sha256": "a9eba60e1d57ca08d2877cf5c983ff325042acd4f7b74771f5844651190bbd40"
+  },
+  {
+   "path": "nft-modules/nft-modules.tar.gz",
+   "bytes": 5789,
+   "sha256": "102ceb33369f67271cf273c7a6901c38f7c130ad4883ea1f8082d0e7cbcdbf46"
   },
   {
    "path": "programs.mjs",
