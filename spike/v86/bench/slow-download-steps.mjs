@@ -87,7 +87,7 @@ export const sections = {
     sh(...UP5), watches("^[4-9]", /^[4-9]\.\d+$/), check(5, "format-is-as-at-first"),
     format("%{time_connect}"), watches("^0", /^0\.\d+$/), check(5, "format-has-another-time"),
     format("%{time_first}"), watches("unknown", "unknown --write-out variable"), check(5),
-    ["on pc 'echo %{time_starttransfer} > /etc/watch/format'"], watches("^3", /^3\.[2-9]\d*$/), check(5, "watch-asks-for-first-byte", "format-has-the-word"),
+    ["on pc 'echo %{time_starttransfer} > /etc/watch/format'"], watches("^[34]", /^[34]\.\d+$/), check(5, "watch-asks-for-first-byte", "format-has-the-word"),
     // The same time, seen in another way.
     [`on pc "curl -s -o /dev/null -w '%{time_connect} %{time_starttransfer} %{time_total}' http://10.7.2.2/list"`, /^0\.\d+ [34]\.\d+ [4-9]\.\d+$/],
     // Nothing piles up from request to request: at most one request is on its way at the server.

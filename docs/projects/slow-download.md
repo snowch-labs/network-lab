@@ -493,11 +493,11 @@ So 75 000 bytes make a bit less than 3 Mbit/s, because a round trip takes a litt
 - **Step 1** 200 requests lost none to r1, and 7 (3.5 %) to r2 and to the server, in every run. Refused: *link-3* for both; the two names exchanged; *link-1*; other words. Accepted: *Link 2* and *3*.
 - **Step 2** Refused: the server itself, r1 at both of its addresses, a name in place of an address, a smaller window on the pc. Accepted: r2 at both of its addresses.
 - **Step 3** Refused: 2, 4, 5, 1.6, 1.3, 0.1, 800000, *0.8 MB/s* and a word. Accepted: 0.8 with a point or a comma, *.8*, and with *Mbit/s*, *Mbps* or *Mb/s*.
-- **Step 4** Refused: more room on the pc and on r1 alone; 50 000 on r2; a word; the right number with the film from the server, with too little room on the pc, or with the program on the pc stopped. Accepted: 75 000 and 1 000 000 on r2 (the relay takes 100 000), also with more room on the others, and as a second line of the file.
+- **Step 4** Refused: more room on the pc, on r1, or on both; 50 000 on r2; a word; the right number with the film from the server, with too little room on the pc, or with the program on the pc stopped. Accepted: 75 000 and 1 000 000 on r2 (the relay takes 100 000), also with more room on the others, and as a second line of the file.
 - **Step 5** Refused: *time_total*, *time_connect*, a word that curl does not know, and the right word without its signs. Accepted: the right word, also beside another one. No program stays behind after a request.
 - **The start of step 5** built from nothing is the same as after going on.
 
-**Two faults that the runs showed.** The loss was on r2 at first, and spared the packets of the relay: see Decisions. And the program that makes the list left a process behind after each request, so that the first byte came later and later, after 7 seconds in the end.
+**Three faults that the runs showed.** The loss was on r2 at first, and spared the packets of the relay: see Decisions. The program that loads the film wrote no number in a slow guest, because the download was over before it had looked twice. And the program that makes the list left a process behind after each request, so that the first byte came later and later, after 7 seconds in the end.
 
 **The manual page.** curl(1) says of `time_starttransfer`: "The time, in seconds, it took from the start until the first byte was just about to be transferred."
 
