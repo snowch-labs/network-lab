@@ -328,7 +328,9 @@ LICENCE_NAMES = {
     "BSD-3-Clause": "BSD 3-Clause License",
     "BSD-3-Clause-LBNL": "Lawrence Berkeley National Labs BSD variant licence",
     "BSD-4-Clause-Shortened": "BSD 4 Clause Shortened (University of California / LBL licence)",
+    "BSD-4.3TAHOE": "BSD 4.3 TAHOE License",
     "CC-BY-SA-4.0": "Creative Commons Attribution-ShareAlike 4.0 International",
+    "MPL-2.0": "Mozilla Public License 2.0",
     "Linux-man-pages-1-para": "Linux man-pages one-paragraph licence (VERBATIM_ONE_PARA)",
 }
 LICENCE_FILE = {
@@ -337,7 +339,9 @@ LICENCE_FILE = {
     "BSD-3-Clause": "iputils-LICENSE.BSD3.txt",
     "BSD-3-Clause-LBNL": "iperf3-LICENSE.txt",
     "BSD-4-Clause-Shortened": None,  # per package: the page header, see licence_file()
+    "BSD-4.3TAHOE": "BSD-4.3TAHOE-resolv.conf.txt",
     "CC-BY-SA-4.0": "CC-BY-SA-4.0.txt",
+    "MPL-2.0": "MPL-2.0.txt",
     "Linux-man-pages-1-para": "Linux-man-pages-1-para.txt",
 }
 
@@ -361,6 +365,9 @@ def classes_for_styles(frag):
 
 
 def licence_file(page):
+    # A licence text that names its own copyright holder has a file of its own: "file" in pages.json.
+    if page["licence"].get("file"):
+        return page["licence"]["file"]
     spdx = page["licence"]["spdx"]
     if spdx == "BSD-4-Clause-Shortened":
         return f"BSD-4-Clause-Shortened-{page['source']}.txt"
@@ -374,6 +381,8 @@ def write_licences(pages, kernel):
     shutil.copy(os.path.join(M, "licence-texts", "CC-BY-SA-4.0.txt"), os.path.join(L, "CC-BY-SA-4.0.txt"))
     shutil.copy(os.path.join(src_dir("iputils"), "Documentation", "LICENSE.BSD3"), os.path.join(L, "iputils-LICENSE.BSD3.txt"))
     shutil.copy(os.path.join(src_dir("iperf3"), "LICENSE"), os.path.join(L, "iperf3-LICENSE.txt"))
+    shutil.copy(os.path.join(src_dir("unbound"), "LICENSE"), os.path.join(L, "unbound-LICENSE.txt"))
+    shutil.copy(os.path.join(src_dir("bind9"), "LICENSE"), os.path.join(L, "MPL-2.0.txt"))
     shutil.copy(os.path.join(src_dir("linux"), "COPYING"), os.path.join(L, "linux-COPYING.txt"))
     shutil.copy(os.path.join(src_dir("linux"), "LICENSES", "preferred", "GPL-2.0"), os.path.join(L, "linux-LICENSES-preferred-GPL-2.0.txt"))
     # The one-paragraph man-pages licence, exactly as it stands in the pages' headers.
@@ -389,18 +398,18 @@ def write_licences(pages, kernel):
     open(os.path.join(L, "Linux-man-pages-1-para.txt"), "w").write(
         "Linux man-pages one-paragraph licence (SPDX: Linux-man-pages-1-para), as it stands in the\n"
         "header of each page that uses it (%%%LICENSE_START(VERBATIM_ONE_PARA)):\n\n" + texts.pop() + "\n")
-    # The University of California / LBL licence, exactly as it stands in each page's header.
+    # The licences of the University of California, exactly as it stands in each page's header.
     for p in pages:
-        if p["licence"]["spdx"] == "BSD-4-Clause-Shortened":
+        if p["licence"]["spdx"] in ("BSD-4-Clause-Shortened", "BSD-4.3TAHOE"):
             hdr = "\n".join(re.sub(r"^[.']\\\"\s?", "", l) for l in leading_comments(p["_roff"]).split("\n"))
             open(os.path.join(L, licence_file(p)), "w").write(
                 f"Licence of {p['name']}({p['section']}) from Debian package {p['binary']} {LOCK[('bin', p['binary'])][0]},\n"
-                "exactly as it stands in the page's header (SPDX: BSD-4-Clause-Shortened):\n\n" + hdr.strip() + "\n")
+                "exactly as it stands in the page's header (SPDX: " + p["licence"]["spdx"] + "):\n\n" + hdr.strip() + "\n")
     # Debian's copyright file for every package used.
     for src in sorted({p["source"] for p in pages} | {"linux"}):
         shutil.copy(os.path.join(src_dir(src), "debian", "copyright"),
                     os.path.join(L, "debian", f"{src}_{noepoch(src_ver(src))}.copyright.txt"))
-    for name in ["iputils-LICENSE.BSD3.txt", "iperf3-LICENSE.txt", "CC-BY-SA-4.0.txt", "GPL-2.0.txt"]:
+    for name in ["iputils-LICENSE.BSD3.txt", "iperf3-LICENSE.txt", "unbound-LICENSE.txt", "MPL-2.0.txt", "CC-BY-SA-4.0.txt", "GPL-2.0.txt"]:
         if not os.path.getsize(os.path.join(L, name)):
             die("empty licence file " + name)
 
@@ -426,6 +435,7 @@ def notice_block(page, header, stanza, sections, extra_changes, source_files, on
     src, ver = page["source"], src_ver(page["source"])
     bver = LOCK[("bin", page["binary"])][0]
     e = html.escape
+    date = page.get("converted_on", DATE)
     parts = [f'<footer class="man-notice" id="licence-notice">', '<h2 class="notice-title">Licence and source</h2>']
     parts.append(f'<p>From the Debian 12 (bookworm) package <b>{e(page["binary"])}</b> version <b>{e(bver)}</b> '
                  f'(source package {e(src)} {e(ver)}).</p>')
@@ -454,7 +464,7 @@ def notice_block(page, header, stanza, sections, extra_changes, source_files, on
         links.append(f'<a class="source" href="../source/{rel}">{e(path)}</a> ({kind})')
     parts.append("<p>Source of this page, unmodified: " + "; ".join(links) + ". "
                  f'Online: <a href="{SOURCES}/{src}/{noepoch(ver)}/{online_path}/">sources.debian.org/src/{e(src)}/{e(noepoch(ver))}/{e(online_path)}</a>.</p>')
-    mod = f"Converted from the original manual page to HTML on {DATE}: anchors and links added; text unchanged."
+    mod = f"Converted from the original manual page to HTML on {date}: anchors and links added; text unchanged."
     if page.get("_kernel"):
         mod = f"Converted from the original reStructuredText document to HTML on {DATE}: anchors and links added; text unchanged."
     parts.append(f'<p class="notice-modified">{e(mod)} Converted by the Network Lab course '
@@ -667,13 +677,13 @@ def write_docs(pages, index, k_page):
         "|---|---|---|---|---|---|---|---|\n" + "\n".join(rows) + "\n\n"
         "## How each requirement is met\n\n"
         "- **Notice of changes** (GPL-2 section 2(a), CC BY-SA 4.0 section 3(a)(1)(B), the man-pages one-paragraph licence): "
-        f"every page ends with a notice block: \"Converted from the original manual page to HTML on {DATE}: anchors and links added; text unchanged.\", "
+        "every page ends with a notice block: \"Converted from the original manual page to HTML on DATE: anchors and links added; text unchanged.\", "
         "plus any rendering notes.\n"
         "- **Notice retention** (BSD, LBL, man-pages licences): the page's original header comment block is reproduced verbatim "
         "in the notice block; the copyright lines from Debian's copyright file are shown for pages without a header.\n"
         "- **Licence text**: the notice block links to the full licence text in `licences/`; Debian's copyright file for each "
         "package is in `licences/debian/`.\n"
-        "- **Corresponding source** (GPL-2 section 3, CC BY-SA): the roff exactly as installed by the .deb, and the upstream "
+        "- **Corresponding source** (GPL-2 section 3, MPL-2.0 section 3.2, CC BY-SA): the roff exactly as installed by the .deb, and the upstream "
         "file it is generated from (DocBook XML, AsciiDoc, `.in` template) when that differs, are committed unmodified in "
         "`source/<package>-<version>/`, and linked from the notice block, with the sources.debian.org link.\n"
         "- **ShareAlike** (nft(8), CC BY-SA 4.0): the HTML version is licensed CC BY-SA 4.0, stated in its notice block.\n"
@@ -688,11 +698,12 @@ def write_docs(pages, index, k_page):
         "The manual pages in `pages/` are HTML conversions of manual pages from Debian 12 (bookworm) packages, and of\n"
         "`Documentation/networking/ip-sysctl.rst` from the Linux kernel source that Debian's kernel is built from.\n"
         "Each is distributed under its own licence, listed below; the course's own files are under the MIT licence.\n"
-        f"Each page was converted to HTML on {DATE}: anchors and links were added; the text is unchanged.\n"
-        "Each page's notice block gives its copyright lines, its licence and links to its unmodified source.\n\n"
+        "Each page was converted to HTML: anchors and links were added; the text is unchanged.\n"
+        "Each page's notice block gives the date of that, its copyright lines, its licence and links to its unmodified source.\n\n"
         "| Page | Package | Licence | Licence text | Source |\n|---|---|---|---|---|\n" + "\n".join(nrows) + "\n\n"
         "This product includes software developed by the University of California, Lawrence Berkeley Laboratory and its\n"
-        "contributors (tcpdump(8) and pcap-filter(7), whose licence asks for this acknowledgement in advertising materials).\n")
+        "contributors (tcpdump(8) and pcap-filter(7), whose licence asks for this acknowledgement in advertising materials).\n"
+        "resolv.conf(5): this software was developed by the University of California, Berkeley.\n")
 
 
 if __name__ == "__main__":

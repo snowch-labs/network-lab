@@ -12,7 +12,7 @@ faults.
 
 Chapters 1 to 8 are drafted in full in `docs/chapters/`. The course site is online at
 <https://snowch-labs.github.io/network-lab/>: the home page with the whole plan, all of
-chapters 1 to 7, and the manual reader. The other chapters are planned.
+chapters 1 to 8, and the manual reader. The other chapters are planned.
 
 - [`plan.json`](plan.json): every part and chapter in order, in C Foundry's form. Five parts, plus two
   optional ones (data-centre networks; eBPF and fast paths).
@@ -33,7 +33,7 @@ chapters 1 to 7, and the manual reader. The other chapters are planned.
 - [`docs/chapters/icmp-mtu.md`](docs/chapters/icmp-mtu.md): chapter 7, "ICMP, TTL and packet size", with
   all four lessons and the chapter task written out in full and checked in a real guest. All online.
 - [`docs/chapters/dhcp-dns.md`](docs/chapters/dhcp-dns.md): chapter 8, "DHCP and DNS", with
-  all five lessons and the chapter task written out in full and checked in a real guest. Its pages are not online yet.
+  all five lessons and the chapter task written out in full and checked in a real guest. All online.
 - [`docs/projects/small-office.md`](docs/projects/small-office.md): the optional project of Part 1, "Wire up a small
   office", in five steps, checked in a real guest. Online.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by
@@ -57,7 +57,7 @@ The site is made the way C Foundry's is:
 - `contents.py` writes the home page's contents from `plan.json` and the chapter pages, chapter 5's
   lesson rows from `docs/chapters/routers.md`, and the plain list of pages on `site/manuals/`. It also
   writes `site/course.json`, the number of chapters that <https://snowch-labs.github.io/> shows.
-- `site/lesson-form.mjs` runs every lesson of chapters 1 to 7 and their tasks; a lesson's own `lesson.mjs`
+- `site/lesson-form.mjs` runs every lesson of chapters 1 to 8 and their tasks; a lesson's own `lesson.mjs`
   has only its networks, checks and hints. `site/project.mjs` runs a part's project: several checked steps on
   one network that goes on from step to step. Every lesson and project uses one machine, `site/lessons/machine/`: the
   v86 emulator, its BIOS files, the saved state that `spike/v86/bench/coursesnap.mjs` saves, and their one
