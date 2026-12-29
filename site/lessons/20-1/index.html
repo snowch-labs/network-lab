@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>20.1 A filter with two rules · Chapter 20 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=68cbf59e9bad">
+<link rel="stylesheet" href="../../shell/app-status.css?v=68cbf59e9bad">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=68cbf59e9bad">
+<link rel="stylesheet" href="../../network-lab.css?v=68cbf59e9bad">
+<script src="../../theme.js?v=68cbf59e9bad"></script>
+<script src="../machine/libv86.js?v=68cbf59e9bad"></script>
+<script type="module" src="lesson.mjs?v=68cbf59e9bad"></script>
+<script type="module" src="../../app.mjs?v=68cbf59e9bad"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/bgp-policy/">Chapter 20: BGP policy</a> <span>Lesson 1 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="bgp-policy-1">
+<h1 aria-describedby="lesson-place">20.1 A filter with two rules</h1>
+<div class="intro">
+<p>r2 announces three networks to r1:</p><ul>
+<li>10.0.2.0/24, the network of the server</li>
+<li>10.0.2.128/25, the upper half of this network</li>
+<li>10.0.3.0/24, the network of the shop</li>
+</ul><p>In place of <em>import all</em>, r1's file about r2 has a <strong>filter</strong>: a list of rules for the routes that come in. <em>net</em> is the network of a route. <em>accept</em> takes the route, and <em>reject</em> refuses it.</p><pre class="output output-fixed">import filter {
+  if net = 10.0.2.0/24 then accept;
+  reject;
+};</pre><p>The command shows what r1 has got from r2.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">r2 announces three networks to r1</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 352" role="img" aria-label="The pc, at 10.0.1.10, is behind r1, AS 65001. r1 has a link to r2, AS 65002. Behind r2 are the server, at 10.0.2.10, and the shop, at 10.0.3.10. r2 announces three networks to r1: 10.0.2.0/24, 10.0.2.128/25 and 10.0.3.0/24."><line class="net-wire" x1="58" y1="44" x2="206" y2="44"/><line class="net-wire" x1="206" y1="44" x2="354" y2="44"/><line class="net-wire" x1="354" y1="64" x2="354" y2="150"/><line class="net-wire" x1="320" y1="64" x2="206" y2="150"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">AS 65001</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="16" text-anchor="middle">AS 65002</text><rect class="net-box" x="160" y="150" width="92" height="40" rx="8"/><text class="net-name" x="206" y="176" text-anchor="middle">shop</text><text class="net-addr" x="206" y="214" text-anchor="middle">10.0.3.10</text><rect class="net-box" x="308" y="150" width="92" height="40" rx="8"/><text class="net-name" x="354" y="176" text-anchor="middle">server</text><text class="net-addr" x="354" y="214" text-anchor="middle">10.0.2.10</text><text class="net-label" x="12" y="266" text-anchor="start">r2 announces to r1:</text><text class="net-addr" x="12" y="290" text-anchor="start">10.0.2.0/24</text><text class="net-addr" x="12" y="314" text-anchor="start">10.0.2.128/25</text><text class="net-addr" x="12" y="338" text-anchor="start">10.0.3.0/24</text></svg>
+<pre class="net-command code-form"><span class="net-on">on r1:</span> birdc show route protocol r2</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which networks are in the output?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>None of them</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Only 10.0.2.0/24</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>10.0.2.0/24 and 10.0.2.128/25</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="D" autocomplete="off"><span class="lesson-letter">D</span><span>All three</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> BIRD goes through the rules from the top, and stops at the first <em>accept</em> or <em>reject</em> that fits. For 10.0.2.0/24 that is the first rule, so the last one never sees this route.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> BIRD goes through the rules from the top, and stops at the first <em>accept</em> or <em>reject</em> that fits. The first rule fits one network, exactly this one. The last rule refuses all others.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> In a filter, <em>=</em> means exactly this network. The upper half is a part of it, but 10.0.2.128/25 is a route of its own. So only the last rule fits it, and refuses it.</template>
+<template data-feedback="D"><strong>Your guess was not right.</strong> r2 decides what it announces, and r1 decides what it takes. The first rule takes 10.0.2.0/24, and the last one refuses all others.</template>
+<template data-feedback=""><strong>The answer is B.</strong> BIRD goes through the rules from the top, and stops at the first <em>accept</em> or <em>reject</em> that fits. The first rule fits one network, exactly this one. The last rule refuses all others.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on r1, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">BIRD 2.0.12 ready.
+Table master4:
+10.0.2.0/24          unicast [r2 05:13:03.465] * (100) [AS65002i]
+	via 10.0.12.2 on eth1</pre><p><strong>A filter asks its rules for every route.</strong> This is what it did with the three:</p><div class="table-box"><table>
+<thead><tr><th>Route</th><th>First rule</th><th>Last rule</th></tr></thead>
+<tbody>
+<tr><td>10.0.2.0/24</td><td>fits: <em>accept</em></td><td>not asked any more</td></tr>
+<tr><td>10.0.2.128/25</td><td>does not fit</td><td><em>reject</em></td></tr>
+<tr><td>10.0.3.0/24</td><td>does not fit</td><td><em>reject</em></td></tr>
+</tbody>
+</table></div><p>A rule without <em>if</em> fits every route. So the last rule says what happens to all that is left.</p><p><strong>r2 does not hear about it.</strong> It still announces three networks. On r1, the refused routes are just not there.</p><p><strong>The whole file.</strong> On r1, this prints it with a number in front of each line. The option <code>-n</code> does that:</p><pre class="code-block code-form">cat -n /etc/bird/r2.conf</pre><pre class="output output-fixed">     1	local as 65001;
+     2	neighbor 10.0.12.2 as 65002;
+     3	ipv4 { export all; import filter {
+     4	  if net = 10.0.2.0/24 then accept;
+     5	  reject;
+     6	}; };</pre><p>The first brace of the last line ends the filter, and the second one ends the settings for IPv4.</p><p><strong>To change one line only,</strong> put its number before the <em>s</em> of <code>sed</code>. This changes line 5, and no other:</p><pre class="code-block code-form">sed -i 5s/reject/accept/ /etc/bird/r2.conf</pre><p><strong>A filter can also change a route.</strong> In 19.3, a local preference counted for all the routes of a neighbour. In a filter it is called <code>bgp_local_pref</code>, and you can give it to one network only:</p><pre class="output output-fixed">bgp_local_pref = 50;
+if net = 10.0.2.0/24 then bgp_local_pref = 200;
+accept;</pre><p>A rule that sets a number does not end the filter. So BIRD goes on to the next rule. Here 10.0.2.0/24 first gets 50 and then 200, and is taken. Every other route is taken with 50.</p><p><strong>Policy</strong> is the word for what an owner decides: which routes to take, which to announce, and which to prefer. The filters write it down.</p><h3>Watch for</h3><p>A filter that says neither <em>accept</em> nor <em>reject</em> for a route refuses it. It is clearer to write the last rule all the same.</p>
+<p class="takeaway"><strong>Remember:</strong> a filter reads its rules from the top, and the first <em>accept</em> or <em>reject</em> that fits a route decides.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, ping the shop. Who answers, and why?<pre class="code-block code-form">ping -c 1 10.0.3.10</pre></li>
+<li>On r1, let the last rule take everything, and let BIRD read the file:<pre class="code-block code-form">sed -i 5s/reject/accept/ /etc/bird/r2.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+<li>Count to three. What does r1 have from r2 now?<pre class="code-block code-form">birdc show route protocol r2</pre></li>
+<li>Ping the shop from the pc again.</li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix, and who owns which network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 364" role="img" aria-label="The pc, at 10.7.1.10, is behind r1, AS 65010. r1 has two neighbours. One is r2, AS 65020, at 10.7.12.2, which owns 10.7.2.0/24. The other is r3, AS 65030. Behind r3 is r4, AS 65040, which owns 10.7.4.0/24, the network of the server at 10.7.4.10."><line class="net-wire" x1="58" y1="44" x2="206" y2="44"/><line class="net-wire" x1="206" y1="44" x2="354" y2="44"/><line class="net-wire" x1="206" y1="64" x2="206" y2="170"/><line class="net-wire" x1="252" y1="190" x2="308" y2="190"/><line class="net-wire" x1="354" y1="210" x2="354" y2="290"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">AS 65020</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.2.0/24</text><rect class="net-box" x="160" y="170" width="92" height="40" rx="8"/><text class="net-name" x="206" y="196" text-anchor="middle">r3</text><text class="net-addr" x="206" y="234" text-anchor="middle">AS 65030</text><rect class="net-box" x="308" y="170" width="92" height="40" rx="8"/><text class="net-name" x="354" y="196" text-anchor="middle">r4</text><rect class="net-box" x="308" y="290" width="92" height="40" rx="8"/><text class="net-name" x="354" y="316" text-anchor="middle">server</text><text class="net-addr" x="354" y="354" text-anchor="middle">10.7.4.10</text><text class="net-addr" x="198" y="88" text-anchor="end">AS 65010</text><text class="net-addr" x="354" y="128" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="346" y="232" text-anchor="end">AS 65040</text><text class="net-addr" x="346" y="252" text-anchor="end">10.7.4.0/24</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The picture shows who owns which network. The server is behind r4, but the pc gets no reply from it. Somebody at r2 has typed a wrong number, so r2 announces the network of the server as its own. r1 believes it. Mistakes like this happen on the internet too.</p><p>You can change only r1, because the other routers belong to others.</p><p><strong>Should work:</strong> r1 takes 10.7.2.0/24 from r2, and nothing else. The pc gets a reply from 10.7.4.10.</p>
+<ol class="step-how">
+<li>On the pc, ping the server. Which router answers?<pre class="code-block code-form">ping -c 1 10.7.4.10</pre></li>
+<li>On r1, look at the two ways. Which path is shorter, and which one ends at the real owner?<pre class="code-block code-form">birdc show route for 10.7.4.10 all</pre></li>
+<li>On r1, read the filter:<pre class="code-block code-form">cat -n /etc/bird/r2.conf</pre></li>
+<li>Mend one line. N is its number:<pre class="code-block code-form">sed -i Ns/OLD/NEW/ /etc/bird/r2.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 20.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/bgp-policy/">Back to Chapter 20</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs. This page does not say how a filter is written."},{"page":"ping.8","anchor":"c","note":"ping -c 1 sends one ping."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/bgp-policy/">Chapter 20 lessons</a><a rel="next" href="../20-2/">20.2 A firm between two providers</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

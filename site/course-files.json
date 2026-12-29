@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "ebeeae79d67f378daddc91407532baa96566168604573d721f0b1ec41ef1c9a3",
+ "id": "35415633b75e9f15b684b81165df22a0a5b70155305fcc87fc4b03de54da4097",
  "runtime": null,
- "bytes": 52112832,
+ "bytes": 52136445,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -23,6 +23,11 @@
    "path": "chapters/bgp-paths/index.html",
    "bytes": 4426,
    "sha256": "9341e34af3eaab5a1e28bd9edad2e9540b74945e3e8f5198f15d56114d2649fc"
+  },
+  {
+   "path": "chapters/bgp-policy/index.html",
+   "bytes": 4383,
+   "sha256": "9b8472ff0f92f92211ba5a5d379b10d34f2888624f2bd4f306e7d7eedd613689"
   },
   {
    "path": "chapters/bgp-sessions/index.html",
@@ -141,8 +146,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 23809,
-   "sha256": "134763b04aaf9fd9249c874cd260dcb7f91a246bec662887164a398a58a54a5c"
+   "bytes": 23758,
+   "sha256": "b51c99a646143fd7bfc1897a1a616ab3fed5afcc2fea4eef5d6eb948629ce12f"
   },
   {
    "path": "lab.mjs",
@@ -673,6 +678,46 @@
    "path": "lessons/2-task/lesson.mjs",
    "bytes": 3736,
    "sha256": "201c0a987a95d7eec7f004ab3340f4f0981242ddd934472a1b4c8455cef647a2"
+  },
+  {
+   "path": "lessons/20-1/index.html",
+   "bytes": 18390,
+   "sha256": "998d963123e281040c9d420cd5ad87ea3107b893819b06b32b35128137d07ab9"
+  },
+  {
+   "path": "lessons/20-1/lesson.mjs",
+   "bytes": 3758,
+   "sha256": "463aa4c63d120329aa4a37b5e05d0506795d6cc963851c1f12efa7efff66b948"
+  },
+  {
+   "path": "lessons/20-2/index.html",
+   "bytes": 18048,
+   "sha256": "d459788e59d25d68e41b160775a61cfc6b424dec798200be8d24a85f323c5b38"
+  },
+  {
+   "path": "lessons/20-2/lesson.mjs",
+   "bytes": 4501,
+   "sha256": "6fd0bb8ddf12ff3cc0b4e4a812a635ec8cf8e81fd4d45057742f7f5d02ba37aa"
+  },
+  {
+   "path": "lessons/20-3/index.html",
+   "bytes": 19826,
+   "sha256": "c687fe2cc6f60f9624417f03980b5bdf4c11a4a7632fb891c4787d31e37861eb"
+  },
+  {
+   "path": "lessons/20-3/lesson.mjs",
+   "bytes": 4038,
+   "sha256": "0eaab861005aa584a58c111b4f77bc5add79ee6ecca6cf677807f1fbc4759f09"
+  },
+  {
+   "path": "lessons/20-task/index.html",
+   "bytes": 10559,
+   "sha256": "89c33e65fd88e0f8d1f9597b0131e13d92c76746ffff5f75e141813eec21bcac"
+  },
+  {
+   "path": "lessons/20-task/lesson.mjs",
+   "bytes": 6757,
+   "sha256": "ff43b877add9913386d2e0f6c98e86fb872d57a29621332371d4ba64a2a691c7"
   },
   {
    "path": "lessons/22-1/index.html",
@@ -2070,6 +2115,11 @@
    "sha256": "de127740464700bb7b827a42e1a6c8b8f6c11ddb287fd4087aed1ef5213d4864"
   },
   {
+   "path": "networks/bgp-bad-news.tar.gz",
+   "bytes": 8559,
+   "sha256": "44abccc9733d5cac1ca6dc0906773806090af6c7112dbef704152aa4860b4230"
+  },
+  {
    "path": "networks/bgp-dear-line.tar.gz",
    "bytes": 8626,
    "sha256": "9d9a8c15963141c167997d90e9675082c2ddd1e6919381e85101ec40ad0afb2e"
@@ -2078,6 +2128,11 @@
    "path": "networks/bgp-far-network.tar.gz",
    "bytes": 6879,
    "sha256": "470c12e0847c765dbcec07374b0c5aa42b6d25f15a484922ae8c219f3019b15e"
+  },
+  {
+   "path": "networks/bgp-half-a-network.tar.gz",
+   "bytes": 7496,
+   "sha256": "8a9fe0dd4bf093b3514f5676ef6f1fa886d05630ad65e9baee9ba67207d65f03"
   },
   {
    "path": "networks/bgp-long-way.tar.gz",
@@ -2105,14 +2160,34 @@
    "sha256": "d5b2ce6bf2cb63ba97c247a61a84696370027dee6034213f6a8a4e6b0a4dcfb7"
   },
   {
+   "path": "networks/bgp-policy-task.tar.gz",
+   "bytes": 9939,
+   "sha256": "e7a765c36d8019fcad117d92370b6232bff85d550c6abbfed90ea71351bb9c95"
+  },
+  {
    "path": "networks/bgp-ring.tar.gz",
    "bytes": 7773,
    "sha256": "728041d9e542b15e1e89c5a0b48a55c347252c284fcad23fbdabb10760779a30"
   },
   {
+   "path": "networks/bgp-stranger.tar.gz",
+   "bytes": 9140,
+   "sha256": "59a76cfa97aff8a3e9112e3679eae6878950d94f7fe6a595ada21b36f345a0fa"
+  },
+  {
+   "path": "networks/bgp-strangers.tar.gz",
+   "bytes": 9140,
+   "sha256": "c70cbe99951219607d55f9b7aa5beb924aac159996060fa877ed1824b31c4437"
+  },
+  {
    "path": "networks/bgp-task.tar.gz",
    "bytes": 7704,
    "sha256": "b72fe9512afc9915899b770516d86430649a1a883dd88f0514cc20f43d4f5b0c"
+  },
+  {
+   "path": "networks/bgp-three-corners.tar.gz",
+   "bytes": 7206,
+   "sha256": "38015ced93551c86fffd549e91f9f5674f75a3208b1255ec9088e338fec74a53"
   },
   {
    "path": "networks/bgp-three-firms.tar.gz",
@@ -2123,6 +2198,11 @@
    "path": "networks/bgp-three-ways.tar.gz",
    "bytes": 7408,
    "sha256": "37ceab2bcaf77ce24447e7c56bea675b9f01b4bf19c823aa38722d943263549f"
+  },
+  {
+   "path": "networks/bgp-two-lines.tar.gz",
+   "bytes": 6519,
+   "sha256": "6411bc751db36db5e0a7394ef2b468ae7c52a77f8e3912e0ed507a9fe2f4f7a9"
   },
   {
    "path": "networks/bgp-wrong-address.tar.gz",
