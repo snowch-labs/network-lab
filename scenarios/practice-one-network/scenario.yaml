@@ -12,7 +12,8 @@
 # runs the checks after it, and builds the network anew when one of them does not pass.
 #
 # The two cables between the switches are slow on purpose, as in chapter 4: every frame waits 100 ms at each end, and at most 3 wait
-# at a time. So a loop goes on for ever, but stays small enough for the emulator on a phone. STP's own messages do not wait.
+# at a time. So a loop goes on for ever, but stays small enough for the emulator on a phone. Broadcasts have a queue of their own.
+# STP's own messages do not wait.
 version: 1
 name: practice-one-network
 title: A house and a barn
@@ -197,10 +198,14 @@ hosts:
           echo 0 > /proc/sys/net/ipv4/icmp_ratelimit
           nft flush ruleset; ip link set lo up; ip link del farm 2>/dev/null; ip link del guests 2>/dev/null
           for p in eth0 eth1 eth2 eth3 eth4; do tc qdisc del dev $p root 2>/dev/null; ip link set $p down; ip -4 addr flush dev $p; ip link set $p mtu 1500; done
-          for p in eth2 eth3; do tc qdisc replace dev $p root handle 1: prio && tc qdisc replace dev $p parent 1:2 netem delay 100ms limit 3 || exit 1; done
+          for p in eth2 eth3; do tc qdisc replace dev $p root handle 1: prio && tc qdisc replace dev $p parent 1:2 netem delay 100ms limit 3 && tc qdisc replace dev $p parent 1:3 netem delay 100ms limit 3 || exit 1; done
           ip link add farm type bridge forward_delay 200 max_age 600 mcast_snooping 0 ageing_time 1000; ip link set farm up
           for p in eth0 eth1 eth2; do ip link set $p master farm up || exit 1; done; ip link set eth3 master farm
           ip link add guests type bridge mcast_snooping 0; ip link set guests up; ip link set eth4 master guests up
+          # Broadcasts wait in a queue of their own (1:3). Else the replies that go round in a loop would push the questions out, by chance.
+          nft add table netdev lab; for p in eth0 eth1 eth2 eth3 eth4; do
+            nft "add chain netdev lab $p { type filter hook ingress device $p priority 0; }" && nft add rule netdev lab $p ether daddr ff:ff:ff:ff:ff:ff meta priority set 1:3 || exit 1
+          done
       /etc/lab/compare:
         content: |
           # Says what of this switch is not as the plan says, one word for each. With a word, only that. ports and settings have to be asked for.
@@ -229,9 +234,13 @@ hosts:
           echo 0 > /proc/sys/net/ipv4/icmp_ratelimit
           nft flush ruleset; ip link set lo up; ip link del farm 2>/dev/null; ip link del guests 2>/dev/null
           for p in eth0 eth1 eth2 eth3 eth4; do tc qdisc del dev $p root 2>/dev/null; ip link set $p down; ip -4 addr flush dev $p; ip link set $p mtu 1500; done
-          for p in eth0 eth1; do tc qdisc replace dev $p root handle 1: prio && tc qdisc replace dev $p parent 1:2 netem delay 100ms limit 3 || exit 1; done
+          for p in eth0 eth1; do tc qdisc replace dev $p root handle 1: prio && tc qdisc replace dev $p parent 1:2 netem delay 100ms limit 3 && tc qdisc replace dev $p parent 1:3 netem delay 100ms limit 3 || exit 1; done
           ip link add farm type bridge forward_delay 200 max_age 600 mcast_snooping 0 ageing_time 1000; ip link set farm up
           for p in eth0 eth2 eth3 eth4; do ip link set $p master farm up || exit 1; done; ip link set eth1 master farm
+          # Broadcasts wait in a queue of their own (1:3). Else the replies that go round in a loop would push the questions out, by chance.
+          nft add table netdev lab; for p in eth0 eth1 eth2 eth3 eth4; do
+            nft "add chain netdev lab $p { type filter hook ingress device $p priority 0; }" && nft add rule netdev lab $p ether daddr ff:ff:ff:ff:ff:ff meta priority set 1:3 || exit 1
+          done
       /etc/lab/compare:
         content: |
           # Says what of this switch is not as the plan says, one word for each. With a word, only that. ports and settings have to be asked for.
@@ -395,57 +404,57 @@ checks:
   camera-reaches-disk:
     description: the camera asks who has the address of the disk, and gets a reply from it every time
     host: camera
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126; ip neigh flush dev eth0
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126; ip neigh flush dev eth0
     timeout: 30
-    expect: {contains: "3 received, 0% packet loss"}
+    expect: {contains: "5 received, 0% packet loss"}
   scales-reach-disk:
     description: the scales ask who has the address of the disk, and get a reply from it every time
     host: scales
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126; ip neigh flush dev eth0
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126; ip neigh flush dev eth0
     timeout: 30
-    expect: {contains: "3 received, 0% packet loss"}
+    expect: {contains: "5 received, 0% packet loss"}
   pump-reaches-pc:
     description: the pump asks who has the address of the pc, and gets a reply from it every time
     host: pump
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.10; ip neigh flush dev eth0
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.10; ip neigh flush dev eth0
     timeout: 30
-    expect: {contains: "3 received, 0% packet loss"}
+    expect: {contains: "5 received, 0% packet loss"}
   disk-reaches-camera:
     description: the disk asks who has the address of the camera, and gets a reply from it every time
     host: disk
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.30; ip neigh flush dev eth0
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.30; ip neigh flush dev eth0
     timeout: 30
-    expect: {contains: "3 received, 0% packet loss"}
+    expect: {contains: "5 received, 0% packet loss"}
   disk-reaches-scales:
     description: the disk asks who has the address of the scales, and gets a reply from it every time
     host: disk
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.20; ip neigh flush dev eth0
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.20; ip neigh flush dev eth0
     timeout: 30
-    expect: {contains: "3 received, 0% packet loss"}
+    expect: {contains: "5 received, 0% packet loss"}
   pc-reaches-disk:
     description: the pc asks who has the address of the disk, and gets a reply from it every time
     host: pc
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126; ip neigh flush dev eth0
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126; ip neigh flush dev eth0
     timeout: 30
-    expect: {contains: "3 received, 0% packet loss"}
+    expect: {contains: "5 received, 0% packet loss"}
   pc-reaches-camera:
     description: the pc asks who has the address of the camera, and gets a reply from it every time
     host: pc
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.30; ip neigh flush dev eth0
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.30; ip neigh flush dev eth0
     timeout: 30
-    expect: {contains: "3 received, 0% packet loss"}
+    expect: {contains: "5 received, 0% packet loss"}
   pc-reaches-scales:
     description: the pc asks who has the address of the scales, and gets a reply from it every time
     host: pc
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.20; ip neigh flush dev eth0
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.20; ip neigh flush dev eth0
     timeout: 30
-    expect: {contains: "3 received, 0% packet loss"}
+    expect: {contains: "5 received, 0% packet loss"}
   pc-reaches-pump:
     description: the pc asks who has the address of the pump, and gets a reply from it every time
     host: pc
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.40; ip neigh flush dev eth0
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.40; ip neigh flush dev eth0
     timeout: 30
-    expect: {contains: "3 received, 0% packet loss"}
+    expect: {contains: "5 received, 0% packet loss"}
   # The plan. HOST-plan is its interfaces and addresses at once; the others are its layers, for the page to say which one it is.
   pc-plan:
     description: the interfaces and addresses of pc are those of the plan
@@ -636,7 +645,7 @@ checks:
       ip -o link show up dev eth3 | grep -q " master farm " || { echo quiet; exit; }
       for i in 1 2 3 4; do
         arping -D -q -c 1 -w 1 -I farm 10.6.8.30 >/dev/null 2>&1
-        [ -n "$(for p in eth2 eth3; do timeout 4 tcpdump -n -i $p -Q in -c 12 arp >/dev/null 2>&1 && echo $p & done; wait)" ] || { echo quiet; exit; }
+        [ -n "$(for p in eth2 eth3; do timeout 4 tcpdump -n -i $p -Q in -c 12 ether broadcast >/dev/null 2>&1 && echo $p & done; wait)" ] || { echo quiet; exit; }
         sleep 2
       done
       echo loop

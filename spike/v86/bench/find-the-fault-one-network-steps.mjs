@@ -98,7 +98,7 @@ const {look, sections: faults} = sectionsOf(data, {"pump-has-40": true, "pump-ha
   // In a loop, what gets through between the pc and the disk is chance: they are on one switch.
   "spare-on": {
     either: ["pc-reaches-disk"],
-    shows: [["pc", `ping -c 10 -i 0.4 -W 2 ${CAMERA}`, /10 packets transmitted, [01] received/], ["pc", "timeout 9 tcpdump -n -c 20 arp", /(who-has 10\.6\.8\.\d+ tell 10\.6\.8\.\d+,)[^]*\1[^]*\1/], ["switch-1", "bridge link", /eth3@if\d+: <BROADCAST,MULTICAST,UP,LOWER_UP> /]],
+    shows: [["pc", `ping -c 10 -i 0.4 -W 2 ${CAMERA}`, /10 packets transmitted, [0-7] received/], ["pc", "timeout 9 tcpdump -n -c 20 arp", /(who-has 10\.6\.8\.\d+ tell 10\.6\.8\.\d+,)[^]*\1[^]*\1/], ["switch-1", "bridge link", /eth3@if\d+: <BROADCAST,MULTICAST,UP,LOWER_UP> /]],
     // The wrong one of the two cables is off now. The farm works, over the spare one.
     wrong: [{run: [set("switch-1", "eth2", "down")], hints: {"first-cable-1": false}, fails: ["switch-1-link"], slip: 0}, {run: [set("switch-2", "eth0", "down")], hints: {"first-cable-2": false}, fails: ["switch-2-link"], slip: 1},
       // No broadcasts on the spare port of one switch: the questions still go round, the other way. Then the port in the guests’ switch.
