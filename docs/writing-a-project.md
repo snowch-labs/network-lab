@@ -85,8 +85,12 @@ For a word, the form is that of a chapter task: `<form class="term-form">` with 
 
 A project that only asks for commands is a list to type. Let the learner decide something in each step: which size, which host, which way.
 
+**Fields for files.** `mountProject({..., files: mountFiles})`, with `mountFiles` from `site/file-field.mjs`. A field is a `lesson-code` box with `data-file` and `data-host`, as in lesson 26.1, inside
+`step-body` of the step that it belongs to. It is out of sight until the learner has come to the step, and can only be read when they have left it. Each step has files of its own, and the scenario
+has all of them from the start, with the text that the page has: a `begin-N` changes none of them. The host needs their folder in `private_dirs`.
+
 **More programs, or a kernel module.** `machine: {...machine, tools: programs('nft-modules', 'two parts of nftables')}`, with `programs` from `site/programs.mjs`, and
-`export const tools = "nft-modules";` in the steps file. A module needs no new machine: `site/nft-modules/` has two, and its build script is the model for others. A service of the
+`export const tools = "nft-modules";` in the steps file, or a list such as `["bpf-tools", "nft-modules"]`. A module needs no new machine: `site/nft-modules/` has two, and its build script is the model for others. A service of the
 scenario loads them:
 
 ```sh
@@ -106,7 +110,7 @@ One network that the learner sees with its whole plan, broken by one of several 
 | `site/practice/FOLDER/index.html` | The page: copy the one of `find-the-fault`. The texts, the picture, the plan, the order of checking, the Manuals list and the number of faults are the page's own |
 | `site/practice/FOLDER/page.mjs` | Copy it as it is |
 | `site/practice/FOLDER/practice-faults.mjs` | All data: the comments at the top of the one in `find-the-fault` and of `site/practice.mjs` say what each part means |
-| `tests/FOLDER-browser.cjs` | One call of `testPractice` in `tests/practice.cjs`, with the port, some wrong mends, and `walk` |
+| `tests/FOLDER-browser.cjs` | One call of `testPractice` in `tests/practice.cjs`, with the port, some wrong mends, `walk`, and `slower: 2` when the network needs long to settle |
 
 **The faults.** From 8 to 14, and each is one that a lesson of the course up to this part taught: `lesson` names it, with its title. Several faults share one sentence of `say`, which
 names no layer, no program and no host that is to blame. A fault is in one place, stays until it is mended there, and can be found with commands that the learner knows, one at a time. What depends
@@ -116,23 +120,23 @@ on chance, or on the speed of the computer, is no fault.
 has the checks that say that the network is as planned, and `hints` those that only choose a hint. Every host that a fault, or a likely wrong mend, can change needs a check in some `plan`:
 otherwise Check says that nothing else is broken, and that is false.
 
-**One check for a host.** `HOST-link`, `HOST-address`, `HOST-route` and `HOST-forwarding` are run as one check, `HOST-plan`, and one by one only when that fails. So the scenario has `HOST-plan` for every host
-that has one of them, and it fails when any of them does. `hostLayers: ['link', 'address', 'vlan']` names other layers for it, and `hostLayers: []` turns it off.
+**One check for a host.** The checks in `plan` that are named `HOST-LAYER`, such as `r1-link` and `r1-route`, are run as one check, `HOST-plan`, and one by one only when that fails. So the scenario has `HOST-plan`
+for every host that has one of them, and it fails when any of them does. `hostLayers: ['link', 'address']` does this for some layers only, and `hostLayers: []` for none.
 
 **What a page can set in its data,** when the usual is not right:
 
 | Name | What it does |
 |---|---|
-| `place: 'the network of the club'` | What the page calls the network, as inside a sentence. Without it, "the network of the firm" |
+| `place: 'the network of the club'` | What the page calls the network, as inside a sentence. The browser test waits for it too. Without it, "the network of the firm" |
 | `machine: {...machine, tools: programs('bird-evpn', 'BIRD')}` | More programs for the machine, from `site/programs.mjs`. The steps file then has `export const tools = "bird-evpn";` |
-| `first: ['settled']` | Checks that wait until the network has settled. They run one after the other before all others, and decide nothing |
+| `first: ['settled']` | Checks that wait until the network has settled. They run side by side before all others, and decide nothing |
 | `first: false` on a layer | Hint does not wait before it looks at this layer, such as Link and Address |
 | `hostLayers` | See above |
 | `rebuild: true` | Another fault builds the network from nothing, and the scenario needs no `as-planned` |
 
 **A network with BIRD, or with anything else that needs time.** After a build, and after each mend, the sessions need seconds. A check that looks at once says that a good mend is wrong. So:
 
-- `settled` passes as soon as every session and every route of the plan is there. With the fault still there that never comes, so it gives up at its `timeout`, and each Check waits that long.
+- A check such as `settled`, or one for each router, passes as soon as every session and every route of the plan is there. With the fault still there that never comes, so it gives up at its `timeout`, and each Check waits that long.
   Make it end early when nothing moves any more, for example when the output of `birdc show protocols` and `ip route` was the same for some seconds, longer than the longest timer that a mend starts.
 - `LAB_TIMEOUT_SCALE` is 2 on the page, and `timeout` of a check is multiplied by it. A loop of your own is not, unless you write it.
 - Choose short timers in the settings of BIRD (hello, dead, hold, connect retry), and say so in the plan when the learner sees them.

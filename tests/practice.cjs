@@ -14,12 +14,14 @@ const {pathToFileURL} = require('node:url');
 const {serve} = require('./serve.cjs');
 
 const [root = '.work/web', ...wanted] = process.argv.slice(2), runs = wanted.length ? wanted : ['390-light', '1200-dark'];
-const SHOTS = process.env.SHOTS || '.work/shots', SLOW = +process.env.SLOW || 1, MINUTE = 60_000 * Math.max(1, SLOW);
+const SHOTS = process.env.SHOTS || '.work/shots', SLOW = +process.env.SLOW || 1;
 
 // walk: the fault after whose mend the test asks for every hint.
 // The page's place, layers and number of faults come from its data. At least four faults, so that each width has two.
+// slower: how many times longer the waits may be, for a network that needs long to settle.
 // wrong: {FAULT: {run: [[host, command]...], says}}: a wrong mend for some faults. number: which line has the handle in the place of NUMBER.
-exports.testPractice = async ({folder, port, wrong, number, walk}) => {
+exports.testPractice = async ({folder, port, wrong, number, walk, slower = 1}) => {
+  const MINUTE = 60_000 * Math.max(1, SLOW) * slower;
   const data = (await import(pathToFileURL(path.resolve(__dirname, `../site/practice/${folder}/practice-faults.mjs`)))).default, {place = 'the network of the firm'} = data;
   const BASE = `http://127.0.0.1:${port}/network-lab/`, PAGE = `${BASE}practice/${folder}/`, KEY = `network-lab:lesson:${data.id}`, TERM = '#term-practice', total = data.faults.length;
 

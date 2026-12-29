@@ -6,14 +6,13 @@
 //   - the page's mend, with what stands in the place of NUMBER, and another one: every check passes
 // After each of them the network goes back to the plan, and gets the fault again, as on the page (site/practice.mjs). With rebuild: true
 // in the page's data, it is built from nothing each time.
-const HOST_LAYERS = ["link", "address", "route", "forwarding"];
 export function sectionsOf(data, usually, cases) {
-  const {hostLayers = HOST_LAYERS, first = [], hintChecks = [], slips: common = []} = data;
+  const {hostLayers = data.layers.map(layer => layer.key), first = [], hintChecks = [], slips: common = []} = data;
   const works = Object.keys(data.works), plan = Object.assign({}, ...data.layers.map(layer => layer.plan)), names = Object.keys(plan);
   const hostOf = name => data.hosts.find(host => hostLayers.some(layer => name === `${host}-${layer}`)), rest = names.filter(name => !hostOf(name));
   const planned = data.hosts.filter(host => names.some(name => hostOf(name) === host));
   const lane = checks => `LAB_TIMEOUT_SCALE=2 lab-check ${checks.join(" ")}`;
-  const wait = first.length ? `${lane(first)} >/dev/null; ` : "";
+  const wait = first.length ? `( ${first.map(name => lane([name])).join(" & ")} & wait ) >/dev/null; ` : "";
   // The checks as Check on the page runs them: first those that wait, then its lanes side by side, and then the hints.
   function look(fails = [], hints, either = []) {
     for (const name of fails) if (![...works, ...names].includes(name)) throw new Error(`No check ${name}`);
