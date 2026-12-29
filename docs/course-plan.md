@@ -681,7 +681,7 @@ Tried in the guest: EVPN with BIRD 2.20.1, for chapter 28. FRR needs 15 to 16 MB
 
 Project (optional): **Keep a small data centre running.** Planned, as `site/projects/small-data-centre`. It uses what chapters 27 to 29 taught.
 
-Practice (optional): **Find the fault, in a data centre.** Planned, as `site/practice/find-the-fault-data-centre`. The same idea, in a small fabric.
+Practice (optional): **Find the fault, in a data centre.** **Online**, from [practice/find-the-fault-data-centre.md](practice/find-the-fault-data-centre.md). The same idea, in a small fabric of a weather service: ten faults from chapters 27 to 29, and half of them stop nothing.
 
 ### 27. Spine and leaf
 
