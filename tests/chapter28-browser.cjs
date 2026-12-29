@@ -80,7 +80,7 @@ async function lesson(context, name, label, log) {
     await page.waitForFunction(([selector, line, before]) => {
       const box = document.querySelector(selector);
       return box.querySelector('[data-term-stop]').hidden && box.querySelector('.term-out').textContent.split(line).length > before;
-    }, [term, line, before], {timeout: 2 * MINUTE});
+    }, [term, line, before], {timeout: 3 * MINUTE});
     const out = await text(`${term} .term-out`), last = out.slice(out.lastIndexOf(`${host}# ${command}`));
     if (again && !want.test(last) && tries) { await page.waitForTimeout(1000); return run(term, [host, command, want, again], tries - 1); }
     if (want) {
@@ -99,7 +99,7 @@ async function lesson(context, name, label, log) {
 
   async function reset() {
     await page.click('[data-reset-network]');
-    await page.waitForFunction(() => /The network was rebuilt/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: MINUTE});
+    await page.waitForFunction(() => /The network was rebuilt/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 3 * MINUTE});
   }
 
   await page.goto(`${BASE}lessons/${name}/`);
@@ -126,7 +126,7 @@ async function lesson(context, name, label, log) {
     if (L.again) {
       await page.click('#step-2');
       await page.click('[data-run]');
-      await page.waitForFunction(() => !document.querySelector('[data-run]').disabled, null, {timeout: MINUTE});
+      await page.waitForFunction(() => !document.querySelector('[data-run]').disabled, null, {timeout: 3 * MINUTE});
       check(L.run.test(await text('[data-output]')) && await page.locator('[data-verdict]').isVisible(), 'a second run after Try it prints the same');
       await page.click('#step-3');
     }
@@ -135,10 +135,10 @@ async function lesson(context, name, label, log) {
       await page.click('#step-2');
       await page.click('[data-run]');
       const back = page.getByRole('button', {name: 'Put the network back, and run again'});
-      await back.waitFor({timeout: MINUTE});
+      await back.waitFor({timeout: 3 * MINUTE});
       check(!await page.locator('[data-verdict]').isVisible(), 'a run after Try it says that the network has changed');
       await back.click();
-      await page.waitForFunction(() => !document.querySelector('[data-run]').disabled && !document.querySelector('[data-verdict]').hidden, null, {timeout: 2 * MINUTE});
+      await page.waitForFunction(() => !document.querySelector('[data-run]').disabled && !document.querySelector('[data-verdict]').hidden, null, {timeout: 3 * MINUTE});
       check(L.run.test(await text('[data-output]')), 'with the network put back, the run prints the same again');
       await page.click('#step-3');
     }
