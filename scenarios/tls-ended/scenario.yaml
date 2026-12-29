@@ -54,7 +54,7 @@ faults:
   certificate-has-ended:
     description: the certificate of web ended on 1 April 2025
     apply:
-      - {host: web, run: "LAB_BY=root lab-cert ended /etc/nginx/tls/tickets.crt /etc/nginx/tls/tickets.key tickets.zoo.test && nginx -s reload"}
+      - {host: web, run: "LAB_BY=root lab-cert ended /etc/nginx/tls/tickets.crt /etc/nginx/tls/tickets.key tickets.zoo.test && nginx -s reload && sleep 1"}
     revert:
       - {host: web, run: "LAB_BY=root lab-cert sign /etc/nginx/tls/tickets.crt /etc/nginx/tls/tickets.key tickets.zoo.test && nginx -s reload"}
 

@@ -19,7 +19,7 @@ const NONE = /# [^\n]*\n$/;
 // Lets a session come up or go: the same command again until its output is right, for half a minute at most.
 const until = (host, command, want) => [host, command, want, true];
 const change = (host, name, from, to) => [host, `sed -i s/${from}/${to}/ /etc/bird/${name}.conf`, NONE], configure = host => [host, 'birdc configure', /\nReconfigur(ed|ation in progress)\n/];
-const cat = (host, name, want) => [host, `cat /etc/bird/${name}.conf`, want], session = (host, name, want) => [host, `birdc show protocols ${name}`, want], bfd = (host, want) => [host, 'birdc show bfd sessions', want];
+const cat = (host, name, want) => [host, `cat /etc/bird/${name}.conf`, want], session = (host, name, want) => until(host, `birdc show protocols ${name}`, want), bfd = (host, want) => [host, 'birdc show bfd sessions', want];
 // The summary of ping -q. A slow guest can add "+1 errors".
 const pings = (every, count, address, received) => ['pc', `ping -q -i ${every} -c ${count} ${address}`, new RegExp(`\\n${count} packets transmitted, ${received} received, `)];
 // The link or the switch works again 25 seconds after it broke: wait on the page, as the learner counts.

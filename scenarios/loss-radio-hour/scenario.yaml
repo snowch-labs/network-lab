@@ -29,7 +29,7 @@ services:
       read -r n; setsid sh /run/window.sh $n >/dev/null 2>&1 </dev/null &
       EOF
       cat > /run/window.sh <<'EOF'
-      [ $1 -ge 4 ] || exit; timeout 10 tcpdump --immediate-mode -Z root -n -c 1 'tcp dst port 6001 and tcp[tcpflags] & tcp-push != 0' >/dev/null 2>&1; sleep $1; nft flush chain ip radio off; sleep 1; nft add rule ip radio off 'tcp dport 6001 tcp flags & psh != 0 drop'
+      [ $1 -ge 4 ] || exit; timeout 10 tcpdump --immediate-mode -Z root -n -c 1 'tcp dst port 6001 and tcp[tcpflags] & tcp-push != 0' >/dev/null 2>&1; sleep $(($1 - 1)).8; nft flush chain ip radio off; sleep 1; nft add rule ip radio off 'tcp dport 6001 tcp flags & psh != 0 drop'
       EOF
       mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/log; setsid /run/bin/log -u TCP4-LISTEN:6001,reuseaddr,fork OPEN:/srv/log.txt,creat,trunc >/dev/null 2>&1 </dev/null &
       setsid socat -u UDP4-RECVFROM:9,fork EXEC:"sh /run/radio.sh" >/dev/null 2>&1 </dev/null &

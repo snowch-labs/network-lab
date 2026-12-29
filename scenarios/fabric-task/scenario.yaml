@@ -315,7 +315,7 @@ checks:
   leaf2-has-two-ways:
     description: leaf2 has a way through each spine to the other racks
     host: leaf2
-    run: 'for i in 1 2 3; do [ $(ip route show 10.7.1.0/24 proto bird | grep -cE ''nexthop via 10[.]7[.](1|2)2[.]1 '') = 2 ] && [ $(ip route show 10.7.3.0/24 proto bird | grep -cE ''nexthop via 10[.]7[.](1|2)2[.]1 '') = 2 ] && exit 0; sleep 0.5; done; exit 1'
+    run: 'for i in $(seq 8); do [ $(ip route show 10.7.1.0/24 proto bird | grep -cE ''nexthop via 10[.]7[.](1|2)2[.]1 '') = 2 ] && [ $(ip route show 10.7.3.0/24 proto bird | grep -cE ''nexthop via 10[.]7[.](1|2)2[.]1 '') = 2 ] && exit 0; sleep 0.5; done; exit 1'
     timeout: 30
     expect: {status: 0}
   leaf3-has-two-ways:

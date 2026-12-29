@@ -54,7 +54,7 @@ faults:
   sends-the-test-certificate:
     description: nginx sends the certificate that was made for a test
     apply:
-      - {host: web, run: "sed -i s/www.crt/test.crt/ /etc/nginx/conf.d/shop.conf && nginx -s reload"}
+      - {host: web, run: "sed -i s/www.crt/test.crt/ /etc/nginx/conf.d/shop.conf && nginx -s reload && sleep 1"}
     revert:
       - {host: web, run: "sed -i s/test.crt/www.crt/ /etc/nginx/conf.d/shop.conf && nginx -s reload"}
 

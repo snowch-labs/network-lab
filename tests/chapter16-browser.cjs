@@ -15,9 +15,10 @@ const {serve} = require('./serve.cjs');
 const [root = '.work/web', ...wanted] = process.argv.slice(2);
 const SHOTS = process.env.SHOTS || '.work/shots', PORT = 8176, BASE = `http://127.0.0.1:${PORT}/network-lab/`, MINUTE = 60_000;
 // Steps in a terminal: [host, command, what its output must show].
+// The old workers of nginx can answer for a moment after a reload, so reload waits a second.
 const NONE = /# [^\n]*\n$/, esc = text => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const quiet = (host, command) => [host, command, NONE], last = (host, command, text) => [host, command, new RegExp(`\\n${esc(text)}\\n$`)];
-const has = (host, command, text) => [host, command, new RegExp(esc(text))], reload = host => [host, 'nginx -s reload', /signal process started\n$/];
+const has = (host, command, text) => [host, command, new RegExp(esc(text))], reload = host => [host, 'nginx -s reload; sleep 1', /signal process started\n$/];
 const sed = (host, from, to, file) => quiet(host, `sed -i s/${from}/${to}/ ${file}`);
 const SELF = 'curl: (60) SSL certificate problem: self-signed certificate', NAME = name => `curl: (60) SSL: no alternative certificate subject name matches target host name '${name}'`;
 const REFUSED = (at, port) => new RegExp(`curl: \\(7\\) Failed to connect to ${esc(at)} port ${port} after \\d+ ms: Couldn't connect to server\\n$`);
