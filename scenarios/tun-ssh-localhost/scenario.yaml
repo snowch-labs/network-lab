@@ -15,8 +15,8 @@ keys:
 
 services:
   ssh-server:
-    description: sshd, with the host key that the pc knows. Its settings are in the guest's /etc/ssh/sshd_config
-    start: 'mkdir -p /run/sshd && "$(command -v sshd)" -h /etc/lab-ssh/host_key'
+    description: sshd, with the host key that the pc knows. Its settings are in the guest's /etc/ssh/sshd_config. -r keeps it from starting itself again for each login, which saves a sixth of the time
+    start: 'mkdir -p /run/sshd && "$(command -v sshd)" -r -h /etc/lab-ssh/host_key'
     stop: 'kill "$(cat /run/sshd.pid)"'
     check: 'ss -ltn "sport = :22" | grep -q LISTEN'
   knows-gate:

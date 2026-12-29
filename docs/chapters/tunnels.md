@@ -716,6 +716,8 @@ Text before the choices:
 > Now ssh listens at port 8080 of the pc. What comes in there goes through a tunnel, and then to *localhost*, port 80. The name **localhost** stands for 127.0.0.1, the loopback address (1.3).
 >
 > The pc has a web server at port 80, and gate has one too. The pc asks at port 8080.
+>
+> This network needs a little longer to start than others, because ssh logs in first.
 
 The command, on the pc:
 
@@ -1084,7 +1086,10 @@ hosts of the network to fix, and then the checks. The network was still broken e
 - **24.4** gate's page at port 8080, the pc's at port 80, and *Connection refused* for another host at port 8080. `ssh gate` ends at once, and the next command runs on the pc. Accepted: 10.7.2.80 or *web* as the target, an address in place of the name gate, and the options in one word. Refused: port 8081, a target where nobody is, and gate's own address.
 - **Task** Accepted: the commands of the answer; the same in another order, with another name, a port and an address; persistent-keepalive as well. Refused: every state on the way through the answer, with a check after each step; a wrong port; `0.0.0.0/0`; another network; no private key; a second peer; a new key in the file. The server on the hill reaches the pc after the first packet, and `wg show` on r1 then has the provider's address as the endpoint.
 
-**Time and memory.** On the cloud computer, a login with ssh took 1.8 to 2.7 s, and 12 to 17 s in a browser slowed to a quarter of its speed. With OpenSSH's default way to agree on keys it was 6 to 7 s, and 43 to 48 s. Dropbear took 1.9 s. With a forward up, `free` shows 24 of 95 MB free, and 28 before the login. A network of five hosts took 11 s to build, and 68 s at a quarter of the speed.
+**Time and memory.** On the cloud computer, a login with ssh took 1.8 to 2.7 s, and 12 to 17 s in a browser slowed to a quarter of its speed. With OpenSSH's default way to agree on keys it was 6 to 7 s, and 43 to 48 s. Dropbear took 1.9 s. With a forward up, `free` shows 24 of 95 MB free, and 28 before the login. `sshd -r` then took a sixth off each login.
+
+**The time to build a network,** in a browser slowed to a quarter of its speed, with two such browsers side by side: 52 to 61 s for the examples of 24.1 to 24.3 with five hosts, 69 s for the six hosts of the fix step of 24.2, and 54 to 61 s for the two and three hosts of 24.4. In the same test, the four hosts of 9.1 took 42 s and the six of the task of chapter 10 took 74 s. So a host costs about as much as
+in earlier chapters, and only 24.4 is slower for its size: it makes two keys, starts sshd and logs in. Its page says so. A trace of the first half of a build shows no single slow step, only many short programs at about 0.1 s each. They come from the shared compiler.
 
 **The manual page.** wg(8) says of `persistent-keepalive`, under `set`: "it represents, in seconds, between 1 and 65535 inclusive, how often to send an authenticated empty packet to the peer, for the purpose of keeping a stateful firewall or NAT mapping valid persistently."
 
