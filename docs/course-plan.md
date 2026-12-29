@@ -165,7 +165,7 @@ shared format is unchanged. A loop is safe when its cables are slow: 0.1 seconds
 
 ## Part 2: Between networks
 
-Project (optional): **Connect two branch offices.** From [projects/branch-offices.md](projects/branch-offices.md). A shop with a line to the internet, and a new
+Project (optional): **Connect two branch offices.** **Online**, from [projects/branch-offices.md](projects/branch-offices.md). A shop with a line to the internet, and a new
 depot with a router of its own, joined over a line, in five steps on one network: plan two networks beside one that is in use; the ways there and back, past an old route; one line
 to the internet for both; a firewall rule for one tablet that counts what it stops (its word is only in the manual); and a fault to find, a router that translates between the offices. It relies on chapters 1 to 10.
 
@@ -790,12 +790,12 @@ Three of them are near other pages, and differ like this:
 - **Containers on two machines** starts where the Part 5 project ends: that one is a container network on one machine.
 - **One address, three servers** compares two ways to move one address. Chapter 29 teaches BGP's way only.
 
-To settle before they are written:
+Settled for those that are written, and still to settle for the others:
 
-- **A home router from nothing:** written, from [projects/home-router.md](projects/home-router.md). The step for the manual is `dhcp-host` in
+- **A home router from nothing:** **online**, from [projects/home-router.md](projects/home-router.md). The step for the manual is `dhcp-host` in
   `man dnsmasq`. The guest needed nothing new. In the last step a neighbour at the same provider gets in through the
   router, which shows that address translation is no firewall.
-- **One address, many programs:** written, in [projects/many-programs.md](projects/many-programs.md). Its two kernel modules, `nft_numgen` (shares
+- **One address, many programs:** **online**, from [projects/many-programs.md](projects/many-programs.md). Its two kernel modules, `nft_numgen` (shares
   connections out) and `nft_hash` (keeps a client with one program), come with the page, from `site/nft-modules/`, so it needs no new
   machine. The client is on another network than the programs, or the replies would go around the translation.
 - **Containers on two machines:** six hosts and perhaps a router. Measure the memory and the time to build it on a

@@ -162,6 +162,13 @@ export const sections = {
     cmd("router", "nft flush chain ip nat postrouting", "nft add rule ip nat postrouting ip saddr 192.168.8.0/24 masquerade"), check(4),
     cmd("router", `sed -i /^server/d ${FILE}`), again, check(4, /no longer answers all names/),
   ],
+  // A rule of step 4 that names the house, and not eth1. In step 5 it is still there, and the page must not say that it is gone.
+  "5 after another rule": [
+    start(4), cmd("router", "nft add rule ip nat postrouting ip saddr 192.168.8.0/24 masquerade"), check(4),
+    sh("begin-5"), rule("incoming", REPLIES, DROP), rule("passing", DROP), check(5, /the list passing drops something that it needs/),
+    cmd("router", "nft flush chain ip guard passing"), rule("passing", REPLIES, DROP), check(5),
+    cmd("router", "nft flush chain ip nat postrouting"), check(5, /The rule for address translation from step 4 is gone/),
+  ],
   "4 answer": [start(4), ...answer(4, [["router"]]), check(4)],
   "5 the neighbour": [
     start(5), ["on neighbour wget -qO - 203.0.113.20", "Settings of the router."], ["on neighbour wget -qO - 192.168.8.20", "The printer is ready."], ["on neighbour ping -c 1 192.168.8.20", OK],

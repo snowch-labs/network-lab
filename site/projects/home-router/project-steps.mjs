@@ -131,7 +131,7 @@ mountProject({
       begin: 'begin-5', start: TO_5,
       hosts: ['router', 'laptop', 'printer', 'neighbour'], chips: ['nft -a list ruleset', 'wget -qO - 203.0.113.20', 'wget -qO - 192.168.8.20', 'wget -qO - www.news.test'],
       first: SETTLED,
-      checks: ['router-is-set-up', ...LEASES, ...NAMES, ...OUT, ...INSIDE, ...CLOSED], hintChecks: ['dnsmasq-runs', 'has-a-range', 'rule-for-outside', 'lists-are-there'],
+      checks: ['router-is-set-up', ...LEASES, ...NAMES, ...OUT, ...INSIDE, ...CLOSED], hintChecks: ['dnsmasq-runs', 'has-a-range', 'a-rule-translates', 'lists-are-there'],
       hint(ok, wrong) {
         const changed = changedRouter(ok), incoming = 'nft flush chain ip guard incoming', passing = 'nft flush chain ip guard passing';
         if (changed) return changed;
@@ -142,7 +142,7 @@ mountProject({
         if (!all(ok, LEASES)) return changedLeases(ok);
         if (!all(ok, NAMES) || !ok['router-reaches-web']) return '<p>The house reaches the router. But the router itself does not get every answer from outside, for a name that it asks for, or for a ping. Its own questions need replies too, and these meet the list <em>incoming</em>. Which rule lets replies in, and does it stand above the one that drops?</p>';
         if (!ok['only-outside-changed']) return `<p>A rule for address translation changes packets that go into the house now. That was right after step 4: ${RESET}.</p>`;
-        if (!ok['laptop-gets-the-news'] || !ok['printer-gets-the-news'] || !ok['laptop-pings-out']) return ok['rule-for-outside']
+        if (!ok['laptop-gets-the-news'] || !ok['printer-gets-the-news'] || !ok['laptop-pings-out']) return ok['a-rule-translates']
           ? '<p>The router gets its own answers. But the house does not get every page and every reply to a ping: the list <em>passing</em> drops something that it needs. Which rule lets replies in, and does it stand above the one that drops? And does a rule drop what comes from the house, too?</p>'
           : `<p>The rule for address translation from step 4 is gone, so the house gets no page. Put it back, or ${RESET}.</p>`;
         if (!ok['laptop-hears-of-errors']) return `<p>Replies come in. But the messages of other routers about the house's own packets do not, and <em>traceroute</em> on the laptop needs them. Which state do they have? The table is in ${lesson('10-3', 'lesson 10.3')}.</p>`;

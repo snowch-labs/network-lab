@@ -355,6 +355,11 @@ checks:
     host: router
     run: nft list ruleset
     expect: {regex: 'oif(name)? "eth1" .*(masquerade|snat to 203\.0\.113\.20)'}
+  a-rule-translates:
+    description: used to choose a hint - the list postrouting has a rule for address translation, whatever it names
+    host: router
+    run: nft list chain ip nat postrouting
+    expect: {regex: 'masquerade|snat to'}
 
   # Step 5: what the house needs
   laptop-gets-the-settings:

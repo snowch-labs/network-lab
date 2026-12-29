@@ -406,7 +406,7 @@ Closed hints:
 | `outside-reaches-the-house` | pass: the neighbour gets nothing from the printer, neither its page nor its port for print jobs, 631, nor a reply |
 | `a-port-opens-no-door` | pass: the neighbour gets nothing when it sends from port 53 or 80, and for names from an address that is new each time |
 | `nor-does-the-provider` | pass: the provider's router gets no page, no name and no reply either |
-| `dnsmasq-runs`, `has-a-range`, `rule-for-outside`, `lists-are-there` | not needed to pass; they only choose a hint |
+| `dnsmasq-runs`, `has-a-range`, `a-rule-translates`, `lists-are-there` | not needed to pass; they only choose a hint |
 
 | Result | Hint |
 |---|---|
@@ -418,7 +418,7 @@ Closed hints:
 | Another check of step 2 fails | As in step 3. |
 | A check of names, or `router-reaches-web`, fails | The house reaches the router. But the router itself does not get every answer from outside, for a name that it asks for, or for a ping. Its own questions need replies too, and these meet the list *incoming*. Which rule lets replies in, and does it stand above the one that drops? |
 | `only-outside-changed` fails | A rule for address translation changes packets that go into the house now. That was right after step 4: choose **Reset network**. |
-| `laptop-gets-the-news`, `printer-gets-the-news` or `laptop-pings-out` fails, `rule-for-outside` passes | The router gets its own answers. But the house does not get every page and every reply to a ping: the list *passing* drops something that it needs. Which rule lets replies in, and does it stand above the one that drops? And does a rule drop what comes from the house, too? |
+| `laptop-gets-the-news`, `printer-gets-the-news` or `laptop-pings-out` fails, `a-rule-translates` passes | The router gets its own answers. But the house does not get every page and every reply to a ping: the list *passing* drops something that it needs. Which rule lets replies in, and does it stand above the one that drops? And does a rule drop what comes from the house, too? |
 | `laptop-gets-the-news` or `printer-gets-the-news` fails | The rule for address translation from step 4 is gone, so the house gets no page. Put it back, or choose **Reset network**. |
 | `laptop-hears-of-errors` fails | Replies come in. But the messages of other routers about the house's own packets do not, and *traceroute* on the laptop needs them. Which state do they have? The table is in lesson 10.3. |
 | `router-hears-of-errors` fails | The house gets everything. But the messages of other routers about the router's own packets are dropped in *incoming*. Which state do they have? The table is in lesson 10.3. |
