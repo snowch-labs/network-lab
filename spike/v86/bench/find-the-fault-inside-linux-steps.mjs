@@ -13,7 +13,7 @@ const HOST_PORT = number => new RegExp(`^(port +vlan-id *\\n)?[^]*v-orders +${nu
 // The public keys of r1, and of r2 as it was last year.
 const R1 = data.chips.join(" ").match(/peer (\S+) allowed/)[1], OLD = "v4PwKuT/6vWZQOmP5XOjI+gIFDU4VI/E49iVfcruCDU=";
 
-const {look, sections: faults} = sectionsOf(data, {"web-listens": true, "trunk-has-20": true, "eth0-20-has-its-address": true, "r1-has-a-limit": true}, {
+const {look, sections: faults} = sectionsOf(data, {"web-listens": true, "web-gives-its-page": true, "eth0-20-lacks-its-prefix": false, "r2-has-its-key": true, "r2-file-has-its-key": true, "trunk-has-20": true, "eth0-20-has-its-address": true, "r1-has-a-limit": true}, {
   "end-in-web": {
     shows: [ping("desk", "10.30.10.50", HOST), inside("orders", "ip addr", /^1: lo: [^]*127\.0\.0\.1\/8(?![^]*\n\d+: )/), inside("web", "ip addr", /orders-in@[^]*web-in@|web-in@[^]*orders-in@/)],
     // The end alone, without what it loses on the way; and the address of orders in the wrong namespace.
@@ -25,11 +25,13 @@ const {look, sections: faults} = sectionsOf(data, {"web-listens": true, "trunk-h
       ["box", "bridge vlan add dev o-port vid 10 pvid untagged"], ["box", "ip -n orders addr add 10.30.10.50/24 dev o-end"], ["box", "ip -n orders link set o-end up"], ["box", "ip -n orders route add default via 10.30.10.1"]],
   },
   "page-on-box": {
-    came: {"web-listens": false},
+    came: {"web-listens": false, "web-gives-its-page": false},
     shows: [ping("guest", "10.30.20.80"), page("guest", "10.30.20.80", "Connection refused"), inside("web", "ss -ltn", /^(?![^]*:80 )/), ["box", "ss -ltn", ":80 "]],
     // The page of the other container; and the address of web on box.
-    wrong: [{run: [["box", "ip netns exec web httpd -h /srv/orders"]], fails: WEB, slip: 0},
-      {run: [["box", "ip addr add 10.30.20.80/24 dev sw"]], hints: {"web-listens": false}, fails: [...WEB, "box-namespace", "box-address"]}],
+    wrong: [{run: [["box", "ip netns exec web httpd -h /srv/orders"]], hints: {"web-gives-its-page": false}, fails: [...WEB, "box-namespace"], slip: 0},
+      // The right mend, and something else is broken: no word about the web server.
+      {run: [["box", "ip netns exec web httpd -h /srv/web"], ["box", "ip link set v-web down"]], fails: [...WEB, "box-port"]},
+      {run: [["box", "ip addr add 10.30.20.80/24 dev sw"]], hints: {"web-listens": false, "web-gives-its-page": false}, fails: [...WEB, "box-namespace", "box-address"]}],
     other: [["box", "pkill httpd"], ["box", "ip netns exec orders httpd -h /srv/orders"], ["box", "ip netns exec web httpd -h /srv/web"]],
   },
   "web-unplugged": {
@@ -48,7 +50,7 @@ const {look, sections: faults} = sectionsOf(data, {"web-listens": true, "trunk-h
     shows: [ping("desk", "10.30.10.50", HOST), inside("orders", "ip addr", /orders-in@[^\n]*,UP[^]*inet 10\.30\.10\.50\/24/), ["box", "bridge link", "v-orders"], ["box", "bridge vlan", HOST_PORT(20)]],
     // Both VLANs at once; and the desk in the VLAN of the mistake.
     wrong: [{run: [["box", "bridge vlan add dev v-orders vid 10 pvid untagged"]], fails: ["box-vlan"], slip: 0},
-      {run: [["switch", "bridge vlan add dev eth1 vid 20 pvid untagged"], ["switch", "bridge vlan del dev eth1 vid 10"]], fails: ["desk-opens-web", "workshop-opens-orders", "box-vlan", "switch-vlan"], slip: 0}],
+      {run: [["switch", "bridge vlan add dev eth1 vid 20 pvid untagged"], ["switch", "bridge vlan del dev eth1 vid 10"]], fails: ["desk-opens-web", "workshop-opens-orders", "box-vlan", "switch-vlan"]}],
     other: [["box", "bridge vlan del dev v-orders vid 20"], ["box", "bridge vlan add dev v-orders vid 10 pvid untagged"]],
   },
   "trunk-short": {
@@ -61,9 +63,10 @@ const {look, sections: faults} = sectionsOf(data, {"web-listens": true, "trunk-h
   },
   "address-on-card": {
     came: {"eth0-20-has-its-address": false},
-    shows: [page("guest", "10.30.20.80", FRONT), ping("guest", "10.30.20.1", HOST), ["r1", "ip addr", /: eth0@[^]*inet 10\.30\.20\.1\/24 scope global eth0\n/]],
+    shows: [page("guest", "10.30.20.80", FRONT), ping("guest", "10.30.20.1", LOST), ["r1", "ip addr", /: eth0@[^]*inet 10\.30\.20\.1\/24 scope global eth0\n/]],
     // The address twice.
     wrong: [{run: [["r1", "ip addr add 10.30.20.1/24 dev eth0.20"]], hints: {"eth0-20-has-its-address": true}, fails: ["r1-address"], either: ["desk-opens-web", "workshop-opens-web", "workshop-gets-the-prices"], slip: 0},
+      {run: [["r1", "ip addr del 10.30.20.1/24 dev eth0"], ["r1", "ip addr add 10.30.20.1 dev eth0.20"]], hints: {"eth0-20-has-its-address": false, "eth0-20-lacks-its-prefix": true}, fails: ["desk-opens-web", "workshop-opens-web", "workshop-gets-the-prices", "r1-address"], slip: 1},
       // VLAN 20 without a tag on the way to r1, so that the wrong address does.
       {run: [["switch", "bridge vlan add dev eth3 vid 20 pvid untagged"]], hints: {"eth0-20-has-its-address": false}, fails: ["r1-address", "switch-vlan"]}],
     other: [["r1", "ip addr flush dev eth0"], ["r1", "ip link del eth0.20"], ["r1", "ip link add link eth0 name eth0.20 type vlan id 20"], ["r1", "ip addr add 10.30.20.1/24 dev eth0.20"], ["r1", "ip link set eth0.20 up"]],
@@ -78,14 +81,20 @@ const {look, sections: faults} = sectionsOf(data, {"web-listens": true, "trunk-h
     shows: [page("desk", "10.30.20.80", FRONT), ["workshop", "ping -c 1 10.30.20.80", new RegExp(`From 10\\.30\\.40\\.1 icmp_seq=1 ${HOST}`)], ["r2", "ip route", "10.30.20.0/24 dev wg0"], ["r2", "wg show", /allowed ips: 10\.30\.10\.0\/24$/m]],
     wrong: [{run: [["r2", `wg set wg0 peer ${R1} allowed-ips 10.30.20.0/24`]], fails: ["workshop-opens-orders", "r2-tunnel"], slip: 0},
       {run: [["r2", `wg set wg0 peer ${R1} allowed-ips 0.0.0.0/0`]], fails: ["r2-tunnel"], slip: 1},
-      {run: [["r2", `wg set wg0 peer ${R1} allowed-ips 10.30.10.0/24,10.30.20.80`]], fails: ["r2-tunnel"], slip: 1}],
+      {run: [["r2", `wg set wg0 peer ${R1} allowed-ips 10.30.10.0/24,10.30.20.80`]], fails: ["r2-tunnel"], slip: 1},
+      // The right list, and something else is broken.
+      {run: [["r2", `wg set wg0 peer ${R1} allowed-ips 10.30.10.0/24,10.30.20.0/24`], ["box", "ip link set v-orders down"]], fails: [...ORDERS, "box-port"]}],
     other: [["r2", `wg set wg0 peer ${R1} endpoint 203.0.113.1:51820 allowed-ips 10.30.20.0/24,10.30.10.0/24`]],
   },
   "last-years-key": {
+    came: {"r2-has-its-key": false},
     shows: [ping("workshop", "10.30.40.1"), ping("workshop", "10.30.10.1", LOST), ping("r2", "203.0.113.1"), ["r1", "wg show", /^(?![^]*latest handshake)[^]*allowed ips/], ["r2", "wg show", /^(?![^]*(latest handshake|isGWEk))[^]*public key/]],
     // r1 takes the old key of r2, and everything opens; and the tunnel off and on, which loses its routes.
-    wrong: [{run: [["r1", `wg set wg0 peer ${OLD} endpoint 203.0.113.2:51820 allowed-ips 10.30.40.0/24`]], fails: ["r1-tunnel", "r2-tunnel"], slip: 0},
-      {run: [["r2", "ip link set wg0 down"], ["r2", "ip link set wg0 up"]], fails: [...AWAY, "r2-tunnel", "r2-address"]}],
+    wrong: [{run: [["r1", `wg set wg0 peer ${OLD} endpoint 203.0.113.2:51820 allowed-ips 10.30.40.0/24`]], hints: {"r2-has-its-key": false}, fails: ["r1-tunnel", "r2-tunnel"], slip: 2},
+      // The right key with half of the list; and a new key in the file.
+      {run: [["r2", "wg set wg0 private-key /etc/wireguard/private.key"], ["r2", `wg set wg0 peer ${R1} allowed-ips 10.30.20.0/24`]], fails: ["workshop-opens-orders", "r2-tunnel"], slip: 1},
+      {run: [["r2", "wg genkey > /etc/wireguard/private.key"], ["r2", "wg set wg0 private-key /etc/wireguard/private.key"]], hints: {"r2-has-its-key": false, "r2-file-has-its-key": false}, fails: [...AWAY, "r2-tunnel"], slip: 0},
+      {run: [["r2", "ip link set wg0 down"], ["r2", "ip link set wg0 up"]], hints: {"r2-has-its-key": false}, fails: [...AWAY, "r2-tunnel", "r2-address"]}],
     other: [["r2", "wg set wg0 listen-port 51820 private-key /etc/wireguard/private.key"]],
   },
   "small-bucket": {

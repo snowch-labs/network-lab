@@ -7,14 +7,14 @@
 <title>Practice: Find the fault, inside Linux · Part 5 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=179d21b928d3">
-<link rel="stylesheet" href="../../shell/app-status.css?v=179d21b928d3">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=179d21b928d3">
-<link rel="stylesheet" href="../../network-lab.css?v=179d21b928d3">
-<script src="../../theme.js?v=179d21b928d3"></script>
-<script src="../../lessons/machine/libv86.js?v=179d21b928d3"></script>
-<script type="module" src="page.mjs?v=179d21b928d3"></script>
-<script type="module" src="../../app.mjs?v=179d21b928d3"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=5ce42179b565">
+<link rel="stylesheet" href="../../shell/app-status.css?v=5ce42179b565">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=5ce42179b565">
+<link rel="stylesheet" href="../../network-lab.css?v=5ce42179b565">
+<script src="../../theme.js?v=5ce42179b565"></script>
+<script src="../../lessons/machine/libv86.js?v=5ce42179b565"></script>
+<script type="module" src="page.mjs?v=5ce42179b565"></script>
+<script type="module" src="../../app.mjs?v=5ce42179b565"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 5: Inside Linux networking</span></p>
@@ -40,7 +40,7 @@
 <p>This is how the network is when everything works. Compare it with what you find.</p>
 <p>The house has two VLANs: 10 for the staff, and 20 for customers and the web page. The workshop is in another street.</p>
 <ul class="practice-plan">
-<li><strong>box:</strong> a machine with two containers, which are the namespaces orders and web. Its switch sw has three ports: <code>v-orders</code> in VLAN 10, <code>v-web</code> in VLAN 20, and <code>eth0</code>, a trunk for both. box itself has no address.</li>
+<li><strong>box:</strong> a machine with two containers, which are the namespaces orders and web. In both, the loopback is on. Its switch sw has three ports: <code>v-orders</code> in VLAN 10, <code>v-web</code> in VLAN 20, and <code>eth0</code>, a trunk for both. box itself has no address.</li>
 <li><strong>orders</strong> (on box): <code>orders-in</code> with 10.30.10.50/24, default route to 10.30.10.1. It gives the list of orders at port 80.</li>
 <li><strong>web</strong> (on box): <code>web-in</code> with 10.30.20.80/24, default route to 10.30.20.1. It gives the web page of the firm at port 80.</li>
 <li><strong>switch:</strong> its switch is br0, with four ports. <code>eth0</code> is the trunk to box, and <code>eth3</code> the trunk to r1, both for VLANs 10 and 20. <code>eth1</code> is for the desk, in VLAN 10, and <code>eth2</code> for the guest, in VLAN 20.</li>
@@ -52,12 +52,13 @@
 </ul>
 <p><strong>The web servers.</strong> A small program, httpd, gives the pages in a folder. The folder of orders is <code>/srv/orders</code>, and that of web is <code>/srv/web</code>. This command starts it in the namespace web:</p>
 <pre class="code-block practice-code">ip netns exec web httpd -h /srv/web</pre>
+<p>If you stop one with <em>pkill httpd</em>, you stop both. Then start both again.</p>
 <p><strong>The tunnel</strong> is made with WireGuard. On r1 and on r2, the private key is in the file <code>/etc/wireguard/private.key</code>, and the port is 51820.</p>
 <ul class="practice-plan">
-<li>The public key of r1:<pre class="code-block practice-code">2V819/OxJgFKN6UkuVONvCUwvLnnFK2kWkN6MDI96gA=</pre>r2 lets it have 10.30.10.0/24 and 10.30.20.0/24.</li>
-<li>The public key of r2:<pre class="code-block practice-code">isGWEk/TfHi0JRnGV4pRde1sWy6/23U4BA4WM7kJMnM=</pre>r1 lets it have 10.30.40.0/24.</li>
+<li>The public key of r1:<pre class="code-block practice-code">2V819/OxJgFKN6UkuVONvCUwvLnnFK2kWkN6MDI96gA=</pre>On r2, its <em>allowed ips</em> are 10.30.10.0/24 and 10.30.20.0/24.</li>
+<li>The public key of r2:<pre class="code-block practice-code">isGWEk/TfHi0JRnGV4pRde1sWy6/23U4BA4WM7kJMnM=</pre>On r1, its <em>allowed ips</em> are 10.30.40.0/24.</li>
 </ul>
-<p>To change such a list you need the key of the other end. Below the terminal there is a command for each of the two keys: tap it, and add the networks.</p>
+<p>To change such a list you need the key of the other end: on r2 that of r1, and on r1 that of r2. Below the terminal there is a command for each of the two keys. Tap it, and add the networks, with a comma between them and no space. If <em>wg show</em> has not changed after that, you took the wrong one.</p>
 <p><strong>The limits.</strong> The line between r1 and r2 is thin, so each of them limits what it sends there. Both have this setting, at <code>eth1</code>. No other host has a setting of tc, and no container either.</p>
 <pre class="code-block practice-code">tc qdisc replace dev eth1 root tbf rate 2mbit burst 10kb latency 100ms</pre>
 <p><strong>What should work:</strong></p>
@@ -72,7 +73,7 @@
 <details class="practice-part" open><summary><h2>The order of checking</h2></summary>
 <p>Begin on the host that has the trouble, and find out how far it gets. Then go through these points in this order. Tick what is good, so that you know how far you are.</p>
 <ol class="practice-order">
-<li><label><input type="checkbox" data-note="namespace"> <strong>Namespace.</strong></label> Has each container its end of a cable (<a href="../../lessons/22-2/">lesson 22.2</a>), and does its web server run in it (<a href="../../lessons/22-1/">lesson 22.1</a>)? To see who listens in web, run <code>ss</code> there:<pre class="code-block practice-code">ip netns exec web ss -ltn</pre></li>
+<li><label><input type="checkbox" data-note="namespace"> <strong>Namespace.</strong></label> Does each container have its end of a cable (<a href="../../lessons/22-2/">lesson 22.2</a>), and does its web server run in it (<a href="../../lessons/22-1/">lesson 22.1</a>)? To see who listens in web, run <code>ss</code> there:<pre class="code-block practice-code">ip netns exec web ss -ltn</pre></li>
 <li><label><input type="checkbox" data-note="port"> <strong>Switch.</strong></label> Is every interface on, and each end in its switch (<a href="../../lessons/22-3/">lesson 22.3</a>)? There is one switch on box, and one on switch.</li>
 <li><label><input type="checkbox" data-note="vlan"> <strong>VLAN.</strong></label> Is each port in the VLAN of the plan (<a href="../../lessons/23-1/">lesson 23.1</a>)? Does each trunk carry both, at both ends (<a href="../../lessons/23-2/">lesson 23.2</a>)?</li>
 <li><label><input type="checkbox" data-note="address"> <strong>Address and route.</strong></label> Is each address at the right interface (<a href="../../lessons/23-3/">lesson 23.3</a>)? Is there a way there and a way back, for the containers too (<a href="../../lessons/5-5/">lesson 5.5</a>)?</li>
