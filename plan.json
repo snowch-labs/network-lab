@@ -38,6 +38,11 @@
     "id": "part-2-project",
     "title": "Connect two branch offices"
    },
+   "practice": {
+    "folder": "find-the-fault",
+    "id": "practice-2",
+    "title": "Find the fault"
+   },
    "summary": "Join networks with routers, follow a packet hop by hop, and control what gets through.",
    "chapters": [
     {
@@ -83,6 +88,11 @@
     "folder": "slow-download",
     "id": "part-3-project",
     "title": "Find out why a download is slow"
+   },
+   "practice": {
+    "folder": "find-the-fault-programs",
+    "id": "practice-3",
+    "title": "Find the fault, with programs"
    },
    "summary": "See how programs talk over the network, and what loss and delay do to a connection.",
    "chapters": [
@@ -221,6 +231,33 @@
      "folder": "xdp",
      "title": "Dropping packets early with XDP",
      "summary": "Drop packets with a small program at the interface, and compare it with a firewall."
+    }
+   ]
+  },
+  {
+   "title": "Rebuild real systems",
+   "optional": true,
+   "summary": "Build by hand what a home router, a load balancer and Kubernetes do on the network.",
+   "projects": [
+    {
+     "folder": "home-router",
+     "id": "rebuild-1-project",
+     "title": "A home router from nothing"
+    },
+    {
+     "folder": "many-programs",
+     "id": "rebuild-2-project",
+     "title": "One address, many programs"
+    },
+    {
+     "folder": "two-machines",
+     "id": "rebuild-3-project",
+     "title": "Containers on two machines"
+    },
+    {
+     "folder": "three-servers",
+     "id": "rebuild-4-project",
+     "title": "One address, three servers"
     }
    ]
   }

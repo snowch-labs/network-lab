@@ -790,8 +790,8 @@ To settle before they are written:
 
 - **A home router from nothing:** the step for the manual is in `man dnsmasq`. The guest has `dnsmasq`
   since chapter 8, and so has the manual set. No lesson says how to give one host always the same address.
-- **One address, many programs:** the guest has `nft_nat` since chapter 9, and neither of the kernel modules
-  `nft_numgen` (shares connections out) and `nft_hash` (keeps a client with one program; `man nft`). Put the client on another network than
+- **One address, many programs:** the guest has `nft_nat` since chapter 9. The kernel modules
+  `nft_numgen` (shares connections out) and `nft_hash` (keeps a client with one program; `man nft`) come with the page, from `site/nft-modules/`. Put the client on another network than
   the programs. On the same bridge, the replies go around the translation and every connection fails (tried outside
   the guest).
 - **Containers on two machines:** six hosts and perhaps a router. Measure the memory and the time to build it on a
@@ -808,8 +808,8 @@ To settle before they are written:
 - **One address, three servers, BGP:** BIRD installs one path unless its `kernel` protocol has `merge paths on` (tried
   outside the guest with BIRD 2.14; the guest has 2.0.12). The page gives that line. The last step is
   `net.ipv4.fib_multipath_hash_policy`, from the manual page `ip-sysctl`.
-- **The home page:** `plan.json` has parts made of chapters, and no row for a part made of projects. So the site does
-  not show this part yet.
+- **The home page:** settled on 2026-12-29. `plan.json` has this part with `projects` in place of `chapters`, and the two practice pages, so
+  the home page shows them, planned or online.
 
 ---
 
@@ -833,6 +833,6 @@ eBPF part does without them. The shared runtime does not serve this guest; the c
 2. **Host tabs above the terminal.** Approved on 2026-12-27.
 3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. A final part has four larger
    projects, "Rebuild real systems", and Parts 2 and 3 have an optional practice page, "Find the fault" (both added on
-   2026-12-28). `plan.json` has no row for either yet, so the site does not show them. "Write it yourself" pages are
+   2026-12-28). `plan.json` has rows for both since 2026-12-29. "Write it yourself" pages are
    left out: this is a course about systems and tools, not about writing programs.
 4. **The course name.** "Network Lab" is a working title.

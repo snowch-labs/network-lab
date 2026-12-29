@@ -13,14 +13,15 @@ faults.
 The course site is online at <https://snowch-labs.github.io/network-lab/>. Its home page has the whole plan and says which
 chapters are online. Nothing here has to be changed when a chapter goes online.
 
-- [`plan.json`](plan.json): every part and chapter in order, in C Foundry's form. Five parts, plus two
-  optional ones (data-centre networks; eBPF and fast paths).
+- [`plan.json`](plan.json): every part and chapter in order, in C Foundry's form. Five parts, plus three
+  optional ones (data-centre networks; eBPF and fast paths; Rebuild real systems, which has projects in place of chapters).
 - [`docs/course-plan.md`](docs/course-plan.md): the lessons planned for every chapter, how a network
   lesson uses the lesson form, what the runtime has to provide, and the decisions that are the owner's.
 - [`docs/chapters/`](docs/chapters/): one document for each chapter that is written, `FOLDER.md` with the folder of `plan.json`: every
   lesson and the chapter task in full, checked in a real guest.
 - [`docs/projects/small-office.md`](docs/projects/small-office.md): the optional project of Part 1, "Wire up a small
-  office", in five steps, checked in a real guest. Online.
+  office", in five steps, checked in a real guest. Online. [`docs/writing-a-project.md`](docs/writing-a-project.md) says how the
+  other projects are written.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by
   `manuals/build.sh` and checked by `manuals/check.py`. The site's **Manuals** control, its page
   [`manuals/`](https://snowch-labs.github.io/network-lab/manuals/) and `man PAGE` in a lesson's terminal

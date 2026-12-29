@@ -48,16 +48,17 @@ export function mount(main) {
       row.classList.toggle('is-done', rows.filter(row => row.done).length === chapter.total);
       row.querySelector('[data-state]').textContent = progress(rows, chapter.planned, chapter.total);
     }
-    // An optional project counts for itself, and not towards the course.
-    for (const row of main.querySelectorAll('[data-project]')) {
-      const project = read(row.dataset.project), stage = project?.stage ?? 0;
-      row.classList.toggle('is-done', project?.done === true);
-      row.querySelector('[data-state]').textContent = project?.done === true ? 'Done' : stage ? `${stage} ${stage === 1 ? 'step' : 'steps'} done` : 'Optional';
+    // An optional project or practice page counts for itself, and not towards the course.
+    for (const row of main.querySelectorAll('[data-project], [data-practice]')) {
+      const kept = read(row.dataset.project ?? row.dataset.practice), stage = kept?.stage ?? 0, found = Array.isArray(kept?.found) ? kept.found.length : 0;
+      row.classList.toggle('is-done', kept?.done === true);
+      row.querySelector('[data-state]').textContent = kept?.done === true ? 'Done' : stage ? `${stage} ${stage === 1 ? 'step' : 'steps'} done` :
+        found ? kept.total ? `${found} of ${kept.total} found` : `${found} found` : 'Optional';
     }
     const total = lessons.length;
     parts.meter.hidden = state === 'start';
     parts.meter.style.setProperty('--part', Math.round(100 * count / total) + '%');
-    // Lessons still to come: in a chapter that has a page, or in one that has none. A planned project has no number, and does not count.
+    // Lessons still to come: in a chapter that has a page, or in one that has none. A planned project or practice page has no number, and does not count.
     const more = chapters.some(chapter => chapter.lessons.length < chapter.total) || [...main.querySelectorAll('.home-planned .n')].some(number => number.textContent.trim());
     const online = `the ${total} ${total === 1 ? 'lesson' : 'lessons'}${more ? ' online' : ''}`;
     // The chapters come online in any order, so the next lesson can be some chapters further on.
