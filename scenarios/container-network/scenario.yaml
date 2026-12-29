@@ -241,11 +241,11 @@ checks:
       web ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 172.18.0.1
     expect: {regex: "1 (packets )?received"}
   web-knows-the-way-out:
-    description: used to choose a hint - web has a default route to box
+    description: used to choose a hint - web sends what is for the laptop to box
     host: box
     run: >-
-      ip -n web route
-    expect: {regex: "^default via 172\\.18\\.0\\.1 "}
+      ip -n web route get 192.0.2.50
+    expect: {contains: " via 172.18.0.1 "}
   web-gets-the-laptops-page:
     description: in web, wget gets the page of the laptop. Without a route or without forwarding it says no at once
     host: box
@@ -320,11 +320,11 @@ checks:
       db ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 172.18.0.1
     expect: {regex: "1 (packets )?received"}
   db-knows-the-way-out:
-    description: used to choose a hint - db has a default route to box
+    description: used to choose a hint - db sends what is for the laptop to box
     host: box
     run: >-
-      ip -n db route
-    expect: {regex: "^default via 172\\.18\\.0\\.1 "}
+      ip -n db route get 192.0.2.50
+    expect: {contains: " via 172.18.0.1 "}
   db-gets-the-laptops-page:
     description: in db, wget gets the page of the laptop. Without a route or without forwarding it says no at once
     host: box
@@ -399,11 +399,11 @@ checks:
       exec mail ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 172.18.0.1
     expect: {regex: "1 (packets )?received"}
   mail-knows-the-way-out:
-    description: used to choose a hint - mail has a default route to box
+    description: used to choose a hint - mail sends what is for the laptop to box
     host: box
     run: >-
-      ip -n mail route
-    expect: {regex: "^default via 172\\.18\\.0\\.1 "}
+      ip -n mail route get 192.0.2.50
+    expect: {contains: " via 172.18.0.1 "}
   mail-gets-the-laptops-page:
     description: in mail, wget gets the page of the laptop. Without a route or without forwarding it says no at once
     host: box
@@ -433,9 +433,9 @@ checks:
     host: box
     run: >-
       a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
-      exit}'; }; t=$(a db); [ -n "$t" ] && ip netns exec web ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) db | grep -F "PING db
-      ($t)"
-    expect: {contains: "PING db "}
+      exit}'; }; t=$(a db); [ -n "$t" ] || exit 1; r=$(ip netns exec web ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) db); echo
+      "$r" | head -n 1 | grep -qF "($t)" && echo "$r"
+    expect: {regex: "1 (packets )?received"}
   only-web-knows-db:
     description: the list of names of box, and the one that mail sees, do not have db (prints those that do)
     host: box
@@ -460,9 +460,9 @@ checks:
     host: box
     run: >-
       a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
-      exit}'; }; t=$(a web); [ -n "$t" ] && ip netns exec web ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) db | grep -F "PING db
-      ($t)"
-    expect: {contains: "PING db "}
+      exit}'; }; t=$(a web); [ -n "$t" ] && ip netns exec web ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) db | head -n 1 | grep
+      -F "($t)"
+    expect: {contains: "PING "}
   box-forwards:
     description: box passes packets on
     host: box
@@ -482,14 +482,15 @@ checks:
       nft list chain ip nat postrouting
     expect: {regex: "masquerade|snat"}
   containers-see-the-sender:
-    description: what box sends to web keeps its address, so no rule changes packets that go to the containers
+    description: what box sends to web keeps its address, whichever of the two it is, so no rule changes packets that go to the containers. The size marks the pings of this check
     host: box
     run: >-
       a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
-      exit}'; }; t=$(a web); [ -n "$t" ] || exit 1; ping -I 192.0.2.10 -i 0.3 -c 40 $t >/dev/null 2>&1 & ip netns exec web
-      timeout $((5 * LAB_TIMEOUT_SCALE)) tcpdump -nqt -c 1 'icmp[0] == 8' 2>/dev/null; kill $!
+      exit}'; }; t=$(a web); [ -n "$t" ] || exit 1; for s in 192.0.2.10 172.18.0.1; do ping -I $s -s 77 -i 0.3 -c 60 $t
+      >/dev/null 2>&1 & k="$k $!"; done; ip netns exec web timeout $((8 * LAB_TIMEOUT_SCALE)) tcpdump -nqt -c 8 'icmp[0] == 8
+      and ip[2:2] == 105' 2>/dev/null | awk '{print $2}' | sort -u; kill $k
     timeout: 30
-    expect: {contains: "IP 192.0.2.10 > "}
+    expect: {stdout: "172.18.0.1\n192.0.2.10"}
   laptop-as-it-was:
     description: the laptop has its address and no route to the containers, as at first
     host: laptop
@@ -557,33 +558,41 @@ checks:
     host: box
     run: >-
       a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
-      exit}'; }; t=$(a web); [ -n "$t" ] && nft list chain ip nat prerouting | grep -E "dnat to $t"
+      exit}'; }; t=$(a web | sed 's/[.]/[.]/g'); [ -n "$t" ] && nft list chain ip nat prerouting | grep -E "dnat to $t(:|
+      |$)"
     expect: {contains: "dnat"}
   visitors-rule-names-80:
     description: used to choose a hint - a rule in prerouting names web and its port 80
     host: box
     run: >-
       a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
-      exit}'; }; t=$(a web); [ -n "$t" ] && nft list chain ip nat prerouting | grep -E "dnat to $t:80( |$)"
+      exit}'; }; t=$(a web | sed 's/[.]/[.]/g'); [ -n "$t" ] && nft list chain ip nat prerouting | grep -E "dnat to $t:80(
+      |$)"
     expect: {contains: "dnat"}
   visitors-rule-names-db:
     description: used to choose a hint - a rule in prerouting names db
     host: box
     run: >-
       a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
-      exit}'; }; t=$(a db); [ -n "$t" ] && nft list chain ip nat prerouting | grep -E "dnat to $t"
+      exit}'; }; t=$(a db | sed 's/[.]/[.]/g'); [ -n "$t" ] && nft list chain ip nat prerouting | grep -E "dnat to $t(:| |$)"
+    expect: {contains: "dnat"}
+  own-rule-names-an-interface:
+    description: used to choose a hint - a rule in output names an interface where packets come in, so it never fits
+    host: box
+    run: >-
+      nft list chain ip nat output | grep -E "iif(name)? "
     expect: {contains: "dnat"}
   own-rule-names-web:
     description: used to choose a hint - a rule in output names web
     host: box
     run: >-
       a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
-      exit}'; }; t=$(a web); [ -n "$t" ] && nft list chain ip nat output | grep -E "dnat to $t"
+      exit}'; }; t=$(a web | sed 's/[.]/[.]/g'); [ -n "$t" ] && nft list chain ip nat output | grep -E "dnat to $t(:| |$)"
     expect: {contains: "dnat"}
   own-rule-names-db:
     description: used to choose a hint - a rule in output names db
     host: box
     run: >-
       a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
-      exit}'; }; t=$(a db); [ -n "$t" ] && nft list chain ip nat output | grep -E "dnat to $t"
+      exit}'; }; t=$(a db | sed 's/[.]/[.]/g'); [ -n "$t" ] && nft list chain ip nat output | grep -E "dnat to $t(:| |$)"
     expect: {contains: "dnat"}

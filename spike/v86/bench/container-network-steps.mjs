@@ -7,10 +7,10 @@ const PARTS = host => ["is-there", "is-plugged-in", "has-its-address", "reaches-
 const WHY = host => ["has-an-end", "has-any-address", "has-one-address", "end-is-on"].map(name => `${host}-${name}`);
 const SWITCH = ["switch-is-there", "switch-has-its-address", "box-keeps-its-cable"], SWITCH_WHY = ["address-is-elsewhere", "switch-is-on", "ports-are-on"];
 const NAMES = ["web-knows-db", "only-web-knows-db"], NAMES_WHY = ["box-knows-db", "web-has-a-list", "db-leads-to-web"];
-const LAPTOP = ["laptop-as-it-was", "laptop-has-its-pages"], ON = each("is-on-the-network");
+const LAPTOP = ["laptop-as-it-was", "laptop-has-its-pages"], ON = [...each("has-one-address"), ...each("is-on-the-network"), "addresses-differ"];
 const OUT = ["nat-lists-are-there", "box-forwards", ...each("gets-the-laptops-page"), "containers-see-the-sender"], OUT_WHY = [...each("knows-the-way-out"), "a-rule-for-the-sender"];
 const PORT = ["web-gives-its-page", "only-web-gives-a-page", "laptop-gets-the-page", "box-gets-the-page", "containers-get-port-8080", "box-gets-port-8080", "other-ports-stay-closed"];
-const PORT_WHY = ["visitors-rule-names-web", "visitors-rule-names-80", "visitors-rule-names-db", "own-rule-names-web", "own-rule-names-db"];
+const PORT_WHY = ["visitors-rule-names-web", "visitors-rule-names-80", "visitors-rule-names-db", "own-rule-names-web", "own-rule-names-db", "own-rule-names-an-interface"];
 const STEPS = {
   1: [[...SWITCH, ...PARTS("web")], [...SWITCH_WHY, ...WHY("web")]],
   2: [[...SWITCH, ...ALL.flatMap(PARTS), "addresses-differ", "containers-reach-each-other", ...NAMES], [...SWITCH_WHY, ...ALL.flatMap(WHY), ...NAMES_WHY]],
@@ -18,9 +18,11 @@ const STEPS = {
   4: [[...SWITCH, ...ON, ...NAMES, ...LAPTOP, ...OUT, ...PORT], [...OUT_WHY, ...PORT_WHY]],
   5: [[...SWITCH, ...ON, ...NAMES, ...LAPTOP, ...OUT, ...PORT], [...OUT_WHY, ...PORT_WHY, ...NAMES_WHY]],
 };
-// The checks of a step. bad: those of its must-list that fail here; why: the hint checks that pass, when they matter ("*" for any).
+// The checks of a step. bad: those of its must-list that fail here; why: the hint checks that pass, when they matter. bad null: the step does not pass.
 const check = (step, bad = [], why = null) => {
-  const [must, hints] = STEPS[step], unknown = [...bad, ...(why ?? [])].filter(name => ![...must, ...hints].includes(name));
+  const [must, hints] = STEPS[step];
+  if (!bad) return [`LAB_TIMEOUT_SCALE=2 lab-check ${[...must, ...hints].join(" ")}`, /=fail/];
+  const unknown = [...bad, ...(why ?? [])].filter(name => ![...must, ...hints].includes(name));
   if (unknown.length) throw new Error(`step ${step} has no check ${unknown}`);
   const line = [...must.map(name => `${name}=${bad.includes(name) ? "fail" : "pass"}`), ...hints.map(name => `${name}=${why ? why.includes(name) ? "pass" : "fail" : "(pass|fail)"}`)].join(" ");
   return [`LAB_TIMEOUT_SCALE=2 lab-check ${[...must, ...hints].join(" ")}`, new RegExp(`LAB-CHECK ${line} *$`, "m")];
@@ -58,7 +60,7 @@ export const sections = {
     ...quiet("ip -n web link set lo up"), check(1),
     // Slips with the address of web.
     ...quiet("ip -n web addr add 172.18.0.9/24 dev inside"), check(1, ["web-has-its-address"], ["address-is-elsewhere", "switch-is-on", "ports-are-on", "web-has-an-end", "web-has-any-address", "web-end-is-on"]),
-    ...["172.18.0.255/24", "172.18.0.0/24", "172.18.1.2/24", "172.18.0.2/16", "172.18.0.2", "172.18.0.1/24"].flatMap(a => [...quiet("ip -n web addr flush dev inside", `ip -n web addr add ${a} dev inside`), check(1, ["web-has-its-address", ...a.endsWith("0.1/24") ? [] : a === "172.18.0.2/16" ? [] : ["web-reaches-box"]])]),
+    ...["172.18.0.255/24", "172.18.0.0/24", "172.18.1.2/24", "172.18.0.2/16", "172.18.0.2", "172.18.0.1/24"].flatMap(a => [...quiet("ip -n web addr flush dev inside", `ip -n web addr add ${a} dev inside`), check(1, ["web-has-its-address", ...["172.18.1.2/24", "172.18.0.2"].includes(a) ? ["web-reaches-box"] : []])]),
     ...quiet("ip -n web addr flush dev inside", "ip -n web addr add 172.18.0.7/24 dev inside"), check(1),
     // The address of box in the wrong place, and without its prefix. Then eth1 changed.
     ...quiet("ip addr del 172.18.0.1/24 dev home", "ip addr add 172.18.0.1/24 dev outside"), check(1, ["switch-has-its-address", "web-reaches-box"], ["address-is-elsewhere", "switch-is-on", "ports-are-on", "web-has-an-end", "web-has-any-address", "web-has-one-address", "web-end-is-on"]),
@@ -79,10 +81,10 @@ export const sections = {
   "2 other ways": [
     // By hand, with other addresses, and with more lines in the list. A name in the middle of the line is right too.
     sh(...UP2), ...quiet(...container("db", "172.18.0.200"), ...container("mail", "172.18.0.33"), "mkdir /etc/netns/web", "echo 172.18.0.200 database db >> /etc/netns/web/hosts", "echo 172.18.0.33 mail >> /etc/netns/web/hosts"),
-    box("ip netns exec web ping -c 1 mail", OK), check(2, ["web-knows-db"]), ...quiet("echo 172.18.0.200 db > /etc/netns/web/hosts", "echo 172.18.0.33 mail >> /etc/netns/web/hosts"), check(2),
+    box("ip netns exec web ping -c 1 mail", OK), check(2), ...quiet("echo 172.18.0.200 db > /etc/netns/web/hosts", "echo 172.18.0.33 mail >> /etc/netns/web/hosts"), check(2),
     // The words of run.sh in the wrong order or one too few, and one address twice.
     ...quiet("ip netns del mail"), box("sh /lab/run.sh mail 172.18.0.33", null), check(2, ["mail-is-plugged-in", "mail-reaches-box", "containers-reach-each-other"]), ...quiet("ip link set v-mail master br0 up"), check(2),
-    ...quiet("ip -n mail addr flush dev eth0", "ip -n mail addr add 172.18.0.200/24 dev eth0"), check(2, ["addresses-differ", "containers-reach-each-other"]),
+    ...quiet("ip -n mail addr flush dev eth0", "ip -n mail addr add 172.18.0.200/24 dev eth0"), check(2, ["addresses-differ"]),
   ],
   "2 two switches": [
     // mail is on a switch of its own, which has the address of box too.
@@ -106,6 +108,8 @@ export const sections = {
   "3 other ways": [
     sh(...UP3), ...quiet(...ALL.map(name => `ip -n ${name} route add 0.0.0.0/0 via 172.18.0.1 dev eth0`)), box("echo 1 > /proc/sys/net/ipv4/ip_forward", /^$/),
     ...["ip saddr 172.18.0.0/24 oifname != br0 masquerade", "oifname eth1 snat to 192.0.2.10", "ip saddr 172.18.0.0/24 masquerade", "ip daddr 192.0.2.0/24 masquerade"].flatMap(rule => [...quiet(flush("postrouting"), `nft add rule ip nat postrouting ${rule.replace("!=", "!=")}`), check(3)]),
+    // This one gives the visitors of web another sender.
+    ...quiet(flush("postrouting"), "nft add rule ip nat postrouting snat to 192.0.2.10"), check(3, ["containers-see-the-sender"]), ...quiet(flush("postrouting"), "nft add rule ip nat postrouting oifname eth1 masquerade"),
     // A narrower way out for one container is a right way too.
     ...quiet("ip -n mail route del default", "ip -n mail route add 192.0.2.0/24 via 172.18.0.1"), check(3),
     // Without translation, a route on the laptop does it. The laptop is not the learner's.
@@ -130,15 +134,26 @@ export const sections = {
   "4 other ways": [
     sh(...UP4), ...quiet("ip netns exec web httpd -h /srv/web"),
     ...quiet(RULE("prerouting", "172.18.0.2:80", "iifname eth1 "), RULE("output", "172.18.0.2:80", "oifname lo ")), check(4),
-    ...quiet(flush("prerouting"), flush("output"), RULE("prerouting", "172.18.0.2:80", "fib daddr type local "), RULE("output", "172.18.0.2:80", "fib daddr type local ")), check(4),
+    // The form of lesson 9.3 in output never fits, and nft says nothing.
+    ...quiet(flush("output"), RULE("output", "172.18.0.2:80", "iifname eth1 ")), check(4, ["box-gets-the-page"], [...each("knows-the-way-out"), "a-rule-for-the-sender", "visitors-rule-names-web", "visitors-rule-names-80", "own-rule-names-web", "own-rule-names-an-interface"]), ...quiet(flush("output"), RULE("output", "172.18.0.2:80")),
     // Every port is open, then two ports.
     ...quiet(flush("prerouting"), "nft add rule ip nat prerouting ip daddr 192.0.2.10 ip protocol tcp dnat to 172.18.0.2:80"), check(4, ["other-ports-stay-closed"]),
     ...quiet(flush("prerouting"), RULE("prerouting", "172.18.0.4:80")), check(4, ["laptop-gets-the-page"]), ...quiet(RULE("prerouting", "172.18.0.2:80")), check(4, ["laptop-gets-the-page"]),
     // A web server on box at the new port, in place of the rules.
     ...quiet(flush("prerouting"), flush("output"), "httpd -h /srv/web -p 8080"), check(4, ["only-web-gives-a-page"]),
+    // A folder without the page.
+    ...quiet("pkill httpd", "ip netns exec web httpd -h /srv"), check(4, ["web-gives-its-page", "laptop-gets-the-page", "box-gets-the-page"]),
+  ],
+  "5 a page from db": [
+    sh(...UP5), ...quiet("ip netns exec db httpd -h /srv/web"), laptop("wget -qO - 192.0.2.10:8080", WELCOME), check(5, ["web-knows-db", "only-web-gives-a-page"]),
+    // Addresses that begin alike: web .20 and db .2.
+    ...quiet("pkill httpd", "ip netns exec web httpd -h /srv/web", "ip -n web addr flush dev eth0", "ip -n web addr add 172.18.0.20/24 dev eth0", "ip -n web route add default via 172.18.0.1", flush("prerouting"), RULE("prerouting", "172.18.0.20:80")), check(5, ["web-knows-db", "box-gets-the-page"], [...each("knows-the-way-out"), "a-rule-for-the-sender", "visitors-rule-names-web", "visitors-rule-names-80", "own-rule-names-db", "web-has-a-list"]),
   ],
   "5 the rules and the name": [
     sh(...UP5), laptop("wget -qO - 192.0.2.10:8080", REFUSED), box("ip netns exec web ping -c 1 db", OK), box("wget -qO - 172.18.0.3", WELCOME), check(5, ["web-knows-db", "laptop-gets-the-page", "box-gets-the-page"]),
+    // The right rule above the old one, which stays.
+    ...quiet(RULE("prerouting", "172.18.0.3:80").replace("add", "insert")), check(5, ["web-knows-db", "box-gets-the-page"], [...each("knows-the-way-out"), "a-rule-for-the-sender", "visitors-rule-names-web", "visitors-rule-names-80", "visitors-rule-names-db", "own-rule-names-db", "web-has-a-list", "db-leads-to-web"]),
+    ...quiet(RULE("output", "172.18.0.3:80")), check(5, ["web-knows-db", "box-gets-the-page"]), ...quiet(flush("prerouting"), RULE("prerouting", "172.18.0.2:80")),
     // The new rule below the old one.
     ...quiet(RULE("prerouting", "172.18.0.3:80")), check(5, ["web-knows-db", "laptop-gets-the-page", "box-gets-the-page"]),
     ...quiet(flush("prerouting"), flush("output"), RULE("prerouting", "172.18.0.3:80")), check(5, ["web-knows-db", "box-gets-the-page"]), ...quiet(RULE("output", "172.18.0.3:80")), check(5, ["web-knows-db"]),
@@ -147,7 +162,8 @@ export const sections = {
     ...quiet("ip netns exec db httpd -h /srv/web"), check(5, ["only-web-gives-a-page"]),
   ],
   "5 the old addresses": [
-    sh(...UP5), ...quiet("ip -n web addr flush dev eth0", "ip -n db addr flush dev eth0", "ip -n web addr add 172.18.0.2/24 dev eth0", "ip -n db addr add 172.18.0.3/24 dev eth0"), check(5, [...["web", "db"].map(name => `${name}-gets-the-laptops-page`)]),
+    // Both addresses at once, and then only the old ones.
+    sh(...UP5), ...quiet("ip -n web addr add 172.18.0.2/24 dev eth0", "ip -n db addr add 172.18.0.3/24 dev eth0"), check(5, null), ...quiet("ip -n web addr flush dev eth0", "ip -n db addr flush dev eth0", "ip -n web addr add 172.18.0.2/24 dev eth0", "ip -n db addr add 172.18.0.3/24 dev eth0"), check(5, [...["web", "db"].map(name => `${name}-gets-the-laptops-page`), "laptop-gets-the-page", "box-gets-the-page"]),
     ...quiet("ip -n web route add default via 172.18.0.1", "ip -n db route add default via 172.18.0.1"), check(5),
   ],
   // The learner's own names and addresses through all steps: the switch home, the ends in and out, and addresses in no order.
