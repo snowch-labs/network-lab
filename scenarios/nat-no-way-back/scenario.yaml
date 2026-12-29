@@ -1,0 +1,55 @@
+# An office with private addresses, and a server on the internet: the example of lesson 9.1.
+#
+#   pc ---- office ---- r1 ---- line ---- isp ---- far ---- web
+#   10.0.1.10   10.0.1.1  203.0.113.2  203.0.113.1  198.51.100.1   198.51.100.80
+#
+# r1 knows the way out, and isp knows no way to 10.0.1.0/24. r1 has a table for address translation with an empty list.
+version: 1
+name: nat-no-way-back
+title: An office and the internet
+description: A pc with a private address, the office's router, the provider's router, and a server on the internet.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  empty-nat:
+    description: a table for address translation with a list that has no rule yet
+    start: "nft add table ip nat && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }'"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+
+networks:
+  office: {subnet: 10.0.1.0/24, description: "the office, with private addresses"}
+  line: {subnet: 203.0.113.0/24, description: "the office's line to its provider"}
+  far: {subnet: 198.51.100.0/24, description: "a network on the internet"}
+
+hosts:
+  pc:
+    description: a pc in the office
+    networks: {office: 10.0.1.10}
+    gateway: 10.0.1.1
+  r1:
+    description: the office's router
+    networks: {office: 10.0.1.1, line: 203.0.113.2}
+    forwarding: true
+    gateway: 203.0.113.1
+    services: [empty-nat]
+  isp:
+    description: the router of the internet provider
+    networks: {line: 203.0.113.1, far: 198.51.100.1}
+    forwarding: true
+  web:
+    description: a server on the internet
+    networks: {far: 198.51.100.80}
+    gateway: 198.51.100.1
+
+checks:
+  pc-reaches-web:
+    description: the pc gets a reply from web
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 198.51.100.80
+    expect: {regex: "1 (packets )?received"}
+  r1-reaches-web:
+    description: r1 gets a reply from web
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 198.51.100.80
+    expect: {regex: "1 (packets )?received"}

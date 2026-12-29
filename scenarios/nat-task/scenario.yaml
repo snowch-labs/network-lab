@@ -1,0 +1,169 @@
+# An office that wants internet access and a web page for visitors: the task of chapter 9.
+#
+#   pc, web ---- office ---- r1 ---- line ---- isp ---- far ---- visitor
+#   10.7.1.10, 10.7.1.80   10.7.1.1  203.0.113.2  203.0.113.1  198.51.100.1  198.51.100.50
+#
+# web's page is at port 8080. r1 has a page of its own at port 8000, for part 2 of the task.
+# The fault takes away r1's default route and rules, and web's gateway.
+version: 1
+name: nat-task
+title: A new office
+description: A pc and a web server in an office, the office's router, the provider's router, and a visitor on the internet.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  both-ways:
+    description: r1 puts its own address into the packets that go out, and sends visitors to the web server
+    start: "nft add table ip nat && nft add chain ip nat prerouting '{ type nat hook prerouting priority -100; }' && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }' && nft add rule ip nat postrouting oifname eth1 masquerade && nft add rule ip nat prerouting iifname eth1 tcp dport 80 dnat to 10.7.1.80:8080"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+  website:
+    description: a small web server at port 8080, with one page
+    start: 'httpd -h /srv/www -p 8080'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :8080" | grep -q LISTEN'
+  far-page:
+    description: a page of the visitor's own, at port 80
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  router-page:
+    description: the router's own page, at port 8000
+    start: 'httpd -h /srv/www -p 8000'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :8000" | grep -q LISTEN'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the office, with private addresses"}
+  line: {subnet: 203.0.113.0/24, description: "the office's line to its provider"}
+  far: {subnet: 198.51.100.0/24, description: "a network on the internet"}
+
+hosts:
+  pc:
+    description: a pc in the office
+    networks: {office: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [gives-up-soon]
+  web:
+    description: the office's web server, at port 8080
+    networks: {office: 10.7.1.80}
+    gateway: 10.7.1.1
+    services: [website]
+    files:
+      /srv/www/index.html: {content: "Welcome to the bookshop.\n"}
+  r1:
+    description: the office's router
+    networks: {office: 10.7.1.1, line: 203.0.113.2}
+    forwarding: true
+    gateway: 203.0.113.1
+    services: [both-ways, router-page]
+    files:
+      /srv/www/index.html: {content: "Router r1: all is well.\n"}
+  isp:
+    description: the router of the internet provider
+    networks: {line: 203.0.113.1, far: 198.51.100.1}
+    forwarding: true
+  visitor:
+    description: a host on the internet
+    networks: {far: 198.51.100.50}
+    gateway: 198.51.100.1
+    services: [gives-up-soon, far-page]
+    files:
+      /srv/www/index.html: {content: "Greetings from far away.\n"}
+
+faults:
+  not-set-up:
+    description: r1 has no way out and no rules, and web has no gateway
+    apply:
+      - {host: r1, run: "ip route del default && nft flush chain ip nat prerouting && nft flush chain ip nat postrouting"}
+      - {host: web, run: "ip route del default"}
+    revert:
+      - {host: r1, run: "ip route replace default via 203.0.113.1 && nft flush chain ip nat prerouting && nft flush chain ip nat postrouting && nft add rule ip nat postrouting oifname eth1 masquerade && nft add rule ip nat prerouting iifname eth1 tcp dport 80 dnat to 10.7.1.80:8080"}
+      - {host: web, run: "ip route replace default via 10.7.1.1"}
+
+checks:
+  pc-reaches-visitor:
+    description: the pc gets a reply from the visitor
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 198.51.100.50
+    expect: {regex: "1 (packets )?received"}
+  pc-gets-a-page:
+    description: the pc gets the visitor's page, so no rule catches what the office sends out
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 198.51.100.50
+    timeout: 60
+    expect: {stdout: "Greetings from far away."}
+  visitor-has-its-page:
+    description: the visitor gives its page to its own network, as at first
+    host: isp
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 198.51.100.50
+    timeout: 60
+    expect: {stdout: "Greetings from far away."}
+  visitor-gets-the-page:
+    description: the visitor gets web's page at r1's outside address
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 203.0.113.2
+    timeout: 60
+    expect: {stdout: "Welcome to the bookshop."}
+  only-outside-changed:
+    description: no rule changes the source address of packets that go into the office
+    host: r1
+    run: nft list chain ip nat postrouting | grep -E "masquerade|snat" | grep -vE "oif(name)? (\"eth1\"|!= \"eth0\")|iif(name)? \"eth0\"|ip saddr (10\.7\.|10\.0\.0\.0/8)|ip daddr != 10\.7\."
+    expect: {status: 1}
+  isp-knows-no-office:
+    description: the provider's router has no route to the office, as at first
+    host: isp
+    run: ip route | grep -E "^(10\.|default)"
+    expect: {status: 1}
+  visitor-as-it-was:
+    description: the visitor has its gateway and no route to the office, as at first
+    host: visitor
+    run: ip route | grep -v " proto kernel "
+    expect: {regex: "^default via 198\\.51\\.100\\.1 dev eth0 *$"}
+  web-has-its-page:
+    description: web gives its page inside the office, as at first
+    host: r1
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8080
+    timeout: 60
+    expect: {stdout: "Welcome to the bookshop."}
+  lists-are-there:
+    description: r1 has both lists in the table nat
+    host: r1
+    run: nft list chain ip nat prerouting && nft list chain ip nat postrouting
+    expect: {contains: "hook postrouting"}
+  r1-knows-the-way-out:
+    description: r1 has a default route to the provider
+    host: r1
+    run: ip route
+    expect: {regex: "^default via 203\\.0\\.113\\.1 dev eth1"}
+  rule-for-outside:
+    description: a rule in r1's list is for packets that leave through eth1
+    host: r1
+    run: nft list chain ip nat postrouting
+    expect: {regex: "oif(name)? \"eth1\" .*(masquerade|snat to 203\\.0\\.113\\.2)"}
+  web-knows-the-way-back:
+    description: web has r1 as its gateway
+    host: web
+    run: ip route
+    expect: {regex: "^default via 10\\.7\\.1\\.1 dev eth0"}
+  a-rule-names-web:
+    description: a rule sends something to web
+    host: r1
+    run: nft list chain ip nat prerouting
+    expect: {regex: "dnat to 10\\.7\\.1\\.80"}
+  rule-is-for-80:
+    description: the rule that names web is for port 80
+    host: r1
+    run: nft list chain ip nat prerouting
+    expect: {regex: "tcp dport 80 .*dnat to 10\\.7\\.1\\.80"}
+  rule-names-port-8080:
+    description: the rule that names web also names the port where web waits
+    host: r1
+    run: nft list chain ip nat prerouting
+    expect: {regex: "tcp dport 80 .*dnat to 10\\.7\\.1\\.80:8080$"}

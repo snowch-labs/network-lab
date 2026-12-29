@@ -1,0 +1,66 @@
+# A web server in an office, and a visitor on the internet: the example of lesson 9.3.
+#
+#   web ---- office ---- r1 ---- internet ---- visitor
+#   10.0.1.80   10.0.1.1  203.0.113.2     203.0.113.50
+#
+# r1 translates what goes out. Its list for what comes in is empty. The visitor asks for the page every few seconds.
+version: 1
+name: nat-visitor
+title: A visitor from outside
+description: A web server in an office, the office's router, which translates, and a visitor on the internet.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  share-address:
+    description: r1 puts its own address into the packets that go out, and has an empty list for what comes in
+    start: "nft add table ip nat && nft add chain ip nat prerouting '{ type nat hook prerouting priority -100; }' && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }' && nft add rule ip nat postrouting oifname eth1 masquerade"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+  website:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  keeps-asking:
+    description: >-
+      asks for the page every three seconds, because the page runs one command at a time, and tcpdump on another host
+      needs something to show
+    start: 'setsid sh -c "while :; do timeout 3 wget -qO - 203.0.113.2; sleep 3; done" >/dev/null 2>&1 </dev/null & echo $! >/run/asks.pid'
+    stop: 'kill $(cat /run/asks.pid)'
+    check: 'kill -0 $(cat /run/asks.pid)'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  office: {subnet: 10.0.1.0/24, description: "the office, with private addresses"}
+  internet: {subnet: 203.0.113.0/24, description: "stands for the internet"}
+
+hosts:
+  web:
+    description: the office's web server
+    networks: {office: 10.0.1.80}
+    gateway: 10.0.1.1
+    services: [website]
+    files:
+      /srv/www/index.html: {content: "Welcome to the bakery.\n"}
+  r1:
+    description: the office's router, which translates
+    networks: {office: 10.0.1.1, internet: 203.0.113.2}
+    forwarding: true
+    services: [share-address]
+  visitor:
+    description: a host on the internet
+    networks: {internet: 203.0.113.50}
+    services: [gives-up-soon, keeps-asking]
+
+checks:
+  visitor-gets-the-page:
+    description: the visitor gets web's page at r1's outside address
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 203.0.113.2
+    timeout: 60
+    expect: {stdout: "Welcome to the bakery."}
