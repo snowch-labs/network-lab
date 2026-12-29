@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>9.2 A server blocks one address · Chapter 9 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=32a4765c5831">
+<link rel="stylesheet" href="../../shell/app-status.css?v=32a4765c5831">
+<link rel="stylesheet" href="../../network-lab.css?v=32a4765c5831">
+<script src="../../theme.js?v=32a4765c5831"></script>
+<script src="../machine/libv86.js?v=32a4765c5831"></script>
+<script type="module" src="lesson.mjs?v=32a4765c5831"></script>
+<script type="module" src="../../app.mjs?v=32a4765c5831"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/nat/">Chapter 9: Address translation</a> <span>Lesson 2 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="nat-2">
+<h1 aria-describedby="lesson-place">9.2 A server blocks one address</h1>
+<div class="intro">
+<p>Two pcs in an office, and a router that translates. pc-1 sends the server web one ping after another. The people who run web have had enough. They look up which address these pings come from, and web now drops everything from this address.</p>
+<p>pc-2 has sent web nothing yet. This is its first ping.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two pcs in an office, and a server on the internet</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="pc-1 with 10.0.1.10 and pc-2 with 10.0.1.11 are on the office's network. r1 has 10.0.1.1 there, and 203.0.113.2 on the internet. The server web has 203.0.113.80 on the internet."><line class="net-wire" x1="104" y1="50" x2="174" y2="96"/><line class="net-wire" x1="104" y1="180" x2="174" y2="122"/><line class="net-wire" x1="308" y1="50" x2="214" y2="96"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><rect class="net-switch" x="160" y="95" width="68" height="28" rx="14"/><text class="net-label" x="194" y="114" text-anchor="middle">office</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-1</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">pc-2</text><text class="net-addr" x="58" y="224" text-anchor="middle">10.0.1.11</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r1</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">203.0.113.2</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">web</text><text class="net-addr" x="354" y="224" text-anchor="middle">203.0.113.80</text><text class="net-label" x="346" y="142" text-anchor="end">internet</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc-2:</span> ping -c 1 203.0.113.80</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does ping print on pc-2, between its first line and the statistics?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">64 bytes from 203.0.113.80: icmp_seq=1 ttl=63 …</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Nothing</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">From 203.0.113.80 icmp_seq=1 Destination Host Unreachable</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> pc-2 has an address of its own only in the office. Outside, the packets of both pcs come from r1's address, and web has blocked that one.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> Outside, the packets of both pcs come from r1's address, and web has blocked that one.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> pc-2 is blocked, but a rule that drops says nothing to the sender. web has blocked r1's address, and outside the packets of both pcs come from it.</template>
+<template data-feedback=""><strong>The answer is B.</strong> Outside, the packets of both pcs come from r1's address, and web has blocked that one.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-2, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING 203.0.113.80 (203.0.113.80) 56(84) bytes of data.
+
+--- 203.0.113.80 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms</pre><p>r1 sees both sides. There, the option <code>-i</code> with the word <em>any</em> makes tcpdump listen on all interfaces. Each line says which one, and whether the packet comes <em>In</em> or goes <em>Out</em>. This is one ping from pc-1, at a time when web answers:</p><pre class="output output-fixed">eth0  In  IP 10.0.1.10 &gt; 203.0.113.80: ICMP echo request, id 41, seq 1, length 64
+eth1  Out IP 203.0.113.2 &gt; 203.0.113.80: ICMP echo request, id 41, seq 1, length 64
+eth1  In  IP 203.0.113.80 &gt; 203.0.113.2: ICMP echo reply, id 41, seq 1, length 64
+eth0  Out IP 203.0.113.80 &gt; 10.0.1.10: ICMP echo reply, id 41, seq 1, length 64</pre><p>Above these, tcpdump prints some lines that only say how it listens. <em>LINUX_SLL2</em> there is the form in which it notes packets from all interfaces at once.</p><p>Line 2 is what web gets. The pc's address is not in it anywhere.</p><h3>How does r1 know which pc a reply is for?</h3><p>It keeps a note about each conversation. For a ping, the note has the number after <em>id</em>. If two pcs use the same number, r1 changes one of them.</p><h3>For everybody outside, the office is one address</h3><p>Whoever blocks one pc blocks the whole office. A server that counts its visitors counts one. And if you look up your own address on a pc, you do not find the one that others see.</p><h3>The list on web</h3><pre class="code-block code-form">nft list ruleset</pre><pre class="output output-fixed">table ip guard {
+	chain incoming {
+		type filter hook input priority filter; policy accept;
+		ip saddr 203.0.113.2 drop
+	}
+}</pre><p><em>hook input</em> means that the list is for packets to web itself. <em>saddr</em> is short for <em>source address</em>. So the rule says: drop what comes from 203.0.113.2.</p><h3>A list can also name those who may come in</h3><p>Then it ends with <em>policy drop</em>: who is not on the list stays out. This table, for example, lets in one address:</p><pre class="output output-fixed">table ip club {
+	chain incoming {
+		type filter hook input priority filter; policy drop;
+		ip saddr 192.0.2.44 accept
+	}
+}</pre><p>To add an address to such a list:</p><pre class="code-block code-form">nft add rule ip TABLE CHAIN ip saddr ADDRESS accept</pre>
+<p class="takeaway"><strong>Remember:</strong> behind a router that translates, all hosts have one address for everybody outside.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On web, take away the table that blocks an address:<pre class="code-block code-form">nft delete table ip guard</pre></li>
+<li>pc-1 still sends its pings. Watch four packets on r1. Which address does the ping come from when it goes out?<pre class="code-block code-form">tcpdump -n -i any -c 4 icmp</pre></li>
+<li>Ping web from pc-2 again. What does it print now?<pre class="code-block code-form">ping -c 1 203.0.113.80</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="The pc at home has 10.7.1.10. r1 has 10.7.1.1 at home, and 100.64.0.2 on the provider's network. r2 has 100.64.0.1 there, and 203.0.113.7 on the internet. The server web has 203.0.113.80 on the internet, and a stranger has 203.0.113.66 there."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="330" y1="114" x2="232" y2="167"/><line class="net-wire" x1="104" y1="180" x2="168" y2="180"/><line class="net-wire" x1="244" y1="180" x2="308" y2="180"/><rect class="net-switch" x="168" y="166" width="76" height="28" rx="14"/><text class="net-label" x="206" y="185" text-anchor="middle">internet</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">100.64.0.2</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">100.64.0.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">203.0.113.7</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">stranger</text><text class="net-addr" x="58" y="224" text-anchor="middle">203.0.113.66</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">web</text><text class="net-addr" x="354" y="224" text-anchor="middle">203.0.113.80</text><text class="net-label" x="132" y="34" text-anchor="middle">home</text><text class="net-label" x="280" y="34" text-anchor="middle">provider</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> web lets in only the addresses on its list. The pc should be a guest there, so its owner looked up its address on the pc, and web's list has this one. Still the pc gets no reply.</p>
+<p><strong>Should work:</strong> the pc gets a reply from 203.0.113.80, and the stranger gets none.</p>
+<ol class="step-how">
+<li>The pc sends web a ping every few seconds. On web, watch two packets. Which address do they come from?<pre class="code-block code-form">tcpdump -n -c 2 icmp</pre></li>
+<li>On web, look at the list:<pre class="code-block code-form">nft list ruleset</pre></li>
+<li>Add the address that web sees:<pre class="code-block code-form">nft add rule ip TABLE CHAIN ip saddr ADDRESS accept</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 9.2 done.</strong> The contents page now shows this lesson as done.</p><p>Many providers do this. They have fewer addresses than customers, so a second router translates again. Addresses that begin with 100.64 are kept for the network between the two.</p><a class="button primary" href="../../chapters/nat/">Back to Chapter 9</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tcpdump.8","anchor":"i","note":"tcpdump -n -i any -c 4 icmp watches all interfaces, and says for each packet where it came in or went out."},{"page":"nft.8","anchor":"ruleset","note":"nft list ruleset shows all tables, lists and rules on this host."},{"page":"nft.8","anchor":"rules","note":"nft add rule ip TABLE CHAIN RULE adds a rule at the end of a list."},{"page":"nft.8","anchor":"tables","note":"nft delete table ip NAME takes a table away, with all its rules."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../9-1/">9.1 Can the office reach the internet?</a><a rel="next" href="../9-3/">9.3 A visitor asks for the office's web page</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
