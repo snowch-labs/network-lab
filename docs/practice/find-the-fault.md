@@ -554,4 +554,34 @@ Hints of the layers:
 
 ## What I verified
 
-@@VERIFIED@@
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), on the site's own machine, with these scenarios. In `spike/v86`:
+
+```sh
+node bench/first-network.mjs --steps ./find-the-fault-steps.mjs
+node bench/first-network.mjs --steps ./find-the-fault-programs-steps.mjs
+```
+
+They have 301 and 258 expectations, and each of them held. For every fault they prove:
+
+- the fault makes the listed checks fail, and all others pass;
+- what the short way to find it says, as far as a command shows it;
+- each refused mend above gives the listed result, and the page has the hint above for it. No such hint fits before the learner has changed anything, because it would tell where the fault is;
+- the page's mend and another one pass every check.
+
+They also prove that every host is back to the plan after a learner has changed much, and that a build with a fault gives the same as the fault on a network that runs.
+
+`tests/find-the-fault-browser.cjs` and `tests/find-the-fault-programs-browser.cjs` go through every fault once on the page, half of them at 390 px light and half at 1200 px dark, with the page's own mend typed on its hosts.
+They also use a Check before the mend, wrong mends, every hint, the answer, Reset network, a reload, Another fault and the end.
+
+What the guest taught:
+
+- The first version of a hint for a wrong mend fitted a fault as it came, and gave it away.
+- A program that answers and closes before it has read the request resets the connection, so nginx now and then said 502.
+- A trace from the office ends at the firewall, because traceroute sends UDP.
+- `curl` says *Couldn't connect to server*, and only `curl -v` says *Connection refused*.
+
+**Not verified**
+
+- The browser tests ran beside other emulators on four processors, but not yet with the browser's processor at a third of its speed.
+- Nothing was run on a real phone. No learner has tried the pages.
+- Two tabs with the same page: each goes on with its own fault, and after a reload both have the one that was kept last. The list of what was found is put together.
