@@ -391,14 +391,14 @@ socat turns keepalive on (`keepalive,keepidle=N,keepintvl=N,keepcnt=N`), and eac
 
 ### 14. Loss and retransmission
 
-**Written:** [chapters/tcp-loss.md](chapters/tcp-loss.md).
+**Online**, from [chapters/tcp-loss.md](chapters/tcp-loss.md).
 
 New commands: `ping -i SECONDS`, `tc qdisc show`, `tc qdisc del dev INTERFACE root` and `tc qdisc replace dev INTERFACE root netem loss PERCENT` (14.1), and `tcpdump -ttttt` (14.3).
 New words: netem (14.1), retransmission (14.2), retransmission timeout (14.3). In tc: *qdisc*, *noqueue*, *netem*, *root*, *refcnt*, *limit* and *loss* in a sentence each (14.1), for chapter 25. In tcpdump: a repeated `ack` (14.2), and `sack 1 {…}` in a sentence (14.2). In ss: `timer:(on,…)` (14.3). The setting `tcp_retries2` is the answer of the task's manual question.
 
 Relies on: ping's statistics and `-q` (1.2, 2.1), reading a manual page (2.1), tcpdump (2.2, 2.4), the default route (5.2), `sysctl` (5.4), `cat` (8.2), `echo LINE > FILE` (8.3), address translation (9.1), tcpdump's filter word `host` (12.4), a connection and its flags (13.1), `tcpdump -r`, `seq` and `ack` (13.2), and `ss -tno` (13.5).
 
-Tried in the guest: `ss -ti` shows *retrans:0/1* among about thirty other words, so 14.2 counts retransmissions in recordings of tcpdump. The lessons of chapter 15 can bring `ss -ti` in with the words that they need.
+Tried in the guest: `ss -ti` shows *retrans:0/1* among about thirty other words, so 14.2 counts retransmissions in recordings of tcpdump. Lesson 15.3 brings `ss -ti` in, and explains each of its words.
 `ct original packets N drop` in a rule of nft, with `nf_conntrack_acct` at 1, loses the same packet of a connection each time. Linux puts small packets together when it sends them again, unless they are as large as the other end allows.
 
 | Lesson | The idea | Fix step |
@@ -410,7 +410,7 @@ Tried in the guest: `ss -ti` shows *retrans:0/1* among about thirty other words,
 
 ### 15. Throughput and congestion control
 
-**Written:** [chapters/tcp-throughput.md](chapters/tcp-throughput.md).
+**Online**, from [chapters/tcp-throughput.md](chapters/tcp-throughput.md).
 
 New commands: `iperf3 -c ADDRESS -t SECONDS` (15.1), `iperf3 … -w SIZE` and `ss -ti` (15.3), `iperf3 … -C NAME`, `sysctl net.ipv4.tcp_congestion_control` and `sysctl -w` for the same setting (15.4).
 New words: Mbit/s, throughput (15.1), window (15.2), round trip (15.3), congestion, congestion window, slow start, congestion control, CUBIC, BBR (15.4). In tc: *tbf*, *rate*, *burst* and *lat* in a sentence each (15.1), for chapter 25. In tcpdump: `win` in full, and the window scale in a closed list (15.2). In ss: *Recv-Q* at a connection (15.2), and every word of `ss -ti` (15.3). The option `-R` of iperf3 is the answer of the task's manual question.
