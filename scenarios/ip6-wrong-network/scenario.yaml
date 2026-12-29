@@ -126,6 +126,11 @@ checks:
     host: r1
     run: ip -6 addr show dev eth0
     expect: {contains: "inet6 2001:db8:7:1::1/"}
+  r1-is-in-the-network:
+    description: used to choose a hint - r1 has some address of the office's network on eth0
+    host: r1
+    run: ip -6 addr show dev eth0
+    expect: {regex: "inet6 2001:db8:7:1:[^ ]*/64 "}
   r1-has-one-address:
     description: r1 has no other address beside it on eth0, or it would announce that network too
     host: r1

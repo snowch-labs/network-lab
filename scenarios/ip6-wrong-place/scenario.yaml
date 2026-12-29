@@ -90,10 +90,10 @@ checks:
     run: '! ip -6 addr show | grep -q "inet6 2001:db8:7:1:3::80/"'
     expect: {status: 0}
   pc-has-its-address:
-    description: the pc still has its address
+    description: the pc still has its address, and no other
     host: pc
-    run: ip -6 addr show dev eth0
-    expect: {contains: "inet6 2001:db8:7:1::10/64 "}
+    run: ip -6 -o addr show scope global | awk '{print $4}'
+    expect: {stdout: "2001:db8:7:1::10/64"}
   server-is-on:
     description: the eth0 of the server is on
     host: server

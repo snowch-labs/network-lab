@@ -4,8 +4,8 @@ Written in the shared lesson form (read and guess, run it, what happened, fix on
 [chapter 10](firewalls.md). The networks are scenarios in the shared format, in `scenarios/ip6-*`. Every
 command and output below was run in a real guest: see "What I verified".
 
-**Relies on:** `ip addr`, `ip addr add` and the line `inet6` (1.1), ping and its output (1.2), loopback (1.3), reading a manual page and `ip addr del` (2.1), hardware addresses, hexadecimal digits and tcpdump (2.2, 2.4), ARP and `ip neigh` (2.3), a prefix (3.1),
-a switch with `bridge -d link` and `bcast_flood` (4.3), `ip route` (5.1), the default gateway and `ip route add` (5.2), `sysctl` and forwarding (5.4), a route back (5.5), `metric` (6.2), *Destination … Unreachable* (6.1, 7.1), DHCP and a lease (8.1), `cat`, `sed -i s/OLD/NEW/ FILE` and `pkill` (8.2),
+**Relies on:** `ip addr`, `ip addr add` and the line `inet6` (1.1), ping and its output (1.2), loopback (1.3), reading a manual page and `ip addr del` (2.1), hardware addresses, hexadecimal digits and tcpdump, also with `-e` (2.2, 2.4), ARP, `ip neigh` and `ip neigh del` (2.3), a prefix (3.1),
+a switch with `bridge -d link` and `bcast_flood` (4.3), `ip route` (5.1), the default gateway and `ip route add` (5.2), `traceroute` (5.3), `sysctl` and forwarding (5.4), a route back (5.5), `metric` (6.2), *Destination … Unreachable* (6.1, 7.1), DHCP and a lease (8.1), `cat`, `sed -i s/OLD/NEW/ FILE` and `pkill` (8.2),
 `dig NAME`, a record, `dnsmasq` and `echo LINE > FILE` (8.3), a private address and address translation (9.1), `wget -qO - ADDRESS` and *Connection timed out* (9.3), the rules, lists, handles, states and hooks of nft (10.1 to 10.4).
 
 ## Summary
@@ -122,7 +122,7 @@ Output (verified):
 >
 > **The other two addresses.** The address `::1` is seven groups of zeros and a 1. It is the host itself, as 127.0.0.1 is. The one that begins with *fe80* is in lesson 11.2.
 >
-> **Why are the addresses so long?** IPv4 has about four thousand million addresses, and there are more devices than that. IPv6 has so many that each network of one office can have more than all of IPv4.
+> **Why are the addresses so long?** IPv4 has about four thousand million addresses, and there are more devices than that. IPv6 has so many that a single office network has more of them than all of IPv4.
 >
 > Watch for: *2001:db8:0:1:5::20* looks nearly the same, and is another address. There, the zeros stand after the 5.
 >
@@ -178,7 +178,7 @@ pc ──── lan ──── server
 > 2001:0db8:0007:0001:0000:0000:0003:0080
 > ```
 >
-> Somebody shortened this address, and typed it into the server. Now the pc does not find the server.
+> Somebody shortened this address, and typed it into the server. Now the pc does not find the server: ping says *Address unreachable*, because no host on the network has this address.
 >
 > **Should work:** on the pc, `ping -c 1 2001:0db8:0007:0001:0000:0000:0003:0080` gets a reply. The server has no other address beside this one, except the one that begins with *fe80*.
 >
@@ -209,8 +209,8 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| `pc-has-its-address` or `server-is-on` fails | Something changed that was right: the address of the pc, or the server's *eth0*, which is off now. Choose **Reset network**, and change only the address of the server. |
-| `server-has-the-address` passes, `prefix-is-64` fails | The server has the right address, but not with the prefix `/64`. So it does not know that the pc is on its own network. Take the address away with the prefix that `ip -6 addr` shows, and add it with `/64`. |
+| `pc-has-its-address` or `server-is-on` fails | Something changed that was right: the addresses of the pc, or the server's *eth0*, which is off now. Choose **Reset network**, and change only the address of the server. |
+| `server-has-the-address` passes, `prefix-is-64` fails | The server has the right address, but not with the prefix `/64` that this network has. Take the address away with the prefix that `ip -6 addr` shows, and add it with `/64`. |
 | `server-has-the-address` passes, `wrong-address-gone` fails | The server has the address on the label now, and the wrong one too. Take the wrong one away. Its two colons stand at the end. |
 | `server-has-the-address` passes, `server-has-one-address` fails | The server has the address on the label now, and one more that nobody asked for. Look with `ip -6 addr`, and take that one away. |
 | `server-has-the-address` passes | The server has the address on the label, and the pc still gets no reply. Choose **Reset network**, and change only the address of the server. |
@@ -473,7 +473,7 @@ IP6 2001:db8:0:1::20 > 2001:db8:0:1::10: ICMP6, echo reply, id 46, seq 1, length
 >
 > **To whom does the pc send its question?** ARP asks everybody on the network. IPv6 has no broadcasts. The question goes to the address *ff02::1:ff00:20*, which belongs to a group. Hosts join such a group, and only its members read what comes for it. This is called **multicast**.
 >
-> The group is made from the address that the pc looks for: its end, *00:20*, is that of the server's address. The server has joined it because of its own address. So the server reads the question, and nearly all others can leave it alone.
+> The group's address ends in the last digits of the address that the pc looks for, here *00:20*. The server has joined it because of its own address. So the server reads the question, and nearly all others can leave it alone.
 >
 > **The answer is kept.** The command `ip neigh` shows the neighbours that a host knows, for IPv4 and IPv6. With `-6` it shows only IPv6:
 >
@@ -503,7 +503,7 @@ IP6 2001:db8:0:1::20 > 2001:db8:0:1::10: ICMP6, echo reply, id 46, seq 1, length
 >    ip -6 neigh
 >    ```
 >
-> 2. With `-e`, tcpdump also shows the hardware addresses. To which one does the question go?
+> 2. With `-e`, tcpdump also shows the hardware addresses. To which one does the question go? One that begins with 33:33 is for a group, and it ends as the group's address does.
 >
 >    ```sh
 >    tcpdump -n -e -c 1
@@ -577,10 +577,10 @@ Hints:
 |---|---|
 | `ports-on-switch` fails | Not all three cables are in the switch any more. Choose **Reset network**, and change only one setting of one port. |
 | `ipv4-works`, `pc-reaches-laptop` or `printer-reaches-pc` fails | Something does not work now that worked at first. Choose **Reset network**, and change only one setting of one port. |
-| `no-entry-by-hand` or `laptop-has-no-entry-by-hand` fails | The pc or the laptop has a line in its list that ends in *PERMANENT*, written by hand. Every other host would need one too. Take it away with `ip neigh del 2001:db8:7:1::20 dev eth0`, and mend the switch. |
+| `no-entry-by-hand` or `laptop-has-no-entry-by-hand` fails | The pc or the laptop has a line in its list that ends in *PERMANENT*, written by hand. Every other host would need one too. Take it away with `ip neigh del 2001:db8:7:1::20 dev eth0`, and mend the switch if you have not yet. |
 | `printer-port-floods-groups` passes | The printer's port has the right setting now, and something else is in the way. Choose **Reset network**, and change only this setting. |
-| Any other result, first or second wrong check | The pc asks for the printer's hardware address and gets no answer. The question goes to a group. Which setting of a port is for groups, and at which port is it off? |
-| Any other result, later wrong checks | The printer is at eth2 of the switch. There, `mcast_flood` is off, so no question for a group gets to the printer. |
+| Any other result, first or second wrong check | A ping may get a reply just now: a host learns the printer's hardware address when the printer asks first. Check makes the host forget it and ask again, and then no answer comes. The question goes to a group. Which setting of a port is for groups, and at which port is it off? |
+| Any other result, later wrong checks | The printer is at eth2 of the switch. There, `mcast_flood` is off, so no question for a group gets to the printer. A ping works only for a host that the printer has asked first. |
 
 Done: "Lesson 11.3 done. The printer hears the question again, and answers it."
 
@@ -599,7 +599,7 @@ Why this fix step is not the example: the example has no switch that the learner
 1. **The title.** "Neighbour discovery" is what the lesson explains. The new title asks for the first packet, as the question does.
 2. **The fix step.** The plan says "read the neighbour table", which mends nothing. The learner reads it in step 1. The fault goes on from 4.3: there a port lost broadcasts, and IPv4 stopped working. Here a port loses multicast, and only IPv6 does.
 3. **Multicast in two sentences,** because 17.1 teaches it. This lesson says that hosts join a group, and that only members read what comes for it.
-4. **The pc forgets the server before each ping,** by a service of the scenario. The page runs one command at a time, so somebody else has to ping while tcpdump runs. The server does not ask back after five seconds, as it would otherwise do, so four packets are always these four.
+4. **The pc forgets the server before each ping,** by a service of the scenario. The page runs one command at a time, so somebody else has to ping while tcpdump runs. The server does not ask back after five seconds, as it would otherwise do, so four packets are always these four. The network counts as ready three seconds after its hosts, because each host first sends a message or two to say which groups it has joined.
 
 ---
 
@@ -676,16 +676,11 @@ ping: connect: Network is unreachable
 > ip route add default via 2001:db8:0:1::1
 > ```
 >
-> You need no `-6` here: the address shows which list is meant. Now ping gets its reply.
+> You need no `-6` here: the address shows which list is meant. A command without an address, such as one that takes the default route away, does need it. Now ping gets its reply.
 >
-> **All that you know about routes holds.** The longest prefix wins, the gateway is on the host's own network, and a reply needs a way back. Two parallel networks run over the same cables, and each has to be set up:
+> **All that you know about routes holds.** The longest prefix wins, the gateway is on the host's own network, and a reply needs a way back. Two networks run over the same cables, and each has to be set up.
 >
-> | For IPv4 | For IPv6 |
-> |---|---|
-> | `ip route` | `ip -6 route` |
-> | `net.ipv4.ip_forward` | `net.ipv6.conf.all.forwarding` |
->
-> The second line is the setting that makes a host pass packets on. It is 1 on r1 for both.
+> **Passing packets on has two settings as well.** For IPv4 it is `net.ipv4.ip_forward`, and for IPv6 it is `net.ipv6.conf.all.forwarding`. On r1, both are 1.
 >
 > **The pc needs a global address for this.** That is one that works across routers, and not only on its own link. At present, global addresses begin with a 2 or a 3. Those that begin with *2001:db8* are reserved for examples, as in this course, so nobody on the internet has one.
 >
@@ -777,7 +772,7 @@ Hints:
 |---|---|
 | Any check that was right fails | Something changed that was right: a route, an address, or a router that passes packets on. Choose **Reset network**, and add only one route. |
 | `pc-reaches-web` passes | The pc gets its reply now, but another address on its network does not. The route has to be for the whole network, with `/64`. |
-| `r2-has-a-route` passes | r2 has a new route, but the pc still gets no reply. The route has to be for the pc's network, 2001:db8:7:1::/64, and lead to r1's address on net2, 2001:db8:7:2::1. |
+| `r2-has-a-route` passes | r2 has a new route, but the pc still gets no reply. The route has to be for the pc's network, 2001:db8:7:1::/64, and lead to r1's address on net2, 2001:db8:7:2::1. Take a wrong route away first, as in 6.1. |
 | Any other result, first or second wrong check | r1 gets a reply from web, so the way there is right as far as web. The pc's ping gets there too. Which router does not know the way back to the pc's network? |
 | Any other result, later wrong checks | For IPv4, r2 has the route *10.7.1.0/24 via 10.7.2.1*. For IPv6 it has none like it. The network is 2001:db8:7:1::/64, and r1 is 2001:db8:7:2::1 there. |
 
@@ -899,7 +894,7 @@ Output (verified; the seconds change):
 
 > The lesson is done when you mend the network in the last step.
 >
-> 1. On the pc, wait for one announcement. The words *ip6 multicast* show only packets for groups. To which group does r1 send it?
+> 1. On the pc, wait for one announcement. The words *ip6 multicast* show only packets for groups. The group *ff02::1* is that of all hosts on the link.
 >
 >    ```sh
 >    tcpdump -n -c 1 ip6 multicast
@@ -934,9 +929,9 @@ pc ──────── office ──────── r1 ─────�
          2001:db8:7:1::/64  ::1   ::1               2001:db8:7:2::80
 ```
 
-> The provider has given this office the network 2001:db8:7:1::/64. web knows the way to this network, and to no other. r1 announces the office's network, and has the first address in it, the one with ::1.
+> The provider has given this office the network 2001:db8:7:1::/64. web knows the way to this network, and to no other. r1 should have the first address in it, the one with ::1, and announce this network.
 >
-> That is how it should be. But the pc gets no reply from web.
+> Now the pc gets no reply from web.
 >
 > **Should work:** on the pc, `ping -c 1 2001:db8:7:2::80` gets a reply. The pc makes its address by itself.
 >
@@ -963,7 +958,7 @@ The terminal starts on the pc.
 |---|---|
 | `pc-has-made-the-right-address`, `pc-reaches-web`, `r1-has-the-right-address` | pass |
 | `r1-has-one-address`, `r1-announces`, `r1-reaches-web`, `r1-forwards`, `web-is-as-it-was`, `pc-has-no-address-by-hand` | pass (they were right) |
-| `r1-has-it-with-any-prefix` | not needed to pass; it only chooses a hint |
+| `r1-has-it-with-any-prefix`, `r1-is-in-the-network` | not needed to pass; they only choose a hint |
 
 The first check waits up to six seconds for an announcement.
 
@@ -974,8 +969,9 @@ Hints:
 | `r1-announces`, `r1-reaches-web`, `r1-forwards` or `web-is-as-it-was` fails | Something on r1 or web changed that was right. Choose **Reset network**, and change only one address. |
 | `pc-has-no-address-by-hand` fails | The pc has an address that somebody typed. Every new host in the office would need one too. Take it away, and look at the host that sends the announcements. |
 | `r1-has-the-right-address` passes, `r1-has-one-address` fails | r1 has the right address now, and another one beside it. It announces the networks of both. Take the other one away. |
-| `r1-has-the-right-address` passes, `pc-has-made-the-right-address` fails | r1 has the right address now. The pc has not made its own yet. Wait a few seconds, and choose **Check** again. |
+| `r1-has-the-right-address` passes, `pc-has-made-the-right-address` fails | r1 has the right address now. The pc has not made its own yet. Wait a few seconds, and choose **Check** again. If that does not help, choose **Reset network**. |
 | `r1-has-the-right-address` passes | The pc has an address in the right network, and still no reply. Choose **Reset network**, and change only one address. |
+| `r1-has-one-address` and `r1-is-in-the-network` pass, `r1-has-it-with-any-prefix` fails | r1 announces the right network now. But its own address is not the first one in it, the one that ends in ::1. Take it away, and add the right one. |
 | `r1-has-it-with-any-prefix` passes | r1 has the right address, but not with the prefix `/64`. Take it away with the prefix that `ip -6 addr` shows, and add it with `/64`. |
 | `r1-has-one-address` fails | The address that r1 has in the office is not right yet, or it has none there. It is the first one in the network that the provider has given, and it needs the prefix `/64`. |
 | Any other result, first or second wrong check | Compare the first four groups of the pc's address with the network in the picture. The pc has them from an announcement. Which host sends it, and from where does that host take the network? |
@@ -1064,7 +1060,7 @@ PING www.shop.test(www.shop.test (2001:db8:0:2::80)) 56 data bytes
 rtt min/avg/max/mdev = 8.267/8.267/8.267/0.000 ms
 ```
 
-> **Most hosts have both kinds of address today,** and so do most large websites. A program asks for a name, gets both addresses, and begins with one of them. Linux puts IPv6 first when the host has a global IPv6 address and a route for it. If not, it puts IPv4 first.
+> **Many hosts have both kinds of address today,** and so do many large websites. A program asks for a name, gets both addresses, and begins with one of them. Linux puts IPv6 first when the host has a global IPv6 address and a route for it. If not, it puts IPv4 first.
 >
 > **The two addresses are two records.** The record for an IPv4 address is called *A*. The one for an IPv6 address is called **AAAA**, because it is four times as long. dig asks for the A record, unless you name another one:
 >
@@ -1097,7 +1093,7 @@ rtt min/avg/max/mdev = 8.267/8.267/8.267/0.000 ms
 >    dig www.shop.test
 >    ```
 >
-> 2. Take the pc's gateway for IPv6 away, and ping the name again. Which address does it use now?
+> 2. Take the pc's gateway for IPv6 away, and ping the name again. Which address does it use now? The command names no address, so it needs `-6`. Without it, the gateway for IPv4 would go.
 >
 >    ```sh
 >    ip -6 route del default
@@ -1135,6 +1131,8 @@ server ─┴── net1 ──── r1 ──── net2 ──── web, www
 >    dig www.shop.test AAAA
 >    ```
 >
+>    *No route* comes from r1, which is 2001:db8:7:1::1. It means that r1 knows no way to this address.
+>
 > 2. On the server, the names are in a file. Look at it:
 >
 >    ```sh
@@ -1166,7 +1164,7 @@ Hints:
 | `web-replies-with-ipv6` or `web-has-one-address` fails | web or the way to it changed, and they were right. Choose **Reset network**, and change only the file on the server. |
 | `file-has-the-ipv4-address` fails | The line in the server's file does not have web's IPv4 address any more, and it was right. Choose **Reset network**, and change only the IPv6 address. |
 | `server-runs` fails | The program for names does not run on the server. Start it with `dnsmasq`. If it prints an error, the line in the file is not right yet. |
-| `file-has-the-ipv6-address` and `file-has-the-old-address` pass | The file has the right IPv6 address now, and the old one too. Then customers get both. Take the old one out of the line. |
+| `file-has-the-ipv6-address` and `file-has-the-old-address` pass | The file has the right IPv6 address now, and the old one too. Nobody should get the old one any more. Take it out of the file, and start the program again. |
 | `file-has-the-ipv6-address` passes, `pc-learns-the-ipv6-address` fails | The file is right now. But the program read it before you changed it. On the server, run `pkill dnsmasq` and then `dnsmasq`. |
 | `file-has-the-ipv6-address` passes | The server gives the right addresses now, but the pc does not reach web by its name. Choose **Reset network**, and change only the file on the server. |
 | `file-has-the-old-address` fails | The old address is gone from the file, but web's IPv6 address is not in its place. The line needs both addresses, with a comma between them. |
@@ -1367,7 +1365,7 @@ The terminal starts on the pc.
 
 | Check | Must |
 |---|---|
-| `pc-gets-the-page`, `visitor-gets-the-page`, `server-finds-the-pc` | pass |
+| `pc-gets-the-page`, `r1-finds-the-server`, `visitor-gets-the-page`, `server-finds-the-pc` | pass |
 | `no-reply-to-pings`, `visitor-gets-no-reply`, `no-reply-with-ipv4`, `ipv4-page-works`, `list-is-there` | pass (they were right) |
 | `drops-all-icmpv6`, `drops-pings` | not needed to pass; they only choose a hint |
 
@@ -1380,8 +1378,8 @@ Hints:
 | `no-reply-with-ipv4` fails | The server answers pings with IPv4 now. The first rule was right. Add it again: `nft add rule inet door entry icmp type echo-request drop`. |
 | `drops-all-icmpv6` and `pc-gets-the-page` pass | The pc gets the page now. But a rule still drops messages that the server needs: when it asks for a hardware address itself, it never hears the answer. Take the rule away that drops every ICMP message of IPv6. |
 | `drops-all-icmpv6` passes, first or second wrong check | On the pc, the line for the server ends in *FAILED*: the pc asks for its hardware address, and gets no answer. Which kind of message is this question, and which rule of the server drops it? |
-| `drops-all-icmpv6` passes, later wrong checks | The rule *meta l4proto ipv6-icmp drop* drops every ICMP message of IPv6, also the questions of the neighbours. Take it away by its number, and add one that names only pings, as the first rule does for IPv4. |
-| `drops-pings` fails, `pc-gets-the-page` and `visitor-gets-the-page` pass | The page comes now. But the server answers pings with IPv6 too. Add a rule for them. The words for it are in the table of this lesson, under *What happened*. |
+| `drops-all-icmpv6` passes, later wrong checks | The rule *meta l4proto ipv6-icmp drop* drops every ICMP message of IPv6, also the questions of the neighbours. Take it away by its number. In its place comes one that names only pings, as the first rule does for IPv4. |
+| `drops-pings` and `no-reply-to-pings` fail, `pc-gets-the-page` and `visitor-gets-the-page` pass | The page comes now. But the server answers pings with IPv6 too. Add a rule for them. The words for it are in the table of this lesson, under *What happened*. |
 | Any other result | No rule drops all ICMP messages any more, but something else is not right. A rule drops too much, or one that accepts pings stands above the one that drops them. Choose **Reset network**, and change only one rule. |
 
 Done: "Lesson 11.7 done. The server's neighbours find it again, and pings still get no answer."
@@ -1427,11 +1425,11 @@ Picture: yes. It has the interfaces of the routers, and the three networks of th
 
 > Two offices of one firm are joined by a line. IPv4 works between them. The firm has been given addresses for IPv6, and this is the plan:
 >
-> | Network | For IPv6 | r1 | r2 |
-> |---|---|---|---|
-> | Office A | 2001:db8:70:a::/64 | ::1 on eth0 | |
-> | The line | 2001:db8:70:c::/64 | ::1 on eth1 | ::2 on eth0 |
-> | Office B | 2001:db8:70:b::/64 | | ::1 on eth1 |
+> | Network | r1 | r2 |
+> |---|---|---|
+> | Office A: 2001:db8:70:a::/64 | ::1 on eth0 | |
+> | The line: 2001:db8:70:c::/64 | ::1 on eth1 | ::2 on eth0 |
+> | Office B: 2001:db8:70:b::/64 | | ::1 on eth1 |
 >
 > So the address of r1 in office A is 2001:db8:70:a::1, for example. On each router a program is ready: it announces the network of its office as soon as the router has an address there.
 
@@ -1458,9 +1456,9 @@ Hints:
 | `r1-has-no-other-address` or `r2-has-no-other-address` fails | A router has an address that is not in the plan, or has one at the wrong interface or with a wrong number. Look at both with `ip -6 addr`, and take away what does not belong there. |
 | `r1-has-its-office-address` or `r2-has-its-office-address` fails | Not both routers have their address in their own office yet. Take it from the plan, with the prefix `/64`. An address that is there with another prefix has to go first. |
 | `r1-has-its-line-address` or `r2-has-its-line-address` fails | Both routers have their address in the office. On the line between them, at least one of them does not have the one from the plan yet, with its prefix `/64`. |
-| `pc-a-has-made-an-address` or `pc-b-has-made-an-address` fails | The routers have all their addresses, and announce the networks. Not both pcs have made their address yet. Wait a few seconds, and choose **Check** again. |
-| `r1-forwards` or `r2-forwards` fails | All addresses are right. But not both routers pass IPv6 packets on. This setting is not the one for IPv4. Its name is in the table of 11.4. |
-| `r1-knows-office-b` or `r2-knows-office-a` fails | Both routers pass packets on, but not both know the way to the other office. Each one needs a route to it that goes to the other router's address on the line. |
+| `pc-a-has-made-an-address` or `pc-b-has-made-an-address` fails | The routers have all their addresses, and announce the networks. Not both pcs have made their address yet. Wait a few seconds, and choose **Check** again. If that does not help, choose **Reset network**. |
+| `r1-forwards` or `r2-forwards` fails | All addresses are right. But not both routers pass IPv6 packets on. This setting is not the one for IPv4. Its name is in 11.4, under *What happened*. |
+| `r1-knows-office-b` or `r2-knows-office-a` fails | Both routers pass packets on, but not both know the way to the other office. Each one needs a route to it that goes to the other router's address on the line. Take a wrong route away first, as in 6.1. |
 | Any other result | Nearly all is right, but the offices do not reach each other yet. Is each route for the whole network, with `/64`? If you do not find it, choose **Reset network**, and begin again. |
 
 Passed: "Right. Part 1 is done. The offices reach each other with IPv6, and their pcs needed no visit."
@@ -1505,11 +1503,12 @@ The learner types the word. The page takes `use_tempaddr`, also in quotation mar
 
 | Typed | Reply |
 |---|---|
+| `idgen_delay`, `idgen_retries` | Not this one. It is about addresses that look random and stay as they are. Look for a setting that makes new ones from time to time. |
 | `addr_gen_mode`, `stable_secret` | Not this one. With it, Linux makes one address with a second half that looks random, and keeps it. Look for a setting that makes new ones from time to time. |
 | `temp_valid_lft`, `temp_prefered_lft`, `max_desync_factor`, `regen_max_retry` | Almost. This one says how long such an address lasts, or how new ones are made. Look for the setting that turns them on. |
 | `accept_ra`, `autoconf` | Not this one. It is about whether the host makes itself an address from an announcement at all. |
 | `tempaddr`, `use_temp_addr`, `use-tempaddr` | Almost. Type it letter by letter as the manual writes it. |
-| Anything else | Not this one. In the manual page, search for the word *Privacy*. The name of the setting stands just above. |
+| Anything else | Not this one. In the manual page, search for *Privacy Extensions*. The name of the setting stands just above. |
 
 Right: "**Right: `use_tempaddr`.** When part 1 is done, run this on pc-a:", with `sysctl -w net.ipv6.conf.eth0.use_tempaddr=2` in a block. "Count to five, and look with `ip -6 addr`. The pc has a second address now, and its line says *temporary*. The 2 means that the pc uses this one when it begins a conversation. The other one stays, so that others can still find the pc."
 
@@ -1562,7 +1561,7 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./ipv6-steps.mjs
 ```
 
-Each of its 302 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+Each of its 316 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
 one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines. The numbers behind *@if* and after *id*, handles, times and seconds change from run to run.
 
 **The example is not the answer (issue #20).** For 11.1 to 11.7, the steps file runs the example's commands and the Try it commands on
@@ -1572,10 +1571,10 @@ every host of the network to fix, and then the checks. The network was still bro
 - **11.2** No reply without an interface, and one with eth1; a host with one interface needs no name. Accepted: the line with eth1, by echo or by sed, short or in full. Refused: no interface; eth2; the camera's address; two lines; an empty file; eth1 turned off.
 - **11.3** The four packets, the list of neighbours, the group's hardware address 33:33:ff:00:00:20, and *FAILED* for an address that nobody has. Accepted: `mcast_flood` on at eth2. Refused: entries by hand on the pc and the laptop; the setting at another port; the port taken off the switch.
 - **11.4** *Network is unreachable*, both lists before and after the gateway, and traceroute. With forwarding for IPv6 off, IPv4 goes on. Accepted: the route for the network, or a default route on r2. Refused: a route for the pc alone, and one for another network; forwarding turned off.
-- **11.5** The pc's address, its route, the announcement, and the address coming back after it was taken away. After the fix, the old address goes by itself. Accepted: the right address in place of the wrong one. Refused: both beside each other; an address by hand on the pc; no address; without `/64`; the program stopped.
+- **11.5** The pc's address, its route, the announcement, and the address coming back after it was taken away. After the fix, the old address goes by itself. Accepted: the right address in place of the wrong one. Refused: both beside each other; another number in the right network; an address by hand on the pc; no address; without `/64`; the program stopped.
 - **11.6** ping takes the IPv6 address, and the IPv4 address when the pc has no gateway for IPv6. Accepted: the new address in the file and the program started again, by sed or by echo. Refused: the file alone; the program stopped; the IPv6 address left out; the old address given to web.
 - **11.7** The visitor gets the page, and not from 10.0.1.10. The rule stops the visitor and not the pc. A table of the family `ip` with *policy drop* does not stop the visitor, and one of the family `ip6` does. Accepted: the rule for pings in place of the wrong one, also with `reject`; both messages of the neighbours let in above the wrong rule.
-  Refused: the right rule beside the wrong one; only the question let in; no rule; the rule for IPv4 lost; the table deleted.
+  Refused: the right rule beside the wrong one; only the question let in; the question dropped in place of the pings, also when the pc has learned the hardware address before; no rule; the rule for IPv4 lost; the table deleted.
 - **Task** Accepted: the eight commands, and a default route on r2 in place of one of the routes. Refused: each group of commands left out, in the order of the hints; a route for one host; another number for r1; a second address; an address by hand on pc-a; the program stopped. With `use_tempaddr` set to 2, pc-a has a second address with *temporary* in its line within five seconds.
 
 **Memory.** With the task's network up, with BIRD on two routers, `free` shows 26 of 95 MB available.

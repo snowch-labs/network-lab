@@ -110,9 +110,9 @@ faults:
 
 checks:
   pc-gets-the-page:
-    description: the pc gets the server's page with IPv6
+    description: the pc gets the server's page with IPv6, after it has forgotten the server's hardware address
     host: pc
-    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - [2001:db8:7:1::80]
+    run: ip -6 neigh flush dev eth0; timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - [2001:db8:7:1::80]
     timeout: 60
     expect: {contains: "Welcome to the bakery."}
   visitor-gets-the-page:
@@ -133,6 +133,12 @@ checks:
     run: ping -c 1 -W $LAB_TIMEOUT_SCALE 2001:db8:7:1::80
     timeout: 30
     expect: {status: 1, regex: " 0 received"}
+  r1-finds-the-server:
+    description: r1 gets an answer when it asks for the hardware address of the server
+    host: r1
+    run: ip -6 neigh flush dev eth0; ping -c 1 -W 1 2001:db8:7:1::80 >/dev/null; ip -6 neigh show 2001:db8:7:1::80
+    timeout: 30
+    expect: {contains: "lladdr"}
   server-finds-the-pc:
     description: the server gets an answer when it asks itself for the hardware address of the pc
     host: server
@@ -160,7 +166,7 @@ checks:
     description: used to choose a hint - a rule drops every ICMP message of IPv6
     host: server
     run: nft list chain inet door entry
-    expect: {regex: "(ipv6-icmp|icmpv6) (counter .*)?drop"}
+    expect: {regex: "(ipv6-icmp|icmpv6) (counter .*)?(drop|reject)"}
   drops-pings:
     description: used to choose a hint - a rule drops pings with IPv6
     host: server

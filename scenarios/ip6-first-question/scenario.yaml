@@ -35,10 +35,10 @@ services:
   pings-as-for-the-first-time:
     description: >-
       every few seconds one ping to the server, after the pc has forgotten its hardware address. The page runs one command at
-      a time, and tcpdump needs something to show
-    start: 'setsid sh -c "while :; do ip -6 neigh flush dev eth0; ping -c 1 -W 2 2001:db8:0:1::20; sleep 5; done" >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+      a time, and tcpdump needs something to show. The first ping waits until the hosts have said which groups they have joined
+    start: 'setsid sh -c "sleep 3; touch /run/quiet; while :; do ip -6 neigh flush dev eth0; ping -c 1 -W 2 2001:db8:0:1::20; sleep 5; done" >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
     stop: 'kill $(cat /run/pings.pid)'
-    check: 'kill -0 $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid) && [ -e /run/quiet ]'
   asks-nothing-back:
     description: the server does not ask after five seconds whether the pc is still there, so that only the pc's questions show
     start: 'echo 100000 > /proc/sys/net/ipv6/neigh/eth0/delay_first_probe_time'
@@ -49,15 +49,6 @@ networks:
   lan: {subnet: 10.0.1.0/24, description: "the network of both, 2001:db8:0:1::/64"}
 
 hosts:
-  pc:
-    description: pings the server every few seconds
-    networks: {lan: 10.0.1.10}
-    services: [no-ipv4, ipv6, pings-as-for-the-first-time]
-    files:
-      /etc/lab/ipv6:
-        content: |
-          mac eth0 02:00:0a:00:01:10
-          address eth0 2001:db8:0:1::10/64
   server:
     description: answers
     networks: {lan: 10.0.1.20}
@@ -67,6 +58,15 @@ hosts:
         content: |
           mac eth0 02:00:0a:00:01:20
           address eth0 2001:db8:0:1::20/64
+  pc:
+    description: pings the server every few seconds
+    networks: {lan: 10.0.1.10}
+    services: [no-ipv4, ipv6, pings-as-for-the-first-time]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          mac eth0 02:00:0a:00:01:10
+          address eth0 2001:db8:0:1::10/64
 
 checks:
   pc-reaches-server:

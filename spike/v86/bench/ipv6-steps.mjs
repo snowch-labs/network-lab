@@ -40,12 +40,12 @@ const OLD3 = {...all(["pc-reaches-printer", "laptop-reaches-printer"], false), .
 const OK3 = all(Object.keys(OLD3));
 const OLD4 = {...all(["pc-reaches-web", "whole-network-has-a-way-back"], false), ...all(["ipv4-works", "r1-reaches-web", "r1-sends-to-r2", "pc-uses-r1", "web-uses-r2", "r1-forwards", "r2-forwards"]), "r2-has-a-route": false};
 const OK4 = all(Object.keys(OLD4));
-const OLD5 = {...all(["pc-has-made-the-right-address", "pc-reaches-web", "r1-has-the-right-address"], false), ...all(["r1-has-one-address", "r1-announces", "r1-reaches-web", "r1-forwards", "web-is-as-it-was", "pc-has-no-address-by-hand"]), "r1-has-it-with-any-prefix": false};
+const OLD5 = {...all(["pc-has-made-the-right-address", "pc-reaches-web", "r1-has-the-right-address"], false), ...all(["r1-has-one-address", "r1-announces", "r1-reaches-web", "r1-forwards", "web-is-as-it-was", "pc-has-no-address-by-hand"]), "r1-has-it-with-any-prefix": false, "r1-is-in-the-network": false};
 const OK5 = all(Object.keys(OLD5));
 const OLD6 = {"pc-learns-the-ipv6-address": false, "pc-learns-the-ipv4-address": true, "name-leads-to-web": false, ...all(["server-runs", "web-replies-with-ipv6", "web-has-one-address"]), "file-has-the-ipv6-address": false, "file-has-the-old-address": true, "file-has-the-ipv4-address": true};
 const OK6 = but(OLD6, "pc-learns-the-ipv6-address", "name-leads-to-web", "file-has-the-ipv6-address", "file-has-the-old-address"), CONF = "/etc/dnsmasq.d/office.conf";
-const OLD7 = {...all(["pc-gets-the-page", "visitor-gets-the-page", "server-finds-the-pc"], false), ...all(["no-reply-to-pings", "visitor-gets-no-reply", "no-reply-with-ipv4", "ipv4-page-works", "list-is-there", "drops-all-icmpv6"]), "drops-pings": false};
-const OK7 = but(OLD7, "pc-gets-the-page", "visitor-gets-the-page", "server-finds-the-pc", "drops-all-icmpv6", "drops-pings");
+const OLD7 = {...all(["pc-gets-the-page", "r1-finds-the-server", "visitor-gets-the-page", "server-finds-the-pc"], false), ...all(["no-reply-to-pings", "visitor-gets-no-reply", "no-reply-with-ipv4", "ipv4-page-works", "list-is-there", "drops-all-icmpv6"]), "drops-pings": false};
+const OK7 = but(OLD7, "pc-gets-the-page", "visitor-gets-the-page", "r1-finds-the-server", "server-finds-the-pc", "drops-all-icmpv6", "drops-pings");
 const NO_PINGS = "icmpv6 type echo-request drop", ALL = "meta l4proto ipv6-icmp drop", DOOR = "door entry", BAKERY = page("Welcome to the bakery.");
 const A = "2001:db8:70:a:", L = "2001:db8:70:c:", B = "2001:db8:70:b:";
 const NEED = ["pc-a-has-made-an-address", "pc-b-has-made-an-address", "pc-a-reaches-pc-b", "offices-reach-each-other", "r1-has-its-office-address", "r1-has-its-line-address", "r2-has-its-line-address", "r2-has-its-office-address", "r1-forwards", "r2-forwards", "r1-knows-office-b", "r2-knows-office-a"];
@@ -79,6 +79,7 @@ export const sections = {
     add("server", "2001:db8:7:1::3:80"), checks(but(OK1, "pc-reaches-server", "prefix-is-64")), del("server", "2001:db8:7:1::3:80/128"),
     add("server", "2001:0db8:0007:0001:0000:0000:0003:0080/64"), checks(OK1), add("server", "2001:db8:7:1::99/64"), checks(but(OK1, "server-has-one-address")),
     on("server", "ip link set eth0 down", NONE), checks({...all(Object.keys(OLD1), false), "pc-has-its-address": true, "wrong-address-gone": true}),
+    up("ip6-wrong-place", "wrong-place"), add("pc", "2001:db8:7:1::3:80/64"), checks(but(OLD1, "pc-reaches-server", "pc-has-its-address")),
   ],
   "11.2": [
     up("ip6-own-link"), ping("pc", "fe80::aff:fe00:280", unreachable("fe80::aff:fe00:110%eth0", "Address unreachable")), ping("pc", "fe80::aff:fe00:280%eth1", reply("fe80::aff:fe00:280%eth1", 64)),
@@ -105,10 +106,10 @@ export const sections = {
     on("pc", "tcpdump -n -c 4", packets("IP6 2001:db8:0:1::10 > ff02::1:ff00:20: ICMP6, neighbor solicitation, who has 2001:db8:0:1::20, length 32", "IP6 2001:db8:0:1::20 > 2001:db8:0:1::10: ICMP6, neighbor advertisement, tgt is 2001:db8:0:1::20, length 32",
       "IP6 2001:db8:0:1::10 > 2001:db8:0:1::20: ICMP6, echo request, id ID, seq 1, length 64", "IP6 2001:db8:0:1::20 > 2001:db8:0:1::10: ICMP6, echo reply, id ID, seq 1, length 64")),
     on("pc", "ip -6 neigh", /^2001:db8:0:1::20 dev eth0 lladdr 02:00:0a:00:01:20 REACHABLE *$/), on("pc", "tcpdump -n -e -c 1", /02:00:0a:00:01:10 > 33:33:ff:00:00:20, ethertype IPv6 \(0x86dd\), length 86: 2001:db8:0:1::10 > ff02::1:ff00:20: ICMP6, neighbor solicitation/),
-    on("server", "ip -6 maddr show dev eth0", "inet6 ff02::1:ff00:20"), ping("pc", "2001:db8:0:1::77", unreachable("2001:db8:0:1::10", "Address unreachable")),
+    on("server", "ip -6 maddr show dev eth0", "inet6 ff02::1:ff00:20"), ping("server", "2001:db8:0:1::77", unreachable("2001:db8:0:1::20", "Address unreachable")), on("server", "ip -6 neigh", /^2001:db8:0:1::77 dev eth0 +FAILED/m),
   ],
   "11.3-fix": [
-    up("ip6-unheard", "port-without-groups"), checks(OLD3), ping("pc", "10.7.1.20", "1 received"), on("pc", "ip -6 neigh flush all"), ping("pc", "2001:db8:7:1::20", unreachable("2001:db8:7:1::10", "Address unreachable")),
+    up("ip6-unheard", "port-without-groups"), checks(OLD3), ping("pc", "10.7.1.20", "1 received"), on("pc", "ip -6 neigh flush all", NONE), ping("pc", "2001:db8:7:1::20", unreachable("2001:db8:7:1::10", "Address unreachable")),
     on("pc", "ip -6 neigh", /^2001:db8:7:1::20 dev eth0 +(FAILED|INCOMPLETE)/m), on("switch", "bridge -d link", /eth2@if\d+: [^\n]*\n[^\n]* mcast_flood off bcast_flood on /),
     ...everywhere(["pc", "laptop", "printer", "switch"], ["tcpdump -n -c 4", "ip -6 neigh", "ping -c 1 2001:db8:0:1::20", "ping -c 1 2001:db8:0:1::77"]), checks(OLD3),
     on("switch", "bridge link set dev eth2 mcast_flood on", NONE), checks(OK3), ping("pc", "2001:db8:7:1::20", reply("2001:db8:7:1::20", 64)),
@@ -145,21 +146,25 @@ export const sections = {
     on("pc", "ip -6 route", /\ndefault via fe80::aff:fe00:101 dev eth0 proto ra metric 1024 expires \d+sec hoplimit 64 pref medium$/), ping("pc", "2001:db8:0:2::80", reply("2001:db8:0:2::80", 63)),
     on("pc", "tcpdump -n -c 1 ip6 multicast", packets("IP6 fe80::aff:fe00:101 > ff02::1: ICMP6, router advertisement, length 48")),
     // Taken away, the address is there again after the next announcement.
-    del("pc", "2001:db8:0:1:0:aff:fe00:110/64"), ["sleep 5"], on("pc", "ip -6 addr", "inet6 2001:db8:0:1:0:aff:fe00:110/64 scope global dynamic mngtmpaddr"),
+    del("pc", "2001:db8:0:1:0:aff:fe00:110/64"), ["sleep 5", NONE], on("pc", "ip -6 addr", "inet6 2001:db8:0:1:0:aff:fe00:110/64 scope global dynamic mngtmpaddr"),
   ],
   "11.5-fix": [
     up("ip6-wrong-network", "other-network"), checks(OLD5), on("pc", "ip -6 addr", lines(...LO, ...card(0, "2001:db8:7:9:0:aff:fe07:110/64 scope global dynamic mngtmpaddr", "fe80::aff:fe07:110/64 scope link"))), ping("pc", "2001:db8:7:2::80", SILENT),
     ...everywhere(["pc", "r1", "web"], ["ip -6 addr", "ip -6 route", "ping -c 1 2001:db8:0:2::80", "ip addr del 2001:db8:0:1:0:aff:fe00:110/64 dev eth0"]), checks(OLD5),
     on("r1", "ip -6 addr", "inet6 2001:db8:7:9::1/64 scope global"), del("r1", "2001:db8:7:9::1/64"), add("r1", "2001:db8:7:1::1/64"), checks(OK5), ping("pc", "2001:db8:7:2::80", reply("2001:db8:7:2::80", 63)),
     // The old address goes by itself.
-    ["sleep 20"], on("pc", "ip -6 addr", lines(...LO, ...card(0, "2001:db8:7:1:0:aff:fe07:110/64 scope global dynamic mngtmpaddr", "fe80::aff:fe07:110/64 scope link"))),
+    ["sleep 20", NONE], on("pc", "ip -6 addr", lines(...LO, ...card(0, "2001:db8:7:1:0:aff:fe07:110/64 scope global dynamic mngtmpaddr", "fe80::aff:fe07:110/64 scope link"))),
   ],
   "11.5-more": [
     // Both addresses; an address by hand on the pc; without the prefix; no address at all; the announcements stopped.
     up("ip6-wrong-network", "other-network"), add("r1", "2001:db8:7:1::1/64"), checks(but(OK5, "r1-has-one-address")), del("r1", "2001:db8:7:1::1/64"),
-    ["sleep 22"], add("pc", "2001:db8:7:1::10/64"), checks(but(OLD5, "pc-has-no-address-by-hand")), del("pc", "2001:db8:7:1::10/64"),
+    ["sleep 22", NONE], add("pc", "2001:db8:7:1::10/64"), checks(but(OLD5, "pc-has-no-address-by-hand")), del("pc", "2001:db8:7:1::10/64"),
     del("r1", "2001:db8:7:9::1/64"), checks(but(OLD5, "r1-has-one-address")), add("r1", "2001:db8:7:1::1"), checks(but(OLD5, "r1-has-it-with-any-prefix")),
     on("r1", "pkill bird", NONE), checks(but(OLD5, "r1-has-it-with-any-prefix", "r1-announces")),
+  ],
+  "11.5-number": [
+    // The right network, and another number in it.
+    up("ip6-wrong-network", "other-network"), del("r1", "2001:db8:7:9::1/64"), add("r1", "2001:db8:7:1::10/64"), checks(but(OK5, "r1-has-the-right-address", "r1-has-it-with-any-prefix")),
   ],
   "11.6": [
     up("ip6-two-addresses"), ping("pc", "www.shop.test", /^PING www\.shop\.test\(www\.shop\.test \(2001:db8:0:2::80\)\) 56 data bytes\n64 bytes from www\.shop\.test \(2001:db8:0:2::80\): icmp_seq=1 ttl=63 time=/),
@@ -203,11 +208,16 @@ export const sections = {
     rule("server", `${DOOR} icmp type echo-request drop`), rule("server", `${DOOR} icmpv6 type echo-request reject`), checks(OK7), rule("server", `${DOOR} tcp dport 80 reject`), get("pc", "[2001:db8:7:1::80]", /Connection refused$/),
     on("server", "nft delete table inet door", NONE), checks({...OK7, ...all(["no-reply-to-pings", "visitor-gets-no-reply", "no-reply-with-ipv4", "drops-pings", "list-is-there"], false)}),
   ],
+  "11.7-question": [
+    // The question of the neighbours dropped in place of the pings, after a Check has let everybody learn the server's hardware address.
+    up("ip6-no-neighbours", "drops-too-much"), take("server", DOOR, ALL), checks({...OK7, "no-reply-to-pings": false, "visitor-gets-no-reply": false, "drops-pings": false}), rule("server", `${DOOR} icmpv6 type nd-neighbor-solicit drop`), rule("server", `${DOOR} ${NO_PINGS}`),
+    checks(but(OK7, "pc-gets-the-page", "visitor-gets-the-page", "r1-finds-the-server")),
+  ],
   "11.task": [
     up("ip6-task", "only-ipv4"), checks(OLD8), on("pc-a", "ip -6 addr", lines(...LO, ...card(0, "fe80::aff:fe07:110/64 scope link"))),
     ...setUp.offices, ...setUp.line, ...setUp.forwarding, ...setUp.routes, checks(OK8), on("pc-b", "ip -6 addr", `inet6 ${B}0:aff:fe07:310/64 scope global dynamic mngtmpaddr`), ping("pc-a", `${B}0:aff:fe07:310`, reply(`${B}0:aff:fe07:310`, 62)), ["free -m", /Mem:/],
     // Part 2: a second address with a random half, which the pc then uses.
-    on("pc-a", "sysctl -w net.ipv6.conf.eth0.use_tempaddr=2", "use_tempaddr = 2"), ["sleep 5"], on("pc-a", "ip -6 addr", /inet6 2001:db8:70:a:[^ ]+\/64 scope global temporary dynamic *\n[^]*inet6 2001:db8:70:a:0:aff:fe07:110\/64 scope global dynamic mngtmpaddr/), checks(OK8),
+    on("pc-a", "sysctl -w net.ipv6.conf.eth0.use_tempaddr=2", "use_tempaddr = 2"), ["sleep 5", NONE], on("pc-a", "ip -6 addr", /inet6 2001:db8:70:a:[^ ]+\/64 scope global temporary dynamic *\n[^]*inet6 2001:db8:70:a:0:aff:fe07:110\/64 scope global dynamic mngtmpaddr/), checks(OK8),
   ],
   "11.task-order": [
     // Step by step, in the order of the hints.
