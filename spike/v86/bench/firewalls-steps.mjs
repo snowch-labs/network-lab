@@ -174,7 +174,7 @@ export const sections = {
   ],
   "10.task-wide": [
     // Port 8080 for everybody and for the office, everything for the admin, and everything for everybody.
-    up("fw-task", "only-begun"), ...reset("server", IN, LO, ANSWERS, STRANGER, ECHO, WEB, "tcp dport 8080 accept"), checks(but(OK5, "only-the-admin", "nor-the-office")),
+    up("fw-task", "only-begun"), ...reset("server", IN, LO, ANSWERS, STRANGER, ECHO, WEB, "tcp dport 8080 accept"), checks(but(OK5, "only-the-admin", "nor-the-office", "port-80-opens-no-door")),
     ...reset("server", IN, LO, ANSWERS, STRANGER, ECHO, WEB, "ip saddr 10.7.1.0/24 tcp dport 8080 accept"), checks(but(OK5, "nor-the-office")),
     ...reset("server", IN, LO, ANSWERS, STRANGER, ECHO, WEB, "ip saddr 10.7.1.10 accept"), checks(but(OK5, "test-page-is-closed")),
     ...reset("server", IN, "accept"), checks(but(OK5, "only-the-admin", "nor-the-office", "test-page-is-closed", "port-80-opens-no-door", "stranger-gets-no-page", "stranger-gets-no-reply", "rule-for-the-stranger")),
