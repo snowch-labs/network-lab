@@ -87,6 +87,8 @@ a switch: give each host an address, make every pair reach each other, and find 
 second switch with a spare cable, and find a stranger who has the server's address. The owner approved the last two steps on
 2026-12-28: chapters 1 to 4 teach most of the first three one at a time.
 
+Practice (optional): **Find the fault, in one network.** Planned, as `site/practice/find-the-fault-one-network`. The same idea as at the end of Part 2, with only what chapters 1 to 4 taught.
+
 ### 1. Your first network
 
 New commands: `ip addr`, `ping`, `ip link`. **Online**, from [chapters/first-network.md](chapters/first-network.md).
@@ -465,6 +467,8 @@ inside one of them, what three owners want as local preferences and filters, a f
 explained on the page: a BGP session inside a network. The command `ip rule` is the answer that is only in the manual. It has five routers and not the six of the spike's ring,
 because one network with several routers is enough.
 
+Practice (optional): **Find the fault, with routing.** Planned, as `site/practice/find-the-fault-routing`. The same idea, in a network whose routers find their routes by themselves, with what chapters 17 to 21 taught.
+
 ### 17. OSPF inside one network
 
 New commands: `ip -4 maddr` and `bird` (17.1), `birdc show ospf neighbors`, `birdc configure` and `birdc show ospf state` (17.2), `birdc show route for ADDRESS` (17.3). New words: multicast in full, OSPF and hello (17.1), neighbour of a router, router ID and the map (17.2),
@@ -573,6 +577,8 @@ bridge, with NAT to the outside and one published port: what a container runtime
 the way out · a port for visitors, and for the host itself · the containers come back with each other's address.
 It explains `ip daddr`, `mkdir`, `$1` in a file, and `httpd -h FOLDER`. No chapter relies on it.
 
+Practice (optional): **Find the fault, inside Linux.** Planned, as `site/practice/find-the-fault-inside-linux`. The same idea, with namespaces, VLANs, tunnels and traffic control.
+
 ### 22. Namespaces, veth and bridges
 
 New commands: `ip netns`, `ip netns add NAME`, `ip netns exec NAME COMMAND` and `ip netns del NAME` (22.1), `ip link add NAME type veth peer name NAME`, `ip link set INTERFACE netns NAME` and `ip link del INTERFACE` (22.2), `ip link add NAME type bridge` and `ip addr add` on a bridge (22.3), `ip -n NAME`,
@@ -673,6 +679,10 @@ Tried in the guest: tcc compiles a small program in about a second, and gcc is t
 
 Tried in the guest: EVPN with BIRD 2.20.1, for chapter 28. FRR needs 15 to 16 MB for each router, and does not fit.
 
+Project (optional): **Keep a small data centre running.** Planned, as `site/projects/small-data-centre`. It uses what chapters 27 to 29 taught.
+
+Practice (optional): **Find the fault, in a data centre.** Planned, as `site/practice/find-the-fault-data-centre`. The same idea, in a small fabric.
+
 ### 27. Spine and leaf
 
 New commands: none. New words: rack, leaf, spine and fabric (27.1), equal-cost multipath or ECMP (27.2). New in the output: `nexthop` and `weight 1` in `ip route` (27.2). In the files for BIRD: `merge paths on` and `off`, in `/etc/bird/ways.conf` (27.2).
@@ -740,6 +750,10 @@ stay out, and none of the lessons needs them. Not tried on a real phone yet (iss
 
 Nothing in the guest makes BPF code. The programs are this course's own (`spike/v86/guest/bpf/`), compiled beforehand with clang. They and `bpftool` are one file of
 0.3 MB, which only these chapters' pages load and put into the running machine (`site/bpf-tools/`, built by `spike/v86/guest/build-bpf-tools.sh`).
+
+Project (optional): **Count unwanted traffic, then drop it.** Planned, as `site/projects/count-and-drop`. It uses what chapters 30 and 31 taught.
+
+Practice (optional): **Find the fault, with eBPF.** Planned, as `site/practice/find-the-fault-ebpf`. The same idea, with the course's own BPF programs as the tools.
 
 ### 30. Watching the network with eBPF
 
@@ -811,7 +825,7 @@ Settled when they were written:
   remember from 27.2, and only a hint names the lesson. "Compare" is a choice that the page checks: with ARP all the visitors get nothing until another server takes over, and with BGP only those of the server
   that stopped. The last step is `net.ipv4.fib_multipath_hash_policy`, from the manual page `ip-sysctl`.
 - **The home page:** settled on 2026-12-29. `plan.json` has this part with `projects` in place of `chapters`, and the two practice pages, so
-  the home page shows them, planned or online.
+  the home page shows them, planned or online. In Parts 6 and 7, which are optional as a whole, the rows of the project and of the practice page do not say Optional again.
 
 ---
 
@@ -835,6 +849,7 @@ eBPF part does without them. The shared runtime does not serve this guest; the c
 2. **Host tabs above the terminal.** Approved on 2026-12-27.
 3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. A final part has four larger
    projects, "Rebuild real systems", and Parts 2 and 3 have an optional practice page, "Find the fault" (both added on
-   2026-12-28). `plan.json` has rows for both since 2026-12-29. "Write it yourself" pages are
+   2026-12-28). `plan.json` has rows for both since 2026-12-29. On that day the owner asked for the rest: each of Parts 1 to 7 has one practice
+   page and one project, and Part 8 has projects only. "Write it yourself" pages are
    left out: this is a course about systems and tools, not about writing programs.
 4. **The course name.** "Network Lab" is a working title.

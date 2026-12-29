@@ -7,6 +7,11 @@
     "id": "part-1-project",
     "title": "Wire up a small office"
    },
+   "practice": {
+    "folder": "find-the-fault-one-network",
+    "id": "practice-1",
+    "title": "Find the fault, in one network"
+   },
    "summary": "Give hosts addresses, send the first packets, and see the frames that carry them.",
    "chapters": [
     {
@@ -130,6 +135,11 @@
     "id": "part-4-project",
     "title": "Join three independent networks"
    },
+   "practice": {
+    "folder": "find-the-fault-routing",
+    "id": "practice-4",
+    "title": "Find the fault, with routing"
+   },
    "summary": "Let routers find routes by themselves, and see how they react when a link fails.",
    "chapters": [
     {
@@ -166,6 +176,11 @@
     "id": "part-5-project",
     "title": "Build a container network by hand"
    },
+   "practice": {
+    "folder": "find-the-fault-inside-linux",
+    "id": "practice-5",
+    "title": "Find the fault, inside Linux"
+   },
    "summary": "Build the pieces that these labs are made of, and shape traffic in the kernel.",
    "chapters": [
     {
@@ -198,6 +213,16 @@
   {
    "title": "Data-centre networks",
    "optional": true,
+   "project": {
+    "folder": "small-data-centre",
+    "id": "part-6-project",
+    "title": "Keep a small data centre running"
+   },
+   "practice": {
+    "folder": "find-the-fault-data-centre",
+    "id": "practice-6",
+    "title": "Find the fault, in a data centre"
+   },
    "summary": "Build a small spine-and-leaf fabric, spread traffic over several paths, and stretch a network across it.",
    "chapters": [
     {
@@ -220,6 +245,16 @@
   {
    "title": "eBPF and fast paths",
    "optional": true,
+   "project": {
+    "folder": "count-and-drop",
+    "id": "part-7-project",
+    "title": "Count unwanted traffic, then drop it"
+   },
+   "practice": {
+    "folder": "find-the-fault-ebpf",
+    "id": "practice-7",
+    "title": "Find the fault, with eBPF"
+   },
    "summary": "Run your own small programs inside the kernel's network path.",
    "chapters": [
     {
