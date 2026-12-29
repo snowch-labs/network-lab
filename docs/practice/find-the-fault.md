@@ -24,13 +24,13 @@ the fault there is refused, and the page says what is left. After a wrong Check 
 fault came and is not now. For some wrong mends it has a hint of its own.
 
 **Hint** asks the network as it is now, one layer with each press: *Link: Every interface is on.* The first layer that is not as planned takes three presses: that it is not, which host it is,
-and what is wrong there. When the learner's own change is what differs, the hint says so.
+and what was wrong there when the fault came. When a wrong mend fits, the hint is about that, and when the learner's own change is what differs, it says so. Rules that are written in another way than in the plan, and do the same, are good.
 
 **The answer** comes when the learner gives up, after a question, or after three wrong Checks without one. Such a fault does not count as found, and comes back later.
 
 **Another fault** takes the faults that the learner has not met first, then those not found, then all. When every fault was found, the page says so. There are no points and no clock.
 
-Kept in the browser: the fault, the ticks, which faults were met and found. A reload builds the network again with the same fault, and so does Reset network.
+Kept in the browser: the fault, the ticks, which faults were met and found. A reload builds the network again with the same fault, and so does Reset network, also when the fault was mended: the page then says that it is back.
 
 ## Page 1: Find the fault
 
@@ -86,7 +86,7 @@ Hints of the layers:
 
 #### The interface of r2 in the shop was off
 
-`shop-off`, link, lesson 1.4. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `till-opens-www`, `till-reaches-the-office`, `r2-link`, `r2-route`. All other checks pass.
+`shop-off`, link, lesson 1.4. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`, `till-opens-www`, `till-reaches-the-office`, `r2-link`, `r2-route`. All other checks pass.
 
 > Nobody can open www.bikes.test, neither on the pc nor on the till. The printer works.
 
@@ -154,12 +154,12 @@ Hints of the layers:
   2. *ip route* on the pc shows a default route via 10.7.1.53, and the plan says 10.7.1.1.
 - **Its mend:** pc: `ip route replace default via 10.7.1.1`
 - **Another one that passes:** pc: `ip route del default`; pc: `ip route add default via 10.7.1.1`
-- **Refused:** pc: `ip route add 10.7.3.0/24 via 10.7.1.1`. Hint: The pc gets the page again. But packets for other networks still go to the wrong host: look at the line that begins with `default`.
-- **Refused:** ns: `sysctl -w net.ipv4.ip_forward=1`. Hint: The pc gets the page again. But packets for other networks still go to the wrong host: look at the line that begins with `default`.
+- **Refused:** pc: `ip route add 10.7.3.0/24 via 10.7.1.1`. Hint: The pc gets the page again. But its default route is not that of the plan: packets for all other networks still do not go to 10.7.1.1.
+- **Refused:** ns: `sysctl -w net.ipv4.ip_forward=1`. Hint: The pc gets the page again. But its default route is not that of the plan: packets for all other networks still do not go to 10.7.1.1.
 
 #### r2 had no route back to the office
 
-`no-way-back`, route, lesson 5.5. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `till-opens-www`, `till-reaches-the-office`, `r2-route`. All other checks pass.
+`no-way-back`, route, lesson 5.5. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`, `till-opens-www`, `till-reaches-the-office`, `r2-route`. All other checks pass.
 
 > Nobody can open www.bikes.test, neither on the pc nor on the till. The printer works.
 
@@ -174,14 +174,14 @@ Hints of the layers:
 
 #### r2 had an old route for web
 
-`old-route`, route, lesson 6.1. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `r2-route`. All other checks pass.
+`old-route`, route, lesson 6.1. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`, `r2-route`. All other checks pass.
 
 > On the pc, www.bikes.test does not open. On the till it opens. The printer works.
 
-- **The last hint:** r2 has a route of its own for 10.7.3.80, and it leads back to r1. It is longer than the one for 10.7.3.0/24, so it wins.
+- **The last hint:** r2 has a route of its own for 10.7.3.80, and it leads back to r1. Its prefix is longer than that of 10.7.3.0/24, so it wins.
 - **A short way to find it:**
   1. The pc reaches the till, 10.7.3.20, and not web, 10.7.3.80. They are in the same network.
-  2. A trace from the pc to 10.7.3.80 goes from r1 to r2 and back again: a loop.
+  2. The ping to 10.7.3.80 says *Time to live exceeded*: the packets go round in a loop.
   3. *ip route* on r2 has a line for 10.7.3.80 alone, via 10.7.2.1.
 - **Its mend:** r2: `ip route del 10.7.3.80`
 - **Another one that passes:** r2: `ip route replace 10.7.3.80 dev eth1`
@@ -190,7 +190,7 @@ Hints of the layers:
 
 #### r1 did not forward
 
-`r1-keeps`, forwarding, lesson 5.4. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `till-opens-www`, `till-reaches-the-office`, `r1-forwarding`. All other checks pass.
+`r1-keeps`, forwarding, lesson 5.4. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`, `till-opens-www`, `till-reaches-the-office`, `r1-forwarding`. All other checks pass.
 
 > Nobody can open www.bikes.test, neither on the pc nor on the till. The printer works.
 
@@ -205,7 +205,7 @@ Hints of the layers:
 
 #### A rule on r2 dropped port 80 before another one could accept it
 
-`early-drop`, firewall, lesson 10.2. Fails with it: `pc-opens-www`, `pc-gets-the-list`. All other checks pass.
+`early-drop`, firewall, lesson 10.2. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`. All other checks pass.
 
 > On the pc, www.bikes.test does not open. On the till it opens. The printer works.
 
@@ -216,23 +216,25 @@ Hints of the layers:
 - **Its mend:** r2: `nft -a list ruleset`; r2: `nft delete rule ip shield transit handle NUMBER`
 - **Another one that passes:** r2: `nft insert rule ip shield transit tcp dport 80 accept`
 - **Refused:** r2: `nft add rule ip shield transit tcp dport 80 accept`. Hint: r2 has a rule that accepts port 80. But another rule stands above it, and the first one that fits decides.
-- **Refused:** r2: `nft delete table ip shield`. No hint of its own: the page lists what does not work, and what the learner has changed.
+- **Refused:** r2: `nft delete table ip shield`. Hint: The list of r2 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose **Reset network**, and change only the rule that is wrong.
+- **Refused:** r2: `nft insert rule ip shield transit ip saddr 10.7.1.10 tcp dport 80 accept`. No hint of its own: the page lists what does not work, and what the learner has changed.
 
 #### r2 dropped the answers to the shop
 
-`no-answers`, firewall, lesson 10.3. Fails with it: `till-opens-www`, `till-reaches-the-office`. All other checks pass.
+`no-answers`, firewall, lesson 10.3. Fails with it: `till-opens-www`, `till-reaches-the-office`, `r2-lets-answers-in`. All other checks pass.
 
 > The till cannot open www.bikes.test. The pc can.
 
 - **The last hint:** The till asks ns, and the answer comes back through r2. Compare the list of r2 with the plan: the rule for *established,related* is missing.
 - **A short way to find it:**
-  1. The till gets no reply from ns, 10.7.1.53, and ns has no trouble with anybody else.
-  2. tcpdump on r2 shows the replies come in at `eth0`, and none go out at `eth1`. So r2 drops them.
+  1. The till gets no reply from ns, 10.7.1.53. But a ping from ns to the till works, so packets go through in both directions.
+  2. So it matters who asks. That is not a route: somebody on the way lets in the questions of the office, and drops the answers to the shop.
   3. The list of r2 has no rule for answers.
 - **Its mend:** r2: `nft add rule ip shield transit ct state established,related accept`
 - **Another one that passes:** r2: `nft insert rule ip shield transit ct state established,related accept`
 - **Refused:** r2: `nft add rule ip shield transit iifname eth0 accept`. Hint: The shop gets its answers again. But your rule lets in much more than answers: the pc gets the page for the staff now. Take your rule away, and let in only what belongs to a conversation that is there.
-- **Refused:** r2: `nft add rule ip shield transit ip protocol udp accept`. Hint: The till gets its names again, but no answer to a ping. The rule should let in every answer, whatever the question was.
+- **Refused:** r2: `nft add rule ip shield transit ip saddr 10.7.1.53 accept`. Hint: The till gets its answers from ns again. But your rule lets in everything that ns sends, not only answers: ns gets the page for the staff now. Take your rule away, and let in only what belongs to a conversation that is there.
+- **Refused:** r2: `nft add rule ip shield transit udp sport 53 accept`. Hint: The till gets its names again. But the shop asks others in the office too, and other questions. The rule should let in every answer, whoever it comes from and whatever the question was.
 
 #### web dropped the message that a packet is too big
 
@@ -243,7 +245,7 @@ Hints of the layers:
 - **The last hint:** The line between the routers is narrow. When a packet of web is too big for it, r2 says so. web has a rule that drops this message.
 - **A short way to find it:**
   1. The short page comes, and the long one does not. So the size matters, and the line between the routers has an MTU of 1300.
-  2. web gets the message *Frag needed* from r2, and goes on sending packets that are too big.
+  2. A ping of 1400 bytes in one piece, from the till to 10.7.1.10, says *Frag needed*: r2 sends this message. The same ping from web says nothing, so web does not get to see it.
   3. *nft list ruleset* on web has a rule that drops *destination-unreachable*.
 - **Its mend:** web: `nft delete table ip guard`
 - **Another one that passes:** web: `nft flush chain ip guard incoming`
@@ -259,10 +261,11 @@ Hints of the layers:
 - **A short way to find it:**
   1. The page opens by its address, 10.7.3.80, and not by its name. So everything up to the name is good.
   2. *dig www.bikes.test* on the pc gives 10.7.3.8, and the plan says 10.7.3.80.
-- **Its mend:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`; ns: `pkill dnsmasq`; ns: `dnsmasq`
-- **Another one that passes:** ns: `echo host-record=www.bikes.test,10.7.3.80 > /etc/dnsmasq.d/names.conf`; ns: `pkill dnsmasq; sleep 1; dnsmasq`
+- **Its mend:** ns: `echo host-record=www.bikes.test,10.7.3.80 > /etc/dnsmasq.d/names.conf`; ns: `pkill dnsmasq`; ns: `dnsmasq`
+- **Another one that passes:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`; ns: `pkill dnsmasq; sleep 1; dnsmasq`
 - **Refused:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`. Hint: The file on ns has the right address now. But dnsmasq reads it only when it starts: stop it, and start it again.
-- **Refused:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`; ns: `pkill dnsmasq`. Hint: No program answers on ns now. Start dnsmasq again.
+- **Refused:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`; ns: `pkill dnsmasq`. Hint: dnsmasq does not run on ns now. Start it again. If it says that something in its file is wrong, mend that line first.
+- **Refused:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`; ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`. Hint: The line in the file on ns has another address now, and it is not 10.7.3.80 either. Look at it with *cat*, and write the whole line again.
 - **Refused:** pc: `echo 10.7.3.80 www.bikes.test >> /etc/hosts`; till: `echo 10.7.3.80 www.bikes.test >> /etc/hosts`. Hint: The page opens again on both. But ns still gives the wrong address, and the next host that asks will get it.
 
 #### The pc asked r1 for names
@@ -276,9 +279,10 @@ Hints of the layers:
   1. On the pc, the page opens by its address, 10.7.3.80, and not by its name. On the till the name works, so ns is well.
   2. `/etc/resolv.conf` on the pc has 10.7.1.1, and the plan says 10.7.1.53.
 - **Its mend:** pc: `echo nameserver 10.7.1.53 > /etc/resolv.conf`
-- **Another one that passes:** pc: `echo nameserver 10.7.1.53 >> /etc/resolv.conf`
+- **Another one that passes:** pc: `echo search bikes.test > /etc/resolv.conf`; pc: `echo nameserver 10.7.1.53 >> /etc/resolv.conf`
 - **Refused:** pc: `echo 10.7.3.80 www.bikes.test >> /etc/hosts`. Hint: The pc gets the page again. But it still does not ask ns for names, so it will not find a new name.
 - **Refused:** pc: `echo nameserver 10.7.3.80 > /etc/resolv.conf`. No hint of its own: the page lists what does not work, and what the learner has changed.
+- **Refused:** pc: `echo nameserver 10.7.1.53 >> /etc/resolv.conf`. Hint: The pc gets the page again. But it still does not ask ns for names, so it will not find a new name.
 
 ## Page 2: Find the fault, with programs
 
@@ -317,11 +321,11 @@ Hints of the layers:
 | `stock-hangs` The program stock hung, and read nothing | program | 15.2 | The sales of the till do not arrive at the store. The messages of the door do. The pages open on the pc. |
 | `rental-port` The program rental listened at another port than the one where nginx asks it | program | 16.5 | On the pc, rental.bikes.test does not show the page of the rental. The page of the shop, www.bikes.test, opens. |
 | `other-site` nginx had the site of the rental under a wrong name | program | 16.1 | On the pc, rental.bikes.test does not show the page of the rental. The page of the shop, www.bikes.test, opens. |
-| `test-certificate` nginx sent a certificate that nobody had signed for it | program | 16.3 | On the pc, https://www.bikes.test does not open: the pc does not trust it. Without the s, it opens. |
+| `test-certificate` nginx sent a certificate that nobody had signed for it | program | 16.3 | On the pc, https://www.bikes.test shows a warning in place of the page. With http in place of https, it opens. |
 
 #### The interface of r1 in the office was off
 
-`office-off`, link, lesson 1.4. Fails with it: `sales-arrive`, `door-arrives`, `pc-opens-www`, `pc-opens-https`, `pc-opens-rental`, `r1-link`, `r1-route`. All other checks pass.
+`office-off`, link, lesson 1.4. Fails with it: `sales-arrive`, `door-arrives`, `pc-opens-www`, `pc-opens-https`, `pc-opens-rental`, `r1-link`. All other checks pass.
 
 > Nothing from the shop arrives at the store: no sales, and no messages of the door. And no page of our web server opens on the pc.
 
@@ -391,7 +395,7 @@ Hints of the layers:
 - **Its mend:** r1: `nft add rule ip shield transit tcp dport 6002 accept`
 - **Another one that passes:** r1: `nft insert rule ip shield transit tcp dport 6002 accept`
 - **Refused:** r1: `nft add rule ip shield transit ip saddr 10.7.3.20 accept`. Hint: The sales arrive again. But your rule lets in more than the sales: the till gets the books now. Take your rule away, and let in only TCP port 6002.
-- **Refused:** r1: `nft delete table ip shield`. Hint: The sales arrive again. But your rule lets in more than the sales: the till gets the books now. Take your rule away, and let in only TCP port 6002.
+- **Refused:** r1: `nft delete table ip shield`. Hint: The list of r1 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose **Reset network**, and change only the rule that is wrong.
 
 #### A rule on r1 refused port 80 in the place of web
 
@@ -399,10 +403,10 @@ Hints of the layers:
 
 > On the pc, neither www.bikes.test nor rental.bikes.test opens. The sales arrive at the store.
 
-- **The last hint:** The list of r1 has a rule at the top with the word `reject`. It says no before web is asked.
+- **The last hint:** The list of r1 has a rule at the top with the word `reject`. It refuses the packets before they reach web.
 - **A short way to find it:**
   1. curl says *Connection refused*. That looks like a program that is not there, but nginx listens at port 80 on web, and https works.
-  2. So somebody else says no. tcpdump on web shows that the packets never come there.
+  2. On the till, in the same network as web, the page opens. So somebody between the pc and web refuses it.
   3. *nft list ruleset* on r1 has a rule that rejects port 80.
 - **Its mend:** r1: `nft -a list ruleset`; r1: `nft delete rule ip shield transit handle NUMBER`
 - **Another one that passes:** r1: `nft insert rule ip shield transit tcp dport 80 accept`
@@ -505,7 +509,7 @@ Hints of the layers:
 - **The last hint:** In `/etc/nginx/conf.d/sites.conf` on web, the site is called rentals.bikes.test. For a name that it does not know, nginx gives its first site. Change the name, and let nginx read its settings again.
 - **A short way to find it:**
   1. The page of the shop comes in the place of the rental. So the name leads to web, and nginx answers.
-  2. The settings of nginx have rentals.bikes.test, with an s too many, so no site fits the line *Host*.
+  2. The settings of nginx have rentals.bikes.test, with one s too many, so no site fits the line *Host*.
 - **Its mend:** web: `sed -i s/rentals.bikes/rental.bikes/ /etc/nginx/conf.d/sites.conf`; web: `nginx -s reload`
 - **Another one that passes:** web: `sed -i s/rentals.bikes.test/rental.bikes.test/ /etc/nginx/conf.d/sites.conf`; web: `pkill nginx; sleep 1; nginx`
 - **Refused:** web: `sed -i s/rentals.bikes/rental.bikes/ /etc/nginx/conf.d/sites.conf`. Hint: The settings name rental.bikes.test now. But nginx reads them only when it is told to: *nginx -s reload*.
@@ -515,7 +519,7 @@ Hints of the layers:
 
 `test-certificate`, program, lesson 16.3. Fails with it: `pc-opens-https`, `web-has-certificate`. All other checks pass.
 
-> On the pc, https://www.bikes.test does not open: the pc does not trust it. Without the s, it opens.
+> On the pc, https://www.bikes.test shows a warning in place of the page. With http in place of https, it opens.
 
 - **The last hint:** nginx sends `test.crt`, which has signed itself. In the same folder, `/etc/nginx/tls`, there is a certificate that the pc trusts. Name it in `/etc/nginx/conf.d/sites.conf`, and let nginx read its settings again.
 - **A short way to find it:**
@@ -539,7 +543,10 @@ Hints of the layers:
 7. **Another fault does not build the network.** The fault `as-planned` puts every host back to the plan, whatever was changed, in 4 seconds against 18 for a build. The page then runs every check, and builds the network after all
    when one does not pass. Reset network always builds.
 8. **The learner can find the fault in the page's code.** The page itself shows it nowhere. `?practice-fault=KEY,KEY` fixes the choice, for the tests.
-9. **No limit on ICMP messages** (`net.ipv4.icmp_ratelimit` is 0 on every host), or a second trace shows stars.
+9. **A learner runs one command at a time.** So the short ways need no tcpdump on one host while another one sends. They compare what two hosts see.
+10. **Left out:** two hosts with one address (2.5), because which of them answers first is chance, and DHCP (8.1, 8.2), because the hosts here have fixed addresses.
+11. **A trace from the office ends at r2** on the first page: traceroute sends UDP, and the firewall lets none in. The plan says so.
+12. **No limit on ICMP messages** (`net.ipv4.icmp_ratelimit` is 0 on every host), or a second trace shows stars.
 
 ## What I verified
 

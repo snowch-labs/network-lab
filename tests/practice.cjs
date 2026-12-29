@@ -16,8 +16,9 @@ const {serve} = require('./serve.cjs');
 const [root = '.work/web', ...wanted] = process.argv.slice(2), runs = wanted.length ? wanted : ['390-light', '1200-dark'];
 const SHOTS = process.env.SHOTS || '.work/shots', SLOW = +process.env.SLOW || 1, MINUTE = 60_000 * Math.max(1, SLOW);
 
+// walk: the fault after whose mend the test asks for every hint.
 // wrong: {FAULT: {run: [[host, command]...], says}}: a wrong mend for some faults. number: which line has the handle in the place of NUMBER.
-exports.testPractice = async ({folder, port, wrong, number}) => {
+exports.testPractice = async ({folder, port, wrong, number, walk}) => {
   const data = (await import(pathToFileURL(path.resolve(__dirname, `../site/practice/${folder}/practice-faults.mjs`)))).default;
   const BASE = `http://127.0.0.1:${port}/network-lab/`, PAGE = `${BASE}practice/${folder}/`, KEY = `network-lab:lesson:${data.id}`, TERM = '#term-practice', total = data.faults.length;
 
@@ -103,6 +104,7 @@ exports.testPractice = async ({folder, port, wrong, number}) => {
         await shot('hints');
         await page.click('[data-reset-network]');
         await page.waitForFunction(() => document.querySelector('#term-practice .term-out').textContent === 'The network was built again, with the same fault.', null, {timeout: 6 * MINUTE});
+        check(await page.locator('[data-hints] li').count() === 0 && await page.locator('[data-note]:checked').count() === 0, 'and the hints about the network that is gone are gone too');
         await press(/^It does not work yet\./, `${key}: Reset network brings the same fault back`);
       }
       if (n === 1) {
@@ -117,6 +119,11 @@ exports.testPractice = async ({folder, port, wrong, number}) => {
         await page.waitForFunction(() => document.querySelector('#term-practice .term-out').textContent === 'The network was built again, with the same fault.', null, {timeout: 6 * MINUTE});
       }
       await mend(fault);
+      // The rules are in another order now, or one too many is left. They do the same, so no hint may say that they are wrong.
+      if (key === walk) for (const [at, one] of data.layers.entries()) {
+        const words = await hint();
+        check(words === `${one.name}: ${one.good}${at === data.layers.length - 1 ? ' Everything is as the plan says now: choose Check.' : ''}`, `${key}: after the mend, the hint says that the ${one.key} is good`);
+      }
       await press(/^It works again, and nothing else is broken\./, `${key}: the mend passes`);
       check((await said()).includes(name), `${key}: the page names the fault`);
       if (n !== 1) found.push(key);
@@ -125,7 +132,8 @@ exports.testPractice = async ({folder, port, wrong, number}) => {
         await shot('mended');
         await page.reload();
         await running();
-        check(/^It works again/.test(await said()) && (await text('[data-count]')) === `1 of ${total} faults found.`, 'after a reload the fault still counts');
+        check(/^You have mended this fault already\. The network was built again, and it has the fault again\./.test(await said()) && (await text('[data-count]')) === `1 of ${total} faults found.`, 'after a reload the fault still counts, and the page says that it is back');
+        check(await page.locator('[data-hint]').isVisible(), 'and Hint is there again');
       }
       if (n < mine.length - 1) {
         await page.click('[data-another]');

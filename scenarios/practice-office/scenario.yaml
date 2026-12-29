@@ -115,7 +115,7 @@ hosts:
           ip route add default via 10.7.1.1
           sysctl -qw net.ipv4.conf.all.forwarding=0
           for f in hosts resolv.conf; do cat /run/plan-$f > /etc/$f; done
-          rm -f /etc/dnsmasq.d/*; printf 'host-record=www.bikes.test,10.7.3.80\nlocal=/bikes.test/\n' > /etc/dnsmasq.d/names.conf
+          rm -f /etc/dnsmasq.d/*; echo local=/bikes.test/ > /etc/dnsmasq.d/firm.conf; echo host-record=www.bikes.test,10.7.3.80 > /etc/dnsmasq.d/names.conf
           sh /etc/lab/start
       /etc/lab/compare:
         content: |
@@ -128,10 +128,12 @@ hosts:
       /etc/lab/names:
         content: |
           pkill -x dnsmasq; while pgrep -x dnsmasq >/dev/null; do sleep 0.1; done; dnsmasq
+      /etc/dnsmasq.d/firm.conf:
+        content: |
+          local=/bikes.test/
       /etc/dnsmasq.d/names.conf:
         content: |
           host-record=www.bikes.test,10.7.3.80
-          local=/bikes.test/
   r1:
     description: the router of the office
     networks: {office: 10.7.1.1, line: 10.7.2.1}
@@ -166,7 +168,7 @@ hosts:
           if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 2 ] || echo link; fi
           if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.1.1/24 eth1 10.7.2.1/24" ] || echo address; fi
           way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
-          if see route; then way 10.7.3.80 "via 10.7.2.2" && way 10.7.3.20 "via 10.7.2.2" || echo route; fi
+          if see route; then way 10.7.3.80 "via 10.7.2.2" && way 10.7.3.20 "via 10.7.2.2" && way 10.7.3.99 "via 10.7.2.2" || echo route; fi
           if see forwarding; then read -r a < /proc/sys/net/ipv4/conf/eth0/forwarding; read -r b < /proc/sys/net/ipv4/conf/eth1/forwarding; [ "$a$b" = 11 ] || echo forwarding; fi
   r2:
     description: the router of the shop, with a firewall for what goes through it
@@ -203,7 +205,7 @@ hosts:
           if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 2 ] || echo link; fi
           if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.2.2/24 eth1 10.7.3.1/24" ] || echo address; fi
           way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
-          if see route; then way 10.7.1.10 "via 10.7.2.1" && way 10.7.1.53 "via 10.7.2.1" && way 10.7.3.80 "dev eth1" && way 10.7.3.20 "dev eth1" || echo route; fi
+          if see route; then way 10.7.1.10 "via 10.7.2.1" && way 10.7.1.53 "via 10.7.2.1" && way 10.7.1.99 "via 10.7.2.1" && way 10.7.3.80 "dev eth1" && way 10.7.3.20 "dev eth1" && way 10.7.3.99 "dev eth1" || echo route; fi
           if see forwarding; then read -r a < /proc/sys/net/ipv4/conf/eth0/forwarding; read -r b < /proc/sys/net/ipv4/conf/eth1/forwarding; [ "$a$b" = 11 ] || echo forwarding; fi
       /etc/lab/rules:
         content: |
@@ -487,6 +489,20 @@ checks:
     run: |-
       ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.53
     expect: {regex: "1 (packets )?received"}
+  ns-opens-www:
+    description: ns gets the first page, so the way is open for the whole office
+    host: ns
+    run: |-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.3.80
+    timeout: 60
+    expect: {stdout: "Welcome to the bike shop."}
+  ns-gets-no-staff-page:
+    description: ns does not get the page for the staff
+    host: ns
+    run: |-
+      if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.3.80:8080 | grep -q .; then echo open; else echo closed; fi
+    timeout: 60
+    expect: {stdout: "closed"}
   # The plan. HOST-plan is all of a host at once; the others are its layers, for the page to say which one it is.
   pc-plan:
     description: the interfaces, addresses, ways and forwarding of pc are those of the plan
@@ -673,6 +689,11 @@ checks:
     host: r2
     run: nft list chain ip shield transit
     expect: {regex: "hook forward .*policy drop"}
+  r2-lets-answers-in:
+    description: a rule on r2 lets in what belongs to a conversation
+    host: r2
+    run: nft list chain ip shield transit
+    expect: {regex: "ct state [^ ]*established.* accept"}
   web-hears-routers:
     description: web drops nothing that a router tells it
     host: web
@@ -686,15 +707,17 @@ checks:
       dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.53 www.bikes.test
     expect: {stdout: "10.7.3.80"}
   pc-asks-ns:
-    description: pc asks ns for names
+    description: pc asks ns for names, and nobody else
     host: pc
-    run: cat /etc/resolv.conf
-    expect: {regex: "^nameserver 10\\.7\\.1\\.53\\s*$"}
+    run: |-
+      grep ^nameserver /etc/resolv.conf | xargs
+    expect: {stdout: "nameserver 10.7.1.53"}
   till-asks-ns:
-    description: till asks ns for names
+    description: till asks ns for names, and nobody else
     host: till
-    run: cat /etc/resolv.conf
-    expect: {regex: "^nameserver 10\\.7\\.1\\.53\\s*$"}
+    run: |-
+      grep ^nameserver /etc/resolv.conf | xargs
+    expect: {stdout: "nameserver 10.7.1.53"}
   # These only choose a hint.
   r2-rules:
     description: the rules of r2 are those of the plan
@@ -719,6 +742,11 @@ checks:
     host: ns
     run: cat /etc/dnsmasq.d/names.conf
     expect: {regex: "[=,/]www\\.bikes\\.test[,/]10\\.7\\.3\\.80\\s*$"}
+  file-has-the-old-address:
+    description: the file of ns has the wrong address that came with the fault
+    host: ns
+    run: cat /etc/dnsmasq.d/names.conf
+    expect: {regex: "10\\.7\\.3\\.8\\s*$"}
   ns-answers:
     description: a program on ns answers questions about names
     host: ns
