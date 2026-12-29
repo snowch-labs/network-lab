@@ -61,7 +61,7 @@ async function lesson(context, name, label, log) {
   const shot = part => page.screenshot({path: path.join(SHOTS, `${label}-${name}-${part}.png`), fullPage: true});
   // The page does not scroll sideways, and no command or table that shows is cut off.
   const fits = async part => {
-    const cut = await page.evaluate(() => [...document.querySelectorAll('main .code-block, main .table-box')].filter(box => box.offsetParent && box.scrollWidth > box.clientWidth + 1).map(box => box.textContent));
+    const cut = await page.evaluate(() => [...document.querySelectorAll('main .code-block, main .table-box, main .intro pre')].filter(box => box.offsetParent && box.scrollWidth > box.clientWidth + 1).map(box => box.textContent));
     check(!cut.length, `${part}: every command and table shows whole${cut.length ? ': ' + cut.join(' | ') : ''}`);
     check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${part}: no sideways scroll of the page`);
   };
