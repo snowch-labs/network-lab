@@ -57,8 +57,8 @@ export function mount(main) {
     const total = lessons.length;
     parts.meter.hidden = state === 'start';
     parts.meter.style.setProperty('--part', Math.round(100 * count / total) + '%');
-    // A planned project has no number, so this is about chapters only.
-    const more = [...main.querySelectorAll('.home-planned .n')].some(number => number.textContent.trim());
+    // Lessons still to come: in a chapter that has a page, or in one that has none. A planned project has no number, and does not count.
+    const more = chapters.some(chapter => chapter.lessons.length < chapter.total) || [...main.querySelectorAll('.home-planned .n')].some(number => number.textContent.trim());
     const online = `the ${total} ${total === 1 ? 'lesson' : 'lessons'}${more ? ' online' : ''}`;
     // The chapters come online in any order, so the next lesson can be some chapters further on.
     const previous = chapters[chapters.indexOf(lessons[next]?.chapter) - 1], from = previous?.number + 1, to = lessons[next]?.chapter.number - 1;

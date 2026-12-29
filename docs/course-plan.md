@@ -638,7 +638,7 @@ Classes and priorities (`prio`, `htb`) are not in the chapter.
 
 ### 26. Sockets from C
 
-Links to C Foundry for C itself. The text is in [chapters/sockets-c.md](chapters/sockets-c.md).
+Links to C Foundry for C itself. **Online**, from [chapters/sockets-c.md](chapters/sockets-c.md).
 Relies on 12.1 to 12.4 (ports, UDP, where a program listens) and 13.1 to 13.3 (connections, resets, *ack*, states).
 New commands: `tcc -o PROGRAM FILE`, a program started by its path, `cat -n FILE`, `strace -e trace=network PROGRAM`, `man 7 ip`.
 
@@ -730,7 +730,7 @@ Nothing in the guest makes BPF code. The programs are this course's own (`spike/
 
 ### 30. Watching the network with eBPF
 
-The text is in [chapters/ebpf-observe.md](chapters/ebpf-observe.md). Relies on chapters 1 to 13: above all 7.1 (ICMP), 8.2 and 8.3 (changing a file, name servers), 12.1 to 12.4 (ports, *port unreachable*) and 13.1 (connections).
+**Online**, from [chapters/ebpf-observe.md](chapters/ebpf-observe.md). Relies on chapters 1 to 13: above all 7.1 (ICMP), 8.2 and 8.3 (changing a file, name servers), 12.1 to 12.4 (ports, *port unreachable*) and 13.1 (connections).
 New commands: `bpftool map dump`, `tc filter show`, `tc filter add … bpf da obj FILE`, `tc filter del` (30.1), `bpftool prog load`, `bpftool cgroup attach`, `bpftool cgroup show`, `bpftool prog show` (30.2), `man bpftool-prog` (task).
 
 | Lesson | The idea | Fix step |
@@ -742,7 +742,7 @@ New commands: `bpftool map dump`, `tc filter show`, `tc filter add … bpf da ob
 
 ### 31. Dropping packets early with XDP
 
-The text is in [chapters/xdp.md](chapters/xdp.md). Relies on chapter 30 (programs, hooks and maps), and on 7.4, 9.2 and 10.1 (nft), 10.3 (the list of conversations), 2.2 (tcpdump), 5.5 (`ping -W`), 7.3 (*Frag needed*) and 9.1 (NAT).
+**Online**, from [chapters/xdp.md](chapters/xdp.md). Relies on chapter 30 (programs, hooks and maps), and on 7.4, 9.2 and 10.1 (nft), 10.3 (the list of conversations), 2.2 (tcpdump), 5.5 (`ping -W`), 7.3 (*Frag needed*) and 9.1 (NAT).
 New commands: `ip link set dev INTERFACE xdp obj FILE sec xdp`, `ip link set dev INTERFACE xdp off` (31.1), `bpftool map update`, `bpftool map delete` (31.2), `man ip-link` (task). 31.3 has none.
 
 | Lesson | The idea | Fix step |
