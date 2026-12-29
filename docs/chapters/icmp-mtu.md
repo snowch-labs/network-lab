@@ -89,7 +89,7 @@ From 10.0.12.2 icmp_seq=1 Destination Host Unreachable
 1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
 ```
 
-> r2 asked with ARP who has 10.0.3.99. Nobody answered, so after about three seconds r2 dropped the packet, and sent the pc a message.
+> r2 asked with ARP who has 10.0.3.99. Nobody answered, so after up to three seconds r2 dropped the packet, and sent the pc a message.
 >
 > **ICMP** is the part of IP for such messages. Ping's echo request and echo reply are ICMP too. tcpdump on r1 shows the
 > request, and then r2's message:
@@ -129,27 +129,21 @@ From 10.0.12.2 icmp_seq=1 Destination Host Unreachable
 
 ### Try it (optional)
 
-> The lesson is done when you mend the network in the last step. A command goes on when you choose another tab, so r1 can watch while the pc pings.
+> The lesson is done when you mend the network in the last step.
 >
-> 1. On r1, start tcpdump. It ends by itself after two packets:
+> 1. The pc also pings 10.0.3.99 by itself, every four seconds. Watch two packets on r1. Which line did r2 send?
 >
 >    ```sh
 >    tcpdump -n -c 2 icmp
 >    ```
 >
-> 2. On the pc, ping the address again. Then look at r1's tab. Which line did r2 send?
->
->    ```sh
->    ping -c 1 10.0.3.99
->    ```
->
-> 3. No router has a route for 10.0.9.0/24. Which message do you expect, and from which router?
+> 2. No router has a route for 10.0.9.0/24. Which message do you expect, and from which router? Run this on the pc:
 >
 >    ```sh
 >    ping -c 1 10.0.9.10
 >    ```
 
-For the reviewer: 3 prints `From 10.0.12.2 icmp_seq=1 Destination Net Unreachable`. r1 has a default route to r2, and r2 has none.
+For the reviewer: in 1, the message can come before the next request. 2 prints `From 10.0.12.2 icmp_seq=1 Destination Net Unreachable`. r1 has a default route to r2, and r2 has none.
 
 ### Fix the network and check it (scenario `icmp-lost-reply`, fault `no-way-back`)
 
@@ -158,23 +152,17 @@ pc ── net1 ── r1 ── net12 ── r2 ── net23 ── r3 ── ne
 10.7.1.10  10.7.1.1  .12.1    .12.2  .23.2    .23.3  10.7.3.1   10.7.3.10
 ```
 
-> The pc gets no reply from the server, and no message either. All links work, and every router forwards.
+> The pc pings the server every three seconds. It gets no reply, and no message either. All links work, and every router forwards.
 >
 > **Should work:** on the pc, `ping -c 1 10.7.3.10` gets a reply, and so would every other host on the pc's network, 10.7.1.0/24.
 >
-> 1. On the server, watch what arrives. This goes on until you choose Stop:
+> 1. On the server, watch three packets:
 >
 >    ```sh
->    tcpdump -n icmp
+>    tcpdump -n -c 3 icmp
 >    ```
 >
-> 2. On the pc, ping the server. Then look at the server's tab again:
->
->    ```sh
->    ping -c 1 10.7.3.10
->    ```
->
-> 3. One line there is a message from a router. Find out who sent it, and why. Then mend that router. This adds a route:
+> 2. One line there is a message from a router. Find out who sent it, and why. Then mend that router. This adds a route:
 >
 >    ```text
 >    ip route add NETWORK via ADDRESS
@@ -201,7 +189,7 @@ Hints:
 | `request-arrives` fails | r1's own pings do not reach the server now, and at first they did. Choose **Reset network**, and add only the one route. |
 | `r2-sends-pc-to-r1` passes | r2 sends packets for the pc to r1 now, but not for every address of its network, 10.7.1.0/24. Give the route the whole network. |
 | `r2-knows-no-way` fails | r2 has a route for the pc's address now, but it does not lead to r1. In the picture, the pc's network is behind r1. What is r1's address on net12? |
-| `r2-knows-no-way` passes, first or second wrong check | On the server, run `tcpdump -n icmp`, and ping from the pc. One line comes from neither the pc nor the server. Which router has the address that it begins with, and what does it say? |
+| `r2-knows-no-way` passes, first or second wrong check | On the server, run `tcpdump -n -c 3 icmp`. One line comes from neither the pc nor the server. Which router has the address that it begins with, and what does it say? |
 | The same, later wrong checks | The message comes from 10.7.23.2, and that is r2. It says that r2 has no route for the pc's address, so r2 drops the server's reply. Give r2 a route for 10.7.1.0/24 through r1. |
 
 Done: "Lesson 7.1 done. r2 dropped the reply, and told the server about it. Now it knows the way back to the pc."
@@ -224,7 +212,9 @@ the message goes to the server. The learner has to look there.
    learner has seen the same words from the pc itself in 1.2.
 3. **The text names redirects.** Chapter 6 turned them off, because no lesson explained them. A learner meets them on real networks, so
    they get two sentences.
-4. **A lost reply in the fix step.** The plan says "Read which router sent the error". With a lost request, ping prints the router's address, and
+4. **The pc pings by itself.** The page runs one command at a time, as chapter 2's document says. So in 7.1, 7.3 and 7.4 the pc sends the packets in the background, and the learner runs tcpdump on
+   another host. The text says so each time.
+5. **A lost reply in the fix step.** The plan says "Read which router sent the error". With a lost request, ping prints the router's address, and
    nobody needs tcpdump. The fault is the one of 5.5, but now the learner finds it from one message.
 
 ---
@@ -487,11 +477,11 @@ From 10.0.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1400)
 > Both ends of a link need the same MTU. When a packet *arrives* at an interface with a smaller MTU, it is dropped, and nobody sends a
 > message. The router's message comes only when it has to send the packet *out*.
 >
-> Watch for: a host remembers the size that a router told it. When you ping again at once, the pc itself says *message too long, mtu=1400*, and sends nothing. Linux
-> remembers this for ten minutes. In these labs it is one second.
+> Watch for: on a real host, a second ping can print *message too long, mtu=1400*. Linux remembers for ten minutes what the router said, and then sends nothing that is too big. In
+> these labs it forgets at once, so that you always see the router's message.
 >
-> Watch for: use `-M do` for every such test. Without it, Linux still sets the mark on a packet that fits its own interface. When a router then names a smaller
-> size, Linux splits the next one. So the same ping can fail once, and then work.
+> Watch for: use `-M do` for every such test. Without it, Linux still sets the mark on a packet that fits its own interface, and splits only a larger one. That can
+> change from one ping to the next, when Linux remembers a size.
 >
 > Remember: a packet with its headers has to fit the MTU of every link on the way. If it may not be split, a router refuses it, and says which size fits.
 
@@ -506,19 +496,12 @@ From 10.0.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1400)
 >    ping -c 1 -M do -s 1373 10.0.3.10
 >    ```
 >
-> 2. On r1, watch the next three packets:
+> 2. The pc also sends a ping with 3000 bytes of data by itself, every four seconds, and without the mark. On r1, watch the next three packets. How many pings are
+>    they?
 >
 >    ```sh
 >    tcpdump -n -c 3 icmp
 >    ```
->
->    Then send one large ping from the pc, without the mark:
->
->    ```sh
->    ping -c 1 -s 3000 10.0.3.10
->    ```
->
->    How many packets did it take to send one request?
 >
 > 3. On r1, look at the interfaces. Which one has the MTU of 1400?
 >
@@ -526,7 +509,7 @@ From 10.0.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1400)
 >    ip link
 >    ```
 
-For the reviewer: in 1, the first ping gets `1380 bytes from 10.0.3.10`, and the second one r1's message. In 2, tcpdump prints the three lines above. In 3 it is `eth1`.
+For the reviewer: in 1, the first ping gets `1380 bytes from 10.0.3.10`, and the second one r1's message. In 2, tcpdump prints the three lines above, and they are one request. In 3 it is `eth1`.
 
 ### Fix the network and check it (scenario `mtu-wrong-setting`, fault `r2-says-1000`)
 
@@ -596,7 +579,7 @@ example does not change an MTU.
 1. **1400 bytes for an MTU of 1400.** With a much larger ping, nobody would guess wrong. The headers are what beginners forget.
 2. **Refused first, split afterwards.** The plan has both. The refusal is the one that programs meet, and 7.4 and the task build on it. The fragments come in the
    explanation and in Try it.
-3. **A host forgets the size after one second** (`net.ipv4.route.mtu_expires`), and not after ten minutes. Without that, the same command would print something else the second time, and a
+3. **A host forgets the size at once** (`net.ipv4.route.mtu_expires` is 0), and not after ten minutes. Otherwise the same command would print something else the second time, and a
    mended network would still look broken. The text says so.
 
 ---
@@ -711,16 +694,10 @@ PING 10.0.3.10 (10.0.3.10) 1400(1428) bytes of data.
 
 > The lesson is done when you mend the network in the last step.
 >
-> 1. On r2, start tcpdump:
+> 1. The pc also sends such a ping by itself, every three seconds. Watch two packets on r2, and then on r1. Which router does not pass the message on?
 >
 >    ```sh
 >    tcpdump -n -c 2 icmp
->    ```
->
->    Then ping from the pc, and look at r2's tab:
->
->    ```sh
->    ping -c 1 -M do -s 1400 10.0.3.10
 >    ```
 >
 > 2. On r1, look at the rules:
@@ -729,13 +706,19 @@ PING 10.0.3.10 (10.0.3.10) 1400(1428) bytes of data.
 >    nft list ruleset
 >    ```
 >
-> 3. Take the table away, and ping from the pc again. What does ping print now?
+> 3. On r1, take the table away:
 >
 >    ```sh
 >    nft delete table ip strict
 >    ```
+>
+>    Then ping from the pc again. What does it print now?
+>
+>    ```sh
+>    ping -c 1 -M do -s 1400 10.0.3.10
+>    ```
 
-For the reviewer: after 3, ping prints `From 10.0.12.2 icmp_seq=1 Frag needed and DF set (mtu = 1400)`.
+For the reviewer: in 1, r2 shows the request and its own message, and r1 shows two requests. After 3, ping prints `From 10.0.12.2 icmp_seq=1 Frag needed and DF set (mtu = 1400)`.
 
 ### Fix the network and check it (scenario `mtu-silent`, fault `r2-drops-unreachable`)
 
@@ -748,20 +731,13 @@ pc ── net1 ── r1 ── net12 ── r2 ── net23 ── r3 ══ ne
 >
 > **Should work:** on the pc, `ping -c 1 -M do -s 1400 10.7.3.10` prints the message *Frag needed* from r3. Every MTU, and each rule that does no harm, stays as it is.
 >
-> 1. Start tcpdump on r3:
+> 1. The pc sends the server a ping of this size every three seconds. Watch two packets on r3. Does r3 send the message?
 >
 >    ```sh
->    tcpdump -n icmp
+>    tcpdump -n -c 2 icmp
 >    ```
 >
->    Ping from the pc, and look at r3's tab again. Does r3 send the message?
->
->    ```sh
->    ping -c 1 -M do -s 1400 10.7.3.10
->    ```
->
-> 2. Do the same with tcpdump on r2, and then on r1: start it, and ping from the pc again. Each one shows the packets on the link towards the pc, until you choose Stop. Which
->    router gets the message, and does not pass it on?
+> 2. Do the same on r2, and then on r1. Each one shows the packets on the link towards the pc. Which router gets the message, and does not pass it on?
 >
 > 3. On that router, look at the rules, and take away the table that drops the message:
 >
@@ -789,7 +765,7 @@ Hints:
 | `pc-is-1500`, `r1-is-1500`, `r2-is-1500` or `r3-other-is-1500` fails | An MTU on the way changed, and all of them were right. A smaller one on the pc would help only the pc, and no other host. Choose **Reset network**, and mend only the router that drops the message. |
 | `r1-firewall-as-it-was` fails | r1's rule dropped only redirects, and that does no harm. Choose **Reset network**, and take away only the table that drops *destination unreachable*. |
 | `r2-still-drops` fails | r2 does not drop the message any more. Something else changed on the way: choose **Reset network**, and take away only that one table. |
-| `r2-still-drops` passes, first or second wrong check | Watch the link towards the pc with `tcpdump -n icmp`, first on r3, then on r2 and r1, and ping from the pc each time. r3 sends a message to the pc. On which router do you not see it any more? |
+| `r2-still-drops` passes, first or second wrong check | Watch the link towards the pc with `tcpdump -n -c 2 icmp`, first on r3, then on r2 and r1. r3 sends a message to the pc. On which router do you not see it any more? |
 | The same, later wrong checks | The message leaves r3, and it does not leave r2. On r2, run `nft list ruleset`. The name after `table ip` is the one to take away. |
 
 Done: "Lesson 7.4 done. The pc hears that its packets are too big, and which size fits."
@@ -915,7 +891,7 @@ Done: "Chapter 7 done. You found the narrowest link from the outside, and the op
 
 | Command | What it does | In the terminal | Official page |
 |---|---|---|---|
-| `tcpdump -n icmp` | Prints a line for each ICMP packet: pings, and the messages of routers. | `man tcpdump` | [tcpdump(8)](https://manpages.debian.org/bookworm/tcpdump/tcpdump.8.en.html) |
+| `tcpdump -n -c 2 icmp` | Prints a line for each of two ICMP packets: pings, or the messages of routers. | `man tcpdump` | [tcpdump(8)](https://manpages.debian.org/bookworm/tcpdump/tcpdump.8.en.html) |
 | `ip route add NETWORK via ADDRESS` | Adds a route. | `man ip-route` | [ip-route(8)](https://manpages.debian.org/bookworm/iproute2/ip-route.8.en.html) |
 | `ping -t 3 ADDRESS` | Sends the request with a TTL of 3. | `man ping` | [ping(8)](https://manpages.debian.org/bookworm/iputils-ping/ping.8.en.html) |
 | `ping -M do -s 1400 ADDRESS` | Sends 1400 bytes of data, and nobody may split the packet. | `man ping` | the same page |
@@ -938,7 +914,7 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./icmp-mtu-steps.mjs
 ```
 
-Each of its 156 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+Each of its 161 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
 one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines. Times change from run to run.
 
 **The example is not the answer (issue #20).** For 7.1 to 7.4, the steps file runs the example's command and the Try it commands on
@@ -951,8 +927,7 @@ every host of the network to fix, and then the checks. The result was the same a
   `Redirect Host`, and the reply comes too.
 - **7.2** The server's reply has 61, and the office computer's 126. With `-t 3`, r3 drops the request. In the network to fix, r3, r2 and r1 see 3, 2 and 1, the pc
   gets nothing, and r1 tells the server `time exceeded`. Accepted: 64 on the server. Refused: 128 or 2 on the server; another number on the pc or on a router.
-- **7.3** 1400 bytes are refused by r1, 1372 get a reply, and 1373 are refused. A second ping at once prints `message too long, mtu=1400`. Without `-M do`, the first ping of 1400 bytes is refused in the same words, and the next one gets a
-  reply. When only the receiving interface has a smaller MTU, a packet is lost without a message. A ping of 3000 bytes leaves the pc as
+- **7.3** 1400 bytes are refused by r1, 1372 get a reply, and 1373 are refused. Without `-M do`, a ping of 1400 bytes is refused in the same words. With Linux's own ten minutes, a second ping prints `message too long, mtu=1400`. When only the receiving interface has a smaller MTU, a packet is lost without a message. A ping of 3000 bytes leaves the pc as
   three packets. In the network to fix, r2 names 1000. Accepted: 1500. Refused: 1400 or 9000 on r2; 1500 there with a smaller MTU on r1.
 - **7.4** ping prints nothing, and tcpdump on r2 shows its message. Without r1's table, ping prints it. In the network to fix, the message is on r3's link towards the pc, and not on r2's
   or r1's. Accepted: r2's table taken away. Refused: r1's table taken away; a smaller MTU on the pc; the server's link set to 1500; another MTU on r1, r2 or r3.

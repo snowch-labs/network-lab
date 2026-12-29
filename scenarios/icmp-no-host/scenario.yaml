@@ -10,6 +10,14 @@ title: An address that nobody has
 description: A pc, two routers and a server. The pc looks for a host that is not there.
 requires: {arch: any, cpus: 1, memory_mb: 128}
 
+services:
+  keeps-pinging:
+    description: >-
+      the pc pings the missing host every four seconds, because the page runs one command at a time, and tcpdump on another host needs something to show
+    start: 'setsid ping -i 4 10.0.3.99 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+
 networks:
   net1: {subnet: 10.0.1.0/24, description: "pc's network"}
   net12: {subnet: 10.0.12.0/24, description: "link between r1 and r2"}
@@ -20,6 +28,7 @@ hosts:
     description: the host you test from
     networks: {net1: 10.0.1.10}
     gateway: 10.0.1.1
+    services: [keeps-pinging]
   r1:
     description: joins net1 and net12
     networks: {net1: 10.0.1.1, net12: 10.0.12.1}

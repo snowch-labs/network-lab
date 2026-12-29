@@ -10,13 +10,13 @@ description: A pc, three routers and a server. The links carry packets of differ
 requires: {arch: any, cpus: 1, memory_mb: 128}
 
 services:
-  forgets-soon:
+  forgets-at-once:
     description: >-
-      a host remembers the MTU that a router has told it for ten minutes; here for one second, so that the same
-      command prints the same again
-    start: 'echo 1 > /proc/sys/net/ipv4/route/mtu_expires'
+      a host remembers the MTU that a router has told it for ten minutes; here not at all, so that every packet gets
+      its answer from the router, and a mended network works at once
+    start: 'echo 0 > /proc/sys/net/ipv4/route/mtu_expires'
     stop: 'true'
-    check: 'grep -qx 1 /proc/sys/net/ipv4/route/mtu_expires'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/route/mtu_expires'
 
 networks:
   net1: {subnet: 10.7.1.0/24, description: "pc's network"}
@@ -29,7 +29,7 @@ hosts:
     description: the host that sends large packets
     networks: {net1: 10.7.1.10}
     gateway: 10.7.1.1
-    services: [forgets-soon]
+    services: [forgets-at-once]
   r1:
     description: joins net1 and net12
     networks: {net1: 10.7.1.1, net12: 10.7.12.1}
@@ -50,7 +50,7 @@ hosts:
     description: the host that the pc sends to
     networks: {net3: 10.7.3.10}
     gateway: 10.7.3.1
-    services: [forgets-soon]
+    services: [forgets-at-once]
 
 faults:
   narrow-links:

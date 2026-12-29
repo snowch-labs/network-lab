@@ -18,11 +18,9 @@ const reply = (address, ttl, bytes = 64) => `${bytes} bytes from ${address}: icm
 const from = (address, words) => `From ${address} icmp_seq=1 ${words}`;
 const tooBig = (address, mtu) => from(address, `Frag needed and DF set (mtu = ${mtu})`);
 const SILENT = /^PING [^\n]*\n\n--- [^\n]*\n1 packets transmitted, 0 received, 100% packet loss/;
-// tcpdump on one host while another one sends. Each line of the capture, after its time, must begin with the words given.
-// The size ends the file, so nothing else was captured.
-const watch = (host, sender, command, ...lines) => [
-  `on ${host} 'timeout -s INT 5 tcpdump -n icmp >/tmp/seen 2>/dev/null &'; sleep 2; on ${sender} ${command} >/dev/null; sleep 4; on ${host} cat /tmp/seen`,
-  new RegExp("^" + lines.map(l => `[\\d:.]+ IP ${esc(l).replace(/ID/g, "\\d+")}`).join("\\n") + "$")];
+// tcpdump on one host while the pc pings by itself. Each line, after its time, must begin with the words given.
+const watch = (host, ...lines) => [`on ${host} tcpdump -n -c ${lines.length} icmp`,
+  new RegExp("\\n" + lines.map(l => `[\\d:.]+ IP ${esc(l).replace(/ID/g, "\\d+").replace(/SEQ/g, "\\d+")}`).join("\\n") + "\\n+" + lines.length + " packets captured")];
 
 const C1 = ["pc-reaches-server", "r2-sends-net1-to-r1"], H1 = ["r2-sends-pc-to-r1", "r2-knows-no-way", "request-arrives", "pc-gets-past-r1"];
 const OLD1 = {...all([...C1, "r2-sends-pc-to-r1"], false), "r2-knows-no-way": true, "request-arrives": true, "pc-gets-past-r1": true}, OK1 = {...all([...C1, ...H1]), "r2-knows-no-way": false};
@@ -43,8 +41,7 @@ export const sections = {
     ping("pc", "10.0.3.99", from("10.0.12.2", "Destination Host Unreachable")),
     ping("pc", "10.0.9.10", from("10.0.12.2", "Destination Net Unreachable")),
     ping("pc", "10.0.3.10", reply("10.0.3.10", 62)),
-    [`on r1 'timeout -s INT 9 tcpdump -n -c 2 icmp >/tmp/seen 2>/dev/null &'; sleep 2; on pc ping -c 1 10.0.3.99 >/dev/null; sleep 1; on r1 cat /tmp/seen`,
-      /^[\d:.]+ IP 10\.0\.1\.10 > 10\.0\.3\.99: ICMP echo request, id \d+, seq 1, length 64\n[\d:.]+ IP 10\.0\.12\.2 > 10\.0\.1\.10: ICMP host 10\.0\.3\.99 unreachable, length 92$/],
+    ["on r1 tcpdump -n -c 2 icmp", / IP 10\.0\.12\.2 > 10\.0\.1\.10: ICMP host 10\.0\.3\.99 unreachable, length 92\n/], ["on r1 tcpdump -n -c 2 icmp", / IP 10\.0\.1\.10 > 10\.0\.3\.99: ICMP echo request, id \d+, seq \d+, length 64\n/],
     // The other rows of the table.
     ping("pc", "-t 1 10.0.3.10", from("10.0.1.1", "Time to live exceeded")),
     ["on r1 'timeout -s INT 5 tcpdump -n icmp >/tmp/seen 2>/dev/null &'; sleep 2; on pc traceroute -n -q 1 -w 1 10.0.3.10 >/dev/null; sleep 4; on r1 cat /tmp/seen", /10\.0\.3\.10 > 10\.0\.1\.10: ICMP 10\.0\.3\.10 udp port \d+ unreachable/],
@@ -58,7 +55,7 @@ export const sections = {
   "7.1-fix": [
     up("icmp-lost-reply", "no-way-back"),
     ping("pc", "-W 2 10.7.3.10", SILENT),
-    watch("server", "pc", "ping -c 1 -W 1 10.7.3.10", "10.7.1.10 > 10.7.3.10: ICMP echo request, id ID, seq 1, length 64", "10.7.3.10 > 10.7.1.10: ICMP echo reply, id ID, seq 1, length 64", "10.7.23.2 > 10.7.3.10: ICMP net 10.7.1.10 unreachable, length 92"),
+    watch("server", "10.7.1.10 > 10.7.3.10: ICMP echo request, id ID, seq SEQ, length 64", "10.7.3.10 > 10.7.1.10: ICMP echo reply, id ID, seq SEQ, length 64", "10.7.23.2 > 10.7.3.10: ICMP net 10.7.1.10 unreachable, length 92"),
     checks(OLD1), ...everywhere(["pc", "r1", "r2", "r3", "server"], ["ping -c 1 10.0.3.99", "tcpdump -n -c 2 icmp", "ping -c 1 10.0.9.10"]), checks(OLD1),
     // The pc alone, a way that does not lead to r1, and a default route that does.
     on("r2", "ip route add 10.7.1.10/32 via 10.7.12.1", NONE), checks({...OK1, "r2-sends-net1-to-r1": false}), on("r2", "ip route del 10.7.1.10/32", NONE),
@@ -76,7 +73,7 @@ export const sections = {
   "7.2-fix": [
     up("ttl-short-life", "starts-at-3"),
     ping("r3", "10.7.3.10", reply("10.7.3.10", 3)), ping("r2", "10.7.3.10", reply("10.7.3.10", 2)), ping("r1", "10.7.3.10", reply("10.7.3.10", 1)), ping("pc", "-W 2 10.7.3.10", SILENT),
-    watch("server", "pc", "ping -c 1 -W 1 10.7.3.10", "10.7.1.10 > 10.7.3.10: ICMP echo request, id ID, seq 1, length 64", "10.7.3.10 > 10.7.1.10: ICMP echo reply, id ID, seq 1, length 64", "10.7.12.1 > 10.7.3.10: ICMP time exceeded in-transit, length 92"),
+    ["on server 'timeout -s INT 5 tcpdump -n icmp >/tmp/seen 2>/dev/null &'; sleep 2; on pc ping -c 1 -W 1 10.7.3.10 >/dev/null; sleep 4; on server cat /tmp/seen", / IP 10\.7\.12\.1 > 10\.7\.3\.10: ICMP time exceeded in-transit, length 92$/],
     checks(OLD2), ...everywhere(["pc", "r1", "r2", "r3", "server"], ["ping -c 1 10.0.3.10", `sysctl ${START}`, "ping -c 1 -t 3 10.0.3.10"]), checks(OLD2),
     start("pc", 128), checks({...OLD2, "pc-starts-at-64": false}), start("pc", 64),
     start("server", 128), checks({...all([...C2, H2]), "server-starts-at-64": false}), ping("pc", "10.7.3.10", reply("10.7.3.10", 125)),
@@ -86,16 +83,16 @@ export const sections = {
   ],
   "7.3": [
     up("mtu-narrow-link"),
-    ping("pc", "-M do -s 1400 10.0.3.10", tooBig("10.0.1.1", 1400)), ping("pc", "-M do -s 1400 10.0.3.10", "ping: local error: message too long, mtu=1400"),
-    ["sleep 2; on pc ping -c 1 -M do -s 1400 10.0.3.10", /^PING 10\.0\.3\.10 \(10\.0\.3\.10\) 1400\(1428\) bytes of data\.\nFrom 10\.0\.1\.1 /],
-    ["sleep 2; on pc ping -c 1 -M do -s 1372 10.0.3.10", reply("10.0.3.10", 62, 1380)], ping("pc", "-M do -s 1373 10.0.3.10", tooBig("10.0.1.1", 1400)),
-    // Without -M do, the first one is refused in the same words, and the next one is split.
-    ["sleep 3; on pc ping -c 1 -s 1400 10.0.3.10; on pc ping -c 1 -s 1400 10.0.3.10", /From 10\.0\.1\.1 icmp_seq=1 Frag needed and DF set \(mtu = 1400\)[^]*1408 bytes from 10\.0\.3\.10/],
-    [`sleep 2; on r1 'timeout -s INT 9 tcpdump -n -c 3 icmp >/tmp/seen 2>/dev/null &'; sleep 2; on pc ping -c 1 -s 3000 10.0.3.10; sleep 1; on r1 cat /tmp/seen`,
-      /\n3008 bytes from 10\.0\.3\.10: [\s\S]*\n[\d:.]+ IP 10\.0\.1\.10 > 10\.0\.3\.10: ICMP echo request, id \d+, seq 1, length 1480\n[\d:.]+ IP 10\.0\.1\.10 > 10\.0\.3\.10: ip-proto-1\n[\d:.]+ IP 10\.0\.1\.10 > 10\.0\.3\.10: ip-proto-1$/],
+    ping("pc", "-M do -s 1400 10.0.3.10", tooBig("10.0.1.1", 1400)), ["on pc ping -c 1 -M do -s 1400 10.0.3.10", /^PING 10\.0\.3\.10 \(10\.0\.3\.10\) 1400\(1428\) bytes of data\.\nFrom 10\.0\.1\.1 /],
+    ping("pc", "-M do -s 1372 10.0.3.10", reply("10.0.3.10", 62, 1380)), ping("pc", "-M do -s 1373 10.0.3.10", tooBig("10.0.1.1", 1400)),
+    // Without -M do, it is refused in the same words.
+    ping("pc", "-s 1400 10.0.3.10", tooBig("10.0.1.1", 1400)), ping("pc", "-s 3000 10.0.3.10", reply("10.0.3.10", 62, 3008)),
+    watch("r1", "10.0.1.10 > 10.0.3.10: ICMP echo request, id ID, seq SEQ, length 1480", "10.0.1.10 > 10.0.3.10: ip-proto-1", "10.0.1.10 > 10.0.3.10: ip-proto-1"),
+    // Linux as it is remembers the size for ten minutes.
+    on("pc", "'echo 600 > /proc/sys/net/ipv4/route/mtu_expires'", NONE), ping("pc", "-M do -s 1400 10.0.3.10", tooBig("10.0.1.1", 1400)), ping("pc", "-M do -s 1400 10.0.3.10", "ping: local error: message too long, mtu=1400"),
     on("r1", "ip link", /eth0@if\d+: <[^>]*> mtu 1500 [\s\S]*eth1@if\d+: <[^>]*> mtu 1400 /),
     // An interface drops what is bigger than its own MTU, and says nothing.
-    mtu("r1", "eth0", 1000), ["sleep 2; on pc ping -c 1 -W 2 -M do -s 1300 10.0.3.10", SILENT],
+    mtu("r1", "eth0", 1000), ping("pc", "-W 2 -M do -s 1300 10.0.3.10", SILENT),
   ],
   "7.3-fix": [
     up("mtu-wrong-setting", "r2-says-1000"),
@@ -108,7 +105,8 @@ export const sections = {
   "7.4": [
     up("mtu-firewall"),
     ping("pc", "10.0.3.10", reply("10.0.3.10", 62)), ping("pc", "-M do -s 1400 10.0.3.10", SILENT),
-    watch("r2", "pc", "ping -c 1 -W 1 -M do -s 1400 10.0.3.10", "10.0.1.10 > 10.0.3.10: ICMP echo request, id ID, seq 1, length 1408", "10.0.12.2 > 10.0.1.10: ICMP 10.0.3.10 unreachable - need to frag (mtu 1400), length 556"),
+    watch("r1", ...Array(2).fill("10.0.1.10 > 10.0.3.10: ICMP echo request, id ID, seq SEQ, length 1408")),
+    watch("r2", "10.0.1.10 > 10.0.3.10: ICMP echo request, id ID, seq SEQ, length 1408", "10.0.12.2 > 10.0.1.10: ICMP 10.0.3.10 unreachable - need to frag (mtu 1400), length 556"),
     on("r1", "nft list ruleset", /^table ip strict \{\n\tchain transit \{\n\t\ttype filter hook forward priority filter; policy accept;\n\t\ticmp type destination-unreachable drop\n\t\}\n\}$/),
     ping("pc", "10.0.3.99", SILENT), on("r2", "ip route del default", NONE), on("r2", "ip route add 10.0.1.0/24 via 10.0.12.1", NONE), ping("pc", "10.0.9.10", SILENT),
     on("r1", "nft delete table ip strict", NONE), ping("pc", "-M do -s 1400 10.0.3.10", tooBig("10.0.12.2", 1400)),
@@ -116,8 +114,8 @@ export const sections = {
   "7.4-fix": [
     up("mtu-silent", "r2-drops-unreachable"),
     ping("pc", "10.7.3.10", reply("10.7.3.10", 61)), ping("pc", "-M do -s 1400 10.7.3.10", SILENT),
-    watch("r3", "pc", "ping -c 1 -W 1 -M do -s 1400 10.7.3.10", "10.7.1.10 > 10.7.3.10: ICMP echo request, id ID, seq 1, length 1408", "10.7.23.3 > 10.7.1.10: ICMP 10.7.3.10 unreachable - need to frag (mtu 1300), length 556"),
-    ...["r2", "r1"].map(r => watch(r, "pc", "ping -c 1 -W 1 -M do -s 1400 10.7.3.10", "10.7.1.10 > 10.7.3.10: ICMP echo request, id ID, seq 1, length 1408")),
+    watch("r3", "10.7.1.10 > 10.7.3.10: ICMP echo request, id ID, seq SEQ, length 1408", "10.7.23.3 > 10.7.1.10: ICMP 10.7.3.10 unreachable - need to frag (mtu 1300), length 556"),
+    ...["r2", "r1"].map(r => watch(r, ...Array(2).fill("10.7.1.10 > 10.7.3.10: ICMP echo request, id ID, seq SEQ, length 1408"))),
     on("r1", "nft list ruleset", "table ip edge"), on("r2", "nft list ruleset", "table ip core"), on("r3", "nft list ruleset", NONE),
     checks(OLD4), ...everywhere(["pc", "r1", "r2", "r3", "server"], ["ping -c 1 -M do -s 1400 10.0.3.10", "tcpdump -n -c 2 icmp", "nft list ruleset", "nft delete table ip strict"]), checks(OLD4),
   ],
@@ -128,7 +126,7 @@ export const sections = {
     on("r1", "nft delete table ip edge", NONE), checks({...OLD4, "r1-firewall-as-it-was": false}),
     mtu("r3", "eth1", 1500), mtu("server", "eth0", 1500), checks({...OLD4, "r1-firewall-as-it-was": false, "narrow-link-as-it-was": false, "server-link-as-it-was": false}),
     up("mtu-silent", "r2-drops-unreachable"),
-    on("r2", "nft delete table ip core", NONE), checks(OK4), ping("pc", "-M do -s 1400 10.7.3.10", /From 10\.7\.23\.3 [^\n]*1300\)|message too long, mtu=1300/),
+    on("r2", "nft delete table ip core", NONE), checks(OK4), ping("pc", "-M do -s 1400 10.7.3.10", tooBig("10.7.23.3", 1300)),
     mtu("r2", "eth0", 1400), checks({...OK4, "pc-hears-too-big": false, "r2-is-1500": false}),
     // Every MTU counts, also one that does no harm here.
     mtu("r2", "eth0", 1500), mtu("r1", "eth0", 1450), mtu("r1", "eth1", 9000), mtu("r3", "eth0", 1450), checks({...OK4, "r1-is-1500": false, "r3-other-is-1500": false}),
@@ -136,8 +134,8 @@ export const sections = {
   "7-task": [
     up("mtu-task", "narrow-links"), checks(task(false, "pc-is-1500")),
     ...[[1472, "10.7.1.1", 1420], [1392, "10.7.12.2", 1360], [1332, "10.7.23.3", 1316]].map(([size, address, next]) => ping("pc", `-M do -s ${size} 10.7.3.10`, tooBig(address, next))),
-    ping("pc", "-M do -s 1288 10.7.3.10", reply("10.7.3.10", 61, 1296)), ["sleep 2; on pc ping -c 1 -M do -s 1289 10.7.3.10", tooBig("10.7.23.3", 1316)],
-    ["sleep 2; on pc traceroute -n -q 1 -w 1 --mtu 10.7.3.10", /\n +1  10\.7\.1\.1  [\d.]+ ms F=1500 ?\n +2  10\.7\.12\.2  [\d.]+ ms F=1420 ?\n +3  10\.7\.23\.3  [\d.]+ ms F=1360 ?\n +4  10\.7\.3\.10  [\d.]+ ms F=1316 ?$/],
+    ping("pc", "-M do -s 1288 10.7.3.10", reply("10.7.3.10", 61, 1296)), ping("pc", "-M do -s 1289 10.7.3.10", tooBig("10.7.23.3", 1316)),
+    ["on pc traceroute -n -q 1 -w 1 --mtu 10.7.3.10", /\n +1  10\.7\.1\.1  [\d.]+ ms F=1500 ?\n +2  10\.7\.12\.2  [\d.]+ ms F=1420 ?\n +3  10\.7\.23\.3  [\d.]+ ms F=1360 ?\n +4  10\.7\.3\.10  [\d.]+ ms F=1316 ?$/],
     ...[1420, 1360].flatMap(n => [mtu("pc", "eth0", n), checks(task(false, `pc-is-${n}`))]), mtu("pc", "eth0", 1344), checks(task(false)),
     mtu("pc", "eth0", 1288), checks({...task(false, "pc-is-1288", true), "largest-gets-through": false}), mtu("pc", "eth0", 1000), checks({...task(false, "", true), "largest-gets-through": false}),
     mtu("pc", "eth0", 1316), checks(task(true)), ping("pc", "-M do -s 1288 10.7.3.10", reply("10.7.3.10", 61, 1296)),

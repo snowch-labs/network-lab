@@ -12,6 +12,12 @@ description: A pc, three routers and a server. Small pings get a reply. Large on
 requires: {arch: any, cpus: 1, memory_mb: 128}
 
 services:
+  keeps-pinging:
+    description: >-
+      the pc sends a ping that is too big every three seconds, because the page runs one command at a time, and tcpdump on another host needs something to show
+    start: 'setsid ping -i 3 -M do -s 1400 10.7.3.10 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
   mtu-1300:
     description: the server's link carries at most 1300 bytes, so both of its ends have this MTU
     start: 'i=$(ip -o -4 addr show | sed -n "s/^[0-9]*: \([^ ]*\) .* 10\.7\.3\..*/\1/p"); ip link set "$i" mtu 1300'
@@ -22,13 +28,13 @@ services:
     start: "nft add table ip edge && nft add chain ip edge transit '{ type filter hook forward priority 0; }' && nft add rule ip edge transit icmp type redirect drop"
     stop: 'nft delete table ip edge'
     check: 'nft list table ip edge'
-  forgets-soon:
+  forgets-at-once:
     description: >-
-      a host remembers the MTU that a router has told it for ten minutes; here for one second, so that the same
-      command prints the same again
-    start: 'echo 1 > /proc/sys/net/ipv4/route/mtu_expires'
+      a host remembers the MTU that a router has told it for ten minutes; here not at all, so that every packet gets
+      its answer from the router, and a mended network works at once
+    start: 'echo 0 > /proc/sys/net/ipv4/route/mtu_expires'
     stop: 'true'
-    check: 'grep -qx 1 /proc/sys/net/ipv4/route/mtu_expires'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/route/mtu_expires'
 
 networks:
   net1: {subnet: 10.7.1.0/24, description: "pc's network"}
@@ -41,7 +47,7 @@ hosts:
     description: the host you test from
     networks: {net1: 10.7.1.10}
     gateway: 10.7.1.1
-    services: [forgets-soon]
+    services: [forgets-at-once, keeps-pinging]
   r1:
     description: joins net1 and net12, and has a firewall that drops redirects
     networks: {net1: 10.7.1.1, net12: 10.7.12.1}
@@ -64,7 +70,7 @@ hosts:
     description: the host that the pc wants to reach
     networks: {net3: 10.7.3.10}
     gateway: 10.7.3.1
-    services: [mtu-1300, forgets-soon]
+    services: [mtu-1300, forgets-at-once]
 
 faults:
   r2-drops-unreachable:
@@ -78,7 +84,7 @@ checks:
   pc-hears-too-big:
     description: the pc gets the message that its packet is too big, with the MTU of the narrow link
     host: pc
-    run: sleep 2; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) -M do -s 1400 10.7.3.10
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) -M do -s 1400 10.7.3.10
     timeout: 30
     expect: {status: 1, contains: "From 10.7.23.3 icmp_seq=1 Frag needed and DF set (mtu = 1300)"}
   pc-reaches-server:

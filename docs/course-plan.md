@@ -234,7 +234,7 @@ reading a manual page (2.1), tcpdump (2.2, 2.4), ARP (2.3), `ip route` (5.1), `i
 back (5.5), and the messages `Destination Net Unreachable` (6.1) and `Time to live exceeded` (6.3).
 
 Tried in the guest: a host remembers the MTU that a router told it for ten minutes, and then the same ping prints another line. The scenarios set that time to
-one second (`net.ipv4.route.mtu_expires`), and 7.3 says so. An interface silently drops a packet that is bigger than its own MTU, so both ends of a link need the same
+0 (`net.ipv4.route.mtu_expires`), and 7.3 says so. An interface silently drops a packet that is bigger than its own MTU, so both ends of a link need the same
 one. When `net.ipv4.icmp_ratelimit` is 0, Linux sends no `Net Unreachable` for a second after another message, so leave it as it is where a lesson needs that message.
 Chapter 10 can build on 7.4, which shows one rule of a firewall, and leaves the words around it to chapter 10.
 

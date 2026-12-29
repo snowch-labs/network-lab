@@ -10,18 +10,24 @@ description: A pc, two routers and a server. The link between the routers carrie
 requires: {arch: any, cpus: 1, memory_mb: 128}
 
 services:
+  keeps-pinging:
+    description: >-
+      the pc sends a large ping that may be split every four seconds, because the page runs one command at a time, and tcpdump on another host needs something to show
+    start: 'setsid ping -i 4 -s 3000 10.0.3.10 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
   mtu-1400:
     description: the link between the routers carries at most 1400 bytes, so both of its ends have this MTU
     start: 'i=$(ip -o -4 addr show | sed -n "s/^[0-9]*: \([^ ]*\) .* 10\.0\.12\..*/\1/p"); ip link set "$i" mtu 1400'
     stop: 'true'
     check: 'ip link | grep -q " mtu 1400 "'
-  forgets-soon:
+  forgets-at-once:
     description: >-
-      a host remembers the MTU that a router has told it for ten minutes; here for one second, so that the same
-      command prints the same again
-    start: 'echo 1 > /proc/sys/net/ipv4/route/mtu_expires'
+      a host remembers the MTU that a router has told it for ten minutes; here not at all, so that every packet gets
+      its answer from the router, and a mended network works at once
+    start: 'echo 0 > /proc/sys/net/ipv4/route/mtu_expires'
     stop: 'true'
-    check: 'grep -qx 1 /proc/sys/net/ipv4/route/mtu_expires'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/route/mtu_expires'
 
 networks:
   net1: {subnet: 10.0.1.0/24, description: "pc's network"}
@@ -33,7 +39,7 @@ hosts:
     description: the host you test from
     networks: {net1: 10.0.1.10}
     gateway: 10.0.1.1
-    services: [forgets-soon]
+    services: [forgets-at-once, keeps-pinging]
   r1:
     description: joins net1 and net12
     networks: {net1: 10.0.1.1, net12: 10.0.12.1}
@@ -50,7 +56,7 @@ hosts:
     description: the host that the pc pings
     networks: {net3: 10.0.3.10}
     gateway: 10.0.3.1
-    services: [forgets-soon]
+    services: [forgets-at-once]
 
 checks:
   pc-reaches-server:
