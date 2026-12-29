@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "5f5216b0a007ea0c82050d9dab7e9cc468a87318276a69d8d01568339a2fddd3",
+ "id": "f1ab51e55b4cbdc68692fff27068aadf137a616538e5caef4f7aecbefd2c5fbb",
  "runtime": null,
- "bytes": 58024242,
+ "bytes": 58070406,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -266,8 +266,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 30706,
-   "sha256": "36161d6879dd09da83d93f5cbd00ffb3863699b6ebbfeca42f3a7f585f9f0a95"
+   "bytes": 30755,
+   "sha256": "9a62a09b41a509b9520e8fa37b6102f62470c08f5ca0f58008ff330ee6c87950"
   },
   {
    "path": "lab.mjs",
@@ -3485,6 +3485,11 @@
    "sha256": "86c9d8f7ddb0b73db300dda2494158d8b82a7d7830a0d312c2307d0bfb94d7d6"
   },
   {
+   "path": "networks/many-programs.tar.gz",
+   "bytes": 10226,
+   "sha256": "cc0887afa4b9af3021e07667365244078540c9d77cfe1e2f1b2208adaf5d64af"
+  },
+  {
    "path": "networks/mtu-firewall.tar.gz",
    "bytes": 6076,
    "sha256": "4316fc3cf533a3a4041bdc1d820ea18d1248daf65b5338def3b6d7f520c8ddfd"
@@ -4188,6 +4193,16 @@
    "path": "project.mjs",
    "bytes": 12557,
    "sha256": "9e79b17a7c2cfa0fd77ded2d3e09636a8128f014c55af589159d4d83e276d1e2"
+  },
+  {
+   "path": "projects/many-programs/index.html",
+   "bytes": 22553,
+   "sha256": "5f46be3215ca6de8395cd512dca94dd63edb28968893d17b66c823288e931fab"
+  },
+  {
+   "path": "projects/many-programs/project-steps.mjs",
+   "bytes": 13336,
+   "sha256": "8b5a549f16ad0908e65cff417899260f45534b00f32956e894f1405ae50984ac"
   },
   {
    "path": "projects/small-office/index.html",
