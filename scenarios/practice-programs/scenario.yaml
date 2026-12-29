@@ -118,7 +118,7 @@ hosts:
       /etc/lab/reader:
         content: |
           # Reads what comes, and writes it down. With HANG=yes it reads nothing, and ends after ten seconds, so that connections do not pile up.
-          while [ "$HANG" ]; do sleep 10 <&-; exit; done
+          while [ "$HANG" ]; do sleep 10 <&- >&-; exit; done
           while read -r line; do echo "$(date +%T) $line" >> /srv/stock.txt; done
           [ "$(wc -l < /srv/stock.txt)" -gt 30 ] && tail -n 10 /srv/stock.txt > /srv/stock.new && mv /srv/stock.new /srv/stock.txt
       /etc/stock/stock.conf:
