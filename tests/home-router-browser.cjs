@@ -179,7 +179,7 @@ async function project(browser, label, log) {
   await run('laptop', 'wget -qO - www.news.test', /timed out/);
   await press(/carry an address of the house/, 'step 4: the answers are lost');
   await run('router', 'nft add rule ip nat postrouting masquerade');
-  await press(/does not say on which side the packets leave/, 'step 4: a rule for both sides');
+  await press(/A rule is not only for what leaves on the provider's side/, 'step 4: a rule for both sides');
   await run('router', 'nft flush chain ip nat postrouting');
   await run('router', 'nft add rule ip nat postrouting oifname eth1 masquerade');
   await run('laptop', 'wget -qO - www.news.test', /News of the day\./);

@@ -7,14 +7,14 @@
 <title>Project: a home router from nothing · Part 8 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=a21cd1ba1fd0">
-<link rel="stylesheet" href="../../shell/app-status.css?v=a21cd1ba1fd0">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=a21cd1ba1fd0">
-<link rel="stylesheet" href="../../network-lab.css?v=a21cd1ba1fd0">
-<script src="../../theme.js?v=a21cd1ba1fd0"></script>
-<script src="../../lessons/machine/libv86.js?v=a21cd1ba1fd0"></script>
-<script type="module" src="project-steps.mjs?v=a21cd1ba1fd0"></script>
-<script type="module" src="../../app.mjs?v=a21cd1ba1fd0"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=66ff36d78995">
+<link rel="stylesheet" href="../../shell/app-status.css?v=66ff36d78995">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=66ff36d78995">
+<link rel="stylesheet" href="../../network-lab.css?v=66ff36d78995">
+<script src="../../theme.js?v=66ff36d78995"></script>
+<script src="../../lessons/machine/libv86.js?v=66ff36d78995"></script>
+<script type="module" src="project-steps.mjs?v=66ff36d78995"></script>
+<script type="module" src="../../app.mjs?v=66ff36d78995"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 8: Rebuild real systems</span></p>
@@ -90,7 +90,7 @@
 <p>The laptop knows the address of <em>www.news.test</em> now, but it does not get the page:</p>
 <pre class="code-block code-form">wget -qO - www.news.test</pre>
 <p>The provider gave you one address, for the whole house. Its router does not know the network 192.168.8.0/24, and you cannot change it. Whatever you do, you do it on your own router. It has a table <em>nat</em> with the empty list <em>postrouting</em>.</p>
-<p><strong>Done when:</strong> the laptop and the printer both get the page of <em>www.news.test</em>, and replies to a ping from every host outside. Packets that go into the house keep the address of their sender.</p>
+<p><strong>Done when:</strong> the laptop and the printer both get the page of <em>www.news.test</em>, and a ping from them to any host outside gets a reply. Packets that go into the house keep the address of their sender.</p>
 <details class="step-more"><summary>Hint 1</summary><p>Follow a ping from the laptop. It gets to the web server. To which address does the server reply, and who has a route to it?</p></details><details class="step-more"><summary>Hint 2</summary><p><a href="../../lessons/9-1/">Lesson 9.1</a> has the rule, and says why it names an interface.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Find out which interface leads to the provider.</li><li>Add one rule to the list <em>postrouting</em>.</li><li>Get the page on the laptop, and then on the printer.</li></ol></details>
 </div>
 </li>

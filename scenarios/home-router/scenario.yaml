@@ -312,7 +312,7 @@ checks:
   printer-has-two-addresses:
     description: used to choose a hint - the router gives more than one address for printer.home.test
     host: laptop
-    run: dig +short +tries=2 +time=$((LAB_TIMEOUT_SCALE / 2 + 2)) @192.168.8.1 printer.home.test | grep -c '^192'
+    run: dig +short +tries=2 +time=$((LAB_TIMEOUT_SCALE / 2 + 2)) @192.168.8.1 printer.home.test | grep -c '^[0-9]'
     timeout: 90
     expect: {regex: '^[2-9]'}
   settings-name-the-printer:
@@ -384,7 +384,7 @@ checks:
   no-rule-for-a-sender-port:
     description: no rule lets in what comes from a port of a sender outside, whatever the state (prints such rules)
     host: router
-    run: nft list table ip guard | grep accept | grep sport | grep -vE 'iif(name)? "(eth0|lo)"|ct state (!= new|(established|related)(,(established|related))*) |ct direction reply'; true
+    run: nft list table ip guard | grep accept | grep sport | grep -vE 'iif(name)? "(eth0|lo)"|ct state (!= new|(established|related)(,(established|related))*|\{ (established|related)(, (established|related))* \}) |ct direction reply'; true
     expect: {stdout: ""}
   # What nobody outside gets. These run several questions at the same time, and print what got an answer.
   outside-reaches-the-router:
@@ -434,6 +434,7 @@ checks:
       { ping -c 1 -W 4 192.168.8.20 | grep -q ' 1 received\| 1 packets received' && echo printer; } &
       { ping -c 1 -W 4 203.0.113.20 | grep -q ' 1 received\| 1 packets received' && echo ping; } &
       { timeout 10 wget -qO - 203.0.113.20 | grep -q . && echo page; } &
+      { dig +tries=1 +time=4 @203.0.113.20 printer.home.test | grep -q status: && echo names; } &
       wait
       ip route del 192.168.8.0/24
     timeout: 60

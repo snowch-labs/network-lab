@@ -302,7 +302,7 @@ If your file has other lines for these names, write it again without them first,
 > The provider gave you one address, for the whole house. Its router does not know the network 192.168.8.0/24, and you cannot change it. Whatever you do, you do it on your own
 > router. It has a table *nat* with the empty list *postrouting*.
 >
-> **Done when:** the laptop and the printer both get the page of *www.news.test*, and replies to a ping from every host outside. Packets that go into the house keep the address of their sender.
+> **Done when:** the laptop and the printer both get the page of *www.news.test*, and a ping from them to any host outside gets a reply. Packets that go into the house keep the address of their sender.
 
 Tabs: router, laptop, printer.
 
@@ -330,7 +330,7 @@ Closed hints:
 |---|---|
 | A check of step 1 or 2 fails | As in step 3. |
 | A check of names fails | The router no longer answers all names, as it did after step 3. The settings of step 3 were right: put them back, and start dnsmasq again. Or choose **Reset network**. |
-| `only-outside-changed` fails | A rule does not say on which side the packets leave. Packets that go into the house have to keep their sender. Empty the list, and add a rule for what leaves on the provider's side: `nft flush chain ip nat postrouting` |
+| `only-outside-changed` fails | A rule is not only for what leaves on the provider's side. Packets that go into the house have to keep their sender. Empty the list, and add a rule for the provider's side only: `nft flush chain ip nat postrouting` |
 | Both get the page (`laptop-pings-out` fails) | The page comes, but not every host outside replies to a ping of the laptop. The rule names something more than the side on which the packets leave. Empty the list, and add a rule that fits all of them: `nft flush chain ip nat postrouting` |
 | `laptop-gets-the-news` passes | The laptop gets the page, but the printer does not. A rule for one host helps only this host. The rule has to fit everything that leaves on the provider's side. |
 | `rule-for-outside` passes | A rule for what leaves through `eth1` is there, but the page does not come. The rule can name something more that does not fit, or something else changed: choose **Reset network**, and add only this rule. |
@@ -405,7 +405,7 @@ Closed hints:
 | `outside-reaches-the-router` | pass: the neighbour gets no page, no name, by UDP and by TCP, and no reply to a ping |
 | `outside-reaches-the-house` | pass: the neighbour gets nothing from the printer, neither its page nor its port for print jobs, 631, nor a reply |
 | `a-port-opens-no-door` | pass: the neighbour gets nothing when it sends from port 53 or 80, and for names from an address that is new each time |
-| `nor-does-the-provider` | pass: the provider's router gets nothing either |
+| `nor-does-the-provider` | pass: the provider's router gets no page, no name and no reply either |
 | `dnsmasq-runs`, `has-a-range`, `rule-for-outside`, `lists-are-there` | not needed to pass; they only choose a hint |
 
 | Result | Hint |
@@ -426,8 +426,9 @@ Closed hints:
 | Router and printer both answer, later wrong Checks | The house works, but the neighbour still gets in. Each of the two lists needs two rules, in this order: accept the replies that come in through `eth1`, and then drop the rest that comes in through `eth1`. |
 | `outside-reaches-the-router` fails | The neighbour gets nothing from the printer any more. But the router itself still answers something: a page, a name or a ping. The list for packets to the router is *incoming*. A rule for one port leaves all the others open. |
 | `outside-reaches-the-house` fails | The router itself is closed. But the neighbour still gets something from the printer: a page, a reply to a ping, or its port 631 for print jobs. What the router passes on meets the list *passing*. A rule for one port leaves all the others open. |
-| `nor-does-the-provider` fails | The neighbour gets nothing any more, but the provider's own router still does. A rule for one address keeps out only this one. Drop what comes in through `eth1`, from whatever address. |
-| Any other result (`a-port-opens-no-door` or `no-rule-for-a-sender-port` fails) | Somebody outside still gets in who sends from a port that a rule names, such as 53 or 80, or from another address than that of the neighbour. A sender can choose both. A rule for the state lets in replies, and nothing else. So accept only by the state, and drop the rest that comes in through `eth1`. |
+| `nor-does-the-provider` fails | The neighbour gets nothing any more, but the provider's own router still does. A rule for an address is only about this one. Let in only replies, and drop the rest that comes in through `eth1`, from whatever address. |
+| Only `no-rule-for-a-sender-port` fails | A rule in *guard* accepts packets by the port that they come from. A sender can choose this port. Take the rule away: the rule for the state is enough. |
+| Any other result (`a-port-opens-no-door` fails) | Somebody outside can still get in: by sending from a port that a rule names, such as 53 or 80, or from an address that no rule names. A sender can choose both. A rule for the state lets in replies, and nothing else. So accept only by the state, and drop the rest that comes in through `eth1`. |
 
 Passed: "**Step 5 is done.** The house gets what it asks for, and nobody outside gets in."
 
@@ -458,7 +459,7 @@ Done:
 
 1. **The lines of dnsmasq are typed in the terminal,** with `echo LINE >> FILE`. The other way was the field of chapter 26, and both were tried on the
    screen of a phone. The field is better to type in: the four lines have 145 characters there and 277 in the terminal, and the terminal's input shows 16 of them at a time. The terminal stayed all the same. It is where the learner types
-   everything else, also the rules of step 5, which are longer, and what is in the file is never something else than what is on the screen. A field in a project would have to follow one file through three steps, a reload and Reset network, and `site/project.mjs` has none. That is left for an issue.
+   everything else, also the rules of step 5, which are longer, and what is in the file is never something else than what is on the screen. A field in a project would have to follow one file through three steps, a reload and Reset network, and `site/project.mjs` has none. That is left for issue #99.
 2. **The laptop's range and the printer's address do not overlap.** So the printer cannot get 192.168.8.20 by chance.
 3. **`server=` stands on the page.** No lesson shows this line, and the project has one setting from the manual, not two. The learner still decides which server it is. The labs' dnsmasq does not read
    `/etc/resolv.conf` for this (`no-resolv` in its settings), so the line of 8.3 would not work on the router.
