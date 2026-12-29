@@ -49,7 +49,7 @@ const answer = text => [write("server", "/srv/answer.c", text), tcc("server", "a
 
 export const sections = {
   "26.1": [
-    up("c-first-sender"), on("pc", "/srv/order", exactly("sendto gave back 5")), sed("pc", 5001, 5002, "/srv/order.c"), tcc("pc", "order"), on("pc", "/srv/order", exactly("sendto gave back 5")), on("cafe", "cat /srv/bar.txt", /^[\d:]{8} 10\.0\.1\.10: soup$/),
+    up("c-first-sender"), on("pc", "/srv/order", exactly("sendto gave back 5")), sed("pc", 5001, 5002, "/srv/order.c"), tcc("pc", "order"), on("pc", "/srv/order", exactly("sendto gave back 5")), wait(1), on("cafe", "cat /srv/bar.txt", /^[\d:]{8} 10\.0\.1\.10: soup$/),
     // The answer of the cafe comes after sendto has come back.
     sed("pc", 5002, 5001, "/srv/order.c"), tcc("pc", "order"), ["(sleep 1; on pc /srv/order) & on cafe timeout 15 tcpdump -n -c 2 udp or icmp", /10\.0\.1\.80\.5001: UDP, length 5\n[^\n]*ICMP 10\.0\.1\.80 udp port 5001 unreachable/],
   ],

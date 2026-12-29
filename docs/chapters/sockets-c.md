@@ -1373,7 +1373,7 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./sockets-c-steps.mjs
 ```
 
-Each of its 259 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines, except in 26.4, and some spaces of ss and strace. A sender's own port, long sequence numbers and times change from run to run.
+Each of its 261 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines, except in 26.4, and some spaces of ss and strace. A sender's own port, long sequence numbers and times change from run to run.
 
 **The example is not the answer (issue #20).** For 26.1 to 26.4, the steps file runs the example's commands and the Try it commands on
 the hosts of the network to fix, and then the checks. The network was still broken each time, also after the unchanged program was compiled again.

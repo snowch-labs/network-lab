@@ -245,7 +245,7 @@ async function otherWay(browser, log) {
   const context = await browser.newContext({serviceWorkers: 'block'}), page = await context.newPage();
   let changed = false;
   await page.route('**/programs.mjs*', async route => {
-    const answer = await route.fetch(), text = await answer.text(), other = text.replace('GAP = 0xd0000', 'GAP = 0xf0000');
+    const answer = await route.fetch(), text = await answer.text(), other = text.replace("trim() !== '0') return false", "trim() !== 'never') return false");
     changed = other !== text;
     await route.fulfill({response: answer, body: other});
   });
