@@ -1,0 +1,40 @@
+#!/bin/sh
+# lab-cert: the certificates of the labs (chapter 16). Every key is made here, in the guest, while a network is built. So
+# no key stands in the course's files, and none is a secret: this CA signs for whoever builds a lab.
+#   lab-cert ca                         make the labs' CA, once in each guest, and put its root on this host's list
+#   lab-cert key FILE                   make a key
+#   lab-cert sign FILE KEY NAME[,NAME]  a certificate for these names, signed by the labs' CA, for 60 days
+#   lab-cert ended FILE KEY NAME        the same, but it ended on 1 April 2025
+#                                       LAB_BY=root before these two: the root signs, with no CA between them
+#   lab-cert self FILE KEY NAME         a certificate that its own key signs
+# A guest goes on from the time when its machine was saved, so what is made now is right whatever day it is outside.
+set -e
+CA=/var/lib/lab-ca; what=$1 file=$2 key=$3 names=$4
+key() { [ -s "$1" ] || (umask 077; openssl ecparam -name prime256v1 -genkey -noout -out "$1"); }
+sign() {                                        # sign REQUEST OUT NAME-OF-SIGNER START END EXTENSIONS
+  : > $CA/index; printf 'unique_subject=no\n' > $CA/index.attr
+  openssl ca -batch -notext -config $CA/ca.cnf -cert "$CA/$3.crt" -keyfile "$CA/$3.key" -in "$1" -out "$2" -startdate "$4" -enddate "$5" -extensions "$6" 2>$CA/log
+}
+at() { date -u -d "@$(( $(date +%s) + $1 * 86400 ))" +%Y%m%d%H%M%SZ; }
+case $what in
+ca)
+  mkdir -p $CA /etc/ssl/certs
+  if [ ! -s $CA/issuing.crt ]; then
+    printf '%s\n' '[ca]' 'default_ca=lab' '[lab]' "database=$CA/index" "new_certs_dir=$CA" 'default_md=sha256' 'rand_serial=yes' 'policy=any' 'copy_extensions=copy' '[any]' 'commonName=supplied' \
+      '[site]' 'basicConstraints=CA:FALSE' '[issuing]' 'basicConstraints=critical,CA:TRUE,pathlen:0' > $CA/ca.cnf
+    key $CA/root.key; key $CA/issuing.key
+    openssl req -x509 -key $CA/root.key -subj '/CN=Harbour Root' -days 3650 -out $CA/root.crt
+    openssl req -new -key $CA/issuing.key -subj '/CN=Harbour Issuing' -out $CA/issuing.csr
+    sign $CA/issuing.csr $CA/issuing.crt root "$(at -1)" "$(at 1800)" issuing
+  fi
+  cat $CA/root.crt > /etc/ssl/certs/ca-certificates.crt ;;
+key) key "$file" ;;
+sign|ended)
+  [ -s $CA/issuing.crt ] || lab-cert ca
+  start=$(at -30) end=$(at 60); [ $what = sign ] || { start=20250101000000Z; end=20250401000000Z; }
+  openssl req -new -key "$key" -subj "/CN=${names%%,*}" -addext "subjectAltName=DNS:$(echo "$names" | sed 's/,/,DNS:/g')" -out $CA/site.csr
+  by=${LAB_BY:-issuing}; sign $CA/site.csr $CA/site.crt $by "$start" "$end" site
+  { cat $CA/site.crt; [ $by = root ] || cat $CA/issuing.crt; } > "$file" ;;
+self) openssl req -x509 -key "$key" -subj "/CN=$names" -addext "subjectAltName=DNS:$names" -days 60 -out "$file" ;;
+*) echo "lab-cert: what is $what?" >&2; exit 2 ;;
+esac
