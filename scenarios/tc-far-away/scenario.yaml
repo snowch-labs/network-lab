@@ -1,0 +1,39 @@
+# The example network of lesson 25.3: a pc whose packets leave late.
+#
+#   pc 10.0.4.10 ──── lab ──── 10.0.4.20 server
+#   (eth0: 300 ms, give or take 100 ms)
+version: 1
+name: tc-far-away
+title: Packets that leave late
+description: Two hosts. What the first one sends is held back for a while.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  late:
+    description: >-
+      what the pc sends waits for 300 ms, give or take 100 ms. The ping before it asks for the server's hardware address, so
+      that the first ping of the lesson does not have to
+    start: 'ping -c 1 -W 5 10.0.4.20 >/dev/null; tc qdisc replace dev eth0 root netem delay 300ms 100ms'
+    stop: 'tc qdisc del dev eth0 root'
+    check: 'tc qdisc show dev eth0 | grep -q "delay 300ms"'
+
+networks:
+  lab: {subnet: 10.0.4.0/24, description: "the network of both hosts"}
+
+hosts:
+  server:
+    description: the host that replies at once
+    networks: {lab: 10.0.4.20}
+  pc:
+    description: the host whose packets leave late
+    networks: {lab: 10.0.4.10}
+    services: [late]
+
+faults: {}
+
+checks:
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((3 * LAB_TIMEOUT_SCALE)) 10.0.4.20
+    expect: {regex: "1 (packets )?received"}

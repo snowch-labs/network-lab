@@ -1,0 +1,71 @@
+# The example network of lesson 25.1: a slow line, and a laptop that sends a file over it all the time.
+#
+#   pc      10.0.1.10 ──┐
+#                       ├── home ── 10.0.1.1 router 10.0.2.1 ── line ── 10.0.2.10 server
+#   laptop  10.0.1.20 ──┘                    (eth1: 1 Mbit/s)
+#
+# The server lets at most 64 KB be under way, so the queue on the router holds about 44 packets, on a fast phone and on a slow one.
+version: 1
+name: tc-shared-line
+title: Two senders and one slow line
+description: Two hosts at home, a router with a slow line, and a server. One host sends a file without an end.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  receiver:
+    description: >-
+      takes the laptop's file, at port 5202, and lets at most 64 KB be under way. The laptop has more than that ready to
+      send, so the queue on the router stays full also when the programs are slow
+    start: 'echo "4096 131072 131072" > /proc/sys/net/ipv4/tcp_rmem; iperf3 -s -D -p 5202'
+    stop: 'pkill iperf3'
+    check: 'ss -lnt "sport = :5202" | grep -q LISTEN'
+  slow-line:
+    description: the router's line carries 1 Mbit per second
+    start: 'tc qdisc replace dev eth1 root netem rate 1mbit limit 1000'
+    stop: 'tc qdisc del dev eth1 root'
+    check: 'tc qdisc show dev eth1 | grep -q "rate 1Mbit"'
+  sends-a-file:
+    description: >-
+      sends to the server without an end. Without tso and gso each packet is one packet in the queue as well. The queue is full
+      after a second or two, which a ping shows; whoever asks for the network waits for that, but not for ever
+    start: >-
+      ethtool -K eth0 tso off gso off; setsid sh -c 'while :; do iperf3 -c 10.0.2.10 -p 5202 -t 0; sleep 1; done'
+      >/dev/null 2>&1 </dev/null & echo $! >/run/sends.pid;
+      for i in 1 2 3 4 5 6 7 8 9 10; do ping -c 1 -W 3 10.0.2.10 | grep -Eq "time=([4-9][0-9][0-9]|[0-9]{4,})" && break; sleep 0.5; done
+    stop: 'kill -- -$(cat /run/sends.pid)'
+    check: 'test -s /run/sends.pid'
+
+networks:
+  home: {subnet: 10.0.1.0/24, description: "the network at home"}
+  line: {subnet: 10.0.2.0/24, description: "the slow line to the server"}
+
+hosts:
+  pc:
+    description: the host that pings
+    networks: {home: 10.0.1.10}
+    gateway: 10.0.1.1
+  router:
+    description: sends what comes from home over the slow line
+    networks: {home: 10.0.1.1, line: 10.0.2.1}
+    forwarding: true
+    services: [slow-line]
+  server:
+    description: the far end
+    networks: {line: 10.0.2.10}
+    gateway: 10.0.2.1
+    services: [receiver]
+  # Last, because services start in the order of the hosts, and this one needs the others.
+  laptop:
+    description: the host that sends a file
+    networks: {home: 10.0.1.20}
+    gateway: 10.0.1.1
+    services: [sends-a-file]
+
+faults: {}
+
+checks:
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((3 * LAB_TIMEOUT_SCALE)) 10.0.2.10
+    expect: {regex: "1 (packets )?received"}

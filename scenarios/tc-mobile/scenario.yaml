@@ -1,0 +1,149 @@
+# The task of chapter 25: make the link between a phone and its mast behave like a mobile network.
+#
+#   phone 172.20.1.10 ──── radio ──── 172.20.1.1 mast 172.20.2.1 ──── net ──── 172.20.2.10 server
+#   (eth0: 1 Mbit/s)               (eth0: 4 Mbit/s)
+#   both: 40 ms, give or take 10 ms, and 1 packet in 100 lost
+#
+# The fault: the link is a good cable, as in every other lab.
+version: 1
+name: tc-mobile
+title: A link that is too good
+description: A phone, the mast that it talks to, and a server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  meter:
+    description: the server that iperf3 measures with
+    start: 'iperf3 -s -D'
+    stop: 'pkill iperf3'
+    check: 'ss -lnt "sport = :5201" | grep -q LISTEN'
+  radio-up:
+    description: what the phone sends to the mast
+    start: 'tc qdisc replace dev eth0 root netem delay 40ms 10ms loss 1% rate 1mbit'
+    stop: 'tc qdisc del dev eth0 root'
+    check: 'tc qdisc show dev eth0 | grep -q netem'
+  radio-down:
+    description: what the mast sends to the phone
+    start: 'tc qdisc replace dev eth0 root netem delay 40ms 10ms loss 1% rate 4mbit'
+    stop: 'tc qdisc del dev eth0 root'
+    check: 'tc qdisc show dev eth0 | grep -q netem'
+
+networks:
+  radio: {subnet: 172.20.1.0/24, description: "between the phone and the mast"}
+  net: {subnet: 172.20.2.0/24, description: "between the mast and the server"}
+
+hosts:
+  phone:
+    description: the phone
+    networks: {radio: 172.20.1.10}
+    gateway: 172.20.1.1
+    services: [radio-up]
+  mast:
+    description: the mast, a router
+    networks: {radio: 172.20.1.1, net: 172.20.2.1}
+    forwarding: true
+    services: [radio-down]
+  server:
+    description: the host that the phone talks to
+    networks: {net: 172.20.2.10}
+    gateway: 172.20.2.1
+    services: [meter]
+
+faults:
+  good-cable:
+    description: nothing is late, lost or limited
+    apply:
+      - {host: phone, run: "tc qdisc del dev eth0 root"}
+      - {host: mast, run: "tc qdisc del dev eth0 root"}
+    revert:
+      - {host: phone, run: "tc qdisc replace dev eth0 root netem delay 40ms 10ms loss 1% rate 1mbit"}
+      - {host: mast, run: "tc qdisc replace dev eth0 root netem delay 40ms 10ms loss 1% rate 4mbit"}
+
+checks:
+  phone-has-netem:
+    description: phone has netem on eth0
+    host: phone
+    run: tc qdisc show dev eth0
+    expect: {regex: "qdisc netem "}
+  phone-rate:
+    description: phone sends at most 1 Mbit per second out of eth0
+    host: phone
+    run: tc qdisc show dev eth0
+    expect: {regex: "rate 1Mbit"}
+  phone-delay:
+    description: what phone sends out of eth0 waits for 40 ms
+    host: phone
+    run: tc qdisc show dev eth0
+    expect: {regex: "delay 40ms"}
+  phone-jitter:
+    description: give or take 10 ms
+    host: phone
+    run: tc qdisc show dev eth0
+    expect: {regex: "delay [0-9.]+m?s +10ms"}
+  phone-loss:
+    description: one in 100 packets that phone sends out of eth0 is lost
+    host: phone
+    run: tc qdisc show dev eth0
+    expect: {regex: "loss 1%"}
+  mast-has-netem:
+    description: mast has netem on eth0
+    host: mast
+    run: tc qdisc show dev eth0
+    expect: {regex: "qdisc netem "}
+  mast-rate:
+    description: mast sends at most 4 Mbit per second out of eth0
+    host: mast
+    run: tc qdisc show dev eth0
+    expect: {regex: "rate 4Mbit"}
+  mast-delay:
+    description: what mast sends out of eth0 waits for 40 ms
+    host: mast
+    run: tc qdisc show dev eth0
+    expect: {regex: "delay 40ms"}
+  mast-jitter:
+    description: give or take 10 ms
+    host: mast
+    run: tc qdisc show dev eth0
+    expect: {regex: "delay [0-9.]+m?s +10ms"}
+  mast-loss:
+    description: one in 100 packets that mast sends out of eth0 is lost
+    host: mast
+    run: tc qdisc show dev eth0
+    expect: {regex: "loss 1%"}
+  other-side-is-free:
+    description: the mast's link to the server is as it was (prints what is on it)
+    host: mast
+    run: tc qdisc show dev eth1 | grep -v noqueue || true
+    expect: {stdout: ""}
+  server-is-free:
+    description: the server is as it was (prints what is on its interface)
+    host: server
+    run: tc qdisc show dev eth0 | grep -v noqueue || true
+    expect: {stdout: ""}
+  ping-times-fit:
+    description: of ten pings from the phone some are answered, and none in less than 58 ms
+    host: phone
+    run: |-
+      ping -c 10 -i 0.2 -W $((2 * LAB_TIMEOUT_SCALE)) 172.20.2.10 | sed -n 's|^rtt [^=]*= \([0-9]*\)[./].*|\1|p' | awk '{print ($1 >= 58 ? "right" : "fast")}'
+    timeout: 60
+    expect: {stdout: "right"}
+  phone-delay-is-tiny:
+    description: used to choose a hint - on phone the delay or the jitter is less than 1 ms, because the unit is missing
+    host: phone
+    run: tc qdisc show dev eth0
+    expect: {regex: "delay ([^ ]+ +)?[0-9.]+(us|ns)"}
+  mast-delay-is-tiny:
+    description: used to choose a hint - on mast the delay or the jitter is less than 1 ms, because the unit is missing
+    host: mast
+    run: tc qdisc show dev eth0
+    expect: {regex: "delay ([^ ]+ +)?[0-9.]+(us|ns)"}
+  phone-is-extra:
+    description: used to choose a hint - the phone has a setting that the task does not ask for
+    host: phone
+    run: tc qdisc show dev eth0
+    expect: {regex: "(slot|duplicate|corrupt|reorder) "}
+  mast-is-extra:
+    description: used to choose a hint - the mast has a setting that the task does not ask for
+    host: mast
+    run: tc qdisc show dev eth0
+    expect: {regex: "(slot|duplicate|corrupt|reorder) "}

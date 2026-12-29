@@ -1,0 +1,92 @@
+# The fix step of lesson 25.2: the limit for what guests load is on the wrong interface of the router.
+#
+#   guest 10.7.4.10 ──── cafe ──── 10.7.4.1 r1 10.7.5.1 ──── net ──── 10.7.5.10 server
+#                                (eth0)      (eth1)
+#
+# The limit belongs on eth0, where downloads leave r1. The fault: it is on eth1.
+version: 1
+name: tc-wrong-side
+title: A limit that does not limit
+description: A guest in a café, a router with a limit, and a server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  meter:
+    description: the server that iperf3 measures with
+    start: 'iperf3 -s -D'
+    stop: 'pkill iperf3'
+    check: 'ss -lnt "sport = :5201" | grep -q LISTEN'
+  limit:
+    description: r1 sends at most 2 Mbit per second to the guests
+    start: 'tc qdisc replace dev eth0 root tbf rate 2mbit burst 10kb latency 100ms'
+    stop: 'tc qdisc del dev eth0 root'
+    check: 'tc qdisc show dev eth0 | grep -q tbf'
+
+networks:
+  cafe: {subnet: 10.7.4.0/24, description: "the network for the guests"}
+  net: {subnet: 10.7.5.0/24, description: "the server's network"}
+
+hosts:
+  guest:
+    description: a guest in the café
+    networks: {cafe: 10.7.4.10}
+    gateway: 10.7.4.1
+  r1:
+    description: the café's router
+    networks: {cafe: 10.7.4.1, net: 10.7.5.1}
+    forwarding: true
+    services: [limit]
+  server:
+    description: the host that the guest loads from
+    networks: {net: 10.7.5.10}
+    gateway: 10.7.5.1
+    services: [meter]
+
+faults:
+  limit-on-eth1:
+    description: the limit is on the interface to the server
+    apply:
+      - {host: r1, run: "tc qdisc del dev eth0 root && tc qdisc replace dev eth1 root tbf rate 2mbit burst 10kb latency 100ms"}
+    revert:
+      - {host: r1, run: "tc qdisc del dev eth1 root && tc qdisc replace dev eth0 root tbf rate 2mbit burst 10kb latency 100ms"}
+
+checks:
+  guest-reaches-server:
+    description: the guest gets a reply from the server, also for a packet of full size
+    host: guest
+    run: ping -c 3 -i 0.3 -s 1400 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.5.10
+    timeout: 60
+    expect: {regex: "[1-3] (packets )?received"}
+  downloads-are-limited:
+    description: r1 sends at most 2 Mbit per second out of eth0
+    host: r1
+    run: tc qdisc show dev eth0
+    expect: {regex: "rate 2Mbit"}
+  uploads-are-free:
+    description: r1 has no limit at eth1 (prints it if there is one)
+    host: r1
+    run: tc qdisc show dev eth1 | grep -o 'rate [^ ]*' || true
+    expect: {stdout: ""}
+  hosts-are-free:
+    description: the guest has no limit of its own (prints it if there is one)
+    host: guest
+    run: tc qdisc show dev eth0 | grep -v noqueue || true
+    expect: {stdout: ""}
+  server-is-free:
+    description: the server has no limit of its own (prints it if there is one)
+    host: server
+    run: tc qdisc show dev eth0 | grep -v noqueue || true
+    expect: {stdout: ""}
+  download-is-measured:
+    description: the guest loads with 0.5 to 3 Mbit per second, for two seconds
+    host: guest
+    run: >-
+      for i in 1 2 3; do r=$(timeout $((6 * LAB_TIMEOUT_SCALE)) iperf3 -c 10.7.5.10 -R -t 2 -f k | awk '/receiver/ {print int($7)}'); [ -n "$r" ] && break; sleep 1; done;
+      if [ "${r:-0}" -lt 500 ]; then echo slow; elif [ "$r" -gt 3000 ]; then echo fast; else echo limited; fi
+    timeout: 90
+    expect: {stdout: "limited"}
+  eth0-has-another-rate:
+    description: used to choose a hint - a limit is on eth0 of r1, with another rate than 2 Mbit
+    host: r1
+    run: tc qdisc show dev eth0 | grep -v 'rate 2Mbit' | grep -c 'rate ' || true
+    expect: {stdout: "1"}

@@ -1,0 +1,89 @@
+# The fix step of lesson 25.3: a line for tests, whose ping times should lie between 100 and 200 ms.
+#
+#   tester 10.7.6.10 ──── desk ──── 10.7.6.1 r1 10.7.7.1 ──── rack ──── 10.7.7.10 server
+#                                              (eth1: the delay)
+#
+# The fault: somebody typed the shortest and the longest time. So the times go from 0 to 300 ms.
+version: 1
+name: tc-test-line
+title: A line for tests
+description: A tester, a router that holds packets back, and a game server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  late:
+    description: what r1 sends to the server waits for 150 ms, give or take 50 ms
+    start: 'tc qdisc replace dev eth1 root netem delay 150ms 50ms'
+    stop: 'tc qdisc del dev eth1 root'
+    check: 'tc qdisc show dev eth1 | grep -q delay'
+
+networks:
+  desk: {subnet: 10.7.6.0/24, description: "the tester's network"}
+  rack: {subnet: 10.7.7.0/24, description: "the server's network"}
+
+hosts:
+  tester:
+    description: the host of the tester
+    networks: {desk: 10.7.6.10}
+    gateway: 10.7.6.1
+  r1:
+    description: the router that makes the line slow
+    networks: {desk: 10.7.6.1, rack: 10.7.7.1}
+    forwarding: true
+    services: [late]
+  server:
+    description: the game server
+    networks: {rack: 10.7.7.10}
+    gateway: 10.7.7.1
+
+faults:
+  shortest-and-longest:
+    description: the delay is 100 ms, give or take 200 ms
+    apply:
+      - {host: r1, run: "tc qdisc replace dev eth1 root netem delay 100ms 200ms"}
+    revert:
+      - {host: r1, run: "tc qdisc replace dev eth1 root netem delay 150ms 50ms"}
+
+checks:
+  delay-is-right:
+    description: the delays of eth0 and eth1 on r1 make 150 ms together
+    host: r1
+    run: "tc -j qdisc show | grep -o '\"delay\":{\"delay\":[0-9.e-]*' | sed 's/.*://' | awk '{s += $1} END {print int(s * 1000 + 0.5)}'"
+    expect: {stdout: "150"}
+  jitter-is-right:
+    description: the jitters of eth0 and eth1 on r1 make 50 ms together
+    host: r1
+    run: "tc -j qdisc show | grep -o '\"jitter\":[0-9.e-]*' | sed 's/.*://' | awk '{s += $1} END {print int(s * 1000 + 0.5)}'"
+    expect: {stdout: "50"}
+  nothing-is-lost:
+    description: r1 loses no packets on purpose, and has no other limit (prints what it has)
+    host: r1
+    run: tc qdisc show | grep -oE '(loss|rate|slot|duplicate|corrupt) [^ ]*' || true
+    expect: {stdout: ""}
+  hosts-are-as-before:
+    description: the tester holds nothing back
+    host: tester
+    run: tc qdisc show dev eth0 | grep -v noqueue || true
+    expect: {stdout: ""}
+  server-is-as-before:
+    description: the server holds nothing back
+    host: server
+    run: tc qdisc show dev eth0 | grep -v noqueue || true
+    expect: {stdout: ""}
+  no-ping-is-too-fast:
+    description: ten pings from the tester take at least 95 ms each
+    host: tester
+    run: |-
+      ping -c 10 -i 0.2 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.7.10 | sed -n 's|^rtt [^=]*= \([0-9]*\)[./].*|\1|p' | awk '{print ($1 >= 95 ? "right" : "fast")}'
+    timeout: 60
+    expect: {stdout: "right"}
+  delay-is-tiny:
+    description: used to choose a hint - on r1 the delay or the jitter is less than 1 ms, because the unit is missing
+    host: r1
+    run: tc qdisc show
+    expect: {regex: "delay ([^ ]+ +)?[0-9.]+(us|ns)"}
+  there-is-a-delay:
+    description: used to choose a hint - r1 holds packets back at all
+    host: r1
+    run: tc qdisc show
+    expect: {regex: "netem .*delay "}
