@@ -499,3 +499,19 @@ r2's address gets the orders for the till, and for the whole shop. Check refuses
 | `nft` | How a rule is written, and what can stand in it. The word that step 4 asks for is further down in this page. |
 
 ## What I verified
+
+In the site's own machine, with `spike/v86/bench/branch-offices-steps.mjs`. Each result below is that of all checks of the step together.
+
+- **The start of each step** fails its Check, also when the learner goes on from the step before with another right way. A rebuild of step 5 from nothing gives the same start.
+- **Step 1:** the answer passes. Refused: the line with `/25`, r2 the other way round, stock with the last address of all, and two addresses at once.
+- **Step 2:** the answer passes, and so do the old route sent to r2 with a second `/26` beside it, and routes for the shop only in the depot. Refused: the old route left, a route for stock alone, a route for the till alone, and address translation
+  between the offices. With the old route, the till's ping to stock prints *From 10.30.4.1 icmp_seq=1 Destination Host Unreachable*.
+- **Step 3:** six right rules pass beside the one for the shop: for everything that leaves through `eth1`, for the depot's network, for the whole firm with *oif*, *snat to* r1's address, and two that name the destination. The first of them passes alone too. Refused: rules that also translate between the offices, a rule for desk alone,
+  a rule for the depot's address without its prefix, the shop forgotten, translation on r2, and a route on the host internet.
+- **Step 4:** six right ways pass, five on r1 and one on r2. Refused: a rule in the list *incoming*, one that stops everything from the tablet, one that stops its answers, one for pings only, one for the whole shop, one on stock, a rule that does not count, one that counts too early, and two rules of
+  which only one counts. nft refuses *drop counter* with an error.
+- **Step 5:** an empty list, the rule taken away by its handle, the table deleted, and `nft flush ruleset` on r2 pass. So does a counter that the learner added on r2 to look for the fault. Refused: stock opened for r2, an exception for the till on r2, and the rule on r2 with the other interface.
+- **Something right taken away** is refused: forwarding on r1, the rules of stock, the rule of step 3 in steps 4 and 5.
+- **`tests/branch-offices-browser.cjs`:** all five steps at 390 px light and 1200 px dark, with the hints of the wrong answers that it tries, beside four other emulators@@SLOW@@. Looked at: the screenshots of both widths.
+
+Not tried: a real phone, and Firefox or Safari.

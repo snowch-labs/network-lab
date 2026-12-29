@@ -82,7 +82,7 @@ export const sections = {
     cmd("r2", "ip route add 10.30.4.0/26 via 10.30.4.65"), cmd("desk", "ip route add 10.30.4.0/24 via 10.30.4.129"), cmd("stock", "ip route add 10.30.4.0/26 via 10.30.4.129"), check(2),
     // Then step 3 begins with no way out of the depot.
     sh("begin-3"), check(3, off("desk-gets-the-internet", "stock-gets-the-internet", ...OUT)),
-    // A rule of address translation in place of a route back is refused: stock would give the orders to r1.
+    // Address translation between the offices is refused: stock would give the orders to r1.
     cmd("r1", "nft add rule ip nat postrouting oifname eth2 masquerade"), check(2, {...off("r1-translates-only-outwards", "till-gets-the-orders"), "till-gets-the-parts": null}),
     cmd("r1", "ip route replace default via 10.30.4.66"), check(2, {...off("r1-translates-only-outwards", "till-gets-the-orders", "r1-knows-the-way-out"), "till-gets-the-parts": null}),
   ],
@@ -174,7 +174,7 @@ export const sections = {
     cmd("r2", "nft add table ip nat", "nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }'", "nft add rule ip nat postrouting oifname eth1 masquerade"),
     [`on r2 "nft delete rule ip nat postrouting handle $(on r2 nft -a list chain ip nat postrouting | sed -n 's/.*masquerade # handle //p')"`], check(5),
     // A learner who counted packets on the way to the fault.
-    rule("r2", "counter"), check(5),
+    rule("r2", "counter"), check(5, {"r2-counts-the-pings": null, "r2-counts-the-pages": null}),
     // Everything of nft on r2 goes. The rule for the tablet is on r1, so nothing is lost.
     cmd("r2", "nft flush ruleset"), check(5),
   ],
