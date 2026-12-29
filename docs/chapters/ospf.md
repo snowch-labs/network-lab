@@ -643,7 +643,7 @@ The terminal starts on the pc.
 
 | Check | Must |
 |---|---|
-| `pc-goes-through-r2`, `packets-take-the-fast-way`, `costs-are-as-planned` | pass |
+| `costs-are-as-planned`, `pc-goes-through-r2`, `packets-take-the-fast-way` | pass |
 | `nobody-typed-a-route` | pass (it was right) |
 | `r2-file-is-right`, `r2-uses-its-file`, `r1-runs-bird`, `r2-runs-bird`, `r3-runs-bird`, `r4-runs-bird` | not needed to pass; they only choose a hint |
 

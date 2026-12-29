@@ -37,7 +37,7 @@ const OLD1 = {...all(["r3-hears-the-others", "all-routers-reply", "r3-runs-bird"
 const OK1 = all(Object.keys(OLD1));
 const OLD2 = {...all(["r2-has-the-routes", "pc-reaches-server", "r2-has-both-neighbours", "routes-come-from-ospf"], false), "nobody-typed-a-route": true, "r2-names-eth1": false, "r2-names-eth0": true, ...all(running(1, 2, 3))};
 const OK2 = all(Object.keys(OLD2));
-const OLD3 = {...all(["pc-goes-through-r2", "packets-take-the-fast-way", "costs-are-as-planned"], false), "nobody-typed-a-route": true, ...all(["r2-file-is-right", "r2-uses-its-file"], false), ...all(running(1, 2, 3, 4))};
+const OLD3 = {...all(["costs-are-as-planned", "pc-goes-through-r2", "packets-take-the-fast-way"], false), "nobody-typed-a-route": true, ...all(["r2-file-is-right", "r2-uses-its-file"], false), ...all(running(1, 2, 3, 4))};
 const OK3 = all(Object.keys(OLD3));
 const OLD4 = {...all(["pc-reaches-server", "r4-has-r3"], false), ...all(["link24-is-off", "r1-keeps-its-times", "r3-keeps-its-times", "r4-keeps-its-other-times", "r3-has-r1", "r1-has-both-neighbours", "nobody-typed-a-route"]), "r4-has-the-dead-time-of-r3": false, ...all(running(1, 2, 3, 4))};
 const OK4 = all(Object.keys(OLD4));
@@ -103,7 +103,7 @@ export const sections = {
   ],
   "17.3-more": [
     // The way is right and a cost is not: 20 for r2's link, as in Try it, and the slow links made dearer.
-    up("ospf-dear-link", "wrong-cost"), change("r2", 100, 20), configure("r2"), checks(but(OLD3, "pc-goes-through-r2", "packets-take-the-fast-way")), change("r2", 20, 10), configure("r2"), wait(5), checks(OK3),
+    up("ospf-dear-link", "wrong-cost"), change("r2", 100, 20), configure("r2"), checks(but(OLD3, "pc-goes-through-r2", "packets-take-the-fast-way")), change("r2", 20, 10), configure("r2"), checks(OK3),
   ],
   "17.3-dearer": [
     up("ospf-dear-link", "wrong-cost"), change("r1", 30, 300), configure("r1"), checks(but(OLD3, "pc-goes-through-r2", "packets-take-the-fast-way")),

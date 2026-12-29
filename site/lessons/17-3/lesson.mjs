@@ -16,7 +16,7 @@ mountLesson({
   fix: {
     network: ['ospf-dear-link', 'the network to fix', 'wrong-cost'], hosts: ['pc', 'r1', 'r2', 'r3', 'r4', 'server'],
     chips: ['traceroute -n -q 1 -w 1 10.7.4.10', 'cat /etc/bird/ospf.conf', 'birdc configure', 'birdc show route for 10.7.4.10'],
-    checks: ['pc-goes-through-r2', 'packets-take-the-fast-way', 'costs-are-as-planned', 'nobody-typed-a-route'],
+    checks: ['costs-are-as-planned', 'pc-goes-through-r2', 'packets-take-the-fast-way', 'nobody-typed-a-route'],
     hintChecks: ['r2-file-is-right', 'r2-uses-its-file', 'r1-runs-bird', 'r2-runs-bird', 'r3-runs-bird', 'r4-runs-bird'],
     notYet: 'Not fixed yet: the packets do not go through r2, or a cost is not that of the plan.',
     hint(ok, wrong) {

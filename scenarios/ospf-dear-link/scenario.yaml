@@ -164,7 +164,7 @@ checks:
   pc-goes-through-r2:
     description: r1 sends the packets for the server to r2
     host: r1
-    run: "for i in $(seq 12); do ip route get 10.7.4.10 | grep -q 'via 10.7.12.2 ' && exit 0; sleep 0.5; done; exit 1"
+    run: "for i in $(seq 5); do ip route get 10.7.4.10 | grep -q 'via 10.7.12.2 ' && exit 0; sleep 0.5; done; exit 1"
     timeout: 20
     expect: {status: 0}
   packets-take-the-fast-way:
@@ -176,9 +176,9 @@ checks:
   costs-are-as-planned:
     description: every link has the cost of the plan, at both ends
     host: r1
-    run: "birdc show ospf state | awk '$1 == \"router\" && NF == 2 {a = $2} $1 == \"router\" && $3 == \"metric\" {print a, $2, $4}' | sort | tr '\\n' ';'"
-    timeout: 20
-    expect: {stdout: "1.1.1.1 2.2.2.2 10;1.1.1.1 3.3.3.3 30;2.2.2.2 1.1.1.1 10;2.2.2.2 4.4.4.4 10;3.3.3.3 1.1.1.1 30;3.3.3.3 4.4.4.4 30;4.4.4.4 2.2.2.2 10;4.4.4.4 3.3.3.3 30;"}
+    run: "for i in $(seq 14); do [ \"$(birdc show ospf state | awk '$1 == \"router\" && NF == 2 {a = $2} $1 == \"router\" && $3 == \"metric\" {print a, $2, $4}' | sort | tr '\\n' ';')\" = '1.1.1.1 2.2.2.2 10;1.1.1.1 3.3.3.3 30;2.2.2.2 1.1.1.1 10;2.2.2.2 4.4.4.4 10;3.3.3.3 1.1.1.1 30;3.3.3.3 4.4.4.4 30;4.4.4.4 2.2.2.2 10;4.4.4.4 3.3.3.3 30;' ] && exit 0; sleep 0.5; done; exit 1"
+    timeout: 30
+    expect: {status: 0}
   r2-file-is-right:
     description: the file of r2 has the cost of the plan for eth1
     host: r2
@@ -188,7 +188,7 @@ checks:
   r2-uses-its-file:
     description: BIRD on r2 has read the cost of the plan for eth1
     host: r2
-    run: birdc show ospf state | awk '$1 == "router" && NF == 2 {a = $2} a == "2.2.2.2" && $2 == "4.4.4.4" {print $4}'
+    run: birdc show ospf interface | awk '/^Interface/ {i = $2} i == "eth1" && $1 == "Cost:" {print $2}'
     timeout: 20
     expect: {stdout: "10"}
   r1-runs-bird:
