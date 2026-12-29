@@ -20,7 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "out") if "--out" in sys.argv else HERE
 # The course's own budgets. search.json is loaded only for a search of all pages, and is about a quarter of its size when
 # it is sent. So it may grow with the pages: 700,000 since chapter 24, whose programs brought it to the old limit of 500,000.
-LIMITS = {"page": 400_000, "pages_total": 3_000_000, "search": 700_000, "index": 300_000}
+# index.json has every page and its anchors: 350,000 since chapter 16, whose curl(1) alone has 500 options.
+LIMITS = {"page": 400_000, "pages_total": 3_000_000, "search": 700_000, "index": 350_000}
 
 errors = []
 

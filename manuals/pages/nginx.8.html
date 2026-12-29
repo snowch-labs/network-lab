@@ -1,0 +1,244 @@
+<article class="man-page" data-page="nginx.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">NGINX(8)</td>
+    <td class="head-vol">System Manager's Manual</td>
+    <td class="head-rtitle">NGINX(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp"><code class="Nm">nginx</code> &#x2014; <span class="Nd">HTTP and
+    reverse proxy server, mail proxy server</span></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<div class="table-wrap"><table class="Nm">
+  <tr>
+    <td><code class="Nm">nginx</code></td>
+    <td>[<code class="Fl">-?hqTtVv</code>] [<code class="Fl">-c</code>
+      <var class="Ar">file</var>] [<code class="Fl">-e</code>
+      <var class="Ar">file</var>] [<code class="Fl">-g</code>
+      <var class="Ar">directives</var>] [<code class="Fl">-p</code>
+      <var class="Ar">prefix</var>] [<code class="Fl">-s</code>
+      <var class="Ar">signal</var>]</td>
+  </tr>
+</table></div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp"><code class="Nm">nginx</code> (pronounced &#x201C;engine
+    x&#x201D;) is an HTTP and reverse proxy server, a mail proxy server, and a
+    generic TCP/UDP proxy server. It is known for its high performance,
+    stability, rich feature set, simple configuration, and low resource
+    consumption.</p>
+<p class="Pp">The options are as follows:</p>
+<dl class="Bl-tag">
+  <dt id="h"><code class="Fl">-?</code>,
+    <code class="Fl">-h</code></dt>
+  <dd>Print help.</dd>
+  <dt id="c"><code class="Fl">-c</code>
+    <var class="Ar">file</var></dt>
+  <dd>Use an alternative configuration <var class="Ar">file</var>.</dd>
+  <dt id="e"><code class="Fl">-e</code>
+    <var class="Ar">file</var></dt>
+  <dd>Use an alternative error log <var class="Ar">file</var>. Special value
+      <code class="Cm">stderr</code> indicates that the standard error output
+      should be used.</dd>
+  <dt id="g"><code class="Fl">-g</code>
+    <var class="Ar">directives</var></dt>
+  <dd>Set global configuration directives. See
+      <a class="Sx" href="#examples">EXAMPLES</a> for details.</dd>
+  <dt id="p"><code class="Fl">-p</code>
+    <var class="Ar">prefix</var></dt>
+  <dd>Set the prefix path. The default value is
+      <span class="Pa">/usr/share/nginx</span>.</dd>
+  <dt id="q"><code class="Fl">-q</code></dt>
+  <dd>Suppress non-error messages during configuration testing.</dd>
+  <dt id="s"><code class="Fl">-s</code>
+    <var class="Ar">signal</var></dt>
+  <dd>Send a signal to the master process. The argument
+      <var class="Ar">signal</var> can be one of: <code class="Cm">stop</code>,
+      <code class="Cm">quit</code>, <code class="Cm">reopen</code>,
+      <code class="Cm">reload</code>. The following table shows the
+      corresponding system signals:
+    <p class="Pp"></p>
+    <dl class="Bl-tag Bl-compact">
+      <dt id="stop"><code class="Cm">stop</code></dt>
+      <dd><code class="Dv">SIGTERM</code></dd>
+      <dt id="quit"><code class="Cm">quit</code></dt>
+      <dd><code class="Dv">SIGQUIT</code></dd>
+      <dt id="reopen"><code class="Cm">reopen</code></dt>
+      <dd><code class="Dv">SIGUSR1</code></dd>
+      <dt id="reload"><code class="Cm">reload</code></dt>
+      <dd><code class="Dv">SIGHUP</code></dd>
+    </dl>
+  </dd>
+  <dt id="T"><code class="Fl">-T</code></dt>
+  <dd>Same as <code class="Fl">-t</code>, but additionally dump configuration
+      files to standard output.</dd>
+  <dt id="t"><code class="Fl">-t</code></dt>
+  <dd>Do not run, just test the configuration file.
+      <code class="Nm">nginx</code> checks the configuration file syntax and
+      then tries to open files referenced in the configuration file.</dd>
+  <dt id="V"><code class="Fl">-V</code></dt>
+  <dd>Print the <code class="Nm">nginx</code> version, compiler version, and
+      <span class="Pa">configure</span> script parameters.</dd>
+  <dt id="v"><code class="Fl">-v</code></dt>
+  <dd>Print the <code class="Nm">nginx</code> version.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="signals">SIGNALS</h1>
+<p class="Pp">The master process of <code class="Nm">nginx</code> can handle the
+    following signals:</p>
+<p class="Pp"></p>
+<dl class="Bl-tag Bl-compact">
+  <dt id="SIGINT"><code class="Dv">SIGINT</code>,
+    <code class="Dv">SIGTERM</code></dt>
+  <dd>Shut down quickly.</dd>
+  <dt id="SIGHUP"><code class="Dv">SIGHUP</code></dt>
+  <dd>Reload configuration, start the new worker process with a new
+      configuration, and gracefully shut down old worker processes.</dd>
+  <dt id="SIGQUIT"><code class="Dv">SIGQUIT</code></dt>
+  <dd>Shut down gracefully.</dd>
+  <dt id="SIGUSR1"><code class="Dv">SIGUSR1</code></dt>
+  <dd>Reopen log files.</dd>
+  <dt id="SIGUSR2"><code class="Dv">SIGUSR2</code></dt>
+  <dd>Upgrade the <code class="Nm">nginx</code> executable on the fly.</dd>
+  <dt id="SIGWINCH"><code class="Dv">SIGWINCH</code></dt>
+  <dd>Shut down worker processes gracefully.</dd>
+</dl>
+<p class="Pp">While there is no need to explicitly control worker processes
+    normally, they support some signals too:</p>
+<p class="Pp"></p>
+<dl class="Bl-tag Bl-compact">
+  <dt id="SIGTERM"><code class="Dv">SIGTERM</code></dt>
+  <dd>Shut down quickly.</dd>
+  <dt id="signals-SIGQUIT"><code class="Dv">SIGQUIT</code></dt>
+  <dd>Shut down gracefully.</dd>
+  <dt id="signals-SIGUSR1"><code class="Dv">SIGUSR1</code></dt>
+  <dd>Reopen log files.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="debugging-log">DEBUGGING
+  LOG</h1>
+<p class="Pp">To enable a debugging log, reconfigure
+    <code class="Nm">nginx</code> to build with debugging:</p>
+<p class="Pp"></p>
+<div class="Bd Bd-indent"><code class="Li">./configure --with-debug
+  ...</code></div>
+<p class="Pp">and then set the <code class="Cm">debug</code> level of the
+    <var class="Va">error_log</var>:</p>
+<p class="Pp"></p>
+<div class="Bd Bd-indent"><code class="Li">error_log /path/to/log
+  debug;</code></div>
+<p class="Pp">It is also possible to enable the debugging for a particular IP
+    address:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>events {
+	debug_connection 127.0.0.1;
+}</pre>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="environment">ENVIRONMENT</h1>
+<p class="Pp">The <code class="Ev">NGINX</code> environment variable is used
+    internally by <code class="Nm">nginx</code> and should not be set directly
+    by the user.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="files">FILES</h1>
+<dl class="Bl-tag">
+  <dt id="run.nginx.pid"><span class="Pa">/run/nginx.pid</span></dt>
+  <dd>Contains the process ID of <code class="Nm">nginx</code>. The contents of
+      this file are not sensitive, so it can be world-readable.</dd>
+  <dt id="etc.nginx.nginx.conf"><span class="Pa">/etc/nginx/nginx.conf</span></dt>
+  <dd>The main configuration file.</dd>
+  <dt id="stderr"><span class="Pa">stderr</span></dt>
+  <dd>Error log file.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="exit-status">EXIT
+  STATUS</h1>
+<p class="Pp">Exit status is 0 on success, or 1 if the command fails.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="examples">EXAMPLES</h1>
+<p class="Pp">Test configuration file <span class="Pa">~/mynginx.conf</span>
+    with global directives for PID and quantity of worker processes:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>nginx -t -c ~/mynginx.conf \
+	-g &quot;pid /var/run/mynginx.pid; worker_processes 2;&quot;</pre>
+</div>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp">Documentation at
+    <span class="Pa">http://nginx.org/en/docs/</span>.</p>
+<p class="Pp">For questions and technical support, please refer to
+    <span class="Pa">http://nginx.org/en/support.html</span>.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="history">HISTORY</h1>
+<p class="Pp">Development of <code class="Nm">nginx</code> started in 2002, with
+    the first public release on October 4, 2004.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="authors">AUTHORS</h1>
+<p class="Pp"><span class="An">Igor Sysoev</span>
+    &lt;<a class="Mt" href="mailto:igor@sysoev.ru">igor@sysoev.ru</a>&gt;.</p>
+<p class="Pp">This manual page was originally written by <span class="An">Sergey
+    A. Osokin</span>
+    &lt;<a class="Mt" href="mailto:osa@FreeBSD.org.ru">osa@FreeBSD.org.ru</a>&gt;
+    as a result of compiling many <code class="Nm">nginx</code> documents from
+    all over the world.</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">November 5, 2020</td>
+    <td class="foot-os">Debian</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>nginx</b> version <b>1.22.1-9+deb12u12</b> (source package nginx 1.22.1-9+deb12u12).</p>
+<p>Licence: <a class="licence" href="../licences/debian/nginx_1.22.1-9+deb12u12.copyright.txt">BSD 2-Clause License</a> (SPDX: <code>BSD-2-Clause</code>), as stated in the page&#x27;s own header.</p>
+<p>The page's original header, reproduced verbatim:</p>
+<pre class="notice-header">.\&quot;
+.\&quot; Copyright (C) 2010, 2019 Sergey A. Osokin
+.\&quot; Copyright (C) Nginx, Inc.
+.\&quot; All rights reserved.
+.\&quot;
+.\&quot; Redistribution and use in source and binary forms, with or without
+.\&quot; modification, are permitted provided that the following conditions
+.\&quot; are met:
+.\&quot; 1. Redistributions of source code must retain the above copyright
+.\&quot;    notice, this list of conditions and the following disclaimer.
+.\&quot; 2. Redistributions in binary form must reproduce the above copyright
+.\&quot;    notice, this list of conditions and the following disclaimer in the
+.\&quot;    documentation and/or other materials provided with the distribution.
+.\&quot;
+.\&quot; THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS&#x27;&#x27; AND
+.\&quot; ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\&quot; IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\&quot; ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+.\&quot; FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\&quot; DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\&quot; OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\&quot; HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\&quot; LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\&quot; OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\&quot; SUCH DAMAGE.
+.\&quot;
+.\&quot;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/nginx-1.22.1-9+deb12u12/installed/usr/share/man/man8/nginx.8">usr/share/man/man8/nginx.8</a> (as installed by the .deb); <a class="source" href="../source/nginx-1.22.1-9+deb12u12/upstream/man/nginx.8">man/nginx.8</a> (source package). Online: <a href="https://sources.debian.org/src/nginx/1.22.1-9+deb12u12/man/nginx.8/">sources.debian.org/src/nginx/1.22.1-9+deb12u12/man/nginx.8</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-29: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>
