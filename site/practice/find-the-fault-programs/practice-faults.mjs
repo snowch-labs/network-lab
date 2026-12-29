@@ -70,7 +70,7 @@ export default {
       'ns-knows-rental': ['ns', 'ns does not have the address 10.7.3.80 for rental.bikes.test.'],
       'pc-asks-ns': ['the pc', 'The pc does not ask 10.7.1.53 for names, or not only that one.'],
     }},
-    {key: 'program', name: 'Program', good: 'Every program is there, listens where the plan says, and answers as it should.', bad: 'One program is not as the plan says.', plan: {
+    {key: 'program', name: 'Program', good: 'The programs stock, door, rental, dnsmasq and nginx are there, listen where the plan says, and answer as they should.', bad: 'One program is not as the plan says.', plan: {
       'ns-listens': ['ns', 'dnsmasq on ns does not listen at 10.7.1.53, port 53.'],
       'ns-answers-itself': ['ns', 'dnsmasq does not listen at 127.0.0.1 any more, and ns itself asks there.'],
       'stock-takes-sales': ['the store', 'The program stock does not take a sale at 10.7.1.60, port 6002.'],
@@ -82,7 +82,7 @@ export default {
   ],
   // Wrong mends that go with every fault. They come before those of the fault.
   slips: [
-    [['!r1-protects'], 'The list of r1 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose <strong>Reset network</strong>.', 'firewall'],
+    [['!r1-protects'], 'The page does not find the list of the plan on r1, with policy drop. Without it, the firewall can let in what nobody has allowed. Choose <strong>Reset network</strong>.', 'firewall'],
   ],
   faults: [
     {key: 'office-off', layer: 'link', lesson: ['1.4', 'A link that is down'],
@@ -171,7 +171,7 @@ export default {
       mend: [['store', 'sed -i s/6020/6002/ /etc/stock/stock.conf'], ['store', 'pkill stock']]},
     {key: 'stock-hangs', layer: 'program', lesson: ['15.2', 'A printer without paper'],
       say: 'The sales of the till do not arrive at the store. The messages of the door do. The pages open on the pc.',
-      name: 'The program stock hung, and read nothing',
+      name: 'The program stock did not read what arrived',
       bad: ['sales-arrive', 'stock-takes-sales'],
       clue: 'stock is there and listens at the right port, but bytes stay under <em>Recv-Q</em> in its connections: it does not read them. Stop stock. It starts again by itself.',
       slips: [],

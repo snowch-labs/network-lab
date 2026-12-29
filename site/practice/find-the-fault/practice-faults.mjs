@@ -89,7 +89,7 @@ export default {
   ],
   // Wrong mends that go with every fault. They come before those of the fault.
   slips: [
-    [['!r2-protects'], 'The list of r2 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose <strong>Reset network</strong>.', 'firewall'],
+    [['!r2-protects'], 'The page does not find the list of the plan on r2, with policy drop. Without it, the firewall can let in what nobody has allowed. Choose <strong>Reset network</strong>.', 'firewall'],
   ],
   faults: [
     {key: 'printer-off', layer: 'link', lesson: ['1.4', 'A link that is down'],
@@ -122,7 +122,7 @@ export default {
       bad: ['pc-opens-www', 'pc-gets-the-list', 'pc-address', 'pc-route', 'till-reaches-the-pc', 'pc-reaches-web'],
       clue: 'The pc has <code>/16</code>. So 10.7.3.80 looks local to it, and it does not ask the router. Add the address with the right prefix first, and take the wrong one away after that.',
       slips: [[['pc-address', '!pc-has-a-default'], 'The pc has the right prefix now. But it had no address for a moment, and then Linux also forgets the routes. The pc needs its default route again.', 'route'],
-        [['pc-opens-www', '!pc-address'], 'The pc gets the page again. But its prefix is still not that of the plan, so it takes other networks for local.']],
+        [['pc-opens-www', '!pc-address'], 'The pc gets the page again. But its address or its prefix is still not that of the plan.']],
       find: ['A ping from the pc to 10.7.3.80 says <em>Destination Host Unreachable</em>, and the message comes from the pc itself: it looked for web in its own network.', '<em>ip addr</em> on the pc shows <code>/16</code>. With it, every address that begins with 10.7 is local.'],
       mend: [['pc', 'ip addr add 10.7.1.10/24 dev eth0'], ['pc', 'ip addr del 10.7.1.10/16 dev eth0']]},
     {key: 'pc-old-entry', layer: 'address', lesson: ['2.3', 'ARP asks who has an address'],
@@ -138,7 +138,7 @@ export default {
       name: 'The pc’s default route led to the wrong host',
       bad: ['pc-opens-www', 'pc-gets-the-list', 'pc-route', 'till-reaches-the-pc', 'pc-reaches-web'],
       clue: 'The default route of the pc leads to 10.7.1.53. That is ns, and ns is not a router.',
-      slips: [[['pc-opens-www', '!pc-route'], 'The pc gets the page again. But its default route is not that of the plan: packets for all other networks still do not go to 10.7.1.1.']],
+      slips: [[['pc-opens-www', '!pc-route'], 'The pc gets the page again. But its default route is not that of the plan: not all packets for other networks go to 10.7.1.1.']],
       find: ['A trace from the pc to 10.7.3.80 shows no router at all, not even r1.', '<em>ip route</em> on the pc shows a default route via 10.7.1.53, and the plan says 10.7.1.1.'],
       mend: [['pc', 'ip route replace default via 10.7.1.1']]},
     {key: 'no-way-back', layer: 'route', lesson: ['5.5', 'When only one side has a route'],

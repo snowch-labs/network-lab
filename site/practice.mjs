@@ -144,9 +144,9 @@ export function mountPractice(data) {
   // What stands under Check without a Check: that the fault is mended, or the answer that the learner asked for.
   function tellState() {
     const {name, lesson: from, find} = fault();
-    if (mendedNow) say('', `<p><strong>It works again, and nothing else is broken.</strong></p><p><strong>The fault:</strong> ${name}. You know it from ${lessonEnds(from)}</p><p>A short way to find it:</p>${list(find, 'ol')}` +
+    if (mendedNow) say('', `<p><strong>It works again, and the page finds nothing else that is broken.</strong></p><p><strong>The fault:</strong> ${name}. You know it from ${lessonEnds(from)}</p><p>A short way to find it:</p>${list(find, 'ol')}` +
       (record.shown && !record.found.includes(record.fault) ? '<p>You asked for the answer, so this fault does not count as found. It comes back when you have met the others.</p>' : ''));
-    else if (record.shown) say('', answer());
+    else if (record.shown) say('', answer() + (record.found.includes(record.fault) ? '' : '<p>This fault does not count as found now. It comes back later.</p>'));
     else if (record.mended) say('', '<p><strong>You have mended this fault already.</strong> The network was built again, and it has the fault again. Take another fault, or mend this one once more.</p>');
     else say('', '');
   }
@@ -311,6 +311,7 @@ export function mountPractice(data) {
       const from = broken(), running = lab.isUp(from);
       take(choose());
       place();
+      say('', 'Preparing another fault… This can take a minute or two.');
       $('#fault-title').focus({preventScroll: true});
       $('#fault-title').scrollIntoView({block: 'start'});
       if (running) {
@@ -322,6 +323,7 @@ export function mountPractice(data) {
         if (!now || now[sign]) lab.forget();
       }
       if (lab.booted && !(await lab.useNetwork(broken()))) terminal.clear(NOT_BUILT);
+      tellState();
     });
   }
 

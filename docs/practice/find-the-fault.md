@@ -26,7 +26,7 @@ fault came and is not now. For some wrong mends it has a hint of its own.
 **Hint** asks the network as it is now, one layer with each press: *Link: Every interface is on.* The first layer that is not as planned takes three presses: that it is not, which host it is,
 and what was wrong there when the fault came. When a wrong mend fits, the hint is about that, and when the learner's own change is what differs, it says so. Rules that are written in another way than in the plan, and do the same, are good; rules that let in too much are not.
 
-**The answer** comes when the learner gives up, after a question, or after three wrong Checks without one. Such a fault does not count as found, and comes back later.
+**The answer** comes when the learner gives up, after a question, or after three wrong Checks without one. Such a fault does not count as found, and comes back later. The page says so under the answer.
 
 **Another fault** takes the faults that the learner has not met first, then those not found, then all. When every fault was found, the page says so. There are no points and no clock.
 
@@ -126,7 +126,7 @@ Hints of the layers:
 - **Its mend:** pc: `ip addr add 10.7.1.10/24 dev eth0`; pc: `ip addr del 10.7.1.10/16 dev eth0`
 - **Another one that passes:** pc: `ip addr del 10.7.1.10/16 dev eth0`; pc: `ip addr add 10.7.1.10/24 dev eth0`; pc: `ip route add default via 10.7.1.1`
 - **Refused:** pc: `ip addr del 10.7.1.10/16 dev eth0`; pc: `ip addr add 10.7.1.10/24 dev eth0`. Hint: The pc has the right prefix now. But it had no address for a moment, and then Linux also forgets the routes. The pc needs its default route again.
-- **Refused:** pc: `ip route add 10.7.3.0/24 via 10.7.1.1`. Hint: The pc gets the page again. But its prefix is still not that of the plan, so it takes other networks for local.
+- **Refused:** pc: `ip route add 10.7.3.0/24 via 10.7.1.1`. Hint: The pc gets the page again. But its address or its prefix is still not that of the plan.
 
 #### The pc had a wrong hardware address for the printer
 
@@ -154,8 +154,8 @@ Hints of the layers:
   2. *ip route* on the pc shows a default route via 10.7.1.53, and the plan says 10.7.1.1.
 - **Its mend:** pc: `ip route replace default via 10.7.1.1`
 - **Another one that passes:** pc: `ip route del default`; pc: `ip route add default via 10.7.1.1`
-- **Refused:** pc: `ip route add 10.7.3.0/24 via 10.7.1.1`. Hint: The pc gets the page again. But its default route is not that of the plan: packets for all other networks still do not go to 10.7.1.1.
-- **Refused:** ns: `sysctl -w net.ipv4.ip_forward=1`. Hint: The pc gets the page again. But its default route is not that of the plan: packets for all other networks still do not go to 10.7.1.1.
+- **Refused:** pc: `ip route add 10.7.3.0/24 via 10.7.1.1`. Hint: The pc gets the page again. But its default route is not that of the plan: not all packets for other networks go to 10.7.1.1.
+- **Refused:** ns: `sysctl -w net.ipv4.ip_forward=1`. Hint: The pc gets the page again. But its default route is not that of the plan: not all packets for other networks go to 10.7.1.1.
 
 #### r2 had no route back to the office
 
@@ -218,7 +218,7 @@ Hints of the layers:
 - **Refused:** r2: `nft add rule ip shield transit tcp dport 80 accept`. Hint: You have added a rule that accepts port 80. But another rule stands above it, and the first one that fits decides.
 - **Refused:** r2: `nft flush chain ip shield transit`; r2: `nft add rule ip shield transit ct state established,related accept`; r2: `nft add rule ip shield transit iifname eth1 accept`; r2: `nft add rule ip shield transit icmp type echo-request accept`. Hint: No rule of r2 accepts port 80 now, and the plan has one. Add it, or choose **Reset network**. Only the rule that drops was wrong.
 - **Refused:** r2: `nft insert rule ip shield transit iifname eth0 accept`. No hint of its own: the page lists what does not work, and what the learner has changed.
-- **Refused:** r2: `nft delete table ip shield`. Hint: The list of r2 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose **Reset network**.
+- **Refused:** r2: `nft delete table ip shield`. Hint: The page does not find the list of the plan on r2, with policy drop. Without it, the firewall can let in what nobody has allowed. Choose **Reset network**.
 - **Refused:** r2: `nft insert rule ip shield transit ip saddr 10.7.1.10 tcp dport 80 accept`. No hint of its own: the page lists what does not work, and what the learner has changed.
 
 #### r2 dropped the answers to the shop
@@ -305,7 +305,7 @@ Hints of the layers:
 | Forwarding | Both routers pass packets on. | One of the two routers does not pass packets on. |
 | Firewall | The rules of r1 do what the plan says. | One host has other rules than the plan. |
 | Name | ns has the right address for both names, and the pc asks ns. | Something about the names is not as the plan says. |
-| Program | Every program is there, listens where the plan says, and answers as it should. | One program is not as the plan says. |
+| Program | The programs stock, door, rental, dnsmasq and nginx are there, listen where the plan says, and answer as they should. | One program is not as the plan says. |
 
 ### The faults of page 2
 
@@ -321,7 +321,7 @@ Hints of the layers:
 | `web-stopped` nginx did not run on web | program | 16.2 | On the pc, neither www.bikes.test nor rental.bikes.test opens. The sales arrive at the store. |
 | `names-for-itself` dnsmasq on ns listened only at 127.0.0.1 | program | 12.2 | On the pc, neither www.bikes.test nor rental.bikes.test opens. The sales arrive at the store. |
 | `stock-port` The program stock listened at another port | program | 13.1 | The sales of the till do not arrive at the store. The messages of the door do. The pages open on the pc. |
-| `stock-hangs` The program stock hung, and read nothing | program | 15.2 | The sales of the till do not arrive at the store. The messages of the door do. The pages open on the pc. |
+| `stock-hangs` The program stock did not read what arrived | program | 15.2 | The sales of the till do not arrive at the store. The messages of the door do. The pages open on the pc. |
 | `rental-port` The program rental listened at another port than the one where nginx asks it | program | 16.5 | On the pc, rental.bikes.test does not show the page of the rental. The page of the shop, www.bikes.test, opens. |
 | `other-site` nginx had the site of the rental under a wrong name | program | 16.1 | On the pc, rental.bikes.test does not show the page of the rental. The page of the shop, www.bikes.test, opens. |
 | `test-certificate` nginx sent a certificate that nobody had signed for it | program | 16.3 | On the pc, https://www.bikes.test shows a warning in place of the page. With http in place of https, it opens. |
@@ -398,7 +398,7 @@ Hints of the layers:
 - **Its mend:** r1: `nft add rule ip shield transit tcp dport 6002 accept`
 - **Another one that passes:** r1: `nft insert rule ip shield transit tcp dport 6002 accept`
 - **Refused:** r1: `nft add rule ip shield transit ip saddr 10.7.3.20 accept`. Hint: The sales arrive again. But your rule lets in more than the sales: the till gets the books now. Take your rule away, and let in only TCP port 6002.
-- **Refused:** r1: `nft delete table ip shield`. Hint: The list of r1 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose **Reset network**.
+- **Refused:** r1: `nft delete table ip shield`. Hint: The page does not find the list of the plan on r1, with policy drop. Without it, the firewall can let in what nobody has allowed. Choose **Reset network**.
 
 #### A rule on r1 refused port 80 in the place of web
 
@@ -475,7 +475,7 @@ Hints of the layers:
 - **Refused:** store: `sed -i s/6020/6002/ /etc/stock/stock.conf`. Hint: The file on the store has port 6002 now. But stock reads it only when it starts. Stop stock: it starts again by itself.
 - **Refused:** r1: `nft add rule ip shield transit tcp dport 6020 accept`. No hint of its own: the page lists what does not work, and what the learner has changed.
 
-#### The program stock hung, and read nothing
+#### The program stock did not read what arrived
 
 `stock-hangs`, program, lesson 15.2. Fails with it: `sales-arrive`, `stock-takes-sales`. All other checks pass.
 

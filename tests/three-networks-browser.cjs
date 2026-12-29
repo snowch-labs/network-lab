@@ -80,8 +80,9 @@ async function project(browser, label, log) {
   const LONG = /10\.7\.12\.2[^]*10\.7\.24\.4[^]*10\.7\.45\.5[^]*10\.7\.5\.10/, SATELLITE = /10\.7\.12\.2[^]*10\.7\.23\.3[^]*10\.7\.35\.5[^]*10\.7\.5\.10/, TRACE = 'traceroute -n -q 1 -w 1 10.7.5.10';
   // One reply that is late gives a star, so the trace is tried again, as the checks of the scenario do.
   const trace = async want => {
-    for (let more = 3; more && !want.test(await run('pc', TRACE)); more--);
-    await run('pc', TRACE, want);
+    let seen = '';
+    for (let more = 4; more && !want.test(seen); more--) seen = await run('pc', TRACE);
+    check(want.test(seen), `the trace from the pc shows the way that the project says${want.test(seen) ? '' : ', and not this: ' + JSON.stringify(seen)}`);
   };
 
   await page.goto(PAGE);

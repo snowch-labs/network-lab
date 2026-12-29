@@ -133,7 +133,7 @@ exports.testPractice = async ({folder, port, wrong, number, walk}) => {
         const words = await hint();
         check(words === `${one.name}: ${one.good}${at === data.layers.length - 1 ? ' Everything is as the plan says now: choose Check.' : ''}`, `${key}: after the mend, the hint says that the ${one.key} is good`);
       }
-      await press(/^It works again, and nothing else is broken\./, `${key}: the mend passes`);
+      await press(/^It works again, and the page finds nothing else that is broken\./, `${key}: the mend passes`);
       check((await said()).includes(name), `${key}: the page names the fault`);
       if (n !== 1) found.push(key);
       check(JSON.stringify((await record()).found) === JSON.stringify(found), `${key}: ${n === 1 ? 'does not count, because the answer was shown' : 'counts as found'}`);

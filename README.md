@@ -23,6 +23,8 @@ chapters are online. Nothing here has to be changed when a chapter goes online.
   of each of Parts 1 to 5, and the four of the part "Rebuild real systems". Each has four or five steps on one network, checked in a
   real guest. [`docs/writing-a-project.md`](docs/writing-a-project.md) says how the
   other projects are written.
+- [`docs/practice/`](docs/practice/): the two optional practice pages, "Find the fault", at the end of Parts 2 and 3: a network that the learner
+  knows, broken by one of 14 faults at random. `site/practice.mjs` runs them.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by
   `manuals/build.sh` and checked by `manuals/check.py`. The site's **Manuals** control, its page
   [`manuals/`](https://snowch-labs.github.io/network-lab/manuals/) and `man PAGE` in a lesson's terminal
