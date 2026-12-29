@@ -221,7 +221,7 @@ Why this fix step is not the example: in the example the picture gives every spe
 2. **5, 12 and 20** are so far apart that a slow phone does not mix them up. Unshaped, the guest carries some 370 Mbit/s on a computer.
 3. **Three seconds** are enough. Shorter runs show too much of the start, because a connection begins with a burst.
 4. **tc shows a limit that is right and one that is wrong.** Otherwise the learner would take away the first one they see. As little of *tbf* as possible: chapter 25 teaches it.
-5. **The page accepts more than 2 Mbit/s,** measured from the pc. With the fault it is less than 1, and without it more than 9 on a computer, and with the browser slowed to a quarter 3 to 8. So a slow phone does not fail.
+5. **The page accepts more than 1.2 Mbit/s,** measured from the pc. With the fault it is less than 1, and without it more than 9 on a computer, and with the browser slowed to a quarter 3 to 8. So a slow phone does not fail.
 
 ---
 

@@ -78,7 +78,7 @@ faults:
     description: the shore uses CUBIC, as most hosts do
     apply:
       - {host: shore, run: "echo cubic > /proc/sys/net/ipv4/tcp_congestion_control"}
-      - {host: ship, run: "pkill socat; sleep 7"}
+      - {host: ship, run: "pkill socat; sleep 1; rm -f /srv/speed.txt; for i in $(seq 60); do [ -s /srv/speed.txt ] && break; sleep 0.5; done"}
     revert:
       - {host: shore, run: "echo bbr > /proc/sys/net/ipv4/tcp_congestion_control"}
 

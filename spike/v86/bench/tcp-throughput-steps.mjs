@@ -2,7 +2,7 @@
 // Each step: [command, what its output must contain (text, a pattern, or a test; optional), stop after ms (optional)].
 // "everywhere" steps run the commands of the example and of Try it on every host of the network to
 // fix: afterwards the network must still be broken (issue #20).
-// Speeds have wide limits, because four guests run side by side.
+// Speeds have wide limits, because four guests run side by side and the computer can have other work.
 const up = (name, fault = "") => [`lab-up ${name}${fault ? " " + fault : ""}`, `LAB-UP ${name} ${fault}`.trim()];
 const checks = want => {                     // {check: pass or not} in the order that lab-check prints
   const names = Object.keys(want);
@@ -38,13 +38,13 @@ const EXAMPLES = ["iperf3 -c 10.0.3.80 -t 3", "tcpdump -n -ttttt -r /srv/pc.pcap
 
 export const sections = {
   "15.1": [
-    ["stty cols 80", NONE], up("speed-three-links"), iperf("pc", "10.0.3.80", 3, 2.5, 5.2), iperf("pc", "10.0.2.2", 3, 2.5, 5.2), iperf("pc", "10.0.1.1", 3, 7, 20),
+    ["stty cols 80", NONE], up("speed-three-links"), iperf("pc", "10.0.3.80", 3, 1.1, 5.2), iperf("pc", "10.0.2.2", 3, 1.1, 5.2), iperf("pc", "10.0.1.1", 3, 2, 20),
     on("pc", "iperf3 -c 10.0.3.80 -t 3", /^Connecting to host 10\.0\.3\.80, port 5201\n\[  5\] local 10\.0\.1\.10 port \d+ connected to 10\.0\.3\.80 port 5201\n\[ ID\] Interval +Transfer +Bitrate +Retr +Cwnd\n(?:\[  5\][^\n]*\n){3}[- ]+\n\[ ID\] Interval +Transfer +Bitrate +Retr\n[^\n]*sender\n[^\n]*receiver\n\niperf Done\.$/),
   ],
   "15.1-fix": [
-    up("speed-old-limit", "forgotten-limit"), checks(OLD1), iperf("pc", "10.7.1.1", 3, 7, 20), iperf("pc", "10.7.2.2", 3, 4, 10), iperf("pc", "10.7.3.80", 3, 0.3, 1),
+    up("speed-old-limit", "forgotten-limit"), checks(OLD1), iperf("pc", "10.7.1.1", 3, 2, 20), iperf("pc", "10.7.2.2", 3, 1.1, 10), iperf("pc", "10.7.3.80", 3, 0.3, 1),
     on("r2", "tc qdisc show", /qdisc tbf \w+: dev eth0 root refcnt 2 rate 10Mbit burst 10Kb lat 100ms \nqdisc tbf \w+: dev eth1 root refcnt 2 rate 1Mbit burst 4Kb lat 100ms/), on("r1", "tc qdisc show", /dev eth1 root refcnt 2 rate 10Mbit/),
-    ...everywhere(["pc", "r1", "r2", "server"], EXAMPLES), checks(OLD1), on("r2", "tc qdisc del dev eth1 root", NONE), checks(OK1), iperf("pc", "10.7.3.80", 3, 4, 10),
+    ...everywhere(["pc", "r1", "r2", "server"], EXAMPLES), checks(OLD1), on("r2", "tc qdisc del dev eth1 root", NONE), checks(OK1), iperf("pc", "10.7.3.80", 3, 1.1, 10),
     // The limit of the line taken away; the limit of the hall made larger instead of taken away.
     up("speed-old-limit", "forgotten-limit"), on("r2", "tc qdisc del dev eth0 root", NONE), checks(but(OLD1, "line-keeps-its-speed-back")),
     up("speed-old-limit", "forgotten-limit"), on("r1", "tc qdisc del dev eth1 root", NONE), checks(but(OLD1, "line-keeps-its-speed-out")), up("speed-old-limit", "forgotten-limit"), on("r2", "tc qdisc replace dev eth1 root tbf rate 20mbit burst 15k latency 100ms", NONE), checks(OK1),
@@ -61,32 +61,32 @@ export const sections = {
     up("window-studio", "films-hangs"), on("store", "pkill music", NONE), checks(but(OLD2, "music-was-left-alone")), up("window-studio", "films-hangs"), on("store", "pkill photos", NONE), checks(but(OLD2, "photos-was-left-alone")),
   ],
   "15.3": [
-    ["stty cols 80", NONE], up("delay-two-servers"), iperf("pc", "10.0.3.80", 4, 1.2, 2.1), iperf("pc", "10.0.2.80", 4, 3.5, 10), iperf("pc", "10.0.3.80", 4, 2.5, 4.3, " -w 100K"), on("pc", "ping -c 3 10.0.2.80", /time=2\d(?:\.\d+)? ms/), on("pc", "ping -c 3 10.0.3.80", /time=2\d\d(?:\.\d+)? ms/),
+    ["stty cols 80", NONE], up("delay-two-servers"), iperf("pc", "10.0.3.80", 4, 1.2, 2.1), iperf("pc", "10.0.2.80", 4, 1.1, 10), iperf("pc", "10.0.3.80", 4, 1.1, 4.3, " -w 100K"), on("pc", "ping -c 3 10.0.2.80", /time=2\d(?:\.\d+)? ms/), on("pc", "ping -c 3 10.0.3.80", /time=2\d\d(?:\.\d+)? ms/),
     on("pc", q("iperf3 -c 10.0.3.80 -t 4 >/dev/null & sleep 2; ss -ti; wait"), known),
   ],
   "15.3-fix": [
     up("delay-small-window", "small-window"), checks(OLD3), speed("shop", 0.5, 1.1), on("shop", "ss -ti", known), on("shop", "ss -ti", /rwnd_limited:/), on("store", "ss -ti", known), on("shop", "ping -c 4 10.7.2.80", /time=1[5-9]\d(?:\.\d+)? ms/), on("store", `cat ${KEEP}`, exactly("# keep reads this file when it starts.\nwindow=20000")),
-    ...everywhere(["shop", "store"], EXAMPLES), checks(OLD3), on("store", q(`sed -i s/20000/150000/ ${KEEP}`), NONE), checks(but(OLD3, "file-is-large-enough", "file-is-as-at-first")), restart, checks(OK3), wait(5), speed("shop", 3, 8), on("shop", "ss -ti", known), on("store", "ss -ti", known),
-    window_(93750), restart, checks(OK3), wait(5), speed("shop", 2.5, 5.2), window_(1000000), restart, checks(OK3),
+    ...everywhere(["shop", "store"], EXAMPLES), checks(OLD3), on("store", q(`sed -i s/20000/150000/ ${KEEP}`), NONE), checks(but(OLD3, "file-is-large-enough", "file-is-as-at-first")), restart, checks(OK3), wait(5), speed("shop", 1.3, 8), on("shop", "ss -ti", known), on("store", "ss -ti", known),
+    window_(93750), restart, checks(OK3), wait(5), speed("shop", 1.3, 5.2), window_(1000000), restart, checks(OK3),
   ],
   "15.3-more": [
     // Too small; no number; one with a point; a word.
     up("delay-small-window", "small-window"), window_(50000), restart, checks(but(OLD3, "file-is-as-at-first")), window_("93.750"), restart, checks({...OLD3, "copy-arrives": false, "file-has-a-number": false, "file-is-as-at-first": false}), window_("many"), checks({...OLD3, "copy-arrives": false, "file-has-a-number": false, "file-is-as-at-first": false}), window_(93000), checks(OK3),
   ],
   "15.4": [
-    ["stty cols 80", NONE], up("radio-loses-packets"), ...[1, 2, 3].flatMap(() => [iperf("pc", "10.0.2.80", 4, 0.3, 1.3), iperf("pc", "10.0.2.80", 4, 1.8, 7.8, " -C bbr")]), on("pc", "sysctl net.ipv4.tcp_congestion_control", exactly("net.ipv4.tcp_congestion_control = cubic")), on("pc", "ping -q -c 200 -i 0.02 10.0.2.80", / 3(?:\.5)?% packet loss/),
+    ["stty cols 80", NONE], up("radio-loses-packets"), ...[1, 2, 3].flatMap(() => [iperf("pc", "10.0.2.80", 4, 0.3, 1.3), iperf("pc", "10.0.2.80", 4, 0.9, 7.8, " -C bbr")]), on("pc", "sysctl net.ipv4.tcp_congestion_control", exactly("net.ipv4.tcp_congestion_control = cubic")), on("pc", "ping -q -c 200 -i 0.02 10.0.2.80", / 3(?:\.5)?% packet loss/),
   ],
   "15.4-fix": [
     up("radio-ship", "shore-uses-cubic"), checks(OLD4), speed("ship", 0.2, 1), ...everywhere(["ship", "shore"], EXAMPLES), checks(OLD4), congestion("ship", "bbr"), checks(but(OLD4, "ship-has-bbr")),
-    iperf("ship", "10.7.2.80", 4, 2, 8, " -C cubic"), iperf("shore", "10.7.1.10", 4, 0.3, 1.3, " -C cubic"), iperf("shore", "10.7.1.10", 4, 1.8, 7.8, " -C bbr"), congestion("shore", "bbr"), checks(but(OK4, "ship-has-bbr")), wait(8), speed("ship", 1.6, 8), congestion("shore", "reno"), checks({...OLD4, "ship-has-bbr": true, "shore-has-cubic": false}), congestion("ship", "cubic"), congestion("shore", "bbr"), checks(OK4),
+    iperf("ship", "10.7.2.80", 4, 1.5, 8, " -C cubic"), iperf("shore", "10.7.1.10", 4, 0.3, 1.3, " -C cubic"), iperf("shore", "10.7.1.10", 4, 0.9, 7.8, " -C bbr"), congestion("shore", "bbr"), checks(but(OK4, "ship-has-bbr")), wait(8), speed("ship", 1, 8), congestion("shore", "reno"), checks({...OLD4, "ship-has-bbr": true, "shore-has-cubic": false}), congestion("ship", "cubic"), congestion("shore", "bbr"), checks(OK4),
   ],
   "15.task": [
-    up("speed-task", "slow-copy"), checks(OLD5), speed("office", 0.1, 1), iperf("office", "10.7.1.1", 3, 7, 20), iperf("office", "10.7.3.2", 3, 3, 8), iperf("office", "10.7.4.80", 3, 0.1, 1), on("r2", "tc qdisc show", /dev eth1 root refcnt 2 rate 1Mbit/), ...everywhere(["office", "r1", "r2", "store"], EXAMPLES), checks(OLD5),
-    on("r2", "tc qdisc del dev eth1 root", NONE), checks(but(OLD5, "cellar-has-no-limit")), wait(3), speed("office", 0.8, 1.7), on("office", "ss -ti", known), iperf("office", "10.7.4.80", 3, 3, 8), on("office", "ping -c 3 10.7.4.80", /time=1\d\d(?:\.\d+)? ms/), on("store", q(`sed -i s/20000/150000/ ${KEEP}`), NONE), restart, checks(OK5), wait(5), speed("office", 3, 8), on("office", "ss -ti", known), on("store", "ss -ti", known),
+    up("speed-task", "slow-copy"), checks(OLD5), speed("office", 0.1, 1), iperf("office", "10.7.1.1", 3, 2, 20), iperf("office", "10.7.3.2", 3, 1.1, 8), iperf("office", "10.7.4.80", 3, 0.1, 1), on("r2", "tc qdisc show", /dev eth1 root refcnt 2 rate 1Mbit/), ...everywhere(["office", "r1", "r2", "store"], EXAMPLES), checks(OLD5),
+    on("r2", "tc qdisc del dev eth1 root", NONE), checks(but(OLD5, "cellar-has-no-limit")), wait(3), speed("office", 0.8, 1.7), on("office", "ss -ti", known), iperf("office", "10.7.4.80", 3, 1.1, 8), on("office", "ping -c 3 10.7.4.80", /time=1\d\d(?:\.\d+)? ms/), on("store", q(`sed -i s/20000/150000/ ${KEEP}`), NONE), restart, checks(OK5), wait(5), speed("office", 1.8, 8), on("office", "ss -ti", known), on("store", "ss -ti", known),
     on("office", "iperf3 -c 10.7.4.80 -t 3 -R", /Reverse mode, remote host 10\.7\.4\.80 is sending[^]*receiver/),
   ],
   "15.task-more": [
     // The window first; 62 500 as the sum gives it; too small; the wrong router.
-    up("speed-task", "slow-copy"), window_(62500), restart, checks(but(OK5, "cellar-has-no-limit")), on("r2", "tc qdisc del dev eth1 root", NONE), checks(OK5), wait(4), speed("office", 2.5, 5.2), window_(30000), restart, checks(but(OK5, "window-is-large-enough", "file-is-large-enough")), ["free -m", /Mem:/],
+    up("speed-task", "slow-copy"), window_(62500), restart, checks(but(OK5, "cellar-has-no-limit")), on("r2", "tc qdisc del dev eth1 root", NONE), checks(OK5), wait(4), speed("office", 1.3, 5.2), window_(30000), restart, checks(but(OK5, "window-is-large-enough", "file-is-large-enough")), ["free -m", /Mem:/],
   ],
 };

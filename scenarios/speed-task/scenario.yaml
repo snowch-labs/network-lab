@@ -91,12 +91,13 @@ hosts:
     files:
       /etc/lab/speed:
         content: |
-          # Writes the speed of the last two seconds into /srv/speed.txt.
-          b=0; t=$(date +%s%N)
+          # Writes the speed of the last two seconds into /srv/speed.txt. The first look at a new connection only sets the start.
+          b=; t=$(date +%s%N)
           while sleep 2; do
             n=$(ss -Htin 'dport = :7001' | sed -n 's/.*bytes_acked:\([0-9]*\).*/\1/p' | sort -n | tail -1); u=$(date +%s%N)
-            awk -v d=$((${n:-0} - b)) -v t=$(((u - t) / 1000000)) 'BEGIN {s = d * 8 / t / 1000; printf "%.1f Mbit/s\n", s < 0 ? 0 : s}' > /srv/speed.new; mv /srv/speed.new /srv/speed.txt
-            b=${n:-0}; t=$u
+            [ -n "$b" ] && [ "${n:-0}" -gt "$b" ] &&
+            awk -v d=$((n - b)) -v t=$(((u - t) / 1000000)) 'BEGIN {printf "%.1f Mbit/s\n", d * 8 / t / 1000}' > /srv/speed.new && mv /srv/speed.new /srv/speed.txt
+            b=$n; t=$u
           done
 
 faults:
@@ -104,7 +105,8 @@ faults:
     description: r2 sends only 1 Mbit/s into the cellar, and keep has a window of 20 000 bytes
     apply:
       - {host: r2, run: "tc qdisc replace dev eth1 root tbf rate 1mbit burst 4k latency 150ms"}
-      - {host: store, run: "sed -i s/window=150000/window=20000/ /etc/keep/keep.conf; sleep 1; pkill -x keep; sleep 0.5; pkill -x keep; sleep 3"}
+      - {host: store, run: "sed -i s/window=150000/window=20000/ /etc/keep/keep.conf; sleep 1; pkill -x keep; sleep 0.5; pkill -x keep; sleep 1"}
+      - {host: office, run: "sleep 1; rm -f /srv/speed.txt; for i in $(seq 60); do [ -s /srv/speed.txt ] && break; sleep 0.5; done"}
     revert:
       - {host: r2, run: "tc qdisc del dev eth1 root"}
       - {host: store, run: "sed -i s/window=20000/window=150000/ /etc/keep/keep.conf; pkill -x keep"}
