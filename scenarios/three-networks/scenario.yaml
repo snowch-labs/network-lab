@@ -1,0 +1,1273 @@
+# The project of Part 4, "Join three independent networks" (docs/projects/three-networks.md): five steps on one network.
+#
+#   North, AS 65010                 East, AS 65020
+#   pc ---- r1 ------- r2 ------------- r4 ---- server 10.7.4.10, and 10.7.4.20 for the copies
+#   10.7.1.10 \      /                  |
+#              \    /                   |
+#   the old     \  /                    |
+#   line         r3 ------------------- r5 ---- archive 10.7.5.10
+#                    satellite           South, AS 65030
+#
+# Each step has a fault that changes the network when the step begins (begin-N), and one that does the learner's work (done-N). A reload
+# builds a step from nothing: done-1 begin-2 done-2 and so on. BIRD goes on with its old settings while a form has words in capitals.
+version: 1
+name: three-networks
+title: Three independent networks
+description: Three networks of three owners, with five routers. The learner joins them, and gives each one its policy.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bird:
+    description: >-
+      speaks OSPF inside North, and BGP. Its settings are in /etc/bird/bird.conf. The lines that the learner reads and changes are in short files beside it:
+      ospf.conf about the interfaces, r4.conf and so on about each neighbour, and bfd.conf. It tries again after two seconds, so that nobody has
+      to wait. With the settings, a router answers every ping that it cannot pass on, and answers traceroute from the address where the packet came in
+    private_dirs: [/etc/bird, /etc/lab]
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0 net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  bird-files:
+    description: >-
+      a router of North. BIRD does not run here before the learner has filled in its file, and starts it. The address on lo belongs to no line
+    vars:
+      address: {default: 10.7.0.1/32}
+    private_dirs: [/etc/bird, /etc/lab]
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0 net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && ip addr add {{address}} dev lo'
+    stop: 'pkill bird; ip addr del {{address}} dev lo'
+    check: 'ip addr show dev lo | grep -q "inet {{address}} "'
+  answers:
+    description: this host answers every packet of a trace. Linux normally limits such answers, and a second trace would show stars
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0'
+    stop: 'true'
+    check: '[ "$(sysctl -n net.ipv4.icmp_ratelimit)" = 0 ]'
+  second-address:
+    description: the copies leave the server with an address of their own
+    start: 'ip addr add 10.7.4.20/24 dev eth0'
+    stop: 'ip addr del 10.7.4.20/24 dev eth0'
+    check: 'ip addr show dev eth0 | grep -q "inet 10.7.4.20/24 "'
+
+networks:
+  lan1: {subnet: 10.7.1.0/24, description: "the network of the pc, in North"}
+  lan4: {subnet: 10.7.4.0/24, description: "the network of the server, in East"}
+  lan5: {subnet: 10.7.5.0/24, description: "the network of the archive, in South"}
+  link12: {subnet: 10.7.12.0/24, description: "inside North"}
+  link23: {subnet: 10.7.23.0/24, description: "inside North"}
+  link13: {subnet: 10.7.13.0/24, description: "inside North: the old line"}
+  link24: {subnet: 10.7.24.0/24, description: "between North and East"}
+  link45: {subnet: 10.7.45.0/24, description: "between East and South, a radio link"}
+  link35: {subnet: 10.7.35.0/24, description: "between North and South, over a satellite"}
+
+hosts:
+  r5:
+    description: the router of South, AS 65030
+    networks: {lan5: 10.7.5.1, link35: 10.7.35.5, link45: 10.7.45.5}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r3.conf.
+          router id 5.5.5.5;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol bgp r3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r3.conf";
+          }
+          protocol bgp r4 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r4.conf";
+          }
+          include "/etc/bird/extra.conf";
+      /etc/bird/extra.conf:
+        content: |
+          # Nothing yet.
+      /etc/bird/r3.conf:
+        content: |
+          local as 65030;
+          neighbor 10.7.35.3 as 65010;
+          default bgp_local_pref 100;
+          ipv4 { import all; export all; };
+          hold time 9;
+      /etc/lab/3/r3.conf:
+        content: |
+          local as 65030;
+          neighbor 10.7.35.3 as 65010;
+          default bgp_local_pref 100;
+          ipv4 { import filter {
+            accept;
+          }; export filter {
+            if net = OWN/24 then accept;
+            reject;
+          }; };
+          hold time 9;
+      /etc/bird/r4.conf:
+        content: |
+          local as 65030;
+          neighbor 10.7.45.4 as 65020;
+          default bgp_local_pref 100;
+          ipv4 { import all; export all; };
+          hold time 9;
+      /etc/lab/3/r4.conf:
+        content: |
+          local as 65030;
+          neighbor 10.7.45.4 as 65020;
+          default bgp_local_pref 100;
+          ipv4 { import filter {
+            accept;
+          }; export filter {
+            if net = OWN/24 then accept;
+            reject;
+          }; };
+          hold time 9;
+      /etc/lab/filters:
+        content: |
+          #!/bin/sh
+          # filters import|export FILE...: which of some networks the filter in each of these files of BIRD lets through, a line for each file. A second BIRD,
+          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; cd /run || exit 1
+          {
+            echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
+            for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
+            do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for file in "$@"; do
+              f=$(tr -s '\n\t ' ' ' <"$file"); k=$((k + 1))
+              case $way in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                none*) f='reject;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1 || exit 1
+          for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
+          for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+          kill $(cat asked.pid)
+      /etc/lab/read-files:
+        content: |
+          #!/bin/sh
+          # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          bird -p >/dev/null 2>&1 || exit 1
+          last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
+  r4:
+    description: the router of East, AS 65020
+    networks: {lan4: 10.7.4.1, link24: 10.7.24.4, link45: 10.7.45.4}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r2.conf.
+          router id 4.4.4.4;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r2.conf";
+          }
+          protocol bgp r5 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r5.conf";
+          }
+          include "/etc/bird/extra.conf";
+      /etc/bird/extra.conf:
+        content: |
+          # Nothing yet.
+      /etc/bird/r2.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.24.2 as 65010;
+          default bgp_local_pref 100;
+          ipv4 { import all; export all; };
+          hold time 9;
+      /etc/lab/3/r2.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.24.2 as 65010;
+          default bgp_local_pref 100;
+          ipv4 { import filter {
+            accept;
+          }; export filter {
+            accept;
+          }; };
+          hold time 9;
+      /etc/bird/r5.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.45.5 as 65030;
+          default bgp_local_pref 100;
+          ipv4 { import all; export all; };
+          hold time 9;
+      /etc/lab/3/r5.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.45.5 as 65030;
+          default bgp_local_pref 100;
+          ipv4 { import filter {
+            accept;
+          }; export filter {
+            accept;
+          }; };
+          hold time 9;
+      /etc/lab/filters:
+        content: |
+          #!/bin/sh
+          # filters import|export FILE...: which of some networks the filter in each of these files of BIRD lets through, a line for each file. A second BIRD,
+          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; cd /run || exit 1
+          {
+            echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
+            for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
+            do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for file in "$@"; do
+              f=$(tr -s '\n\t ' ' ' <"$file"); k=$((k + 1))
+              case $way in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                none*) f='reject;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1 || exit 1
+          for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
+          for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+          kill $(cat asked.pid)
+      /etc/lab/read-files:
+        content: |
+          #!/bin/sh
+          # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          bird -p >/dev/null 2>&1 || exit 1
+          last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
+      /etc/lab/breaks:
+        content: |
+          #!/bin/sh
+          # t is the time of a ping in milliseconds. Pings with less than half a second between them are one row, and the failure comes when a row is
+          # 3 seconds long. A line that waited while the failure went on is too old to count. netem loses what goes out, and nft what comes in.
+          first=0 last=0 from=0
+          tcpdump --immediate-mode -l -n -tt -i eth2 "icmp[0] = 8" 2>/dev/null | while read -r t rest; do
+            t=${t%???}; t=${t%.*}${t#*.}
+            [ "$t" -gt "$from" ] || continue
+            [ $((t - last)) -lt 500 ] || first=$t
+            last=$t
+            [ $((t - first)) -ge 3000 ] || continue
+            sh /etc/lab/line off
+            sleep 25
+            sh /etc/lab/line on
+            first=0 last=0 from=$(date +%s%3N)
+          done
+      /etc/lab/line:
+        content: |
+          #!/bin/sh
+          # line off|on: whether the line to South passes anything on. Both of its ends stay up all the time.
+          tc qdisc del dev eth2 root 2>/dev/null; nft delete table ip line 2>/dev/null
+          [ "$1" = on ] && exit 0
+          tc qdisc add dev eth2 root netem loss 100% && nft add table ip line &&
+            nft 'add chain ip line in { type filter hook prerouting priority -300; policy accept; }' && nft add rule ip line in iifname eth2 drop
+  r3:
+    description: a router of North, at the line to South
+    networks: {link13: 10.7.13.3, link23: 10.7.23.3, link35: 10.7.35.3}
+    forwarding: true
+    services: [{name: bird-files, vars: {address: 10.7.0.3/32}}]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf, and those about a neighbour in a file with its name.
+          router id 3.3.3.3;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+          include "/etc/bird/extra.conf";
+      /etc/bird/extra.conf:
+        content: |
+          # Nothing yet.
+      /etc/bird/ospf.conf:
+        content: |
+          interface "lo" { stub; };
+          interface "eth0" { type ptp; cost COST; hello 1; dead 4; };
+          interface "eth1" { type ptp; cost COST; hello 1; dead 4; };
+      /etc/lab/2/extra.conf:
+        content: |
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            ipv4 { next hop self; import all; export where source = RTS_BGP; };
+            include "/etc/bird/r1.conf";
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            ipv4 { next hop self; import all; export where source = RTS_BGP; };
+            include "/etc/bird/r2.conf";
+          }
+          protocol bgp r5 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r5.conf";
+          }
+      /etc/lab/2/r1.conf:
+        content: |
+          local 10.7.0.3 as 65010;
+          neighbor 10.7.0.1 as NUMBER;
+      /etc/lab/2/r2.conf:
+        content: |
+          local 10.7.0.3 as 65010;
+          neighbor 10.7.0.2 as NUMBER;
+      /etc/lab/2/r5.conf:
+        content: |
+          local as 65010;
+          neighbor ADDRESS as NUMBER;
+          default bgp_local_pref 100;
+          ipv4 { import all; export all; };
+          hold time 9;
+      /etc/lab/3/r5.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.35.5 as 65030;
+          default bgp_local_pref 100;
+          ipv4 { import filter {
+            accept;
+          }; export filter {
+            if net = 10.7.1.0/24 then accept;
+            if net = OTHER/24 then accept;
+            reject;
+          }; };
+          hold time 9;
+      /etc/lab/filters:
+        content: |
+          #!/bin/sh
+          # filters import|export FILE...: which of some networks the filter in each of these files of BIRD lets through, a line for each file. A second BIRD,
+          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; cd /run || exit 1
+          {
+            echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
+            for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
+            do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for file in "$@"; do
+              f=$(tr -s '\n\t ' ' ' <"$file"); k=$((k + 1))
+              case $way in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                none*) f='reject;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1 || exit 1
+          for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
+          for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+          kill $(cat asked.pid)
+      /etc/lab/read-files:
+        content: |
+          #!/bin/sh
+          # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          bird -p >/dev/null 2>&1 || exit 1
+          last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
+  r2:
+    description: a router of North, at the line to East
+    networks: {link12: 10.7.12.2, link23: 10.7.23.2, link24: 10.7.24.2}
+    forwarding: true
+    services: [{name: bird-files, vars: {address: 10.7.0.2/32}}]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf, and those about a neighbour in a file with its name.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+          include "/etc/bird/extra.conf";
+      /etc/bird/extra.conf:
+        content: |
+          # Nothing yet.
+      /etc/bird/ospf.conf:
+        content: |
+          interface "lo" { stub; };
+          interface "eth0" { type ptp; cost COST; hello 1; dead 4; };
+          interface "eth1" { type ptp; cost COST; hello 1; dead 4; };
+      /etc/lab/2/extra.conf:
+        content: |
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            ipv4 { next hop self; import all; export where source = RTS_BGP; };
+            include "/etc/bird/r1.conf";
+          }
+          protocol bgp r3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            ipv4 { next hop self; import all; export where source = RTS_BGP; };
+            include "/etc/bird/r3.conf";
+          }
+          protocol bgp r4 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r4.conf";
+          }
+      /etc/lab/2/r1.conf:
+        content: |
+          local 10.7.0.2 as 65010;
+          neighbor 10.7.0.1 as NUMBER;
+      /etc/lab/2/r3.conf:
+        content: |
+          local 10.7.0.2 as 65010;
+          neighbor 10.7.0.3 as NUMBER;
+      /etc/lab/2/r4.conf:
+        content: |
+          local as 65010;
+          neighbor ADDRESS as NUMBER;
+          default bgp_local_pref 100;
+          ipv4 { import all; export all; };
+          hold time 9;
+      /etc/lab/3/r4.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.24.4 as 65020;
+          default bgp_local_pref 100;
+          ipv4 { import filter {
+            accept;
+          }; export filter {
+            if net = 10.7.1.0/24 then accept;
+            if net = OTHER/24 then accept;
+            reject;
+          }; };
+          hold time 9;
+      /etc/lab/filters:
+        content: |
+          #!/bin/sh
+          # filters import|export FILE...: which of some networks the filter in each of these files of BIRD lets through, a line for each file. A second BIRD,
+          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; cd /run || exit 1
+          {
+            echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
+            for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
+            do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for file in "$@"; do
+              f=$(tr -s '\n\t ' ' ' <"$file"); k=$((k + 1))
+              case $way in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                none*) f='reject;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1 || exit 1
+          for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
+          for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+          kill $(cat asked.pid)
+      /etc/lab/read-files:
+        content: |
+          #!/bin/sh
+          # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          bird -p >/dev/null 2>&1 || exit 1
+          last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
+  r1:
+    description: a router of North, and the gateway of the pc
+    networks: {lan1: 10.7.1.1, link12: 10.7.12.1, link13: 10.7.13.1}
+    forwarding: true
+    services: [{name: bird-files, vars: {address: 10.7.0.1/32}}]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf, and those about a neighbour in a file with its name.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+          include "/etc/bird/extra.conf";
+      /etc/bird/extra.conf:
+        content: |
+          # Nothing yet.
+      /etc/bird/ospf.conf:
+        content: |
+          interface "lo" { stub; };
+          interface "eth0" { stub; };
+          interface "eth1" { type ptp; cost COST; hello 1; dead 4; };
+          interface "eth2" { type ptp; cost COST; hello 1; dead 4; };
+      /etc/lab/2/extra.conf:
+        content: |
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            ipv4 { next hop self; import all; export where source = RTS_BGP; };
+            include "/etc/bird/r2.conf";
+          }
+          protocol bgp r3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            ipv4 { next hop self; import all; export where source = RTS_BGP; };
+            include "/etc/bird/r3.conf";
+          }
+      /etc/lab/2/r2.conf:
+        content: |
+          local 10.7.0.1 as 65010;
+          neighbor 10.7.0.2 as NUMBER;
+      /etc/lab/2/r3.conf:
+        content: |
+          local 10.7.0.1 as 65010;
+          neighbor 10.7.0.3 as NUMBER;
+      /etc/lab/filters:
+        content: |
+          #!/bin/sh
+          # filters import|export FILE...: which of some networks the filter in each of these files of BIRD lets through, a line for each file. A second BIRD,
+          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; cd /run || exit 1
+          {
+            echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
+            for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
+            do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for file in "$@"; do
+              f=$(tr -s '\n\t ' ' ' <"$file"); k=$((k + 1))
+              case $way in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                none*) f='reject;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1 || exit 1
+          for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
+          for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+          kill $(cat asked.pid)
+      /etc/lab/read-files:
+        content: |
+          #!/bin/sh
+          # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          bird -p >/dev/null 2>&1 || exit 1
+          last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
+  archive:
+    description: is behind r5
+    networks: {lan5: 10.7.5.10}
+    gateway: 10.7.5.1
+    services: [answers]
+  server:
+    description: is behind r4
+    networks: {lan4: 10.7.4.10}
+    gateway: 10.7.4.1
+    services: [answers, second-address]
+  pc:
+    description: is behind r1
+    networks: {lan1: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [answers]
+
+faults:
+  done-1:
+    description: every line of North has its cost, and BIRD runs on its three routers
+    apply:
+      - {host: r1, run: "sed -i 4s/COST/100/ /etc/bird/ospf.conf && sed -i s/COST/10/ /etc/bird/ospf.conf && bird"}
+      - {host: r2, run: "sed -i s/COST/10/ /etc/bird/ospf.conf && bird"}
+      - {host: r3, run: "sed -i 2s/COST/100/ /etc/bird/ospf.conf && sed -i s/COST/10/ /etc/bird/ospf.conf && bird"}
+    revert:
+      - {host: r1, run: "pkill bird; sed -i 's/cost [0-9]*/cost COST/' /etc/bird/ospf.conf"}
+      - {host: r2, run: "pkill bird; sed -i 's/cost [0-9]*/cost COST/' /etc/bird/ospf.conf"}
+      - {host: r3, run: "pkill bird; sed -i 's/cost [0-9]*/cost COST/' /etc/bird/ospf.conf"}
+  begin-2:
+    description: r1, r2 and r3 have a form for each session. East and South have a session already, and wait for North
+    apply:
+      - {host: r1, run: "cp /etc/lab/2/* /etc/bird/"}
+      - {host: r2, run: "cp /etc/lab/2/* /etc/bird/"}
+      - {host: r3, run: "cp /etc/lab/2/* /etc/bird/"}
+    revert:
+      - {host: r1, run: "rm /etc/bird/r*.conf; echo '# Nothing yet.' > /etc/bird/extra.conf; birdc configure"}
+      - {host: r2, run: "rm /etc/bird/r*.conf; echo '# Nothing yet.' > /etc/bird/extra.conf; birdc configure"}
+      - {host: r3, run: "rm /etc/bird/r*.conf; echo '# Nothing yet.' > /etc/bird/extra.conf; birdc configure"}
+  done-2:
+    description: the forms are filled in, and the sessions start
+    apply:
+      - {host: r1, run: "sed -i s/NUMBER/65010/ /etc/bird/r2.conf /etc/bird/r3.conf && birdc configure"}
+      - {host: r2, run: "sed -i s/NUMBER/65010/ /etc/bird/r1.conf /etc/bird/r3.conf && sed -i 's/ADDRESS/10.7.24.4/; s/NUMBER/65020/' /etc/bird/r4.conf && birdc configure"}
+      - {host: r3, run: "sed -i s/NUMBER/65010/ /etc/bird/r1.conf /etc/bird/r2.conf && sed -i 's/ADDRESS/10.7.35.5/; s/NUMBER/65030/' /etc/bird/r5.conf && birdc configure"}
+    revert:
+      - {host: r1, run: "cp /etc/lab/2/* /etc/bird/"}
+      - {host: r2, run: "cp /etc/lab/2/* /etc/bird/"}
+      - {host: r3, run: "cp /etc/lab/2/* /etc/bird/"}
+  begin-3:
+    description: the files about the neighbours in other networks have a filter for each direction. In those of North and South, a word stands for a network
+    apply:
+      - {host: r2, run: "cp /etc/lab/3/* /etc/bird/"}
+      - {host: r3, run: "cp /etc/lab/3/* /etc/bird/"}
+      - {host: r4, run: "cp /etc/lab/3/* /etc/bird/ && birdc configure"}
+      - {host: r5, run: "cp /etc/lab/3/* /etc/bird/"}
+    revert:
+      - {host: r2, run: "cp /etc/lab/2/r4.conf /etc/bird/ && sed -i 's/ADDRESS/10.7.24.4/; s/NUMBER/65020/' /etc/bird/r4.conf && birdc configure"}
+      - {host: r3, run: "cp /etc/lab/2/r5.conf /etc/bird/ && sed -i 's/ADDRESS/10.7.35.5/; s/NUMBER/65030/' /etc/bird/r5.conf && birdc configure"}
+  done-3:
+    description: North takes the way through East, South keeps the satellite for emergencies, and each announces what its wishes say
+    apply:
+      - {host: r2, run: "sed -i 's/pref 100/pref 200/; s/OTHER/10.7.5.0/' /etc/bird/r4.conf && birdc configure"}
+      - {host: r3, run: "sed -i s/OTHER/10.7.4.0/ /etc/bird/r5.conf && birdc configure"}
+      - {host: r5, run: "sed -i s/OWN/10.7.5.0/ /etc/bird/r3.conf /etc/bird/r4.conf && sed -i 's/pref 100/pref 200/' /etc/bird/r4.conf && birdc configure"}
+    revert:
+      - {host: r2, run: "cp /etc/lab/3/* /etc/bird/"}
+      - {host: r3, run: "cp /etc/lab/3/* /etc/bird/"}
+      - {host: r5, run: "cp /etc/lab/3/* /etc/bird/"}
+  begin-4:
+    description: >-
+      East announces the lower half of the pc's network. In every file about a neighbour in another network, the filter for what comes in has one more rule, with
+      a word in the place of the network. The rest of the files stays as the learner left it
+    apply:
+      - {host: r4, run: "echo 'protocol static { ipv4; route 10.7.1.0/25 blackhole; }' > /etc/bird/extra.conf && birdc configure && sed -i 's|import filter {$|&\\n  if net ~ OWN/24 then reject;|' /etc/bird/r2.conf /etc/bird/r5.conf"}
+      - {host: r2, run: "sed -i 's|import filter {$|&\\n  if net ~ OWN/24 then reject;|' /etc/bird/r4.conf"}
+      - {host: r3, run: "sed -i 's|import filter {$|&\\n  if net ~ OWN/24 then reject;|' /etc/bird/r5.conf"}
+      - {host: r5, run: "sed -i 's|import filter {$|&\\n  if net ~ OWN/24 then reject;|' /etc/bird/r3.conf /etc/bird/r4.conf"}
+      - {host: r1, run: "for i in $(seq 100); do ip route | grep -q '^10.7.1.0/25 ' && exit 0; sleep 0.2; done; exit 1"}
+    revert:
+      - {host: r4, run: "sed -i /OWN/d /etc/bird/r2.conf /etc/bird/r5.conf; echo '# Nothing yet.' > /etc/bird/extra.conf; birdc configure"}
+      - {host: r2, run: "sed -i /OWN/d /etc/bird/r4.conf"}
+      - {host: r3, run: "sed -i /OWN/d /etc/bird/r5.conf"}
+      - {host: r5, run: "sed -i /OWN/d /etc/bird/r3.conf /etc/bird/r4.conf"}
+  done-4:
+    description: no network takes its own addresses from outside
+    apply:
+      - {host: r2, run: "sed -i s/OWN/10.7.1.0/ /etc/bird/r4.conf && birdc configure"}
+      - {host: r3, run: "sed -i s/OWN/10.7.1.0/ /etc/bird/r5.conf && birdc configure"}
+      - {host: r4, run: "sed -i s/OWN/10.7.4.0/ /etc/bird/r2.conf /etc/bird/r5.conf && birdc configure"}
+      - {host: r5, run: "sed -i s/OWN/10.7.5.0/ /etc/bird/r3.conf /etc/bird/r4.conf && birdc configure"}
+    revert:
+      - {host: r2, run: "sed -i 's/net ~ 10.7.1.0/net ~ OWN/' /etc/bird/r4.conf"}
+      - {host: r3, run: "sed -i 's/net ~ 10.7.1.0/net ~ OWN/' /etc/bird/r5.conf"}
+      - {host: r4, run: "sed -i 's/net ~ 10.7.4.0/net ~ OWN/' /etc/bird/r2.conf /etc/bird/r5.conf"}
+      - {host: r5, run: "sed -i 's/net ~ 10.7.5.0/net ~ OWN/' /etc/bird/r3.conf /etc/bird/r4.conf"}
+  begin-5:
+    description: >-
+      East has taken its false route back. r4 and r5 have a form for BFD, and do not use it yet. From now on, the line between them passes nothing on for 25
+      seconds when pings have crossed it for three seconds, with less than half a second between them. Both ends stay up
+    apply:
+      - {host: r4, run: "echo '# Nothing yet.' > /etc/bird/extra.conf && birdc configure"}
+      - {host: r4, run: "printf '%s\n' 'protocol bfd {' '  include \"/etc/bird/bfd.conf\";' '}' > /etc/bird/extra.conf && echo 'interface \"eth2\" { interval TIME ms; multiplier COUNT; };' > /etc/bird/bfd.conf && echo 'bfd off;' >> /etc/bird/r5.conf"}
+      - {host: r5, run: "printf '%s\n' 'protocol bfd {' '  include \"/etc/bird/bfd.conf\";' '}' > /etc/bird/extra.conf && echo 'interface \"eth2\" { interval TIME ms; multiplier COUNT; };' > /etc/bird/bfd.conf && echo 'bfd off;' >> /etc/bird/r4.conf"}
+      - {host: r4, run: "setsid sh /etc/lab/breaks >/dev/null 2>&1 </dev/null & echo $! >/run/breaks.pid; for i in $(seq 40); do pgrep -x tcpdump >/dev/null && exit 0; sleep 0.2; done; exit 1"}
+    revert:
+      - {host: r4, run: "kill -- -$(cat /run/breaks.pid); sh /etc/lab/line on; rm /etc/bird/bfd.conf; echo '# Nothing yet.' > /etc/bird/extra.conf; sed -i /bfd/d /etc/bird/r5.conf; birdc configure"}
+      - {host: r5, run: "rm /etc/bird/bfd.conf; echo '# Nothing yet.' > /etc/bird/extra.conf; sed -i /bfd/d /etc/bird/r4.conf; birdc configure"}
+  done-5:
+    description: r4 and r5 watch each other with BFD, and r3 sends nothing on that comes from the copies
+    apply:
+      - {host: r4, run: "sed -i 's/TIME/300/; s/COUNT/3/' /etc/bird/bfd.conf && sed -i s/off/on/ /etc/bird/r5.conf && birdc configure"}
+      - {host: r5, run: "sed -i 's/TIME/300/; s/COUNT/3/' /etc/bird/bfd.conf && sed -i s/off/on/ /etc/bird/r4.conf && birdc configure"}
+      - {host: r3, run: "ip rule add from 10.7.4.20 prohibit"}
+    revert:
+      - {host: r3, run: "ip rule del from 10.7.4.20 prohibit"}
+
+checks:
+  r1-files-can-be-read:
+    description: no word of a form is left in the files of r1, and BIRD finds no mistake in them
+    host: r1
+    run: |-
+      bird -p
+    timeout: 20
+    expect: {status: 0}
+  r2-files-can-be-read:
+    description: no word of a form is left in the files of r2, and BIRD finds no mistake in them
+    host: r2
+    run: |-
+      bird -p
+    timeout: 20
+    expect: {status: 0}
+  r3-files-can-be-read:
+    description: no word of a form is left in the files of r3, and BIRD finds no mistake in them
+    host: r3
+    run: |-
+      bird -p
+    timeout: 20
+    expect: {status: 0}
+  r4-files-can-be-read:
+    description: no word of a form is left in the files of r4, and BIRD finds no mistake in them
+    host: r4
+    run: |-
+      bird -p
+    timeout: 20
+    expect: {status: 0}
+  r5-files-can-be-read:
+    description: no word of a form is left in the files of r5, and BIRD finds no mistake in them
+    host: r5
+    run: |-
+      bird -p
+    timeout: 20
+    expect: {status: 0}
+  r1-uses-its-files:
+    description: BIRD runs on r1, and has read its files after their last change
+    host: r1
+    run: |-
+      sh /etc/lab/read-files
+    timeout: 20
+    expect: {status: 0}
+  r2-uses-its-files:
+    description: BIRD runs on r2, and has read its files after their last change
+    host: r2
+    run: |-
+      sh /etc/lab/read-files
+    timeout: 20
+    expect: {status: 0}
+  r3-uses-its-files:
+    description: BIRD runs on r3, and has read its files after their last change
+    host: r3
+    run: |-
+      sh /etc/lab/read-files
+    timeout: 20
+    expect: {status: 0}
+  r4-uses-its-files:
+    description: BIRD runs on r4, and has read its files after their last change
+    host: r4
+    run: |-
+      sh /etc/lab/read-files
+    timeout: 20
+    expect: {status: 0}
+  r5-uses-its-files:
+    description: BIRD runs on r5, and has read its files after their last change
+    host: r5
+    run: |-
+      sh /etc/lab/read-files
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-r1:
+    description: no route on r1 was typed
+    host: r1
+    run: |-
+      [ -z "$(ip route show proto boot)" ]
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-r2:
+    description: no route on r2 was typed
+    host: r2
+    run: |-
+      [ -z "$(ip route show proto boot)" ]
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-r3:
+    description: no route on r3 was typed
+    host: r3
+    run: |-
+      [ -z "$(ip route show proto boot)" ]
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-r4:
+    description: no route on r4 was typed
+    host: r4
+    run: |-
+      [ -z "$(ip route show proto boot)" ]
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-r5:
+    description: no route on r5 was typed
+    host: r5
+    run: |-
+      [ -z "$(ip route show proto boot)" ]
+    timeout: 20
+    expect: {status: 0}
+  r1-has-its-neighbours:
+    description: OSPF - r1 has r2 and r3 as neighbours, and a way to the address of each. Waits, but only when BIRD uses the files
+    host: r1
+    run: |-
+      sh /etc/lab/read-files || exit 1
+      for i in $(seq 30); do
+        n=$(birdc show ospf neighbors); w=$(ip route show proto bird)
+        echo "$n" | grep -q '^2[.]2[.]2[.]2 .*Full.*eth1[[:space:]]' && echo "$n" | grep -q '^3[.]3[.]3[.]3 .*Full.*eth2[[:space:]]' &&
+          echo "$w" | grep -q '^10[.]7[.]0[.]2 ' && echo "$w" | grep -q '^10[.]7[.]0[.]3 ' && exit 0
+        sleep 0.5
+      done
+      exit 1
+    timeout: 60
+    expect: {status: 0}
+  r3-has-its-neighbours:
+    description: OSPF - r3 has r1 and r2 as neighbours, and a way to the network of the pc
+    host: r3
+    run: |-
+      sh /etc/lab/read-files || exit 1
+      for i in $(seq 10); do
+        n=$(birdc show ospf neighbors)
+        echo "$n" | grep -q '^1[.]1[.]1[.]1 .*Full.*eth0[[:space:]]' && echo "$n" | grep -q '^2[.]2[.]2[.]2 .*Full.*eth1[[:space:]]' && ip route show proto bird | grep -q '^10[.]7[.]1[.]0/24 ' && exit 0
+        sleep 0.5
+      done
+      exit 1
+    timeout: 30
+    expect: {status: 0}
+  r1-spares-the-old-line:
+    description: r1 sends nothing over the old line. After a change of a cost, OSPF needs some seconds
+    host: r1
+    run: |-
+      sh /etc/lab/read-files || exit 1
+      for i in $(seq 16); do ip route show proto bird | grep -q 'via 10[.]7[.]13[.]' || exit 0; sleep 0.5; done
+      exit 1
+    timeout: 40
+    expect: {status: 0}
+  r3-spares-the-old-line:
+    description: r3 sends nothing over the old line. After a change of a cost, OSPF needs some seconds
+    host: r3
+    run: |-
+      sh /etc/lab/read-files || exit 1
+      for i in $(seq 6); do ip route show proto bird | grep -q 'via 10[.]7[.]13[.]' || exit 0; sleep 0.5; done
+      exit 1
+    timeout: 40
+    expect: {status: 0}
+  r1-shares-the-old-line:
+    description: used to choose a hint - for r1, two ways have the same sum
+    host: r1
+    run: |-
+      ip route show 10.7.0.3 | grep -q 'nexthop via 10[.]7[.]13[.]'
+    timeout: 20
+    expect: {status: 0}
+  r3-shares-the-old-line:
+    description: used to choose a hint - for r3, two ways have the same sum
+    host: r3
+    run: |-
+      ip route show 10.7.0.1 | grep -q 'nexthop via 10[.]7[.]13[.]'
+    timeout: 20
+    expect: {status: 0}
+  r1-has-its-sessions:
+    description: r1 has its sessions, with r2 and r3. Waits, but only when BIRD uses the files
+    host: r1
+    run: |-
+      sh /etc/lab/read-files && [ -e /etc/bird/r2.conf ] || exit 1
+      for i in $(seq 24); do p=$(birdc show protocols); echo "$p" | grep -q '^r2 .*Established' && echo "$p" | grep -q '^r3 .*Established' && exit 0; sleep 0.5; done
+      exit 1
+    timeout: 50
+    expect: {status: 0}
+  r2-has-its-sessions:
+    description: r2 has its sessions, with r1, r3 and r4. Waits, but only when BIRD uses the files
+    host: r2
+    run: |-
+      sh /etc/lab/read-files && [ -e /etc/bird/r1.conf ] || exit 1
+      for i in $(seq 24); do p=$(birdc show protocols); echo "$p" | grep -q '^r1 .*Established' && echo "$p" | grep -q '^r3 .*Established' && echo "$p" | grep -q '^r4 .*Established' && exit 0; sleep 0.5; done
+      exit 1
+    timeout: 50
+    expect: {status: 0}
+  r3-has-its-sessions:
+    description: r3 has its sessions, with r1, r2 and r5. Waits, but only when BIRD uses the files
+    host: r3
+    run: |-
+      sh /etc/lab/read-files && [ -e /etc/bird/r1.conf ] || exit 1
+      for i in $(seq 24); do p=$(birdc show protocols); echo "$p" | grep -q '^r1 .*Established' && echo "$p" | grep -q '^r2 .*Established' && echo "$p" | grep -q '^r5 .*Established' && exit 0; sleep 0.5; done
+      exit 1
+    timeout: 50
+    expect: {status: 0}
+  r5-has-its-sessions:
+    description: r5 has its sessions, with r3 and r4. Waits, but only when BIRD uses the files
+    host: r5
+    run: |-
+      sh /etc/lab/read-files && [ -e /etc/bird/r3.conf ] || exit 1
+      for i in $(seq 24); do p=$(birdc show protocols); echo "$p" | grep -q '^r3 .*Established' && echo "$p" | grep -q '^r4 .*Established' && exit 0; sleep 0.5; done
+      exit 1
+    timeout: 50
+    expect: {status: 0}
+  r1-names-its-inside-neighbours:
+    description: the files on r1 about the other routers of North have the address and the number of each
+    host: r1
+    run: |-
+      grep -Eq '^ *local +10[.]7[.]0[.]1 +as +65010 *;' /etc/bird/r2.conf && grep -Eq '^ *neighbor +10[.]7[.]0[.]2 +(as +65010|internal) *;' /etc/bird/r2.conf && grep -Eq '^ *local +10[.]7[.]0[.]1 +as +65010 *;' /etc/bird/r3.conf && grep -Eq '^ *neighbor +10[.]7[.]0[.]3 +(as +65010|internal) *;' /etc/bird/r3.conf
+    timeout: 20
+    expect: {status: 0}
+  r2-names-its-inside-neighbours:
+    description: the files on r2 about the other routers of North have the address and the number of each
+    host: r2
+    run: |-
+      grep -Eq '^ *local +10[.]7[.]0[.]2 +as +65010 *;' /etc/bird/r1.conf && grep -Eq '^ *neighbor +10[.]7[.]0[.]1 +(as +65010|internal) *;' /etc/bird/r1.conf && grep -Eq '^ *local +10[.]7[.]0[.]2 +as +65010 *;' /etc/bird/r3.conf && grep -Eq '^ *neighbor +10[.]7[.]0[.]3 +(as +65010|internal) *;' /etc/bird/r3.conf
+    timeout: 20
+    expect: {status: 0}
+  r3-names-its-inside-neighbours:
+    description: the files on r3 about the other routers of North have the address and the number of each
+    host: r3
+    run: |-
+      grep -Eq '^ *local +10[.]7[.]0[.]3 +as +65010 *;' /etc/bird/r1.conf && grep -Eq '^ *neighbor +10[.]7[.]0[.]1 +(as +65010|internal) *;' /etc/bird/r1.conf && grep -Eq '^ *local +10[.]7[.]0[.]3 +as +65010 *;' /etc/bird/r2.conf && grep -Eq '^ *neighbor +10[.]7[.]0[.]2 +(as +65010|internal) *;' /etc/bird/r2.conf
+    timeout: 20
+    expect: {status: 0}
+  r2-names-r4:
+    description: the file about r4 on r2 has its address and its number
+    host: r2
+    run: |-
+      grep -Eq '^ *local +as +65010 *;' /etc/bird/r4.conf && grep -Eq '^ *neighbor +10[.]7[.]24[.]4 +as +65020 *;' /etc/bird/r4.conf
+    timeout: 20
+    expect: {status: 0}
+  r3-names-r5:
+    description: the file about r5 on r3 has its address and its number
+    host: r3
+    run: |-
+      grep -Eq '^ *local +as +65010 *;' /etc/bird/r5.conf && grep -Eq '^ *neighbor +10[.]7[.]35[.]5 +as +65030 *;' /etc/bird/r5.conf
+    timeout: 20
+    expect: {status: 0}
+  r4-names-its-neighbours:
+    description: the files on r4 have the address and the number of each neighbour
+    host: r4
+    run: |-
+      grep -Eq '^ *local +as +65020 *;' /etc/bird/r2.conf && grep -Eq '^ *neighbor +10[.]7[.]24[.]2 +as +65010 *;' /etc/bird/r2.conf && grep -Eq '^ *local +as +65020 *;' /etc/bird/r5.conf && grep -Eq '^ *neighbor +10[.]7[.]45[.]5 +as +65030 *;' /etc/bird/r5.conf
+    timeout: 20
+    expect: {status: 0}
+  r5-names-its-neighbours:
+    description: the files on r5 have the address and the number of each neighbour
+    host: r5
+    run: |-
+      grep -Eq '^ *local +as +65030 *;' /etc/bird/r3.conf && grep -Eq '^ *neighbor +10[.]7[.]35[.]3 +as +65010 *;' /etc/bird/r3.conf && grep -Eq '^ *local +as +65030 *;' /etc/bird/r4.conf && grep -Eq '^ *neighbor +10[.]7[.]45[.]4 +as +65020 *;' /etc/bird/r4.conf
+    timeout: 20
+    expect: {status: 0}
+  pc-reaches-server:
+    description: the pc gets a reply from the server in East
+    host: pc
+    run: |-
+      for i in $(seq 8); do ping -c 1 -W 1 10.7.4.10 >/dev/null && exit 0; sleep 0.5; done; exit 1
+    timeout: 40
+    expect: {status: 0}
+  pc-reaches-archive:
+    description: the pc gets a reply from the archive in South
+    host: pc
+    run: |-
+      for i in $(seq 8); do ping -c 1 -W 1 10.7.5.10 >/dev/null && exit 0; sleep 0.5; done; exit 1
+    timeout: 40
+    expect: {status: 0}
+  archive-reaches-server:
+    description: the archive in South gets a reply from the server in East
+    host: archive
+    run: |-
+      for i in $(seq 8); do ping -c 1 -W 1 10.7.4.10 >/dev/null && exit 0; sleep 0.5; done; exit 1
+    timeout: 40
+    expect: {status: 0}
+  north-goes-through-east:
+    description: the packets from the pc to the archive pass East
+    host: pc
+    run: |-
+      for i in $(seq 4); do traceroute -n -q 1 -w 1 -m 6 10.7.5.10 | tr -s '\n ' ' ' | grep -q ' 3 10[.]7[.]24[.]4 .* 4 10[.]7[.]45[.]5 .* 5 10[.]7[.]5[.]10 ' && exit 0; sleep 0.5; done; exit 1
+    timeout: 50
+    expect: {status: 0}
+  south-goes-through-east:
+    description: the packets from the archive to the pc pass East
+    host: archive
+    run: |-
+      for i in $(seq 4); do traceroute -n -q 1 -w 1 -m 6 10.7.1.10 | tr -s '\n ' ' ' | grep -q ' 2 10[.]7[.]45[.]4 .* 3 10[.]7[.]24[.]2 .* 5 10[.]7[.]1[.]10 ' && exit 0; sleep 0.5; done; exit 1
+    timeout: 50
+    expect: {status: 0}
+  r3-spares-the-satellite:
+    description: r3 itself sends to South through East, and has the way over the satellite in case it is needed
+    host: r3
+    run: |-
+      w=$(birdc show route for 10.7.5.10)
+      echo "$w" | grep '[*]' | grep -q '\[r2 ' && echo "$w" | grep -q '\[r5 '
+    timeout: 20
+    expect: {status: 0}
+  south-has-the-spare-ways:
+    description: r5 has a way to North and one to East over the satellite, in case they are needed
+    host: r5
+    run: |-
+      for n in 10.7.1.0/24 10.7.4.0/24; do birdc show route $n | grep -q '\[r3 ' || exit 1; done
+    timeout: 20
+    expect: {status: 0}
+  r2-tells-the-right-networks:
+    description: the filter for r4 lets the network of the pc and that of South out, and nothing of North's inside. East's own network does not count
+    host: r2
+    run: |-
+      [ "$(echo $(sh /etc/lab/filters export /etc/bird/r4.conf | tr ' ' '\n' | grep -v '^10[.]7[.]4[.]'))" = "10.7.1.0/24 10.7.5.0/24" ]
+    timeout: 20
+    expect: {status: 0}
+  r3-tells-the-right-networks:
+    description: the filter for r5 lets the network of the pc and that of East out, and nothing of North's inside. South's own network does not count
+    host: r3
+    run: |-
+      [ "$(echo $(sh /etc/lab/filters export /etc/bird/r5.conf | tr ' ' '\n' | grep -v '^10[.]7[.]5[.]'))" = "10.7.1.0/24 10.7.4.0/24" ]
+    timeout: 20
+    expect: {status: 0}
+  r4-tells-the-right-networks:
+    description: the two filters let all three networks out, as at the start
+    host: r4
+    run: |-
+      [ $(sh /etc/lab/filters export /etc/bird/r2.conf /etc/bird/r5.conf | grep -c '10[.]7[.]1[.]0/24 .*10[.]7[.]4[.]0/24 .*10[.]7[.]5[.]0/24') = 2 ]
+    timeout: 20
+    expect: {status: 0}
+  r5-tells-the-right-networks:
+    description: the two filters let only the network of South out
+    host: r5
+    run: |-
+      [ "$(sh /etc/lab/filters export /etc/bird/r3.conf /etc/bird/r4.conf | sort -u)" = 10.7.5.0/24 ]
+    timeout: 20
+    expect: {status: 0}
+  r2-guards-its-doors:
+    description: every filter for what comes in from another network refuses the network of North with all its parts
+    host: r2
+    run: |-
+      w=$(sh /etc/lab/filters import /etc/bird/r4.conf) && [ -n "$w" ] && [ -z "$(echo "$w" | grep '10[.]7[.]1[.]')" ]
+    timeout: 20
+    expect: {status: 0}
+  r2-takes-the-others:
+    description: every filter for what comes in from another network takes the networks of the other two
+    host: r2
+    run: |-
+      [ $(sh /etc/lab/filters import /etc/bird/r4.conf | grep -c '10[.]7[.]4[.]0/24 .*10[.]7[.]5[.]0/24') = 1 ]
+    timeout: 20
+    expect: {status: 0}
+  r3-guards-its-doors:
+    description: every filter for what comes in from another network refuses the network of North with all its parts
+    host: r3
+    run: |-
+      w=$(sh /etc/lab/filters import /etc/bird/r5.conf) && [ -n "$w" ] && [ -z "$(echo "$w" | grep '10[.]7[.]1[.]')" ]
+    timeout: 20
+    expect: {status: 0}
+  r3-takes-the-others:
+    description: every filter for what comes in from another network takes the networks of the other two
+    host: r3
+    run: |-
+      [ $(sh /etc/lab/filters import /etc/bird/r5.conf | grep -c '10[.]7[.]4[.]0/24 .*10[.]7[.]5[.]0/24') = 1 ]
+    timeout: 20
+    expect: {status: 0}
+  r4-guards-its-doors:
+    description: every filter for what comes in from another network refuses the network of East with all its parts
+    host: r4
+    run: |-
+      w=$(sh /etc/lab/filters import /etc/bird/r2.conf /etc/bird/r5.conf) && [ -n "$w" ] && [ -z "$(echo "$w" | grep '10[.]7[.]4[.]')" ]
+    timeout: 20
+    expect: {status: 0}
+  r4-takes-the-others:
+    description: every filter for what comes in from another network takes the networks of the other two
+    host: r4
+    run: |-
+      [ $(sh /etc/lab/filters import /etc/bird/r2.conf /etc/bird/r5.conf | grep -c '10[.]7[.]1[.]0/24 .*10[.]7[.]5[.]0/24') = 2 ]
+    timeout: 20
+    expect: {status: 0}
+  r5-guards-its-doors:
+    description: every filter for what comes in from another network refuses the network of South with all its parts
+    host: r5
+    run: |-
+      w=$(sh /etc/lab/filters import /etc/bird/r3.conf /etc/bird/r4.conf) && [ -n "$w" ] && [ -z "$(echo "$w" | grep '10[.]7[.]5[.]')" ]
+    timeout: 20
+    expect: {status: 0}
+  r5-takes-the-others:
+    description: every filter for what comes in from another network takes the networks of the other two
+    host: r5
+    run: |-
+      [ $(sh /etc/lab/filters import /etc/bird/r3.conf /etc/bird/r4.conf | grep -c '10[.]7[.]1[.]0/24 .*10[.]7[.]4[.]0/24') = 2 ]
+    timeout: 20
+    expect: {status: 0}
+  r2-filters-are-right:
+    description: the filters are as they were at the end of step 4
+    host: r2
+    run: |-
+      [ "$(echo $(sh /etc/lab/filters export /etc/bird/r4.conf | tr ' ' '\n' | grep -v '^10[.]7[.]4[.]'))" = "10.7.1.0/24 10.7.5.0/24" ] && { w=$(sh /etc/lab/filters import /etc/bird/r4.conf) && [ -n "$w" ] && [ -z "$(echo "$w" | grep '10[.]7[.]1[.]')" ]; } && [ $(sh /etc/lab/filters import /etc/bird/r4.conf | grep -c '10[.]7[.]4[.]0/24 .*10[.]7[.]5[.]0/24') = 1 ]
+    timeout: 20
+    expect: {status: 0}
+  r3-filters-are-right:
+    description: the filters are as they were at the end of step 4
+    host: r3
+    run: |-
+      [ "$(echo $(sh /etc/lab/filters export /etc/bird/r5.conf | tr ' ' '\n' | grep -v '^10[.]7[.]5[.]'))" = "10.7.1.0/24 10.7.4.0/24" ] && { w=$(sh /etc/lab/filters import /etc/bird/r5.conf) && [ -n "$w" ] && [ -z "$(echo "$w" | grep '10[.]7[.]1[.]')" ]; } && [ $(sh /etc/lab/filters import /etc/bird/r5.conf | grep -c '10[.]7[.]4[.]0/24 .*10[.]7[.]5[.]0/24') = 1 ]
+    timeout: 20
+    expect: {status: 0}
+  r4-filters-are-right:
+    description: the filters are as they were at the end of step 4
+    host: r4
+    run: |-
+      [ $(sh /etc/lab/filters export /etc/bird/r2.conf /etc/bird/r5.conf | grep -c '10[.]7[.]1[.]0/24 .*10[.]7[.]4[.]0/24 .*10[.]7[.]5[.]0/24') = 2 ] && { w=$(sh /etc/lab/filters import /etc/bird/r2.conf /etc/bird/r5.conf) && [ -n "$w" ] && [ -z "$(echo "$w" | grep '10[.]7[.]4[.]')" ]; } && [ $(sh /etc/lab/filters import /etc/bird/r2.conf /etc/bird/r5.conf | grep -c '10[.]7[.]1[.]0/24 .*10[.]7[.]5[.]0/24') = 2 ]
+    timeout: 20
+    expect: {status: 0}
+  r5-filters-are-right:
+    description: the filters are as they were at the end of step 4
+    host: r5
+    run: |-
+      [ "$(sh /etc/lab/filters export /etc/bird/r3.conf /etc/bird/r4.conf | sort -u)" = 10.7.5.0/24 ] && { w=$(sh /etc/lab/filters import /etc/bird/r3.conf /etc/bird/r4.conf) && [ -n "$w" ] && [ -z "$(echo "$w" | grep '10[.]7[.]5[.]')" ]; } && [ $(sh /etc/lab/filters import /etc/bird/r3.conf /etc/bird/r4.conf | grep -c '10[.]7[.]1[.]0/24 .*10[.]7[.]4[.]0/24') = 2 ]
+    timeout: 20
+    expect: {status: 0}
+  false-route-is-gone:
+    description: r1 has no route to a part of its own network any more. Waits, but only when r1 has its sessions
+    host: r1
+    run: |-
+      for i in $(seq 8); do ip route | grep -q '^10[.]7[.]1[.]0/25 ' || exit 0; sleep 0.5; done; exit 1
+    timeout: 20
+    expect: {status: 0}
+  pc-reaches-r1:
+    description: the pc gets a reply from r1
+    host: pc
+    run: |-
+      ping -c 1 -W 1 10.7.1.1
+    timeout: 20
+    expect: {status: 0}
+  r4-hears-r5:
+    description: r4 has a BFD session with r5 that is up. While the line is broken the check waits, and then some seconds more
+    host: r4
+    run: |-
+      sh /etc/lab/read-files && grep -Eq '^ *bfd (on|yes) *;' /etc/bird/r5.conf || exit 1
+      n=0
+      for i in $(seq 60); do
+        birdc show bfd sessions | awk '$1 == "10.7.45.5" && $3 == "Up" {f = 1} END {exit !f}' && exit 0
+        ping -c 1 -W 1 10.7.45.5 >/dev/null && n=$((n + 1))
+        [ $n -lt 16 ] || exit 1
+        sleep 0.5
+      done
+      exit 1
+    timeout: 90
+    expect: {status: 0}
+  r5-hears-r4:
+    description: r5 has a BFD session with r4 that is up. While the line is broken the check waits, and then some seconds more
+    host: r5
+    run: |-
+      sh /etc/lab/read-files && grep -Eq '^ *bfd (on|yes) *;' /etc/bird/r4.conf || exit 1
+      n=0
+      for i in $(seq 60); do
+        birdc show bfd sessions | awk '$1 == "10.7.45.4" && $3 == "Up" {f = 1} END {exit !f}' && exit 0
+        ping -c 1 -W 1 10.7.45.4 >/dev/null && n=$((n + 1))
+        [ $n -lt 16 ] || exit 1
+        sleep 0.5
+      done
+      exit 1
+    timeout: 90
+    expect: {status: 0}
+  r4-asks-for-bfd:
+    description: the file about r5 on r4 turns BFD on
+    host: r4
+    run: |-
+      grep -Eq '^ *bfd (on|yes) *;' /etc/bird/r5.conf
+    timeout: 20
+    expect: {status: 0}
+  r4-notices-within-a-second:
+    description: r4 gives r5 up after a second or less
+    host: r4
+    run: |-
+      birdc show bfd sessions | awk '$1 == "10.7.45.5" && $3 == "Up" && $6 <= 1 {f = 1} END {exit !f}'
+    timeout: 20
+    expect: {status: 0}
+  r4-sends-at-most-five:
+    description: r4 sends at most five packets of BFD in a second
+    host: r4
+    run: |-
+      birdc show bfd sessions | awk '$1 == "10.7.45.5" && $3 == "Up" && $5 >= 0.2 {f = 1} END {exit !f}'
+    timeout: 20
+    expect: {status: 0}
+  r4-forgives-one-packet:
+    description: r4 does not give r5 up when one packet is missing
+    host: r4
+    run: |-
+      birdc show bfd sessions | awk '$1 == "10.7.45.5" && $3 == "Up" && $6 >= 1.9 * $5 {f = 1} END {exit !f}'
+    timeout: 20
+    expect: {status: 0}
+  r5-asks-for-bfd:
+    description: the file about r4 on r5 turns BFD on
+    host: r5
+    run: |-
+      grep -Eq '^ *bfd (on|yes) *;' /etc/bird/r4.conf
+    timeout: 20
+    expect: {status: 0}
+  r5-notices-within-a-second:
+    description: r5 gives r4 up after a second or less
+    host: r5
+    run: |-
+      birdc show bfd sessions | awk '$1 == "10.7.45.4" && $3 == "Up" && $6 <= 1 {f = 1} END {exit !f}'
+    timeout: 20
+    expect: {status: 0}
+  r5-sends-at-most-five:
+    description: r5 sends at most five packets of BFD in a second
+    host: r5
+    run: |-
+      birdc show bfd sessions | awk '$1 == "10.7.45.4" && $3 == "Up" && $5 >= 0.2 {f = 1} END {exit !f}'
+    timeout: 20
+    expect: {status: 0}
+  r5-forgives-one-packet:
+    description: r5 does not give r4 up when one packet is missing
+    host: r5
+    run: |-
+      birdc show bfd sessions | awk '$1 == "10.7.45.4" && $3 == "Up" && $6 >= 1.9 * $5 {f = 1} END {exit !f}'
+    timeout: 20
+    expect: {status: 0}
+  copies-stay-off-the-satellite:
+    description: r3 sends no packet on to South that comes from the address of the copies
+    host: r3
+    run: |-
+      ip route get 10.7.5.10 from 10.7.4.20 iif eth1 2>&1 | grep -q "^RTNETLINK answers\|unreachable"
+    timeout: 20
+    expect: {status: 0}
+  others-may-use-the-satellite:
+    description: r3 sends the packets of every other address on, in both directions
+    host: r3
+    run: |-
+      for a in 10.7.4.10 10.7.1.10 10.7.4.21; do ip route get 10.7.5.10 from $a iif eth1 >/dev/null 2>&1 || exit 1; done; ip route get 10.7.4.10 from 10.7.5.10 iif eth2 >/dev/null 2>&1
+    timeout: 20
+    expect: {status: 0}
+  copies-arrive:
+    description: while the line works, a packet from the address of the copies gets to the archive, and a reply comes back
+    host: server
+    run: |-
+      for i in $(seq 3); do ping -c 1 -I 10.7.4.20 -W 1 10.7.5.10 >/dev/null && exit 0; sleep 0.5; done; exit 1
+    timeout: 30
+    expect: {status: 0}
