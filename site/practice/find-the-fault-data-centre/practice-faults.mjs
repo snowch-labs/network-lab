@@ -19,7 +19,7 @@ export default {
   first: ['leaf1-settles', 'leaf2-settles', 'spine1-settles', 'spine2-settles'],
   // Few lanes, because seven hosts leave little memory.
   lanes: [['office-gets-the-forecast', 'office-reaches-web1', 'office-reaches-web2'], ['rack1-uses-both-spines', 'rack2-uses-both-spines', 'both-servers-get-visitors']],
-  hintChecks: ['spine1-runs-bird', 'spine2-runs-bird', 'leaf1-runs-bird', 'leaf2-runs-bird', 'web1-runs-bird', 'web2-runs-bird', 'leaf1-has-no-typed-route', 'leaf2-has-no-typed-route', 'spine2-has-no-typed-route', 'spine1-has-no-typed-route', 'spine2-has-the-planned-address', 'spine2-lost-the-other-address', 'leaf2-looks-for-spine2', 'web2-file-is-right', 'leaf1-ways-are-right', 'spine1-gives-its-route', 'leaf2-lost-the-other-address', 'leaf1-file-is-right', 'leaf1-has-the-mark', 'web1-has-a-24', 'web1-has-a-25', 'web2-gets-visitors'],
+  hintChecks: ['spine1-runs-bird', 'spine2-runs-bird', 'leaf1-runs-bird', 'leaf2-runs-bird', 'web1-runs-bird', 'web2-runs-bird', 'leaf1-has-no-typed-route', 'leaf2-has-no-typed-route', 'spine2-has-no-typed-route', 'spine1-has-no-typed-route', 'spine2-has-the-planned-address', 'spine2-lost-the-other-address', 'leaf2-looks-for-spine2', 'web2-file-is-right', 'leaf1-ways-are-right', 'leaf2-lost-the-other-address', 'leaf1-file-is-right', 'leaf1-has-the-mark', 'web1-has-a-24', 'web1-has-a-25', 'web2-gets-visitors'],
   works: {
     'office-gets-the-forecast': 'Not all twelve computers of the office get the forecast.',
     'office-reaches-web1': 'The office gets no reply from web1 in the inner network, 10.7.5.11.',
@@ -110,8 +110,7 @@ export default {
       name: 'Somebody had typed a route on spine1, and it led back to leaf1',
       bad: ['office-gets-the-forecast', 'spine1-route'],
       clue: 'spine1 has two lines for 10.7.50.0/24. The one without <em>proto bird</em> was typed, and it leads to 10.7.11.2, which is leaf1. It has no metric, so it wins. Take it away, and the one of BIRD is used.',
-      slips: [[['office-gets-the-forecast', '!spine1-has-no-typed-route'], 'All twelve computers get the forecast again. But spine1 still has a route that somebody typed. It stays as it is when a leaf or a cable fails. BIRD has a route for this network too, so leave only that one.'],
-        [['spine1-has-no-typed-route', '!spine1-gives-its-route'], 'The typed route is gone from spine1. But the route of BIRD is gone too. On spine1, run <em>pkill bird</em>, and then <em>bird</em>: it brings its routes again.']],
+      slips: [[['office-gets-the-forecast', '!spine1-has-no-typed-route'], 'All twelve computers get the forecast again. But spine1 still has a route that somebody typed. It stays as it is when a leaf or a cable fails. BIRD has a route for this network too, so leave only that one.']],
       find: ['The pages that come can all be from one server. But the other one is well too: from leaf2, <em>curl http://10.7.2.11</em> and <em>curl http://10.7.2.12</em> both give the page. So something goes wrong before leaf2.', 'leaf1 shares the computers out between the two spines, so perhaps one spine is good and the other is not. Compare the routes of the two.', '<em>ip route</em> on spine1 has a line for 10.7.50.0/24 without <em>proto bird</em>. It leads to 10.7.11.2, which is leaf1, where the packets came from.'],
       mend: [['spine1', 'ip route del 10.7.50.0/24 via 10.7.11.2']]},
     {key: 'same-end', layer: 'tunnel', lesson: ['28.1', 'One network in two racks'],

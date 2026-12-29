@@ -51,9 +51,9 @@ const {look, sections: faults} = sectionsOf(data, usually, {
     came: {"spine1-has-no-typed-route": false},
     shows: [has("leaf2", "curl http://10.7.2.11", "from web1."), has("leaf2", "curl http://10.7.2.12", "from web2."), has("leaf2", WAYS, two("10.7.50.0/24")), has("leaf1", WAYS, two("10.7.50.0/24")), twelve(/^(?=[^]*Sun all day)(?=[^]*curl: \(\d+\))/), has("spine1", WAYS, /^10\.7\.50\.0\/24 via 10\.7\.11\.2 dev eth0 *$/m), has("spine2", WAYS, /^(?![^]*10\.7\.50\.0\/24 via \S+ dev eth\d *$)/m)],
     wrong: [{run: [["spine1", "ip route replace 10.7.50.0/24 via 10.7.12.2"]], hints: {"spine1-has-no-typed-route": false}, fails: ["spine1-route"], slip: 0},
-      {run: [["spine1", "ip route del 10.7.50.0/24"], ["spine1", "ip route del 10.7.50.0/24"]], hints: {"spine1-gives-its-route": false}, fails: ["office-gets-the-forecast", "spine1-route"], slip: 1},
       {run: [["leaf1", "ip link set eth1 down"], ["spine1", "ip route del 10.7.50.0/24 via 10.7.11.2"]], fails: [...BOTH, "leaf1-link", "leaf1-route", "leaf2-route", "spine1-route", "spine1-knows-both-leaves"]}],
-    other: [["spine1", "ip route del 10.7.50.0/24"]],
+    // The second one takes the route of BIRD away too. BIRD brings it again within five seconds.
+    other: [["spine1", "ip route del 10.7.50.0/24"], ["spine1", "ip route del 10.7.50.0/24"]],
   },
   "same-end": {
     came: {"leaf2-lost-the-other-address": false},
@@ -101,5 +101,5 @@ export const sections = {
       ["web1", "pkill nginx; echo x > /etc/nginx/conf.d/more.conf; ip addr del 10.7.50.1/24 dev lo"], ["web2", "ip route del default; ip link set eth1 down"], ["office", "ip addr flush dev eth0"]].map(([host, command]) => [`on ${host} "${command}"`]),
     ["sh /root/scn/practice-data-centre/faults/as-planned.apply.sh", "applied"], ...look(), ["on web1 ls /etc/nginx/conf.d", /page\.conf$/],
   ],
-  "rebuild": [["lab-up practice-data-centre one-way", "LAB-UP practice-data-centre one-way"], ...look(bad("one-way"))],
+  "rebuild": [["lab-up practice-data-centre one-way", "LAB-UP practice-data-centre one-way"], ...look(bad("one-way"), {"leaf1-ways-are-right": false})],
 };

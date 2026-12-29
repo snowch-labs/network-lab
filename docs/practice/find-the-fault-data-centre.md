@@ -134,9 +134,8 @@ The page shows the whole plan: addresses, AS numbers, sessions, both small files
   2. leaf1 shares the computers out between the two spines, so perhaps one spine is good and the other is not. Compare the routes of the two.
   3. *ip route* on spine1 has a line for 10.7.50.0/24 without *proto bird*. It leads to 10.7.11.2, which is leaf1, where the packets came from.
 - **Its mend:** spine1: `ip route del 10.7.50.0/24 via 10.7.11.2`
-- **Another one that passes:** spine1: `ip route del 10.7.50.0/24`
+- **Another one that passes:** spine1: `ip route del 10.7.50.0/24`; spine1: `ip route del 10.7.50.0/24`
 - **Refused:** spine1: `ip route replace 10.7.50.0/24 via 10.7.12.2`. Hint: All twelve computers get the forecast again. But spine1 still has a route that somebody typed. It stays as it is when a leaf or a cable fails. BIRD has a route for this network too, so leave only that one.
-- **Refused:** spine1: `ip route del 10.7.50.0/24`; spine1: `ip route del 10.7.50.0/24`. Hint: The typed route is gone from spine1. But the route of BIRD is gone too. On spine1, run *pkill bird*, and then *bird*: it brings its routes again.
 - **Refused:** leaf1: `ip link set eth1 down`; spine1: `ip route del 10.7.50.0/24 via 10.7.11.2`. No hint of its own: the page lists what does not work, and what the learner has changed.
 
 ### leaf2 had the own address of leaf1
