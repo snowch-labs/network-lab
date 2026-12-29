@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Project: one address, many programs · Part 8 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=dfcb13bbdf7d">
+<link rel="stylesheet" href="../../shell/app-status.css?v=dfcb13bbdf7d">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=dfcb13bbdf7d">
+<link rel="stylesheet" href="../../network-lab.css?v=dfcb13bbdf7d">
+<script src="../../theme.js?v=dfcb13bbdf7d"></script>
+<script src="../../lessons/machine/libv86.js?v=dfcb13bbdf7d"></script>
+<script type="module" src="project-steps.mjs?v=dfcb13bbdf7d"></script>
+<script type="module" src="../../app.mjs?v=dfcb13bbdf7d"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 8: Rebuild real systems</span></p>
+<article id="part-project" class="lab-lesson" data-lesson="rebuild-2-project">
+<h1 aria-describedby="lesson-place">Project: one address, many programs</h1>
+<div class="intro">
+<p>Kubernetes runs programs on many machines. It starts and stops them all the time, and a new program has a new address. So how does anybody find them? Kubernetes gives a group of programs one address that stays. It calls this a <strong>Service</strong>. In this project you build one by hand, with nothing but rules of nft.</p>
+<p>You need what chapters 9, 10, 12, 13 and 22 taught, and one word from the manual. There are four steps, all on the same network, and the page checks each one. The project is optional.</p>
+<p>The page remembers your step. The network itself lives in this tab only. When you come back later, the page builds it again as it is at the start of your step.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form">
+<ol class="steps project-steps">
+<li class="step" data-step="1">
+<h2 class="step-title" id="step-1">Send one address to a program</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The clients, the three programs, and node between them</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 340" role="img" aria-label="The clients, 10.7.1.11, are on one side of node, at its address 10.7.1.1. On the other side, at its address 10.7.2.1, are web-1 at 10.7.2.11, web-2 at 10.7.2.12 and web-3 at 10.7.2.13. The address 10.96.0.10 stands beside node in a dashed box, because no host has it."><line class="net-wire" x1="186" y1="60" x2="186" y2="150"/><line class="net-wire" x1="186" y1="190" x2="58" y2="268"/><line class="net-wire" x1="186" y1="190" x2="186" y2="268"/><line class="net-wire" x1="186" y1="190" x2="314" y2="268"/><rect class="net-box" x="130" y="20" width="112" height="40" rx="8"/><text class="net-name" x="186" y="46" text-anchor="middle">clients</text><text class="net-addr" x="196" y="78" text-anchor="start">10.7.1.11</text><text class="net-addr" x="196" y="140" text-anchor="start">10.7.1.1</text><rect class="net-box" x="130" y="150" width="112" height="40" rx="8"/><text class="net-name" x="186" y="176" text-anchor="middle">node</text><rect class="net-box net-unknown" x="254" y="150" width="112" height="40" rx="8"/><text class="net-addr" x="310" y="175" text-anchor="middle">10.96.0.10</text><text class="net-label" x="310" y="206" text-anchor="middle">on no host</text><rect class="net-box" x="12" y="268" width="92" height="40" rx="8"/><text class="net-name" x="58" y="294" text-anchor="middle">web-1</text><text class="net-addr" x="58" y="326" text-anchor="middle">10.7.2.11</text><rect class="net-box" x="140" y="268" width="92" height="40" rx="8"/><text class="net-name" x="186" y="294" text-anchor="middle">web-2</text><text class="net-addr" x="186" y="326" text-anchor="middle">10.7.2.12</text><rect class="net-box" x="268" y="268" width="92" height="40" rx="8"/><text class="net-name" x="314" y="294" text-anchor="middle">web-3</text><text class="net-addr" x="314" y="326" text-anchor="middle">10.7.2.13</text><text class="net-addr" x="118" y="206" text-anchor="end">10.7.2.1</text></svg>
+</figure>
+<p>web-1, web-2 and web-3 are web servers with the same page. Each listens at port 80 of its own address, and says on the page which one it is. In Kubernetes, each would run in a <em>pod</em>: a namespace with an address of its own, as in chapter 22.</p>
+<p>The clients are on another network. The router between the two is called node, as Kubernetes calls the machines that it runs on.</p>
+<p>The clients should need one address only, 10.96.0.10. No host has it, and no host should get it. Write a rule on node that sends every connection for this address to web-1.</p>
+<p>node has the list <em>prerouting</em> in the table <em>nat</em> already, and it is empty. In a rule, <code>daddr</code> is the destination address of a packet, as <code>saddr</code> is the address of the sender.</p>
+<p>To ask for the page, on clients:</p>
+<pre class="code-block">wget -qO - 10.96.0.10</pre>
+<p><strong>Done when:</strong> every connection from the clients to 10.96.0.10 gets the page of web-1, no host has this address, and each program can still be reached at its own address.</p>
+<details class="step-more"><summary>Hint 1</summary><p>A rule can put another destination into a packet when it comes in, before the router chooses a route. <a href="../../lessons/9-3/">Lesson 9.3</a> has such a rule.</p></details><details class="step-more"><summary>Hint 2</summary><p>The rule in 9.3 fits every packet to a port that comes in through one interface. Here that is too much: the clients also want to reach web-2 and web-3 at their own addresses. By what can you tell the packets for the service from all others?</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>On clients, ask for the page. wget says <em>Network is unreachable</em>, because node has no way to 10.96.0.10.</li><li>On node, look at the empty list.</li><li>Add a rule to it: for packets to the address of the service, put in web-1’s address as the destination.</li><li>Ask again. Then ask web-2 at its own address.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="2">
+<h2 class="step-title" id="step-2">Share the connections between three</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The service has its address, and web-1 has all the work</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 340" role="img" aria-label="The clients, 10.7.1.11, are on one side of node, at its address 10.7.1.1. On the other side, at its address 10.7.2.1, are web-1 at 10.7.2.11, web-2 at 10.7.2.12 and web-3 at 10.7.2.13. The address 10.96.0.10 stands beside node in a dashed box, because no host has it."><line class="net-wire" x1="186" y1="60" x2="186" y2="150"/><line class="net-wire" x1="186" y1="190" x2="58" y2="268"/><line class="net-wire" x1="186" y1="190" x2="186" y2="268"/><line class="net-wire" x1="186" y1="190" x2="314" y2="268"/><rect class="net-box" x="130" y="20" width="112" height="40" rx="8"/><text class="net-name" x="186" y="46" text-anchor="middle">clients</text><text class="net-addr" x="196" y="78" text-anchor="start">10.7.1.11</text><text class="net-addr" x="196" y="140" text-anchor="start">10.7.1.1</text><rect class="net-box" x="130" y="150" width="112" height="40" rx="8"/><text class="net-name" x="186" y="176" text-anchor="middle">node</text><rect class="net-box net-unknown" x="254" y="150" width="112" height="40" rx="8"/><text class="net-addr" x="310" y="175" text-anchor="middle">10.96.0.10</text><text class="net-label" x="310" y="206" text-anchor="middle">on no host</text><rect class="net-box" x="12" y="268" width="92" height="40" rx="8"/><text class="net-name" x="58" y="294" text-anchor="middle">web-1</text><text class="net-addr" x="58" y="326" text-anchor="middle">10.7.2.11</text><rect class="net-box" x="140" y="268" width="92" height="40" rx="8"/><text class="net-name" x="186" y="294" text-anchor="middle">web-2</text><text class="net-addr" x="186" y="326" text-anchor="middle">10.7.2.12</text><rect class="net-box" x="268" y="268" width="92" height="40" rx="8"/><text class="net-name" x="314" y="294" text-anchor="middle">web-3</text><text class="net-addr" x="314" y="326" text-anchor="middle">10.7.2.13</text><text class="net-addr" x="118" y="206" text-anchor="end">10.7.2.1</text></svg>
+</figure>
+<p>web-1 has all the work, and web-2 and web-3 have none. Share the connections between the three, also those of one client.</p>
+<p>A rule can choose the destination by a number. This one shares the connections for another address between two hosts:</p>
+<pre class="code-block code-form">nft add rule ip TABLE CHAIN ip daddr 192.0.2.80 dnat to numgen inc mod 2 map { 0 : 192.0.2.1, 1 : 192.0.2.2 }</pre>
+<div class="table-box"><table><thead><tr><th scope="col">Part</th><th scope="col">What it says</th></tr></thead><tbody><tr><td><strong>numgen inc</strong></td><td>Make a number by counting: one more for each new connection. <em>numgen</em> is short for <em>number generator</em>, and <em>inc</em> for <em>increment</em>, to count up</td></tr><tr><td><strong>mod 2</strong></td><td>Use two numbers, 0 and 1. After the last one, begin at 0 again</td></tr><tr><td><strong>map { … }</strong></td><td>A list that has an address for each number. Leave the spaces where they are</td></tr></tbody></table></div>
+<p>The line is long. Later you can copy it from the terminal, and change it.</p>
+<p>This file on clients asks nine times. Each time is a new connection:</p>
+<pre class="code-block">sh /srv/nine.sh</pre>
+<p>It uses curl, which gets a page as wget does. A connection that fails gives a line that begins with <em>curl: (7)</em>.</p>
+<p><strong>Done when:</strong> every connection to 10.96.0.10 gets a page, and each of the three programs gets some of the connections of one client.</p>
+<details class="step-more"><summary>Hint 1</summary><p>Does web-1 still get everything? nft reads a list from the top, and the first rule that fits decides (<a href="../../lessons/10-2/">lesson 10.2</a>). <a href="../../lessons/9-1/">Lesson 9.1</a> has the command that empties a list.</p></details><details class="step-more"><summary>Hint 2</summary><p>Three programs need three numbers. Which one is the first, and which one is the last?</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>On node, empty the list.</li><li>Add a rule for the address of the service. It counts, and its map has a line for each program.</li><li>On clients, ask nine times. Does every program get three connections?</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="3">
+<h2 class="step-title" id="step-3">Find the program that does not listen</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">One of the three programs does not listen for the clients</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 340" role="img" aria-label="The clients, 10.7.1.11, are on one side of node, at its address 10.7.1.1. On the other side, at its address 10.7.2.1, are web-1 at 10.7.2.11, web-2 at 10.7.2.12 and web-3 at 10.7.2.13. The address 10.96.0.10 stands beside node in a dashed box, because no host has it."><line class="net-wire" x1="186" y1="60" x2="186" y2="150"/><line class="net-wire" x1="186" y1="190" x2="58" y2="268"/><line class="net-wire" x1="186" y1="190" x2="186" y2="268"/><line class="net-wire" x1="186" y1="190" x2="314" y2="268"/><rect class="net-box" x="130" y="20" width="112" height="40" rx="8"/><text class="net-name" x="186" y="46" text-anchor="middle">clients</text><text class="net-addr" x="196" y="78" text-anchor="start">10.7.1.11</text><text class="net-addr" x="196" y="140" text-anchor="start">10.7.1.1</text><rect class="net-box" x="130" y="150" width="112" height="40" rx="8"/><text class="net-name" x="186" y="176" text-anchor="middle">node</text><rect class="net-box net-unknown" x="254" y="150" width="112" height="40" rx="8"/><text class="net-addr" x="310" y="175" text-anchor="middle">10.96.0.10</text><text class="net-label" x="310" y="206" text-anchor="middle">on no host</text><rect class="net-box" x="12" y="268" width="92" height="40" rx="8"/><text class="net-name" x="58" y="294" text-anchor="middle">web-1</text><text class="net-addr" x="58" y="326" text-anchor="middle">10.7.2.11</text><rect class="net-box" x="140" y="268" width="92" height="40" rx="8"/><text class="net-name" x="186" y="294" text-anchor="middle">web-2</text><text class="net-addr" x="186" y="326" text-anchor="middle">10.7.2.12</text><rect class="net-box" x="268" y="268" width="92" height="40" rx="8"/><text class="net-name" x="314" y="294" text-anchor="middle">web-3</text><text class="net-addr" x="314" y="326" text-anchor="middle">10.7.2.13</text><text class="net-addr" x="118" y="206" text-anchor="end">10.7.2.1</text></svg>
+</figure>
+<p>A few minutes ago, some connections to 10.96.0.10 began to fail. One of the three programs does not listen for the clients any more. Its owner will mend it, so change nothing on its host.</p>
+<p>Until it is mended, no connection should go to this program. Find out which one it is, and take it out of your rule. The other two share all the connections.</p>
+<p><strong>Done when:</strong> every connection to 10.96.0.10 gets a page, the two programs that work both get some, and the third gets none.</p>
+<details class="step-more"><summary>Hint 1</summary><p>You do not need the service to reach a program. On clients, ask each program at its own address, with wget. What does <em>Connection refused</em> mean (<a href="../../lessons/9-3/">lesson 9.3</a>)?</p></details><details class="step-more"><summary>Hint 2</summary><p>On the host of this program, look where it listens (<a href="../../lessons/12-2/">lesson 12.2</a>). Compare it with one that works:</p><pre class="code-block">ss -ltn</pre></details><details class="step-more"><summary>Hint 3</summary><p>You take a program out, and some connections still fail? Then you took out the wrong one, or the counter still gives a number that has no program.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>On clients, ask nine times, and see how many connections fail.</li><li>Ask each program at its own address. Which one refuses?</li><li>On its host, see at which address it listens.</li><li>On node, empty the list, and add a rule with the other two. How many numbers do two programs need?</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="4">
+<h2 class="step-title" id="step-4">Keep each client with the same program</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">All three programs work again</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 340" role="img" aria-label="The clients, 10.7.1.11, are on one side of node, at its address 10.7.1.1. On the other side, at its address 10.7.2.1, are web-1 at 10.7.2.11, web-2 at 10.7.2.12 and web-3 at 10.7.2.13. The address 10.96.0.10 stands beside node in a dashed box, because no host has it."><line class="net-wire" x1="186" y1="60" x2="186" y2="150"/><line class="net-wire" x1="186" y1="190" x2="58" y2="268"/><line class="net-wire" x1="186" y1="190" x2="186" y2="268"/><line class="net-wire" x1="186" y1="190" x2="314" y2="268"/><rect class="net-box" x="130" y="20" width="112" height="40" rx="8"/><text class="net-name" x="186" y="46" text-anchor="middle">clients</text><text class="net-addr" x="196" y="78" text-anchor="start">10.7.1.11</text><text class="net-addr" x="196" y="140" text-anchor="start">10.7.1.1</text><rect class="net-box" x="130" y="150" width="112" height="40" rx="8"/><text class="net-name" x="186" y="176" text-anchor="middle">node</text><rect class="net-box net-unknown" x="254" y="150" width="112" height="40" rx="8"/><text class="net-addr" x="310" y="175" text-anchor="middle">10.96.0.10</text><text class="net-label" x="310" y="206" text-anchor="middle">on no host</text><rect class="net-box" x="12" y="268" width="92" height="40" rx="8"/><text class="net-name" x="58" y="294" text-anchor="middle">web-1</text><text class="net-addr" x="58" y="326" text-anchor="middle">10.7.2.11</text><rect class="net-box" x="140" y="268" width="92" height="40" rx="8"/><text class="net-name" x="186" y="294" text-anchor="middle">web-2</text><text class="net-addr" x="186" y="326" text-anchor="middle">10.7.2.12</text><rect class="net-box" x="268" y="268" width="92" height="40" rx="8"/><text class="net-name" x="314" y="294" text-anchor="middle">web-3</text><text class="net-addr" x="314" y="326" text-anchor="middle">10.7.2.13</text><text class="net-addr" x="118" y="206" text-anchor="end">10.7.2.1</text></svg>
+</figure>
+<p>The owner has mended the program that you took out. Put it back, so that all three programs work again.</p>
+<p>There is something new. Each program now keeps a shopping basket for each client, in its own memory. When the next connection of a client goes to another program, the basket there is empty. So all connections of one client have to go to the same program. Different clients still share the three.</p>
+<p>A counter does not know who asks. But nft can also make the number from something that is in the packet. The course has not shown how. The answer is in the manual:</p>
+<pre class="code-block">man nft</pre>
+<p>This file on clients lets six clients ask, two times each:</p>
+<pre class="code-block">sh /srv/clients.sh</pre>
+<p>Six clients are few. It can happen that one program gets none of them, and your rule is still right. Check asks from 40 other addresses of the clients’ network.</p>
+<p><strong>Done when:</strong> every connection gets a page, both connections of each client get the same program, and all three programs have clients.</p>
+<details class="step-more"><summary>Hint 1</summary><p>The manual has a part about the counter, and the part that you need comes right after it. Search the page for <em>load-balancing</em>.</p></details><details class="step-more"><summary>Hint 2</summary><p>The manual has two functions for this. With one of them, you name the part of the packet that it looks at.</p></details><details class="step-more"><summary>Hint 3</summary><p>Which part of a packet is the same in all connections of one client, and another one for another client?</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>In the manual, find how a rule makes a number from a packet.</li><li>Choose the part of the packet that says who the client is.</li><li>On node, empty the list. Add a rule with this number in place of the counter, and with all three programs.</li><li>Let the six clients ask, and compare the two lines of each.</li></ol></details>
+</div>
+</li>
+</ol>
+<section class="project-bench" data-bench aria-labelledby="bench-title">
+<h3 id="bench-title">The hosts</h3>
+<div class="term" id="term-project" data-terminal="project"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Project done.</strong> You built what Kubernetes calls a Service: one address, several programs behind it, and a rule that you change when a program comes or goes.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this project again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"nft.8","note":"Writes the rules, and shows them. The answer of step 4 is in this page."},{"page":"ss.8","note":"Shows at which addresses and ports programs listen."},{"page":"curl.1","note":"Gets a web page, as wget does."},{"page":"ip-address.8","note":"Shows the addresses of a host."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this project</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p>This page adds two modules of Debian’s kernel to nftables.</p>
+<p class="source-links"><a href="../../nft-modules/NOTICE.txt">Notice of the two modules</a> <a href="../../nft-modules/LICENCES.txt">Their licence</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
