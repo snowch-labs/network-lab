@@ -1,0 +1,54 @@
+# A web server whose firewall has two rules that fit the same host: the example of lesson 10.2.
+#
+#   pc, kiosk ---- lan ---- web
+#   10.0.1.10, .66          10.0.1.80
+version: 1
+name: fw-two-rules
+title: Two rules for one host
+description: A pc, a kiosk, and a web server with a firewall of its own.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  firewall:
+    description: lets everybody have the page, and drops what comes from the kiosk
+    start: "nft add table ip guard && nft add chain ip guard incoming '{ type filter hook input priority 0; policy accept; }' && nft add rule ip guard incoming tcp dport 80 accept && nft add rule ip guard incoming ip saddr 10.0.1.66 drop"
+    stop: 'nft delete table ip guard'
+    check: 'nft list table ip guard'
+  website:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of all three"}
+
+hosts:
+  pc:
+    description: a host that may have the page
+    networks: {lan: 10.0.1.10}
+    services: [gives-up-soon]
+  kiosk:
+    description: a host that should not reach web
+    networks: {lan: 10.0.1.66}
+    services: [gives-up-soon]
+  web:
+    description: the web server, with a firewall
+    networks: {lan: 10.0.1.80}
+    services: [firewall, website]
+    files:
+      /srv/www/index.html: {content: "Welcome to the museum.\n"}
+
+checks:
+  pc-gets-the-page:
+    description: the pc gets web's page
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.0.1.80
+    timeout: 60
+    expect: {contains: "Welcome to the museum."}

@@ -1,0 +1,127 @@
+# A web server whose firewall has a rule too far down: the network to fix in lesson 10.2.
+#
+#   pc, laptop ---- office ---- r1 ---- hall ---- web, visitor
+#   10.7.1.10, .66    10.7.1.1  10.7.2.1    10.7.2.80, .50
+#
+# The office may have the page at port 8080, but not the stolen laptop. The fault: the rule for the office stands below the
+# one that drops port 8080.
+version: 1
+name: fw-late-rule
+title: The office is locked out
+description: An office with a pc and a stolen laptop, a router, and a web server with a firewall beside a visitor.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  firewall:
+    description: drops everything from the laptop, and lets only the office have port 8080
+    start: "nft add table ip door && nft add chain ip door entry '{ type filter hook input priority 0; policy accept; }' && nft add rule ip door entry ip saddr 10.7.1.66 drop && nft add rule ip door entry ip saddr 10.7.1.0/24 tcp dport 8080 accept && nft add rule ip door entry tcp dport 8080 drop"
+    stop: 'nft delete table ip door'
+    check: 'nft list table ip door'
+  website:
+    description: a page for everybody, at port 80
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  staff-page:
+    description: a page for the office, at port 8080
+    start: 'httpd -h /srv/admin -p 8080'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :8080" | grep -q LISTEN'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the office"}
+  hall: {subnet: 10.7.2.0/24, description: "the network of the web server and of visitors"}
+
+hosts:
+  pc:
+    description: a pc in the office
+    networks: {office: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [gives-up-soon]
+  laptop:
+    description: a stolen laptop, with an address of the office
+    networks: {office: 10.7.1.66}
+    gateway: 10.7.1.1
+    services: [gives-up-soon]
+  r1:
+    description: the router between the two networks
+    networks: {office: 10.7.1.1, hall: 10.7.2.1}
+    forwarding: true
+  web:
+    description: the web server, with two pages and a firewall
+    networks: {hall: 10.7.2.80}
+    gateway: 10.7.2.1
+    services: [firewall, website, staff-page]
+    files:
+      /srv/www/index.html: {content: "Welcome to the town hall.\n"}
+      /srv/admin/index.html: {content: "For the office only.\n"}
+  visitor:
+    description: a host in the hall
+    networks: {hall: 10.7.2.50}
+    gateway: 10.7.2.1
+    services: [gives-up-soon]
+
+faults:
+  office-comes-last:
+    description: the rule for the office stands below the one that drops port 8080
+    apply:
+      - {host: web, run: "nft flush chain ip door entry && nft add rule ip door entry ip saddr 10.7.1.66 drop && nft add rule ip door entry tcp dport 8080 drop && nft add rule ip door entry ip saddr 10.7.1.0/24 tcp dport 8080 accept"}
+    revert:
+      - {host: web, run: "nft flush chain ip door entry && nft add rule ip door entry ip saddr 10.7.1.66 drop && nft add rule ip door entry ip saddr 10.7.1.0/24 tcp dport 8080 accept && nft add rule ip door entry tcp dport 8080 drop"}
+
+checks:
+  pc-gets-the-office-page:
+    description: the pc gets the page for the office
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80:8080
+    timeout: 60
+    expect: {contains: "For the office only."}
+  laptop-stays-out:
+    description: the laptop gets neither page
+    host: laptop
+    run: if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80 | grep -q . || timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80:8080 | grep -q .; then echo open; else echo closed; fi
+    timeout: 90
+    expect: {stdout: "closed"}
+  visitor-stays-out:
+    description: the visitor does not get the page for the office
+    host: visitor
+    run: if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80:8080 | grep -q .; then echo open; else echo closed; fi
+    timeout: 90
+    expect: {stdout: "closed"}
+  visitor-gets-the-page:
+    description: the visitor gets the page for everybody
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80
+    timeout: 60
+    expect: {contains: "Welcome to the town hall."}
+  web-has-both-pages:
+    description: the program with the page for the office still runs on web
+    host: web
+    run: ss -lnt "sport = :8080"
+    expect: {contains: "LISTEN"}
+  list-is-there:
+    description: web has the list entry in the table door
+    host: web
+    run: nft list chain ip door entry
+    expect: {regex: "hook input"}
+  rule-for-the-laptop:
+    description: a rule in the list drops what comes from the laptop
+    host: web
+    run: nft list chain ip door entry
+    expect: {regex: "ip saddr 10\\.7\\.1\\.66 (drop|reject)"}
+  rule-for-the-office:
+    description: a rule in the list accepts the office at port 8080
+    host: web
+    run: nft list chain ip door entry
+    expect: {regex: "ip saddr 10\\.7\\.1\\.(0/24|10) .*accept"}
+  rule-for-the-rest:
+    description: a rule in the list drops port 8080
+    host: web
+    run: nft list chain ip door entry
+    expect: {regex: "tcp dport 8080 (drop|reject)"}

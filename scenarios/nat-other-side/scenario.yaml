@@ -1,0 +1,89 @@
+# An office whose router translates on the wrong side: the network to fix in lesson 9.1.
+#
+#   pc ---- office ---- r1 ---- line ---- isp ---- far ---- web
+#   10.7.1.10   10.7.1.1  192.0.2.2   192.0.2.1  198.51.100.1  198.51.100.80
+#                   eth1  eth0
+#
+# The fault: r1's rule names eth1, the office's side. Here the line to the provider is on eth0, unlike in the example.
+version: 1
+name: nat-other-side
+title: No reply from the internet
+description: A pc with a private address, the office's router, the provider's router, and a server on the internet.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  share-address:
+    description: r1 puts its own address into the packets that go out to the provider
+    start: "nft add table ip nat && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }' && nft add rule ip nat postrouting oifname eth0 masquerade"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+
+networks:
+  line: {subnet: 192.0.2.0/24, description: "the office's line to its provider"}
+  office: {subnet: 10.7.1.0/24, description: "the office, with private addresses"}
+  far: {subnet: 198.51.100.0/24, description: "a network on the internet"}
+
+hosts:
+  pc:
+    description: a pc in the office
+    networks: {office: 10.7.1.10}
+    gateway: 10.7.1.1
+  r1:
+    description: the office's router
+    networks: {line: 192.0.2.2, office: 10.7.1.1}
+    forwarding: true
+    gateway: 192.0.2.1
+    services: [share-address]
+  isp:
+    description: the router of the internet provider
+    networks: {line: 192.0.2.1, far: 198.51.100.1}
+    forwarding: true
+  web:
+    description: a server on the internet
+    networks: {far: 198.51.100.80}
+    gateway: 198.51.100.1
+
+faults:
+  rule-names-the-office:
+    description: the rule is for packets that leave towards the office
+    apply:
+      - {host: r1, run: "nft flush chain ip nat postrouting && nft add rule ip nat postrouting oifname eth1 masquerade"}
+    revert:
+      - {host: r1, run: "nft flush chain ip nat postrouting && nft add rule ip nat postrouting oifname eth0 masquerade"}
+
+checks:
+  pc-reaches-web:
+    description: the pc gets a reply from web
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 198.51.100.80
+    expect: {regex: "1 (packets )?received"}
+  only-outside-changed:
+    description: no rule changes the source address of packets that go into the office
+    host: r1
+    run: nft list chain ip nat postrouting | grep -E "masquerade|snat" | grep -vE "oif(name)? (\"eth0\"|!= \"eth1\")|iif(name)? \"eth1\"|ip saddr (10\.7\.|10\.0\.0\.0/8)|ip daddr != 10\.7\."
+    expect: {status: 1}
+  isp-knows-no-office:
+    description: the provider's router has no route to the office, as at first
+    host: isp
+    run: ip route | grep -E "^(10\.|default)"
+    expect: {status: 1}
+  web-as-it-was:
+    description: web has its gateway and no route to the office, as at first
+    host: web
+    run: ip route | grep -v " proto kernel "
+    expect: {regex: "^default via 198\\.51\\.100\\.1 dev eth0 *$"}
+  list-is-there:
+    description: r1 has the list postrouting in the table nat
+    host: r1
+    run: nft list chain ip nat postrouting
+    expect: {contains: "hook postrouting"}
+  rule-for-outside:
+    description: a rule in r1's list is for packets that leave through eth0
+    host: r1
+    run: nft list chain ip nat postrouting
+    expect: {regex: "oif(name)? \"eth0\" (masquerade|snat to 192\\.0\\.2\\.2)"}
+  a-rule-is-there:
+    description: r1's list has a rule that changes the source address
+    host: r1
+    run: nft list chain ip nat postrouting
+    expect: {regex: "(masquerade|snat )"}

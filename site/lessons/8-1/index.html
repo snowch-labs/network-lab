@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>8.1 A host without an address · Chapter 8 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../shell/app-status.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../network-lab.css?v=e922525df5ec">
+<script src="../../theme.js?v=e922525df5ec"></script>
+<script src="../machine/libv86.js?v=e922525df5ec"></script>
+<script type="module" src="lesson.mjs?v=e922525df5ec"></script>
+<script type="module" src="../../app.mjs?v=e922525df5ec"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/dhcp-dns/">Chapter 8: DHCP and DNS</a> <span>Lesson 1 of 5</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="dhcp-dns-1">
+<h1 aria-describedby="lesson-place">8.1 A host without an address</h1>
+<div class="intro">
+<p>The pc has just been switched on. It has no address yet, and nobody will type one. On its network there is a server that gives addresses to hosts.</p>
+<p>The program <code>dhclient</code> asks for an address. With <code>-v</code> it prints each message that it sends or gets.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">One network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="A pc, a server and a printer on the network net1. The pc has no address. The server has 10.0.1.2, and the printer 10.0.1.20."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><line class="net-wire" x1="206" y1="58" x2="206" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-label" x="58" y="88" text-anchor="middle">no address</text><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">net1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.2</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">printer</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> dhclient -v eth0</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">To whom does the pc send its first message?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><span class="choice-words">To the server:</span><code class="choice-output">DHCPDISCOVER on eth0 to 10.0.1.2 port 67</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><span class="choice-words">To every host on its network:</span><code class="choice-output">DHCPDISCOVER on eth0 to 255.255.255.255 port 67</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><span class="choice-words">To nobody:</span><code class="choice-output">send_packet: Network is unreachable</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The pc does not know yet that there is a server at 10.0.1.2. So it asks every host on its network, and the server answers.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The pc does not know who can help it, so it asks every host on its network. The server answers.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The pc has a hardware address, and that is enough for a message on its own network. It asks every host there, and the server answers.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The pc does not know who can help it, so it asks every host on its network. The server answers.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-whole" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">Internet Systems Consortium DHCP Client 4.4.3-P1
+Copyright 2004-2022 Internet Systems Consortium.
+All rights reserved.
+For info, please visit https://www.isc.org/software/dhcp/
+
+Listening on LPF/eth0/9e:f8:49:1e:73:79
+Sending on   LPF/eth0/9e:f8:49:1e:73:79
+Sending on   Socket/fallback
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 4
+DHCPOFFER of 10.0.1.100 from 10.0.1.2
+DHCPREQUEST for 10.0.1.100 on eth0 to 255.255.255.255 port 67
+DHCPACK of 10.0.1.100 from 10.0.1.2
+bound to 10.0.1.100 -- renewal in 1477 seconds.</pre><p>The first lines only name the program, its makers, and the interface with its hardware address. Then come the four messages of <strong>DHCP</strong>, the <em>Dynamic Host Configuration Protocol</em>:</p><div class="table-box"><table>
+<thead><tr><th>Message</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td>DHCPDISCOVER</td><td>The pc: is there anybody who gives addresses?</td></tr>
+<tr><td>DHCPOFFER</td><td>The server: you can have 10.0.1.100.</td></tr>
+<tr><td>DHCPREQUEST</td><td>The pc: I take 10.0.1.100.</td></tr>
+<tr><td>DHCPACK</td><td>The server: it is yours. <em>ACK</em> is short for <em>acknowledge</em>.</td></tr>
+</tbody>
+</table></div><p>The address <strong>255.255.255.255</strong> means every host on this network. The third message goes to everybody as well. There can be several servers, and so each of them hears which offer the pc took.</p><h3>A router does not pass such a message on</h3><p>So each network needs a DHCP server of its own, or a router that asks a distant server for it.</p><h3>The address is on loan</h3><p>This is called a <em>lease</em>, and here it is for one hour. After about half of that time the program asks for more, and that is the <em>renewal</em> in the last line. It goes on in the background for this. When you look at the interface, such an address is <em>dynamic</em>, and <code>valid_lft</code> counts the seconds that are left:</p><pre class="code-block code-form">ip addr show dev eth0</pre><pre class="output output-fixed">inet 10.0.1.100/24 brd 10.0.1.255 scope global dynamic eth0
+   valid_lft 3568sec preferred_lft 3568sec</pre><h3>The server is a program too</h3><p>Here it is <code>dnsmasq</code>, which is in many home routers. The first command shows whether it runs, with its number and its name, or prints nothing. The second one starts it. If it runs already, that one says <em>Address already in use</em>:</p><pre class="code-block code-form">pgrep -a dnsmasq</pre><pre class="code-block code-form">dnsmasq</pre><h3>When nobody answers</h3><p>The pc asks a few times, and then it gives up:</p><pre class="output output-fixed">No DHCPOFFERS received.
+No working leases in persistent database - sleeping.</pre><p>The second line says that it has no older lease that it could go on with. It tries again after some minutes. In these labs it gives up after ten seconds. Without that setting, this program does so after a minute.</p>
+<p class="takeaway"><strong>Remember:</strong> a host without an address asks everybody on its network, and a DHCP server there gives it one on loan.</p>
+</div>
+<details class="step-more"><summary>What do all the other words mean?</summary>
+<dl class="flag-list">
+<dt><code>LPF</code></dt><dd>The way in which this program reads and sends whole frames, so that it needs no address.</dd>
+<dt><code>Socket/fallback</code></dt><dd>A second, ordinary way to send. The program uses it when it has an address.</dd>
+<dt><code>port</code></dt><dd>The number under which DHCP servers wait for messages. Chapter 12.</dd>
+<dt><code>interval</code></dt><dd>If nobody answers, the program asks again after so many seconds. It chooses the number by chance.</dd>
+<dt><code>bound</code></dt><dd>The pc uses this address now.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, run this twice. Which number gets smaller?<pre class="code-block code-form">ip addr show dev eth0</pre></li>
+<li>Give the address back, and look again. The first command also says that it ended the program that was still running:<pre class="code-block code-form">dhclient -r eth0</pre><pre class="code-block code-form">ip addr show dev eth0</pre></li>
+<li>Ask for an address again. Do you get the same one?<pre class="code-block code-form">dhclient -v eth0</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="Two offices and two routers. pc-1 is on net1 with r1, and has its address from DHCP. r1 has 10.7.1.1, and 10.7.12.1 on net12. r2 has 10.7.12.2, and 10.7.2.1 on net2. pc-2 is on net2, and has no address."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-1</text><text class="net-label" x="58" y="88" text-anchor="middle">from DHCP</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.12.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">pc-2</text><text class="net-label" x="354" y="224" text-anchor="middle">no address</text><text class="net-label" x="132" y="34" text-anchor="middle">net1</text><text class="net-label" x="280" y="34" text-anchor="middle">net12</text><text class="net-label" x="346" y="142" text-anchor="end">net2</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> Two offices, and a router in each. A router here is also the DHCP server for its office: r1 for net1, and r2 for net2. pc-1 has its address. pc-2 gets no answer.</p>
+<p><strong>Should work:</strong> pc-2 has an address from DHCP, and gets a reply from 10.7.1.1.</p>
+<ol class="step-how">
+<li>On pc-2, ask for an address:<pre class="code-block code-form">dhclient -v eth0</pre></li>
+<li>Who should answer on pc-2's network? On that host, see whether the DHCP server runs:<pre class="code-block code-form">pgrep -a dnsmasq</pre></li>
+<li>Mend it. Then ask again on pc-2.</li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 8.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/dhcp-dns/">Back to Chapter 8</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"dhclient.8","anchor":"options","note":"dhclient -v eth0 asks for an address, and prints each message. With -r in place of -v it gives the address back."},{"page":"dnsmasq.8","anchor":"description","note":"dnsmasq starts the server that gives addresses."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../7-task/">Chapter 7 task</a><a rel="next" href="../8-2/">8.2 Can the pc leave its network?</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

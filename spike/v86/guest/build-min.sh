@@ -69,6 +69,21 @@ echo /bin/busybox /lib/ld-linux.so.2 /boot/vmlinuz-* | tr ' ' '\n' >> /tmp/guest
 sort -u /tmp/guest-files | while read f; do
   for g in "$f" "$(readlink -f "$f")" "${f#/usr}" "/usr$f"; do dpkg -S "$g" 2>/dev/null && break; done
 done | cut -d: -f1 | tr ', ' '\n\n' | grep -v '^$' | sort -u | xargs dpkg-query -W -f='${Package} ${Version} ${source:Package} ${source:Version}\n' | sort >> /out/packages.txt
+# The copyright file of each of these packages, as Debian ships it, and the licence texts that they name. The machine
+# holds these packages, so the site serves this beside its notice: site/lessons/machine/LICENCES-guest.txt.
+{
+  echo "The copyright files of the Debian packages in the emulated machine (lab.bin.gz), and the licence texts that they"
+  echo "name. Written by spike/v86/guest/build-min.sh. spike/v86/guest/packages.txt has the version and the source of each."
+  grep -v '^#' /out/packages.txt | while read p v s sv; do
+    printf '\n\n==================== %s %s (source package %s %s) ====================\n\n' "$p" "$v" "$s" "$sv"
+    cat "$(readlink -f /usr/share/doc/$p/copyright)" || exit 1
+  done
+  for f in /usr/share/common-licenses/*; do
+    [ -L "$f" ] && continue
+    printf '\n\n==================== The text of %s ====================\n\n' "$f"; cat "$f"
+  done
+} > /out/licences.txt
+[ "$(grep -c '^==================== .* (source package ' /out/licences.txt)" = "$(grep -vc '^#' /out/packages.txt)" ]
 for m in modprobe insmod lsmod depmod; do rm -f $R/bin/$m; ln -s kmod $R/bin/$m; done
 rm -f $R/bin/sh; ln -s dash $R/bin/sh
 echo 'export PS1="\h:\w# "' > $R/root/.bashrc
@@ -83,7 +98,7 @@ echo 'nobody:x:65534:65534::/nonexistent:/usr/sbin/nologin' >> $R/etc/passwd; ec
 printf 'nogroup:x:65534:\ndip:x:30:\nunbound:x:103:\n' >> $R/etc/group
 # only the kernel modules the labs need, with dependencies
 K=$(ls /lib/modules); mkdir -p $R/lib/modules/$K
-for m in veth bridge 8021q vxlan sch_netem sch_prio sch_tbf sch_htb sch_fq tcp_bbr wireguard mpls_router mpls_iptunnel vrf nf_tables nft_chain_nat nft_ct nft_masq dummy macvlan ipip ip_gre ip6_tunnel tun ifb act_mirred cls_bpf sch_ingress loop squashfs; do
+for m in veth bridge 8021q vxlan sch_netem sch_prio sch_tbf sch_htb sch_fq tcp_bbr wireguard mpls_router mpls_iptunnel vrf nf_tables nft_chain_nat nft_ct nft_nat nft_masq nft_redir nft_reject_ipv4 dummy macvlan ipip ip_gre ip6_tunnel tun ifb act_mirred cls_bpf sch_ingress loop squashfs; do
   modprobe -S $K --show-depends $m 2>/dev/null | awk '/^insmod/ {print $2}'
 done | sort -u | while read f; do mkdir -p $R$(dirname $f); cp $f $R$f; done
 cp /lib/modules/$K/modules.order /lib/modules/$K/modules.builtin* $R/lib/modules/$K/

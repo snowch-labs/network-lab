@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>8.3 Who knows the address of a name? · Chapter 8 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../shell/app-status.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../network-lab.css?v=e922525df5ec">
+<script src="../../theme.js?v=e922525df5ec"></script>
+<script src="../machine/libv86.js?v=e922525df5ec"></script>
+<script type="module" src="lesson.mjs?v=e922525df5ec"></script>
+<script type="module" src="../../app.mjs?v=e922525df5ec"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/dhcp-dns/">Chapter 8: DHCP and DNS</a> <span>Lesson 3 of 5</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="dhcp-dns-3">
+<h1 aria-describedby="lesson-place">8.3 Who knows the address of a name?</h1>
+<div class="intro">
+<p>The web server has a name, www.shop.test. To send it a packet, the pc needs its address.</p>
+<p>The pc has its settings from DHCP. On it, the program <code>dig</code> asks for the address of a name. One of its last lines says which host answered.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network of the pc, and the web server behind r1</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 256" role="img" aria-label="The pc is on net1, with r1 at 10.0.1.1 and a server at 10.0.1.2. r1 has 10.0.3.1 on net3. The web server has 10.0.3.10 there, and the name www.shop.test."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><line class="net-wire" x1="206" y1="58" x2="206" y2="160"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">net1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r1</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.3.1</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">server</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.0.1.2</text><text class="net-label" x="346" y="142" text-anchor="end">net3</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">web</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.0.3.10</text><text class="net-label" x="354" y="244" text-anchor="middle">www.shop.test</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> dig www.shop.test</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">Which host answers the pc?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">;; SERVER: 10.0.3.10#53(10.0.3.10) (UDP)</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">;; SERVER: 10.0.1.1#53(10.0.1.1) (UDP)</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">;; SERVER: 10.0.1.2#53(10.0.1.2) (UDP)</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> To ask the web server, the pc would need its address, and that is what it wants to know. It asks the server at 10.0.1.2, which DHCP has named.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> A router passes packets on, and here it knows no names. The pc asks the server at 10.0.1.2, which DHCP has named.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> When the pc got its address by DHCP, it was also told to ask 10.0.1.2 for names.</template>
+<template data-feedback=""><strong>The answer is C.</strong> When the pc got its address by DHCP, it was also told to ask 10.0.1.2 for names.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-whole" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">; &lt;&lt;&gt;&gt; DiG 9.18.49-1~deb12u3-Debian &lt;&lt;&gt;&gt; www.shop.test
+;; global options: +cmd
+;; Got answer:
+;; -&gt;&gt;HEADER&lt;&lt;- opcode: QUERY, status: NOERROR, id: 28011
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+;; QUESTION SECTION:
+;www.shop.test. IN A
+
+;; ANSWER SECTION:
+www.shop.test. 300 IN A 10.0.3.10
+
+;; Query time: 4 msec
+;; SERVER: 10.0.1.2#53(10.0.1.2) (UDP)
+;; WHEN: Tue Dec 29 02:17:47 UTC 2026
+;; MSG SIZE  rcvd: 58</pre><p>dig prints a lot. You need three things:</p><ol>
+<li><strong>status</strong> says how it went. <em>NOERROR</em>: the server found nothing wrong with the question. <em>NXDOMAIN</em>: there is no such name.</li>
+<li><strong>ANSWER SECTION</strong> has the answer, if there is one: the address of www.shop.test is 10.0.3.10. Such a line is called a <em>record</em>.</li>
+<li><strong>SERVER</strong> is the host that answered.</li>
+</ol><p>The system of names and the servers that know them is called <strong>DNS</strong>, the <em>Domain Name System</em>. The server that a host asks is its <strong>resolver</strong>.</p><h3>A host finds its resolver in a file</h3><p>Run this on the pc:</p><pre class="code-block code-form">cat /etc/resolv.conf</pre><p>It prints:</p><pre class="output output-fixed">nameserver 10.0.1.2</pre><p>Here the DHCP client wrote it. On a host that is set by hand, you write it yourself. This makes a file with one line, and what was in it before is gone:</p><pre class="code-block code-form">echo nameserver ADDRESS &gt; /etc/resolv.conf</pre><h3>Other programs ask as well</h3><p>Give ping a name, and it asks the resolver first. Its first line shows the address that it got:</p><pre class="output output-fixed">PING www.shop.test (10.0.3.10) 56(84) bytes of data.</pre><h3>When no resolver answers</h3><p>Ping sends nothing at all to the web server:</p><pre class="output output-fixed">ping: www.shop.test: Temporary failure in name resolution</pre><p>The web server and the way to it can be fine. So when a name does not work, try the address. In the same case, dig says whom it asked, and that <em>no servers could be reached</em>. When it says <em>connection refused</em>, the host is there, but no program on it answers questions about names.</p><h3>Watch for</h3><p>A host also has a short list of its own, <code>/etc/hosts</code>. Most programs look there first, and dig does not. So ping and dig can give different addresses for one name.</p><p>On many machines, a program writes <code>/etc/resolv.conf</code>, as DHCP does here. Then a change by hand is lost the next time that it does.</p>
+<p class="takeaway"><strong>Remember:</strong> a host asks its resolver for the address of a name, and <code>/etc/resolv.conf</code> says who that is.</p>
+</div>
+<details class="step-more"><summary>What do all the other words mean?</summary>
+<dl class="flag-list">
+<dt>the first lines</dt><dd>The version of dig, and your command. <em>+cmd</em> means that it prints these lines.</dd>
+<dt><code>opcode</code>, <code>id</code></dt><dd>The kind of message, and a number that a question and its answer share.</dd>
+<dt><code>qr</code></dt><dd>This message is an answer.</dd>
+<dt><code>aa</code></dt><dd>The server has this name in a list of its own. Lesson 8.4.</dd>
+<dt><code>rd</code>, <code>ra</code></dt><dd>The pc asked the server to search for the answer, if need be, and this server does so. Lesson 8.4.</dd>
+<dt><code>QUERY</code>, <code>ANSWER</code>, <code>AUTHORITY</code>, <code>ADDITIONAL</code></dt><dd>How many lines each part of the message has.</dd>
+<dt><code>OPT</code>, <code>EDNS</code>, <code>udp</code></dt><dd>An addition to the first form of DNS. The number is the size of the largest message that this server takes, in bytes.</dd>
+<dt><code>300</code></dt><dd>For how many seconds the answer may be kept. Lesson 8.5.</dd>
+<dt><code>IN</code></dt><dd>Internet. It is always there.</dd>
+<dt><code>A</code></dt><dd>The record is an address.</dd>
+<dt><code>#53</code>, <code>UDP</code></dt><dd>The number under which such servers wait for questions, and the way in which the question travels. Chapter 12.</dd>
+<dt><em>Query time</em>, <code>WHEN</code>, <em>MSG SIZE</em></dt><dd>How long it took, when it was, and the size of the answer.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, ping the web server by its name. Which address does the first line show?<pre class="code-block code-form">ping -c 1 www.shop.test</pre></li>
+<li>Ask for a name that does not exist. What is the status now?<pre class="code-block code-form">dig nosuch.shop.test</pre></li>
+<li>On the server, look at the lines that begin with <em>host-record</em>. Which other name does it know?<pre class="code-block code-form">cat /etc/dnsmasq.d/office.conf</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 256" role="img" aria-label="pc-1 at 10.7.1.10 and pc-2 at 10.7.1.11 are on net1, with r1 at 10.7.1.1 and dns at 10.7.1.53. r1 has 10.7.3.1 on net3. The web server has 10.7.3.10 there, and the name www.shop.test."><line class="net-wire" x1="104" y1="50" x2="174" y2="96"/><line class="net-wire" x1="104" y1="180" x2="174" y2="122"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-1</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">pc-2</text><text class="net-addr" x="58" y="224" text-anchor="middle">10.7.1.11</text><line class="net-wire" x1="308" y1="50" x2="214" y2="96"/><line class="net-wire" x1="194" y1="122" x2="206" y2="160"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><rect class="net-switch" x="160" y="95" width="68" height="28" rx="14"/><text class="net-label" x="194" y="114" text-anchor="middle">net1</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">dns</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.7.1.53</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r1</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.3.1</text><text class="net-label" x="346" y="142" text-anchor="end">net3</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">web</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.7.3.10</text><text class="net-label" x="354" y="244" text-anchor="middle">www.shop.test</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network, with two pcs.</strong> On these pcs, the settings were typed by hand. pc-2 reaches the web server by its name. pc-1 reaches it only by its address.</p>
+<p><strong>Should work:</strong> pc-1 gets a reply from www.shop.test by its name, and dig shows 10.7.3.10 there.</p>
+<ol class="step-how">
+<li>On pc-1, ping the name, and then the address:<pre class="code-block code-form">ping -c 1 www.shop.test</pre><pre class="code-block code-form">ping -c 1 10.7.3.10</pre></li>
+<li>Which host does each pc ask for names? Run this on both:<pre class="code-block code-form">cat /etc/resolv.conf</pre><p>A line that begins with <code>#</code> is only a note.</p></li>
+<li>Mend the file on pc-1.</li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 8.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/dhcp-dns/">Back to Chapter 8</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"dig.1","anchor":"simple-usage","note":"dig NAME asks for the address that belongs to a name."},{"page":"resolv.conf.5","anchor":"nameserver","note":"The file that says which host this one asks for names."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../8-2/">8.2 Can the pc leave its network?</a><a rel="next" href="../8-4/">8.4 Ask the server at the top</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

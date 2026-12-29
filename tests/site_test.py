@@ -58,7 +58,7 @@ for part in (r"\\036S%s", r"\\036E%s %s", "timeout -s INT 60 on ${host}", "lab-u
         fail.append(f"the lessons' machine code no longer has {part}")
 # No inline code in a lesson's text holds a space or an operator (course design guide). In chapter 1
 # that goes for the feedback and the hints too; words to search a manual for are the exception.
-SEARCH = {"new protocol address", "change the state", "ip route"}
+SEARCH = {"addresses to names", "NAT STATEMENTS", "new protocol address", "change the state", "ip route"}
 for page in sorted([*SITE.glob("lessons/*/index.html"), *SITE.glob("projects/*/index.html")]):
     text = page.read_text()
     # Lesson 5.4's feedback and hints are older than the rule; they are left as they were.
@@ -86,6 +86,11 @@ for folder in sorted(path for path in SITE.glob("lessons/*") if path.is_dir() an
 for path in sorted(SITE.rglob("*")):
     if path.is_file() and path.name in MACHINE_FILES - {"NOTICE.txt", "files.sha256"} and SITE / "lessons" not in path.parents:
         fail.append(f"{path.relative_to(ROOT)} is a copy of a machine file outside lessons/")
+# The licences of everything in the machine are served beside its notice.
+licences = (SITE / "lessons/machine/LICENCES-guest.txt").read_text()
+for row in (ROOT / "spike/v86/guest/packages.txt").read_text().splitlines():
+    if row and not row.startswith("#") and "= {} {} (source package {} {}) =".format(*row.split()) not in licences:
+        fail.append(f"lessons/machine/LICENCES-guest.txt does not have the copyright file of {row.split()[0]}")
 # The size that the download shows is the size of its file.
 size = (SITE / "lessons/machine/lab.bin.gz").stat().st_size
 if f"bytes: {size}," not in (SITE / "lessons/machine/machine.mjs").read_text():

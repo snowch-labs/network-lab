@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task Bring up a small network · Chapter 8 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../shell/app-status.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../network-lab.css?v=e922525df5ec">
+<script src="../../theme.js?v=e922525df5ec"></script>
+<script src="../machine/libv86.js?v=e922525df5ec"></script>
+<script type="module" src="lesson.mjs?v=e922525df5ec"></script>
+<script type="module" src="../../app.mjs?v=e922525df5ec"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/dhcp-dns/">Chapter 8: DHCP and DNS</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="dhcp-dns-task">
+<h1 aria-describedby="lesson-place">Task Bring up a small network</h1>
+<div class="intro">
+<p>A new office. Its server will give the addresses, and it will answer questions about names. Nothing runs there yet, and the two pcs have no address.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The office, and the web server behind r1</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 256" role="img" aria-label="pc-1 and pc-2 are on net1 and have no address. r1 has 10.7.1.1 on net1, and the server 10.7.1.2. r1 has 10.7.3.1 on net3. The web server has 10.7.3.10 there, and the name www.shop.test."><line class="net-wire" x1="104" y1="50" x2="174" y2="96"/><line class="net-wire" x1="104" y1="180" x2="174" y2="122"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-1</text><text class="net-label" x="58" y="88" text-anchor="middle">no address</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">pc-2</text><text class="net-label" x="58" y="224" text-anchor="middle">no address</text><line class="net-wire" x1="308" y1="50" x2="214" y2="96"/><line class="net-wire" x1="194" y1="122" x2="206" y2="160"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><rect class="net-switch" x="160" y="95" width="68" height="28" rx="14"/><text class="net-label" x="194" y="114" text-anchor="middle">net1</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">server</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.7.1.2</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r1</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.3.1</text><text class="net-label" x="346" y="142" text-anchor="end">net3</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">web</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.7.3.10</text><text class="net-label" x="354" y="244" text-anchor="middle">www.shop.test</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: addresses and a name</h2>
+<p data-fix-goal>On the server, the file <code>/etc/dnsmasq.d/office.conf</code> has gaps, written in capitals:</p><pre class="output output-fixed">dhcp-range=FIRST,LAST,1h
+dhcp-option=option:router,GATEWAY
+dhcp-option=option:dns-server,RESOLVER
+host-record=www.shop.test,WEB
+local=/shop.test/</pre><p>The line with <em>host-record</em> gives a name its address. The last line says that this server knows all names that end in shop.test, and need not ask anybody else for them.</p><p>Fill each gap with an address:</p><ul>
+<li>The pcs get addresses from 10.7.1.100 to 10.7.1.199.</li>
+<li>The others you find in the picture. www.shop.test is the name of web.</li>
+</ul>
+<p><strong>Done when:</strong> both pcs have an address from this server, and both get a reply from www.shop.test by its name.</p>
+<h3>Where to look</h3>
+<ul>
+<li>Filling a gap works like changing an address in a file: <a href="../8-2/">8.2 Can the pc leave its network?</a></li>
+<li>Starting the server, and asking for an address: <a href="../8-1/">8.1 A host without an address</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Set the network up">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find an option in the manual</h2>
+<p>Sometimes you have an address, for example from a log, and want to know which name belongs to it. dig can ask that way round too.</p>
+<p><strong>Which option?</strong> Type it as the manual writes it.</p>
+<p>The answer is in the manual page for dig. Search it for <code>addresses to names</code>, or look through the options:</p>
+<pre class="code-block code-form">man dig</pre>
+<form class="term-form"><label for="question-word">The option</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the option</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 8 done.</strong> You brought up an office where every host gets its address by itself, and finds others by their names.</p><a class="button primary" href="../../chapters/dhcp-dns/">Back to Chapter 8</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"dig.1","anchor":"options","note":"The options of dig. The one that part 2 asks for is among them."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../8-5/">8.5 A name gets a new address</a><a rel="next" href="../../chapters/dhcp-dns/">Chapter 8 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

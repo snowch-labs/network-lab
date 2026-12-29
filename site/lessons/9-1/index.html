@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>9.1 Can the office reach the internet? · Chapter 9 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../shell/app-status.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../network-lab.css?v=e922525df5ec">
+<script src="../../theme.js?v=e922525df5ec"></script>
+<script src="../machine/libv86.js?v=e922525df5ec"></script>
+<script type="module" src="lesson.mjs?v=e922525df5ec"></script>
+<script type="module" src="../../app.mjs?v=e922525df5ec"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/nat/">Chapter 9: Address translation</a> <span>Lesson 1 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="nat-1">
+<h1 aria-describedby="lesson-place">9.1 Can the office reach the internet?</h1>
+<div class="intro">
+<p>The office uses <strong>private addresses</strong>. Everybody may use the ones that begin with 10 in a network of their own, and very many do. So no router on the internet has a route to them.</p>
+<p>r1 is the office's router, and isp is the router of its internet provider. Each of them knows the way to web, a server on the internet.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">An office, its provider, and a server on the internet</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="A line of four. The pc in the office has 10.0.1.10. r1 has 10.0.1.1 in the office, and 203.0.113.2 on the line to isp. isp has 203.0.113.1 there, and 198.51.100.1 on another network. The server web has 198.51.100.80 there."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">203.0.113.2</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">isp</text><text class="net-addr" x="354" y="88" text-anchor="middle">203.0.113.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">198.51.100.1</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">web</text><text class="net-addr" x="354" y="224" text-anchor="middle">198.51.100.80</text><text class="net-label" x="132" y="34" text-anchor="middle">office</text><text class="net-label" x="280" y="34" text-anchor="middle">line</text><text class="net-label" x="346" y="142" text-anchor="end">far</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> ping -c 1 198.51.100.80</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does ping print between its first line and the statistics?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">64 bytes from 198.51.100.80: icmp_seq=1 ttl=62 …</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">From 203.0.113.1 icmp_seq=1 Destination Net Unreachable</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Nothing</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The ping gets to web, and web replies. But isp has no route to 10.0.1.10, so the reply is lost there.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> isp does send this message, because it has no route to 10.0.1.10. But what it could not deliver was web's reply, so the message goes to web.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The ping gets to web, and web replies. But isp has no route to 10.0.1.10, so the reply is lost there.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The ping gets to web, and web replies. But isp has no route to 10.0.1.10, so the reply is lost there.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING 198.51.100.80 (198.51.100.80) 56(84) bytes of data.
+
+--- 198.51.100.80 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms</pre><p>tcpdump on web shows the ping, the reply, and the message from isp:</p><pre class="output output-fixed">IP 10.0.1.10 &gt; 198.51.100.80: ICMP echo request, id 20, seq 1, length 64
+IP 198.51.100.80 &gt; 10.0.1.10: ICMP echo reply, id 20, seq 1, length 64
+IP 198.51.100.1 &gt; 198.51.100.80: ICMP net 10.0.1.10 unreachable, length 92</pre><p>A route on isp would not help. Thousands of its customers use 10.0.1.10 at the same time. On the real internet, many providers drop packets from private addresses even earlier.</p><h3>r1 has an address that the internet knows</h3><p>It is 203.0.113.2. So r1 can put it into each packet that goes out, in place of the pc's. web then replies to r1. r1 remembers whose packet it was, puts the pc's address back into the reply, and passes it on.</p><p>This is called <strong>address translation</strong>, or <strong>NAT</strong>, <em>network address translation</em>. Almost every home router does it.</p><h3>One rule on r1 does this</h3><pre class="code-block code-form">nft add rule ip nat postrouting oifname eth1 masquerade</pre><div class="table-box"><table>
+<thead><tr><th>Part</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td>nft add rule</td><td>Add a rule to a list</td></tr>
+<tr><td>ip nat postrouting</td><td>The list <em>postrouting</em> in the table <em>nat</em>, for IPv4. r1 has it already, and it is empty</td></tr>
+<tr><td>oifname eth1</td><td>For packets that leave through eth1. <em>oif</em> is short for <em>output interface</em></td></tr>
+<tr><td>masquerade</td><td>Put the address of that interface in place of the sender's</td></tr>
+</tbody>
+</table></div><p>A packet has two addresses. The sender's is the <strong>source address</strong>, and the other one is the <strong>destination address</strong>. <em>Masquerade</em> changes the source address.</p><p>The interface matters. eth1 leads to the internet, and eth0 to the office. Packets into the office keep the address of their sender.</p><h3>To see the rules</h3><pre class="code-block code-form">nft list ruleset</pre><pre class="output output-fixed">table ip nat {
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "eth1" masquerade
+	}
+}</pre><h3>To empty a list</h3><p>This helps when a rule in it is wrong. Name the table and the list. The list itself stays:</p><pre class="code-block code-form">nft flush chain ip TABLE CHAIN</pre><h3>Watch for</h3><p>nft takes a rule with a wrong interface without a word. So test it from the pc.</p>
+<p class="takeaway"><strong>Remember:</strong> nobody on the internet has a route to a private address, so the office's router puts its own address in its place.</p>
+</div>
+<details class="step-more"><summary>What do all the other words mean?</summary>
+<dl class="flag-list">
+<dt>type nat</dt><dd>The rules in this list change addresses.</dd>
+<dt>hook postrouting</dt><dd>The moment when a packet passes this list: after the router has chosen its route, just before it leaves.</dd>
+<dt>priority srcnat</dt><dd>The usual place among other lists at the same moment. <em>srcnat</em> is short for <em>source NAT</em>.</dd>
+<dt>policy accept</dt><dd>A packet that no rule names goes on as it is.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On r1, add the rule:<pre class="code-block code-form">nft add rule ip nat postrouting oifname eth1 masquerade</pre></li>
+<li>Ping again from the pc. What does it print now?<pre class="code-block code-form">ping -c 1 198.51.100.80</pre></li>
+<li>On r1, look at the rule, and empty the list again:<pre class="code-block code-form">nft list ruleset</pre><pre class="code-block code-form">nft flush chain ip nat postrouting</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="A line of four. The pc in the office has 10.7.1.10. r1 has 10.7.1.1 in the office, and 192.0.2.2 on the line to isp. isp has 192.0.2.1 there, and 198.51.100.1 on another network. The server web has 198.51.100.80 there."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">192.0.2.2</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">isp</text><text class="net-addr" x="354" y="88" text-anchor="middle">192.0.2.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">198.51.100.1</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">web</text><text class="net-addr" x="354" y="224" text-anchor="middle">198.51.100.80</text><text class="net-label" x="132" y="34" text-anchor="middle">office</text><text class="net-label" x="280" y="34" text-anchor="middle">line</text><text class="net-label" x="346" y="142" text-anchor="end">far</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> Another office. Its router r1 has a rule that translates, and still the pc gets no reply from web.</p>
+<p><strong>Should work:</strong> the pc gets a reply from 198.51.100.80. isp and web belong to others, so leave them as they are. Packets into the office keep the address of their sender.</p>
+<ol class="step-how">
+<li>On r1, look at the routes. Through which interface do packets leave for the internet?<pre class="code-block code-form">ip route</pre></li>
+<li>On r1, look at the rule. Which interface does it name?<pre class="code-block code-form">nft list ruleset</pre></li>
+<li>Empty the list, and add the right rule:<pre class="code-block code-form">nft flush chain ip nat postrouting</pre><pre class="code-block code-form">nft add rule ip nat postrouting oifname INTERFACE masquerade</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 9.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/nat/">Back to Chapter 9</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-route.8","anchor":"description","note":"ip route shows the routes of a host, and the interface that each one uses."},{"page":"nft.8","anchor":"ruleset","note":"nft list ruleset shows all tables, lists and rules on this host."},{"page":"nft.8","anchor":"rules","note":"nft add rule ip TABLE CHAIN RULE adds a rule at the end of a list."},{"page":"nft.8","anchor":"chains","note":"nft flush chain ip TABLE CHAIN takes all rules out of a list."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../8-task/">Chapter 8 task</a><a rel="next" href="../9-2/">9.2 A server blocks one address</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

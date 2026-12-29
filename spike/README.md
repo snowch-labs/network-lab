@@ -91,7 +91,8 @@ node bench/drive.mjs 128 min
 
 `run386.sh` passes an HTTPS proxy into the container; edit it for your own network.
 
-`out/packages.txt` lists the Debian packages in that image and the date of each archive the build
+`out/licences.txt` has the copyright file of each package and the licence texts: commit it as
+`site/lessons/machine/LICENCES-guest.txt`. `out/packages.txt` lists the Debian packages in that image and the date of each archive the build
 used. Commit it as `guest/packages.txt` together with snapshots made from the same image: the
 lessons' `NOTICE.txt` names its build time, and `tests/site_test.py` checks that they agree. To repeat
 a build from the archive as it was, add `-e DEBIAN_SNAPSHOT=YYYYMMDDTHHMMSSZ` (a snapshot.debian.org

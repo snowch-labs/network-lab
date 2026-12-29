@@ -1,0 +1,105 @@
+# A pc behind two routers that translate, and a server with a list of guests: the network to fix in lesson 9.2.
+#
+#   pc ---- home ---- r1 ---- provider ---- r2 ---- internet ---- web, stranger
+#   10.7.1.10  10.7.1.1  100.64.0.2  100.64.0.1  203.0.113.7    203.0.113.80, .66
+#
+# The fault: web's list has the pc's own address, and web never sees that one.
+version: 1
+name: nat-guest-list
+title: A server with a list of guests
+description: A pc at home, two routers that translate, a server that lets in only the addresses on its list, and a stranger.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  share-address:
+    description: the router puts its own address into the packets that go out of eth1
+    start: "nft add table ip nat && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }' && nft add rule ip nat postrouting oifname eth1 masquerade"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+  keeps-pinging:
+    description: >-
+      sends web one ping after another, because the page runs one command at a time, and tcpdump on another host needs
+      something to show
+    start: 'setsid sh -c "while :; do ping -c 1 -W 1 203.0.113.80; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+  guest-list:
+    description: a firewall that lets in only the addresses on its list
+    start: "nft add table ip guests && nft add chain ip guests incoming '{ type filter hook input priority 0; policy drop; }' && nft add rule ip guests incoming ip saddr 203.0.113.7 accept"
+    stop: 'nft delete table ip guests'
+    check: 'nft list table ip guests'
+
+networks:
+  home: {subnet: 10.7.1.0/24, description: "the pc's network"}
+  provider: {subnet: 100.64.0.0/24, description: "the provider's own network"}
+  internet: {subnet: 203.0.113.0/24, description: "stands for the internet"}
+
+hosts:
+  pc:
+    description: a pc at home, which pings web all the time
+    networks: {home: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [keeps-pinging]
+  r1:
+    description: the router at home, which translates
+    networks: {home: 10.7.1.1, provider: 100.64.0.2}
+    forwarding: true
+    gateway: 100.64.0.1
+    services: [share-address]
+  r2:
+    description: the provider's router, which translates too
+    networks: {provider: 100.64.0.1, internet: 203.0.113.7}
+    forwarding: true
+    services: [share-address]
+  web:
+    description: a server that lets in only its guests
+    networks: {internet: 203.0.113.80}
+    services: [guest-list]
+  stranger:
+    description: somebody who is not a guest
+    networks: {internet: 203.0.113.66}
+
+faults:
+  list-has-the-pc:
+    description: the list has the address that the pc sees on itself
+    apply:
+      - {host: web, run: "nft flush chain ip guests incoming && nft add rule ip guests incoming ip saddr 10.7.1.10 accept"}
+    revert:
+      - {host: web, run: "nft flush chain ip guests incoming && nft add rule ip guests incoming ip saddr 203.0.113.7 accept"}
+
+checks:
+  pc-gets-in:
+    description: the pc gets a reply from web
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 203.0.113.80
+    expect: {regex: "1 (packets )?received"}
+  stranger-stays-out:
+    description: the stranger gets no reply from web
+    host: stranger
+    run: ping -c 1 -W $LAB_TIMEOUT_SCALE 203.0.113.80
+    expect: {status: 1, regex: " 0 received"}
+  list-is-there:
+    description: web still drops what its list does not name
+    host: web
+    run: nft list chain ip guests incoming
+    expect: {contains: "policy drop"}
+  list-has-r2:
+    description: web's list has r2's address on the internet
+    host: web
+    run: nft list chain ip guests incoming
+    expect: {contains: "ip saddr 203.0.113.7 accept"}
+  list-has-r1:
+    description: web's list has r1's outside address
+    host: web
+    run: nft list chain ip guests incoming
+    expect: {contains: "ip saddr 100.64.0.2 accept"}
+  r1-translates:
+    description: r1 still puts its own address into the packets that go out
+    host: r1
+    run: nft list chain ip nat postrouting
+    expect: {contains: "oifname \"eth1\" masquerade"}
+  r2-translates:
+    description: r2 still puts its own address into the packets that go out
+    host: r2
+    run: nft list chain ip nat postrouting
+    expect: {contains: "oifname \"eth1\" masquerade"}

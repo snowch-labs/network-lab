@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>8.4 Ask the server at the top · Chapter 8 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../shell/app-status.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=e922525df5ec">
+<link rel="stylesheet" href="../../network-lab.css?v=e922525df5ec">
+<script src="../../theme.js?v=e922525df5ec"></script>
+<script src="../machine/libv86.js?v=e922525df5ec"></script>
+<script type="module" src="lesson.mjs?v=e922525df5ec"></script>
+<script type="module" src="../../app.mjs?v=e922525df5ec"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/dhcp-dns/">Chapter 8: DHCP and DNS</a> <span>Lesson 4 of 5</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="dhcp-dns-4">
+<h1 aria-describedby="lesson-place">8.4 Ask the server at the top</h1>
+<div class="intro">
+<p>Every search for a name begins at the server at the top, and here that is top.</p>
+<p>The command asks top itself for the address of the shop's web server. After <code>@</code> stands the address of the host that dig asks.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">One network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="Four hosts on net1: the pc at 10.0.1.10, the resolver at 10.0.1.53, top at 10.0.1.5 and shop at 10.0.1.20."><line class="net-wire" x1="104" y1="50" x2="174" y2="96"/><line class="net-wire" x1="308" y1="50" x2="238" y2="96"/><line class="net-wire" x1="104" y1="180" x2="174" y2="122"/><line class="net-wire" x1="308" y1="180" x2="238" y2="122"/><rect class="net-switch" x="172" y="95" width="68" height="28" rx="14"/><text class="net-label" x="206" y="114" text-anchor="middle">net1</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">resolver</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.53</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">top</text><text class="net-addr" x="58" y="224" text-anchor="middle">10.0.1.5</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">shop</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> dig @10.0.1.5 www.shop.test</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does top answer?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><span class="choice-words">The address:</span><code class="choice-output">www.shop.test.  300  IN  A  10.0.3.10</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><span class="choice-words">The name of another server:</span><code class="choice-output">shop.test.  3600  IN  NS  ns.shop.test.</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><span class="choice-words">There is no such name:</span><code class="choice-output">status: NXDOMAIN</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> top does not know this address. It knows only which server has the names of shop.test, and that is what it says.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> top does not know the address, but it knows which server to ask next: the one for shop.test.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> top does not know the address, but it knows that shop.test has a server of its own. So it names that server.</template>
+<template data-feedback=""><strong>The answer is B.</strong> top does not know the address, but it knows which server to ask next: the one for shop.test.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-whole" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>These are the lines that count:</p><pre class="output output-fixed">;; -&gt;&gt;HEADER&lt;&lt;- opcode: QUERY, status: NOERROR, id: 40358
+;; flags: qr rd; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 2
+;; WARNING: recursion requested but not available
+
+;; AUTHORITY SECTION:
+shop.test. 3600 IN NS ns.shop.test.
+
+;; ADDITIONAL SECTION:
+ns.shop.test. 3600 IN A 10.0.1.20</pre><p>There is no answer section. No server has a list of all names, and top says who can help:</p><ul>
+<li><em>NS</em> is short for <em>name server</em>. The server for all names that end in shop.test is called ns.shop.test.</li>
+<li>The additional section has the address of that server, 10.0.1.20. In the picture it is shop.</li>
+</ul><p>Handing a part of the names over to another server is called <strong>delegation</strong>.</p><h3>The resolver does the walking</h3><p>It asks one server after another, until one of them has the answer. A server that does the whole search for you is called <em>recursive</em>. With <code>+trace</code>, dig walks the same way itself, and prints each step:</p><pre class="output output-fixed">. 86400 IN NS top.
+;; Received 60 bytes from 10.0.1.53#53(10.0.1.53) in 16 ms
+
+shop.test. 3600 IN NS ns.shop.test.
+;; Received 75 bytes from 10.0.1.5#53(top) in 8 ms
+
+www.shop.test. 300 IN A 10.0.3.10
+;; Received 58 bytes from 10.0.1.20#53(ns.shop.test) in 8 ms</pre><p>Read it from the top. The single dot stands for the top of all names, and the resolver says that the server for it is top. This one names the server for shop.test, and that one has the address.</p><p>There are two kinds of servers for names:</p><div class="table-box"><table>
+<thead><tr><th>Kind</th><th>What it does</th><th>Here</th></tr></thead>
+<tbody>
+<tr><td>Recursive, a resolver</td><td>Searches for you, among all servers</td><td>resolver</td></tr>
+<tr><td>Authoritative</td><td>Answers only from its own list, and has the last word on those names</td><td>top, shop</td></tr>
+</tbody>
+</table></div><p>The <em>warning</em> in the output says the same: dig asked for a full search, and top does not search. An answer from the server that has the last word has the flag <em>aa</em>, for <em>authoritative answer</em>.</p><p>On the internet, the servers at the top are called the <em>root servers</em>. Between them and a shop there is one more step, such as the servers for <em>com</em>. Here top does both.</p><h3>The list of names is a file</h3><p>On top it is <code>/etc/unbound/names.zone</code>, and these two lines are the delegation:</p><pre class="output output-fixed">shop.test. 3600 IN NS ns.shop.test.
+ns.shop.test. 3600 IN A 10.0.1.20</pre><p>The line with <em>SOA</em>, at the beginning of such a list, has settings for the whole list.</p><p>The program that reads it here is called <code>unbound</code>. After a change it has to start again:</p><pre class="code-block code-form">pkill unbound</pre><pre class="code-block code-form">unbound</pre><h3>When the search fails</h3><p>The resolver says <em>SERVFAIL</em>: it asked, and got nothing that it could use. That is not <em>NXDOMAIN</em>, which says that the name does not exist.</p><h3>Watch for</h3><p>A resolver remembers a failure for a short time. Here that is five seconds. So after you mended something, wait a little, and ask again.</p>
+<p class="takeaway"><strong>Remember:</strong> each server knows its own part of the names, and which server has the next part. The resolver goes from one to the next.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, ask the shop's own server. Which flag is there now that was not in top's answer?<pre class="code-block code-form">dig @10.0.1.20 www.shop.test</pre></li>
+<li>Go the whole way, from the top:<pre class="code-block code-form">dig +trace www.shop.test</pre></li>
+<li>On top, look at its list. Is www.shop.test in it?<pre class="code-block code-form">cat /etc/unbound/names.zone</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="Five hosts on net1: the pc at 10.7.1.10, the resolver at 10.7.1.53, top at 10.7.1.5, shop at 10.7.1.20 and old at 10.7.1.21."><line class="net-wire" x1="104" y1="50" x2="174" y2="96"/><line class="net-wire" x1="308" y1="50" x2="238" y2="96"/><line class="net-wire" x1="104" y1="180" x2="174" y2="122"/><line class="net-wire" x1="308" y1="180" x2="238" y2="122"/><line class="net-wire" x1="206" y1="122" x2="206" y2="160"/><rect class="net-switch" x="172" y="95" width="68" height="28" rx="14"/><text class="net-label" x="206" y="114" text-anchor="middle">net1</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">resolver</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.53</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">top</text><text class="net-addr" x="58" y="224" text-anchor="middle">10.7.1.5</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">old</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.7.1.21</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">shop</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.7.1.20</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The shop has a new server for its names, shop. The old one, old, has no names any more. Since the change, nobody finds www.shop.test.</p>
+<p><strong>Should work:</strong> on the pc, dig shows 10.7.3.10 for www.shop.test, and so it does for everybody who begins at the top.</p>
+<ol class="step-how">
+<li>On the pc, ask for the name. What is the status?<pre class="code-block code-form">dig www.shop.test</pre></li>
+<li>Ask top the same. To which address does it send you? Compare it with the picture:<pre class="code-block code-form">dig @10.7.1.5 www.shop.test</pre></li>
+<li>Mend the list on that server, and start the program again:<pre class="code-block code-form">cat /etc/unbound/names.zone</pre><pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/unbound/names.zone</pre><pre class="code-block code-form">pkill unbound</pre><pre class="code-block code-form">unbound</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 8.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/dhcp-dns/">Back to Chapter 8</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"dig.1","anchor":"server","note":"dig @SERVER NAME asks the server that you name."},{"page":"dig.1","anchor":"query-options","note":"dig +trace NAME goes the whole way, from the server at the top."},{"page":"unbound.8","anchor":"description","note":"unbound starts a server for names. It reads its lists when it starts."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../8-3/">8.3 Who knows the address of a name?</a><a rel="next" href="../8-5/">8.5 A name gets a new address</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

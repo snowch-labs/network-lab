@@ -18,7 +18,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "out") if "--out" in sys.argv else HERE
-LIMITS = {"page": 400_000, "pages_total": 3_000_000, "search": 400_000, "index": 300_000}
+LIMITS = {"page": 400_000, "pages_total": 3_000_000, "search": 500_000, "index": 300_000}
 
 errors = []
 

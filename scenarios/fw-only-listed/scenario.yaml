@@ -1,0 +1,56 @@
+# A web server that drops everything that its list does not name: the example of lesson 10.4.
+#
+#   visitor ---- lan ---- web
+#   10.0.1.50             10.0.1.80
+version: 1
+name: fw-only-listed
+title: Only what is on the list
+description: A web server with a firewall of its own, and a visitor.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  firewall:
+    description: lets in answers and port 80; drops the rest
+    start: "nft add table ip guard && nft add chain ip guard incoming '{ type filter hook input priority 0; policy drop; }' && nft add rule ip guard incoming ct state established,related accept && nft add rule ip guard incoming tcp dport 80 accept"
+    stop: 'nft delete table ip guard'
+    check: 'nft list table ip guard'
+  website:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  own-page:
+    description: a page with the state of the server, at port 8080, for a program on the server itself
+    start: 'httpd -h /srv/state -p 8080'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :8080" | grep -q LISTEN'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of both"}
+
+hosts:
+  visitor:
+    description: somebody who wants the page
+    networks: {lan: 10.0.1.50}
+    services: [gives-up-soon]
+  web:
+    description: the web server, with a firewall
+    networks: {lan: 10.0.1.80}
+    services: [firewall, website, own-page, gives-up-soon]
+    files:
+      /srv/www/index.html: {content: "Welcome to the concert hall.\n"}
+      /srv/state/index.html: {content: "All programs run.\n"}
+
+checks:
+  visitor-gets-the-page:
+    description: the visitor gets web's page
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.0.1.80
+    timeout: 60
+    expect: {contains: "Welcome to the concert hall."}

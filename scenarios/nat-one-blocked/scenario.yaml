@@ -1,0 +1,62 @@
+# Two pcs behind one address, and a server that has blocked it: the example of lesson 9.2.
+#
+#   pc-1 ----|
+#   pc-2 ----|---- office ---- r1 ---- internet ---- web
+#   10.0.1.10, .11    10.0.1.1  203.0.113.2     203.0.113.80
+#
+# pc-1 sends web a ping every second. web drops everything from the address that these pings come from.
+version: 1
+name: nat-one-blocked
+title: A server blocks one address
+description: Two pcs behind a router that translates, and a server that has blocked an address.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  share-address:
+    description: r1 puts its own address into the packets that go out
+    start: "nft add table ip nat && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }' && nft add rule ip nat postrouting oifname eth1 masquerade"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+  keeps-pinging:
+    description: >-
+      sends web one ping after another, each with a number of its own, because the page runs one command at a time, and
+      tcpdump on another host needs something to show
+    start: 'setsid sh -c "while :; do ping -c 1 -W 1 203.0.113.80; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+  blocks-one:
+    description: a firewall that drops what comes from one address
+    start: "nft add table ip guard && nft add chain ip guard incoming '{ type filter hook input priority 0; }' && nft add rule ip guard incoming ip saddr 203.0.113.2 drop"
+    stop: 'nft delete table ip guard'
+    check: 'nft list table ip guard'
+
+networks:
+  office: {subnet: 10.0.1.0/24, description: "the office, with private addresses"}
+  internet: {subnet: 203.0.113.0/24, description: "stands for the internet"}
+
+hosts:
+  pc-1:
+    description: a pc that pings web all the time
+    networks: {office: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [keeps-pinging]
+  pc-2:
+    description: a pc that has sent web nothing yet
+    networks: {office: 10.0.1.11}
+    gateway: 10.0.1.1
+  r1:
+    description: the office's router, which translates
+    networks: {office: 10.0.1.1, internet: 203.0.113.2}
+    forwarding: true
+    services: [share-address]
+  web:
+    description: a server on the internet that has blocked one address
+    networks: {internet: 203.0.113.80}
+    services: [blocks-one]
+
+checks:
+  pc-2-reaches-web:
+    description: pc-2 gets a reply from web
+    host: pc-2
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 203.0.113.80
+    expect: {regex: "1 (packets )?received"}
