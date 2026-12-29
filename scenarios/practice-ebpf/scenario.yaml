@@ -389,6 +389,13 @@ checks:
       timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80
     timeout: 60
     expect: {contains: "Welcome to the museum."}
+  desk-opens-the-staff-page:
+    description: the desk gets the page for the staff
+    host: desk
+    run: |-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8080
+    timeout: 60
+    expect: {contains: "This page is for the staff"}
   desk-reaches-web:
     description: web answers a ping of the desk
     host: desk
@@ -418,14 +425,14 @@ checks:
     description: the robot does not get the page
     host: robot
     run: |-
-      if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80 | grep -q .; then echo open; else echo closed; fi
+      if timeout $((10 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80 | grep -q .; then echo open; else echo closed; fi
     timeout: 60
     expect: {stdout: "closed"}
   staff-page-is-closed:
     description: the guest does not get the page for the staff
     host: guest
     run: |-
-      if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8080 | grep -q .; then echo open; else echo closed; fi
+      if timeout $((10 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8080 | grep -q .; then echo open; else echo closed; fi
     timeout: 60
     expect: {stdout: "closed"}
   # The plan of each host. HOST-plan is all its layers in one check.
@@ -576,6 +583,25 @@ checks:
       sh /etc/lab/compare forwarding
     timeout: 30
     expect: {stdout: ""}
+  # The largest packets that an interface takes.
+  gate-has-its-mtu:
+    description: eth0 of gate has MTU 1500 and eth1 has 1300
+    host: gate
+    run: |-
+      for i in /sys/class/net/eth*; do cat $i/mtu; done | xargs
+    expect: {stdout: "1500 1300"}
+  web-has-its-mtu:
+    description: web has MTU 1500
+    host: web
+    run: |-
+      for i in /sys/class/net/eth*; do cat $i/mtu; done | xargs
+    expect: {stdout: "1500"}
+  guest-has-its-mtu:
+    description: the guest has MTU 1500
+    host: guest
+    run: |-
+      for i in /sys/class/net/eth*; do cat $i/mtu; done | xargs
+    expect: {stdout: "1500"}
   # The programs at the interfaces.
   gate-has-the-program:
     description: drop_blocked is at eth1 of gate, and no program at eth0
@@ -596,28 +622,52 @@ checks:
       sh /etc/lab/addresses | grep -vx 10,7,2,63 | wc -l
     expect: {regex: "^ *0$"}
   desk-has-no-program:
-    description: desk has no XDP program
+    description: desk has no program at its interface, with XDP or with tc
     host: desk
     run: |-
-      ip link show dev eth0 | grep -c prog/xdp; true
+      { ip link show dev eth0; tc filter show dev eth0 ingress; tc filter show dev eth0 egress; } | grep -cE "prog/xdp| bpf .* id "; true
+    expect: {stdout: "0"}
+  desk-has-no-rules:
+    description: desk has no firewall rules
+    host: desk
+    run: |-
+      nft list ruleset | grep -v "policy accept" | grep -cE "drop|reject|accept"; true
     expect: {stdout: "0"}
   web-has-no-program:
-    description: web has no XDP program
+    description: web has no program at its interface, with XDP or with tc
     host: web
     run: |-
-      ip link show dev eth0 | grep -c prog/xdp; true
+      { ip link show dev eth0; tc filter show dev eth0 ingress; tc filter show dev eth0 egress; } | grep -cE "prog/xdp| bpf .* id "; true
+    expect: {stdout: "0"}
+  web-has-no-rules:
+    description: web has no firewall rules
+    host: web
+    run: |-
+      nft list ruleset | grep -v "policy accept" | grep -cE "drop|reject|accept"; true
     expect: {stdout: "0"}
   guest-has-no-program:
-    description: guest has no XDP program
+    description: guest has no program at its interface, with XDP or with tc
     host: guest
     run: |-
-      ip link show dev eth0 | grep -c prog/xdp; true
+      { ip link show dev eth0; tc filter show dev eth0 ingress; tc filter show dev eth0 egress; } | grep -cE "prog/xdp| bpf .* id "; true
+    expect: {stdout: "0"}
+  guest-has-no-rules:
+    description: guest has no firewall rules
+    host: guest
+    run: |-
+      nft list ruleset | grep -v "policy accept" | grep -cE "drop|reject|accept"; true
     expect: {stdout: "0"}
   robot-has-no-program:
-    description: robot has no XDP program
+    description: robot has no program at its interface, with XDP or with tc
     host: robot
     run: |-
-      ip link show dev eth0 | grep -c prog/xdp; true
+      { ip link show dev eth0; tc filter show dev eth0 ingress; tc filter show dev eth0 egress; } | grep -cE "prog/xdp| bpf .* id "; true
+    expect: {stdout: "0"}
+  robot-has-no-rules:
+    description: robot has no firewall rules
+    host: robot
+    run: |-
+      nft list ruleset | grep -v "policy accept" | grep -cE "drop|reject|accept"; true
     expect: {stdout: "0"}
   robot-asks:
     description: the robot still asks for the page
@@ -649,6 +699,18 @@ checks:
     run: |-
       nft list chain ip wall passing
     expect: {regex: "ct (state (!= new|.*established.*)|direction reply) (counter .*)?accept"}
+  gate-opens-the-pages:
+    description: a rule on gate lets in TCP port 80, whoever the sender is
+    host: gate
+    run: |-
+      nft list chain ip wall passing | grep accept | grep -v saddr | grep -qE "tcp dport (80|\{ (.*, )?80(, .*)? \}) " && echo yes
+    expect: {stdout: "yes"}
+  gate-keeps-8000-closed:
+    description: no rule on gate lets in port 8000, where nobody listens
+    host: gate
+    run: |-
+      nft list chain ip wall passing | grep accept | grep -cw 8000; true
+    expect: {stdout: "0"}
   # These only choose a hint.
   gate-rules:
     description: the rules of gate are those of the plan
@@ -691,10 +753,4 @@ checks:
     host: gate
     run: |-
       tc filter show dev eth1 egress
-    expect: {contains: " name count "}
-  counter-at-the-house:
-    description: count is at eth0 of gate, for one direction or the other
-    host: gate
-    run: |-
-      tc filter show dev eth0 ingress; tc filter show dev eth0 egress
     expect: {contains: " name count "}

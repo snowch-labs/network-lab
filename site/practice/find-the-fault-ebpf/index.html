@@ -7,14 +7,14 @@
 <title>Practice: Find the fault, with eBPF · Part 7 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=da58d4816fab">
-<link rel="stylesheet" href="../../shell/app-status.css?v=da58d4816fab">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=da58d4816fab">
-<link rel="stylesheet" href="../../network-lab.css?v=da58d4816fab">
-<script src="../../theme.js?v=da58d4816fab"></script>
-<script src="../../lessons/machine/libv86.js?v=da58d4816fab"></script>
-<script type="module" src="page.mjs?v=da58d4816fab"></script>
-<script type="module" src="../../app.mjs?v=da58d4816fab"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=d180bbf078da">
+<link rel="stylesheet" href="../../shell/app-status.css?v=d180bbf078da">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=d180bbf078da">
+<link rel="stylesheet" href="../../network-lab.css?v=d180bbf078da">
+<script src="../../theme.js?v=d180bbf078da"></script>
+<script src="../../lessons/machine/libv86.js?v=d180bbf078da"></script>
+<script type="module" src="page.mjs?v=d180bbf078da"></script>
+<script type="module" src="../../app.mjs?v=d180bbf078da"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 7: eBPF and fast paths</span></p>
@@ -39,13 +39,13 @@
 <details class="practice-part" open><summary><h2>The plan</h2></summary>
 <p>This is how the network is when everything works. Compare it with what you find.</p>
 <ul class="practice-plan">
-<li><strong>gate:</strong> 10.7.1.1/24 at eth0, and 10.7.2.1/24 at eth1. It forwards. Its eth1 has an MTU of 1300, because the line to the street takes no larger packets.</li>
+<li><strong>gate:</strong> 10.7.1.1/24 at eth0, and 10.7.2.1/24 at eth1. It forwards. Its eth1 has an MTU of 1300, because the line to the street takes no larger packets. All other interfaces have 1500.</li>
 <li><strong>web:</strong> 10.7.1.80/24, default route to 10.7.1.1. The pages of the museum are at TCP port 80, and a page for the staff is at port 8080. The guest book takes messages at UDP port 6001.</li>
 <li><strong>desk:</strong> 10.7.1.20/24, default route to 10.7.1.1. It is the pc of the staff.</li>
 <li><strong>guest:</strong> 10.7.2.36/24, default route to 10.7.2.1. Every few seconds, it opens the list of events and sends a message to the guest book. You do not have to start that.</li>
 <li><strong>robot:</strong> 10.7.2.63/24, default route to 10.7.2.1. It asks for the first page about once in a second, day and night. It belongs to somebody else, so leave it as it is.</li>
 </ul>
-<p>gate has two programs in its kernel, for the packets that come in at eth1. No other interface has one, on gate or on another host:</p>
+<p>gate has two programs in its kernel, for the packets that come in at eth1. No other interface has a program, on gate or on another host:</p>
 <ul class="practice-plan">
 <li><strong>drop_blocked</strong> is there with XDP. Its map <em>blocked</em> has one address, that of the robot. The file is <code>/srv/blocked.o</code>.</li>
 <li><strong>count</strong> is attached there with <em>tc</em>. Its map <em>packets</em> has a number for each protocol: 1 is ICMP, 6 is TCP and 17 is UDP. The file is <code>/srv/count.o</code>. It comes after XDP, so it does not count what drop_blocked drops.</li>
@@ -69,7 +69,7 @@ wget -qO - 10.7.1.80/events.txt</pre></li>
 <li>The page for the staff, at 10.7.1.80:8080, opens on the desk, and not on the guest.</li>
 <li>web answers the pings of the guest and of the desk.</li>
 <li>The messages of the guest come into the guest book. It is a file on web, and the newest message stands at its end:<pre class="code-block practice-code">cat /srv/book.txt</pre></li>
-<li>The counter on gate counts these messages. The number of protocol 17 grows with each of them:<pre class="code-block practice-code">bpftool map dump name packets</pre></li>
+<li>The counter on gate counts these messages, for the report of the museum. The number of protocol 17 grows with each of them:<pre class="code-block practice-code">bpftool map dump name packets</pre></li>
 </ul>
 </details>
 <details class="practice-part" open><summary><h2>The order of checking</h2></summary>
