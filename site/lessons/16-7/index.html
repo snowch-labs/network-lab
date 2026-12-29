@@ -7,14 +7,14 @@
 <title>16.7 The visitor is sent on · Chapter 16 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=2d4b66558220">
-<link rel="stylesheet" href="../../shell/app-status.css?v=2d4b66558220">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=2d4b66558220">
-<link rel="stylesheet" href="../../network-lab.css?v=2d4b66558220">
-<script src="../../theme.js?v=2d4b66558220"></script>
-<script src="../machine/libv86.js?v=2d4b66558220"></script>
-<script type="module" src="lesson.mjs?v=2d4b66558220"></script>
-<script type="module" src="../../app.mjs?v=2d4b66558220"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=52b81e723453">
+<link rel="stylesheet" href="../../shell/app-status.css?v=52b81e723453">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=52b81e723453">
+<link rel="stylesheet" href="../../network-lab.css?v=52b81e723453">
+<script src="../../theme.js?v=52b81e723453"></script>
+<script src="../machine/libv86.js?v=52b81e723453"></script>
+<script type="module" src="lesson.mjs?v=52b81e723453"></script>
+<script type="module" src="../../app.mjs?v=52b81e723453"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Lesson 7 of 7</span></p>
@@ -92,11 +92,11 @@
 <div class="table-box"><table>
 <thead><tr><th>Service, and what it tells the client</th><th>Setting</th></tr></thead>
 <tbody>
-<tr><td><strong>Kafka:</strong> the address of every broker</td><td><code>advertised.listeners</code></td></tr>
+<tr><td><strong>Kafka:</strong> the address of every broker</td><td><code>advertised.<wbr>listeners</code></td></tr>
 <tr><td><strong>Redis Cluster:</strong> the node that has the key</td><td><code>cluster-announce-ip</code></td></tr>
 <tr><td><strong>MongoDB replica set:</strong> the addresses of all members</td><td><code>host</code> of each member</td></tr>
-<tr><td><strong>Cassandra:</strong> the addresses of the other nodes</td><td><code>broadcast_rpc_address</code></td></tr>
-<tr><td><strong>FTP, passive mode:</strong> where to open the second connection</td><td><code>pasv_address</code> of vsftpd</td></tr>
+<tr><td><strong>Cassandra:</strong> the addresses of the other nodes</td><td><code>broadcast_<wbr>rpc_<wbr>address</code></td></tr>
+<tr><td><strong>FTP, passive mode:</strong> where to open the second connection</td><td><code>pasv_<wbr>address</code> of vsftpd</td></tr>
 <tr><td><strong>A web app behind a proxy, such as Grafana:</strong> redirects and links</td><td><code>root_url</code></td></tr>
 </tbody>
 </table></div>
