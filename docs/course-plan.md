@@ -248,7 +248,7 @@ Chapter 10 can build on 7.4, which shows one rule of a firewall, and leaves the 
 
 ### 8. DHCP and DNS
 
-New commands: `dhclient -v` and `-r`, `pgrep -a` and `dnsmasq` (8.1), `cat`, `sed -i 's/OLD/NEW/' FILE` and `pkill` (8.2), `dig NAME` and `echo 'LINE' > FILE` (8.3),
+New commands: `dhclient -v` and `-r`, `pgrep -a` and `dnsmasq` (8.1), `cat`, `sed -i s/OLD/NEW/ FILE` and `pkill` (8.2), `dig NAME` and `echo LINE > FILE` (8.3),
 `dig @SERVER`, `dig +trace` and `unbound` (8.4). New words: DHCP and lease (8.1), DHCP option (8.2), DNS, resolver and record (8.3), delegation, recursive and authoritative (8.4), the
 TTL of an answer (8.5). New messages: `No DHCPOFFERS received` (8.1), `Temporary failure in name resolution`, `NOERROR` and `NXDOMAIN` (8.3), `SERVFAIL` (8.4). The option `-x` of dig is
 the answer of the task's manual question. **Drafted:** [chapters/dhcp-dns.md](chapters/dhcp-dns.md).
@@ -634,7 +634,7 @@ Three of them are near other pages, and differ like this:
 To settle before they are written:
 
 - **A home router from nothing:** the step for the manual is in `man dnsmasq`. The guest has `dnsmasq`
-  since chapter 8, and so has the manual set. No lesson says how to give one host always the same address.
+  since chapter 8, and the manual set gets its page with that chapter's pages. No lesson says how to give one host always the same address.
 - **One address, many programs:** the guest has none of the kernel modules `nft_nat`, `nft_numgen` (shares
   connections out) and `nft_hash` (keeps a client with one program; `man nft`). Put the client on another network than
   the programs. On the same bridge, the replies go around the translation and every connection fails (tried outside

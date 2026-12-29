@@ -82,11 +82,6 @@ checks:
     host: pc-2
     run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.54 www.shop.test
     expect: {stdout: "10.7.1.90"}
-  dns-2-has-the-old-address:
-    description: dns-2 gives the old address
-    host: pc-2
-    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.54 www.shop.test
-    expect: {stdout: "10.7.1.80"}
   pc-1-pings-www:
     description: pc-1 finds www.shop.test by its name, and gets a reply, as at first
     host: pc-1

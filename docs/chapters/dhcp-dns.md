@@ -19,7 +19,7 @@ command and output below was run in a real guest: see "What I verified".
 | Chapter 8 task | No (checked task) | — | A server with gaps in its settings, and two pcs without an address |
 
 Commands this chapter teaches, in order: `dhclient -v INTERFACE`, `dhclient -r INTERFACE`, `pgrep -a PROGRAM` and `dnsmasq` (8.1), `cat FILE`,
-`sed -i 's/OLD/NEW/' FILE` and `pkill PROGRAM` (8.2), `dig NAME` and `echo 'LINE' > FILE` (8.3), `dig @SERVER NAME`, `dig +trace NAME` and `unbound` (8.4).
+`sed -i s/OLD/NEW/ FILE` and `pkill PROGRAM` (8.2), `dig NAME` and `echo LINE > FILE` (8.3), `dig @SERVER NAME`, `dig +trace NAME` and `unbound` (8.4).
 New files: `/etc/dnsmasq.d/office.conf` and `/var/lib/dhcp/dhclient.leases` (8.2), `/etc/resolv.conf` (8.3), and a list of names, `/etc/unbound/names.zone` (8.4).
 New words: **DHCP**, **lease** (8.1), **DHCP option** (8.2), **resolver**, **DNS**, **record** (8.3), **delegation**, **authoritative** and **recursive** (8.4), and the **TTL of an answer** (8.5). New messages:
 `No DHCPOFFERS received` (8.1), `Temporary failure in name resolution` (8.3), and dig's `NOERROR`, `NXDOMAIN` (8.3) and `SERVFAIL` (8.4). The option of the
@@ -116,14 +116,18 @@ bound to 10.0.1.100 -- renewal in 1477 seconds.
 > **A router does not pass such a message on.** So each network needs a DHCP server of its own, or a router that asks a distant server for it.
 >
 > **The address is on loan.** This is called a *lease*, and here it is for one hour. After about half of that time the program asks for more, and that is the *renewal* in the last line. It goes on
-> in the background for this. In the output of `ip addr`, such an address is *dynamic*, and `valid_lft` counts the seconds that are left:
+> in the background for this. When you look at the interface, such an address is *dynamic*, and `valid_lft` counts the seconds that are left:
+>
+> ```sh
+> ip addr show dev eth0
+> ```
 >
 > ```text
 > inet 10.0.1.100/24 brd 10.0.1.255 scope global dynamic eth0
 >    valid_lft 3568sec preferred_lft 3568sec
 > ```
 >
-> **The server is a program too.** Here it is `dnsmasq`, which is in many home routers. The first command shows whether it runs, with its number and its name, or prints nothing. The second one starts it:
+> **The server is a program too.** Here it is `dnsmasq`, which is in many home routers. The first command shows whether it runs, with its number and its name, or prints nothing. The second one starts it. If it runs already, that one says *Address already in use*:
 >
 > ```text
 > pgrep -a dnsmasq
@@ -137,7 +141,7 @@ bound to 10.0.1.100 -- renewal in 1477 seconds.
 > No working leases in persistent database - sleeping.
 > ```
 >
-> The second line says that it has no older lease that it could go on with. In these labs it gives up after ten seconds, and elsewhere after a minute.
+> The second line says that it has no older lease that it could go on with. It tries again after some minutes. In these labs it gives up after ten seconds. Without that setting, this program does so after a minute.
 >
 > Remember: a host without an address asks everybody on its network, and a DHCP server there gives it one on loan.
 
@@ -147,9 +151,9 @@ bound to 10.0.1.100 -- renewal in 1477 seconds.
 > |---|---|
 > | `LPF` | The way in which this program reads and sends whole frames, so that it needs no address. |
 > | `Socket/fallback` | A second, ordinary way to send. The program uses it when it has an address. |
-> | `port 67` | The number under which DHCP servers wait for messages. Chapter 12. |
-> | `interval 4` | If nobody answers, the program asks again after 4 seconds. It chooses the number by chance. |
-> | `bound to` | The pc uses this address now. |
+> | `port` | The number under which DHCP servers wait for messages. Chapter 12. |
+> | `interval` | If nobody answers, the program asks again after 4 seconds. It chooses the number by chance. |
+> | `bound` | The pc uses this address now. |
 
 ### Try it (optional)
 
@@ -161,7 +165,7 @@ bound to 10.0.1.100 -- renewal in 1477 seconds.
 >    ip addr show dev eth0
 >    ```
 >
-> 2. Give the address back, and look again:
+> 2. Give the address back, and look again. The first command also says that it ended the program that was still running:
 >
 >    ```sh
 >    dhclient -r eth0
@@ -218,6 +222,7 @@ Hints:
 |---|---|
 | `r1-serves` or `pc-1-has-a-lease` fails | r1 and pc-1 were right, and one of them changed. Choose **Reset network**, and mend only what pc-2 needs. |
 | `pc-2-has-a-lease` passes | pc-2 has its address from DHCP now. Something else changed on the way: choose **Reset network**, and mend only what pc-2 needs. |
+| `r2-serves` and `pc-2-has-an-address` pass | The DHCP server on r2 runs now. But the address on pc-2 is one that you typed. Ask for one there, with `dhclient -v eth0`. |
 | `pc-2-has-an-address` passes | pc-2 has an address, but not from a DHCP server. An address that you type helps only this one host. Choose **Reset network**, and find out why nobody answers pc-2. |
 | `r2-serves` passes | The DHCP server on r2 runs now, but pc-2 has no address yet. Ask again on pc-2, with `dhclient -v eth0`. |
 | Any other result, first or second wrong check | pc-2's question reaches every host on its own network, and no further. In the picture, which other host is on net2? |
@@ -309,17 +314,23 @@ default via 10.0.1.1 dev eth0
 > cat /var/lib/dhcp/dhclient.leases
 > ```
 >
-> These are its main lines:
+> These are its main lines. The file gets a new block for each lease, and the last one counts.
 >
 > | Line | What the pc does with it |
 > |---|---|
 > | fixed-address 10.0.1.100 | This is its address. |
 > | subnet-mask 255.255.255.0 | An older way to write the prefix. This one is `/24`. |
 > | routers 10.0.1.1 | It makes this the default gateway. |
-> | domain-name-servers 10.0.1.2 | It asks this host for names. That is the next lesson. |
+> | domain-name-servers 10.0.1.2 | The host that it asks for names. Lesson 8.3. |
 > | dhcp-lease-time 3600 | It may keep the address for so many seconds. |
 >
-> **The server has its settings in a file too.** On the server, `cat /etc/dnsmasq.d/office.conf` prints this:
+> **The server has its settings in a file too.** Run this on the server:
+>
+> ```sh
+> cat /etc/dnsmasq.d/office.conf
+> ```
+>
+> It prints:
 >
 > ```text
 > dhcp-range=10.0.1.100,10.0.1.199,1h
@@ -331,10 +342,10 @@ default via 10.0.1.1 dev eth0
 >
 > **To change what a server hands out** takes three steps:
 >
-> 1. Change the file. This puts NEW in place of OLD in it:
+> 1. Change the file. This puts NEW in place of the first OLD in each line. With `-i` it changes the file itself:
 >
 >    ```text
->    sed -i 's/OLD/NEW/' FILE
+>    sed -i s/OLD/NEW/ FILE
 >    ```
 >
 > 2. Stop the program, and start it again. It reads its file only when it starts:
@@ -351,11 +362,24 @@ default via 10.0.1.1 dev eth0
 >    dhclient -v eth0
 >    ```
 >
-> Watch for: a host that has a lease does not hear about the change. Until it gives the address back, or starts again, it uses the old gateway.
+> Watch for: a host that has a lease does not hear about the change at once. Many hosts take the new gateway when they renew the lease. The program here keeps the old one until you give the address back. If you
+> only ask again, it prints *RTNETLINK answers: File exists*, because the pc has a default route already.
 >
 > Watch for: one wrong line on the server reaches every host. So when several hosts have the same fault, look at what gave them their settings.
 >
-> Remember: with the address come the prefix, the gateway and the server for names, and all of them come from the DHCP server's settings.
+> Remember: with the address come the prefix, the gateway and the server for names, and all of them come from the DHCP server.
+
+> **What do all the other words mean?** (closed on the page: the rest of the pc's file)
+>
+> | Word | Meaning |
+> |---|---|
+> | `interface` | The interface that the lease is for. |
+> | `dhcp-message-type` | The kind of the last message. The number 5 is DHCPACK. |
+> | `dhcp-server-identifier` | The server that gave the lease. |
+> | `dhcp-renewal-time`, `dhcp-rebinding-time` | After so many seconds the pc asks this server for more time, and later any server. |
+> | `broadcast-address` | The address that means every host on this network. |
+> | `host-name` | The name of the pc. |
+> | `renew`, `rebind`, `expire` | The same times as dates, and the end of the lease. The number in front is the day of the week: 0 is Sunday. |
 
 ### Try it (optional)
 
@@ -404,7 +428,7 @@ server ┘          10.7.1.1  10.7.3.1   10.7.3.10
 >
 >    ```text
 >    cat /etc/dnsmasq.d/office.conf
->    sed -i 's/OLD/NEW/' /etc/dnsmasq.d/office.conf
+>    sed -i s/OLD/NEW/ /etc/dnsmasq.d/office.conf
 >    pkill dnsmasq
 >    dnsmasq
 >    ```
@@ -433,12 +457,13 @@ Hints. PC stands for the first of the two pcs that fits:
 |---|---|
 | `server-runs` fails | The DHCP server does not run now. On the server, start it with `dnsmasq`. If it prints an error, it names the line of the file that it cannot read. |
 | `server-hands-out-r1` fails, `file-names-r1` passes | The file is right now, but the program still has the old settings. On the server, stop it with `pkill dnsmasq`, and start it again. |
-| `server-hands-out-r1` fails, and both pcs use r1 | Both pcs have the right gateway now, but only until they ask again. The server still hands out the wrong one. Mend it there. |
+| `server-hands-out-r1` fails, and PC uses r1 | PC has the right gateway now, but only until it asks again. The server still hands out the wrong one, to every host that asks. Mend it there. |
+| `server-hands-out-r1` fails, and both pcs reach web | Both pcs get through now, but by a detour over the server. The server should name the router itself. Choose **Reset network**, and mend the server's file. |
 | `server-hands-out-r1` passes, and PC has no lease | The server is right now. PC has no address from it: ask on PC with `dhclient -v eth0`. |
 | `server-hands-out-r1` passes, and PC does not use r1 | The server is right now, but PC still has what it was told before. On PC, give the address back with `dhclient -r eth0`, and then ask again. |
 | `server-hands-out-r1` passes, any other result | Something else changed on the way: choose **Reset network**, and mend only the server's settings. |
-| Any other result, first or second wrong check | Look at the address after `via` on pc-1. Which host in the picture has it, and is that host a router? Both pcs were told this address. Who told them? |
-| Any other result, later wrong checks | The server's file names 10.7.1.2 as the router, and that is the server itself. The router is r1, 10.7.1.1. |
+| Any other result, first or second wrong check | Both pcs have their settings from the same host. On that host, look at the line with *router* in its file. Which host in the picture has this address, and is it a router? |
+| Any other result, later wrong checks | The line with *router* in the server's file has to give the address of r1 on net1, 10.7.1.1. Change it there, and start the program again. |
 
 Done: "Lesson 8.2 done. The server names the right gateway, to these pcs and to every other host that asks."
 
@@ -447,7 +472,7 @@ Answer (shown after three wrong checks):
 > The server hands out its own address as the gateway, and it is no router. On the server:
 >
 > ```sh
-> sed -i 's/10.7.1.2/10.7.1.1/' /etc/dnsmasq.d/office.conf
+> sed -i s/10.7.1.2/10.7.1.1/ /etc/dnsmasq.d/office.conf
 > pkill dnsmasq
 > dnsmasq
 > ```
@@ -488,7 +513,7 @@ Text before the choices:
 
 > The web server has a name, www.shop.test. To send it a packet, the pc needs its address.
 >
-> The program `dig` asks for the address of a name. One of its last lines says which host answered.
+> The pc has its settings from DHCP. On it, the program `dig` asks for the address of a name. One of its last lines says which host answered.
 
 The command, on the pc:
 
@@ -540,13 +565,19 @@ www.shop.test.		300	IN	A	10.0.3.10
 
 > dig prints a lot. You need three things:
 >
-> 1. **status** says how it went. *NOERROR*: there is an answer. *NXDOMAIN*: there is no such name.
-> 2. **ANSWER SECTION** has the answer: the address of www.shop.test is 10.0.3.10. Such a line is called a *record*.
+> 1. **status** says how it went. *NOERROR*: the server found nothing wrong with the question. *NXDOMAIN*: there is no such name.
+> 2. **ANSWER SECTION** has the answer, if there is one: the address of www.shop.test is 10.0.3.10. Such a line is called a *record*.
 > 3. **SERVER** is the host that answered.
 >
 > The system of names and the servers that know them is called **DNS**, the *Domain Name System*. The server that a host asks is its **resolver**.
 >
-> **A host finds its resolver in a file.** On the pc, `cat /etc/resolv.conf` prints this:
+> **A host finds its resolver in a file.** Run this on the pc:
+>
+> ```sh
+> cat /etc/resolv.conf
+> ```
+>
+> It prints:
 >
 > ```text
 > nameserver 10.0.1.2
@@ -555,7 +586,7 @@ www.shop.test.		300	IN	A	10.0.3.10
 > Here the DHCP client wrote it. On a host that is set by hand, you write it yourself. This makes a file with one line, and what was in it before is gone:
 >
 > ```text
-> echo 'nameserver ADDRESS' > /etc/resolv.conf
+> echo nameserver ADDRESS > /etc/resolv.conf
 > ```
 >
 > **Other programs ask as well.** Give ping a name, and it asks the resolver first. Its first line shows the address that it got:
@@ -564,15 +595,18 @@ www.shop.test.		300	IN	A	10.0.3.10
 > PING www.shop.test (10.0.3.10) 56(84) bytes of data.
 > ```
 >
-> **Without a resolver that answers,** ping sends nothing at all to the web server:
+> **When no resolver answers,** ping sends nothing at all to the web server:
 >
 > ```text
 > ping: www.shop.test: Temporary failure in name resolution
 > ```
 >
-> The web server and the way to it can be fine. So when a name does not work, try the address.
+> The web server and the way to it can be fine. So when a name does not work, try the address. In the same case, dig says whom it asked, and that *no servers could be reached*. When it says *connection refused*, the
+> host is there, but no program on it answers questions about names.
 >
 > Watch for: a host also has a short list of its own, `/etc/hosts`. Most programs look there first, and dig does not. So ping and dig can give different addresses for one name.
+>
+> Watch for: on many machines, a program writes `/etc/resolv.conf`, as DHCP does here. Then a change by hand is lost the next time that it does.
 >
 > Remember: a host asks its resolver for the address of a name, and `/etc/resolv.conf` says who that is.
 
@@ -580,17 +614,18 @@ www.shop.test.		300	IN	A	10.0.3.10
 >
 > | Word | Meaning |
 > |---|---|
+> | the first lines | The version of dig, and your command. *+cmd* means that it prints these lines. |
 > | `opcode`, `id` | The kind of message, and a number that a question and its answer share. |
 > | `qr` | This message is an answer. |
 > | `aa` | The server has this name in a list of its own. Lesson 8.4. |
 > | `rd`, `ra` | The pc asked the server to search for the answer, if need be, and this server does so. Lesson 8.4. |
-> | `QUERY: 1, ANSWER: 1, …` | How many lines each part of the message has. |
-> | `OPT`, `EDNS`, `udp: 1232` | An addition to the first form of DNS. The number is the size of the largest message that this server takes, in bytes. |
+> | `QUERY`, `ANSWER`, `AUTHORITY`, `ADDITIONAL` | How many lines each part of the message has. |
+> | `OPT`, `EDNS`, `udp` | An addition to the first form of DNS. The number is the size of the largest message that this server takes, in bytes. |
 > | `300` | For how many seconds the answer may be kept. Lesson 8.5. |
 > | `IN` | Internet. It is always there. |
 > | `A` | The record is an address. |
 > | `#53`, `UDP` | The number under which such servers wait for questions, and the way in which the question travels. Chapter 12. |
-> | `Query time`, `WHEN`, `MSG SIZE` | How long it took, when it was, and the size of the answer. |
+> | *Query time*, `WHEN`, *MSG SIZE* | How long it took, when it was, and the size of the answer. |
 
 ### Try it (optional)
 
@@ -677,7 +712,7 @@ Answer (shown after three wrong checks):
 > pc-1 asks the router for names, and the router knows none. On pc-1:
 >
 > ```sh
-> echo 'nameserver 10.7.1.53' > /etc/resolv.conf
+> echo nameserver 10.7.1.53 > /etc/resolv.conf
 > ```
 
 Why this fix step is not the example: in the example DHCP wrote the file. Here it was typed, and the learner finds the mistake by comparing two hosts.
@@ -707,9 +742,9 @@ Picture: yes. It gives the address of each server.
 
 Text before the choices:
 
-> No server has a list of all names. The search for a name begins at the server at the top, and here that is top. The shop has a server of its own, shop, for its own names.
+> Every search for a name begins at the server at the top, and here that is top.
 >
-> The command asks top itself. The address after `@` is the host that dig asks.
+> The command asks top itself for the address of the shop's web server. After `@` stands the address of the host that dig asks.
 
 The command, on the pc:
 
@@ -721,11 +756,11 @@ dig @10.0.1.5 www.shop.test
 
 **What does top answer?**
 
-| Choice | Shown as output | Real mistake it names |
+| Choice | Shown as | Real mistake it names |
 |---|---|---|
-| A | `www.shop.test.  300  IN  A  10.0.3.10` | "The server at the top knows everything below it." |
-| B (answer) | `shop.test.  3600  IN  NS  ns.shop.test.` | — |
-| C | `status: NXDOMAIN` | "It does not have the name, so for it there is no such name." |
+| A | The address: `www.shop.test.  300  IN  A  10.0.3.10` | "The server at the top knows everything below it." |
+| B (answer) | The name of another server: `shop.test.  3600  IN  NS  ns.shop.test.` | — |
+| C | There is no such name: `status: NXDOMAIN` | "It does not have the name, so for it there is no such name." |
 
 Feedback after the run:
 
@@ -750,14 +785,14 @@ shop.test.		3600	IN	NS	ns.shop.test.
 ns.shop.test.		3600	IN	A	10.0.1.20
 ```
 
-> There is no answer section. Instead, top says who can help:
+> There is no answer section. No server has a list of all names, and top says who can help:
 >
 > - *NS* is short for *name server*. The server for all names that end in shop.test is called ns.shop.test.
 > - The additional section has the address of that server, 10.0.1.20. In the picture it is shop.
 >
 > Handing a part of the names over to another server is called **delegation**.
 >
-> **The resolver does the walking.** It asks one server after another, until one of them has the answer. This is called *recursive*. With `+trace`, dig walks the same way itself, and prints each step:
+> **The resolver does the walking.** It asks one server after another, until one of them has the answer. A server that does the whole search for you is called *recursive*. With `+trace`, dig walks the same way itself, and prints each step:
 >
 > ```text
 > .			86400	IN	NS	top.
@@ -770,7 +805,7 @@ ns.shop.test.		3600	IN	A	10.0.1.20
 > ;; Received 58 bytes from 10.0.1.20#53(ns.shop.test) in 8 ms
 > ```
 >
-> Read it from the top. The resolver names the server at the top, written as a single dot. top names the server for shop.test. That one has the address.
+> Read it from the top. The single dot stands for the top of all names, and the resolver says that the server for it is top. This one names the server for shop.test, and that one has the address.
 >
 > There are two kinds of servers for names:
 >
@@ -790,6 +825,8 @@ ns.shop.test.		3600	IN	A	10.0.1.20
 > ns.shop.test.  3600  IN A   10.0.1.20
 > ```
 >
+> The line with *SOA*, at the beginning of such a list, has settings for the whole list.
+>
 > The program that reads it here is called `unbound`. After a change it has to start again:
 >
 > ```text
@@ -799,7 +836,7 @@ ns.shop.test.		3600	IN	A	10.0.1.20
 >
 > **When the search fails,** the resolver says *SERVFAIL*: it asked, and got nothing that it could use. That is not *NXDOMAIN*, which says that the name does not exist.
 >
-> Watch for: a resolver remembers a failure for some seconds. After you mended something, wait five seconds, and ask again.
+> Watch for: a resolver remembers a failure for a short time. Here that is five seconds. So after you mended something, wait a little, and ask again.
 >
 > Remember: each server knows its own part of the names, and which server has the next part. The resolver goes from one to the next.
 
@@ -825,7 +862,7 @@ ns.shop.test.		3600	IN	A	10.0.1.20
 >    cat /etc/unbound/names.zone
 >    ```
 
-For the reviewer: 1 has `flags: qr aa rd`. 3 has only shop.test and ns.shop.test; the line with `SOA` holds settings for the whole list.
+For the reviewer: 1 has `flags: qr aa rd`. 3 has only shop.test and ns.shop.test.
 
 ### Fix the network and check it (scenario `dns-wrong-delegation`, fault `top-names-old`)
 
@@ -856,7 +893,7 @@ pc ───────────── net1 ──────────�
 >
 >    ```text
 >    cat /etc/unbound/names.zone
->    sed -i 's/OLD/NEW/' /etc/unbound/names.zone
+>    sed -i s/OLD/NEW/ /etc/unbound/names.zone
 >    pkill unbound
 >    unbound
 >    ```
@@ -876,12 +913,12 @@ Hints:
 | Result | Hint |
 |---|---|
 | `shop-answers` or `resolver-answers` fails | The new server of the shop, or the resolver, does not answer any more, and both were right. Choose **Reset network**, and mend only the list on top. |
-| `top-answers` fails | The program on top does not run now. Start it there with `unbound`. If it prints an error, choose **Reset network**, and change only the address. |
+| `top-answers` fails | The program on top does not run now. Start it there with `unbound`. If you see this hint again, the program cannot read its list, and it does not say so: choose **Reset network**, and change only the address. |
 | `top-sends-to-shop` passes | top names the right server now. The resolver keeps a failure for some seconds, so choose **Check** once more. If it still fails, something else changed on the way: choose **Reset network**, and mend only the list on top. |
 | `file-names-shop` passes, `file-names-old` fails | The list on top is right now, but the program still has the old one. On top, stop it with `pkill unbound`, and start it again. |
 | `pc-finds-www` passes | The pc finds the name now, but top still sends everybody else to the old server. Choose **Reset network**, and mend the list on top. |
 | Any other result, first or second wrong check | On the pc, run `dig @10.7.1.5 www.shop.test`, and read the additional section. Which host in the picture has this address, and does it still have the names? |
-| Any other result, later wrong checks | top sends everybody to 10.7.1.21, and that is old. The new server is 10.7.1.20. The line in top's list begins with ns.shop.test. |
+| Any other result, later wrong checks | In top's list, the line that begins with ns.shop.test has to end in the address of the new server, shop: 10.7.1.20. Change it, and start the program again. |
 
 Done: "Lesson 8.4 done. top sends the search to the server that has the shop's names."
 
@@ -890,7 +927,7 @@ Answer (shown after three wrong checks):
 > top gives the address of the old server. On top:
 >
 > ```sh
-> sed -i 's/10.7.1.21/10.7.1.20/' /etc/unbound/names.zone
+> sed -i s/10.7.1.21/10.7.1.20/ /etc/unbound/names.zone
 > pkill unbound
 > unbound
 > ```
@@ -902,8 +939,9 @@ Why this fix step is not the example: in the example the delegation is right. He
 1. **The title.** "Asking the right server" says that top is not the right one.
 2. **One server for the root and for *test*.** The step between them teaches nothing new, and a third server costs memory and time on a phone. The text says that there is one more on the internet.
 3. **An old server that answers *REFUSED*,** not one that is off. A resolver that gets no answer at all tries for a long time.
-4. **The names end in `.test`.** That ending is kept for tests, and nobody can own such a name on the internet.
-5. **`unbound` for both kinds.** It is a resolver, and it can also answer from a list with the last word on it. So the guest needs no third program.
+4. **The text before the guess says little.** "No server has all names" would take away choice A, so it comes after the run.
+5. **The names end in `.test`.** That ending is kept for tests, and nobody can own such a name on the internet.
+6. **`unbound` for both kinds.** It is a resolver, and it can also answer from a list with the last word on it. So the guest needs no third program.
 
 ---
 
@@ -1050,7 +1088,7 @@ The terminal starts on pc-2, where ping prints `From pc-2 (10.7.1.11) icmp_seq=1
 |---|---|
 | `pc-2-pings-www`, `dns-2-has-the-new-address` | pass |
 | `pc-1-pings-www`, `dns-1-answers`, `shop-answers` | pass (they were right) |
-| `dns-2-runs`, `dns-2-has-the-old-address`, `pc-2-asks-dns-2` | not needed to pass; they only choose a hint |
+| `dns-2-runs`, `pc-2-asks-dns-2` | not needed to pass; they only choose a hint |
 
 Hints:
 
@@ -1058,10 +1096,11 @@ Hints:
 |---|---|
 | `shop-answers` fails | The shop's own server does not give the new address any more, and it was right. Choose **Reset network**, and clear only the resolver that has the old answer. |
 | `dns-1-answers` or `pc-1-pings-www` fails | pc-1 and its resolver, dns-1, were right, and one of them changed. Choose **Reset network**, and clear only the resolver that has the old answer. |
-| `dns-2-runs` fails | The program on dns-2 does not run now, so pc-2 gets no answers. Start it there with `dnsmasq`. |
+| `dns-2-runs` fails | The program on dns-2 does not run now, so nobody gets an answer from it. Start it there with `dnsmasq`. |
 | `dns-2-has-the-new-address` passes, `pc-2-asks-dns-2` fails | dns-2 has the new address now, but pc-2 asks another host. Choose **Reset network**, and leave the file on pc-2 as it is. |
 | `dns-2-has-the-new-address` passes | dns-2 has the new address now. Something else changed on the way: choose **Reset network**, and clear only the resolver that has the old answer. |
 | `pc-2-pings-www` passes | pc-2 gets through now, but dns-2 still gives the old address to every other host. Clear it there. |
+| `pc-2-asks-dns-2` fails | pc-2 asks another host for names now, and gets no useful answer there. Choose **Reset network**, and leave the file on pc-2 as it is. |
 | Any other result, first or second wrong check | On pc-2, run `dig www.shop.test`, and read the line *SERVER*. In the picture, which host has this address? |
 | Any other result, later wrong checks | pc-2 asks 10.7.1.54, and that is dns-2. It keeps the old answer for a day, or until the program starts again. |
 
@@ -1117,7 +1156,7 @@ The terminal starts on the server. The task has two parts.
 > local=/shop.test/
 > ```
 >
-> The last line says that this server knows all names that end in shop.test, and need not ask anybody else for them.
+> The line with *host-record* gives a name its address. The last line says that this server knows all names that end in shop.test, and need not ask anybody else for them.
 >
 > Fill each gap with an address:
 >
@@ -1142,12 +1181,12 @@ Hints. PC stands for the first of the two pcs that fits:
 | `web-replies` fails | The server gets no reply from web any more, and at first it did. Choose **Reset network**, and change only the server's file and the pcs. |
 | `file-has-no-gaps` fails | There is still a gap in the server's file. Look for the words in capitals with `cat /etc/dnsmasq.d/office.conf`. To fill one, put its word in place of OLD, and an address in place of NEW. |
 | `file-has-the-range` fails | The range in the first line is not from 10.7.1.100 to 10.7.1.199. The order is: the first address, a comma, the last address. |
-| `file-names-r1` fails | The line with *router* does not have the address of the router. A gateway is the host that joins net1 to the other network, and it has an address on net1. To change only this line, begin OLD and NEW with the word before the address: `router,`. |
-| `file-names-the-server` fails | The line with *dns-server* does not have the right address. Which host in this office answers questions about names? To change only this line, begin OLD and NEW with the word before the address: `server,`. |
-| `server-runs` fails | The file is ready, but the program does not run. On the server, start it with `dnsmasq`. If it prints an error, it names the line of the file that it cannot read. |
+| `file-names-r1` fails | The line with *router* does not have the address of the router. A gateway is the host that joins net1 to the other network, and it has an address on net1. To change only this line, begin OLD and NEW with the word before the address, and its comma: `router,`. |
+| `file-names-the-server` fails | The line with *dns-server* does not have the right address. Which host in this office answers questions about names? To change only this line, begin OLD and NEW with the word before the address, and its comma: `server,`. |
+| `server-runs` fails | The program does not run on the server. Start it there with `dnsmasq`. If it prints an error, it names the line of the file that it cannot read. |
 | `server-knows-www` fails | The server does not give the address of web for www.shop.test. If the line *host-record* in the file is right, the program still has the old one: stop it with `pkill dnsmasq`, and start it again. |
-| PC has no lease | The server is ready. PC has no address from it yet: ask on PC with `dhclient -v eth0`. |
-| PC does not use r1, or does not ask the server | The server is ready, but PC still has what it was told before. On the server, stop the program and start it again. Then give the address back on PC with `dhclient -r eth0`, and ask again. |
+| PC has no lease | PC has no address from 10.7.1.100 to 10.7.1.199 yet. If you changed the file while the program was running, stop the program and start it again. Then ask on PC, with `dhclient -v eth0`. |
+| PC does not use r1, or does not ask the server | The file is right, but PC still has what it was told before. On the server, stop the program and start it again. Then give the address back on PC with `dhclient -r eth0`, and ask again. |
 | Any other result | Everything in the file is right. Something else changed on the way: choose **Reset network**, and do the same steps once more. |
 
 Passed: "Right. Part 1 is done. Every host that joins this office now gets an address, the gateway, and a server for names."
@@ -1157,11 +1196,11 @@ Answer (shown after three wrong checks):
 > On the server, fill the gaps and start the program:
 >
 > ```sh
-> sed -i 's/FIRST/10.7.1.100/' /etc/dnsmasq.d/office.conf
-> sed -i 's/LAST/10.7.1.199/' /etc/dnsmasq.d/office.conf
-> sed -i 's/GATEWAY/10.7.1.1/' /etc/dnsmasq.d/office.conf
-> sed -i 's/RESOLVER/10.7.1.2/' /etc/dnsmasq.d/office.conf
-> sed -i 's/WEB/10.7.3.10/' /etc/dnsmasq.d/office.conf
+> sed -i s/FIRST/10.7.1.100/ /etc/dnsmasq.d/office.conf
+> sed -i s/LAST/10.7.1.199/ /etc/dnsmasq.d/office.conf
+> sed -i s/GATEWAY/10.7.1.1/ /etc/dnsmasq.d/office.conf
+> sed -i s/RESOLVER/10.7.1.2/ /etc/dnsmasq.d/office.conf
+> sed -i s/WEB/10.7.3.10/ /etc/dnsmasq.d/office.conf
 > dnsmasq
 > ```
 >
@@ -1194,7 +1233,7 @@ The learner types the option. The page takes `-x`, also as a capital, in quotati
 | `@` | Not this one. It names the server that dig asks. Look for the option that takes the address you want a name for. |
 | Anything else | Not this one. In the manual, look for the words *reverse lookups*. |
 
-Right: "**Right: -x.** When part 1 is done, run this on pc-1:", with `dig -x 10.7.3.10` in a block. "The answer is the name. The address stands in the question backwards, with *in-addr.arpa* behind it, because names are read from the end."
+Right: "**Right: -x.** When part 1 is done, run this on pc-1:", with `dig -x 10.7.3.10` in a block. "The answer is the name. The address stands in the question backwards, with *in-addr.arpa* behind it, because names are read from the end. *PTR* is the kind of record that has a name in it."
 
 Answer (shown after three wrong tries): "The option is `-x`."
 
@@ -1260,7 +1299,7 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./dhcp-dns-steps.mjs
 ```
 
-Each of its 210 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+Each of its 245 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
 one of the same commands in the same guest. Hardware addresses, message numbers, times and the seconds left change from run to run.
 
 **The example is not the answer (issue #20).** For 8.1 to 8.5, the steps file runs the example's commands and the Try it commands on
@@ -1270,7 +1309,7 @@ file checks only that pc-2 has none.
 - **8.1** The four messages, `dynamic` and `valid_lft`. A second `dhclient -v` without `-r` prints only DHCPREQUEST and DHCPACK, so the page gives the address back before the example runs. With no server: DHCPDISCOVER two or three times, and then `No DHCPOFFERS received`,
   after about 11 seconds. Accepted: `dnsmasq` on r2. Refused: an address typed on pc-2; the server started, and nobody asked again. On r1, a second `dnsmasq` prints `Address already in use`.
 - **8.2** `ip route` as quoted. Without its *router* line, dnsmasq names itself as the gateway. In the network to fix, ping prints nothing but its first line and the statistics. Accepted: the file, the restart, and both pcs asking again. Refused: `ip route replace` on both pcs; the file without the restart;
-  one pc only. A pc that asks again without `-r` keeps the old gateway.
+  one pc only; forwarding on the server, so that the packets take a detour. A pc that asks again without `-r` keeps the old gateway.
 - **8.3** dig's output, `NXDOMAIN`, and ping with a name. A line in `/etc/hosts` changes what ping uses, and not what dig prints. Accepted: the right address in the file; a second line with the right address below the wrong one. Refused: the example's address; an address without the word *nameserver*; a line in `/etc/hosts`.
 - **8.4** top's answer, `+trace`, and the flags of the three servers. In the network to fix, the resolver says `SERVFAIL`, and old says `REFUSED`. Accepted: the new address in the list, and a restart. Refused: shop as the pc's resolver; the list without a restart; top stopped.
 - **8.5** The old address with fewer seconds each time, the new one from shop, and the new one after `unbound` was restarted. Accepted: `dnsmasq` restarted on dns-2. Refused: dns-1 or shop restarted; dns-1 as pc-2's resolver; dns-2 stopped.

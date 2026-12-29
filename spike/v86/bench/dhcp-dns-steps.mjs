@@ -14,7 +14,7 @@ const NONE = /^$/;
 const on = (host, command, want) => [`on ${host} ${command}`, want];
 const ping = (host, words, want) => on(host, `ping -c 1 ${words}`, want);
 const reply = (address, ttl) => `64 bytes from ${address}: icmp_seq=1 ttl=${ttl} time=`;
-const sed = (host, from, to, file) => on(host, `"sed -i 's/${from}/${to}/' ${file}"`, NONE);
+const sed = (host, from, to, file) => on(host, `sed -i s/${from}/${to}/ ${file}`, NONE);
 const restart = (host, program) => [on(host, `pkill ${program}`, NONE), on(host, program, NONE)];
 const OFFICE = "/etc/dnsmasq.d/office.conf", ZONE = "/etc/unbound/names.zone";
 const HEAD = "Internet Systems Consortium DHCP Client 4.4.3-P1\nCopyright 2004-2022 Internet Systems Consortium.\nAll rights reserved.\nFor info, please visit https://www.isc.org/software/dhcp/\n\n" +
@@ -27,7 +27,7 @@ const again = host => [on(host, "dhclient -r eth0", /^(Killed old client process
 const record = (name, seconds, kind, value) => new RegExp(`(^|\\n)${esc(name)}\\s+${seconds}\\s+IN\\s+${kind}\\s+${esc(value)}(\\n|$)`);
 const dig = (host, words, ...want) => want.map(w => on(host, `dig ${words}`, w));
 const status = (word, flags) => new RegExp(`status: ${word}, id: \\d+\\n;; flags: ${flags};`);
-const echo = (host, text, file) => on(host, `"echo '${text}' > ${file}"`, NONE);
+const echo = (host, text, file) => on(host, `"echo ${text} > ${file}"`, NONE);
 
 const C1 = ["pc-2-has-a-lease", "pc-2-reaches-net1"], S1 = ["r1-serves", "pc-1-has-a-lease"];
 const OLD1 = {...all([...C1, "r2-serves"], false), ...all(S1), "pc-2-has-an-address": false}, OK1 = all(Object.keys(OLD1));
@@ -38,7 +38,7 @@ const OLD3 = {"pc-1-pings-www": false, "pc-1-asks-and-learns": false, ...all(S3)
 const S4 = ["top-answers", "shop-answers", "resolver-answers"];
 const OLD4 = {"pc-finds-www": false, "top-sends-to-shop": false, ...all(S4), "file-names-shop": false, "file-names-old": true}, OK4 = {...all(Object.keys(OLD4)), "file-names-old": false};
 const S5 = ["pc-1-pings-www", "dns-1-answers", "shop-answers", "dns-2-runs", "pc-2-asks-dns-2"];
-const OLD5 = {"pc-2-pings-www": false, "dns-2-has-the-new-address": false, ...all(S5), "dns-2-has-the-old-address": true}, OK5 = {...all(Object.keys(OLD5)), "dns-2-has-the-old-address": false};
+const OLD5 = {"pc-2-pings-www": false, "dns-2-has-the-new-address": false, ...all(S5)}, OK5 = all(Object.keys(OLD5));
 const P6 = ["pc-1", "pc-2"].flatMap(p => [`${p}-has-a-lease`, `${p}-uses-r1`, `${p}-asks-the-server`, `${p}-pings-www`]);
 const F6 = ["file-has-no-gaps", "server-runs", "server-knows-www", "file-has-the-range", "file-names-r1", "file-names-the-server"];
 const OLD6 = {...all([...P6, ...F6], false), "web-replies": true}, OK6 = all(Object.keys(OLD6));
@@ -63,7 +63,8 @@ export const sections = {
     on("pc-2", "dhclient -v eth0", /(\nDHCPDISCOVER on eth0 to 255\.255\.255\.255 port 67 interval \d+)+\nNo DHCPOFFERS received\.\nNo working leases in persistent database - sleeping\.$/),
     on("r2", "pgrep -a dnsmasq", NONE), on("r1", "pgrep -a dnsmasq", /^\d+ dnsmasq$/), on("r1", "dnsmasq", "Address already in use"), checks(OLD1),
     // By hand, and a server that nobody has asked yet.
-    on("pc-2", "ip addr add 10.7.2.50/24 dev eth0", NONE), checks({...OLD1, "pc-2-has-an-address": true}), on("pc-2", "ip addr del 10.7.2.50/24 dev eth0", NONE),
+    on("pc-2", "ip addr add 10.7.2.50/24 dev eth0", NONE), checks({...OLD1, "pc-2-has-an-address": true}),
+    on("r2", "dnsmasq", NONE), checks({...OLD1, "pc-2-has-an-address": true, "r2-serves": true, "pc-2-reaches-net1": false}), on("r2", "pkill dnsmasq", NONE), on("pc-2", "ip addr del 10.7.2.50/24 dev eth0", NONE),
     on("r2", "dnsmasq", NONE), checks({...OLD1, "r2-serves": true}),
     asks("pc-2", ...lease("10.7.2.100", "10.7.2.1")), checks(OK1), ping("pc-2", "10.7.1.1", reply("10.7.1.1", 63)),
   ],
@@ -93,6 +94,12 @@ export const sections = {
     checks({...OLD2, "file-names-r1": true, "server-hands-out-r1": true}),
     on("pc-1", "dhclient eth0", /^(RTNETLINK answers: File exists)?$/), checks({...OLD2, "file-names-r1": true, "server-hands-out-r1": true}),
     ...again("pc-1"), checks({...OK2, "pc-2-reaches-web": false, "pc-2-uses-r1": false}), ...again("pc-2"), checks(OK2),
+  ],
+  "8.2-more": [
+    // By hand on one pc; the example's address, after which the pc has no default route at all; and the server as a router.
+    up("dhcp-wrong-gateway", "names-itself"), on("pc-1", "ip route replace default via 10.7.1.1", NONE), checks({...OLD2, "pc-1-reaches-web": true, "pc-1-uses-r1": true}),
+    sed("server", "10.7.1.2", "10.0.1.1", OFFICE), ...restart("server", "dnsmasq"), ...again("pc-1"), checks(OLD2), ["on pc-1 ip route | grep -c default", /^0$/],
+    sed("server", "10.0.1.1", "10.7.1.2", OFFICE), ...restart("server", "dnsmasq"), ...again("pc-1"), on("server", "sysctl -w net.ipv4.ip_forward=1", "= 1"), checks({...OLD2, "pc-1-reaches-web": true, "pc-2-reaches-web": true}),
   ],
   "8.3": [
     up("dns-who-answers"),
@@ -148,7 +155,7 @@ export const sections = {
     // The other resolver, the shop's server, and another resolver for pc-2: dns-2 still has the old answer.
     ...restart("dns-1", "dnsmasq"), ...restart("shop", "dnsmasq"), checks(OLD5),
     echo("pc-2", "nameserver 10.7.1.53", "/etc/resolv.conf"), checks({...OLD5, "pc-2-pings-www": true, "pc-2-asks-dns-2": false}), echo("pc-2", "nameserver 10.7.1.54", "/etc/resolv.conf"),
-    on("dns-2", "pkill dnsmasq", NONE), checks({...OLD5, "dns-2-runs": false, "dns-2-has-the-old-address": false}), on("dns-2", "dnsmasq", NONE), checks(OK5),
+    on("dns-2", "pkill dnsmasq", NONE), checks({...OLD5, "dns-2-runs": false}), on("dns-2", "dnsmasq", NONE), checks(OK5),
   ],
   "8-task": [
     up("dhcp-dns-task", "not-set-up"), checks(OLD6),
@@ -169,6 +176,10 @@ export const sections = {
     checks({...OLD6, "server-runs": true, "file-has-the-range": true, "pc-1-has-a-lease": true, "pc-2-has-a-lease": true}),
     ...fill(["router,10.7.1.2", "router,10.7.1.1"], ["server,10.7.1.1", "server,10.7.1.2"], ["WEB", "10.7.3.1"]), ...restart("server", "dnsmasq"), ...["pc-1", "pc-2"].flatMap(again),
     checks({...OK6, "server-knows-www": false}),
+    // A range that is too wide: the pc has an address, and keeps it until the server has started again.
+    ...fill(["10.7.1.100", "10.7.1.10"]), ...restart("server", "dnsmasq"), on("pc-1", "pkill dhclient", NONE), on("pc-1", "ip addr flush dev eth0", NONE), on("server", "rm -f /run/dnsmasq.leases", NONE),
+    ...restart("server", "dnsmasq"), on("pc-1", "dhclient eth0", NONE), ...fill(["10.7.1.10,", "10.7.1.100,"]), ["LAB_TIMEOUT_SCALE=2 lab-check file-has-the-range server-runs", "file-has-the-range=pass server-runs=pass"],
+    ...restart("server", "dnsmasq"), ...again("pc-1"),
     ...fill(["test,10.7.3.1", "test,10.7.3.10"]), ...restart("server", "dnsmasq"), checks(OK6),
   ],
 };
