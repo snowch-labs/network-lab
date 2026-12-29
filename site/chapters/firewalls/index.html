@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 10: Firewalls · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=c939c3c417f1">
+<link rel="stylesheet" href="../../shell/app-status.css?v=c939c3c417f1">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=c939c3c417f1">
+<link rel="stylesheet" href="../../network-lab.css?v=c939c3c417f1">
+<script src="../../theme.js?v=c939c3c417f1"></script>
+<script type="module" src="../../app.mjs?v=c939c3c417f1"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 10: Firewalls</h1>
+<p class="lead">Write rules that allow and drop packets, and find out why a firewall stops the wrong ones.</p>
+<p>All four lessons and the chapter task are online.</p>
+<ol class="lessons">
+<li data-lesson="firewalls-1"><a href="../../lessons/10-1/"><span class="tick" aria-hidden="true"></span><span class="n">10.1</span> <span class="what"><span class="name">A firewall on the way</span> <span class="objective">Ask for a web page behind a router that has a firewall.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="firewalls-2"><a href="../../lessons/10-2/"><span class="tick" aria-hidden="true"></span><span class="n">10.2</span> <span class="what"><span class="name">Two rules for one host</span> <span class="objective">Ask for a page from a host that two rules fit.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="firewalls-3"><a href="../../lessons/10-3/"><span class="tick" aria-hidden="true"></span><span class="n">10.3</span> <span class="what"><span class="name">An office that lets nobody in</span> <span class="objective">Ask for a page on the other side of a firewall that lets only the office begin.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="firewalls-4"><a href="../../lessons/10-4/"><span class="tick" aria-hidden="true"></span><span class="n">10.4</span> <span class="what"><span class="name">Only what is on the list</span> <span class="objective">Ask a web server for a page from the server itself.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="firewalls-task"><a href="../../lessons/10-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Write a firewall for a small server</span> <span class="objective">Write the rules that let in what a small server needs, and find an option in the manual.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

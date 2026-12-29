@@ -301,7 +301,7 @@ rule that fits counts has one in a hint of 9.3.
 
 New commands: `nft add rule ip TABLE CHAIN tcp dport PORT drop`, `nft -a list ruleset` and `nft delete rule ip TABLE CHAIN handle NUMBER` (10.1), `nft insert rule`, also with `handle NUMBER` (10.2),
 `ct state established,related accept` (10.3), `iifname lo accept` and `icmp type echo-request accept` (10.4). New words: handle (10.1), connection tracking and state (10.3), default drop (10.4). No new messages. The option `-c` of nft is the answer
-of the task's manual question. **Drafted:** [chapters/firewalls.md](chapters/firewalls.md).
+of the task's manual question. **Online**, from [chapters/firewalls.md](chapters/firewalls.md).
 
 Relies on: loopback (1.3), ping and its output (1.2), reading a manual page (2.1), tcpdump (2.2, 2.4), a prefix (3.1), forwarding (5.4), a narrow link and `Frag needed` (7.3, 7.4), a firewall with its table, chain and rule, `nft list ruleset` and
 `nft delete table` (7.4), `nft add rule` and `nft flush chain` (9.1), `tcpdump -i any`, `ip saddr ADDRESS accept` and the router's note about each conversation (9.2), `wget -qO - ADDRESS`, ports, `Connection refused` and `Connection timed out` (9.3).
