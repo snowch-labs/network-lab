@@ -215,7 +215,7 @@ Hints of the layers:
   2. *nft list ruleset* on r2 has a rule at the top that drops port 80.
 - **Its mend:** r2: `nft -a list ruleset`; r2: `nft delete rule ip shield transit handle NUMBER`
 - **Another one that passes:** r2: `nft insert rule ip shield transit tcp dport 80 accept`
-- **Refused:** r2: `nft add rule ip shield transit tcp dport 80 accept`. Hint: r2 has a rule that accepts port 80. But another rule stands above it, and the first one that fits decides.
+- **Refused:** r2: `nft add rule ip shield transit tcp dport 80 accept`. Hint: You have added a rule that accepts port 80. But another rule stands above it, and the first one that fits decides.
 - **Refused:** r2: `nft flush chain ip shield transit`; r2: `nft add rule ip shield transit ct state established,related accept`; r2: `nft add rule ip shield transit iifname eth1 accept`; r2: `nft add rule ip shield transit icmp type echo-request accept`. Hint: No rule of r2 accepts port 80 now, and the plan has one. Add it, or choose **Reset network**. Only the rule that drops was wrong.
 - **Refused:** r2: `nft insert rule ip shield transit iifname eth0 accept`. No hint of its own: the page lists what does not work, and what the learner has changed.
 - **Refused:** r2: `nft delete table ip shield`. Hint: The list of r2 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose **Reset network**.
@@ -408,7 +408,7 @@ Hints of the layers:
 
 - **The last hint:** The list of r1 has a rule at the top with the word `reject`. It refuses the packets before they reach web.
 - **A short way to find it:**
-  1. curl says *Connection refused*. That looks like a program that is not there, but nginx listens at port 80 on web, and https works.
+  1. *curl -v* says *Connection refused*. That looks like a program that is not there, but nginx listens at port 80 on web, and https works.
   2. On the till, in the same network as web, the page opens. So somebody between the pc and web refuses it.
   3. *nft list ruleset* on r1 has a rule that rejects port 80.
 - **Its mend:** r1: `nft -a list ruleset`; r1: `nft delete rule ip shield transit handle NUMBER`
@@ -439,7 +439,7 @@ Hints of the layers:
 
 - **The last hint:** On web, no program listens at port 80 or 443. nginx is not there. Start it.
 - **A short way to find it:**
-  1. curl says *Connection refused*, and a ping to web works. So something says no, and nothing drops the packets.
+  1. *curl -v* says *Connection refused*, and a ping to web works. So something says no, and nothing drops the packets.
   2. *ss -ltnp* on web has no line for port 80: nobody listens there.
 - **Its mend:** web: `nginx`
 - **Another one that passes:** web: `nginx -t`; web: `nginx; sleep 1; nginx -s reload`

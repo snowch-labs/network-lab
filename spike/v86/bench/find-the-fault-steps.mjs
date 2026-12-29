@@ -10,7 +10,7 @@ const OFFICE = ["pc-opens-www", "pc-gets-the-list"], SHOP = ["till-opens-www", "
 const LONG = ["pc-reaches-web", "till-reaches-the-pc"];
 const trace = want => ["pc", "traceroute -n -q 1 -w 2 -m 6 10.7.3.80", want];
 
-const {look, sections: faults} = sectionsOf(data, {"r2-accepts-www-late": false, "r2-rules": true, "web-rules": true, "r2-accepts-www": true, "pc-file-has-ns": true, "file-has-www": true, "file-has-the-old-address": false, "ns-answers": true, "pc-has-a-default": true}, {
+const {look, warm, sections: faults} = sectionsOf(data, {"r2-accepts-www-late": false, "r2-rules": true, "web-rules": true, "r2-accepts-www": true, "pc-file-has-ns": true, "file-has-www": true, "file-has-the-old-address": false, "ns-answers": true, "pc-has-a-default": true}, {
   "printer-off": {
     shows: [ping("pc", "10.7.1.30", HOST), ["printer", "ip link", /eth0@if\d+: <BROADCAST,MULTICAST> /]],
     // The learner turns the pc's interface off and on: its default route is gone.
@@ -65,6 +65,7 @@ const {look, sections: faults} = sectionsOf(data, {"r2-accepts-www-late": false,
     other: [["r1", "sysctl -w net.ipv4.conf.all.forwarding=1"]],
   },
   "early-drop": {
+    came: {"r2-rules": false},
     shows: [ping("pc", "10.7.3.80"), page("pc", /Connection timed out/, "10.7.3.80"), ["r2", RULES, /policy drop;[^\n]*\n\s*tcp dport 80 drop[^]*tcp dport 80 accept/]],
     number: number("dport 80 drop"),
     wrong: [{run: [["r2", "nft add rule ip shield transit tcp dport 80 accept"]], hints: {"r2-accepts-www-late": true, "r2-rules": false}, fails: [...OFFICE, "ns-opens-www"], slip: 1},
@@ -72,12 +73,13 @@ const {look, sections: faults} = sectionsOf(data, {"r2-accepts-www-late": false,
         hints: {"r2-rules": false, "r2-accepts-www": false}, fails: [...OFFICE, "ns-opens-www"], slip: 0},
       // The mend lets in too much.
       {run: [["r2", "nft insert rule ip shield transit iifname eth0 accept"]], hints: {"r2-rules": false}, fails: ["staff-page-is-closed", "ns-gets-no-staff-page"]},
-      {run: [["r2", "nft delete table ip shield"]], hints: {"r2-rules": false}, fails: ["staff-page-is-closed", "ns-gets-no-staff-page", "r2-protects", "r2-lets-answers-in"], slip: 2},
+      {run: [["r2", "nft delete table ip shield"]], hints: {"r2-rules": false, "r2-accepts-www": false}, fails: ["staff-page-is-closed", "ns-gets-no-staff-page", "r2-protects", "r2-lets-answers-in"], slip: 2},
       // The pc alone gets the page: ns still does not.
       {run: [["r2", "nft insert rule ip shield transit ip saddr 10.7.1.10 tcp dport 80 accept"]], hints: {"r2-rules": false}, fails: ["ns-opens-www"]}],
     other: [["r2", "nft insert rule ip shield transit tcp dport 80 accept"]],
   },
   "no-answers": {
+    came: {"r2-rules": false},
     shows: [ping("till", "10.7.1.53", LOST), ping("ns", "10.7.3.20"), ["r2", RULES, /^(?![^]*established)/]],
     wrong: [{run: [["r2", "nft add rule ip shield transit iifname eth0 accept"]], hints: {"r2-rules": false}, fails: ["staff-page-is-closed", "ns-gets-no-staff-page", "r2-lets-answers-in"], slip: 0},
       // The two mends that lesson 10.3 refuses.
@@ -86,13 +88,15 @@ const {look, sections: faults} = sectionsOf(data, {"r2-accepts-www-late": false,
     other: [["r2", "nft add rule ip shield transit ct state != new accept"]],
   },
   "web-is-deaf": {
+    came: {"web-rules": false},
     shows: [page("pc"), ["till", "ping -c 1 -M do -s 1372 10.7.1.10", "Frag needed"], ["web", "ping -c 1 -M do -s 1372 10.7.1.10", /^(?![^]*(Frag|too long))[^]*0 received/], ["web", "nft list ruleset", /icmp type destination-unreachable drop/]],
     // Packets that fit the line do not need the message, and the rule is still there.
     wrong: [{run: [["web", "ip link set eth0 mtu 1300"]], fails: ["web-hears-routers"], hints: {"web-rules": false}, slip: 0}],
     other: [["web", "nft flush chain ip guard incoming"]],
   },
   "wrong-record": {
-    shows: [page("pc", "Welcome to the bike shop.", "10.7.3.80"), ["pc", "dig www.bikes.test", /www\.bikes\.test\.\s+\d+\s+IN\s+A\s+10\.7\.3\.8\n/], ["ns", "cat /etc/dnsmasq.d/names.conf", "host-record=www.bikes.test,10.7.3.8\n"]],
+    came: {"file-has-www": false, "file-has-the-old-address": true},
+    shows: [page("pc", "Welcome to the bike shop.", "10.7.3.80"), ["pc", "dig www.bikes.test", /www\.bikes\.test\.\s+\d+\s+IN\s+A\s+10\.7\.3\.8\n/], ["ns", "cat /etc/dnsmasq.d/names.conf", /host-record=www\.bikes\.test,10\.7\.3\.8$/]],
     wrong: [{run: [["ns", "sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf"]], hints: {"file-has-www": true, "file-has-the-old-address": false}, fails: [...OFFICE, "till-opens-www", "ns-knows-www"], slip: 0},
       {run: [["ns", "sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf"], ["ns", "pkill dnsmasq"]], hints: {"ns-answers": false}, fails: [...OFFICE, "till-opens-www", "ns-knows-www"], slip: 1},
       {run: [["ns", "sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf"], ["ns", "sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf"]], hints: {"file-has-www": false}, fails: [...OFFICE, "till-opens-www", "ns-knows-www"], slip: 3},
@@ -102,6 +106,7 @@ const {look, sections: faults} = sectionsOf(data, {"r2-accepts-www-late": false,
     other: [["ns", "sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf"], ["ns", "pkill dnsmasq; sleep 1; dnsmasq"]],
   },
   "pc-asks-r1": {
+    came: {"pc-file-has-ns": false},
     shows: [page("pc", "Welcome to the bike shop.", "10.7.3.80"), page("pc", /bad address/), page("till"), ["pc", "cat /etc/resolv.conf", "nameserver 10.7.1.1"]],
     wrong: [{run: [["pc", "echo 10.7.3.80 www.bikes.test >> /etc/hosts"]], hints: {"pc-file-has-ns": false}, fails: ["pc-asks-ns"], slip: 1},
       {run: [["pc", "echo nameserver 10.7.3.80 > /etc/resolv.conf"]], hints: {"pc-file-has-ns": false}, fails: [...OFFICE, "pc-asks-ns"]},

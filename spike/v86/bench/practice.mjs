@@ -1,6 +1,6 @@
 // The sections of a practice page's steps file (find-the-fault-steps.mjs, find-the-fault-programs-steps.mjs), made from the page's own
 // data: one section for each fault, for first-network.mjs --steps. Each begins on the network without a fault, and proves
-//   - the fault: which checks it makes fail, and that all others pass
+//   - the fault: which checks it makes fail, and that all others pass (came: what the hint checks say, where it is not the usual)
 //   - what the page says about how to find it (shows: [host, command, what it prints])
 //   - wrong mends ({run: [[host, command]...], fails, hints, slip, either}): the checks after it, and which hint of the page fits (its
 //     place in the slips of the fault, then of the page; none without slip)
@@ -23,14 +23,19 @@ export function sectionsOf(data, usually, cases) {
   }
   const fault = key => [`sh /root/scn/${data.scenario}/faults/${key}.apply.sh`, `fault '${key}' applied`];
   const type = ([host, command, want]) => [`: ${host} - ${command.replace(/[^\w ./:=-]/g, " ")}; on ${host} "$(echo ${Buffer.from(command).toString("base64")} | base64 -d)"`, want];
-  const sections = {};
+  // Whether a condition of a slip holds, when these checks fail and the hint checks say this.
+  const fits = (seen, fails) => name => { const plain = name.replace("!", ""); return (plain in seen ? seen[plain] : !fails.includes(plain)) !== name.startsWith("!"); };
+  // An emulator is very slow in its first seconds after a restore, so the first look counts for nothing.
+  const warm = [look()[0][0]], sections = {};
   for (const {key, bad, slips: own, mend} of data.faults) {
     const slips = [...own, ...data.slips];
-    const {shows, number, wrong, other} = cases[key], back = [fault("as-planned"), fault(key)];
-    const list = [fault(key), ...look(bad), ...shows.map(type)];
+    const {came = {}, shows, number, wrong, other} = cases[key], back = [fault("as-planned"), fault(key)];
+    // What the page would say to a learner who has mended nothing must not be a hint for a wrong mend: it would tell where the fault is.
+    const early = slips.find(([when]) => when.every(fits({...usually, ...came}, bad)));
+    if (early) throw new Error(`${key}: a hint for a wrong mend fits before any mend: ${early[1]}`);
+    const list = [warm, fault(key), ...look(bad, came), ...shows.map(type)];
     for (const {run, fails, hints = {}, slip = -1, either} of wrong) {
-      const seen = {...usually, ...hints}, passes = name => name in seen ? seen[name] : !fails.includes(name);
-      const chosen = slips.indexOf([...data.slips, ...own].find(([when]) => when.every(name => name.startsWith("!") ? !passes(name.slice(1)) : passes(name))));
+      const chosen = slips.indexOf([...data.slips, ...own].find(([when]) => when.every(fits({...usually, ...hints}, fails))));
       if (chosen !== slip) throw new Error(`${key}: the page gives hint ${chosen} and not ${slip} after ${run.at(-1)[1]}`);
       list.push(...run.map(type), ...look(fails, hints, either), ...back);
     }
@@ -39,5 +44,5 @@ export function sectionsOf(data, usually, cases) {
     sections[key] = list;
   }
   if (Object.keys(cases).length !== data.faults.length) throw new Error("A case without a fault");
-  return {look, fault, type, sections};
+  return {look, warm, fault, type, sections};
 }

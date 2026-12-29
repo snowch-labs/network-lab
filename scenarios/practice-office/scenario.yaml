@@ -452,14 +452,14 @@ checks:
     description: the pc gets the first page by its name. The first try may come before everything has settled
     host: pc
     run: |-
-      for i in 1 2; do timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - www.bikes.test && break; done
+      for i in 1 2; do timeout $((5 * LAB_TIMEOUT_SCALE)) wget -qO - www.bikes.test && break; done
     timeout: 60
     expect: {contains: "Welcome to the bike shop."}
   pc-gets-the-list:
     description: the pc gets the long price list to its end
     host: pc
     run: |-
-      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - www.bikes.test/prices.txt
+      timeout $((5 * LAB_TIMEOUT_SCALE)) wget -qO - www.bikes.test/prices.txt
     timeout: 60
     expect: {contains: "This is the last line."}
   staff-page-is-closed:
@@ -473,14 +473,14 @@ checks:
     description: the till gets the first page by its name
     host: till
     run: |-
-      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - www.bikes.test
+      timeout $((5 * LAB_TIMEOUT_SCALE)) wget -qO - www.bikes.test
     timeout: 60
     expect: {stdout: "Welcome to the bike shop."}
   till-opens-staff:
     description: the till gets the page for the staff
     host: till
     run: |-
-      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.3.80:8080
+      timeout $((5 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.3.80:8080
     timeout: 60
     expect: {stdout: "For the staff only."}
   till-reaches-the-office:
@@ -505,7 +505,7 @@ checks:
     description: ns gets the first page, so the way is open for the whole office
     host: ns
     run: |-
-      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.3.80
+      timeout $((5 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.3.80
     timeout: 60
     expect: {stdout: "Welcome to the bike shop."}
   ns-gets-no-staff-page:
@@ -744,11 +744,11 @@ checks:
       nft list ruleset | cmp -s - /run/plan-rules
     expect: {status: 0}
   r2-accepts-www-late:
-    description: a rule accepts port 80, and a rule above it drops it
+    description: two rules accept port 80, and a rule above both of them drops it
     host: r2
     run: |-
       nft list chain ip shield transit | grep 'dport 80 ' | sed 's/ *$//;s/.* //' | xargs
-    expect: {regex: "^drop.* accept"}
+    expect: {regex: "^drop accept accept"}
   r2-accepts-www:
     description: a rule of r2 accepts port 80
     host: r2

@@ -294,8 +294,10 @@ hosts:
         content: |
           # The till reports a sale and the state of the door, again and again.
           kill $(cat /run/sells.pid 2>/dev/null) 2>/dev/null
-          setsid sh -c 'while :; do echo till sold a bell | nc -N -w 2 10.7.1.60 6002; echo door closed | nc -u -w 1 10.7.1.60 6010; sleep 1; done' >/dev/null 2>&1 </dev/null &
+          setsid sh -c 'while :; do echo till sold a bell | nc -N -w 2 10.7.1.60 6002; sleep 2; done' >/dev/null 2>&1 </dev/null &
           echo $! > /run/sells.pid
+          setsid sh -c 'while :; do echo door closed | nc -u -w 1 10.7.1.60 6010; sleep 2; done' >/dev/null 2>&1 </dev/null &
+          echo $! >> /run/sells.pid
   web:
     description: the web server of the firm, with nginx and the program rental behind it
     networks: {shop: 10.7.3.80}
@@ -323,7 +325,7 @@ hosts:
           ip route add default via 10.7.3.1
           sysctl -qw net.ipv4.conf.all.forwarding=0
           for f in hosts resolv.conf; do cat /run/plan-$f > /etc/$f; done
-          rm -f /etc/nginx/conf.d/* /etc/nginx/tls/*.crt; cat /etc/lab/sites > /etc/nginx/conf.d/sites.conf; printf '# The program rental reads this file when it starts.\nport=8000\n' > /etc/rental/rental.conf
+          pkill -x httpd; rm -f /etc/nginx/conf.d/* /etc/nginx/tls/*.crt; cat /etc/lab/sites > /etc/nginx/conf.d/sites.conf; printf '# The program rental reads this file when it starts.\nport=8000\n' > /etc/rental/rental.conf
           sh /etc/lab/start
       /etc/lab/compare:
         content: |
@@ -506,7 +508,7 @@ checks:
     description: a new sale of the till comes to the store. The till reports every three seconds or so
     host: store
     run: |-
-      t=$(date +%T); for n in $(seq $((6 * LAB_TIMEOUT_SCALE))); do
+      t=$(date +%T); for n in $(seq $((10 * LAB_TIMEOUT_SCALE))); do
         awk -v t="$t" '$1 >= t' /srv/stock.txt | grep -q "till sold" && echo new && exit 0; sleep 1
       done; exit 1
     timeout: 90
@@ -515,7 +517,7 @@ checks:
     description: a new message of the door comes to the store
     host: store
     run: |-
-      t=$(date +%T); for n in $(seq $((6 * LAB_TIMEOUT_SCALE))); do
+      t=$(date +%T); for n in $(seq $((10 * LAB_TIMEOUT_SCALE))); do
         awk -v t="$t" '$1 >= t' /srv/door.txt | grep -q ": door" && echo new && exit 0; sleep 1
       done; exit 1
     timeout: 90
@@ -524,7 +526,7 @@ checks:
     description: the pc gets the first page by its name. The first try may come before everything has settled
     host: pc
     run: |-
-      for i in 1 2; do timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s http://www.bikes.test && break; done
+      for i in 1 2; do timeout $((5 * LAB_TIMEOUT_SCALE)) curl -s http://www.bikes.test && break; done
     timeout: 60
     expect: {contains: "Welcome to the bike shop."}
   pc-opens-https:
@@ -538,14 +540,14 @@ checks:
     description: the pc gets the page of the rental
     host: pc
     run: |-
-      timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s http://rental.bikes.test
+      timeout $((5 * LAB_TIMEOUT_SCALE)) curl -s http://rental.bikes.test
     timeout: 60
     expect: {stdout: "Rent a bike for a day: 12.00"}
   pc-opens-books:
     description: the pc gets the books
     host: pc
     run: |-
-      timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s http://10.7.1.60:8080
+      timeout $((5 * LAB_TIMEOUT_SCALE)) curl -s http://10.7.1.60:8080
     timeout: 60
     expect: {stdout: "The books of the firm."}
   books-are-closed:
