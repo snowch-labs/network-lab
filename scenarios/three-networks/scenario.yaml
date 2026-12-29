@@ -135,47 +135,37 @@ hosts:
         content: |
           #!/bin/sh
           # filters import|export FILE...: which of some networks the filter in each of these files of BIRD lets through, a line for each file. A second BIRD,
-          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text. The answers
-          # about a file are kept, and are used again as long as the file has the same text.
-          way=$1; shift; mkdir -p /run/filters && cd /run/filters || exit 1
-          part() {
-            f=$(tr -s '\n\t ' ' ' <"$2")
-            case $1 in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
-            case $f in
-              all*) f='accept;' ;;
-              none*) f='reject;' ;;
-              where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
-              filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
-              *) f='reject;' ;;
-            esac
-            echo "filter asked_$1 { $f }"
-          }
-          for file in "$@"; do
-            key=$(cksum <"$file" | tr ' ' -)
-            if [ ! -e "$key.export" ]; then
-              {
-                echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
-                for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
-                do echo "route 10.7.$n blackhole;"; done
-                echo '}'
-                part import "$file"; part export "$file"
-              } >"$key.conf"
-              bird -c "$key.conf" -s "$key.ctl" -P "$key.pid" >/dev/null 2>&1 || exit 1
-              for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
-              for d in import export; do echo $(birdc -s "$key.ctl" show route filter asked_$d | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d"; done
-              kill $(cat "$key.pid")
-            fi
-            cat "$key.$way"
-          done
+          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; cd /run || exit 1
+          {
+            echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
+            for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
+            do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for file in "$@"; do
+              f=$(tr -s '\n\t ' ' ' <"$file"); k=$((k + 1))
+              case $way in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                none*) f='reject;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1 || exit 1
+          for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
+          for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+          kill $(cat asked.pid)
       /etc/lab/read-files:
         content: |
           #!/bin/sh
           # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          bird -p >/dev/null 2>&1 || exit 1
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
-          [ -n "$last" ] || exit 1
-          read=$(date -d "${last%.*}" +%s) changed=$(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1)
-          # In the same second, only the files can tell: a form with a word in capitals cannot have been read.
-          [ $read -gt $changed ] || { [ $read = $changed ] && bird -p >/dev/null 2>&1; }
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
   r4:
     description: the router of East, AS 65020
     networks: {lan4: 10.7.4.1, link24: 10.7.24.4, link45: 10.7.45.4}
@@ -251,47 +241,37 @@ hosts:
         content: |
           #!/bin/sh
           # filters import|export FILE...: which of some networks the filter in each of these files of BIRD lets through, a line for each file. A second BIRD,
-          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text. The answers
-          # about a file are kept, and are used again as long as the file has the same text.
-          way=$1; shift; mkdir -p /run/filters && cd /run/filters || exit 1
-          part() {
-            f=$(tr -s '\n\t ' ' ' <"$2")
-            case $1 in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
-            case $f in
-              all*) f='accept;' ;;
-              none*) f='reject;' ;;
-              where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
-              filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
-              *) f='reject;' ;;
-            esac
-            echo "filter asked_$1 { $f }"
-          }
-          for file in "$@"; do
-            key=$(cksum <"$file" | tr ' ' -)
-            if [ ! -e "$key.export" ]; then
-              {
-                echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
-                for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
-                do echo "route 10.7.$n blackhole;"; done
-                echo '}'
-                part import "$file"; part export "$file"
-              } >"$key.conf"
-              bird -c "$key.conf" -s "$key.ctl" -P "$key.pid" >/dev/null 2>&1 || exit 1
-              for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
-              for d in import export; do echo $(birdc -s "$key.ctl" show route filter asked_$d | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d"; done
-              kill $(cat "$key.pid")
-            fi
-            cat "$key.$way"
-          done
+          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; cd /run || exit 1
+          {
+            echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
+            for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
+            do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for file in "$@"; do
+              f=$(tr -s '\n\t ' ' ' <"$file"); k=$((k + 1))
+              case $way in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                none*) f='reject;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1 || exit 1
+          for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
+          for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+          kill $(cat asked.pid)
       /etc/lab/read-files:
         content: |
           #!/bin/sh
           # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          bird -p >/dev/null 2>&1 || exit 1
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
-          [ -n "$last" ] || exit 1
-          read=$(date -d "${last%.*}" +%s) changed=$(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1)
-          # In the same second, only the files can tell: a form with a word in capitals cannot have been read.
-          [ $read -gt $changed ] || { [ $read = $changed ] && bird -p >/dev/null 2>&1; }
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
       /etc/lab/breaks:
         content: |
           #!/bin/sh
@@ -403,47 +383,37 @@ hosts:
         content: |
           #!/bin/sh
           # filters import|export FILE...: which of some networks the filter in each of these files of BIRD lets through, a line for each file. A second BIRD,
-          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text. The answers
-          # about a file are kept, and are used again as long as the file has the same text.
-          way=$1; shift; mkdir -p /run/filters && cd /run/filters || exit 1
-          part() {
-            f=$(tr -s '\n\t ' ' ' <"$2")
-            case $1 in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
-            case $f in
-              all*) f='accept;' ;;
-              none*) f='reject;' ;;
-              where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
-              filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
-              *) f='reject;' ;;
-            esac
-            echo "filter asked_$1 { $f }"
-          }
-          for file in "$@"; do
-            key=$(cksum <"$file" | tr ' ' -)
-            if [ ! -e "$key.export" ]; then
-              {
-                echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
-                for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
-                do echo "route 10.7.$n blackhole;"; done
-                echo '}'
-                part import "$file"; part export "$file"
-              } >"$key.conf"
-              bird -c "$key.conf" -s "$key.ctl" -P "$key.pid" >/dev/null 2>&1 || exit 1
-              for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
-              for d in import export; do echo $(birdc -s "$key.ctl" show route filter asked_$d | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d"; done
-              kill $(cat "$key.pid")
-            fi
-            cat "$key.$way"
-          done
+          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; cd /run || exit 1
+          {
+            echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
+            for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
+            do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for file in "$@"; do
+              f=$(tr -s '\n\t ' ' ' <"$file"); k=$((k + 1))
+              case $way in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                none*) f='reject;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1 || exit 1
+          for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
+          for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+          kill $(cat asked.pid)
       /etc/lab/read-files:
         content: |
           #!/bin/sh
           # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          bird -p >/dev/null 2>&1 || exit 1
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
-          [ -n "$last" ] || exit 1
-          read=$(date -d "${last%.*}" +%s) changed=$(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1)
-          # In the same second, only the files can tell: a form with a word in capitals cannot have been read.
-          [ $read -gt $changed ] || { [ $read = $changed ] && bird -p >/dev/null 2>&1; }
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
   r2:
     description: a router of North, at the line to East
     networks: {link12: 10.7.12.2, link23: 10.7.23.2, link24: 10.7.24.2}
@@ -530,47 +500,37 @@ hosts:
         content: |
           #!/bin/sh
           # filters import|export FILE...: which of some networks the filter in each of these files of BIRD lets through, a line for each file. A second BIRD,
-          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text. The answers
-          # about a file are kept, and are used again as long as the file has the same text.
-          way=$1; shift; mkdir -p /run/filters && cd /run/filters || exit 1
-          part() {
-            f=$(tr -s '\n\t ' ' ' <"$2")
-            case $1 in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
-            case $f in
-              all*) f='accept;' ;;
-              none*) f='reject;' ;;
-              where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
-              filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
-              *) f='reject;' ;;
-            esac
-            echo "filter asked_$1 { $f }"
-          }
-          for file in "$@"; do
-            key=$(cksum <"$file" | tr ' ' -)
-            if [ ! -e "$key.export" ]; then
-              {
-                echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
-                for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
-                do echo "route 10.7.$n blackhole;"; done
-                echo '}'
-                part import "$file"; part export "$file"
-              } >"$key.conf"
-              bird -c "$key.conf" -s "$key.ctl" -P "$key.pid" >/dev/null 2>&1 || exit 1
-              for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
-              for d in import export; do echo $(birdc -s "$key.ctl" show route filter asked_$d | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d"; done
-              kill $(cat "$key.pid")
-            fi
-            cat "$key.$way"
-          done
+          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; cd /run || exit 1
+          {
+            echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
+            for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
+            do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for file in "$@"; do
+              f=$(tr -s '\n\t ' ' ' <"$file"); k=$((k + 1))
+              case $way in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                none*) f='reject;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1 || exit 1
+          for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
+          for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+          kill $(cat asked.pid)
       /etc/lab/read-files:
         content: |
           #!/bin/sh
           # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          bird -p >/dev/null 2>&1 || exit 1
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
-          [ -n "$last" ] || exit 1
-          read=$(date -d "${last%.*}" +%s) changed=$(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1)
-          # In the same second, only the files can tell: a form with a word in capitals cannot have been read.
-          [ $read -gt $changed ] || { [ $read = $changed ] && bird -p >/dev/null 2>&1; }
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
   r1:
     description: a router of North, and the gateway of the pc
     networks: {lan1: 10.7.1.1, link12: 10.7.12.1, link13: 10.7.13.1}
@@ -632,47 +592,37 @@ hosts:
         content: |
           #!/bin/sh
           # filters import|export FILE...: which of some networks the filter in each of these files of BIRD lets through, a line for each file. A second BIRD,
-          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text. The answers
-          # about a file are kept, and are used again as long as the file has the same text.
-          way=$1; shift; mkdir -p /run/filters && cd /run/filters || exit 1
-          part() {
-            f=$(tr -s '\n\t ' ' ' <"$2")
-            case $1 in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
-            case $f in
-              all*) f='accept;' ;;
-              none*) f='reject;' ;;
-              where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
-              filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
-              *) f='reject;' ;;
-            esac
-            echo "filter asked_$1 { $f }"
-          }
-          for file in "$@"; do
-            key=$(cksum <"$file" | tr ' ' -)
-            if [ ! -e "$key.export" ]; then
-              {
-                echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
-                for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
-                do echo "route 10.7.$n blackhole;"; done
-                echo '}'
-                part import "$file"; part export "$file"
-              } >"$key.conf"
-              bird -c "$key.conf" -s "$key.ctl" -P "$key.pid" >/dev/null 2>&1 || exit 1
-              for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
-              for d in import export; do echo $(birdc -s "$key.ctl" show route filter asked_$d | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d"; done
-              kill $(cat "$key.pid")
-            fi
-            cat "$key.$way"
-          done
+          # which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; cd /run || exit 1
+          {
+            echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
+            for n in 1.0/24 1.0/25 1.128/25 1.16/28 4.0/24 4.0/25 4.128/25 4.16/28 5.0/24 5.0/25 5.128/25 5.16/28 0.1/32 0.3/32 12.0/24 13.0/24 23.0/24 99.0/24
+            do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for file in "$@"; do
+              f=$(tr -s '\n\t ' ' ' <"$file"); k=$((k + 1))
+              case $way in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                none*) f='reject;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1 || exit 1
+          for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
+          for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+          kill $(cat asked.pid)
       /etc/lab/read-files:
         content: |
           #!/bin/sh
           # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          bird -p >/dev/null 2>&1 || exit 1
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
-          [ -n "$last" ] || exit 1
-          read=$(date -d "${last%.*}" +%s) changed=$(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1)
-          # In the same second, only the files can tell: a form with a word in capitals cannot have been read.
-          [ $read -gt $changed ] || { [ $read = $changed ] && bird -p >/dev/null 2>&1; }
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
   archive:
     description: is behind r5
     networks: {lan5: 10.7.5.10}
