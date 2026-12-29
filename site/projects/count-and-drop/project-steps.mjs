@@ -31,6 +31,8 @@ function onTheWay(ok, name, more = '') {
   if (!ok[`${name}-is-loaded`]) return `<p>The program at <code>eth0</code> is not the one that your file makes. Compile the file again. Then take the old program away, and attach the new one.${more} If you loaded the old one with <em>xdpgeneric</em>, use that word here too:</p>${block(OFF)}`;
   return null;
 }
+// Visitors are lost, and not by the program of the file.
+const notYours = ok => ok['a-program-is-at-eth0'] ? oldProgram : `<p>Some visitors get no answer any more, and no XDP program is at <code>eth0</code>. So something else stops them. ${RESET}.</p>`;
 const oldProgram = `<p>Some visitors get no answer any more, and the program at <code>eth0</code> is not the one that your file makes. Take it away, or choose <strong>Reset network</strong>:</p>${block(OFF)}`;
 const strange = first => `<p>The map has a port that does not belong there. ${first}Take out every entry except those of the two ports that nobody asked for. This takes out port 7:</p>${block('bpftool map delete name closed key 7 0 0 0')}`;
 const notThis = text => `<p><strong>Not this one.</strong> ${text}</p>`;
@@ -61,7 +63,7 @@ mountProject({
         return '<p>Check sent six packets to UDP port 2000, and the entry 2000 did not grow by six. The variable <em>port</em> needs the port that the packet is sent to, in the order of this computer. For the two bytes of a port, the function is <code>bpf_ntohs</code>.</p>';
       },
       question: {
-        accept: /^(udp\s*)?(port\s*)?(161)$/,
+        accept: /^(udp\s*)?(port\s*)?(161)([/ ]*udp)?$/,
         replies: [
           [/\b123$/, notThis('A program of the server listens at UDP port 123: it tells the time. The command <em>ss -lun</em> shows it.')],
           [/\b80$/, notThis('The web server listens at TCP port 80: visitors ask it for the page. The command <em>ss -ltn</em> shows it.')],
@@ -79,10 +81,10 @@ mountProject({
     {
       start: ['done-1'],
       hosts: HOSTS, chips: [compile('drop'), OFF, SHOW, VISIT],
-      checks: [...KEPT, 'listen-at-the-door', 'the-kernel-refuses-none', 'no-packet-for-161'], hintChecks: ['a-program-is-at-eth0', ...file('drop')],
+      checks: [...KEPT, 'listen-at-the-door', 'the-kernel-refuses-none', 'no-packet-for-161', 'a-program-is-at-eth0'], hintChecks: [...file('drop')],
       hint(ok) {
         if (!ok['device-still-sends']) return silent;
-        if (lost(ok) && !ok['drop-is-loaded']) return oldProgram;
+        if (lost(ok) && !ok['drop-is-loaded']) return notYours(ok);
         if (!ok['visitors-get-the-time'] && !ok['visitors-get-the-page']) return '<p>No visitor gets an answer any more. Do you drop every packet, or by the address of the sender? The router gives the same address to all packets from the town.</p>';
         if (!ok['visitors-get-the-time']) return '<p>Not every visitor gets the time. It comes over UDP too, at port 123, and a question can have any length. Look only at the protocol, and at the port that a packet is sent to.</p>';
         if (!ok['visitors-get-the-page']) return '<p>Not every visitor gets the page. Your program should drop only UDP packets for port 161.</p>';
@@ -103,7 +105,7 @@ mountProject({
         if (!ok['device-still-sends']) return silent;
         if (lost(ok) && ok['a-strange-port-is-in-the-map']) return strange('');
         if (lost(ok) && ok['list-is-loaded']) return '<p>The program drops packets for ports that are not in the map. It should drop a packet only when <code>n</code> is a place. Without <code>{</code> and <code>}</code>, only the first line after the <code>if</code> belongs to it. An exclamation mark turns a condition round: <code>!n</code> is true when there is no place.</p>';
-        if (lost(ok)) return oldProgram;
+        if (lost(ok)) return notYours(ok);
         const way = onTheWay(ok, 'list', ' Its map begins empty, so write the ports into it again.');
         if (way) return way;
         if (!ok['has-the-map-closed']) return '<p>The program at <code>eth0</code> has no map with the name <em>closed</em>, or its parts have another size. Leave the first part of the file as it was.</p>';
@@ -129,6 +131,7 @@ mountProject({
         if (lost(ok)) return `<p>Some visitors get no answer any more, and at the start of this step all did. ${RESET}, and change only the file.</p>`;
         if (!ok['script-adds-what-is-missing'] && ok['script-says-an-error']) return `<p>bpftool does not take the command in the file. Run it, and read what it says. Is the new word written as in the manual, and does it stand after the four numbers of the value?</p>${block('sh /srv/rules.sh')}`;
         if (!ok['script-adds-what-is-missing']) return '<p>Check took both ports out of the map and ran the file. After that, one of them was still missing. The file has to write an entry when there is none.</p>';
+        if (!ok['script-keeps-the-numbers'] && ok['script-says-an-error']) return `<p>The numbers still begin again, and the file does not run without a mistake. Run it, and read what it says. A command goes on in the next line only after a <code>\\</code>.</p>${block('sh /srv/rules.sh')}`;
         if (!ok['script-keeps-the-numbers']) return '<p>The file still writes the whole entry each time, and the number with it. In the manual, look at what can stand after the value of <em>update</em>.</p>';
         return other;
       },

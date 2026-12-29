@@ -201,6 +201,9 @@ static int is_num(Node *n) { return n->kind == N_NUM; }
 static int counts(Type *t) { return t->kind == K_INT || t->kind == K_PTR; }
 #define FAIL_N(n, ...) fail_at((n)->file, (n)->line, __VA_ARGS__)
 
+// Whether working this out changes something, so that it must not be done twice.
+static int changes(Node *n) { return n && (n->kind == N_ASSIGN || n->kind == N_COPY || n->kind == N_ATOMIC || n->kind == N_CALL || changes(n->a) || changes(n->b) || changes(n->c)); }
+
 static Node *cast(Node *n, Type *to) {
   if (to->kind == K_VOID) { Node *c = node(N_CAST, to, n, NULL); return c; }
   if (!counts(n->type) || !counts(to)) FAIL_N(n, "%s cannot become %s", say_type(n->type), say_type(to));
@@ -225,6 +228,9 @@ static Node *binary(int kind, Node *a, Node *b) {
   if (kind >= N_EQ && kind <= N_GE) {
     if (pa || pb) {
       if ((pa && !pb && !(is_num(b) && !b->value)) || (pb && !pa && !(is_num(a) && !a->value))) FAIL_N(a, "an address is compared with a number here. Write * before the address, for the number that is there");
+      // The verifier learns whether there is an address only from == 0 and != 0, with the 0 on the right.
+      if (is_num(a)) { Node *x = a; a = b; b = x; kind = kind == N_LT ? N_GT : kind == N_GT ? N_LT : kind == N_LE ? N_GE : kind == N_GE ? N_LE : kind; }
+      if (is_num(b) && !b->value) kind = kind == N_GT ? N_NE : kind == N_LE ? N_EQ : kind;
       return node(kind, &t_int, a, b);
     }
     Type *t = both(a->type, b->type); a = cast(a, t); b = cast(b, t);
@@ -289,6 +295,7 @@ static Node *fit(Node *n, Type *to, const char *what) {   // a value on its way 
       && !(to->base->kind == K_INT && n->type->base->kind == K_INT && to->base->size == n->type->base->size)) FAIL_N(n, "%s is %s, and this is %s", what, say_type(to), say_type(n->type));
   return cast(n, to);
 }
+static void once(Node *n) { if (changes(n)) FAIL_N(n, "bpf-cc cannot change a place that is itself worked out with ++, --, = or a function. Use two lines"); }
 static Node *assign(Node *a, Node *b) {
   if (!is_place(a)) FAIL_N(a, "nothing can be stored here. Is one = meant to be ==?");
   if (a->kind == N_MEMBER && a->member->bits) FAIL_N(a, "bpf-cc only reads %s, and cannot write it", a->member->name);
@@ -388,7 +395,7 @@ static Helper helpers[] = {
   {"bpf_skb_load_bytes", 26, 4, &t_long, "pnpn"}, {NULL, 0, 0, NULL, NULL}};
 static Node *new_var(const char *name, Type *type) {
   Var *v = NEW(Var); v->name = name; v->type = type; v->depth = depth_now; v->next = vars; vars = v;
-  int align = type->size >= 8 ? 8 : type->align;  // eight bytes at an even place, so that the verifier can follow an address
+  int align = type->size >= 8 || type->kind == K_INT ? 8 : type->align;  // the verifier follows an address or a number on the stack only at such a place
   frame = (frame + type->size + align - 1) / align * align; v->at = -frame;
   Node *n = node(N_VAR, type, NULL, NULL); n->var = v; return n;
 }
@@ -464,14 +471,14 @@ static Node *postfix(void) {
     if (take("[")) { Node *i = expression(); need("]"); n = deref(binary(N_ADD, n, i)); }
     else if (take(".")) { if (n->type->kind == K_PTR) FAIL("this is an address, so write -> in place of ."); n = member(n, need_name()); }
     else if (take("->")) { if (n->type->kind == K_STRUCT) FAIL("this is no address, so write . in place of ->"); n = member(deref(n), need_name()); }
-    else if (is("++") || is("--")) { int k = is("++") ? N_ADD : N_SUB; next(); n = binary(k == N_ADD ? N_SUB : N_ADD, assign(n, binary(k, n, number(1, &t_int))), number(1, &t_int)); }
+    else if (is("++") || is("--")) { int k = is("++") ? N_ADD : N_SUB; Type *t = n->type; next(); once(n); n = cast(binary(k == N_ADD ? N_SUB : N_ADD, assign(n, binary(k, n, number(1, &t_int))), number(1, &t_int)), t); }
     else return n;
   }
 }
 static Node *unary(void) {
   Token *at = tok;
-  if (take("++")) { Node *n = unary(); return assign(n, binary(N_ADD, n, number(1, &t_int))); }
-  if (take("--")) { Node *n = unary(); return assign(n, binary(N_SUB, n, number(1, &t_int))); }
+  if (take("++")) { Node *n = unary(); once(n); return assign(n, binary(N_ADD, n, number(1, &t_int))); }
+  if (take("--")) { Node *n = unary(); once(n); return assign(n, binary(N_SUB, n, number(1, &t_int))); }
   if (take("*")) return deref(unary());
   if (take("&")) {
     Node *n = unary();
@@ -517,21 +524,25 @@ static Node *assignment(void) {
     Type *t = a->type->kind == K_PTR ? a->type : b->type->kind == K_PTR ? b->type : both(a->type, b->type);
     c->type = t; c->a = test; c->b = fit(a, t, "this side"); c->c = fit(b, t, "this side"); return c;
   }
-  if (take("=")) return assign(n, assignment());
-  for (int i = 0; more[i].sign; i++) if (take(more[i].sign)) { Node *b = assignment(); Node *sum = binary(more[i].kind, n, b); return assign(n, sum->type->kind == K_INT && n->type->kind == K_INT ? cast(sum, n->type) : sum); }
+  if (take("=")) { Node *r = assign(n, assignment()); if (r->kind == N_ASSIGN) r->value = 1; return r; }   // 1: a plain =, for test()
+  for (int i = 0; more[i].sign; i++) if (take(more[i].sign)) { once(n); Node *b = assignment(); Node *sum = binary(more[i].kind, n, b); return assign(n, sum->type->kind == K_INT && n->type->kind == K_INT ? cast(sum, n->type) : sum); }
   return n;
 }
 static Node *expression(void) { Node *n = assignment(); if (is(",")) FAIL("bpf-cc does not know a comma here"); return n; }
 
 // ---- Reading statements
 static Type *result_type;
-static Node *test(void) { need("("); Node *n = decay(expression()); need(")"); if (!counts(n->type)) FAIL_N(n, "a number expected, and this is %s", say_type(n->type)); return n; }
+static Node *test(void) {
+  need("("); int twice = is("("); Node *n = expression(); need(")");
+  if (n->kind == N_ASSIGN && n->value && !twice) FAIL_N(n, "= stores a value here. To compare, write ==");
+  n = decay(n); if (!counts(n->type)) FAIL_N(n, "a number expected, and this is %s", say_type(n->type)); return n; }
 static Node *statement(void);
 static Node *block(void) {
   Node *b = node(N_BLOCK, &t_void, NULL, NULL), **tail = &b->a; Var *outer = vars; depth_now++;
   while (!take("}")) {
     if (tok->kind == T_END) FAIL("'}' expected (got \"the end of the file\")");
     if (starts_type() && !(tok->next->kind == T_SIGN && !strcmp(tok->next->text, "("))) {
+      if (is("static")) FAIL("bpf-cc does not know static here. A number that stays belongs in a map");
       Type *base = base_type();
       if (take(";")) continue;
       do {

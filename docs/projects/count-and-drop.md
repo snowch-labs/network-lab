@@ -123,7 +123,7 @@ Hints after a wrong Check:
 | `count-compiles` fails | The compiler does not take the file. On the server, compile it and read what it says. After the name of the file stands the number of the line: `bpf-cc -o /srv/count.o /srv/count.c` |
 | `count-is-taken` fails | The file compiles, but the verifier refuses the program. On the server, attach it and read the end of the list that it prints. |
 | `a-program-is-at-eth0` fails | No XDP program is at eth0 of the server. Compile the file, and attach it: `ip link set dev eth0 xdp obj /srv/count.o sec xdp` |
-| `count-is-loaded` fails | The program at eth0 is not the one that your file makes. Compile the file again. Then take the old program away, and attach the new one. If you loaded it with *xdpgeneric*, use that word here too: `ip link set dev eth0 xdp off` |
+| `count-is-loaded` fails | The program at eth0 is not the one that your file makes. Compile the file again. Then take the old program away, and attach the new one. If you loaded the old one with *xdpgeneric*, use that word here too: `ip link set dev eth0 xdp off` |
 | `has-the-map-ports` fails | The program at eth0 has no map with the name *ports*. Leave the first part of the file as it was. |
 | `counts-in-one-entry` passes | Everything is in the entry 0. The program puts nothing into the variable *port* yet. |
 | `counts-back-to-front` passes | Each packet is in an entry of its port, but the two bytes of the number are in the wrong order. The table has the function that turns them. |
@@ -141,7 +141,7 @@ The question:
 
 | Answer | Reply |
 |---|---|
-| 161, also as *port 161* or *udp 161* | Right. It gets about four packets a second, and no program listens there. |
+| 161, also as *port 161*, *udp 161* or *161/udp* | Right. It gets about four packets a second, and no program listens there. |
 | 123 | Not this one. A program of the server listens at UDP port 123: it tells the time. `ss -lun` shows it. |
 | 80 | Not this one. The web server listens at TCP port 80: visitors ask it for the page. `ss -ltn` shows it. |
 | 162, 2000, 2001, 5000 | Not this one. Check sent a few packets there, to test your program. The port that you look for gets new packets all the time. |
@@ -242,7 +242,8 @@ Closed hints:
 | The first six of step 1 (`visitors-ask` to `device-still-sends`) | pass |
 | `listen-at-the-door` | pass always: tcpdump writes down what it sees for some seconds |
 | `no-packet-for-161`, `the-kernel-refuses-none` | pass: tcpdump saw no packet for UDP port 161, and in the same time the kernel had no UDP packet to refuse. The second one also holds when tcpdump starts slowly |
-| `a-program-is-at-eth0`, `drop-compiles`, `drop-is-taken`, `drop-is-loaded` | not needed to pass; they only choose a hint |
+| `a-program-is-at-eth0` | pass: with a very slow start of tcpdump, a firewall alone would look right |
+| `drop-compiles`, `drop-is-taken`, `drop-is-loaded` | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check:
 
@@ -254,11 +255,11 @@ Hints after a wrong Check:
 | `drop-is-loaded` passes, `visitors-get-the-page` fails | Not every visitor gets the page. Your program should drop only UDP packets for port 161. |
 | `drop-is-loaded` passes, `other-ports-go-on` fails | The visitors get their answers. But the program also drops packets for other ports, where nobody listens yet. Check tried ports 162 and 5000. Drop only what is for port 161. |
 | `drop-is-loaded` passes, `a-senders-port-does-not-count` fails | One visitor got no answer: its own port was 161. A sender can have any port. Look only at the port that the packet is sent to. |
-| One of these four fails, and `drop-is-loaded` too | Some visitors get no answer any more, and the program at eth0 is not the one that your file makes. Take it away, or choose **Reset network**. |
+| One of these four fails, and `drop-is-loaded` too | Some visitors get no answer any more, and the program at eth0 is not the one that your file makes. Take it away, or choose **Reset network**. When no program is at eth0: Some visitors get no answer any more, and no XDP program is at eth0. So something else stops them. Choose **Reset network**. |
 | `drop-compiles` fails | As `count-compiles`, with `drop` |
 | `drop-is-taken` fails | The file compiles, but the verifier refuses the program. Attach it, and read the end of the list that it prints. The part above, "When the verifier says no", explains it. |
 | `a-program-is-at-eth0` fails and `the-kernel-refuses-none` passes | The server does not refuse packets for port 161 any more, but tcpdump still sees them. So something drops them later than XDP does. Attach your program at eth0. |
-| `a-program-is-at-eth0` fails | No XDP program is at eth0 of the server. Attach yours: `ip link set dev eth0 xdp obj /srv/drop.o sec xdp` |
+| `a-program-is-at-eth0` fails | No XDP program is at eth0 of the server. Compile the file, and attach it: `ip link set dev eth0 xdp obj /srv/drop.o sec xdp` |
 | `drop-is-loaded` fails | As `count-is-loaded`, with `drop` |
 | Any other result | Your program is attached, but packets for port 161 still go on. Is your condition in the file? If it is: a number in your program has its bytes in the order of this computer, and the port in the packet has them in the order of the network. |
 
@@ -352,7 +353,7 @@ Closed hints:
 >
 > 1. Write an `if`: when `n` is a place, add 1 to the number there, and give back `XDP_DROP`. Both lines belong to the `if`, so they need `{` and `}`.
 > 2. Save and compile. Take *drop* away, and attach the new program. Its map is empty, so everything goes on.
-> 3. Write port 161 into the map. Find the other port, and write it into the map too.
+> 3. Write the port of step 1 into the map. Find the other port, and write it into the map too.
 > 4. Look at the map two times. Do both numbers grow?
 
 | Check | Must |
@@ -475,6 +476,7 @@ Hints after a wrong Check:
 | One of the four for visitors fails | Some visitors get no answer any more, and at the start of this step all did. Choose **Reset network**, and change only the file. |
 | `script-adds-what-is-missing` fails, `script-says-an-error` passes | bpftool does not take the command in the file. Run it, and read what it says. Is the new word written as in the manual, and does it stand after the four numbers of the value? `sh /srv/rules.sh` |
 | `script-adds-what-is-missing` fails | Check took both ports out of the map and ran the file. After that, one of them was still missing. The file has to write an entry when there is none. |
+| `script-keeps-the-numbers` fails, `script-says-an-error` passes | The numbers still begin again, and the file does not run without a mistake. Run it, and read what it says. A command goes on in the next line only after a `\`: `sh /srv/rules.sh` |
 | `script-keeps-the-numbers` fails | The file still writes the whole entry each time, and the number with it. In the manual, look at what can stand after the value of *update*. |
 | Any other result | Something else changed. Choose **Reset network**, and do this step again. |
 
@@ -512,6 +514,8 @@ Done: "**Project done.** You counted what came in, and found out what nobody ask
 11. **All four files are on the server from the start,** because the fields of the page need it. A learner who looks into `/srv/rules.sh` or `/srv/list.c` during step 1 finds the ports, and the line that is missing.
     The page shows each field only when the learner has come to its step.
 12. **The example of the verifier's list leaves the instructions out.** One of them has the number 69, which is a port that the learner looks for later.
+13. **Headers of a fixed length.** The programs take the IPv4 header as 20 bytes long, as those of chapter 31 do. A learner who uses `ip->ihl` first works out the place of the UDP header, and then compares that place with the end. The verifier
+    does not take a place that is worked out a second time after the comparison.
 
 ## Manuals panel for this project
 

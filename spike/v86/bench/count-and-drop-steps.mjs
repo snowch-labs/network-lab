@@ -14,7 +14,7 @@ const KEEPS = "script-keeps-the-numbers", ADDS = "script-adds-what-is-missing", 
 // The checks of a step as the page has them: those that must pass, and those that only choose a hint.
 export const STEPS = {
   1: [[ASK, ...LET_IN, SENDS, "map-before", "known-packets", "map-after", UDP, TCP], [BACK, SENDER, ONE, PORTS, AT, ...file("count")]],
-  2: [[ASK, ...LET_IN, SENDS, LISTEN, NONE, NO161], [AT, ...file("drop")]],
+  2: [[ASK, ...LET_IN, SENDS, LISTEN, NONE, NO161, AT], [...file("drop")]],
   3: [[ASK, ...LET_IN, SENDS, MAP, LISTEN, NONE, NO161, NO69, ...ANOTHER, COUNTS], [AT, IN161, IN69, STRANGE, ...file("list")]],
   4: [[ASK, ...LET_IN, SENDS, MAP, LISTEN, NONE, NO161, NO69, KEEPS, ADDS], [ERROR, AT, IN161, IN69, STRANGE]],
 };
@@ -80,45 +80,47 @@ export const sections = {
     ...use("count", [L1, "port = udp->dest >> 8 |\n    (udp->dest & 0xff) << 8;"], ["*n += 1;", "__sync_fetch_and_add(n, 1);"]), check(1, {...on(PORTS), ...LOADED("count")}),
   ],
   "2 drop": [
-    sh(...UP2), check(2, {...off(NONE, NO161), ...on(AT, "drop-compiles", "drop-is-taken")}),
+    sh(...UP2), check(2, {...off(NONE, NO161), ...on("drop-compiles", "drop-is-taken")}),
     // The file as it is, attached.
-    ...use("drop"), check(2, {...off(NONE, NO161), ...LOADED("drop")}),
+    ...use("drop"), check(2, {...off(NONE, NO161), ...on(file("drop"))}),
     // Without a look at the end of the packet, the verifier does not take it.
     edit("drop.c", [L2, IS]), make("drop"), OFF,
     ["on server ip link set dev eth0 xdp obj /srv/drop.o sec xdp 2>&1 | tail -n 14", /; if \(ip->protocol == IPPROTO_UDP &&[^]*invalid access to packet, off=36 size=2, R0\(id=0,off=36,r=34\)\nR0 offset is outside of the packet\n[^]*Permission|; udp->dest == bpf_htons\(161\)\)[^]*invalid access to packet, off=36 size=2, R0\(id=0,off=36,r=34\)\nR0 offset is outside of the packet/],
-    ["on server ip link set dev eth0 xdp obj /srv/drop.o sec xdp 2>&1", REFUSED], check(2, {...off(NONE, NO161), ...on("drop-compiles")}),
-    ...use("drop", SHORT, [L2, IS]), check(2, {...LOADED("drop")}), VISIT,
+    ["on server ip link set dev eth0 xdp obj /srv/drop.o sec xdp 2>&1", REFUSED], check(2, {...off(NONE, NO161, AT), ...on("drop-compiles")}),
+    ...use("drop", SHORT, [L2, IS]), check(2, {...on(file("drop"))}), VISIT,
   ],
   "2 too much": [
     sh(...UP2),
     // By the address of the sender, which is that of every visitor.
-    ...use("drop", [L2, "if (ip->saddr == bpf_htonl(0x0a070101))\n    return XDP_DROP;"]), check(2, {...off(LET_IN), ...LOADED("drop")}),
+    ...use("drop", [L2, "if (ip->saddr == bpf_htonl(0x0a070101))\n    return XDP_DROP;"]), check(2, {...off(LET_IN), ...on(file("drop"))}),
     // Every UDP packet, and all but the two ports that are in use.
-    ...use("drop", [L2, "if (ip->protocol == IPPROTO_UDP)\n    return XDP_DROP;"]), check(2, {...off(TIME, OTHER, FROM), ...LOADED("drop")}),
-    ...use("drop", SHORT, [L2, "if (ip->protocol == IPPROTO_UDP &&\n      udp->dest != bpf_htons(123))\n    return XDP_DROP;"]), check(2, {...off(OTHER), ...LOADED("drop")}),
+    ...use("drop", [L2, "if (ip->protocol == IPPROTO_UDP)\n    return XDP_DROP;"]), check(2, {...off(TIME, OTHER, FROM), ...on(file("drop"))}),
+    ...use("drop", SHORT, [L2, "if (ip->protocol == IPPROTO_UDP &&\n      udp->dest != bpf_htons(123))\n    return XDP_DROP;"]), check(2, {...off(OTHER), ...on(file("drop"))}),
   ],
   "2 other words": [
     sh(...UP2),
     // By the length: a visitor whose question is as long as the text of the device gets no answer.
-    ...use("drop", SHORT, [L2, "if (ip->protocol == IPPROTO_UDP &&\n      udp->len == bpf_htons(15))\n    return XDP_DROP;"]), check(2, {...off(TIME), ...LOADED("drop")}), VISIT,
+    ...use("drop", SHORT, [L2, "if (ip->protocol == IPPROTO_UDP &&\n      udp->len == bpf_htons(15))\n    return XDP_DROP;"]), check(2, {...off(TIME), ...on(file("drop"))}), VISIT,
     // Everything.
-    ...use("drop", [L2, "return XDP_DROP;"], ["\n\n  return XDP_PASS;\n}", "\n}"]), check(2, {...off(LET_IN), ...LOADED("drop")}),
+    ...use("drop", [L2, "return XDP_DROP;"], ["\n\n  return XDP_PASS;\n}", "\n}"]), check(2, {...off(LET_IN), ...on(file("drop"))}),
   ],
   "2 too little": [
     sh(...UP2),
-    ...use("drop", SHORT, [L2, "if (udp->dest == 161)\n    return XDP_DROP;"]), check(2, {...off(NONE, NO161), ...LOADED("drop")}),
+    // = in place of ==: the compiler says so.
+    edit("drop.c", SHORT, [L2, IS.replace("==", "=")]), ["on server bpf-cc -o /srv/drop.o /srv/drop.c 2>&1", "/srv/drop.c:22: error: = stores a value here. To compare, write =="], check(2, {...off(NONE, NO161)}),
+    ...use("drop", SHORT, [L2, "if (udp->dest == 161)\n    return XDP_DROP;"]), check(2, {...off(NONE, NO161), ...on(file("drop"))}),
     // The port of the sender too, and a firewall that drops after XDP.
-    ...use("drop", SHORT, [L2, "if (udp->dest == bpf_htons(161) ||\n      udp->source == bpf_htons(161))\n    return XDP_DROP;"]), check(2, {...off(FROM), ...LOADED("drop")}),
+    ...use("drop", SHORT, [L2, "if (udp->dest == bpf_htons(161) ||\n      udp->source == bpf_htons(161))\n    return XDP_DROP;"]), check(2, {...off(FROM), ...on(file("drop"))}),
     OFF, ["on server \"nft add table ip f; nft add chain ip f input '{ type filter hook input priority 0; }'; nft add rule ip f input udp dport 161 drop\""],
-    check(2, {...off(NO161), ...on("drop-compiles", "drop-is-taken")}),
+    check(2, {...off(NO161, AT), ...on("drop-compiles", "drop-is-taken")}),
   ],
   "2 other ways": [
     sh(...UP2),
-    ...use("drop", [L2, "if (ip->protocol != IPPROTO_UDP)\n    return XDP_PASS;\n  if ((void *)(udp + 1) > end)\n    return XDP_PASS;\n  if (bpf_ntohs(udp->dest) == 161)\n    return XDP_DROP;"]), check(2, {...LOADED("drop")}),
-    ...use("drop", [L2, "if ((void *)(udp + 1) <= end &&\n      udp->dest == bpf_htons(161))\n    return XDP_DROP;"]), check(2, {...LOADED("drop")}),
+    ...use("drop", [L2, "if (ip->protocol != IPPROTO_UDP)\n    return XDP_PASS;\n  if ((void *)(udp + 1) > end)\n    return XDP_PASS;\n  if (bpf_ntohs(udp->dest) == 161)\n    return XDP_DROP;"]), check(2, {...on(file("drop"))}),
+    ...use("drop", [L2, "if ((void *)(udp + 1) <= end &&\n      udp->dest == bpf_htons(161))\n    return XDP_DROP;"]), check(2, {...on(file("drop"))}),
     // The other word for the hook, and -force of the task of chapter 31.
-    OFF, load("drop", "xdpgeneric"), check(2, {...LOADED("drop")}), ["on server ip link set dev eth0 xdpgeneric off"],
-    load("count"), ["on server ip -force link set dev eth0 xdp obj /srv/drop.o sec xdp", /^$/], check(2, {...LOADED("drop")}),
+    OFF, load("drop", "xdpgeneric"), check(2, {...on(file("drop"))}), ["on server ip link set dev eth0 xdpgeneric off"],
+    load("count"), ["on server ip -force link set dev eth0 xdp obj /srv/drop.o sec xdp", /^$/], check(2, {...on(file("drop"))}),
   ],
   "3 a list": [
     sh(...UP3), check(3, {...off(MAP, NONE, NO69, CLOSED, COUNTS), ...on(AT, "list-compiles", "list-is-taken")}),
@@ -151,6 +153,10 @@ export const sections = {
     ...use("drop", SHORT, [L2, "if (udp->dest == bpf_htons(161) ||\n      udp->dest == bpf_htons(69))\n    return XDP_DROP;"]), check(3, {...off(MAP, CLOSED, COUNTS), ...on(AT, "list-compiles", "list-is-taken")}),
     // Without braces, only the first line belongs to the if.
     ...use("list", [L3, "if (n)\n    *n += 1;\n    return XDP_DROP;"]), check(3, {...off(TIME, OTHER, FROM, "it-is-open-again", COUNTS), ...LOADED("list")}),
+    ...use("list", [L3, "if (n > 0) {\n    if (++*n)\n      return XDP_DROP;\n  }"]), add(161), add(69), check(3, {...on(IN161, IN69), ...LOADED("list")}),
+    edit("list.c", [L3, "if (NULL != n) {\n    *n += 1;\n    return XDP_DROP;\n  }"]), make("list"), OFF, load("list"),
+    // A loop over the bytes of the header, which the verifier follows.
+    edit("list.c", [L3, "for (int i = 0; i < 8; i++)\n    port += ((__u8 *)udp)[i];\n  if (n && port)\n    return XDP_DROP;"]), make("list"), OFF, load("list"),
     ...use("list", [L3, "if (!n)\n    return XDP_PASS;\n  (*n)++;\n  return XDP_DROP;"]), add(161), add(69), check(3, {...on(IN161, IN69), ...LOADED("list")}),
     ...use("list", [L3, "if (n != NULL) {\n    __sync_fetch_and_add(n, 1);\n    return XDP_DROP;\n  }"], ["return XDP_PASS;\n}", "return n ? XDP_DROP : XDP_PASS;\n}"]), add(161), add(69), check(3, {...on(IN161, IN69), ...LOADED("list")}),
   ],
@@ -164,6 +170,8 @@ export const sections = {
     sh(...UP4),
     // bpftool also takes the word before the value.
     edit("rules.sh", ["value 0 0 0 0", "noexist value 0 0 0 0"]), check(4, on(AT, IN161, IN69)),
+    // The word on a line of its own, and no sign that the command goes on.
+    edit("rules.sh", ["value 0 0 0 0", "value 0 0 0 0\n    noexist"]), check(4, {...off(KEEPS), ...on(ERROR, AT, IN161, IN69)}),
     // A word that it does not know, and a list with a port less.
     edit("rules.sh", ["value 0 0 0 0", "value 0 0 0 0 noexists"]), check(4, {...off(ADDS), ...on(ERROR, AT, IN161, IN69)}),
     edit("rules.sh", ["161 69", "161"]), check(4, {...off(ADDS, KEEPS), ...on(AT, IN161, IN69)}),
