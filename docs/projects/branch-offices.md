@@ -20,7 +20,7 @@ How to read this document: quoted text (`>`) is what the learner reads. Hints ar
 
 The introduction:
 
-> A small firm sells and repairs bicycles. Its shop has a network, and a line to the internet. Now the firm also has a depot on the other side of the town, where it keeps its parts. In this project you connect the two: you plan the addresses, find the ways, share the one line to the internet, and keep the customers out of the depot.
+> A small firm sells and repairs bicycles. Its shop has a network, and a line to the internet. The till is there, where customers pay. Now the firm also has a depot on the other side of the town, where it keeps its parts. In this project you connect the two: you plan the addresses, find the ways, share the one line to the internet, and keep the customers out of the depot.
 >
 > You need only what chapters 1 to 10 taught, and one word from the manual. The page says what must be true, and you find out how. There are five steps, all on the same network, and the page checks each one. The project is optional.
 >
@@ -49,7 +49,7 @@ Picture: yes. The learner needs to see which interface is on which network.
 > | Network | Has room for | Where |
 > |---|---|---|
 > | the line | the two routers | right after the shop's network |
-> | the depot | 100 hosts, with r2 | where there is room for it |
+> | the depot | 70 hosts. r2 is one of them | where there is room for it |
 >
 > Give each network the smallest size that has room for its hosts. No network here has the prefix `/31`. No address may be in two networks.
 >
@@ -97,7 +97,7 @@ INTERFACE is one of the five, in the order of the table: `r1-line`, `r2-line`, `
 | `r2-other-way-round` passes | r2 has a right address on the wrong interface. |
 | `has-address` passes, `has-one` fails | The interface has the right address, and another one as well. |
 | `has-any` fails | The interface has no address yet. |
-| `has-prefix` fails | Not the right prefix yet: room for two hosts and no more (the line), or the smallest size with room for 100 hosts (the depot). |
+| `has-prefix` fails | Not the right prefix yet: room for two hosts and no more (the line), or the smallest size with room for 70 hosts (the depot). |
 | Any other result | The right prefix, and not the right address: where the line begins, or the two places where the depot can begin. |
 
 Passed:
@@ -106,7 +106,7 @@ Passed:
 
 Answer (shown after three wrong Checks):
 
-> The line needs 4 addresses, so `/30`, and begins at 10.30.4.64. The depot needs 102, so 128: `/25`. A network of 128 addresses begins at 0 or at 128, and the shop is at 0. So the depot gets 10.30.4.128/25. On r1:
+> The line needs 4 addresses, so `/30`, and begins at 10.30.4.64. The depot needs 72, and 64 is too small, so 128: `/25`. A network of 128 addresses begins at 0 or at 128, and the shop is at 0. So the depot gets 10.30.4.128/25. On r1:
 >
 > ```sh
 > ip addr add 10.30.4.65/30 dev eth2
@@ -145,15 +145,15 @@ is left from earlier times, and not what it is.
 
 Picture: that of step 1, with the five new addresses, and without their prefixes. It stands in steps 2 to 5.
 
-> Every host in the shop has to reach every host in the depot, and the other way round. Both routers pass packets on already. The till and the tablet have r1 as their gateway. In the depot, nobody knows a way to anywhere yet.
+> Every host in the shop has to reach every host in the depot, and the other way round. This also goes for hosts that come later. Both routers pass packets on already. The till and the tablet have r1 as their gateway. In the depot, nobody knows a way to anywhere yet.
 >
-> The depot will grow. So r1 has to send packets for every address in the depot's network to r2, and not only for the two hosts of today.
+> So r1 has to send packets for every address in the depot's network to r2, and not only for the two hosts of today.
 >
 > r1 has been in the shop for years. One thing on it is left from earlier times, and it is in the way now.
 >
-> stock has two pages. The list of parts, at port 80, is for the whole firm. The orders, at port 8080, are for the till only. A firewall on stock sees to that. It is right, so leave it as it is.
+> stock has two pages. The list of parts, at port 80, is for the whole firm. The orders, at port 8080, are for the till only. A firewall on stock makes sure of that. It is right, so leave it as it is.
 >
-> **Done when:** the till and desk get replies from each other, r1 sends everything for the depot to r2, and the till gets both pages:
+> **Done when:** the till and desk get replies from each other, each office knows the way to the whole network of the other one, and the till gets both pages:
 >
 > ```sh
 > wget -qO - 10.30.4.254
@@ -185,9 +185,10 @@ Tabs: till, r1, r2, desk, stock.
 |---|---|
 | Those of step 1 | pass |
 | `r1-sends-the-depot-to-r2` | pass: r1 uses r2 for six addresses in all parts of the depot's network |
+| `desk-knows-the-way-to-the-shop` and the same for stock and r2 | pass: for three addresses in all parts of the shop's network |
 | `till-reaches-desk`, `desk-reaches-till`, `till-gets-the-parts`, `till-gets-the-orders` | pass |
 | `r1-passes-packets-on`, `r2-passes-packets-on`, `r1-knows-the-way-out`, `till-gets-the-internet`, `stock-has-both-pages`, `stock-keeps-its-rules`, `r1-translates-only-outwards`, `r2-translates-nothing` | pass (they were right) |
-| `desk-knows-the-way-to-the-shop` and the same for stock and r2, `r1-sends-half-to-r2`, `r1-has-the-old-route` | not needed to pass; they only choose a hint |
+| `r1-sends-half-to-r2`, `r1-has-the-old-route` | not needed to pass; they only choose a hint |
 
 | Result | Hint |
 |---|---|
@@ -195,15 +196,17 @@ Tabs: till, r1, r2, desk, stock.
 | `r1-translates-only-outwards` or `r2-translates-nothing` fails | A rule puts another address into packets between the offices. Routes are enough here. |
 | desk or stock does not know the way to the shop | Begin in the depot. Which address of r2 can the host reach by itself? |
 | r2 does not know the way to the shop | Which address of r1 is on the line? |
-| `r1-sends-half-to-r2` fails | The way back is missing. Where do packets for desk go now? |
+| `r1-sends-half-to-r2` and `till-reaches-desk` fail | The way back is missing. Where do packets for desk go now? |
+| `r1-sends-the-depot-to-r2` fails, `r1-has-the-old-route` and `till-gets-the-parts` pass | stock gets its packets, but the old route still fits the rest of the second half. |
 | `r1-sends-the-depot-to-r2` fails, `r1-has-the-old-route` passes, first or second wrong Check | Two routes fit stock, and the wrong one wins. |
 | The same, later wrong Checks | Names the old route. |
 | `r1-sends-the-depot-to-r2` fails | A route has to cover the whole network of the depot. |
+| `till-gets-the-internet` fails | The till had the internet at first: reset. |
 | Any other result | Every route is right. Something else changed: reset. |
 
 Passed:
 
-> **Step 2 is done.** The offices reach each other. The old route had a longer prefix than yours, so it won for half of the depot.
+> **Step 2 is done.** The offices reach each other. The old route had a longer prefix than a route to the whole depot, so it won for half of it.
 
 Answer (shown after three wrong Checks):
 
@@ -241,9 +244,15 @@ When the step begins, desk starts to ping 203.0.113.1 every few seconds.
 >
 > The host called internet stands for the whole internet. It belongs to others, so change nothing there. It has a page for everybody at 203.0.113.1.
 >
-> To help you, desk pings 203.0.113.1 every few seconds by itself. So on every router there is something to watch.
+> To help you, desk pings 203.0.113.1 every few seconds by itself. When desk knows a way to the internet, you can watch these pings on the routers.
 >
-> **Done when:** desk, stock, the till and the tablet all get this page, and the till still gets the parts and the orders from stock:
+> Between the offices nothing changes: there, every packet keeps the address of its sender.
+>
+> **Done when:** all of this is so:
+>
+> - desk, stock, the till and the tablet get the page of the internet with the command below.
+> - desk, stock and r2 have a way to every other address on the internet too.
+> - The till still gets the parts and the orders.
 >
 > ```sh
 > wget -qO - 203.0.113.1
@@ -272,7 +281,7 @@ Tabs: till, tablet, r1, r2, desk, stock, internet.
 | Those of step 2 | pass |
 | `desk-gets-the-internet`, `stock-gets-the-internet` | pass |
 | `tablet-gets-the-internet`, `internet-as-it-was` | pass (they were right) |
-| `desk-knows-the-way-out` and the same for stock and r2, `r1-has-the-rule-for-the-depot`, and the hint checks for the way to the shop | not needed to pass; they only choose a hint |
+| `desk-knows-the-way-out` and the same for stock and r2 | pass: also for addresses that nobody has here |
 
 | Result | Hint |
 |---|---|
@@ -282,7 +291,7 @@ Tabs: till, tablet, r1, r2, desk, stock, internet.
 | desk, stock or r2 does not know the way out | Which route fits every address that has no route of its own? |
 | The till or the tablet does not get the internet | r1 has to put its address into the packets of both offices. |
 | Only one of desk and stock gets the internet | The rule has to fit the whole network of the depot. |
-| `r1-has-the-rule-for-the-depot` fails, first or second wrong Check | Watch four packets on r1. |
+| Neither desk nor stock gets the internet, first or second wrong Check | Watch four packets on r1. |
 | The same, later wrong Checks | Read the rule. Which addresses does it fit? |
 | Any other result | Something else changed: reset. |
 
@@ -329,7 +338,7 @@ When the step begins, r1 and r2 each get a table *guard* with the empty lists *i
 >
 > For this, r1 and r2 each have a table *guard* now, with two empty lists. One rule in one of the four lists is enough. You choose the router, the list and the rule.
 >
-> The owner also wants to know whether somebody tries. So a rule has to count the packets that it stops, and no others. Then `nft` shows their number when it prints the rule. The course has not shown the word for this. It is in the manual:
+> The owner also wants to know whether somebody tries to get in. So a rule has to count the packets that it stops, and no others. Then `nft` shows their number when it prints the rule. The course has not shown the word for this. It is in the manual:
 >
 > ```sh
 > man nft
@@ -361,8 +370,8 @@ Tabs: tablet, till, r1, r2, desk, stock.
 |---|---|
 | Those of step 3 | pass |
 | `desk-reads-the-tablet` | pass (it was right) |
-| `tablet-is-stopped` | pass: neither pings nor pages from desk and stock, also not at a port that the text does not name |
-| `r1-counts-the-tablet` or `r2-counts-the-tablet` | one of them passes: the number went up while the tablet tried |
+| `tablet-gets-no-reply`, `tablet-gets-no-page` | pass: nothing from desk and stock, also not at a port that the text does not name |
+| `r1-counts-the-pings` or the same for r2, and `r1-counts-the-pages` or the same for r2 | one of each two passes: the number went up while the tablet pinged, and again while it asked for pages |
 | `r1-counts-others`, `r2-counts-others` | both fail: the number stays while everybody else uses the network, and the tablet the internet |
 | `r1-rule-for-itself`, `r2-rule-for-itself` | not needed to pass; they only choose a hint |
 
@@ -370,19 +379,21 @@ Tabs: tablet, till, r1, r2, desk, stock.
 
 | Result | Hint |
 |---|---|
-| Something that was right has changed | Says what it is, and to put it back or to reset. |
+| Something that was right has changed, also a rule that translates | Says what it is, and to put it back or to reset. |
 | The till and the depot do not reach each other | A rule fits more than the tablet. |
+| Nobody in the firm gets the internet | The rule on r1 from step 3 is gone, or a new one stops too much. |
 | `tablet-gets-the-internet` fails | The rule has to fit only what goes to the depot. |
 | The till, desk or stock has no internet | A rule fits more than the tablet. |
-| `desk-reads-the-tablet` fails | The answers of the tablet are stopped too. |
-| `tablet-is-stopped` fails, and a list *incoming* drops something | This list is for packets to the router itself. |
-| `tablet-is-stopped` fails | No rule stops all that the tablet begins. |
+| `desk-reads-the-tablet` fails | A rule that stops everything from the tablet stops its answers as well. |
+| The tablet is not stopped, and a list *incoming* drops something | This list is for packets to the router itself. |
+| The tablet is not stopped | No rule stops all that the tablet begins. |
 | No router counts the tablet | No rule counts what it stops. In the manual, search for *hit count*. |
+| Only its pings are counted, or only its requests for pages | Each rule that stops something has to count. |
 | A router counts others | nft reads a rule from left to right, and counts every packet that has fitted so far. |
 
 Passed:
 
-> **Step 4 is done.** The rule names a sender, a direction and a state, and it counts what it stops. Look at the number again after the tablet has pinged stock.
+> **Step 4 is done.** The tablet can begin nothing in the depot, its answers still pass, and you can see how often somebody tries. Look at the number again after the tablet has pinged stock.
 
 Answer (shown after three wrong Checks):
 
@@ -428,13 +439,15 @@ Closed hints:
 > 4. Take away only what is wrong.
 > 5. Get the orders on the till.
 
-Tabs: till, tablet, r1, r2, desk, stock. The checks are those of step 4.
+Tabs: till, tablet, r1, r2, desk, stock. The checks are those of step 4, but a rule that counts others does no harm here:
+it is a good way to look for the fault.
 
 | Result | Hint |
 |---|---|
 | Something that was right has changed, also the rules on stock | Says what it is, and to put it back or to reset. |
 | The offices do not share the line to the internet any more | r1 was right. |
 | The tablet is not stopped, or not counted, or its page does not come | The rule from step 4 is gone or has changed. |
+| `r2-translates-nothing` fails, and the till gets the orders | A rule on r2 still puts another address into packets, and r2 needs no such rule. |
 | `r2-translates-nothing` fails, first or second wrong Check | Watch the pings on stock. Which address stands before the `>`? |
 | The same, later wrong Checks | The address is that of r2. Look at the rules there. |
 | Any other result | Something else changed: reset. |
@@ -472,7 +485,9 @@ r2's address gets the orders for the till, and for the whole shop. Check refuses
 5. **The host internet stands for the whole internet,** and r1 is connected to it directly. A provider's router would be one more host to build, and no step needs it.
 6. **Forwarding is on.** Chapter 5's task has a router that does not forward. Here it would be the same find again.
 7. **One service is not in the text:** desk has a page at port 9100. Only a check asks for it, to see that the tablet is stopped at every port.
-8. **IPv6 is off,** and the introduction says chapters 1 to 10. Chapter 11's task gives two offices IPv6.
+8. **The rules that translate are read, not tried.** What stock and the till see of each other would need a program that watches on both. So one rare right way is refused: a rule that accepts what goes to the firm, above
+   a *masquerade* that names no interface.
+9. **IPv6 is off,** and the introduction says chapters 1 to 10. Chapter 11's task gives two offices IPv6.
 
 ## Manuals panel for this project
 
