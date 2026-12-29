@@ -164,7 +164,7 @@
 @media(min-width:48rem){.output-tall:not(.output-fixed){max-height:32rem}}
 /* A chapter task: its parts one below the other, each on a card. */
 .task-part{border:1px solid var(--soft);background:var(--paper);border-radius:var(--round);padding:1rem 1.1rem;margin-bottom:var(--gap)}
-@media(max-width:30rem){.task-part{padding:.8rem .6rem}}
+@media(max-width:30rem){.task-part{padding:.8rem .6rem}.table-box :is(th,td){padding-inline:.25rem}}
 
 /* A project (project.mjs): the terminal and Check stand in the step that the learner is at. */
 .project-steps{margin-bottom:var(--gap)}
