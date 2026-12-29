@@ -18,7 +18,7 @@ mountLesson({
     chips: ['traceroute -n -q 1 -w 1 10.7.3.10', 'birdc show route for 10.7.3.10 all', 'birdc configure', 'birdc show protocols'],
     checks: ['r2-takes-from-r3', 'r1-uses-the-short-way', 'packets-take-the-short-way', 'r2-file-is-right', 'the-long-way-is-still-known', 'nobody-typed-a-route-on-r1', 'nobody-typed-a-route-on-r2'],
     hintChecks: ['r1-runs-bird', 'r2-runs-bird', 'r3-runs-bird', 'r4-runs-bird', 'r5-runs-bird'],
-    notYet: 'Not fixed yet: the packets of the pc do not take the short way, or a way is not known any more.',
+    notYet: 'Not fixed yet: the packets do not take the short way in both directions, or a way is not known any more.',
     hint(ok, wrong) {
       if (Object.keys(ok).some(name => name.endsWith('-runs-bird') && !ok[name])) return '<p>BIRD does not run on every router any more. This prints nothing where it is missing:</p><pre class="code-block code-form">pgrep -a bird</pre><p>Start it there: type <code>bird</code>. If that prints <em>syntax error</em>, there is a mistake in a file, so choose <strong>Reset network</strong>.</p>';
       if (!ok['nobody-typed-a-route-on-r1'] || !ok['nobody-typed-a-route-on-r2']) return '<p>A router has a route that somebody typed. It should come from the neighbour, over the session. Choose <strong>Reset network</strong>, and change only the file.</p>';

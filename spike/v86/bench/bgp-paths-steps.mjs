@@ -76,8 +76,8 @@ export const sections = {
     up("bgp-long-way", "takes-nothing"), on("r1", "ip route add 10.7.3.0/24 via 10.7.12.2", NONE), checks(but(OLD2, TYPED("r1")[0])), on("r1", "ip route del 10.7.3.0/24 via 10.7.12.2", NONE),
     change("r1", "r5", "all", "none"), configure("r1"), wait(2), checks(but(OLD2, "the-long-way-is-still-known")), change("r1", "r5", "none", "all"), configure("r1"),
     change("r2", "r3", "none", "all"), stop("r2"), wait(1), start("r2"), wait(3), checks(OK2),
-    // sed changes only the first word of a line, so all to none and back leaves export none: r2 takes the news, and announces nothing.
-    change("r2", "r3", "all", "none"), change("r2", "r3", "none", "all"), configure("r2"), wait(2), checks(but(OK2, "r2-file-is-right")),
+    // sed changes only the first word of a line. So this ends with export none: r2 takes the news, and announces nothing.
+    change("r2", "r3", "all", "none"), change("r2", "r3", "all", "none"), change("r2", "r3", "none", "all"), configure("r2"), wait(2), checks(but(OK2, "r2-file-is-right")),
   ],
   "19.3": [
     up("bgp-three-ways"), trace3("pc", "10.0.4.10", "10.0.1.1", "10.0.13.3", "10.0.34.4"), file("r1", "r3", 65001, "10.0.13.3", 65003, 200),

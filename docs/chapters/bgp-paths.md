@@ -377,7 +377,7 @@ pc ──── r1 ───────── r2 ───────── r3
 
 > In this ring, the server is behind r3. Count the networks on both ways round. The pc reaches the server, but its packets take the long way. All sessions are *Established*.
 >
-> **Should work:** the packets take the short way. r1 still knows the long one, in case the short one fails.
+> **Should work:** the packets take the short way, there and back. r1 still knows the long one, in case the short one fails.
 >
 > 1. On the pc, trace the way:
 >
@@ -823,7 +823,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 - **19.1** Refused: one of the two files; both files, not loaded; another number for r1 in place of r4, though the ping then works; routes typed by hand.
 - **19.2** Refused: the file alone; a route typed on r1; *export none* in the file that is mended. Accepted: BIRD started again in place of `birdc configure`.
 - **19.3** One number alone gives a tie, and BIRD takes r2. Refused: 300 for r3, though the packets then take the cheap line.
-- **Task** Accepted: a higher number for the long way, or a lower one for the short way. Refused: each part left out, BIRD on r2 stopped, the line between r2 and r3 turned off, a number changed on r4 or r5.
+- **Task** Accepted: a higher number for the long way, or a lower one for the short way. Refused: each part left out, BIRD on r2 stopped, the line between r2 and r3 turned off. A number changed on r4 or r5 is noticed, and has a hint of its own.
 - **Memory.** With five routers and two hosts up, `free` shows 23 of 95 MB available.
 - **The order of the ways.** BIRD prints the best one first. The order of the other two in 19.3 was not the same in two runs.
 - **The option `-A`** ends here with an error, because the lab has no internet and no list of service names.
