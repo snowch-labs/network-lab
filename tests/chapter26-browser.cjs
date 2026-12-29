@@ -259,6 +259,28 @@ async function otherWay(browser, log) {
   await context.close();
 }
 
+// Reset network right after Save, with a file of several pieces: both the host and the field have the first file.
+async function saveAndReset(browser, log) {
+  const context = await browser.newContext(), page = await context.newPage(), box = page.locator('[data-file="/srv/ask.c"]'), area = box.locator('textarea');
+  page.on('dialog', dialog => dialog.accept());
+  await page.goto(BASE + 'lessons/26-task/');
+  await page.waitForFunction(() => /running: the network for your programs/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 4 * MINUTE});
+  const first = await area.inputValue();
+  await area.fill(first + '/* ' + 'more '.repeat(1500) + '*/\n');
+  await page.evaluate(() => { document.querySelector('[data-file="/srv/ask.c"] [data-save]').click(); document.querySelector('[data-reset-network]').click(); });
+  if (!await box.locator('[data-save]').isDisabled()) throw new Error('Save can begin again while the network is built');
+  await page.waitForFunction(() => /The network was rebuilt/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 2 * MINUTE});
+  await page.click('#term-fix .term-tabs button[data-host=pc]');
+  await page.fill('#term-fix input', 'cat /srv/ask.c');
+  await page.press('#term-fix input', 'Enter');
+  await page.waitForFunction(() => /\n\}\n$/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: MINUTE});
+  const shown = await page.textContent('#term-fix .term-out');
+  if (!shown.endsWith(`pc# cat /srv/ask.c\n${first}`) || await area.inputValue() !== first) throw new Error('after Save and Reset network, the host or the field has another file than the first');
+  if (await box.locator('[data-save]').isDisabled()) throw new Error('Save stays off after Reset network');
+  log.push('  ok Reset network waits for a Save that runs, and the first file is back whole');
+  await context.close();
+}
+
 // After the chapters before it the course goes on with 26.1.
 async function onward(browser, log) {
   const context = await browser.newContext(), page = await context.newPage();
@@ -282,7 +304,7 @@ async function onward(browser, log) {
   for (const label of runs.length ? runs : ['390-light', '1200-dark']) {
     const [width, theme] = label.split('-'), log = [label];
     const context = await browser.newContext({viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme});
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(browser, log), () => onward(browser, log), () => otherWay(browser, log)])];
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(browser, log), () => onward(browser, log), () => otherWay(browser, log), () => saveAndReset(browser, log)])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });
