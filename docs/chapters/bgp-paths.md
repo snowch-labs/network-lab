@@ -570,7 +570,7 @@ traceroute to 10.0.4.10 (10.0.4.10), 30 hops max, 60 byte packets
 >    birdc configure
 >    ```
 >
->    BIRD says *Reconfiguration in progress*: it ends the session with r3, and starts it again with the new number. If you trace too early, a line can end with *!N*: this router has no route yet, and says *Destination Net Unreachable*.
+>    BIRD says *Reconfiguration in progress*: it ends the session with r3, and starts it again with the new number. If you trace too early, a line can end with *!N*: this router has no route at that moment, and says *Destination Net Unreachable*.
 >
 > 3. Count to five. Which of the three ways do the packets of the pc take now?
 >
