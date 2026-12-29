@@ -79,6 +79,11 @@ checks:
     host: till
     run: bpftool prog show name see_connects
     expect: {contains: "see_connects"}
+  program-has-its-name:
+    description: a program was loaded on this host under the name of the lesson
+    host: till
+    run: '[ -e /sys/fs/bpf/connects ]'
+    expect: {status: 0}
   program-is-attached:
     description: see_connects is attached to the group of all programs
     host: till

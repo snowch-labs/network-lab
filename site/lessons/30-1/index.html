@@ -7,21 +7,21 @@
 <title>30.1 A counter at the door · Chapter 30 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=44e4e19589f5">
-<link rel="stylesheet" href="../../shell/app-status.css?v=44e4e19589f5">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=44e4e19589f5">
-<link rel="stylesheet" href="../../network-lab.css?v=44e4e19589f5">
-<script src="../../theme.js?v=44e4e19589f5"></script>
-<script src="../machine/libv86.js?v=44e4e19589f5"></script>
-<script type="module" src="lesson.mjs?v=44e4e19589f5"></script>
-<script type="module" src="../../app.mjs?v=44e4e19589f5"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=8ddf7bd7a7ad">
+<link rel="stylesheet" href="../../shell/app-status.css?v=8ddf7bd7a7ad">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=8ddf7bd7a7ad">
+<link rel="stylesheet" href="../../network-lab.css?v=8ddf7bd7a7ad">
+<script src="../../theme.js?v=8ddf7bd7a7ad"></script>
+<script src="../machine/libv86.js?v=8ddf7bd7a7ad"></script>
+<script type="module" src="lesson.mjs?v=8ddf7bd7a7ad"></script>
+<script type="module" src="../../app.mjs?v=8ddf7bd7a7ad"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/ebpf-observe/">Chapter 30: Watching the network with eBPF</a> <span>Lesson 1 of 3</span></p>
 <article id="lesson" class="lab-lesson" data-lesson="ebpf-observe-1">
 <h1 aria-describedby="lesson-place">30.1 A counter at the door</h1>
 <div class="intro">
-<p>tcpdump shows you each packet. Today the kernel itself counts them, with a small program that we give to it. Such a program is called an <strong>eBPF program</strong>.</p><p>The program <code>count</code> looks at one packet, and at the protocol that it carries. Then it adds 1 to the number of that protocol, and is done. Its numbers are in a table with the name <em>packets</em>.</p><p>It is attached on the cafe, at eth0, for the packets that <strong>come in</strong>. Nobody has started a command on the cafe.</p><p>The pc now sends three pings to the cafe, and gets three answers. After that, you ask the cafe for the table.</p>
+<p>tcpdump shows you each packet. Today you count them, with a small program inside the kernel. Such a program is called an <strong>eBPF program</strong>.</p><p>The program <code>count</code> looks at one packet, and at the protocol that it carries. Then it adds 1 to the number of that protocol, and is done. Its numbers are in a table with the name <em>packets</em>.</p><p>It is attached on the cafe, at eth0, for the packets that come in.</p><p>The pc now sends three pings to the cafe, and gets three answers. After that, you ask the cafe for the table.</p>
 </div>
 <div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
 <div class="lesson-form is-steps">
@@ -74,7 +74,7 @@
         "key": 1,
         "value": 3
     }
-]</pre><h3>The kernel runs it for each packet</h3><p>The program is attached to a place in the kernel. Such a place is called a <strong>hook</strong>. Each time a packet passes the hook, the kernel runs the program once, from its first line to its last. It is no process, so <code>ps</code> does not show it, and nobody has to start it.</p><p>This hook is at eth0, and it has a direction: the packets that come in.</p><h3>A map keeps the numbers</h3><p>After each packet the program ends, and forgets everything. What is to stay, it writes into a <strong>map</strong>: a table in the kernel. The program writes the map, and <code>bpftool</code> reads it.</p><div class="table-box"><table>
+]</pre><h3>The kernel runs it for each packet</h3><p>The program is attached to a place in the kernel. Such a place is called a <strong>hook</strong>. Each time a packet passes the hook, the kernel runs the program once, from its first line to its last. No command has to run for that, and nobody has to start one.</p><p>This hook is at eth0, and it has a direction: the packets that come in.</p><h3>A map keeps the numbers</h3><p>After each packet the program ends, and forgets everything. What is to stay, it writes into a <strong>map</strong>: a table in the kernel. The program writes the map, and <code>bpftool</code> reads it.</p><div class="table-box"><table>
 <thead><tr><th>In the output</th><th>What it means</th></tr></thead>
 <tbody>
 <tr><td><em>key</em></td><td>What the entry is about. Here it is the number of the protocol: 1 is ICMP, 6 is TCP, and 17 is UDP.</td></tr>
@@ -167,7 +167,7 @@
 <li>On the shop, look at the map. Which protocol does it count?<pre class="code-block code-form">bpftool map dump name packets</pre></li>
 <li>See some of the packets that come and go:<pre class="code-block code-form">tcpdump -n -c 4 udp or icmp</pre></li>
 <li>Find out where the program is attached:<pre class="code-block code-form">tc filter show dev eth0 ingress</pre><pre class="code-block code-form">tc filter show dev eth0 egress</pre><p>One of them prints nothing.</p></li>
-<li>Take the program away there, and attach it at the right place. The file is <code>/srv/count.o</code>.</li>
+<li>On the shop, take the program away there, and attach it at the right place. The file is <code>/srv/count.o</code>.</li>
 </ol>
 <p>Then choose <strong>Check</strong>. It watches the network for some seconds.</p>
 <div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>

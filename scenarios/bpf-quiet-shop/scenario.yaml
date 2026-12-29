@@ -103,6 +103,11 @@ faults:
       - {host: shop, run: "sed -i s/10.7.1.81/10.7.1.82/ /etc/shop/shop.conf"}
 
 checks:
+  program-has-its-name:
+    description: a program was loaded on this host under the name of the lesson
+    host: shop
+    run: '[ -e /sys/fs/bpf/connects ]'
+    expect: {status: 0}
   program-is-attached:
     description: see_connects is attached to the group of all programs
     host: shop

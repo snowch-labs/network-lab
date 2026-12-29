@@ -631,7 +631,7 @@ the final part.
 Runs in the course's own 32-bit guest, on the same pages as every other chapter. The plan first said that this part needs a 64-bit guest with BTF, on a
 desktop. That was tried on 2026-12-29, and is not so. The guest's kernel runs BPF programs at an interface, XDP on a veth interface, kprobes, tracepoints and
 `sock_ops`. It has no BTF of its own, and Debian's other 32-bit kernel has none either. So `bpftrace` (which has no 32-bit package anyway) and programs that ask for the kernel's own types
-stay out, and none of the lessons needs them. Not tried on a phone yet.
+stay out, and none of the lessons needs them. Not tried on a real phone yet (issue #64).
 
 Nothing in the guest makes BPF code. The programs are this course's own (`spike/v86/guest/bpf/`), compiled beforehand with clang. They and `bpftool` are one file of
 0.3 MB, which only these chapters' pages load and put into the running machine (`site/bpf-tools/`, built by `spike/v86/guest/build-bpf-tools.sh`).
@@ -644,7 +644,7 @@ New commands: `bpftool map dump`, `tc filter show`, `tc filter add … bpf da ob
 | Lesson | The idea | Fix step |
 |---|---|---|
 | 30.1 A counter at the door | The kernel runs a small program for each packet that passes its hook, in one direction, and a map keeps the numbers | The program is attached for the packets that go out, so a closed shop counts its own answers and no orders |
-| 30.2 Two orders from one pc | A program at a cgroup sees every connection that is asked for, also one that fails. Loading it and attaching it are two steps | The program is loaded, and not attached |
+| 30.2 Two orders from one pc | A program at a cgroup sees each connection that the kernel begins, also one that fails. Loading it and attaching it are two steps | The program is loaded, and not attached |
 | 30.3 A ping of 100 milliseconds | The time between a question and its answer, measured at the server, is the server's own part. The rest is the way | The host asks two name servers, and the first one answers nothing |
 | Task | Three programs, of which one fails in silence: attach a program that shows which, and mend it. Then find in the manual the option that shows what the verifier says | |
 
@@ -654,7 +654,7 @@ New commands: `bpftool map dump`, `tc filter show`, `tc filter add … bpf da ob
 |---|
 | Load an XDP program · Drop by address · Compare with nftables |
 
-Tried in the guest: `ip link set dev eth0 xdpgeneric obj FILE sec xdp` loads a program, and `xdpgeneric off` takes it away. A program with a map of addresses dropped the pings of one host, and counted them. An
+Tried by hand in the guest on 2026-12-29: `ip link set dev eth0 xdpgeneric obj FILE sec xdp` loads a program, and `xdpgeneric off` takes it away. A program with a map of addresses dropped the pings of one host, and counted them. An
 address goes into the map with `bpftool map update name MAP key 10 0 1 10 value 0 0 0 0 0 0 0 0`. The difference to nftables in speed was not measured yet.
 
 ## Rebuild real systems (optional)

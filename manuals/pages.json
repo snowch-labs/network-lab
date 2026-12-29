@@ -381,7 +381,8 @@
    "source": "linux",
    "deb_path": "usr/share/man/man8/bpftool-prog.8.gz",
    "upstream": [
-    "tools/bpf/bpftool/Documentation/bpftool-prog.rst"
+    "tools/bpf/bpftool/Documentation/bpftool-prog.rst",
+    "tools/bpf/bpftool/Documentation/common_options.rst"
    ],
    "command": "bpftool",
    "not_in_guest": true,
@@ -414,7 +415,8 @@
    "source": "linux",
    "deb_path": "usr/share/man/man8/bpftool-map.8.gz",
    "upstream": [
-    "tools/bpf/bpftool/Documentation/bpftool-map.rst"
+    "tools/bpf/bpftool/Documentation/bpftool-map.rst",
+    "tools/bpf/bpftool/Documentation/common_options.rst"
    ],
    "command": "bpftool",
    "not_in_guest": true,
@@ -447,7 +449,8 @@
    "source": "linux",
    "deb_path": "usr/share/man/man8/bpftool-cgroup.8.gz",
    "upstream": [
-    "tools/bpf/bpftool/Documentation/bpftool-cgroup.rst"
+    "tools/bpf/bpftool/Documentation/bpftool-cgroup.rst",
+    "tools/bpf/bpftool/Documentation/common_options.rst"
    ],
    "command": "bpftool",
    "not_in_guest": true,

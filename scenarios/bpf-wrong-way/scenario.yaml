@@ -51,6 +51,8 @@ faults:
     description: the program is attached for the packets that go out
     apply:
       - {host: shop, run: "tc filter del dev eth0 ingress && tc filter add dev eth0 egress bpf da obj /srv/count.o"}
+      # The first answer goes out before the learner can look at the map.
+      - {host: shop, run: "for i in $(seq 40); do bpftool map dump name packets | grep -q key && break; sleep 0.5; done"}
     revert:
       - {host: shop, run: "tc filter del dev eth0 egress && tc filter add dev eth0 ingress bpf da obj /srv/count.o"}
 
@@ -74,6 +76,12 @@ checks:
     host: shop
     run: |-
       tc filter show dev eth0 ingress
+    expect: {contains: "count.o"}
+  count-for-egress:
+    description: the program count is attached for the packets that go out
+    host: shop
+    run: |-
+      tc filter show dev eth0 egress
     expect: {contains: "count.o"}
   other-for-ingress:
     description: another program of the course is attached for the packets that come in

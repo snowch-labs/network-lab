@@ -7,21 +7,21 @@
 <title>30.2 Two orders from one pc · Chapter 30 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=5b65c584b491">
-<link rel="stylesheet" href="../../shell/app-status.css?v=5b65c584b491">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=5b65c584b491">
-<link rel="stylesheet" href="../../network-lab.css?v=5b65c584b491">
-<script src="../../theme.js?v=5b65c584b491"></script>
-<script src="../machine/libv86.js?v=5b65c584b491"></script>
-<script type="module" src="lesson.mjs?v=5b65c584b491"></script>
-<script type="module" src="../../app.mjs?v=5b65c584b491"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=f7dd35740b29">
+<link rel="stylesheet" href="../../shell/app-status.css?v=f7dd35740b29">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=f7dd35740b29">
+<link rel="stylesheet" href="../../network-lab.css?v=f7dd35740b29">
+<script src="../../theme.js?v=f7dd35740b29"></script>
+<script src="../machine/libv86.js?v=f7dd35740b29"></script>
+<script type="module" src="lesson.mjs?v=f7dd35740b29"></script>
+<script type="module" src="../../app.mjs?v=f7dd35740b29"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/ebpf-observe/">Chapter 30: Watching the network with eBPF</a> <span>Lesson 2 of 3</span></p>
 <article id="lesson" class="lab-lesson" data-lesson="ebpf-observe-2">
 <h1 aria-describedby="lesson-place">30.2 Two orders from one pc</h1>
 <div class="intro">
-<p>A program can hang at other places than an interface. This one is called <code>see_connects</code>. The kernel runs it when a program on the host asks for a TCP connection, and again when that connection opens. For each address and port it keeps two numbers:</p><ul><li><em>tried</em>: how often a program asked for a connection</li><li><em>opened</em>: how often the connection opened</li></ul><p>The cafe takes orders at port 5001. At port 5002 nobody listens. The pc has a small program, <code>/srv/order</code>, that sends an order to a port of the cafe. When it fails, it says nothing.</p><p>The pc now orders once at port 5001 and once at port 5002. After that, you look at the map <em>connects</em>.</p>
+<p>A program can hang at other places than an interface. This one is called <code>see_connects</code>. It is on the pc, and notes the TCP connections of the pc by address and port. Its map has the name <em>connects</em>.</p><p>The cafe takes orders at port 5001. At port 5002 nobody listens. The pc has a small program, <code>/srv/order</code>, that sends an order to a port of the cafe. When it fails, it says nothing.</p><p>The pc now orders once at port 5001 and once at port 5002. After that, you look at the map.</p>
 </div>
 <div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
 <div class="lesson-form is-steps">
@@ -37,16 +37,16 @@
 </figure>
 </div>
 <div class="lesson-predict" data-predict data-answer="B">
-<p><span class="lesson-question" id="question">What does the map have?</span></p>
+<p><span class="lesson-question" id="question">Which ports does the map have?</span></p>
 <fieldset class="lesson-choices" data-choices aria-labelledby="question">
-<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>Only port 5001</span></label>
-<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Both ports</span></label>
-<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Nothing</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>Only 5001</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>5001 and 5002</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>None</span></label>
 </fieldset>
 <template data-feedback="A"><strong>Your guess was not right.</strong> A connection that fails begins like any other: a program asks the kernel for it. At that moment the kernel ran <code>see_connects</code>. So port 5002 is there too, with <em>tried</em> 1 and <em>opened</em> 0.</template>
-<template data-feedback="B"><strong>Your guess was right.</strong> A program has to ask the kernel for each connection, and at that moment the kernel ran <code>see_connects</code>. For port 5002 it has <em>tried</em> 1 and <em>opened</em> 0, because the cafe refused.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> A program has to ask the kernel for each connection, and at that moment the kernel ran <code>see_connects</code>. For port 5002 the map has <em>tried</em> 1 and <em>opened</em> 0, because the cafe refused.</template>
 <template data-feedback="C"><strong>Your guess was not right.</strong> The program did not say anything, and it did not have to. It asked the kernel for two connections, and each time the kernel ran <code>see_connects</code>. Port 5002 has <em>tried</em> 1 and <em>opened</em> 0.</template>
-<template data-feedback=""><strong>The answer is B.</strong> A program has to ask the kernel for each connection, and at that moment the kernel ran <code>see_connects</code>. For port 5002 it has <em>tried</em> 1 and <em>opened</em> 0, because the cafe refused.</template>
+<template data-feedback=""><strong>The answer is B.</strong> A program has to ask the kernel for each connection, and at that moment the kernel ran <code>see_connects</code>. For port 5002 the map has <em>tried</em> 1 and <em>opened</em> 0, because the cafe refused.</template>
 </div>
 <p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
 </div>
@@ -91,7 +91,13 @@
             "opened": 0
         }
     }
-]</pre><h3>Every program has to ask the kernel</h3><p>A program cannot open a connection itself. It asks the kernel, and there <code>see_connects</code> looks on. You do not have to change the program for this, or stop it, and it does not notice.</p><h3>Read the map</h3><p>Here a key has two parts, and so has a value:</p><div class="table-box"><table>
+]</pre><h3>Every program has to ask the kernel</h3><p>A program cannot open a connection itself. It asks the kernel, and there <code>see_connects</code> looks on. The kernel runs it twice for a connection: when it begins to open it, and when it is open. You do not have to change the program for this, or stop it, and it does not notice.</p><h3>Read the map</h3><p>Here a key has two parts, the address and the port of the other end. The value has two numbers:</p><div class="table-box"><table>
+<thead><tr><th>In the output</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td><em>tried</em></td><td>How often the kernel began to open a connection.</td></tr>
+<tr><td><em>opened</em></td><td>How often the connection opened.</td></tr>
+</tbody>
+</table></div><p>So the two orders look like this:</p><div class="table-box"><table>
 <thead><tr><th>Entry</th><th><em>tried</em></th><th><em>opened</em></th><th>What happened</th></tr></thead>
 <tbody>
 <tr><td>10.0.1.80, port 5001</td><td>1</td><td>1</td><td>The cafe took the order.</td></tr>
@@ -103,27 +109,34 @@
 <tr><td><em>sock_ops</em></td><td>The kind of hook: what happens to a connection.</td></tr>
 <tr><td><em>pinned</em></td><td>The program that was loaded under this name.</td></tr>
 </tbody>
-</table></div><p>In 30.1, one command of <code>tc</code> did both.</p><h3>Watch for</h3><p>The map says that a connection did not open. It does not say why. For that you still need tcpdump, or a look at the other host.</p>
-<p class="takeaway"><strong>Remember:</strong> The kernel sees every connection that a program asks for, also one that fails and that nobody speaks of.</p>
+</table></div><p>In 30.1, one command of <code>tc</code> did both.</p><h3>Watch for</h3><p>The map says that a connection did not open. It does not say why. For that you still need tcpdump, or a look at the other host.</p><p>The program sees a connection when the kernel begins it. Without a route to the address, the kernel does not even begin, and there is no entry. This program also leaves out IPv6.</p>
+<p class="takeaway"><strong>Remember:</strong> The kernel sees each connection that it begins, also one that fails and that nobody speaks of.</p>
 </div>
 <details class="step-more"><summary>Show the program</summary>
-<p>This is the part that counts. The whole file is <code>/srv/connects.c</code> on each host.</p><div class="lesson-code"><div class="editor"><pre class="code-block">if (event-&gt;op !=
+<p>This is the part that counts. The whole file is <code>/srv/connects.c</code> on each host.</p><div class="lesson-code"><div class="editor"><pre class="code-block">/* ... */
+if (event-&gt;op !=
       BPF_SOCK_OPS_TCP_CONNECT_CB &amp;&amp;
     event-&gt;op !=
-      BPF_SOCK_OPS_ACTIVE_ESTABLISHED_CB)
+BPF_SOCK_OPS_ACTIVE_ESTABLISHED_CB)
   return 1;
 
-__builtin_memcpy(to.address, &amp;address, 4);
-to.port = bpf_ntohl(event-&gt;remote_port);
-bpf_map_update_elem(&amp;connects, &amp;to,
-                    &amp;none, BPF_NOEXIST);
-seen = bpf_map_lookup_elem(&amp;connects, &amp;to);
+__builtin_memcpy(to.address,
+                 &amp;address, 4);
+to.port =
+  bpf_ntohl(event-&gt;remote_port);
+bpf_map_update_elem(&amp;connects,
+  &amp;to, &amp;none, BPF_NOEXIST);
+seen = bpf_map_lookup_elem(
+         &amp;connects, &amp;to);
 if (!seen)
   return 1;
-if (event-&gt;op == BPF_SOCK_OPS_TCP_CONNECT_CB)
-  __sync_fetch_and_add(&amp;seen-&gt;tried, 1);
+if (event-&gt;op ==
+      BPF_SOCK_OPS_TCP_CONNECT_CB)
+  __sync_fetch_and_add(
+    &amp;seen-&gt;tried, 1);
 else
-  __sync_fetch_and_add(&amp;seen-&gt;opened, 1);
+  __sync_fetch_and_add(
+    &amp;seen-&gt;opened, 1);
 return 1;</pre></div></div><dl class="flag-list">
 <dt><em>op</em></dt><dd>Why the kernel runs the program now. The hook has many reasons, and this program wants two: a program asks for a connection, and a connection has opened. For all others it ends at once.</dd>
 <dt><code>to</code></dt><dd>The key: the address and the port of the other end.</dd>
@@ -148,6 +161,10 @@ return 1;</pre></div></div><dl class="flag-list">
 <dt><em>memlock 4096B</em></dt><dd>The memory that the program takes.</dd>
 <dt><em>map_ids</em></dt><dd>The numbers of its maps.</dd>
 <dt><em>btf_id</em></dt><dd>The number of its own list of types. From there bpftool knows the names <em>tried</em> and <em>opened</em>.</dd>
+</dl><p>When something does not work, or when the program is loaded twice:</p><dl class="flag-list">
+<dt><em>failed to pin program</em></dt><dd>The name under <code>/sys/fs/bpf</code> is taken: a program was loaded there before. A warning about <em>strict mode</em> and <em>--legacy</em> follows, and does not matter here.</dd>
+<dt><em>bpf obj get</em>, <em>No such file or directory</em></dt><dd>No program was loaded under this name on this host.</dd>
+<dt><em>id</em>, <em>type hash</em>, <em>flags 0</em>, <em>elements</em></dt><dd>A program that is loaded twice has two maps, and bpftool prints this for each: its number, its kind (a table that finds an entry by its key), no flags, and its entries.</dd>
 </dl><p>The hosts of this lab share one kernel, and one group at the top. So the map also gets the connections that other hosts of the lab ask for. On real machines, each kernel sees only its own.</p>
 </details>
 <details class="lesson-try" open>
@@ -180,7 +197,7 @@ return 1;</pre></div></div><dl class="flag-list">
 <li>On the till, look at the map:<pre class="code-block code-form">bpftool map dump name connects</pre></li>
 <li>Does the kernel have the program?<pre class="code-block code-form">bpftool prog show name see_connects</pre></li>
 <li>Is the program attached?<pre class="code-block code-form">bpftool cgroup show /sys/fs/cgroup</pre></li>
-<li>Do what is missing. Step 3 of this lesson has the commands, and here the names are the same.</li>
+<li>Do what is missing. Step 3 of this lesson has the commands, and here the names are the same.<p>When bpftool says <em>failed to pin program</em>, the name is taken: the program is loaded already. The warning after it does not matter here.</p></li>
 </ol>
 <p>Then choose <strong>Check</strong>. It watches the network for some seconds.</p>
 <div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>

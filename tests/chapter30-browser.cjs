@@ -31,7 +31,7 @@ const LESSONS = {
   '30-2': {id: 'ebpf-observe-2', wrongGuess: 'A', right: 'B', run: {test: text => pair('10.0.1.80', 5001, {tried: 1, opened: 1}).test(text) && pair('10.0.1.80', 5002, {tried: 1, opened: 0}).test(text)}, again: true,
     tryIt: [quiet('pc', '/srv/order 5001'), ['pc', MAP + 'connects', pair('10.0.1.80', 5001, {tried: 2, opened: 2})], ['pc', 'bpftool cgroup show /sys/fs/cgroup', SHOWN], ['pc', 'bpftool prog show name see_connects', PROGRAM]],
     look: [['till', MAP + 'connects', /\n\[\]\n$/], ['till', 'bpftool prog show name see_connects', PROGRAM], quiet('till', 'bpftool cgroup show /sys/fs/cgroup')],
-    untouched: /Compare that with the lines that you got in step 3/, wrong: [quiet('till', 'rm /sys/fs/bpf/connects'), wait('till', 1)], wrongHint: /does not have the program any more/,
+    untouched: /for the group it prints nothing/, wrong: [quiet('till', 'rm /sys/fs/bpf/connects'), wait('till', 1)], wrongHint: /does not have the program any more/,
     fix: [quiet('till', LOAD), quiet('till', ATTACH)], after: [['till', MAP + 'connects', pair('10.7.1.80', 6001, {tried: NUMBER, opened: NUMBER})]]},
   '30-3': {id: 'ebpf-observe-3', wrongGuess: 'A', right: 'C', run: pair('10.0.2.80', 0, {asked: 3, answered: 3, last_us: '\\d{1,4}'}), again: true,
     tryIt: [['pc', 'ping -c 3 10.0.2.80', /time=1\d\d(?:\.\d)? ms/], ['cafe', 'ping -c 3 10.0.1.10', /3 received/], ['cafe', MAP + 'waits', pair('10.0.1.10', 0, {asked: 3, answered: 3, last_us: '1\\d{5}'})]],
@@ -40,7 +40,7 @@ const LESSONS = {
     fix: [quiet('shop', 'echo nameserver 10.7.1.54 > /etc/resolv.conf')], after: [['shop', 'ping -c 1 stock.shop.test', /1 received/]]},
   '30-task': {id: 'ebpf-observe-task', task: true, look: [quiet('shop', MAP + 'connects'), ['shop', `cat ${CONF}`, /\ncopies=10\.7\.1\.81:6003\n$/]], untouched: /does not have the program see_connects yet/,
     wrong: [quiet('shop', LOAD)], wrongHint: /loaded, but it is not attached/, fix: [quiet('shop', ATTACH), wait('shop', 8)], unbuilt: /which entry has tried above 0, and opened 0/,
-    then: [['shop', MAP + 'connects', pair('10.7.1.81', 6003, {tried: NUMBER, opened: 0})], quiet('shop', `sed -i s/10.7.1.81/10.7.1.82/ ${CONF}`)], after: [['shop', 'bpftool --debug prog load /srv/connects.o /sys/fs/bpf/again', /BEGIN PROG LOAD LOG/]]},
+    then: [['shop', MAP + 'connects', pair('10.7.1.81', 6003, {tried: NUMBER, opened: 0})], quiet('shop', `sed -i s/10.7.1.81/10.7.1.82/ ${CONF}`)], after: [['shop', 'bpftool --debug prog load /srv/connects.o /sys/fs/bpf/again; rm /sys/fs/bpf/again', /BEGIN PROG LOAD LOG/]]},
 };
 const names = wanted.filter(name => LESSONS[name]), only = names.length ? names : Object.keys(LESSONS);
 const runs = wanted.filter(name => /^\d+-(light|dark)$/.test(name));

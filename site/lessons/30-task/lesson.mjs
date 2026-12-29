@@ -15,13 +15,14 @@ mountTask({
     network: ['bpf-quiet-shop', 'the network of the shop', 'old-address'], hosts: ['shop', 'server', 'archive'],
     chips: ['bpftool map dump name connects', 'bpftool prog show name see_connects', 'bpftool cgroup show /sys/fs/cgroup', 'cat /etc/shop/shop.conf'],
     checks: ['program-is-attached', 'copies-arrive', 'others-as-before'],
-    hintChecks: ['program-is-loaded', 'copies-to-the-old-address', 'copies-to-the-archive', 'servers-listen'],
+    hintChecks: ['program-is-loaded', 'program-has-its-name', 'copies-to-the-old-address', 'copies-to-the-archive', 'servers-listen'],
     word: 'Right.',
     notYet: 'Not yet: a connection of the shop still fails, or nobody would see it.',
     hint(ok) {
       if (!ok['servers-listen']) return `<p>The archive takes no copies any more, and at first it did. Choose <strong>Reset network</strong>, and work only on the shop.</p>`;
       if (!ok['others-as-before']) return `<p>The line of the stock or of the cards has changed, and these two were right. Choose <strong>Reset network</strong>, and change only the line that is wrong.</p>`;
       if (!ok['program-is-loaded']) return `<p>The kernel of the shop does not have the program <code>see_connects</code> yet. Load it first. 30.2 has the command, and here the names are the same.</p>`;
+      if (!ok['program-is-attached'] && !ok['program-has-its-name']) return `<p>The kernel has the program, but on the shop it does not have the name <code>/sys/fs/bpf/connects</code>. Each host has its own names. Load it on the shop, as in 30.2.</p>`;
       if (!ok['program-is-attached']) return `<p>The program is loaded, but it is not attached, so the kernel does not run it. 30.2 has the command for the second step.</p>`;
       if (ok['copies-to-the-old-address']) return `<p>The program is attached. Look at the map: which entry has <em>tried</em> above 0, and <em>opened</em> 0? Look for its address in the file, and then in the picture.</p><pre class="code-block code-form">bpftool map dump name connects</pre>`;
       if (ok['copies-to-the-archive']) return `<p>The address is that of the archive now, but no new copy arrives. Look at the port in the same line, and compare it with the picture. When both are right, wait a few seconds and choose <strong>Check</strong> again.</p>`;
@@ -40,6 +41,6 @@ mountTask({
     ],
     other: `<p><strong>Not this one.</strong> In the manual page, search for <em>verifier</em>. The option stands in the line above that text.</p>`,
     answer: `<p>The option is <code>--debug</code>, or <code>-d</code> for short.</p>`,
-    right: `<p><strong>Right: <code>--debug</code>.</strong> Its short name is <code>-d</code>. Try it on the shop. The program gets a second name, and that does no harm:</p><pre class="code-block code-form">bpftool --debug prog load /srv/connects.o /sys/fs/bpf/again</pre><p>Most of what it prints is for people who write such programs. In between stands what the verifier says.</p>`,
+    right: `<p><strong>Right: <code>--debug</code>.</strong> Its short name is <code>-d</code>. Try it on the shop. This loads the program a second time, and then takes the second one away again:</p><pre class="code-block code-form">bpftool --debug prog load /srv/connects.o /sys/fs/bpf/again; rm /sys/fs/bpf/again</pre><p>Most of what it prints is for people who write such programs. In between stands what the verifier says. Some lines sound like errors, but the program is loaded all the same.</p>`,
   },
 });

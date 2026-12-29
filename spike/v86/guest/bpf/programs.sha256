@@ -1,0 +1,7 @@
+# Written by build-bpf-tools.sh, with Debian clang version 14.0.6, from: clang -target bpf -mcpu=v2 -O2 -g, and then llvm-strip -g.
+94bab97ce9a93478ad38b602e73798d45137cd94956eb14c6578a86166cf22ce  connects.c
+b59c7ef1355bfb649e311c45b799c15b245f9ae8d97aa1304d6e58cb4caaf9a5  count.c
+d18bc4625a83e6c24040d9cd84ebf5e66e2f1839589b69961d72a1c85a8b0d3a  waits.c
+aef310510ac9c66ed82150d7118b37958d7819f5b4a01d1aa81e9b359c17c368  connects.o
+0be23b18b92febeeb8053f0c2bbfe61b1d3867e82712f6db25e081308d6f222e  count.o
+77ba032e839e801847a8fd5ae5d96299cfb761a7bdf39e1d157bbabb1b1ec10b  waits.o

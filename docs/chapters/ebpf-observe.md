@@ -19,7 +19,7 @@ UDP and ports (12.1), a program that listens (12.2), *port unreachable* (12.3), 
 Commands this chapter teaches, in order: `bpftool map dump name MAP`, `tc filter show dev INTERFACE ingress` (and `egress`), `tc filter add dev INTERFACE ingress bpf da obj FILE`, `tc filter del dev INTERFACE egress` (30.1), `bpftool prog load FILE NAME`, `bpftool cgroup attach GROUP sock_ops pinned NAME`,
 `bpftool cgroup show GROUP`, `bpftool prog show name PROGRAM` (30.2), and `man bpftool-prog` (task). 30.3 has no new command.
 New words: **eBPF program**, **hook**, **map**, *key* and *value*, *ingress* and *egress*, **verifier** (30.1), **cgroup**, *load* and *attach*, *pinned* (30.2), *microsecond* (30.3). The option of the task's manual question is `--debug`.
-New messages: *Cannot initialize ELF context!* and *Unable to load program* (a wrong file name with `tc`), *bpf obj get … No such file or directory* (a wrong name with `bpftool cgroup attach`), *failed to pin program* (the name is taken), and *failed to find valid kernel BTF* (nothing is wrong). Only the last one is on a page.
+New messages: *Cannot initialize ELF context!* and *Unable to load program* (a wrong file name with `tc`), *bpf obj get … No such file or directory* (a wrong name with `bpftool cgroup attach`), *failed to pin program* (the name is taken), and *failed to find valid kernel BTF* (nothing is wrong). The first two are not on a page.
 
 The programs, in `spike/v86/guest/bpf/`, with the source beside each of them on every host:
 
@@ -32,7 +32,7 @@ The programs, in `spike/v86/guest/bpf/`, with the source beside each of them on 
 Each lesson's idea in one sentence:
 
 - **30.1** The kernel runs an eBPF program each time something passes its hook, and a map keeps what the program found.
-- **30.2** The kernel sees every connection that a program asks for, also one that fails and that nobody speaks of.
+- **30.2** The kernel sees each connection that it begins, also one that fails and that nobody speaks of.
 - **30.3** A clock at the server measures the server, and what ping says beyond that is the way.
 
 How to read this draft: quoted text (`>`) is what the learner reads. Hints are tried from the top, and the first one that fits is shown. In the hint table a command stands inside the sentence to save space; on the page it gets a block of its own.
@@ -57,11 +57,11 @@ Picture: yes.
 
 Text before the choices:
 
-> tcpdump shows you each packet. Today the kernel itself counts them, with a small program that we give to it. Such a program is called an **eBPF program**.
+> tcpdump shows you each packet. Today you count them, with a small program inside the kernel. Such a program is called an **eBPF program**.
 >
 > The program `count` looks at one packet, and at the protocol that it carries. Then it adds 1 to the number of that protocol, and is done. Its numbers are in a table with the name *packets*.
 >
-> It is attached on the cafe, at eth0, for the packets that **come in**. Nobody has started a command on the cafe.
+> It is attached on the cafe, at eth0, for the packets that come in.
 >
 > The pc now sends three pings to the cafe, and gets three answers. After that, you ask the cafe for the table.
 
@@ -104,7 +104,7 @@ Output (verified):
 
 > **The kernel runs it for each packet**
 >
-> The program is attached to a place in the kernel. Such a place is called a **hook**. Each time a packet passes the hook, the kernel runs the program once, from its first line to its last. It is no process, so `ps` does not show it, and nobody has to start it.
+> The program is attached to a place in the kernel. Such a place is called a **hook**. Each time a packet passes the hook, the kernel runs the program once, from its first line to its last. No command has to run for that, and nobody has to start one.
 >
 > This hook is at eth0, and it has a direction: the packets that come in.
 >
@@ -276,7 +276,7 @@ customer ──── market ──── shop
 >    ```
 >
 >    One of them prints nothing.
-> 4. Take the program away there, and attach it at the right place. The file is `/srv/count.o`.
+> 4. On the shop, take the program away there, and attach it at the right place. The file is `/srv/count.o`.
 >
 > Then choose **Check**. It watches the network for some seconds.
 
@@ -285,7 +285,7 @@ The terminal starts on shop. Its other tab is customer.
 | Check | Must |
 |---|---|
 | `counts-the-orders`, `nothing-for-egress` | pass |
-| `count-for-ingress`, `other-for-ingress`, `orders-come` | not needed to pass; they only choose a hint |
+| `count-for-ingress`, `other-for-ingress`, `count-for-egress`, `orders-come` | not needed to pass; they only choose a hint |
 
 Hints:
 
@@ -296,6 +296,7 @@ Hints:
 | `count-for-ingress` passes | The program counts what comes in now. But it is still attached for the packets that go out too. Take it away there: `tc filter del dev eth0 egress` |
 | `other-for-ingress` passes | A program is attached for the packets that come in, but it is not this one. Take it away, and attach `/srv/count.o`: `tc filter del dev eth0 ingress` |
 | `nothing-for-egress` passes | The program is not attached at all now. Attach it again, with the word for the packets that come in. Step 3 of this lesson has the command. |
+| `count-for-egress` fails | For the packets that go out, a program is attached that is not `count`. Take it away, and attach `/srv/count.o` for the packets that come in: `tc filter del dev eth0 egress` |
 | Any other result, first or second wrong check | The map has protocol 1, and that is ICMP. Look at tcpdump: who sends ICMP here, the customer or the shop? Then compare the two directions of eth0. |
 | Any other result, later wrong checks | The program is attached for *egress*, so it counts the answers of the shop. Take it away there, and attach it for *ingress*. |
 
@@ -321,7 +322,7 @@ Why this fix step is not the example: In the example, the program is at the righ
 
 1. **Each program is attached with one command.** On another machine, `tc qdisc add dev eth0 clsact` comes first, once for each interface. The lab has done that, and the lesson does not speak of it: chapter 25 is about `tc qdisc`.
 2. **The shop is closed,** so what comes in (UDP) and what goes out (ICMP) have different protocols. With an open shop, the map would have UDP in both directions, and the numbers would not show the fault.
-3. **The words *come in* stand in bold before the guess,** because the answer rests on them. They do not say what a learner who chooses 6 gets wrong: that an answer goes out.
+3. **The text before the guess says that the program is attached for the packets that come in,** because the answer rests on it. It does not say that an answer goes out.
 
 ---
 
@@ -339,14 +340,11 @@ Picture: yes.
 
 Text before the choices:
 
-> A program can hang at other places than an interface. This one is called `see_connects`. The kernel runs it when a program on the host asks for a TCP connection, and again when that connection opens. For each address and port it keeps two numbers:
->
-> - *tried*: how often a program asked for a connection
-> - *opened*: how often the connection opened
+> A program can hang at other places than an interface. This one is called `see_connects`. It is on the pc, and notes the TCP connections of the pc by address and port. Its map has the name *connects*.
 >
 > The cafe takes orders at port 5001. At port 5002 nobody listens. The pc has a small program, `/srv/order`, that sends an order to a port of the cafe. When it fails, it says nothing.
 >
-> The pc now orders once at port 5001 and once at port 5002. After that, you look at the map *connects*.
+> The pc now orders once at port 5001 and once at port 5002. After that, you look at the map.
 
 The command, on pc:
 
@@ -358,20 +356,20 @@ The page empties the map and sends the two orders, right before the command. So 
 
 ### Prediction
 
-**What does the map have?**
+**Which ports does the map have?**
 
 | Choice | Shown as | Real mistake it names |
 |---|---|---|
-| A | Only port 5001 | "Where nobody listens there is no connection, so there is nothing to see." |
-| B (answer) | Both ports | — |
-| C | Nothing | "The program says nothing about its orders, so nobody can know of them." |
+| A | Only 5001 | "Where nobody listens there is no connection, so there is nothing to see." |
+| B (answer) | 5001 and 5002 | — |
+| C | None | "The program says nothing about its orders, so nobody can know of them." |
 
 Feedback after the run:
 
 - **A:** Not right. A connection that fails begins like any other: a program asks the kernel for it. At that moment the kernel ran `see_connects`. So port 5002 is there too, with *tried* 1 and *opened* 0.
-- **B:** Right. A program has to ask the kernel for each connection, and at that moment the kernel ran `see_connects`. For port 5002 it has *tried* 1 and *opened* 0, because the cafe refused.
+- **B:** Right. A program has to ask the kernel for each connection, and at that moment the kernel ran `see_connects`. For port 5002 the map has *tried* 1 and *opened* 0, because the cafe refused.
 - **C:** Not right. The program did not say anything, and it did not have to. It asked the kernel for two connections, and each time the kernel ran `see_connects`. Port 5002 has *tried* 1 and *opened* 0.
-- **No guess:** Answer: B. A program has to ask the kernel for each connection, and at that moment the kernel ran `see_connects`. For port 5002 it has *tried* 1 and *opened* 0, because the cafe refused.
+- **No guess:** Answer: B. A program has to ask the kernel for each connection, and at that moment the kernel ran `see_connects`. For port 5002 the map has *tried* 1 and *opened* 0, because the cafe refused.
 
 ### What happened
 
@@ -404,11 +402,18 @@ Output (verified):
 
 > **Every program has to ask the kernel**
 >
-> A program cannot open a connection itself. It asks the kernel, and there `see_connects` looks on. You do not have to change the program for this, or stop it, and it does not notice.
+> A program cannot open a connection itself. It asks the kernel, and there `see_connects` looks on. The kernel runs it twice for a connection: when it begins to open it, and when it is open. You do not have to change the program for this, or stop it, and it does not notice.
 >
 > **Read the map**
 >
-> Here a key has two parts, and so has a value:
+> Here a key has two parts, the address and the port of the other end. The value has two numbers:
+>
+> | In the output | What it means |
+> |---|---|
+> | *tried* | How often the kernel began to open a connection. |
+> | *opened* | How often the connection opened. |
+>
+> So the two orders look like this:
 >
 > | Entry | *tried* | *opened* | What happened |
 > |---|---|---|---|
@@ -444,30 +449,39 @@ Output (verified):
 >
 > The map says that a connection did not open. It does not say why. For that you still need tcpdump, or a look at the other host.
 >
-> Remember: The kernel sees every connection that a program asks for, also one that fails and that nobody speaks of.
+> The program sees a connection when the kernel begins it. Without a route to the address, the kernel does not even begin, and there is no entry. This program also leaves out IPv6.
+>
+> Remember: The kernel sees each connection that it begins, also one that fails and that nobody speaks of.
 
 > **Show the program** (closed on the page)
 >
 > This is the part that counts. The whole file is `/srv/connects.c` on each host.
 >
 > ```c
+> /* ... */
 > if (event->op !=
 >       BPF_SOCK_OPS_TCP_CONNECT_CB &&
 >     event->op !=
->       BPF_SOCK_OPS_ACTIVE_ESTABLISHED_CB)
+> BPF_SOCK_OPS_ACTIVE_ESTABLISHED_CB)
 >   return 1;
 >
-> __builtin_memcpy(to.address, &address, 4);
-> to.port = bpf_ntohl(event->remote_port);
-> bpf_map_update_elem(&connects, &to,
->                     &none, BPF_NOEXIST);
-> seen = bpf_map_lookup_elem(&connects, &to);
+> __builtin_memcpy(to.address,
+>                  &address, 4);
+> to.port =
+>   bpf_ntohl(event->remote_port);
+> bpf_map_update_elem(&connects,
+>   &to, &none, BPF_NOEXIST);
+> seen = bpf_map_lookup_elem(
+>          &connects, &to);
 > if (!seen)
 >   return 1;
-> if (event->op == BPF_SOCK_OPS_TCP_CONNECT_CB)
->   __sync_fetch_and_add(&seen->tried, 1);
+> if (event->op ==
+>       BPF_SOCK_OPS_TCP_CONNECT_CB)
+>   __sync_fetch_and_add(
+>     &seen->tried, 1);
 > else
->   __sync_fetch_and_add(&seen->opened, 1);
+>   __sync_fetch_and_add(
+>     &seen->opened, 1);
 > return 1;
 > ```
 >
@@ -503,6 +517,14 @@ Output (verified):
 > | *memlock 4096B* | The memory that the program takes. |
 > | *map_ids* | The numbers of its maps. |
 > | *btf_id* | The number of its own list of types. From there bpftool knows the names *tried* and *opened*. |
+>
+> When something does not work, or when the program is loaded twice:
+>
+> | Word | Meaning |
+> |---|---|
+> | *failed to pin program* | The name under `/sys/fs/bpf` is taken: a program was loaded there before. A warning about *strict mode* and *--legacy* follows, and does not matter here. |
+> | *bpf obj get*, *No such file or directory* | No program was loaded under this name on this host. |
+> | *id*, *type hash*, *flags 0*, *elements* | A program that is loaded twice has two maps, and bpftool prints this for each: its number, its kind (a table that finds an entry by its key), no flags, and its entries. |
 >
 > The hosts of this lab share one kernel, and one group at the top. So the map also gets the connections that other hosts of the lab ask for. On real machines, each kernel sees only its own.
 
@@ -564,6 +586,8 @@ till ──── shop ──── stock
 >    ```
 > 4. Do what is missing. Step 3 of this lesson has the commands, and here the names are the same.
 >
+>    When bpftool says *failed to pin program*, the name is taken: the program is loaded already. The warning after it does not matter here.
+>
 > Then choose **Check**. It watches the network for some seconds.
 
 The terminal starts on till. Its other tab is stock.
@@ -571,7 +595,7 @@ The terminal starts on till. Its other tab is stock.
 | Check | Must |
 |---|---|
 | `notes-the-connections` | pass |
-| `program-is-loaded`, `program-is-attached`, `till-asks` | not needed to pass; they only choose a hint |
+| `program-is-loaded`, `program-has-its-name`, `program-is-attached`, `till-asks` | not needed to pass; they only choose a hint |
 
 Hints:
 
@@ -579,8 +603,9 @@ Hints:
 |---|---|
 | `till-asks` fails | The till does not ask the stock any more, and at first it did. Choose **Reset network**, and work only with bpftool. |
 | `program-is-attached` passes | The program is attached now, but the check saw no new connection in the map. Wait a few seconds, and choose **Check** again. |
-| `program-is-loaded` fails | The kernel does not have the program any more. It goes when its last name goes. Load it again, and then attach it: `bpftool prog load /srv/connects.o /sys/fs/bpf/connects` |
-| Any other result, first or second wrong check | The kernel has the program, because bpftool finds it there. What did it print for the group? Compare that with the lines that you got in step 3 of this lesson. |
+| `program-is-loaded` fails | The kernel does not have the program any more. A program that is attached nowhere goes when its last name goes. Load it again, and then attach it: `bpftool prog load /srv/connects.o /sys/fs/bpf/connects` |
+| `program-has-its-name` fails | The kernel has the program, but on the till it does not have the name `/sys/fs/bpf/connects`. Each host has its own names. Load it on the till, and then attach it there: `bpftool prog load /srv/connects.o /sys/fs/bpf/connects` |
+| Any other result, first or second wrong check | The kernel has the program, because bpftool finds it. But for the group it prints nothing, and a program that is attached has a line there. |
 | Any other result, later wrong checks | The program is loaded, but it is attached nowhere, so the kernel never runs it. The second of the two commands in step 3 is missing. |
 
 Done: "Fixed. Lesson 30.2 is done. The kernel runs the program for each connection that the till asks for."
@@ -676,9 +701,9 @@ Output (verified):
 > | Who measures | From | Until | Time |
 > |---|---|---|---|
 > | `ping` on the pc | the question goes out | the answer comes in | about 100 ms |
-> | `see_waits` on the cafe | the question comes in | the answer goes out | less than 1 ms |
+> | `see_waits` on the cafe | the question comes in | the answer goes out | 0.4 ms in this run |
 >
-> The cafe needs less than 1 ms. All the rest is the way. In this lab, r1 holds each packet back for 50 ms, in both directions.
+> The cafe needs very little of the 100 ms. All the rest is the way. In this lab, r1 holds each packet back for 50 ms, in both directions.
 >
 > So two measurements tell you where to look. When the time at the server is long, look at the server. When it is short, look at the way.
 >
@@ -697,7 +722,7 @@ Output (verified):
 >
 > **Two directions, one map**
 >
-> The program is attached twice, once for each direction. In 30.1, that made two maps. Here the file asks for one map with a fixed name, so both share it. Otherwise the program could not find the time of the question when it sees the answer.
+> The program is attached twice, once for each direction. Attached twice, the program `count` of 30.1 gets two maps. Here the file asks for one map with a fixed name, so both share it. Otherwise the program could not find the time of the question when it sees the answer.
 >
 > **Watch for**
 >
@@ -710,16 +735,22 @@ Output (verified):
 > These are the lines that measure. The whole file is `/srv/waits.c` on each host.
 >
 > ```c
-> __u64 now = bpf_ktime_get_ns(), *then;
->
+> __u64 now = bpf_ktime_get_ns();
+> __u64 *then;
+> /* ... */
 > if (!answer) {
->   bpf_map_update_elem(&open_questions,
->            &question, &now, BPF_ANY);
+>   bpf_map_update_elem(
+>     &open_questions, &question,
+>     &now, BPF_ANY);
+>   /* ... */
 > }
->
+> /* ... */
 > then = bpf_map_lookup_elem(
->            &open_questions, &question);
-> wait->last_us = (now - *then) / 1000;
+>     &open_questions, &question);
+> if (!then)
+>   return TC_ACT_UNSPEC;
+> wait->last_us =
+>   (now - *then) / 1000;
 > ```
 >
 > | Word | Meaning |
@@ -788,7 +819,11 @@ see_waits, at eth0
 >    ```sh
 >    cat /etc/resolv.conf
 >    ```
-> 4. Mend this file, as in 8.3.
+> 4. Mend this file: write it anew, as in 8.3. A change with `sed` does not work here, because the lab holds on to this file.
+>
+>    ```sh
+>    echo nameserver ADDRESS > /etc/resolv.conf
+>    ```
 >
 > Then choose **Check**. It watches the network for some seconds.
 
@@ -797,7 +832,7 @@ The terminal starts on shop. It has no other tab.
 | Check | Must |
 |---|---|
 | `name-comes-at-once`, `asks-ns-2-first` | pass |
-| `asks-ns-1-first`, `ns-2-answers` | not needed to pass; they only choose a hint |
+| `asks-ns-1-first`, `name-is-in-hosts`, `ns-2-answers` | not needed to pass; they only choose a hint |
 
 Hints:
 
@@ -805,10 +840,10 @@ Hints:
 |---|---|
 | `ns-2-answers` fails | The name server ns-2 gives no answer any more, and at first it did. Choose **Reset network**, and mend only `/etc/resolv.conf` on the shop. |
 | `asks-ns-2-first` passes | The file is right now, but this look-up still took long. Wait a few seconds, and choose **Check** again. |
-| `name-comes-at-once` passes | The shop finds the name at once now, but not from a name server: it has a list of its own. Choose **Reset network**, and mend only `/etc/resolv.conf`. |
-| `asks-ns-1-first` fails | The first name server in the file is neither ns-1 nor ns-2. The picture has their addresses. A line needs the word *nameserver*, a space, and the address. |
+| `name-is-in-hosts` passes | The shop has the name in a list of its own now, the file `/etc/hosts`, and does not ask a name server for it. Choose **Reset network**, and mend only `/etc/resolv.conf`. |
+| `asks-ns-1-first` fails | The first name server in the file is neither ns-1 nor ns-2, or its line is not right. It needs the word *nameserver*, a space, and one address. The picture has the addresses. |
 | Any other result, first or second wrong check | Look at *answered* for port 53, and not only at *last_us*. One of the two name servers has 0 there. In which line of the file does it stand? |
-| Any other result, later wrong checks | The shop asks the name servers in the order of the file. ns-1 stands first and answers nothing, so the shop waits five seconds each time before it asks ns-2. |
+| Any other result, later wrong checks | The shop asks the name servers in the order of the file. ns-1 stands first and answers nothing, so the shop waits each time before it asks ns-2. |
 
 Done: "Fixed. Lesson 30.3 is done. The shop asks the name server that answers, and does not wait any more."
 
@@ -865,7 +900,7 @@ The task has two parts, and the terminal starts on the shop.
 | Check | Must |
 |---|---|
 | `program-is-attached`, `copies-arrive`, `others-as-before` | pass |
-| `program-is-loaded`, `copies-to-the-old-address`, `copies-to-the-archive`, `servers-listen` | not needed to pass; they only choose a hint |
+| `program-is-loaded`, `program-has-its-name`, `copies-to-the-old-address`, `copies-to-the-archive`, `servers-listen` | not needed to pass; they only choose a hint |
 
 Hints:
 
@@ -874,6 +909,7 @@ Hints:
 | `servers-listen` fails | The archive takes no copies any more, and at first it did. Choose **Reset network**, and work only on the shop. |
 | `others-as-before` fails | The line of the stock or of the cards has changed, and these two were right. Choose **Reset network**, and change only the line that is wrong. |
 | `program-is-loaded` fails | The kernel of the shop does not have the program `see_connects` yet. Load it first. 30.2 has the command, and here the names are the same. |
+| `program-is-attached` and `program-has-its-name` fail | The kernel has the program, but on the shop it does not have the name `/sys/fs/bpf/connects`. Each host has its own names. Load it on the shop, as in 30.2. |
 | `program-is-attached` fails | The program is loaded, but it is not attached, so the kernel does not run it. 30.2 has the command for the second step. |
 | `copies-to-the-old-address` passes | The program is attached. Look at the map: which entry has *tried* above 0, and *opened* 0? Look for its address in the file, and then in the picture. `bpftool map dump name connects` |
 | `copies-to-the-archive` passes | The address is that of the archive now, but no new copy arrives. Look at the port in the same line, and compare it with the picture. When both are right, wait a few seconds and choose **Check** again. |
@@ -922,13 +958,13 @@ Accepted: `--debug` or `-d`, alone or in a whole command, with or without quotat
 
 After the right word:
 
-> **Right: `--debug`.** Its short name is `-d`. Try it on the shop. The program gets a second name, and that does no harm:
+> **Right: `--debug`.** Its short name is `-d`. Try it on the shop. This loads the program a second time, and then takes the second one away again:
 >
 > ```sh
-> bpftool --debug prog load /srv/connects.o /sys/fs/bpf/again
+> bpftool --debug prog load /srv/connects.o /sys/fs/bpf/again; rm /sys/fs/bpf/again
 > ```
 >
-> Most of what it prints is for people who write such programs. In between stands what the verifier says.
+> Most of what it prints is for people who write such programs. In between stands what the verifier says. Some lines sound like errors, but the program is loaded all the same.
 
 Answer (after three wrong tries): The option is `--debug`, or `-d` for short.
 
@@ -960,12 +996,12 @@ node bench/first-network.mjs --steps ./ebpf-observe-steps.mjs
 
 @RESULT@
 
-**eBPF in the 32-bit guest.** The kernel has `bpf()`, the classifier at an interface (`cls_bpf`, `sch_ingress`), XDP on a veth interface, kprobes, tracepoints and `sock_ops`. A program of each kind loaded and ran, and an XDP program dropped the packets of one address. It has no BTF of its own (`CONFIG_DEBUG_INFO_BTF` is off), and neither has Debian's other 32-bit kernel, 686-pae. So a program cannot ask for the kernel's own types. The types of the program itself are in its file, and bpftool takes the names of a map's fields from there. The programs are interpreted, and not turned into machine code.
+**eBPF in the 32-bit guest.** The kernel has `bpf()`, the classifier at an interface (`cls_bpf`, `sch_ingress`), XDP on a veth interface, kprobes, tracepoints and `sock_ops`. The steps file covers the classifier and `sock_ops`. The others were tried by hand on 2026-12-29, with programs that are not in the repository: one of each kind loaded and ran, and an XDP program dropped the packets of one address. It has no BTF of its own (`CONFIG_DEBUG_INFO_BTF` is off), and neither has Debian's other 32-bit kernel, 686-pae. So a program cannot ask for the kernel's own types. The types of the program itself are in its file, and bpftool takes the names of a map's fields from there. The programs are interpreted, and not turned into machine code.
 
 **The example is not the answer (issue #20).** For 30.1 to 30.3, the steps file runs the example's commands and the Try it commands on
-the hosts of the network to fix, and then the checks. The network was still broken each time. The commands of 30.1's Try it that attach and take away a program are left out there: they are what the fix step asks for, with the other direction.
+the hosts of the network to fix, and then the checks. The network was still broken each time. The command of 30.1's Try it that takes a program away is left out there: it is the first half of the fix. A second program attached for `egress` does not mend the network.
 
-- **30.1** Accepted: the program attached for `ingress`, once or twice. Refused, each with its own hint: attached for both directions; attached nowhere; `waits.o` in its place.
-- **30.2** Accepted: attached under its name, or loaded again under another name and then attached. Refused: loaded only; the program gone.
-- **30.3** The time on the cafe was between 200 and 500 microseconds in most runs, and once 2500, while ping on the pc said about 105 ms. Accepted: ns-2 alone, and ns-2 before ns-1. Refused: ns-1 alone; an address that nobody has; the name in `/etc/hosts`.
-- **Task** Accepted: the program attached, and the archive's address in the file. Refused: the file mended and no program; the program loaded only; the server's address; another port; the lines of the stock and the cards changed.
+- **30.1** Accepted: the program attached for `ingress`, once or twice. Refused, each with its own hint: attached for both directions; attached nowhere; `waits.o` in its place, for either direction.
+- **30.2** Accepted: attached under its name, or loaded again under another name and then attached. Refused: loaded only; the program gone; loaded on the other host. An address without a route makes no entry.
+- **30.3** The time on the cafe was between 200 and 500 microseconds in most runs, and once 2500, while ping on the pc said about 105 ms. Accepted: ns-2 alone, and ns-2 before ns-1. Refused: ns-1 alone; an address that nobody has; a line with two addresses, or with a name; the name in `/etc/hosts`. `sed -i` cannot replace the file, and the page says so.
+- **Task** Accepted: the program attached, and the archive's address in the file. Refused: the file mended and no program; the program loaded only, or on another host; the server's address; another port; the lines of the stock and the cards changed.

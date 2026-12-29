@@ -19,6 +19,11 @@ for f in /src/bpf/*.c; do
   llvm-strip -g $R/srv/$n.o
   cp $f $R/srv/; chmod 644 $R/srv/$n.*
 done
+# Which source each object was made from. tests/site_test.py checks both files in the archive against this list.
+{
+  echo "# Written by build-bpf-tools.sh, with $(clang --version | head -n 1), from: clang -target bpf -mcpu=v2 -O2 -g, and then llvm-strip -g."
+  (cd $R/srv && sha256sum *.c *.o)
+} > /src/bpf/programs.sha256
 # In the guest, /usr leads to /. No entry for a folder, so that unpacking changes none.
 (cd $R && find . -type f | sed 's#^\./##' | sort | tar -c --owner=0 --group=0 --numeric-owner --mtime=@0 -T - | gzip -9n) > /site/bpf-tools.tar.gz
 {

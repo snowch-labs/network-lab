@@ -35,11 +35,11 @@ export const BEFORE = {
 const before = lesson => [BEFORE[lesson]];
 const ping = (count, address) => `ping -c ${count} ${address}`, replies = count => `${count} packets transmitted, ${count} received`;
 
-const OLD1 = {"counts-the-orders": false, "nothing-for-egress": false, "count-for-ingress": false, "other-for-ingress": false, "orders-come": true}, OK1 = but(OLD1, "counts-the-orders", "nothing-for-egress", "count-for-ingress");
-const OLD2 = {"notes-the-connections": false, "program-is-loaded": true, "program-is-attached": false, "till-asks": true}, OK2 = but(OLD2, "notes-the-connections", "program-is-attached");
-const OLD3 = {"name-comes-at-once": false, "asks-ns-2-first": false, "asks-ns-1-first": true, "ns-2-answers": true}, OK3 = but(OLD3, "name-comes-at-once", "asks-ns-2-first", "asks-ns-1-first");
-const OLD4 = {"program-is-attached": false, "copies-arrive": false, "program-is-loaded": false, "others-as-before": true, "copies-to-the-old-address": true, "copies-to-the-archive": false, "servers-listen": true};
-const LOADED4 = but(OLD4, "program-is-loaded"), SEEN4 = but(LOADED4, "program-is-attached"), OK4 = but(SEEN4, "copies-arrive", "copies-to-the-old-address", "copies-to-the-archive");
+const OLD1 = {"counts-the-orders": false, "nothing-for-egress": false, "count-for-ingress": false, "other-for-ingress": false, "count-for-egress": true, "orders-come": true}, OK1 = but(OLD1, "counts-the-orders", "nothing-for-egress", "count-for-ingress", "count-for-egress");
+const OLD2 = {"notes-the-connections": false, "program-is-loaded": true, "program-has-its-name": true, "program-is-attached": false, "till-asks": true}, OK2 = but(OLD2, "notes-the-connections", "program-is-attached");
+const OLD3 = {"name-comes-at-once": false, "asks-ns-2-first": false, "asks-ns-1-first": true, "name-is-in-hosts": false, "ns-2-answers": true}, OK3 = but(OLD3, "name-comes-at-once", "asks-ns-2-first", "asks-ns-1-first");
+const OLD4 = {"program-is-attached": false, "copies-arrive": false, "program-is-loaded": false, "program-has-its-name": false, "others-as-before": true, "copies-to-the-old-address": true, "copies-to-the-archive": false, "servers-listen": true};
+const LOADED4 = but(OLD4, "program-is-loaded", "program-has-its-name"), SEEN4 = but(LOADED4, "program-is-attached"), OK4 = but(SEEN4, "copies-arrive", "copies-to-the-old-address", "copies-to-the-archive");
 const TRY1 = [ping(2, "10.0.1.80"), D + "packets", "tc filter show dev eth0 ingress", "tc filter add dev eth0 egress bpf da obj /srv/count.o", "tc filter show dev eth0 egress", "tc filter del dev eth0 egress"];
 const TRY2 = ["/srv/order 5001", D + "connects", `bpftool cgroup show ${C}`, "bpftool prog show name see_connects"], TRY3 = [ping(3, "10.0.1.10"), D + "waits", ping(1, "10.0.2.80")];
 const CONF = "/etc/shop/shop.conf", sed = (from, to) => on("shop", `sed -i s/${from}/${to}/ ${CONF}`, NONE), resolver = (...a) => on("shop", `echo nameserver ${a[0]} > /etc/resolv.conf${a[1] ? `; echo nameserver ${a[1]} >> /etc/resolv.conf` : ""}`, NONE);
@@ -49,17 +49,16 @@ export const sections = {
     up("bpf-front-door"), before("30-1"), on("cafe", D + "packets", map(packets(1, 3))), on("pc", ping(2, "10.0.1.80"), replies(2)), on("cafe", D + "packets", map(packets(1, 5))),
     on("cafe", "tc filter show dev eth0 ingress", FILTER("count.o")), add("cafe", "egress"), on("cafe", "tc filter show dev eth0 egress", FILTER("count.o")), on("pc", ping(2, "10.0.1.80"), replies(2)), on("cafe", D + "packets", /"name": "packets"[^]*"key": 1,\s+"value": 7\s[^]*"name": "packets"[^]*"key": 1,\s+"value": 2\s/),
     del("cafe", "egress"), on("cafe", "tc filter show dev eth0 egress", NONE), before("30-1"), on("cafe", D + "packets", map(packets(1, 3))),
-    // What the text says: no process of the cafe is count, and ARP is not counted.
-    on("cafe", "ps ax | grep -c [c]ount", /^0$/),
   ],
   "30.1-fix": [
     up("bpf-wrong-way", "attached-for-egress"), wait(2), checks(OLD1), on("shop", D + "packets", map(packets(1, /\d+/))), on("shop", "tcpdump -n -c 4 udp or icmp", /10\.7\.1\.10\.\d+ > 10\.7\.1\.80\.6001: UDP, length 6[^]*ICMP 10\.7\.1\.80 udp port 6001 unreachable/),
     on("shop", "tc filter show dev eth0 ingress", NONE), on("shop", "tc filter show dev eth0 egress", FILTER("count.o")), ...everywhere(["shop", "customer"], TRY1.filter(c => !/ del /.test(c))), checks(OLD1),
-    del("shop", "egress"), checks(but(OLD1, "nothing-for-egress")), on("shop", D + "packets", NONE), add("shop", "ingress"), wait(3), checks(OK1), on("shop", D + "packets", map(packets(17, /\d+/))),
+    del("shop", "egress"), checks(but(OLD1, "nothing-for-egress", "count-for-egress")), on("shop", D + "packets", NONE), add("shop", "ingress"), wait(3), checks(OK1), on("shop", D + "packets", map(packets(17, /\d+/))),
   ],
   "30.1-more": [
     // The new one first and the old one still there, the wrong program, and the same one twice.
-    up("bpf-wrong-way", "attached-for-egress"), add("shop", "ingress"), checks(but(OK1, "nothing-for-egress")), del("shop", "egress"), checks(OK1), del("shop", "ingress"), add("shop", "ingress", "waits.o"), checks(but(OLD1, "nothing-for-egress", "other-for-ingress")),
+    up("bpf-wrong-way", "attached-for-egress"), add("shop", "ingress"), checks(but(OK1, "nothing-for-egress", "count-for-egress")), del("shop", "egress"), checks(OK1), del("shop", "ingress"), add("shop", "ingress", "waits.o"), checks(but(OLD1, "nothing-for-egress", "count-for-egress", "other-for-ingress")),
+    del("shop", "ingress"), add("shop", "egress", "waits.o"), checks(but(OLD1, "count-for-egress")), del("shop", "egress"), add("shop", "ingress"),
     del("shop", "ingress"), add("shop", "ingress"), add("shop", "ingress"), checks(OK1), on("shop", "tc filter add dev eth0 ingress bpf da obj /srv/cuont.o", "Cannot initialize ELF context!\nUnable to load program"),
   ],
   "30.2": [
@@ -75,7 +74,9 @@ export const sections = {
   "30.2-more": [
     // Loaded again under another name and attached; the program taken away; a name that is not there.
     up("bpf-no-numbers", "loaded-only"), on("till", "bpftool cgroup attach /sys/fs/cgroup sock_ops pinned /sys/fs/bpf/connect", "Error: bpf obj get (/sys/fs/bpf/connect): No such file or directory"), on("till", "bpftool prog load /srv/connects.o /sys/fs/bpf/new", NONE), on("till", `bpftool cgroup attach ${C} sock_ops pinned /sys/fs/bpf/new`, NONE), checks(OK2),
-    on("till", `bpftool cgroup detach ${C} sock_ops pinned /sys/fs/bpf/new; rm /sys/fs/bpf/new ${PIN}`, NONE), wait(1), checks(but(OLD2, "program-is-loaded")), on("till", LOAD, NONE), on("till", ATTACH, NONE), checks(OK2), on("till", LOAD, "Error: failed to pin program sockops"),
+    on("till", `bpftool cgroup detach ${C} sock_ops pinned /sys/fs/bpf/new; rm /sys/fs/bpf/new ${PIN}`, NONE), wait(1), checks(but(OLD2, "program-is-loaded", "program-has-its-name")), on("stock", "mount -t bpf bpf /sys/fs/bpf; bpftool prog load /srv/connects.o /sys/fs/bpf/connects", NONE), checks(but(OLD2, "program-has-its-name")), on("stock", "rm /sys/fs/bpf/connects", NONE), on("till", LOAD, NONE), on("till", ATTACH, NONE), checks(OK2), on("till", LOAD, "Error: failed to pin program sockops\nWarning: bpftool is now running in libbpf strict mode"),
+    // No route: the kernel does not begin the connection, so there is no entry.
+    on("till", "busybox nc -w 1 10.99.0.1 80 2>&1", "Network is unreachable"), on("till", D + "connects", /^(?![^]*10,99,0,1)[^]*"tried"/),
     // The next network begins without the program of this one.
     up("bpf-two-orders"), on("pc", `bpftool cgroup show ${C}`, SHOWN),
   ],
@@ -90,17 +91,21 @@ export const sections = {
   "30.3-more": [
     // Both, the good one first; only the old one; nobody at that address; and the name written into /etc/hosts.
     up("bpf-slow-names", "old-server-first"), resolver("10.7.1.54", "10.7.1.53"), checks(OK3), resolver("10.7.1.53"), checks(OLD3), resolver("10.7.1.45"), checks(but(OLD3, "asks-ns-1-first")),
-    resolver("10.7.1.53"), on("shop", "echo 10.7.1.90 stock.shop.test >> /etc/hosts", NONE), checks(but(OLD3, "name-comes-at-once")),
+    resolver("10.7.1.53"), on("shop", "echo 10.7.1.90 stock.shop.test >> /etc/hosts", NONE), checks(but(OLD3, "name-comes-at-once", "name-is-in-hosts")),
+    // Lines that are not right, and the change with sed that the page speaks of.
+    up("bpf-slow-names", "old-server-first"), on("shop", "sed -i s/10.7.1.53/10.7.1.54/ /etc/resolv.conf 2>&1", "Device or resource busy"), on("shop", "echo nameserver ns-2 > /etc/resolv.conf", NONE), checks(but(OLD3, "asks-ns-1-first")),
+    on("shop", "echo nameserver 10.7.1.54 10.7.1.53 > /etc/resolv.conf", NONE), checks(but(OLD3, "name-comes-at-once", "asks-ns-1-first")),
   ],
   "30-task": [
     up("bpf-quiet-shop", "old-address"), checks(OLD4), on("shop", D + "connects", NONE), ...everywhere(["shop", "server", "archive"], [...TRY1, ...TRY2, ...TRY3].filter(c => !/filter add/.test(c))), checks(OLD4), on("shop", LOAD, NONE), checks(LOADED4), on("shop", ATTACH, NONE), checks(SEEN4), wait(6),
     on("shop", D + "connects", /"address": \[10,7,1,81\s+\],\s+"port": 6003\s+\},\s+"value": \{\s+"tried": [1-9]\d*,\s+"opened": 0\s/), on("shop", `cat ${CONF}`, "stock=10.7.1.80:6001\ncards=10.7.1.80:6002\ncopies=10.7.1.81:6003"), sed("10.7.1.81", "10.7.1.82"), checks(OK4), wait(4),
     on("shop", D + "connects", /"address": \[10,7,1,82\s+\],\s+"port": 6003\s+\},\s+"value": \{\s+"tried": [1-9]\d*,\s+"opened": [1-9]/),
-    on("shop", "bpftool prog load /srv/connects.o /sys/fs/bpf/again --debug 2>&1 | grep -c -i verif", /^\d+$/),
+    on("shop", "bpftool prog load /srv/connects.o /sys/fs/bpf/again --debug; rm /sys/fs/bpf/again", /BEGIN PROG LOAD LOG[^]*processed \d+ insns/), on("shop", D + "connects", /^\[\{\s+"key"/),
   ],
   "30-task-more": [
     // The file first and no program; the server's address; another port; every line changed.
     up("bpf-quiet-shop", "old-address"), sed("10.7.1.81", "10.7.1.82"), checks(but(OLD4, "copies-arrive", "copies-to-the-old-address", "copies-to-the-archive")), sed("10.7.1.82", "10.7.1.80"), checks(but(OLD4, "copies-to-the-old-address")),
     sed("copies=10.7.1.80:6003", "copies=10.7.1.82:6001"), checks(but(OLD4, "copies-to-the-old-address", "copies-to-the-archive")), sed("10.7.1.80", "10.7.1.82"), checks(but(OLD4, "copies-to-the-old-address", "copies-to-the-archive", "others-as-before")),
+    on("server", "mount -t bpf bpf /sys/fs/bpf; bpftool prog load /srv/connects.o /sys/fs/bpf/connects", NONE), checks(but(OLD4, "copies-to-the-old-address", "copies-to-the-archive", "others-as-before", "program-is-loaded")),
   ],
 };

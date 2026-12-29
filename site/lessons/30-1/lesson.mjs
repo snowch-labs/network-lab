@@ -20,7 +20,7 @@ mountLesson({
     network: ['bpf-wrong-way', 'the network to fix', 'attached-for-egress'], hosts: ['shop', 'customer'],
     chips: ['bpftool map dump name packets', 'tcpdump -n -c 4 udp or icmp', 'tc filter show dev eth0 ingress', 'tc filter show dev eth0 egress'],
     checks: ['counts-the-orders', 'nothing-for-egress'],
-    hintChecks: ['count-for-ingress', 'other-for-ingress', 'orders-come'],
+    hintChecks: ['count-for-ingress', 'other-for-ingress', 'count-for-egress', 'orders-come'],
     notYet: 'Not fixed yet: the map of the shop does not count the orders alone.',
     hint(ok, wrong) {
       if (!ok['orders-come']) return `<p>No orders come to the shop any more, and at first they did. Choose <strong>Reset network</strong>, and change only where the program is attached.</p>`;
@@ -28,6 +28,7 @@ mountLesson({
       if (ok['count-for-ingress']) return `<p>The program counts what comes in now. But it is still attached for the packets that go out too. Take it away there:</p><pre class="code-block code-form">tc filter del dev eth0 egress</pre>`;
       if (ok['other-for-ingress']) return `<p>A program is attached for the packets that come in, but it is not this one. Take it away, and attach <code>/srv/count.o</code>:</p><pre class="code-block code-form">tc filter del dev eth0 ingress</pre>`;
       if (ok['nothing-for-egress']) return `<p>The program is not attached at all now. Attach it again, with the word for the packets that come in. Step 3 of this lesson has the command.</p>`;
+      if (!ok['count-for-egress']) return `<p>For the packets that go out, a program is attached that is not <code>count</code>. Take it away, and attach <code>/srv/count.o</code> for the packets that come in:</p><pre class="code-block code-form">tc filter del dev eth0 egress</pre>`;
       if (wrong < 3) return `<p>The map has protocol 1, and that is ICMP. Look at tcpdump: who sends ICMP here, the customer or the shop? Then compare the two directions of eth0.</p>`;
       return `<p>The program is attached for <em>egress</em>, so it counts the answers of the shop. Take it away there, and attach it for <em>ingress</em>.</p>`;
     },

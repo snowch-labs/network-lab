@@ -99,9 +99,14 @@ checks:
     run: |-
       grep -m 1 '^nameserver' /etc/resolv.conf
     expect: {regex: "^nameserver[ \t]+10\\.7\\.1\\.53[ \t]*$"}
-  ns-2-answers:
-    description: ns-2 gives the address of the stock
+  name-is-in-hosts:
+    description: the shop has the name in a list of its own
     host: shop
+    run: grep -q '^[^#]*stock.shop.test' /etc/hosts
+    expect: {status: 0}
+  ns-2-answers:
+    description: ns-2 gives the address of the stock. Asked from the stock, because dig reads the file that the learner changes
+    host: stock
     run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.54 stock.shop.test
     timeout: 30
     expect: {stdout: "10.7.1.90"}
