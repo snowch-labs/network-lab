@@ -47,10 +47,16 @@ async function lesson(browser, {name, width, theme}) {
   await page.goto(BASE);
   check(await page.locator('[data-next-link]').getAttribute('href') === 'lessons/1-1/', 'the home page starts at lesson 1.1');
   check((await text('[data-chapter="routers"] [data-state]')) === '', 'chapter 5 has every lesson online, so its row says nothing more');
-  // Every chapter and every part's project of the plan without a page.
+  // Every chapter, project and practice page of the plan without a page.
   const has = (kind, {folder}) => fs.existsSync(path.join(__dirname, '../site', kind, folder, 'index.html'));
-  const planned = require('../plan.json').parts.flatMap(part => [...part.chapters.map(chapter => has('chapters', chapter)), ...(part.project ? [has('projects', part.project)] : [])]).filter(online => !online).length;
-  check(planned > 0 && await page.locator('.home-planned').count() === planned, `the other chapters and projects, ${planned} of them, are Planned rows`);
+  const rows = require('../plan.json').parts.flatMap(({chapters = [], projects = [], project, practice}) => [...chapters.map(chapter => ['chapters', chapter]), ...projects.map(project => ['projects', project]),
+    ...(practice ? [['practice', practice]] : []), ...(project ? [['projects', project]] : [])]), online = rows.filter(([kind, row]) => has(kind, row));
+  check(await page.locator('.home-planned').count() === rows.length - online.length, `the rows without a page, ${rows.length - online.length} of them, say Planned`);
+  // Each row that has a page leads to it, in the order of the plan. A part has its chapters or projects, then its practice page and its project.
+  check(JSON.stringify(await page.locator('.home-rows a').evaluateAll(links => links.map(link => link.getAttribute('href')))) === JSON.stringify(online.map(([kind, {folder}]) => `${kind}/${folder}/`)), `the other ${online.length} rows lead to their pages, in the plan's order`);
+  // With every part open, long names of projects fit, on a phone too.
+  await page.evaluate(() => { for (const part of document.querySelectorAll('.home-part')) part.open = true; });
+  check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'the whole list fits the screen');
   await shot('1-home');
   await page.goto(BASE + 'chapters/routers/');
   await page.click('li[data-lesson="routers-4"] a');
@@ -139,9 +145,9 @@ async function lesson(browser, {name, width, theme}) {
   await shot('8-chapter');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   check(!overflow, 'no page-wide horizontal scrolling');
-  // The end: every lesson that is online done, first with lessons still planned and then without any. The planned projects do not count.
+  // The end: every lesson that is online done, first with lessons still planned and then without any. Projects and practice pages do not count, planned or online.
   await page.goto(BASE);
-  const end = await page.evaluate(async base => {
+  const end = await page.evaluate(async ([base, ids]) => {
     const {mount} = await import(base + 'home.mjs'), main = document.querySelector('main'), kept = {...localStorage}, data = main.querySelector('[data-course]');
     const says = () => { mount(main).unmount(); return main.querySelector('.home-next').innerText.replace(/\s+/g, ' '); };
     for (const chapter of JSON.parse(data.textContent)) for (const {id} of chapter.lessons) localStorage.setItem(`network-lab:lesson:${id}`, '{"done":true}');
@@ -149,10 +155,14 @@ async function lesson(browser, {name, width, theme}) {
     const whole = says();
     data.textContent = JSON.stringify(JSON.parse(data.textContent).map((chapter, n) => n ? chapter : {...chapter, total: chapter.total + 1}));
     const part = says();
+    // The rows of projects and practice pages, done or begun, change nothing in the card. Their marks are read from the plan's ids.
+    for (const id of ids) localStorage.setItem(`network-lab:lesson:${id}`, '{"done":true}');
+    const extra = says();
     localStorage.clear();
     for (const key in kept) localStorage.setItem(key, kept[key]);
-    return {whole, part};
-  }, BASE);
+    return {whole, part, extra};
+  }, [BASE, rows.map(([, row]) => row.id).filter(Boolean)]);
+  check(end.extra === end.part, 'done projects and practice pages change nothing in the counts');
   check(/Every lesson is done You have finished the course/.test(end.whole), 'with every chapter whole and done, the home page says that the course is finished');
   check(/Every lesson so far is done More lessons are planned/.test(end.part), 'with a lesson still planned, it does not');
   check(!errors.length, 'no script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

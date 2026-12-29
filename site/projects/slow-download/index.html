@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Project: find out why a download is slow · Part 3 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=8011697d76b3">
+<link rel="stylesheet" href="../../shell/app-status.css?v=8011697d76b3">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=8011697d76b3">
+<link rel="stylesheet" href="../../network-lab.css?v=8011697d76b3">
+<script src="../../theme.js?v=8011697d76b3"></script>
+<script src="../../lessons/machine/libv86.js?v=8011697d76b3"></script>
+<script type="module" src="project-steps.mjs?v=8011697d76b3"></script>
+<script type="module" src="../../app.mjs?v=8011697d76b3"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 3: Connections</span></p>
+<article id="part-project" class="lab-lesson" data-lesson="part-3-project">
+<h1 aria-describedby="lesson-place">Project: find out why a download is slow</h1>
+<div class="intro">
+<p>A film club loads old films from an archive. The links on the way carry 4 Mbit/s towards the club, but the films come at less than 1 Mbit/s. In this project you find out why, say what will happen when something changes, and make the download several times as fast.</p>
+<p>You need only what the course has taught up to chapter 16, and one word from the manual. This time you choose the commands yourself. There are five steps, all on the same network, and the page checks each one. The project is optional.</p>
+<p>The page remembers your step. The network itself lives in this tab only. When you come back later, the page builds it again as it is at the start of your step.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form">
+<ol class="steps project-steps">
+<li class="step" data-step="1">
+<h2 class="step-title" id="step-1">Which link does what?</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The pc, the server, and the three links between them</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 118" role="img" aria-label="Four in a line. The pc has 10.7.1.10. link-1 goes from it to r1, which has 10.7.1.1 there and 10.7.2.1 on link-2. r2 has 10.7.2.2 on link-2 and 10.7.3.1 on link-3. The server has 10.7.3.80 on link-3."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">link-1</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">link-2</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">link-3</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">server</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.7.3.80</text></svg>
+</figure>
+<p>The pc of the club loads a film from the server, all day long. Every ten seconds or so it writes the speed into a file. The first number needs a little longer:</p>
+<pre class="code-block code-form">cat /srv/speed.txt</pre>
+<p>Two of the three links are not good. One <strong>loses packets</strong>, and the other one is <strong>long</strong>: a packet needs much time to cross it. The third one is good. r1 and r2 belong to the provider, and the server belongs to the archive. You have only the pc.</p>
+<p>Measure from the pc, and write the names of the two links into two files. The link that loses packets goes into <code>/etc/report/loss</code>, and the long one into <code>/etc/report/delay</code>:</p>
+<pre class="code-block code-form">echo NAME &gt; /etc/report/loss
+echo NAME &gt; /etc/report/delay</pre>
+<p><strong>Done when:</strong> each file has the name of the right link: <em>link-1</em>, <em>link-2</em> or <em>link-3</em>.</p>
+<details class="step-more"><summary>Hint 1</summary><p>ping can measure both things, the loss and the time. <a href="../../lessons/14-1/">Lesson 14.1</a> shows how to send many requests quickly.</p></details>
+<details class="step-more"><summary>Hint 2</summary><p>A request to the server crosses all three links. What do you learn when you ask the hosts on the way too?</p></details>
+<details class="step-more"><summary>Show an outline</summary><ol><li>Send 200 requests to each of the three hosts behind the pc: 10.7.1.1, 10.7.2.2 and 10.7.3.80.</li><li>Write down the loss and the average time for each.</li><li>Go from the nearest host to the farthest. After which link does the loss begin? After which one does the time grow?</li><li>Write the two names into the files.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="2">
+<h2 class="step-title" id="step-2">A relay on the way</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">A relay waits on r1, and one on r2</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 138" role="img" aria-label="Four in a line. The pc has 10.7.1.10. link-1 goes from it to r1, which has 10.7.1.1 there and 10.7.2.1 on link-2. r2 has 10.7.2.2 on link-2 and 10.7.3.1 on link-3. The server has 10.7.3.80 on link-3. A relay waits at port 80 on r1, and one on r2."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">link-1</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">link-2</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">link-3</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">server</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.7.3.80</text><text class="net-label" x="206" y="130" text-anchor="middle">relay, port 80</text><text class="net-label" x="354" y="130" text-anchor="middle">relay, port 80</text></svg>
+</figure>
+<p>Nobody can mend link-2 now: it is a radio link. And link-3 stays long. But the provider has a <strong>relay</strong> on r1 and one on r2. It is a small proxy: the pc opens a connection to the relay, and the relay opens a second one to the server. What comes in from one, it sends out over the other. Each of the two connections works by itself: it has a round trip of its own, and mends its own losses.</p>
+<p>The pc can load the film over one of the relays. Its program reads the address from this file, where the server's address stands now:</p>
+<pre class="code-block code-form">echo ADDRESS &gt; /etc/load/from</pre>
+<p>The new number in <code>/srv/speed.txt</code> is there after about 30 seconds.</p>
+<p><strong>Done when:</strong> the film comes over the relay that makes it clearly faster, and you have chosen the reason below.</p>
+<details class="step-more"><summary>Hint 1</summary><p>Losses keep the congestion window small, at a few packets (<a href="../../lessons/15-4/">lesson 15.4</a>). One window goes over in each round trip (<a href="../../lessons/15-3/">lesson 15.3</a>). Where does a small window hurt more, on a short way or on a long one?</p></details>
+<details class="step-more"><summary>Hint 2</summary><p>For each relay, write down which links the first connection crosses, and which links the second one. Is there a connection that still has the loss and the long way?</p></details>
+<details class="step-more"><summary>Show an outline</summary><ol><li>Draw the way, and cut it at r1. Which of the two parts has link-2, and which has link-3?</li><li>Do the same for r2.</li><li>Choose the relay where no part has both. Write its address into the file.</li><li>Wait 30 seconds, and look at the speed.</li></ol></details>
+<section class="project-question" data-question aria-labelledby="question-2">
+<h3 id="question-2">Why does one relay help, and the other one not?</h3>
+<form>
+<fieldset class="lesson-choices" aria-labelledby="question-2">
+<label class="lesson-choice"><input type="radio" name="choice-2" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>With the right relay, the film takes a shorter way</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-2" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>With the right relay, link-2 loses no packets any more</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-2" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>With the right relay, no connection has both the loss and the long way</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-2" value="D" autocomplete="off"><span class="lesson-letter">D</span><span>With the right relay, the film does not have to wait in r1</span></label>
+</fieldset>
+<button type="submit">Check the answer</button>
+</form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+</div>
+</li>
+<li class="step" data-step="3">
+<h2 class="step-title" id="step-3">The archive moves</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The film comes over the relay on r2</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 138" role="img" aria-label="Four in a line. The pc has 10.7.1.10. link-1 goes from it to r1, which has 10.7.1.1 there and 10.7.2.1 on link-2. r2 has 10.7.2.2 on link-2 and 10.7.3.1 on link-3. The server has 10.7.3.80 on link-3. The film comes over the relay on r2."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">link-1</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">link-2</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">link-3</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">server</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.7.3.80</text><text class="net-label" x="354" y="130" text-anchor="middle">relay in use</text></svg>
+</figure>
+<p>The film comes at nearly 2 Mbit/s now. On a slow phone it can be less. Next week the archive moves to another continent. The provider says: <em>Then a round trip between r2 and the server takes 200 ms. Everything else stays the same. link-3 still carries 4 Mbit/s and loses nothing.</em></p>
+<p>Every program on the way has room for 20 000 bytes. This is the window that the receiver of a connection tells the sender.</p>
+<p>The club wants to know today how fast the films will come. Work it out, and write the number into this file, in Mbit/s:</p>
+<pre class="code-block code-form">echo NUMBER &gt; /etc/report/speed</pre>
+<p><strong>Done when:</strong> the file has the right speed, with one digit after the point.</p>
+<details class="step-more"><summary>Hint 1</summary><p>You cannot measure this yet. But you know a rule for the speed of a connection that has to wait for its window (<a href="../../lessons/15-3/">lesson 15.3</a>).</p></details>
+<details class="step-more"><summary>Hint 2</summary><p>Try the rule on today's numbers first: 20 000 bytes and 80 ms. Is the result near the speed that you see?</p></details>
+<details class="step-more"><summary>Show an outline</summary><ol><li>Work out how many round trips of 200 ms there are in one second.</li><li>In each of them one window goes over. How many bytes is that in a second?</li><li>Turn the bytes into bits, and the bits into Mbit/s.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="4">
+<h2 class="step-title" id="step-4">Three windows, one that counts</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">Three hosts have a window in a file</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 138" role="img" aria-label="Four in a line. The pc has 10.7.1.10. link-1 goes from it to r1, which has 10.7.1.1 there and 10.7.2.1 on link-2. r2 has 10.7.2.2 on link-2 and 10.7.3.1 on link-3. The server has 10.7.3.80 on link-3. The pc, r1 and r2 each have a window of 20000 in a file."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">link-1</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">link-2</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">link-3</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">server</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.7.3.80</text><text class="net-label" x="58" y="130" text-anchor="middle">window 20000</text><text class="net-label" x="206" y="130" text-anchor="middle">window 20000</text><text class="net-label" x="354" y="130" text-anchor="middle">window 20000</text></svg>
+</figure>
+<p>The archive has moved. Wait 30 seconds, look at <code>/srv/speed.txt</code>, and compare it with your number.</p>
+<p>The club wants 3 Mbit/s. The links can carry that. Three hosts have a window in a file, each with 20000 in it:</p>
+<div class="table-box"><table><thead><tr><th scope="col">Host</th><th scope="col">File</th></tr></thead><tbody><tr><td>pc</td><td><code>/etc/load/window</code></td></tr><tr><td>r1, for its relay</td><td><code>/etc/relay/window</code></td></tr><tr><td>r2, for its relay</td><td><code>/etc/relay/window</code></td></tr></tbody></table></div>
+<p>Each window is for what comes from the side of the server.</p>
+<p>Only one of them holds the download back. Find out which one, and give it a window that is large enough for 3 Mbit/s. The provider lets you work on r1 and r2 for this:</p>
+<pre class="code-block code-form">echo NUMBER &gt; FILE</pre>
+<p>A window can have at most 100 000 bytes. The next download takes the new number.</p>
+<p><strong>Done when:</strong> no window holds the film below 3 Mbit/s any more, and you have answered the question below. With the right window <code>/srv/speed.txt</code> shows a little less than 3, and on a slow phone less than that. The page does not check the speed.</p>
+<details class="step-more"><summary>Hint 1</summary><p>The film goes over two connections. How long is a round trip on each of them? How much can 20 000 bytes do there?</p></details>
+<details class="step-more"><summary>Hint 2</summary><p>The window belongs to the host that receives. Which host receives what comes over the long link?</p></details>
+<details class="step-more"><summary>Hint 3</summary><p>Window = speed × round-trip time (<a href="../../lessons/15-3/">lesson 15.3</a>). The window is in bytes.</p></details>
+<details class="step-more"><summary>Show an outline</summary><ol><li>Measure the round trip from the pc to r2, and from r2 to the server.</li><li>For each, work out the speed that a window of 20 000 bytes allows.</li><li>The one below 3 Mbit/s is the slow one. Who receives there?</li><li>Work out the window for 3 Mbit/s, and write it into the file of this host.</li></ol></details>
+<section class="project-question" data-question aria-labelledby="question-4">
+<h3 id="question-4">Why does only one of the three windows count?</h3>
+<form>
+<fieldset class="lesson-choices" aria-labelledby="question-4">
+<label class="lesson-choice"><input type="radio" name="choice-4" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>The other two hosts are too slow to take more</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-4" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Only this one belongs to a host that receives over the long way</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-4" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Only this one belongs to a host that sends the film</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-4" value="D" autocomplete="off"><span class="lesson-letter">D</span><span>Only this one belongs to a connection that loses packets</span></label>
+</fieldset>
+<button type="submit">Check the answer</button>
+</form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+</div>
+</li>
+<li class="step" data-step="5">
+<h2 class="step-title" id="step-5">The list that comes late</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The list comes over the relay on r2</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 138" role="img" aria-label="Four in a line. The pc has 10.7.1.10. link-1 goes from it to r1, which has 10.7.1.1 there and 10.7.2.1 on link-2. r2 has 10.7.2.2 on link-2 and 10.7.3.1 on link-3. The server has 10.7.3.80 on link-3. The list comes over the relay on r2."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">link-1</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">link-2</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">link-3</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">server</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.7.3.80</text><text class="net-label" x="354" y="130" text-anchor="middle">relay in use</text></svg>
+</figure>
+<p>The films come fast enough now, and the club loads them at night. But one page is still slow: the list of all films. A member says: <em>We need a faster link.</em> Is that so?</p>
+<p>A program on the pc loads the list every few seconds with <em>curl</em>, and writes into <code>/srv/watch.txt</code> how many seconds it took. curl can measure more than the whole time. This file says what curl has to print:</p>
+<pre class="code-block code-form">cat /etc/watch/format</pre>
+<ol><li>Let the program write how long it takes <strong>until the first byte</strong> of the list comes. You need another word in place of <em>time_total</em>, between the same <code>%{</code> and <code>}</code>. The course has not shown it. It is in the manual, where <code>-w</code> is explained:
+<pre class="code-block code-form">man curl</pre></li><li>Compare the two times, and answer the question below.</li></ol>
+<p><strong>Done when:</strong> the program writes the time until the first byte, and you have found who makes the list late.</p>
+<details class="step-more"><summary>Hint 1</summary><p>In the manual, search the page for <em>first byte</em>.</p></details>
+<details class="step-more"><summary>Hint 2</summary><p>Before the first byte can come, a few round trips go by. How long are they together? Is the wait much longer than that?</p></details>
+<details class="step-more"><summary>Hint 3</summary><p>A slow link makes every byte slow. What is slow when only the first one takes long?</p></details>
+<details class="step-more"><summary>Show an outline</summary><ol><li>Write down the whole time.</li><li>Find the word for the time until the first byte, and write it into the file. Wait some seconds, and read the new time.</li><li>Take away what the round trips need: the longest one takes 0.2 seconds.</li><li>Who can have used the rest?</li></ol></details>
+<section class="project-question" data-question aria-labelledby="question-5">
+<h3 id="question-5">Who makes the list late?</h3>
+<form>
+<fieldset class="lesson-choices" aria-labelledby="question-5">
+<label class="lesson-choice"><input type="radio" name="choice-5" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>link-2, because it loses packets</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-5" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>link-3, because it is long</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-5" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>The server, because it needs time before it sends anything</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-5" value="D" autocomplete="off"><span class="lesson-letter">D</span><span>The relay on r2, because its window is too small</span></label>
+</fieldset>
+<button type="submit">Check the answer</button>
+</form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+</div>
+</li>
+</ol>
+<section class="project-bench" data-bench aria-labelledby="bench-title">
+<h3 id="bench-title">The hosts</h3>
+<div class="term" id="term-project" data-terminal="project"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Project done.</strong> You found the loss and the long way, said how fast a download would be before it was so, and made it several times as fast. And you know when a link is not to blame.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this project again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","note":"Sends requests at a pace that you choose, and prints only the statistics."},{"page":"ss.8","note":"Shows what the kernel knows about a connection."},{"page":"iperf3.1","note":"Measures how fast a path is. With -R the other end sends, as with the film. It waits for tests on r1, r2 and the server."},{"page":"tcpdump.8","note":"Shows the packets that a host sends and gets."},{"page":"curl.1","note":"Loads a page, and can measure how long each part took."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../lessons/16-task/">Chapter 16 task: A page over HTTPS</a><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this project</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
