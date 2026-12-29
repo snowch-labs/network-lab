@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>22.2 A cable with two ends · Chapter 22 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=db9b01c00ae9">
+<link rel="stylesheet" href="../../shell/app-status.css?v=db9b01c00ae9">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=db9b01c00ae9">
+<link rel="stylesheet" href="../../network-lab.css?v=db9b01c00ae9">
+<script src="../../theme.js?v=db9b01c00ae9"></script>
+<script src="../machine/libv86.js?v=db9b01c00ae9"></script>
+<script type="module" src="lesson.mjs?v=db9b01c00ae9"></script>
+<script type="module" src="../../app.mjs?v=db9b01c00ae9"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/namespaces/">Chapter 22: Namespaces, veth and bridges</a> <span>Lesson 2 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="namespaces-2">
+<h1 aria-describedby="lesson-place">22.2 A cable with two ends</h1>
+<div class="intro">
+<p>Two namespaces cannot reach each other without a cable. Linux makes cables too: a pair of interfaces that are joined, called a <strong>veth pair</strong>. What goes into one end comes out of the other. <em>Veth</em> is short for virtual Ethernet, and <em>peer</em> is the other end.</p><p>On box, somebody has run these two commands. The first makes a cable with the ends red and blue, and the second moves blue to the namespace web:</p><pre class="code-block code-form">ip link add red type veth peer name blue</pre><pre class="code-block code-form">ip link set blue netns web</pre><p>Now box lists its interfaces.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">box, and the namespace web on it</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 174" role="img" aria-label="box is on the network office, with 10.0.1.10 on eth0. Inside box is a namespace called web. The cable is not drawn."><rect class="net-switch" x="12" y="46" width="80" height="28" rx="14"/><text class="net-label" x="52" y="65" text-anchor="middle">office</text><line class="net-wire" x1="92" y1="60" x2="132" y2="60"/><rect class="net-box" x="132" y="12" width="268" height="150" rx="12"/><text class="net-name" x="152" y="40">box</text><text class="net-addr" x="152" y="64">10.0.1.10</text><text class="net-label" x="126" y="52" text-anchor="end">eth0</text><rect class="net-switch" x="216" y="92" width="100" height="48" rx="8"/><text class="net-name" x="266" y="121" text-anchor="middle">web</text></svg>
+<pre class="net-command code-form"><span class="net-on">on box:</span> ip link</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which interfaces are in the list?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code>lo</code>, <code>eth0</code>, <code>red</code> and <code>blue</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code>lo</code>, <code>eth0</code> and <code>red</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code>lo</code> and <code>eth0</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> An interface is in one namespace at a time. Now blue belongs to web, and box does not see it any more.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> An interface is in one namespace at a time. Now blue belongs to web, and red has stayed on box.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> Each end is an interface of its own. Only blue has moved, and red has stayed on box.</template>
+<template data-feedback=""><strong>The answer is B.</strong> An interface is in one namespace at a time. Now blue belongs to web, and red has stayed on box.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on box, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output has-output output-fixed" tabindex="0" aria-label="The output of the command">1: lo: &lt;LOOPBACK,UP,LOWER_UP&gt; mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+2: eth0@if7: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 86:fc:cc:cb:78:9b brd ff:ff:ff:ff:ff:ff link-netnsid 0
+10: red@if11: &lt;BROADCAST,MULTICAST&gt; mtu 1500 qdisc noop state DOWN mode DEFAULT group default qlen 1000
+    link/ether 6e:15:a0:9d:41:c3 brd ff:ff:ff:ff:ff:ff link-netns web</pre><h3>What stands after the @?</h3><p>The other end of the cable. Look at red:</p><ul>
+<li>The number in <code>@if11</code> is that of the other end. In web, <em>ip link</em> lists blue, and its line begins with 11. When both ends are in the same namespace, the name stands there, as in <em>red@blue</em>.</li>
+<li>The words <em>link-netns web</em> say in which namespace the other end is.</li>
+</ul><h3>Now <code>eth0</code> can be read too</h3><p>It is one end of a veth pair, as on every host in this course. The words <em>link-netnsid 0</em> say that the other end is in another namespace, whose name box does not know. So it has only a number for it. In 1.1 this word had to wait.</p><h3>A new cable does nothing yet</h3><p>Both ends are off and have no address. Each end needs what you gave the hosts in chapter 1, in its own namespace. For red, on box:</p><pre class="code-block code-form">ip addr add 10.0.5.1/24 dev red</pre><pre class="code-block code-form">ip link set red up</pre><p>For blue, in web:</p><pre class="code-block code-form">ip netns exec web ip addr add 10.0.5.2/24 dev blue</pre><pre class="code-block code-form">ip netns exec web ip link set blue up</pre><p>While only one end is on, it says <code>NO-CARRIER</code>, as in 1.4. There the cable was out. Here the other end is off, and for a veth pair that is the same.</p><p><strong>To take a cable away,</strong> delete one end. The other one goes with it:</p><pre class="code-block code-form">ip link del INTERFACE</pre><h3>Watch for</h3><p>An interface that moves to another namespace is off there, and has lost its addresses. So move it first, and set it up after that.</p><p class="takeaway"><strong>Remember:</strong> a veth pair is a cable, and each of its ends is an interface in one namespace at a time.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt><em>mode DEFAULT</em></dt><dd>How the interface follows its cable. <em>DEFAULT</em> means that nobody has changed it (22.1).</dd>
+<dt><em>(id: 1)</em></dt><dd>The list of namespaces shows this after web, now that a cable goes there. It is box's own number for web, like the 0 after <code>link-netnsid</code>. The number can differ, and you do not need it.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Type a command on box, or tap one.</p>
+<ol>
+<li>Find blue. Which number does its line begin with?<pre class="code-block code-form">ip netns exec web ip link</pre></li>
+<li>Set up both ends, and ping web from box:<pre class="code-block code-form">ip addr add 10.0.5.1/24 dev red</pre><pre class="code-block code-form">ip link set red up</pre><pre class="code-block code-form">ip netns exec web ip addr add 10.0.5.2/24 dev blue</pre><pre class="code-block code-form">ip netns exec web ip link set blue up</pre><pre class="code-block code-form">ping -c 1 10.0.5.2</pre></li>
+<li>Make one more cable, and leave both ends on box. What stands after the @ now?<pre class="code-block code-form">ip link add green type veth peer name yellow</pre><pre class="code-block code-form">ip link</pre><p><code>M-DOWN</code> says that the other end is off.</p></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">Where the cable should go</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 210" role="img" aria-label="The plan. box holds three namespaces: shop with 10.7.2.10, store with 10.7.2.20, and guests. A cable goes from to-store in shop to to-shop in store. No cable goes to guests."><rect class="net-switch" x="6" y="6" width="400" height="198" rx="12"/><text class="net-name" x="22" y="30">box</text><line class="net-wire" x1="134" y1="76" x2="248" y2="76"/><rect class="net-box" x="24" y="48" width="110" height="56" rx="8"/><text class="net-name" x="79" y="72" text-anchor="middle">shop</text><text class="net-addr" x="79" y="92" text-anchor="middle">10.7.2.10</text><rect class="net-box" x="248" y="48" width="110" height="56" rx="8"/><text class="net-name" x="303" y="72" text-anchor="middle">store</text><text class="net-addr" x="303" y="92" text-anchor="middle">10.7.2.20</text><rect class="net-box" x="24" y="146" width="110" height="40" rx="8"/><text class="net-name" x="79" y="172" text-anchor="middle">guests</text><text class="net-label" x="140" y="64" text-anchor="start">to-store</text><text class="net-label" x="242" y="96" text-anchor="end">to-shop</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> There are three namespaces on box: shop, store and guests. A cable should join shop and store, as in the picture. Its end in shop is right. The other end, <em>to-shop</em>, was put into the wrong namespace.</p><p><strong>Should work:</strong> in shop, 10.7.2.20 replies to ping. No cable goes to guests.</p><ol class="step-how">
+<li>Look for the end <em>to-shop</em> in the namespaces:<pre class="code-block code-form">ip netns exec NAME ip link</pre></li>
+<li>Move it to store. Run this in the namespace where the end is now:<pre class="code-block code-form">ip netns exec NAME ip link set INTERFACE netns store</pre></li>
+<li>Give it the address in the picture, with <code>/24</code>, and turn it on. Both commands run in store.</li>
+</ol><p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 22.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/namespaces/">Back to Chapter 22</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","anchor":"VETH","note":"ip link add NAME type veth peer name NAME makes a cable with two ends."},{"page":"ip-link.8","anchor":"netns","note":"The word netns, for an interface and a namespace."},{"page":"ip-netns.8","anchor":"description","note":"ip netns exec runs a command in a namespace."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../22-1/">22.1 Inside a new namespace</a><a rel="next" href="../22-3/">22.3 A switch of your own</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
