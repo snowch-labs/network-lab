@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
-      tests: ${{ steps.tests.outputs.names }}
+      jobs: ${{ steps.tests.outputs.jobs }}
       key: ${{ steps.tests.outputs.key }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -55,7 +55,7 @@ jobs:
           python3 -B build.py verify
           node site/shell/course-files.mjs .work/web/network-lab --no-runtime --check
       # Last, when the digest in pages.sha256 is known to be this build's.
-      - name: Choose the browser tests, one job for each
+      - name: Choose the browser tests, in a few jobs
         id: tests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -70,17 +70,17 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   # The chapters and projects that browser_tests.py chose, in a real browser, at phone and desktop widths, light and dark: guess, run, terminal
-  # tabs, Stop, Check with its hints, the fix, the done mark. Each tests/NAME-browser.cjs has a job of its own, and
-  # they run side by side on the same built site. A new test file needs no change here.
+  # tabs, Stop, Check with its hints, the fix, the done mark. A job runs a few
+  # tests/NAME-browser.cjs one after the other. The jobs run side by side on the same built site. A new test needs no change here.
   browser:
     needs: check
-    if: needs.check.outputs.tests != '[]'
+    if: needs.check.outputs.jobs != '[]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        test: ${{ fromJSON(needs.check.outputs.tests) }}
+        tests: ${{ fromJSON(needs.check.outputs.jobs) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -99,11 +99,17 @@ jobs:
           path: .work
       - name: Run the lessons over HTTP with the real hosts
         env:
-          TEST: ${{ matrix.test }}
+          TESTS: ${{ matrix.tests }}
         run: |
           export CHROMIUM="$(command -v google-chrome)"
           export NODE_PATH="$PWD/.work/shared/templates/minimal-lab/tests/node_modules"
-          node "tests/$TEST-browser.cjs" .work/web
+          failed=
+          for test in $TESTS; do
+            echo "::group::$test"
+            node "tests/$test-browser.cjs" .work/web || failed="$failed $test"
+            echo "::endgroup::"
+          done
+          test -z "$failed" || { echo "::error::Failed:$failed"; exit 1; }
       - name: Verify the tested bytes
         run: python3 -B build.py verify
   # One result for all of them, and the tested bytes for the deploy.
@@ -112,7 +118,7 @@ jobs:
     needs: [check, browser]
     if: >-
       !cancelled() && needs.check.result == 'success' &&
-      (needs.browser.result == 'success' || needs.browser.result == 'skipped' && needs.check.outputs.tests == '[]')
+      (needs.browser.result == 'success' || needs.browser.result == 'skipped' && needs.check.outputs.jobs == '[]')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

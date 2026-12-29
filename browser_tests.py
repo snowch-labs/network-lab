@@ -31,6 +31,10 @@ MADE = {'course.sha256', 'pages.sha256', 'site/course.json', 'site/course-files.
 APART = re.compile(r'(docs|spike|prototype)/|(README\.md|LICENSE|\.gitignore|plan\.json|merge_main\.py|tests/(site|ci)_test\.py)$')
 # Tests beside tests/chapterN-browser.cjs that are about a chapter.
 MORE = {5: ['lesson']}
+# How long the tests take on GitHub's runners, in minutes, for jobs(). A test that is not here counts as USUAL.
+MINUTES = {'chapter1': 6, 'chapter2': 5, 'chapter3': 4, 'chapter4': 8, 'chapter5': 6, 'chapter6': 5, 'chapter7': 6, 'chapter8': 8, 'chapter9': 6,
+           'chapter10': 11, 'lesson': 3, 'networks': 1, 'offline': 1, 'small-office': 6}
+USUAL, LONG, JOBS = 6, 12, 6
 
 
 def git(*args):
@@ -96,6 +100,18 @@ def select(changed, tests, folders, uses, pick=0):
     return [name for name in tests if name in wanted], 'the changed chapters and projects, and one other chapter'
 
 
+def jobs(chosen):
+    """The tests in at most JOBS jobs, each about as long as the others. Runners are few, so a job runs several tests one after
+    the other: many jobs only wait, and each of them installs and downloads the same again."""
+    groups = [[] for _ in range(JOBS)]
+    length = lambda group: sum(MINUTES.get(name, USUAL) for name in group)
+    for name in sorted(chosen, key=lambda name: (-MINUTES.get(name, USUAL), name)):
+        # The first job that stays within what one long test takes, else the shortest one.
+        group = next((group for group in groups if length(group) + MINUTES.get(name, USUAL) <= LONG), None)
+        (min(groups, key=length) if group is None else group).append(name)
+    return [' '.join(group) for group in groups if group]
+
+
 def scenario_uses():
     """{scenario: {chapter number or project}}, from the names in the pages' own scripts."""
     uses = {}
@@ -154,7 +170,7 @@ if __name__ == '__main__':
     mine, chosen, why = plan()
     lines = f'Browser tests: {", ".join(chosen) or "none"}\n\nWhy: {why}\n\nKey: {mine}\n'
     print(lines)
-    for name, text in (('GITHUB_OUTPUT', f'names={json.dumps(chosen)}\nkey={mine}\n'), ('GITHUB_STEP_SUMMARY', lines)):
+    for name, text in (('GITHUB_OUTPUT', f'jobs={json.dumps(jobs(chosen))}\nkey={mine}\n'), ('GITHUB_STEP_SUMMARY', lines)):
         if os.environ.get(name):
             with open(os.environ[name], 'a') as out:
                 out.write(text)

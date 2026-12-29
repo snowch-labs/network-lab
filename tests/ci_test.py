@@ -29,6 +29,12 @@ CASES = [
 fail = [f'{paths}: {got}, not {want}' for paths, want in CASES if (got := set(ci.select(paths, ALL, FOLDERS, USES)[0])) != want]
 if len({tuple(ci.select(['site/lessons/13-1/index.html'], ALL, FOLDERS, USES, pick)[0]) for pick in range(3)}) != 3:
     fail.append('the other chapter is always the same one')
+# The jobs are few, hold every test once, and are about as long as each other.
+for chosen in (ALL, ['chapter1', 'chapter2'], [f'chapter{n}' for n in range(1, 31)], []):
+    made = ci.jobs(chosen)
+    long = [sum(ci.MINUTES.get(name, ci.USUAL) for name in job.split()) for job in made]
+    if sorted(' '.join(made).split()) != sorted(chosen) or len(made) > ci.JOBS or long and max(long) > max(ci.LONG, sum(long) / ci.JOBS + 8):
+        fail.append(f'the jobs of {len(chosen)} tests: {made}')
 # Marks and the home page's list do not count as a change of a page; anything else in them does.
 page = b'<script src="a.js?v=%s"></script><main data-x>%s</main>%s'
 if ci.plain('site/x.html', page % (b'1a', b'', b'')) != ci.plain('site/x.html', page % (b'2b', b'', b'')):

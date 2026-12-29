@@ -66,7 +66,7 @@ The site is made the way C Foundry's is:
   every connection, opens every page, and runs a command in a lesson's hosts.
 - `.github/workflows/pages.yml` runs the checks below on every pull request, and on main deploys the
   built site to GitHub Pages.
-  Each `tests/NAME-browser.cjs` runs in a job of its own, side by side with the others. `browser_tests.py` chooses them: a
+  The tests in `tests/NAME-browser.cjs` run in at most six jobs side by side. `browser_tests.py` chooses them: a
   pull request that changes only some chapters runs the tests of those and of one other chapter, and everything shared runs all of them.
   Main deploys a site that a green run has tested with the same tests without testing it again. The run's summary says what was chosen, and
   why. "Run workflow" on the Actions page runs every test.
