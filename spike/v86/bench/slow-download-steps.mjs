@@ -22,6 +22,8 @@ const from = text => write("pc", "/etc/load/from", text), speed = text => write(
 const relay = (text, host = "r2") => write(host, "/etc/relay/window", text), format = text => write("pc", "/etc/watch/format", text);
 // The number in the file comes from the download that ran before, so two of them have to pass. A guest beside three others is slow, so the ranges are wide.
 const reads = range => ["on pc rm -f /srv/speed.txt; sleep 14; on pc rm -f /srv/speed.txt; for i in $(seq 40); do on pc test -s /srv/speed.txt && break; sleep 0.5; done; on pc cat /srv/speed.txt", range];
+// What the program of step 5 writes, asked for until it is there: one round takes five seconds, and longer in a slow guest.
+const watches = (grep, want) => [`for i in $(seq 60); do on pc cat /srv/watch.txt | grep -Eq '${grep}' && break; sleep 0.5; done; on pc cat /srv/watch.txt`, want];
 const SLOW = /^0\.[4-9] Mbit\/s$/;
 const UP2 = ["done-1"], UP3 = [...UP2, "done-2"], UP4 = [...UP3, "done-3", "begin-4"], UP5 = [...UP4, "done-4", "begin-5"];
 
@@ -74,24 +76,24 @@ export const sections = {
     ["on r2 'echo 1000000 >> /etc/relay/window'"], done(4, "r2-has-a-number", "r2-is-large-enough", "r1-has-more", "pc-has-more"),
     write("pc", "/etc/load/window", "5000"), check(4, "r2-uses-the-window", "film-arrives", "from-is-r2", "r2-has-a-number", "r2-is-large-enough", "r1-has-more"), write("pc", "/etc/load/window", "20000"),
     // Straight from the server again: the window of r2 does not count then.
-    from("10.7.3.80"), check(4, "film-arrives", "pc-has-room", "r2-has-a-number", "r2-is-large-enough", "r1-has-more"),
+    from("10.7.3.80"), ["sleep 12"], check(4, "film-arrives", "pc-has-room", "r2-has-a-number", "r2-is-large-enough", "r1-has-more"),
     // The program that loads the film was stopped: the address and the number are right, and no film comes.
     from("10.7.2.2"), ["on pc 'kill -- -$(cat /run/load.pid)'"], check(4, "from-is-r2", "pc-has-room", "r2-has-a-number", "r2-is-large-enough", "r1-has-more"),
     // A word written after the Check of step 4 does not spoil step 5.
     relay("many"), sh("begin-5"), ["on r2 tail -1 /etc/relay/window", /^75000$/],
   ],
   "5 the times": [
-    sh(...UP5), ["sleep 12; on pc cat /srv/watch.txt", /^[4-9]\.\d+$/], check(5, "format-is-as-at-first"),
-    format("%{time_connect}"), ["sleep 12; on pc cat /srv/watch.txt", /^0\.0\d+$/], check(5, "format-has-another-time"),
-    format("%{time_first}"), ["sleep 12; on pc cat /srv/watch.txt", "unknown --write-out variable"], check(5),
-    ["on pc 'echo %{time_starttransfer} > /etc/watch/format'"], ["sleep 12; on pc cat /srv/watch.txt", /^3\.[2-9]\d*$/], check(5, "watch-asks-for-first-byte", "format-has-the-word"),
+    sh(...UP5), watches("^[4-9]", /^[4-9]\.\d+$/), check(5, "format-is-as-at-first"),
+    format("%{time_connect}"), watches("^0", /^0\.\d+$/), check(5, "format-has-another-time"),
+    format("%{time_first}"), watches("unknown", "unknown --write-out variable"), check(5),
+    ["on pc 'echo %{time_starttransfer} > /etc/watch/format'"], watches("^3", /^3\.[2-9]\d*$/), check(5, "watch-asks-for-first-byte", "format-has-the-word"),
     // The same time, seen in another way.
-    [`on pc curl -s -o /dev/null -w '%{time_connect} %{time_starttransfer} %{time_total}' http://10.7.2.2/list`, /^0\.0\d+ 3\.\d+ [4-9]\.\d+$/],
+    [`on pc "curl -s -o /dev/null -w '%{time_connect} %{time_starttransfer} %{time_total}' http://10.7.2.2/list"`, /^0\.\d+ [34]\.\d+ [4-9]\.\d+$/],
   ],
   "5 the word": [
     sh(...UP5), format("time_starttransfer"), check(5, "format-has-the-word"), format("%{time_total} %{time_starttransfer}"), done(5, "format-has-the-word", "format-is-as-at-first"),
     // Straight on, with the film still loading, as the page does it.
-    ["sleep 6; on pc cat /srv/watch.txt; on pc pgrep curl | wc -l", /^[4-9]\.\d+ 3\.\d+\n[01]$/],
+    watches(" [34]", /^[4-9]\.\d+ [34]\.\d+$/), ["on pc pgrep curl | wc -l", /^[01]$/],
   ],
   // The page builds the start of a step anew after a reload or Reset network. 5 is the longest.
   "rebuild": [[`lab-up slow-download ${UP5.join(" ")}`, `LAB-UP slow-download ${UP5.join(" ")}`], check(5, "format-is-as-at-first"), ["on r2 cat /etc/relay/window; on pc cat /etc/load/from", /^75000\n10\.7\.2\.2$/]],
