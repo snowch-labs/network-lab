@@ -1,0 +1,576 @@
+# The project "Count unwanted traffic, then drop it" at the end of Part 7 (docs/projects/count-and-drop.md).
+#
+#   visitors 10.7.3.11 ---+
+#                         +--- town ---- router ---- line ---- server 10.7.1.80
+#   device   10.7.3.66 ---+    10.7.3.1        10.7.1.1
+#
+# The server tells the time (UDP port 123) and has a page (TCP port 80). The router puts its own address into everything that
+# leaves the town, so the visitors and the device look like one sender. The device is harmless: it sends four short packets a second to UDP port 161, and
+# from step 3 on also to port 69. No program of the server listens there. The page does not name the device or its ports.
+#
+# On the server, /srv has a program with a gap for each of the steps 1 to 3, and rules.sh for step 4. The page shows the same texts in its fields.
+# bpf-cc, clock and bpftool come with the page (site/bpf-cc, site/bpf-tools).
+#
+# begin-N is what changes when step N begins, and done-N is what the learner does in it. Nothing changes when step 2 begins. So step 4 begins after done-1,
+# done-2, begin-3, done-3 and begin-4, in this order.
+#
+# Several checks belong together and run one after the other: visitors-ask and the four after it; map-before, known-packets and the ones that begin with counts-; then
+# listen-at-the-door, no-packet-for-N and the-kernel-refuses-none; and close-another-port, another-port-is-closed, open-it-again, it-is-open-again; and
+# NAME-compiles, NAME-is-taken, NAME-is-loaded.
+version: 1
+name: count-and-drop
+title: A server with a packet too many
+description: A server that tells the time, its visitors in a town behind one router, and a device that sends what nobody asked for.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  quick-refusals:
+    description: this host tells every sender when a port is closed, not only a few in a second
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0'
+    stop: 'true'
+    check: '[ "$(sysctl -n net.ipv4.icmp_ratelimit)" = 0 ]'
+  no-old-map:
+    description: waits until the maps of an earlier network are gone, because bpftool finds a map by its name
+    start: 'mount -t bpf bpf /sys/fs/bpf || exit 1; for i in $(seq 100); do bpftool map show 2>/dev/null | grep -qE " name (ports|closed) " || break; sleep 0.2; done'
+    stop: 'true'
+    check: 'grep -q " /sys/fs/bpf " /proc/mounts'
+  clock:
+    description: tells the time to everybody who sends it a message, at UDP port 123 (site/bpf-cc)
+    start: |-
+      setsid clock 10.7.1.80 123 >/dev/null 2>&1 </dev/null & echo $! >/run/clock.pid
+    stop: 'kill $(cat /run/clock.pid)'
+    check: 'ss -lnu "sport = :123" | grep -q 123'
+  website:
+    description: nginx, with one page
+    private_dirs: [/etc/nginx/conf.d]
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  one-address:
+    description: puts the address of this router into everything that leaves the town (9.1)
+    start: >-
+      nft add table ip nat && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }' && nft add rule ip nat postrouting oifname eth0 masquerade
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat | grep -q masquerade'
+  visits:
+    description: asks for the time and for the page, again and again
+    start: |-
+      setsid sh -c 'while :; do echo time | nc -u -W 1 -w 2 10.7.1.80 123; curl -s -m 2 10.7.1.80; sleep 1; done' >/dev/null 2>&1 </dev/null & echo $! >/run/visits.pid
+    stop: 'kill -- -$(cat /run/visits.pid)'
+    check: 'kill -0 $(cat /run/visits.pid)'
+  old-habit:
+    description: sends four short packets a second to UDP port 161 of the server, where nobody listens
+    start: |-
+      setsid sh -c 'while :; do echo status; sleep 0.25; done | socat -u - UDP4-SENDTO:10.7.1.80:161' >/dev/null 2>&1 </dev/null & echo $! >/run/habit.pid
+    stop: 'kill -- -$(cat /run/habit.pid)'
+    check: 'kill -0 $(cat /run/habit.pid)'
+
+networks:
+  line: {subnet: 10.7.1.0/24, description: "between the router of the town and the server"}
+  town: {subnet: 10.7.3.0/24, description: "the town, behind its router"}
+
+hosts:
+  server:
+    description: tells the time and has a page. The learner works here
+    networks: {line: 10.7.1.80}
+    gateway: 10.7.1.1
+    private_dirs: [/srv]
+    services: [quick-refusals, no-old-map, clock, website]
+    files:
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            keepalive_timeout 0;
+            return 200 "Welcome. For the time, ask UDP port 123.\n";
+          }
+      /etc/lab/map:
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          # map NAME: a line "KEY VALUE" for each entry of the map NAME of the program at eth0. Exit 1 when there is none.
+          id=$(ip link show dev eth0 | sed -n 's/.*prog.xdp id \([0-9]*\).*/\1/p'); [ "$id" ] || exit 1
+          for m in $(bpftool prog show id $id | sed -n 's/.*map_ids \([0-9,]*\).*/\1/p' | tr , ' '); do
+            bpftool map show id $m | grep -q " name $1 " || continue
+            [ "$2" = id ] && echo $m && exit 0
+            bpftool -j map dump id $m | sed 's/"formatted":{/\n/g' | sed -n 's/^"key":\([0-9]*\),"value":\([0-9]*\)}.*/\1 \2/p'
+            exit 0
+          done
+          exit 1
+      /etc/lab/same:
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          # same FILE: the program that FILE makes is the one at eth0. Exit 2 when it does not compile, 3 when the verifier does not take it.
+          bpf-cc -o /run/same.o "$1" >/dev/null 2>&1 || exit 2
+          rm -f /sys/fs/bpf/same
+          bpftool prog load /run/same.o /sys/fs/bpf/same type xdp >/dev/null 2>&1 || exit 3
+          tag=$(bpftool prog show pinned /sys/fs/bpf/same | sed -n 's/.* tag \([0-9a-f]*\).*/\1/p')
+          rm -f /sys/fs/bpf/same
+          # Its maps go a moment later, and until then a name would fit two of them.
+          for i in $(seq 50); do [ "$(bpftool map show | grep -cE " name (ports|closed) ")" -le 1 ] && break; sleep 0.1; done
+          ip link show dev eth0 | grep -q " tag $tag"
+      /srv/packet.h:
+        content: |
+          // What every program for packets needs: the names of the kernel, and the licence.
+          #include <linux/bpf.h>
+          #include <linux/if_ether.h>
+          #include <linux/in.h>
+          #include <linux/ip.h>
+          #include <linux/udp.h>
+          #include <bpf/bpf_helpers.h>
+          #include <bpf/bpf_endian.h>
+
+          char LICENSE[] SEC("license") = "Dual MIT/GPL";
+      /srv/count.c:
+        content: |
+          #include "packet.h"
+
+          struct {
+            __uint(type, BPF_MAP_TYPE_HASH);
+            __uint(max_entries, 256);
+            __type(key, __u32);
+            __type(value, __u32);
+          } ports SEC(".maps");
+
+          SEC("xdp")
+          int count(struct xdp_md *packet)
+          {
+            void *start =
+              (void *)(long)packet->data;
+            void *end =
+              (void *)(long)packet->data_end;
+            struct ethhdr *eth = start;
+            struct iphdr *ip =
+              (void *)(eth + 1);
+            struct udphdr *udp =
+              (void *)(ip + 1);
+            __u32 port = 0, one = 1, *n;
+
+            if ((void *)(udp + 1) > end)
+              return XDP_PASS;
+            if (eth->h_proto !=
+                bpf_htons(ETH_P_IP))
+              return XDP_PASS;
+            if (ip->protocol != IPPROTO_UDP
+             && ip->protocol != IPPROTO_TCP)
+              return XDP_PASS;
+
+            /* Your line: port = ... */
+
+            n = bpf_map_lookup_elem(
+                  &ports, &port);
+            if (n)
+              *n += 1;
+            else
+              bpf_map_update_elem(&ports,
+                &port, &one, BPF_ANY);
+            return XDP_PASS;
+          }
+      /srv/drop.c:
+        content: |
+          #include "packet.h"
+
+          SEC("xdp")
+          int drop(struct xdp_md *packet)
+          {
+            void *start =
+              (void *)(long)packet->data;
+            void *end =
+              (void *)(long)packet->data_end;
+            struct ethhdr *eth = start;
+            struct iphdr *ip =
+              (void *)(eth + 1);
+            struct udphdr *udp =
+              (void *)(ip + 1);
+
+            if ((void *)(ip + 1) > end)
+              return XDP_PASS;
+            if (eth->h_proto !=
+                bpf_htons(ETH_P_IP))
+              return XDP_PASS;
+
+            /* Your lines: which packets
+               are dropped? */
+
+            return XDP_PASS;
+          }
+      /srv/list.c:
+        content: |
+          #include "packet.h"
+
+          struct {
+            __uint(type, BPF_MAP_TYPE_HASH);
+            __uint(max_entries, 256);
+            __type(key, __u32);
+            __type(value, __u32);
+          } closed SEC(".maps");
+
+          SEC("xdp")
+          int list(struct xdp_md *packet)
+          {
+            void *start =
+              (void *)(long)packet->data;
+            void *end =
+              (void *)(long)packet->data_end;
+            struct ethhdr *eth = start;
+            struct iphdr *ip =
+              (void *)(eth + 1);
+            struct udphdr *udp =
+              (void *)(ip + 1);
+            __u32 port, *n;
+
+            if ((void *)(udp + 1) > end)
+              return XDP_PASS;
+            if (eth->h_proto !=
+                bpf_htons(ETH_P_IP))
+              return XDP_PASS;
+            if (ip->protocol != IPPROTO_UDP)
+              return XDP_PASS;
+
+            port = bpf_ntohs(udp->dest);
+            n = bpf_map_lookup_elem(
+                  &closed, &port);
+
+            /* Your lines: count the packet
+               and drop it, or not? */
+
+            return XDP_PASS;
+          }
+      /srv/rules.sh:
+        content: |
+          # Closes each port of the list.
+          for port in 161 69
+          do
+            bpftool map update \
+              name closed \
+              key $port 0 0 0 \
+              value 0 0 0 0
+          done
+  router:
+    description: the router of the town
+    networks: {line: 10.7.1.1, town: 10.7.3.1}
+    forwarding: true
+    services: [quick-refusals, one-address]
+  visitors:
+    description: stands for the visitors of the server
+    networks: {town: 10.7.3.11}
+    gateway: 10.7.3.1
+    services: [quick-refusals, visits]
+    files:
+      /srv/visit.sh:
+        content: |
+          # Five visitors ask for the time, and five for the page, all at once.
+          rm -f /run/time.* /run/page.*
+          for n in 1 2 3 4 5; do
+            (echo time | nc -u -W 1 -w 9 10.7.1.80 123 > /run/time.$n) &
+            (curl -s -m 9 10.7.1.80 > /run/page.$n) &
+          done
+          wait
+          echo "The time: $(cat /run/time.* | grep -c :) of 5 got an answer."
+          echo "The page: $(cat /run/page.* | grep -c Welcome) of 5 got an answer."
+  device:
+    description: a host in the town that sends what nobody asked for. The page does not show it
+    networks: {town: 10.7.3.66}
+    gateway: 10.7.3.1
+    services: [quick-refusals, old-habit]
+
+faults:
+  done-1:
+    description: count is at eth0 of the server, and counts by the port that a packet is for
+    apply:
+      - host: server
+        run: "sed -i 's|/[*] Your line: port = ... [*]/|port = bpf_ntohs(udp->dest);|' /srv/count.c && bpf-cc -o /srv/count.o /srv/count.c && ip link set dev eth0 xdp obj /srv/count.o sec xdp"
+    revert:
+      - {host: server, run: "ip link set dev eth0 xdp off"}
+  done-2:
+    description: drop is at eth0 of the server in place of count, and drops the packets for UDP port 161
+    apply:
+      - host: server
+        run: >-
+          sed -i 's|(void [*])(ip + 1) > end|(void *)(udp + 1) > end|; s|/[*] Your lines: which packets|if (ip->protocol == IPPROTO_UDP|; s|are dropped? [*]/|\&\& udp->dest == bpf_htons(161)) return XDP_DROP;|' /srv/drop.c
+          && bpf-cc -o /srv/drop.o /srv/drop.c && ip link set dev eth0 xdp off && ip link set dev eth0 xdp obj /srv/drop.o sec xdp
+    revert:
+      - {host: server, run: "ip link set dev eth0 xdp off"}
+  begin-3:
+    description: the device begins to send to UDP port 69 as well
+    apply:
+      - host: device
+        run: |-
+          setsid sh -c 'while :; do echo start; sleep 0.25; done | socat -u - UDP4-SENDTO:10.7.1.80:69' >/dev/null 2>&1 </dev/null & echo $! >/run/new-habit.pid
+    revert:
+      - {host: device, run: "kill -- -$(cat /run/new-habit.pid)"}
+  done-3:
+    description: list is at eth0 of the server in place of drop, with both ports in its map
+    apply:
+      - host: server
+        run: >-
+          sed -i 's|/[*] Your lines: count the packet|if (n) {|; s|and drop it, or not? [*]/|*n += 1; return XDP_DROP; }|' /srv/list.c
+          && bpf-cc -o /srv/list.o /srv/list.c && ip link set dev eth0 xdp off && ip link set dev eth0 xdp obj /srv/list.o sec xdp && sh /srv/rules.sh
+    revert:
+      - {host: server, run: "ip link set dev eth0 xdp off"}
+  begin-4:
+    description: the server runs rules.sh again and again
+    apply:
+      - host: server
+        run: |-
+          setsid sh -c 'while :; do sh /srv/rules.sh; sleep 5; done' >/dev/null 2>&1 </dev/null & echo $! >/run/rules.pid
+    revert:
+      - {host: server, run: "kill -- -$(cat /run/rules.pid)"}
+
+checks:
+  visitors-ask:
+    description: >-
+      visitors ask for many things, all at once, and what comes back stays in /run/ask. It always passes. The next four checks read what it got.
+      Two of the five questions for the time are as long as those of the device
+    host: visitors
+    run: |-
+      rm -rf /run/ask; mkdir /run/ask; cd /run/ask; s=$LAB_TIMEOUT_SCALE
+      for n in time status what start now; do (echo $n | nc -u -W 1 -w $((5 * s)) 10.7.1.80 123 >time.$n) & done
+      (echo time | nc -u -W 1 -p 161 -w $((5 * s)) 10.7.1.80 123 >from-161) &
+      for n in 1 2 3; do curl -s -m $((5 * s)) 10.7.1.80 >page.$n & done
+      for p in 162 5000; do
+        (dig +time=$((2 * s)) +tries=1 -p $p @10.7.1.80 a.example 2>&1 | grep -qi "connection refused" && echo udp-$p >other.udp-$p) &
+        (curl -s -m $((3 * s)) 10.7.1.80:$p; [ $? = 7 ] && echo tcp-$p >other.tcp-$p) &
+      done
+      wait; true
+    timeout: 60
+    expect: {status: 0}
+  visitors-get-the-time:
+    description: each of five visitors who ask for the time gets an answer (prints how many did). Run it after visitors-ask
+    host: visitors
+    run: 'cat /run/ask/time.* | grep -c :'
+    expect: {stdout: "5"}
+  visitors-get-the-page:
+    description: each of three visitors who ask for the page gets it (prints how many did). Run it after visitors-ask
+    host: visitors
+    run: 'cat /run/ask/page.* | grep -c Welcome'
+    expect: {stdout: "3"}
+  other-ports-go-on:
+    description: the server refuses what comes to ports 162 and 5000, over UDP and TCP, so its kernel gets these packets (prints which it refused). Run it after visitors-ask
+    host: visitors
+    run: 'cat /run/ask/other.* | tr "\n" " "'
+    expect: {contains: "tcp-162 tcp-5000 udp-162 udp-5000"}
+  a-senders-port-does-not-count:
+    description: a visitor whose own port is 161 gets the time. Any port can be that of a sender. Run it after visitors-ask
+    host: visitors
+    run: 'cat /run/ask/from-161'
+    expect: {contains: ":"}
+  device-still-sends:
+    description: the device sends packets, as it did from the start
+    host: device
+    run: |-
+      sent() { awk '/^Udp:/ && $5 ~ /^[0-9]/ {print $5}' /proc/net/snmp; }; a=$(sent); for i in $(seq 40); do [ $(sent) -gt $a ] && exit 0; sleep 0.25; done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  map-before:
+    description: writes down what the map ports has. It always passes
+    host: server
+    run: '/etc/lab/map ports >/run/before 2>/dev/null; true'
+    expect: {status: 0}
+  known-packets:
+    description: sends six packets to UDP port 2000 from port 2002, and asks for a page at TCP port 2001
+    host: visitors
+    run: |-
+      for i in 1 2 3 4 5 6; do echo x | socat -u - UDP4-SENDTO:10.7.1.80:2000,sourceport=2002; done; curl -s -m 3 10.7.1.80:2001; true
+    timeout: 60
+    expect: {status: 0}
+  map-after:
+    description: writes down how much each entry of the map ports has grown. It always passes
+    host: server
+    run: |-
+      sleep 0.5; /etc/lab/map ports 2>/dev/null | awk 'NR == FNR {was[$1] = $2; next} {print $1, $2 - was[$1]}' /run/before - >/run/grown; [ -s /run/before ] || /etc/lab/map ports >/run/grown 2>/dev/null; true
+    expect: {status: 0}
+  counts-udp-by-port:
+    description: the six packets are in the entry 2000 (prints how many). Run it after map-after
+    host: server
+    run: 'awk ''$1 == 2000 {print $2}'' /run/grown'
+    expect: {stdout: "6"}
+  counts-tcp-by-port:
+    description: the page that nobody has is in the entry 2001. Run it after map-after
+    host: server
+    run: 'awk ''$1 == 2001 && $2 > 0 {print "yes"}'' /run/grown'
+    expect: {stdout: "yes"}
+  counts-back-to-front:
+    description: used to choose a hint - the packets for port 2000 are in the entry 53255, which has the two bytes in the other order
+    host: server
+    run: 'awk ''$1 == 53255 && $2 > 0 {print "yes"}'' /run/grown'
+    expect: {stdout: "yes"}
+  counts-the-senders-port:
+    description: used to choose a hint - the packets are in the entry 2002, the port that they come from, in either order of its bytes
+    host: server
+    run: 'awk ''($1 == 2002 || $1 == 53767) && $2 > 0 {print "yes"}'' /run/grown'
+    expect: {stdout: "yes"}
+  counts-in-one-entry:
+    description: used to choose a hint - the map has only the entry 0
+    host: server
+    run: '/etc/lab/map ports | cut -d" " -f1 | tr "\n" ,'
+    expect: {stdout: "0,"}
+  has-the-map-ports:
+    description: used to choose a hint - the program at eth0 has a map with the name ports
+    host: server
+    run: '/etc/lab/map ports id'
+    expect: {status: 0}
+  has-the-map-closed:
+    description: the program at eth0 has a map with the name closed, with a key and a value of four bytes
+    host: server
+    run: 'bpftool map show id $(/etc/lab/map closed id)'
+    expect: {contains: "key 4B  value 4B"}
+  a-program-is-at-eth0:
+    description: used to choose a hint - an XDP program is at eth0
+    host: server
+    run: 'ip link show dev eth0'
+    expect: {contains: "prog/xdp"}
+  listen-at-the-door:
+    description: >-
+      tcpdump looks for packets to the ports 161 and 69 for some seconds, and writes them down. So does the kernel's own number of UDP packets for
+      which it found no program. It always passes
+    host: server
+    run: |-
+      none() { awk '/^Udp:/ && $3 ~ /^[0-9]/ {print $3}' /proc/net/snmp; }; a=$(none)
+      timeout -s INT $((2 * LAB_TIMEOUT_SCALE)) tcpdump -n -i eth0 -c 12 udp and '(dst port 161 or dst port 69)' >/run/seen 2>/dev/null
+      echo $(($(none) - a)) >/run/refused; true
+    timeout: 60
+    expect: {status: 0}
+  no-packet-for-161:
+    description: tcpdump saw no packet to port 161 (prints how many). Run it after listen-at-the-door
+    host: server
+    run: 'grep -c "[.]161: " /run/seen'
+    expect: {stdout: "0", status: 1}
+  no-packet-for-69:
+    description: tcpdump saw no packet to port 69 (prints how many). Run it after listen-at-the-door
+    host: server
+    run: 'grep -c "[.]69: " /run/seen'
+    expect: {stdout: "0", status: 1}
+  the-kernel-refuses-none:
+    description: >-
+      used to choose a hint - no UDP packet came as far as the search for a program that listens (prints how many did). Run it after listen-at-the-door
+    host: server
+    run: cat /run/refused
+    expect: {stdout: "0"}
+  close-another-port:
+    description: writes port 200 into the map closed
+    host: server
+    run: 'bpftool map update id $(/etc/lab/map closed id) key 200 0 0 0 value 0 0 0 0'
+    expect: {status: 0}
+  another-port-is-closed:
+    description: a packet to port 200 gets no answer now. Run it after close-another-port
+    host: visitors
+    run: 'dig +time=$((2 * LAB_TIMEOUT_SCALE)) +tries=1 -p 200 @10.7.1.80 a.example 2>&1 | grep -o "timed out"'
+    timeout: 60
+    expect: {contains: "timed out"}
+  open-it-again:
+    description: takes port 200 out of the map closed
+    host: server
+    run: 'bpftool map delete id $(/etc/lab/map closed id) key 200 0 0 0'
+    expect: {status: 0}
+  it-is-open-again:
+    description: the server refuses a packet to port 200 again, so its kernel gets it. Run it after open-it-again
+    host: visitors
+    run: 'dig +time=$((2 * LAB_TIMEOUT_SCALE)) +tries=1 -p 200 @10.7.1.80 a.example 2>&1 | grep -o "connection refused"'
+    timeout: 60
+    expect: {contains: "connection refused"}
+  port-161-is-in-the-map:
+    description: used to choose a hint - the map closed has an entry for port 161
+    host: server
+    run: '/etc/lab/map closed | grep "^161 "'
+    expect: {status: 0}
+  port-69-is-in-the-map:
+    description: used to choose a hint - the map closed has an entry for port 69
+    host: server
+    run: '/etc/lab/map closed | grep "^69 "'
+    expect: {status: 0}
+  a-needed-port-is-in-the-map:
+    description: used to choose a hint - the map closed has an entry for port 123 or 80
+    host: server
+    run: '/etc/lab/map closed | grep -E "^(123|80) "'
+    expect: {status: 0}
+  counts-what-it-drops:
+    description: the numbers of both ports in the map closed grow
+    host: server
+    run: |-
+      n() { /etc/lab/map closed | awk -v p=$1 '$1 == p {print $2}'; }; for p in 161 69; do a=$(n $p); [ "$a" ] || exit 1; for i in $(seq 40); do [ "$(n $p)" -gt "$a" ] && continue 2; a=$(n $p); sleep 0.25; done; exit 1; done
+    timeout: 90
+    expect: {status: 0}
+  script-keeps-the-numbers:
+    description: >-
+      the number of port 161 is made very large, rules.sh runs once, and the number is still large (prints it). The old number comes back after it.
+      A small number would not do, because on a slow computer it grows while the script runs
+    host: server
+    run: |-
+      m=$(/etc/lab/map closed id) || exit 1; n() { /etc/lab/map closed | awk '$1 == 161 {print $2}'; }; a=$(n); a=${a:-0}
+      bpftool map update id $m key 161 0 0 0 value 0 0 0 1; sh /srv/rules.sh >/dev/null 2>&1; b=$(n)
+      bpftool map update id $m key 161 0 0 0 value $((a & 255)) $((a >> 8 & 255)) $((a >> 16 & 255)) 0
+      echo "${b:-none}"; [ "${b:-0}" -ge 16777216 ]
+    timeout: 60
+    expect: {status: 0}
+  script-adds-what-is-missing:
+    description: rules.sh writes both ports into a map that does not have them. The numbers come back after it
+    host: server
+    run: |-
+      m=$(/etc/lab/map closed id) || exit 1; /etc/lab/map closed >/run/numbers
+      for p in 161 69; do bpftool map delete id $m key $p 0 0 0 2>/dev/null; done; sh /srv/rules.sh >/dev/null 2>&1
+      has=$(/etc/lab/map closed | grep -cE "^(161|69) ")
+      while read p v; do bpftool map update id $m key $p 0 0 0 value $((v & 255)) $((v >> 8 & 255)) $((v >> 16 & 255)) $((v >> 24)); done < /run/numbers
+      [ "$has" = 2 ]
+    timeout: 60
+    expect: {status: 0}
+  script-says-an-error:
+    description: used to choose a hint - rules.sh prints something that is not about an entry that exists
+    host: server
+    run: 'sh /srv/rules.sh 2>&1 | grep -v "File exists" | grep .'
+    expect: {status: 0}
+  count-compiles:
+    description: used to choose a hint - the file compiles (count.c)
+    host: server
+    run: '/etc/lab/same /srv/count.c; echo $? >/run/same; [ $(cat /run/same) != 2 ]'
+    timeout: 60
+    expect: {status: 0}
+  count-is-taken:
+    description: used to choose a hint - the verifier takes the program of the file (count.c). Run it after count-compiles
+    host: server
+    run: 'grep [01] /run/same'
+    timeout: 60
+    expect: {status: 0}
+  count-is-loaded:
+    description: used to choose a hint - the program at eth0 is the one that the file makes (count.c). Run it after count-compiles
+    host: server
+    run: 'grep 0 /run/same'
+    timeout: 60
+    expect: {status: 0}
+  drop-compiles:
+    description: used to choose a hint - the file compiles (drop.c)
+    host: server
+    run: '/etc/lab/same /srv/drop.c; echo $? >/run/same; [ $(cat /run/same) != 2 ]'
+    timeout: 60
+    expect: {status: 0}
+  drop-is-taken:
+    description: used to choose a hint - the verifier takes the program of the file (drop.c). Run it after drop-compiles
+    host: server
+    run: 'grep [01] /run/same'
+    timeout: 60
+    expect: {status: 0}
+  drop-is-loaded:
+    description: used to choose a hint - the program at eth0 is the one that the file makes (drop.c). Run it after drop-compiles
+    host: server
+    run: 'grep 0 /run/same'
+    timeout: 60
+    expect: {status: 0}
+  list-compiles:
+    description: used to choose a hint - the file compiles (list.c)
+    host: server
+    run: '/etc/lab/same /srv/list.c; echo $? >/run/same; [ $(cat /run/same) != 2 ]'
+    timeout: 60
+    expect: {status: 0}
+  list-is-taken:
+    description: used to choose a hint - the verifier takes the program of the file (list.c). Run it after list-compiles
+    host: server
+    run: 'grep [01] /run/same'
+    timeout: 60
+    expect: {status: 0}
+  list-is-loaded:
+    description: used to choose a hint - the program at eth0 is the one that the file makes (list.c). Run it after list-compiles
+    host: server
+    run: 'grep 0 /run/same'
+    timeout: 60
+    expect: {status: 0}
