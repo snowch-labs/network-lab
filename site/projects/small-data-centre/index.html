@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Project: keep a small data centre running · Data-centre networks · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=4689d3c63e70">
+<link rel="stylesheet" href="../../shell/app-status.css?v=4689d3c63e70">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=4689d3c63e70">
+<link rel="stylesheet" href="../../network-lab.css?v=4689d3c63e70">
+<script src="../../theme.js?v=4689d3c63e70"></script>
+<script src="../../lessons/machine/libv86.js?v=4689d3c63e70"></script>
+<script type="module" src="project-steps.mjs?v=4689d3c63e70"></script>
+<script type="module" src="../../app.mjs?v=4689d3c63e70"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 6: Data-centre networks</span></p>
+<article id="part-project" class="lab-lesson" data-lesson="part-6-project">
+<h1 aria-describedby="lesson-place">Project: keep a small data centre running</h1>
+<div class="intro">
+<p>A small web shop has a room with its own computers: one rack with a server, and two spines above it. The shop grows. In this project you add a second rack, let the servers of both racks work together, and keep the shop open while its machines are repaired, and when one fails.</p>
+<p>You need chapters 27 to 29 and what they build on, and one thing from the manual. The page says what must be true, and you find out how. There are five steps, all on the same network, and the page checks each one. The project is optional.</p>
+<p>A real data centre has many racks, and programs write most of these files. What the files say is the same.</p>
+<p>The page remembers your step. The network itself lives in this tab only. When you come back later, the page builds it again as it is at the start of your step.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form">
+<ol class="steps project-steps">
+<li class="step" data-step="1">
+<h2 class="step-title" id="step-1">A second rack</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">Rack 2 is new. Its cables are in</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 396" role="img" aria-label="Each of the two spines has a cable to each of the two leaves. The visitors and web1 are at leaf1. web2 is at leaf2. Both spines are AS 65100, and leaf1 is AS 65001. leaf2 has no number yet. leaf1 has the address 10.255.6.1 and leaf2 has 10.255.6.2."><line class="net-wire" x1="100" y1="70" x2="100" y2="170"/><line class="net-wire" x1="100" y1="70" x2="280" y2="170"/><line class="net-wire" x1="280" y1="70" x2="100" y2="170"/><line class="net-wire" x1="280" y1="70" x2="280" y2="170"/><line class="net-wire" x1="100" y1="210" x2="52" y2="310"/><line class="net-wire" x1="100" y1="210" x2="160" y2="310"/><line class="net-wire" x1="280" y1="210" x2="280" y2="310"/><rect class="net-box" x="54" y="30" width="92" height="40" rx="8"/><text class="net-name" x="100" y="56" text-anchor="middle">spine1</text><text class="net-label" x="152" y="46" text-anchor="start">AS 65100</text><rect class="net-box" x="234" y="30" width="92" height="40" rx="8"/><text class="net-name" x="280" y="56" text-anchor="middle">spine2</text><text class="net-label" x="332" y="46" text-anchor="start">AS 65100</text><rect class="net-box" x="54" y="170" width="92" height="40" rx="8"/><text class="net-name" x="100" y="196" text-anchor="middle">leaf1</text><text class="net-label" x="152" y="188" text-anchor="start">AS 65001</text><text class="net-addr" x="152" y="206" text-anchor="start">10.255.6.1</text><rect class="net-box" x="234" y="170" width="92" height="40" rx="8"/><text class="net-name" x="280" y="196" text-anchor="middle">leaf2</text><text class="net-label" x="332" y="188" text-anchor="start">AS ?</text><text class="net-addr" x="332" y="206" text-anchor="start">10.255.6.2</text><rect class="net-box" x="6" y="310" width="92" height="40" rx="8"/><text class="net-name" x="52" y="336" text-anchor="middle">visitors</text><text class="net-addr" x="52" y="368" text-anchor="middle">10.6.9.0/24</text><rect class="net-box" x="114" y="310" width="92" height="40" rx="8"/><text class="net-name" x="160" y="336" text-anchor="middle">web1</text><text class="net-addr" x="160" y="368" text-anchor="middle">10.6.5.11</text><rect class="net-box" x="234" y="310" width="92" height="40" rx="8"/><text class="net-name" x="280" y="336" text-anchor="middle">web2</text><text class="net-addr" x="280" y="368" text-anchor="middle">10.6.5.12</text></svg>
+</figure>
+<p>Rack 1 is full, so the shop has a second rack. Its switch is leaf2, and its server is web2. The cables are in, and leaf2 has its addresses: 10.255.6.2 on <code>lo</code>, and one on each cable. The cable between spine1 and leaf2 is 10.6.12.0/24: first the number of the spine, then that of the leaf. The spine ends in .1, and the leaf in .2.</p>
+<p>What is missing is BGP. Each switch has a short file about each of its neighbours. Four of these files are not finished:</p>
+<div class="table-box"><table><thead><tr><th>On</th><th>Files</th></tr></thead><tbody><tr><td>leaf2</td><td><code>/etc/bird/spine1.conf</code><br><code>/etc/bird/spine2.conf</code></td></tr><tr><td>spine1</td><td><code>/etc/bird/leaf2.conf</code></td></tr><tr><td>spine2</td><td><code>/etc/bird/leaf2.conf</code></td></tr></tbody></table></div>
+<p>In them, MY-AS and THEIR-AS stand in the place of AS numbers. The addresses are right.</p>
+<p>The plan of the shop has the numbers from 65001 to 65099 for its leaves. Which of them leaf2 gets is your decision. The files on leaf1 show which numbers are in use.</p>
+<p>BIRD runs on the spines and on leaf1. On leaf2 it does not run yet. On the spines, BIRD goes on with what it has read before, until you tell it to read the files again.</p>
+<p>A star in the name of a file stands for any letters. So <code>/etc/bird/spine*.conf</code> means both files on leaf2 at once.</p>
+<p><strong>Done when:</strong> each leaf has two ways to the other leaf's address on <code>lo</code>, one through each spine, and leaf2 has a number that the plan allows.</p>
+<details class="step-more"><summary>Hint 1</summary><p><a href="../../lessons/27-1/">Lesson 27.1</a> says which switches of a fabric share a number, and which do not. What a router does when it finds its own number in a path is in <a href="../../lessons/19-1/">lesson 19.1</a>.</p></details><details class="step-more"><summary>Hint 2</summary><p>This changes a word in a file (<a href="../../lessons/8-2/">lesson 8.2</a>):</p><pre class="code-block code-form">sed -i s/OLD/NEW/ FILE</pre><p><em>cat</em> shows whether it is as you want it.</p></details><details class="step-more"><summary>Hint 3</summary><p>A session has two ends, and each end names the number of the other one (<a href="../../lessons/18-1/">lesson 18.1</a>).</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Read the files on leaf1. Which numbers do leaf1 and the spines have?</li><li>Choose a number for leaf2.</li><li>Fill in both files on leaf2.</li><li>Fill in the file about leaf2 on each spine, and let BIRD there read it.</li><li>Start BIRD on leaf2. Look at its sessions, and then at the routes of both leaves.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="2">
+<h2 class="step-title" id="step-2">One network in both racks</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">web1 and web2 have addresses in one network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 396" role="img" aria-label="Each of the two spines has a cable to each of the two leaves. The visitors and web1 are at leaf1. web2 is at leaf2. leaf1 has the address 10.255.6.1 and leaf2 has 10.255.6.2. web1 is 10.6.5.11, and web2 is 10.6.5.12."><line class="net-wire" x1="100" y1="70" x2="100" y2="170"/><line class="net-wire" x1="100" y1="70" x2="280" y2="170"/><line class="net-wire" x1="280" y1="70" x2="100" y2="170"/><line class="net-wire" x1="280" y1="70" x2="280" y2="170"/><line class="net-wire" x1="100" y1="210" x2="52" y2="310"/><line class="net-wire" x1="100" y1="210" x2="160" y2="310"/><line class="net-wire" x1="280" y1="210" x2="280" y2="310"/><rect class="net-box" x="54" y="30" width="92" height="40" rx="8"/><text class="net-name" x="100" y="56" text-anchor="middle">spine1</text><rect class="net-box" x="234" y="30" width="92" height="40" rx="8"/><text class="net-name" x="280" y="56" text-anchor="middle">spine2</text><rect class="net-box" x="54" y="170" width="92" height="40" rx="8"/><text class="net-name" x="100" y="196" text-anchor="middle">leaf1</text><text class="net-addr" x="152" y="188" text-anchor="start">10.255.6.1</text><rect class="net-box" x="234" y="170" width="92" height="40" rx="8"/><text class="net-name" x="280" y="196" text-anchor="middle">leaf2</text><text class="net-addr" x="332" y="188" text-anchor="start">10.255.6.2</text><rect class="net-box" x="6" y="310" width="92" height="40" rx="8"/><text class="net-name" x="52" y="336" text-anchor="middle">visitors</text><text class="net-addr" x="52" y="368" text-anchor="middle">10.6.9.0/24</text><rect class="net-box" x="114" y="310" width="92" height="40" rx="8"/><text class="net-name" x="160" y="336" text-anchor="middle">web1</text><text class="net-addr" x="160" y="368" text-anchor="middle">10.6.5.11</text><rect class="net-box" x="234" y="310" width="92" height="40" rx="8"/><text class="net-name" x="280" y="336" text-anchor="middle">web2</text><text class="net-addr" x="280" y="368" text-anchor="middle">10.6.5.12</text></svg>
+</figure>
+<p>web2 is going to help web1. The two servers belong to one network, 10.6.5.0/24, because they copy the orders of the shop from one to the other. But each of them is in another rack, and web1 gets no reply from web2.</p>
+<p>So the leaves have to carry this network from rack to rack, with VXLAN and EVPN, as in <a href="../../lessons/28-1/">chapter 28</a>. leaf1 is ready for that. leaf2 has the switch <code>br0</code>, and web2 is plugged into it. Two things are missing on leaf2:</p>
+<ol><li><p><strong>The tunnel.</strong> A small file has the commands that make it. Read it first, if you like. NUMBER is the number of the network, and ADDRESS is the one of leaf2 at which the tunnel begins:</p>
+<pre class="code-block code-form">sh /etc/rack/tunnel NUMBER ADDRESS</pre>
+<p>When you run it again, the new tunnel takes the place of the old one.</p></li>
+<li><p><strong>The file for BIRD</strong> about this network, <code>/etc/bird/shop.conf</code>. VNI and TARGET stand in the place of two numbers.</p></li></ol>
+<p>Nobody has written the numbers down. But leaf1 works with them. leaf2 has three addresses of its own. Choose the one that stays when a spine is taken away.</p>
+<p>In BIRD, this network has the name shop.</p>
+<p><strong>Done when:</strong> web1 gets a reply from web2, and BGP has told the tunnel of each leaf about the other leaf. The tunnel on leaf2 begins at the right address.</p>
+<details class="step-more"><summary>Hint 1</summary><p>leaf1 has the same file for BIRD, with the numbers in it. <a href="../../lessons/28-2/">Lesson 28.2</a> says what they mean.</p></details><details class="step-more"><summary>Hint 2</summary><p><a href="../../lessons/28-1/">Lesson 28.1</a> says why a leaf has one address more than it has cables.</p></details><details class="step-more"><summary>Hint 3</summary><p>In this output, a line that begins with zeros and has <code>dst</code> names another leaf (<a href="../../lessons/28-2/">lesson 28.2</a>):</p><pre class="code-block">bridge fdb show dev vxlan0</pre><p>When leaf1 has no such line, leaf2 has not told it anything yet.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>On leaf1, read the file about the shop.</li><li>On leaf2, look at its addresses, and choose one for the tunnel.</li><li>Make the tunnel on leaf2.</li><li>Fill in the file on leaf2, and let BIRD read it.</li><li>Look at the tunnel of both leaves, and ping web2 from web1.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="3">
+<h2 class="step-title" id="step-3">One of them is stronger</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">Both servers have the address of the shop</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 396" role="img" aria-label="Each of the two spines has a cable to each of the two leaves. The visitors and web1 are at leaf1. web2 is at leaf2. web1 is 10.6.5.11, and web2 is 10.6.5.12. Both also have the address of the shop, 10.6.50.1."><line class="net-wire" x1="100" y1="70" x2="100" y2="170"/><line class="net-wire" x1="100" y1="70" x2="280" y2="170"/><line class="net-wire" x1="280" y1="70" x2="100" y2="170"/><line class="net-wire" x1="280" y1="70" x2="280" y2="170"/><line class="net-wire" x1="100" y1="210" x2="52" y2="310"/><line class="net-wire" x1="100" y1="210" x2="160" y2="310"/><line class="net-wire" x1="280" y1="210" x2="280" y2="310"/><rect class="net-box" x="54" y="30" width="92" height="40" rx="8"/><text class="net-name" x="100" y="56" text-anchor="middle">spine1</text><rect class="net-box" x="234" y="30" width="92" height="40" rx="8"/><text class="net-name" x="280" y="56" text-anchor="middle">spine2</text><rect class="net-box" x="54" y="170" width="92" height="40" rx="8"/><text class="net-name" x="100" y="196" text-anchor="middle">leaf1</text><text class="net-addr" x="152" y="188" text-anchor="start">10.255.6.1</text><rect class="net-box" x="234" y="170" width="92" height="40" rx="8"/><text class="net-name" x="280" y="196" text-anchor="middle">leaf2</text><text class="net-addr" x="332" y="188" text-anchor="start">10.255.6.2</text><rect class="net-box" x="6" y="310" width="92" height="40" rx="8"/><text class="net-name" x="52" y="336" text-anchor="middle">visitors</text><text class="net-addr" x="52" y="368" text-anchor="middle">10.6.9.0/24</text><rect class="net-box" x="114" y="310" width="92" height="40" rx="8"/><text class="net-name" x="160" y="336" text-anchor="middle">web1</text><text class="net-addr" x="160" y="368" text-anchor="middle">10.6.5.11</text><text class="net-addr" x="160" y="386" text-anchor="middle">10.6.50.1</text><rect class="net-box" x="234" y="310" width="92" height="40" rx="8"/><text class="net-name" x="280" y="336" text-anchor="middle">web2</text><text class="net-addr" x="280" y="368" text-anchor="middle">10.6.5.12</text><text class="net-addr" x="280" y="386" text-anchor="middle">10.6.50.1</text></svg>
+</figure>
+<p>The shop has the address 10.6.50.1. web1 and web2 both have it on <code>lo</code>, as in <a href="../../lessons/29-1/">lesson 29.1</a>, and both have the pages of the shop. The visitors come in at leaf1. This file asks for the page once for each of sixteen visitors:</p>
+<pre class="code-block">curl -K /etc/visitors</pre>
+<p>All of them get web1. leaf1 has one route to 10.6.50.1. Somebody typed it when there was only one server.</p>
+<p>web2 is new, and can do three times as much work as web1. So give each of the two its share of the visitors.</p>
+<p>In <a href="../../lessons/27-2/">lesson 27.2</a>, BIRD made a route with several ways. This one you type yourself. The course has not shown how to type a route with more than one way. The answer is in the manual. The page is long, so search it for <code>multipath</code>:</p>
+<pre class="code-block">man ip-route</pre>
+<p>Use <em>ip route replace</em> in place of <em>ip route add</em>. Then the new route takes the place of the old one at once, and no visitor finds the shop closed.</p>
+<p><strong>Done when:</strong> leaf1 has one route to 10.6.50.1. It leads to both servers, and gives web2 three times as much as web1. Every visitor gets a page.</p>
+<details class="step-more"><summary>Hint 1</summary><p>A route with two ways has two lines more in the output of <em>ip route</em>. <a href="../../lessons/27-2/">Lesson 27.2</a> says what the number at the end of such a line means. You type a route with the same words that you see there.</p></details><details class="step-more"><summary>Hint 2</summary><p>leaf1 reaches both servers in the network 10.6.5.0/24. The next stop of each way is the address of a server in this network.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Let the visitors ask, and look at the routes of leaf1.</li><li>In the manual, find how a route names several ways, and how big the share of each one is.</li><li>On leaf1, put the new route in the place of the old one.</li><li>Look at the routes, and let the visitors ask again.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="4">
+<h2 class="step-title" id="step-4">spine1 makes a noise</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">Both spines are in use</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 396" role="img" aria-label="Each of the two spines has a cable to each of the two leaves. The visitors and web1 are at leaf1. web2 is at leaf2. leaf1 has the address 10.255.6.1 and leaf2 has 10.255.6.2."><line class="net-wire" x1="100" y1="70" x2="100" y2="170"/><line class="net-wire" x1="100" y1="70" x2="280" y2="170"/><line class="net-wire" x1="280" y1="70" x2="100" y2="170"/><line class="net-wire" x1="280" y1="70" x2="280" y2="170"/><line class="net-wire" x1="100" y1="210" x2="52" y2="310"/><line class="net-wire" x1="100" y1="210" x2="160" y2="310"/><line class="net-wire" x1="280" y1="210" x2="280" y2="310"/><rect class="net-box" x="54" y="30" width="92" height="40" rx="8"/><text class="net-name" x="100" y="56" text-anchor="middle">spine1</text><rect class="net-box" x="234" y="30" width="92" height="40" rx="8"/><text class="net-name" x="280" y="56" text-anchor="middle">spine2</text><rect class="net-box" x="54" y="170" width="92" height="40" rx="8"/><text class="net-name" x="100" y="196" text-anchor="middle">leaf1</text><text class="net-addr" x="152" y="188" text-anchor="start">10.255.6.1</text><rect class="net-box" x="234" y="170" width="92" height="40" rx="8"/><text class="net-name" x="280" y="196" text-anchor="middle">leaf2</text><text class="net-addr" x="332" y="188" text-anchor="start">10.255.6.2</text><rect class="net-box" x="6" y="310" width="92" height="40" rx="8"/><text class="net-name" x="52" y="336" text-anchor="middle">visitors</text><text class="net-addr" x="52" y="368" text-anchor="middle">10.6.9.0/24</text><rect class="net-box" x="114" y="310" width="92" height="40" rx="8"/><text class="net-name" x="160" y="336" text-anchor="middle">web1</text><text class="net-addr" x="160" y="368" text-anchor="middle">10.6.5.11</text><text class="net-addr" x="160" y="386" text-anchor="middle">10.6.50.1</text><rect class="net-box" x="234" y="310" width="92" height="40" rx="8"/><text class="net-name" x="280" y="336" text-anchor="middle">web2</text><text class="net-addr" x="280" y="368" text-anchor="middle">10.6.5.12</text><text class="net-addr" x="280" y="386" text-anchor="middle">10.6.50.1</text></svg>
+</figure>
+<p>A fan in spine1 makes a noise. In an hour, a technician comes, switches spine1 off and changes the fan.</p>
+<p>Most visitors get their page from web2 now, so their packets cross the fabric. If spine1 just goes off, each leaf notices it only when it has heard nothing for nine seconds. Until then, all that a leaf sends to spine1 is lost.</p>
+<p>So take spine1 out of use before the technician comes. No visitor should lose a packet, now or then. A leaf needs a moment to hear a piece of news. In this moment its packets still come to spine1, and spine1 has to pass them on.</p>
+<p>You decide what to change, and on which switches. There is more than one right way. Turn nothing off, and type no route: BGP should do it.</p>
+<p><strong>Done when:</strong> both leaves send everything through spine2. spine1 still has its two sessions and its route to each leaf. The visitors get their pages as before.</p>
+<details class="step-more"><summary>Hint 1</summary><p>Why does a leaf send packets to spine1? Because spine1 has told it something (<a href="../../lessons/27-3/">lesson 27.3</a>).</p></details><details class="step-more"><summary>Hint 2</summary><p>In a file about a neighbour, one line is about what BIRD takes from it, and another one about what BIRD tells it (<a href="../../lessons/18-3/">lesson 18.3</a>). Which of the two has to go on?</p></details><details class="step-more"><summary>Hint 3</summary><p>This shows a file with line numbers. With a number before the <em>s</em>, <code>sed</code> changes only this line (<a href="../../lessons/20-1/">lesson 20.1</a>):</p><pre class="code-block code-form">cat -n FILE
+sed -i Ns/OLD/NEW/ FILE</pre></details><details class="step-more"><summary>Show an outline</summary><ol><li>On both leaves, look at the routes. Which ways do they have to the other leaf?</li><li>Think of the news that makes a leaf use spine1.</li><li>Stop this news, or let the leaves pass it over. Do it for both leaves.</li><li>Let BIRD read the files that you have changed.</li><li>Look at the routes of both leaves, and then at those of spine1.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="5">
+<h2 class="step-title" id="step-5">spine2 loses its power</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">spine2 has no power</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 396" role="img" aria-label="spine1 has a cable to each of the two leaves. The visitors and web1 are at leaf1. web2 is at leaf2. spine2 has no power, and no line leads to it. leaf1 has the address 10.255.6.1 and leaf2 has 10.255.6.2."><line class="net-wire" x1="100" y1="70" x2="100" y2="170"/><line class="net-wire" x1="100" y1="70" x2="280" y2="170"/><line class="net-wire" x1="100" y1="210" x2="52" y2="310"/><line class="net-wire" x1="100" y1="210" x2="160" y2="310"/><line class="net-wire" x1="280" y1="210" x2="280" y2="310"/><rect class="net-box" x="54" y="30" width="92" height="40" rx="8"/><text class="net-name" x="100" y="56" text-anchor="middle">spine1</text><rect class="net-box net-unknown" x="234" y="30" width="92" height="40" rx="8"/><text class="net-name" x="280" y="56" text-anchor="middle">spine2</text><rect class="net-box" x="54" y="170" width="92" height="40" rx="8"/><text class="net-name" x="100" y="196" text-anchor="middle">leaf1</text><text class="net-addr" x="152" y="188" text-anchor="start">10.255.6.1</text><rect class="net-box" x="234" y="170" width="92" height="40" rx="8"/><text class="net-name" x="280" y="196" text-anchor="middle">leaf2</text><text class="net-addr" x="332" y="188" text-anchor="start">10.255.6.2</text><rect class="net-box" x="6" y="310" width="92" height="40" rx="8"/><text class="net-name" x="52" y="336" text-anchor="middle">visitors</text><text class="net-addr" x="52" y="368" text-anchor="middle">10.6.9.0/24</text><rect class="net-box" x="114" y="310" width="92" height="40" rx="8"/><text class="net-name" x="160" y="336" text-anchor="middle">web1</text><text class="net-addr" x="160" y="368" text-anchor="middle">10.6.5.11</text><text class="net-addr" x="160" y="386" text-anchor="middle">10.6.50.1</text><rect class="net-box" x="234" y="310" width="92" height="40" rx="8"/><text class="net-name" x="280" y="336" text-anchor="middle">web2</text><text class="net-addr" x="280" y="368" text-anchor="middle">10.6.5.12</text><text class="net-addr" x="280" y="386" text-anchor="middle">10.6.50.1</text></svg>
+</figure>
+<p>The technician was here. It was more than the fan, so spine1 is a new machine now, with the files from an old copy. It is on again.</p>
+<p>A few minutes later, spine2 loses its power. The part that burned out comes tomorrow, so nobody can turn spine2 on today. Now most visitors get no page. Let them ask, and look at who still gets one:</p>
+<pre class="code-block">curl -K /etc/visitors</pre>
+<p>Bring the shop back with spine1 alone. Find out what is missing before you change anything. Then answer the question below.</p>
+<p><strong>Done when:</strong> the two leaves reach each other through spine1, every visitor gets a page, web2 has its three parts of the visitors again, and the question is answered.</p>
+<details class="step-more"><summary>Hint 1</summary><p>Go along the way of a visitor who gets no page. Which route does leaf1 need for that, and does it have it?</p></details><details class="step-more"><summary>Hint 2</summary><p>Which sessions does spine1 have, and which ones should it have? Compare its files about the two leaves.</p></details><details class="step-more"><summary>Hint 3</summary><p>The number that you need stands on the switch that it belongs to.</p></details><details class="step-more"><summary>Hint 4</summary><p>What did you change in step 4 to take spine1 out of use? What you changed on spine1 went with the old machine. What you changed on a leaf is still there.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Let the visitors ask. Which server do the pages come from?</li><li>On each leaf, look for the way to the other leaf.</li><li>On spine1, look at the sessions, and find out why one is missing.</li><li>Mend it, and let BIRD read its files.</li><li>Look at the routes of both leaves. If one of them still does not use spine1, look at what you did in step 4.</li><li>Let the visitors ask again, and answer the question.</li></ol></details>
+<section class="project-question" data-question aria-labelledby="question-5">
+<h3 id="question-5">While the shop was in trouble, some visitors still got their page. Why these?</h3>
+<form>
+<fieldset class="lesson-choices" aria-labelledby="question-5">
+<label class="lesson-choice"><input type="radio" name="choice-5" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>leaf1 noticed that web2 was gone, and began to send the visitors to web1.</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-5" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>leaf1 sends these visitors to web1, and no spine is on this way.</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-5" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>leaf1 sends these visitors through spine1, which was on.</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-5" value="D" autocomplete="off"><span class="lesson-letter">D</span><span>They had luck. When they ask again, other visitors get the page.</span></label>
+</fieldset>
+<button type="submit">Check the answer</button>
+</form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+</div>
+</li>
+</ol>
+<section class="project-bench" data-bench aria-labelledby="bench-title">
+<h3 id="bench-title">The hosts</h3>
+<div class="term" id="term-project" data-terminal="project"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Project done.</strong> You added a rack, stretched a network to it, and shared the visitors between two servers. You took a spine out of use without losing a packet, and brought the shop back when the other one failed.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this project again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-route.8","note":"Shows, adds and changes routes. Step 3 asks you to find something here."},{"page":"ip-address.8","note":"Shows the addresses of a host."},{"page":"ip-link.8","note":"Shows the interfaces of a host."},{"page":"bridge.8","note":"Shows the ports of a switch, and which hardware address is where."},{"page":"bird.8","note":"BIRD, and birdc, which talks to it while it runs."},{"page":"curl.1","anchor":"K","note":"curl -K takes its options and addresses from a file."},{"page":"ping.8","note":"Asks another host for a reply."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The switches and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator, and BIRD 2.20.1, which is newer. Each switch and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this project</a> <a href="../../bird-evpn/NOTICE.txt">Licence and source of BIRD 2.20.1</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
