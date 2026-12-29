@@ -101,6 +101,11 @@ export const sections = {
     // The way over the satellite refused in place of a lower number, at both ends. Then another number on r4, which may do nothing until an emergency.
     sh(...UP3, "done-3"), ["sleep 5"], set("r3", "r5.conf", "5s/accept/reject/"), configure("r3"), check(3, off("r3-spares-the-satellite")), set("r3", "r5.conf", "5s/reject/accept/"), configure("r3"),
     set("r5", "r3.conf", "5s/accept/reject/"), configure("r5"), check(3, off("south-has-the-spare-ways")), set("r5", "r3.conf", "5s/reject/accept/"), configure("r5"),
+    // Comments: one at a right filter changes nothing, and one at a filter that lets everything out does not hide it.
+    [`on r5 "sed -i '4s|$| # take everything|' /etc/bird/r4.conf"`], configure("r5"), check(3),
+    [`on r5 "sed -i '6s|$| # carry everything|; 8s/reject/accept/' /etc/bird/r4.conf"`], configure("r5"), check(3, off("r5-tells-the-right-networks")), set("r5", "r4.conf", "8s/accept/reject/"), configure("r5"),
+    // A run of the filters that ends in the middle leaves nothing behind that a later Check meets.
+    ["on r5 'rm /run/filters/*; timeout 0.2 sh /etc/lab/filters import /etc/bird/r3.conf; sh /etc/lab/filters export /etc/bird/r3.conf /etc/bird/r4.conf; pgrep bird | wc -l'", /10\.7\.5\.0\/24\n[^]*10\.7\.5\.0\/24\n[^]*1$/],
     set("r4", "r2.conf", "s/100/200/"), configure("r4"), check(3, {...off("r4-keeps-its-numbers"), ...either("north-goes-through-east", "r3-spares-the-satellite")}), set("r4", "r2.conf", "s/200/100/"), configure("r4"), check(3),
     // r2 takes only what belongs to East and South. That is right, and then the false route does not get in: begin-4 says so, and the page builds step 4 anew.
     [`on r2 "sed -i '5s|accept|if net ~ [ 10.7.4.0/24, 10.7.5.0/24 ] then accept|' /etc/bird/r4.conf"`], configure("r2"), check(3), ["sh /root/scn/three-networks/faults/begin-4.apply.sh; echo ended with $?", /ended with [1-9]/],

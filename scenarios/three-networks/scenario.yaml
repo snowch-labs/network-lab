@@ -139,7 +139,7 @@ hosts:
           # about a file are kept, and are used again as long as the file has the same text.
           way=$1; shift; mkdir -p /run/filters && cd /run/filters || exit 1
           part() {
-            f=$(tr -s '\n\t ' ' ' <"$2")
+            f=$(sed 's/#.*//' "$2" | tr -s '\n\t ' ' ')
             case $1 in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
             case $f in
               all*) f='accept;' ;;
@@ -150,6 +150,7 @@ hosts:
             esac
             echo "filter asked_$1 { $f }"
           }
+          keys=
           for file in "$@"; do
             key=$(md5sum <"$file") && key=${key%% *} && [ -n "$key" ] || exit 1
             if [ ! -e "$key.export" ]; then
@@ -160,17 +161,26 @@ hosts:
                 echo '}'
                 part import "$file"; part export "$file"
               } >"$key.conf"
+              # One that a timeout has left behind would keep a new one from starting.
+              pkill -KILL -f '^bird -c [0-9a-f]*[.]conf '
               bird -c "$key.conf" -s "$key.ctl" -P "$key.pid" >/dev/null 2>&1 || exit 1
-              for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
-              for d in import export; do echo $(birdc -s "$key.ctl" show route filter asked_$d | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d"; done
+              # Without all its networks, or without an answer, nothing is kept: the next Check asks again.
+              ok=1
+              for i in $(seq 50); do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && ok=0 && break; sleep 0.1; done
+              for d in import export; do
+                a=$(birdc -s "$key.ctl" show route filter asked_$d) || ok=1
+                echo $(echo "$a" | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d.new" || ok=1
+              done
               kill $(cat "$key.pid")
+              [ $ok = 0 ] && mv "$key.import.new" "$key.import" && mv "$key.export.new" "$key.export" || exit 1
             fi
-            cat "$key.$way"
+            keys="$keys $key"
           done
+          for key in $keys; do cat "$key.$way"; done
       /etc/lab/read-files:
         content: |
           #!/bin/sh
-          # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          # read-files: true when BIRD has read its files after the last change of one of them. HOST-files-can-be-read asks whether it can.
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
           [ -n "$last" ] || exit 1
           read=$(date -d "${last%.*}" +%s) changed=$(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1)
@@ -255,7 +265,7 @@ hosts:
           # about a file are kept, and are used again as long as the file has the same text.
           way=$1; shift; mkdir -p /run/filters && cd /run/filters || exit 1
           part() {
-            f=$(tr -s '\n\t ' ' ' <"$2")
+            f=$(sed 's/#.*//' "$2" | tr -s '\n\t ' ' ')
             case $1 in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
             case $f in
               all*) f='accept;' ;;
@@ -266,6 +276,7 @@ hosts:
             esac
             echo "filter asked_$1 { $f }"
           }
+          keys=
           for file in "$@"; do
             key=$(md5sum <"$file") && key=${key%% *} && [ -n "$key" ] || exit 1
             if [ ! -e "$key.export" ]; then
@@ -276,17 +287,26 @@ hosts:
                 echo '}'
                 part import "$file"; part export "$file"
               } >"$key.conf"
+              # One that a timeout has left behind would keep a new one from starting.
+              pkill -KILL -f '^bird -c [0-9a-f]*[.]conf '
               bird -c "$key.conf" -s "$key.ctl" -P "$key.pid" >/dev/null 2>&1 || exit 1
-              for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
-              for d in import export; do echo $(birdc -s "$key.ctl" show route filter asked_$d | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d"; done
+              # Without all its networks, or without an answer, nothing is kept: the next Check asks again.
+              ok=1
+              for i in $(seq 50); do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && ok=0 && break; sleep 0.1; done
+              for d in import export; do
+                a=$(birdc -s "$key.ctl" show route filter asked_$d) || ok=1
+                echo $(echo "$a" | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d.new" || ok=1
+              done
               kill $(cat "$key.pid")
+              [ $ok = 0 ] && mv "$key.import.new" "$key.import" && mv "$key.export.new" "$key.export" || exit 1
             fi
-            cat "$key.$way"
+            keys="$keys $key"
           done
+          for key in $keys; do cat "$key.$way"; done
       /etc/lab/read-files:
         content: |
           #!/bin/sh
-          # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          # read-files: true when BIRD has read its files after the last change of one of them. HOST-files-can-be-read asks whether it can.
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
           [ -n "$last" ] || exit 1
           read=$(date -d "${last%.*}" +%s) changed=$(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1)
@@ -407,7 +427,7 @@ hosts:
           # about a file are kept, and are used again as long as the file has the same text.
           way=$1; shift; mkdir -p /run/filters && cd /run/filters || exit 1
           part() {
-            f=$(tr -s '\n\t ' ' ' <"$2")
+            f=$(sed 's/#.*//' "$2" | tr -s '\n\t ' ' ')
             case $1 in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
             case $f in
               all*) f='accept;' ;;
@@ -418,6 +438,7 @@ hosts:
             esac
             echo "filter asked_$1 { $f }"
           }
+          keys=
           for file in "$@"; do
             key=$(md5sum <"$file") && key=${key%% *} && [ -n "$key" ] || exit 1
             if [ ! -e "$key.export" ]; then
@@ -428,17 +449,26 @@ hosts:
                 echo '}'
                 part import "$file"; part export "$file"
               } >"$key.conf"
+              # One that a timeout has left behind would keep a new one from starting.
+              pkill -KILL -f '^bird -c [0-9a-f]*[.]conf '
               bird -c "$key.conf" -s "$key.ctl" -P "$key.pid" >/dev/null 2>&1 || exit 1
-              for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
-              for d in import export; do echo $(birdc -s "$key.ctl" show route filter asked_$d | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d"; done
+              # Without all its networks, or without an answer, nothing is kept: the next Check asks again.
+              ok=1
+              for i in $(seq 50); do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && ok=0 && break; sleep 0.1; done
+              for d in import export; do
+                a=$(birdc -s "$key.ctl" show route filter asked_$d) || ok=1
+                echo $(echo "$a" | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d.new" || ok=1
+              done
               kill $(cat "$key.pid")
+              [ $ok = 0 ] && mv "$key.import.new" "$key.import" && mv "$key.export.new" "$key.export" || exit 1
             fi
-            cat "$key.$way"
+            keys="$keys $key"
           done
+          for key in $keys; do cat "$key.$way"; done
       /etc/lab/read-files:
         content: |
           #!/bin/sh
-          # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          # read-files: true when BIRD has read its files after the last change of one of them. HOST-files-can-be-read asks whether it can.
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
           [ -n "$last" ] || exit 1
           read=$(date -d "${last%.*}" +%s) changed=$(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1)
@@ -534,7 +564,7 @@ hosts:
           # about a file are kept, and are used again as long as the file has the same text.
           way=$1; shift; mkdir -p /run/filters && cd /run/filters || exit 1
           part() {
-            f=$(tr -s '\n\t ' ' ' <"$2")
+            f=$(sed 's/#.*//' "$2" | tr -s '\n\t ' ' ')
             case $1 in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
             case $f in
               all*) f='accept;' ;;
@@ -545,6 +575,7 @@ hosts:
             esac
             echo "filter asked_$1 { $f }"
           }
+          keys=
           for file in "$@"; do
             key=$(md5sum <"$file") && key=${key%% *} && [ -n "$key" ] || exit 1
             if [ ! -e "$key.export" ]; then
@@ -555,17 +586,26 @@ hosts:
                 echo '}'
                 part import "$file"; part export "$file"
               } >"$key.conf"
+              # One that a timeout has left behind would keep a new one from starting.
+              pkill -KILL -f '^bird -c [0-9a-f]*[.]conf '
               bird -c "$key.conf" -s "$key.ctl" -P "$key.pid" >/dev/null 2>&1 || exit 1
-              for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
-              for d in import export; do echo $(birdc -s "$key.ctl" show route filter asked_$d | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d"; done
+              # Without all its networks, or without an answer, nothing is kept: the next Check asks again.
+              ok=1
+              for i in $(seq 50); do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && ok=0 && break; sleep 0.1; done
+              for d in import export; do
+                a=$(birdc -s "$key.ctl" show route filter asked_$d) || ok=1
+                echo $(echo "$a" | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d.new" || ok=1
+              done
               kill $(cat "$key.pid")
+              [ $ok = 0 ] && mv "$key.import.new" "$key.import" && mv "$key.export.new" "$key.export" || exit 1
             fi
-            cat "$key.$way"
+            keys="$keys $key"
           done
+          for key in $keys; do cat "$key.$way"; done
       /etc/lab/read-files:
         content: |
           #!/bin/sh
-          # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          # read-files: true when BIRD has read its files after the last change of one of them. HOST-files-can-be-read asks whether it can.
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
           [ -n "$last" ] || exit 1
           read=$(date -d "${last%.*}" +%s) changed=$(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1)
@@ -636,7 +676,7 @@ hosts:
           # about a file are kept, and are used again as long as the file has the same text.
           way=$1; shift; mkdir -p /run/filters && cd /run/filters || exit 1
           part() {
-            f=$(tr -s '\n\t ' ' ' <"$2")
+            f=$(sed 's/#.*//' "$2" | tr -s '\n\t ' ' ')
             case $1 in import) f=${f#*import }; f=${f%%export *} ;; *) f=${f#*export } ;; esac
             case $f in
               all*) f='accept;' ;;
@@ -647,6 +687,7 @@ hosts:
             esac
             echo "filter asked_$1 { $f }"
           }
+          keys=
           for file in "$@"; do
             key=$(md5sum <"$file") && key=${key%% *} && [ -n "$key" ] || exit 1
             if [ ! -e "$key.export" ]; then
@@ -657,17 +698,26 @@ hosts:
                 echo '}'
                 part import "$file"; part export "$file"
               } >"$key.conf"
+              # One that a timeout has left behind would keep a new one from starting.
+              pkill -KILL -f '^bird -c [0-9a-f]*[.]conf '
               bird -c "$key.conf" -s "$key.ctl" -P "$key.pid" >/dev/null 2>&1 || exit 1
-              for i in 1 2 3 4 5 6 7 8 9 10; do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && break; sleep 0.1; done
-              for d in import export; do echo $(birdc -s "$key.ctl" show route filter asked_$d | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d"; done
+              # Without all its networks, or without an answer, nothing is kept: the next Check asks again.
+              ok=1
+              for i in $(seq 50); do birdc -s "$key.ctl" show route count 2>/dev/null | grep -q '^18 of 18' && ok=0 && break; sleep 0.1; done
+              for d in import export; do
+                a=$(birdc -s "$key.ctl" show route filter asked_$d) || ok=1
+                echo $(echo "$a" | grep -o '^[0-9.]*/[0-9]*' | sort -u) >"$key.$d.new" || ok=1
+              done
               kill $(cat "$key.pid")
+              [ $ok = 0 ] && mv "$key.import.new" "$key.import" && mv "$key.export.new" "$key.export" || exit 1
             fi
-            cat "$key.$way"
+            keys="$keys $key"
           done
+          for key in $keys; do cat "$key.$way"; done
       /etc/lab/read-files:
         content: |
           #!/bin/sh
-          # read-files: true when BIRD can read its files, and has read them after the last change of one of them.
+          # read-files: true when BIRD has read its files after the last change of one of them. HOST-files-can-be-read asks whether it can.
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
           [ -n "$last" ] || exit 1
           read=$(date -d "${last%.*}" +%s) changed=$(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1)
