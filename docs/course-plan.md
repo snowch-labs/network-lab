@@ -533,12 +533,22 @@ Tried in the guest: the lines about the neighbour are in a small file, `/etc/bir
 
 ### 19. BGP routes and paths
 
+New command: `birdc show route for ADDRESS all` (19.1). New words: AS path (19.1) and local preference (19.3). In the file for BIRD: `default bgp_local_pref` (19.3). A router with several neighbours has a short file for each, with the name of this neighbour, such as `/etc/bird/r2.conf` (19.1).
+The option `-A` of traceroute is the answer of the task's manual question.
+**Online**, from [chapters/bgp-paths.md](chapters/bgp-paths.md).
+
+Relies on: ping (1.2), `ip route` (5.1), `traceroute` (5.3), a route back (5.5), *Destination Net Unreachable* (6.1, 7.1), `cat`, `sed -i` and `pkill` (8.2), BIRD, the router ID, cost and `birdc show route for ADDRESS` (17.2, 17.3), and all of chapter 18.
+Nothing of chapters 12 to 16.
+
+Tried in the guest: five routers with BGP and two hosts leave 23 of 95 MB free, and are up faster than the five routers of chapter 17's task. BIRD prints the best way first, and the others in no fixed order. A new `default bgp_local_pref` ends the session and starts it again; the way is settled within about five seconds. When a link is cut on one side only,
+the other side notices after the hold time, so a trace prints lines with `*` for up to nine seconds: that is left to chapter 21, and 19.2 stops BIRD on a router, which tells its neighbours at once. The services of a scenario start host by host, so a service that waits for routes has to be on the host that starts last.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 19.1 The AS path | Each network adds its number | Read the path to a far network |
-| 19.2 The shortest AS path wins | The ring: two ways round | Predict which way traffic goes |
-| 19.3 Preferring one neighbour | Local preference | Traffic leaves by the expensive link |
-| Task | Make traffic to one network take the longer way | |
+| 19.1 News from a far network | The AS path: each network puts its number in front, and refuses a route that has its own number already | Two networks use one AS number, so a route does not arrive: read the path to find out why |
+| 19.2 A ring of five networks | The shortest AS path wins, also when its links are slow | A router does not take what its neighbour announces, so the packets go the long way round |
+| 19.3 A number for each neighbour | Local preference decides before the length of the path, and only for the packets that this network sends | Two numbers are the wrong way round, and the packets leave by the expensive line |
+| Task | Move the packets off a line before its repair, in both directions, and keep the short way ready. Then find in the manual the option of traceroute that looks up AS numbers | |
 
 ### 20. BGP policy
 
