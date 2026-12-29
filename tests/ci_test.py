@@ -13,10 +13,14 @@ CASES = [
     # A whole new chapter, with the files that every chapter changes: its test and one other chapter's.
     (['docs/chapters/tcp.md', 'docs/course-plan.md', 'README.md', 'scenarios/tcp-task/scenario.yaml', 'site/networks/tcp-task.tar.gz', 'site/lessons/13-1/index.html',
       'site/lessons/13-task/lesson.mjs', 'site/chapters/tcp/index.html', 'site/course.json', 'course.sha256', 'pages.sha256', 'tests/chapter13-browser.cjs',
-      'spike/v86/bench/tcp-steps.mjs', 'plan.json'], {'chapter13', 'networks', 'chapter1'}),
-    (['site/lessons/5-4/index.html'], {'chapter5', 'lesson', 'chapter1'}),
+      'spike/v86/bench/tcp-steps.mjs', ci.LIST], {'chapter13', 'networks', 'lesson', 'chapter1'}),
+    (['site/lessons/5-4/index.html'], {'chapter5', 'lesson', 'networks', 'chapter1'}),
     (['site/projects/small-office/index.html'], {'small-office', 'chapter1'}),
-    (['scenarios/both/scenario.yaml'], {'chapter1', 'small-office', 'networks', 'chapter2'}),
+    # The home page's list, or the plan that it comes from, never goes online unread.
+    ([ci.LIST, 'pages.sha256'], {'lesson'}),
+    (['plan.json'], {'lesson'}),
+    (['site/lessons/1-1/index.html'], {'chapter1', 'offline', 'chapter2'}),
+    (['scenarios/both/scenario.yaml'], {'offline', 'chapter1', 'small-office', 'networks', 'chapter2'}),
     (['scenarios/not-used-yet/scenario.yaml', 'docs/writing-a-chapter.md', 'course.sha256'], {'networks'}),
     (['docs/writing-a-chapter.md', 'README.md', 'spike/v86/guest/build-min.sh'], set()),
     (['tests/lesson-browser.cjs'], {'lesson', 'chapter1'}),
