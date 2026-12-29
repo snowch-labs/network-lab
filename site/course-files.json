@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "0dd84a2388db075646919b30943b6245e9fd1dbcbecac453f985591167e75bbb",
+ "id": "3fae7bead838ff9574a167ead4d0d8bac0c413f699f9952e8c09eba7a33d84e8",
  "runtime": null,
- "bytes": 58195980,
+ "bytes": 58266047,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -266,8 +266,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 30878,
-   "sha256": "b7df95d88f750136f548385656e68184a9aa72e1100427391e73b9a88231fb17"
+   "bytes": 30944,
+   "sha256": "894360bcd4459821180eda7362f051659eb04c18f13693869638d3ea94bc5345"
   },
   {
    "path": "lab.mjs",
@@ -2990,6 +2990,11 @@
    "sha256": "87031d7a69d2982ab714d74ad0a58075dc387350a3ff2ca7b6b19f28eebe14db"
   },
   {
+   "path": "networks/branch-offices.tar.gz",
+   "bytes": 15655,
+   "sha256": "a90c83b88bc782f150827c3857e8e2f39b07b8021a39bf1092fab94f83163c73"
+  },
+  {
    "path": "networks/c-closed-kitchen.tar.gz",
    "bytes": 5165,
    "sha256": "24646dbab67d0b331f8dc87b6b75c0364b608fe93c028fce10d1ba41f054fabb"
@@ -4203,6 +4208,16 @@
    "path": "project.mjs",
    "bytes": 12666,
    "sha256": "96306f629ffb82704b5ce5c1fbaafea8253a436a6d4c83373376e47a70aa9c52"
+  },
+  {
+   "path": "projects/branch-offices/index.html",
+   "bytes": 33986,
+   "sha256": "4974201ba52b7df28a4f35db1565854836e36cde4e6ea08c37096fa9e3e6e7d5"
+  },
+  {
+   "path": "projects/branch-offices/project-steps.mjs",
+   "bytes": 20360,
+   "sha256": "5fd75d907f2a1f5256c443561e1c0212c58959a35886cba540d7b0fbc5e531ac"
   },
   {
    "path": "projects/container-network/index.html",

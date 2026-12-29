@@ -165,8 +165,9 @@ shared format is unchanged. A loop is safe when its cables are slow: 0.1 seconds
 
 ## Part 2: Between networks
 
-Project (optional): **Connect two branch offices.** Two offices, each with its own network and
-router, joined over a link: routes both ways, NAT to an "internet" host, and one firewall rule.
+Project (optional): **Connect two branch offices.** From [projects/branch-offices.md](projects/branch-offices.md). A shop with a line to the internet, and a new
+depot with a router of its own, joined over a line, in five steps on one network: plan two networks beside one that is in use; the ways there and back, past an old route; one line
+to the internet for both; a firewall rule for one tablet that counts what it stops (its word is only in the manual); and a fault to find, a router that translates between the offices. It relies on chapters 1 to 10.
 
 Practice (optional): **Find the fault.** A lesson says roughly where to look, and a real problem does not. The
 page breaks a network that the learner knows, with one of several faults chosen at random, and says only what
