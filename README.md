@@ -10,38 +10,15 @@ faults.
 
 ## Status
 
-Chapters 1 to 11 and 17 are drafted in full in `docs/chapters/`. The course site is online at
-<https://snowch-labs.github.io/network-lab/>: the home page with the whole plan, all of
-chapters 1 to 10 and 17, and the manual reader. The other chapters are planned.
+The course site is online at <https://snowch-labs.github.io/network-lab/>. Its home page has the whole plan and says which
+chapters are online. Nothing here has to be changed when a chapter goes online.
 
 - [`plan.json`](plan.json): every part and chapter in order, in C Foundry's form. Five parts, plus two
   optional ones (data-centre networks; eBPF and fast paths).
 - [`docs/course-plan.md`](docs/course-plan.md): the lessons planned for every chapter, how a network
   lesson uses the lesson form, what the runtime has to provide, and the decisions that are the owner's.
-- [`docs/chapters/first-network.md`](docs/chapters/first-network.md): chapter 1, "Your first
-  network", with all four lessons and the chapter task written out in full and checked in a real guest. All online.
-- [`docs/chapters/ethernet-arp.md`](docs/chapters/ethernet-arp.md): chapter 2, "Ethernet and ARP", with
-  all five lessons and the chapter task written out in full and checked in a real guest. All online.
-- [`docs/chapters/subnets.md`](docs/chapters/subnets.md): chapter 3, "Addresses and subnets", with
-  all four lessons and the chapter task written out in full and checked in a real guest. All online.
-- [`docs/chapters/switches.md`](docs/chapters/switches.md): chapter 4, "Switches and broadcasts", with
-  all four lessons and the chapter task written out in full and checked in a real guest. All online.
-- [`docs/chapters/routers.md`](docs/chapters/routers.md): chapter 5, "Routers and forwarding", with
-  all five lessons and the chapter task written out in full and checked in a real guest. All online.
-- [`docs/chapters/routing-tables.md`](docs/chapters/routing-tables.md): chapter 6, "Routing tables", with
-  all four lessons and the chapter task written out in full and checked in a real guest. All online.
-- [`docs/chapters/icmp-mtu.md`](docs/chapters/icmp-mtu.md): chapter 7, "ICMP, TTL and packet size", with
-  all four lessons and the chapter task written out in full and checked in a real guest. All online.
-- [`docs/chapters/dhcp-dns.md`](docs/chapters/dhcp-dns.md): chapter 8, "DHCP and DNS", with
-  all five lessons and the chapter task written out in full and checked in a real guest. All online.
-- [`docs/chapters/nat.md`](docs/chapters/nat.md): chapter 9, "Address translation", with
-  all three lessons and the chapter task written out in full and checked in a real guest. All online.
-- [`docs/chapters/firewalls.md`](docs/chapters/firewalls.md): chapter 10, "Firewalls", with
-  all four lessons and the chapter task written out in full and checked in a real guest. All online.
-- [`docs/chapters/ipv6.md`](docs/chapters/ipv6.md): chapter 11, "IPv6", with
-  all seven lessons and the chapter task written out in full and checked in a real guest. Its pages are not online yet.
-- [`docs/chapters/ospf.md`](docs/chapters/ospf.md): chapter 17, "OSPF inside one network", with
-  all four lessons and the chapter task written out in full and checked in a real guest. All online.
+- [`docs/chapters/`](docs/chapters/): one document for each chapter that is written, `FOLDER.md` with the folder of `plan.json`: every
+  lesson and the chapter task in full, checked in a real guest.
 - [`docs/projects/small-office.md`](docs/projects/small-office.md): the optional project of Part 1, "Wire up a small
   office", in five steps, checked in a real guest. Online.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by
@@ -52,6 +29,7 @@ chapters 1 to 10 and 17, and the manual reader. The other chapters are planned.
   (`site/shell/`, copied by `shell_import.py`), as C Foundry does.
 - [`scenarios/`](scenarios/): the networks for those lessons, in the shared scenario format
   (hosts, networks, faults and checks in YAML, compiled by `course-and-lab-shared/platform/scenario`).
+  `networks.mjs` compiles each into `site/networks/NAME.tar.gz`, about 6 KB, which a lesson puts into its machine.
 - [`spike/`](spike/): the engine spike that came first: v86 and qemu-wasm compared, phone results,
   and the test pages. See [`spike/README.md`](spike/README.md).
 
@@ -62,18 +40,21 @@ The site is made the way C Foundry's is:
 - `site/shell/` holds copies of the shared app shell (`course-and-lab-shared/platform/shell/src`) at
   one commit. `shell.sha256` pins each copy, `shared.sha256` the other shared files the checks use.
   `python3 -B shell_import.py COMMIT` moves the course to another shared commit.
-- `contents.py` writes the home page's contents from `plan.json` and the chapter pages, chapter 5's
-  lesson rows from `docs/chapters/routers.md`, and the plain list of pages on `site/manuals/`. It also
+- `contents.py` writes the home page's contents from `plan.json` and the chapter pages that are there, in any order, each
+  chapter page's lesson rows from `docs/chapters/FOLDER.md`, and the plain list of pages on `site/manuals/`. It also
   writes `site/course.json`, the number of chapters that <https://snowch-labs.github.io/> shows.
-- `site/lesson-form.mjs` runs every lesson of the chapters and their tasks; a lesson's own `lesson.mjs`
+- `site/lesson-form.mjs` runs every lesson and every chapter task; a lesson's own `lesson.mjs`
   has only its networks, checks and hints. `site/project.mjs` runs a part's project: several checked steps on
   one network that goes on from step to step. Every lesson and project uses one machine, `site/lessons/machine/`: the
   v86 emulator, its BIOS files, the saved state that `spike/v86/bench/coursesnap.mjs` saves, and their one
-  `NOTICE.txt`. `tests/site_test.py` fails if a lesson's folder ships its own machine or emulator.
+  `NOTICE.txt`. The machine has the programs and one network, the one that is up in the saved state. `lab.mjs` loads the other
+  networks of a page from `site/networks/` beside the machine, and unpacks each in the guest over the serial line. So a new
+  network needs no new machine. `tests/site_test.py` fails if a lesson's folder ships its own machine or emulator.
 - `build.py` checks every input against its pin and copies `site/`, and the manual set to `manuals/`,
   into `.work/web/network-lab/`.
   `course.sha256` lists every file of the site, and `pages.sha256` the digest of the built inventory.
-  After any change of `site/`, run `python3 -B build.py seal` and review the diff. It also writes
+  After any change of `site/` or `scenarios/`, run `python3 -B build.py seal` and review the diff. It also compiles the networks,
+  and writes the `?v=` marks: a page's mark changes with the shared scripts and styles and with its own scripts. It also writes
   `site/course-files.json`; `build.py preflight` refuses a stale one.
 - Offline, the course is a course of small pages that pins no runtime (the shared
   `docs/offline-update-design.md`, "A course of small pages"). `site/course-files.json` lists every
@@ -85,13 +66,17 @@ The site is made the way C Foundry's is:
   every connection, opens every page, and runs a command in a lesson's hosts.
 - `.github/workflows/pages.yml` runs the checks below on every pull request, and on main deploys the
   built site to GitHub Pages.
-  Each `tests/NAME-browser.cjs` runs in a job of its own, side by side with the others.
+  The tests in `tests/NAME-browser.cjs` run in at most six jobs side by side. `browser_tests.py` chooses them: a
+  pull request that changes only some chapters runs the tests of those and of one other chapter, and everything shared runs all of them.
+  Main deploys a site that a green run has tested with the same tests without testing it again. The run's summary says what was chosen, and
+  why. "Run workflow" on the Actions page runs every test.
+- `merge_main.py` merges the newest main into a branch and makes the generated files again.
 - [`docs/writing-a-chapter.md`](docs/writing-a-chapter.md): how a chapter is written, checked and put online.
 
 ### Verify locally
 
 Use Linux with Python 3.11+, Git, Node 22+, npm and Chromium or Chrome. Run in a fresh checkout. The
-build downloads nothing.
+build downloads nothing; `networks.mjs` installs the shared compiler's two packages with npm the first time.
 
 ~~~sh
 set -eu
@@ -100,6 +85,8 @@ git clone --no-checkout https://github.com/snowch-labs/course-and-lab-shared.git
 git -C .work/shared checkout --detach 7d5628ea73d6bf43537918123d883511ecd403a8
 python3 -B build.py preflight
 python3 -B tests/site_test.py
+python3 -B tests/ci_test.py
+node networks.mjs --check
 python3 -B manuals/check.py
 python3 -B build.py
 node .work/shared/platform/shell/scripts/course-style.mjs --own network-lab.css .work/web/network-lab
