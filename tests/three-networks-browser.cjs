@@ -189,7 +189,7 @@ async function project(browser, label, log) {
   await page.waitForFunction(() => document.querySelector('#manuals-dialog')?.matches(':popover-open') && document.querySelector('#manuals-dialog article[data-page^="ip-rule"]'));
   check(/select the source prefix to match/.test((await page.locator('#manuals-dialog article[data-page^="ip-rule"]').textContent()).replace(/\s+/g, ' ')), 'the manual page of ip rule has the words for the rule');
   await page.keyboard.press('Escape');
-  await press(/A route looks only at where a packet goes/, 'step 5: the copies would go over the satellite');
+  await press(/r3 would still send the copies over the satellite/, 'step 5: the copies would go over the satellite');
   await run('r3', 'ip rule add from 10.7.4.0/24 prohibit');
   await press(/r3 now refuses packets that may use the satellite/, 'step 5: a rule that is too wide');
   await run('r3', 'ip rule del from 10.7.4.0/24');
