@@ -793,7 +793,7 @@ Three of them are near other pages, and differ like this:
 - **Containers on two machines** starts where the Part 5 project ends: that one is a container network on one machine.
 - **One address, three servers** compares two ways to move one address. Chapter 29 teaches BGP's way only.
 
-Settled for those that are written, and still to settle for the others:
+Settled when they were written:
 
 - **A home router from nothing:** **online**, from [projects/home-router.md](projects/home-router.md). The step for the manual is `dhcp-host` in
   `man dnsmasq`. The guest needed nothing new. In the last step a neighbour at the same provider gets in through the
@@ -806,12 +806,10 @@ Settled for those that are written, and still to settle for the others:
   `ip neigh replace ADDRESS lladdr HARDWARE-ADDRESS dev INTERFACE`. The page makes the VXLAN tunnel, and the learner enters the other machine by hand, as Flannel does. The word of the
   manual is `dst` of `bridge fdb add`. After a packet that is too large for the tunnel, a container remembers 1450 for ten minutes, so the step with BGP begins with
   `ip route flush cache`. Linux limits *Destination Net Unreachable* also when `net.ipv4.icmp_ratelimit` is 0, so nothing pings in the background where the learner looks for this message.
-- **One address, three servers, taking over:** the server that takes the address over must announce it with a
-  gratuitous ARP (`arping`, which the guest has), as MetalLB does. Without it, the router kept the old hardware
-  address for about 35 s (tried outside the guest). No lesson teaches this, so the page explains the command.
-- **One address, three servers, BGP:** BIRD installs one path unless its `kernel` protocol has `merge paths on` (tried
-  outside the guest with BIRD 2.14; the guest has 2.0.12). The page gives that line. The last step is
-  `net.ipv4.fib_multipath_hash_policy`, from the manual page `ip-sysctl`.
+- **One address, three servers:** **online**, from [projects/three-servers.md](projects/three-servers.md). The address stays the same from ARP to BGP. In
+  step 2 the router keeps an ARP entry for an hour or more, so that waiting does not mend the network, and the page explains `arping`. `merge paths on` is the learner's to
+  remember from 27.2, and only a hint names the lesson. "Compare" is a choice that the page checks: with ARP all the visitors get nothing until another server takes over, and with BGP only those of the server
+  that stopped. The last step is `net.ipv4.fib_multipath_hash_policy`, from the manual page `ip-sysctl`.
 - **The home page:** settled on 2026-12-29. `plan.json` has this part with `projects` in place of `chapters`, and the two practice pages, so
   the home page shows them, planned or online.
 
