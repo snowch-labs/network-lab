@@ -201,3 +201,30 @@ The texts of the page are in its `index.html`, and those of its faults in its `p
 
 ## What I verified
 
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), on the site's own machine, with this scenario and the programs of `site/bpf-tools/`. In `spike/v86`:
+
+```sh
+node bench/first-network.mjs --steps ./find-the-fault-ebpf-steps.mjs
+```
+
+On 2026-12-29 all 211 expectations held. For every fault they prove:
+
+- the fault makes the listed checks fail, and all others pass;
+- what the short way to find it says, as far as a command shows it;
+- each refused mend above gives the listed result, and the page has the hint above for it. No such hint fits before the learner has changed anything;
+- the page's mend and another one pass every check.
+
+They also prove that every host is back to the plan after a learner has changed much, also programs and rules on the wrong hosts, and that a build with a fault gives the same as the fault on a network that runs.
+
+`tests/find-the-fault-ebpf-browser.cjs` goes through every fault once on the page, four at 390 px light and three at 1200 px dark, side by side. It passed in 9 minutes beside another emulator, and in 50 minutes with the
+browser's processor at a third of its speed (`SLOW=3`).
+
+What the guest taught:
+
+- drop_blocked lets ARP through. In 80 seconds with the guest in the map, tcpdump on gate showed one ARP request and its reply, and no IP packet.
+- With no_icmp on web, tcpdump on gate shows *need to frag* going out to web, and tcpdump on web shows nothing.
+- `/etc/lab/rules` exists on every host as an empty file, because the hosts share one file system and a file is mounted over it. So a check cannot ask whether it is there.
+
+**Not verified**
+
+- Nothing was run on a real phone. No learner has tried the page.
