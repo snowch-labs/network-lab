@@ -19,8 +19,9 @@ chapters are online. Nothing here has to be changed when a chapter goes online.
   lesson uses the lesson form, what the runtime has to provide, and the decisions that are the owner's.
 - [`docs/chapters/`](docs/chapters/): one document for each chapter that is written, `FOLDER.md` with the folder of `plan.json`: every
   lesson and the chapter task in full, checked in a real guest.
-- [`docs/projects/small-office.md`](docs/projects/small-office.md): the optional project of Part 1, "Wire up a small
-  office", in five steps, checked in a real guest. Online. [`docs/writing-a-project.md`](docs/writing-a-project.md) says how the
+- [`docs/projects/`](docs/projects/): the optional projects, one document for each, `FOLDER.md` with the folder of `plan.json`: one at the end
+  of each of Parts 1 to 5, and the four of the part "Rebuild real systems". Each has four or five steps on one network, checked in a
+  real guest. [`docs/writing-a-project.md`](docs/writing-a-project.md) says how the
   other projects are written.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by
   `manuals/build.sh` and checked by `manuals/check.py`. The site's **Manuals** control, its page

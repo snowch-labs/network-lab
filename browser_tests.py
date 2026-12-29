@@ -39,7 +39,9 @@ PRACTICE = ('find-the-fault', 'find-the-fault-programs')
 MINUTES = {'chapter1': 6, 'chapter2': 4, 'chapter3': 4, 'chapter4': 7, 'chapter5': 5, 'chapter6': 5, 'chapter7': 6, 'chapter8': 8, 'chapter9': 5, 'chapter10': 10,
            'chapter11': 11, 'chapter12': 6, 'chapter13': 6, 'chapter14': 6, 'chapter15': 8, 'chapter16': 7, 'chapter17': 12, 'chapter18': 6, 'chapter19': 8, 'chapter20': 7,
            'chapter21': 16, 'chapter22': 4, 'chapter23': 5, 'chapter24': 6, 'chapter25': 5, 'chapter26': 7, 'chapter27': 5, 'chapter28': 6, 'chapter29': 7, 'chapter30': 6,
-           'chapter31': 5, 'lesson': 3, 'networks': 1, 'offline': 1, 'small-office': 5}
+           'chapter31': 5, 'lesson': 3, 'networks': 1, 'offline': 1, 'small-office': 5,
+           'branch-offices': 7, 'slow-download': 7, 'three-networks': 13, 'container-network': 6, 'home-router': 7, 'many-programs': 6, 'two-machines': 9,
+           'three-servers': 9, 'find-the-fault': 7, 'find-the-fault-programs': 7}
 USUAL, LONG, JOBS = 7, 12, 8
 
 
