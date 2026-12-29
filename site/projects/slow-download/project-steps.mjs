@@ -91,13 +91,13 @@ mountProject({
       question: {
         accept: /^b$/,
         replies: [
-          [/^a$/, '<p><strong>Not this one.</strong> The pc takes all that comes to it. It waits for the film most of the time.</p>'],
-          [/^c$/, '<p><strong>Not this one.</strong> This window says how much room the receiver has, and the pc does receive. Its window is large enough already. Why?</p>'],
-          [/^d$/, '<p><strong>Not this one.</strong> The window of the pc counts for its connection, with losses and without. How much can 20 000 bytes do there in one second?</p>'],
+          [/^a$/, '<p><strong>Not this one.</strong> The three hosts are equally fast, and each can take far more than this.</p>'],
+          [/^c$/, '<p><strong>Not this one.</strong> This window says how much room a receiver has. The one that sends has to keep to it.</p>'],
+          [/^d$/, '<p><strong>Not this one.</strong> The connection over link-2 loses packets, and still it is fast enough. How long is its round trip?</p>'],
         ],
         other: '<p><strong>Not this one.</strong> How long is a round trip on each of the two connections?</p>',
         answer: '<p>It is B. Work out the speed that 20 000 bytes allow on each of the two connections.</p>',
-        right: '<p><strong>Right.</strong> Even with 0.02 seconds for a round trip, 20 000 bytes would make 8 Mbit/s, and the link carries only 4. Over link-3 a round trip takes 0.2 seconds, and r2 is the host that receives there.</p>',
+        right: '<p><strong>Right.</strong> The film does not use the relay on r1. Between the pc and r2, even with 0.02 seconds for a round trip, 20 000 bytes would make 8 Mbit/s, and the link carries only 4. Over link-3 a round trip takes 0.2 seconds, and r2 is the host that receives there.</p>',
       },
       passed: '<p><strong>Step 4 is done.</strong> The long way needs a large window at its receiving end. Look at <code>/srv/speed.txt</code> again after 30 seconds.</p>',
       answer: `<p>From the pc to r2 a round trip takes a few milliseconds, and from r2 to the server 200. Over the long link r2 receives. 3 000 000 × 0.2 ÷ 8 = 75 000 bytes. On r2:</p>${block('echo 75000 > /etc/relay/window')}`,

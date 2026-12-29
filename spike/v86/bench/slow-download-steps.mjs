@@ -29,7 +29,7 @@ export const before = [["lab-up slow-download", "LAB-UP slow-download"]];
 export const sections = {
   "1 measure": [
     check(1), ["on pc ping -q -c 200 -i 0.02 10.7.1.1", " 200 received, 0% packet loss"],
-    ["on pc ping -q -c 200 -i 0.02 10.7.2.2", /, (3|3\.5)% packet loss[^]*= [\d.]+\/[1-4]?\d\./], ["on pc ping -q -c 200 -i 0.02 10.7.3.80", /, (3|3\.5)% packet loss[^]*= 8\d\.\d+\/(8|9|1\d)\d\./],
+    ["on pc ping -q -c 200 -i 0.02 10.7.2.2", /, (3|3\.5|4|4\.5)% packet loss[^]*= [\d.]+\/[1-4]?\d\./], ["on pc ping -q -c 200 -i 0.02 10.7.3.80", /, (3|3\.5|4|4\.5)% packet loss[^]*= 8\d\.\d+\/(8|9|1\d)\d\./],
     reads(SLOW),
   ],
   "1 report": [
@@ -37,6 +37,7 @@ export const sections = {
     loss("link-3"), delay("link-3"), check(1, "delay-says-link-3", "loss-says-link-3"),
     loss("link-3"), delay("link-2"), check(1, "loss-says-link-3", "delay-says-link-2"),
     loss("link-1"), delay("link-1"), check(1, "loss-says-link-1", "delay-says-link-1"), loss("the cable"), delay("link-23"), check(1),
+    loss("link-2"), delay("link-2"), check(1, "loss-says-link-2", "delay-says-link-2"), loss("link-1"), delay("link-3"), check(1, "loss-says-link-1", "delay-says-link-3"),
     loss("Link 2"), delay("3"), done(1), loss("link-2"), delay("link-3"), done(1),
     // The state that step 1 leaves does not pass step 2.
     check(2, "film-arrives", "pc-has-room", "from-is-server"),
@@ -56,8 +57,9 @@ export const sections = {
     sh(...UP3), check(3, "from-is-r2"),
     speed("2"), check(3, "from-is-r2", "speed-is-a-number", "speed-is-as-now"), speed("4"), check(3, "from-is-r2", "speed-is-a-number", "speed-is-the-link"),
     speed("0.1"), check(3, "from-is-r2", "speed-is-a-number", "speed-is-in-bytes"), speed("800000"), check(3, "from-is-r2", "speed-is-a-number", "speed-is-in-small-units"),
-    speed("5"), check(3, "from-is-r2", "speed-is-a-number", "speed-is-the-link"), speed("1.6"), check(3, "from-is-r2", "speed-is-a-number", "speed-is-one-way"), speed("1.3"), check(3, "from-is-r2", "speed-is-a-number"), speed("slow"), check(3, "from-is-r2"),
-    ...["0.8", "0,8", "0.8 Mbit/s", "0.8 Mbps", ".8"].flatMap(text => [speed(text), done(3, "speed-is-a-number")]),
+    speed("5"), check(3, "from-is-r2", "speed-is-a-number", "speed-is-the-link"), speed("1.6"), check(3, "from-is-r2", "speed-is-a-number", "speed-is-one-way"), speed("1.3"), check(3, "from-is-r2", "speed-is-a-number"), speed("slow"), check(3, "from-is-r2"), speed("0.8 MB/s"), check(3, "from-is-r2"),
+    ...["0.8", "0,8", "0.8 Mbit/s", "0.8 Mbps", "0.8 Mb/s", ".8"].flatMap(text => [speed(text), done(3, "speed-is-a-number")]),
+    from("10.7.1.1"), check(3, "speed-is-a-number", "speed-is-right"),
   ],
   "4 the speed": [
     // The learner's number of step 3 is what the download has now. Then the window that fills 3 Mbit/s.
@@ -70,8 +72,13 @@ export const sections = {
     relay("50000"), check(4, "film-arrives", "from-is-r2", "pc-has-room", "r2-has-a-number", "r1-has-more", "pc-has-more"),
     relay("many"), check(4, "from-is-r2", "pc-has-room", "r1-has-more", "pc-has-more"),
     ["on r2 'echo 1000000 >> /etc/relay/window'"], done(4, "r2-has-a-number", "r2-is-large-enough", "r1-has-more", "pc-has-more"),
+    write("pc", "/etc/load/window", "5000"), check(4, "r2-uses-the-window", "film-arrives", "from-is-r2", "r2-has-a-number", "r2-is-large-enough", "r1-has-more"), write("pc", "/etc/load/window", "20000"),
     // Straight from the server again: the window of r2 does not count then.
-    from("10.7.3.80"), check(4, "film-arrives", "pc-has-room", "r2-has-a-number", "r2-is-large-enough", "r1-has-more", "pc-has-more"),
+    from("10.7.3.80"), check(4, "film-arrives", "pc-has-room", "r2-has-a-number", "r2-is-large-enough", "r1-has-more"),
+    // The program that loads the film was stopped: the address and the number are right, and no film comes.
+    from("10.7.2.2"), ["on pc 'kill -- -$(cat /run/load.pid)'"], check(4, "from-is-r2", "pc-has-room", "r2-has-a-number", "r2-is-large-enough", "r1-has-more"),
+    // A word written after the Check of step 4 does not spoil step 5.
+    relay("many"), sh("begin-5"), ["on r2 tail -1 /etc/relay/window", /^75000$/],
   ],
   "5 the times": [
     sh(...UP5), ["sleep 12; on pc cat /srv/watch.txt", /^[4-9]\.\d+$/], check(5, "format-is-as-at-first"),

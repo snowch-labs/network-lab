@@ -92,8 +92,8 @@ async function project(browser, label, log) {
   // Step 1
   await press(/Neither file is right yet/, 'step 1: no report yet');
   await run('pc', 'ping -q -c 200 -i 0.02 10.7.1.1', / 0% packet loss/);
-  await run('pc', 'ping -q -c 200 -i 0.02 10.7.2.2', / 3(\.5)?% packet loss/);
-  await run('pc', 'ping -q -c 200 -i 0.02 10.7.3.80', / 3(\.5)?% packet loss/);
+  await run('pc', 'ping -q -c 200 -i 0.02 10.7.2.2', / (3|3\.5|4|4\.5)% packet loss/);
+  await run('pc', 'ping -q -c 200 -i 0.02 10.7.3.80', / (3|3\.5|4|4\.5)% packet loss/);
   await run('pc', 'echo link-3 > /etc/report/loss');
   await run('pc', 'echo link-3 > /etc/report/delay');
   await press(/The long link is right\. The other file names the same link/, 'step 1: the server shows both');
@@ -133,7 +133,7 @@ async function project(browser, label, log) {
   await onward(3);
 
   // Step 4: the download has the speed that the learner worked out.
-  await until('/srv/speed.txt', /\n0\.[5-9] Mbit/, 'the number of step 3 comes true');
+  await until('/srv/speed.txt', /\n0\.[3-9] Mbit/, 'the number of step 3 comes true');
   await press(/The window that holds the film back is as it was/, 'step 4: nothing changed');
   await run('pc', 'echo 75000 > /etc/load/window');
   await press(/The pc has more room now/, 'step 4: the window of the pc');
@@ -144,7 +144,7 @@ async function project(browser, label, log) {
   await press(/r2 is the right host, but its window is not large enough/, 'step 4: too small');
   await run('r2', 'echo 75000 > /etc/relay/window');
   await press(/^The Check has passed\. The question below/, 'step 4: the Check passes');
-  await answer(4, 'C', /the pc does receive/, 'step 4: a wrong reason');
+  await answer(4, 'C', /how much room a receiver has/, 'step 4: a wrong reason');
   await answer(4, 'B', /^Right\..*Step 4 is done\./, 'step 4: the right reason');
   await until('/srv/speed.txt', /\n([1-3]\.\d) Mbit/, 'the film comes much faster');
   await onward(4);

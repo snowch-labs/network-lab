@@ -126,16 +126,17 @@ hosts:
       /etc/report/readme: {content: "Your answers go into this folder.\n"}
       /etc/lab/load:
         content: |
-          # Loads for nine seconds, and writes down how fast it was between the third and the eighth.
+          # Loads for about eight seconds, and writes down how fast it was after the first three. The download ends when both looks at it
+          # are done, and not at a fixed time, because a look takes long on a slow phone.
           b() { ss -Htin state established 'dport = :80' | sed -n 's/.*bytes_received:\([0-9]*\).*/\1/p' | sort -n | tail -1; }
           while :; do
             w=$(sed '/^ *$/d' /etc/load/window | tail -1 | sed -n 's/^ *\([0-9][0-9]*\) *$/\1/p'); w=${w:-20000}; [ "$w" -gt 100000 ] && w=100000
             echo 4096 $((w * 2)) $((w * 2)) > /proc/sys/net/ipv4/tcp_rmem
             a=$(tr -d ' ' < /etc/load/from | grep . | tail -1)
-            curl -s -m 9 -o /dev/null "http://$a/film" & c=$!
+            curl -s -m 60 -o /dev/null "http://$a/film" & c=$!
             sleep 3; x=$(b); t=$(date +%s%N); sleep 4.5; y=$(b); u=$(date +%s%N)
             [ "${y:-0}" -gt 0 ] && [ "$y" -ge "${x:-0}" ] && awk -v d=$((y - ${x:-0})) -v t=$(((u - t) / 1000000)) 'BEGIN {printf "%.1f Mbit/s\n", d * 8 / t / 1000}' > /srv/speed.new && mv /srv/speed.new /srv/speed.txt
-            wait $c; sleep 0.5
+            kill $c; wait $c; sleep 0.5
           done
       /etc/lab/watch:
         content: |
@@ -177,8 +178,11 @@ faults:
     revert:
       - {host: r2, run: "echo 20000 > /etc/relay/window"}
   begin-5:
-    description: the films wait for the night, and a program on the pc loads the list of the archive again and again
+    description: >-
+      the films wait for the night, and a program on the pc loads the list of the archive again and again. r2 keeps a window that is large
+      enough, also when the learner wrote a smaller one after the Check of step 4
     apply:
+      - {host: r2, run: "n=$(sed '/^ *$/d' /etc/relay/window | tail -1 | sed -n 's/^ *\\([0-9][0-9]*\\) *$/\\1/p'); [ \"${n:-0}\" -ge 74000 ] || echo 75000 > /etc/relay/window"}
       - {host: pc, run: "kill -- -$(cat /run/load.pid) 2>/dev/null; echo 'no number yet' > /srv/watch.txt; setsid sh /etc/lab/watch >/dev/null 2>&1 </dev/null & echo $! >/run/watch.pid"}
     revert:
       - {host: pc, run: "kill -- -$(cat /run/watch.pid)"}
@@ -275,49 +279,49 @@ checks:
       the report has the speed after the move, 20 000 bytes in each 0.2 seconds, with room for a round trip that is a little longer
     host: pc
     run: |-
-      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 0.75 && v <= 0.85)}'
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr , . | sed 's/ *[Mm][Bb]it.*$//; s/ *[Mm]bps$//; s,[ ]*[Mm]b/s$,,; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 0.75 && v <= 0.85)}'
     expect: {status: 0}
   speed-is-a-number:
     description: >-
       used to choose a hint - the report has one number
     host: pc
     run: |-
-      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(1)}'
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr , . | sed 's/ *[Mm][Bb]it.*$//; s/ *[Mm]bps$//; s,[ ]*[Mm]b/s$,,; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(1)}'
     expect: {status: 0}
   speed-is-as-now:
     description: >-
       used to choose a hint - the speed of today
     host: pc
     run: |-
-      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 1.8 && v <= 2.2)}'
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr , . | sed 's/ *[Mm][Bb]it.*$//; s/ *[Mm]bps$//; s,[ ]*[Mm]b/s$,,; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 1.8 && v <= 2.2)}'
     expect: {status: 0}
   speed-is-one-way:
     description: >-
       used to choose a hint - the round trip taken for the way in one direction, or the link's speed made smaller
     host: pc
     run: |-
-      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 1.5 && v <= 1.7)}'
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr , . | sed 's/ *[Mm][Bb]it.*$//; s/ *[Mm]bps$//; s,[ ]*[Mm]b/s$,,; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 1.5 && v <= 1.7)}'
     expect: {status: 0}
   speed-is-the-link:
     description: >-
       used to choose a hint - the speed of the link, or nearly
     host: pc
     run: |-
-      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v > 2.5 && v <= 5)}'
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr , . | sed 's/ *[Mm][Bb]it.*$//; s/ *[Mm]bps$//; s,[ ]*[Mm]b/s$,,; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v > 2.5 && v <= 5)}'
     expect: {status: 0}
   speed-is-in-bytes:
     description: >-
       used to choose a hint - the right speed, in bytes
     host: pc
     run: |-
-      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 0.09 && v <= 0.11)}'
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr , . | sed 's/ *[Mm][Bb]it.*$//; s/ *[Mm]bps$//; s,[ ]*[Mm]b/s$,,; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 0.09 && v <= 0.11)}'
     expect: {status: 0}
   speed-is-in-small-units:
     description: >-
       used to choose a hint - the right speed, in Kbit/s or bit/s
     host: pc
     run: |-
-      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 700 && v <= 900 || v >= 700000 && v <= 900000)}'
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr , . | sed 's/ *[Mm][Bb]it.*$//; s/ *[Mm]bps$//; s,[ ]*[Mm]b/s$,,; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 700 && v <= 900 || v >= 700000 && v <= 900000)}'
     expect: {status: 0}
   r2-uses-the-window:
     description: >-
