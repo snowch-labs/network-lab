@@ -71,7 +71,7 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 | Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server that can redirect (16.7), a program that can turn keepalive on (13.5), a small proxy, or two (16.5, 16.6) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
 | Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
-| Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
+| Data-centre networks (optional) | ECMP in the kernel; for chapter 28 only, BIRD 2.20.1, which its pages load themselves (not a package of Debian 12: see chapter 28) |
 | eBPF (optional) | bpftool, a kernel with BTF; desktop only until it is measured on a phone |
 
 Each lab opens from a snapshot taken after its network is built, so a phone does not wait for
@@ -630,7 +630,7 @@ Tried in the guest: tcc compiles a small program in about a second, and gcc is t
 
 ## Data-centre networks (optional)
 
-Needs validation in the guest first: EVPN (BIRD 3 or FRR), for chapter 28.
+Tried in the guest: EVPN with BIRD 2.20.1, for chapter 28. FRR needs 15 to 16 MB for each router, and does not fit.
 
 ### 27. Spine and leaf
 
@@ -651,11 +651,30 @@ were split 9 and 7 only with `net.ipv4.fib_multipath_hash_policy` set to 1 (trie
 | 27.3 A spine loses one cable | A spine that cannot reach a rack stops announcing it, and the leaves drop that way for this rack only | A route that somebody typed still leads to the spine that has lost its cable |
 | Task | Get a fabric ready for its second spine: a wrong number, a leaf with one way, a wrong address and an old route. Then find in the manual the word that shows all the ways of a route | |
 
-### 28 and 29
+### 28. VXLAN with EVPN
+
+New commands: `bridge fdb show dev INTERFACE`, `birdc show route table evpntab` and `birdc restart NAME` (28.2). It shows, but does not ask for, `ip link add NAME type vxlan id N local ADDRESS dstport 4789 nolearning` (28.1). New words: EVPN and route target (28.2), virtual machine (28.3). In outputs: `extern_learn`, `dst`, `self` and `permanent` in the table of a switch, `evpn mac` and `evpn imet` in BIRD's list (28.2).
+In the files for BIRD: `vni` and `route target`, in a small file about one network, such as `/etc/bird/net10.conf` (28.2). New message: *net20: restarted* (28.2). The word `ageing_time` of `ip link` is the answer of the task's manual question. **Online**, from [chapters/vxlan-evpn.md](chapters/vxlan-evpn.md).
+
+Relies on: `ip addr add` (1.1), `ip addr del` (2.1), loopback (1.3), frames and `tcpdump` (2.2), ARP (2.3), the table of a switch and its five minutes (4.2), broadcasts (4.3), `ip route` (5.1), `traceroute` (5.3), `cat`, `sed -i` and `pkill` (8.2), `wget -qO -` (9.3), VXLAN (24.3),
+chapters 17 to 19, and chapter 27. Nothing of chapters 12 to 16, 20 to 23, 25 and 26.
+
+**The program is an exception:** Debian 12's BIRD has no EVPN, and nothing else that has it fits into the guest. So this chapter's pages, and no others, load BIRD 2.20.1, built from Debian's source package bird2 2.20.1-1 with `spike/v86/guest/build-bird-evpn.sh`. Its source, licence and notice are beside it in `site/bird-evpn/`. The machine does not change.
+
+Tried in the guest: four switches and three hosts leave 23 of 95 MB free. The leaves have an address on `lo`, 10.255.0.L, or 10.255.7.L in the networks to fix. BIRD 2.20.1 has no MAC mobility: when the old port of a host goes off, the others follow in less than a second, and when it stays on, both leaves announce the host until the old one forgets it after five minutes. 28.3 says so, and says what real switches do.
+After a change of the route target, `birdc configure` leaves the *imet* entry with the old one, so 28.2 teaches `birdc restart`.
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 28.1 One network in two racks | The leaves carry a network between the racks in packets of their own, so the spines need a way only to each leaf | A leaf has lost the address that the others send to: find it from the routes of the spine |
+| 28.2 A server that rack 1 has not met | A leaf learns its own hosts from their frames, and tells the others with BGP | One leaf puts another route target on its news |
+| 28.3 A machine moves to rack 2 | The new leaf announces the host, the old one takes its news back, and the others follow | A machine was moved, and its old copy still runs, so two leaves announce it: turn the right port off |
+| Task | Bring a third rack into the network: a wrong address, a wrong route target and an old copy. Then find in the manual how long a switch keeps an address | |
+
+### 29
 
 | Chapter | Lessons |
 |---|---|
-| 28. VXLAN with EVPN | One network across the fabric · BGP tells each switch where hosts are · A host that moves |
 | 29. Anycast and load balancing | One address on several servers · The nearest one answers · A server that fails |
 
 ## eBPF and fast paths (optional)

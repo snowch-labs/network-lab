@@ -1,0 +1,28 @@
+Third-party software in bird-evpn.tar.gz: BIRD 2.20.1-1, the programs bird and birdc. The pages of chapter 28 put
+them into the emulated machine, in the place of Debian 12's BIRD 2.0.12, which has no EVPN.
+
+BIRD Internet Routing Daemon: GNU GPL version 2 or later. Its copyright file, as Debian has it, and the text of the
+licence are in LICENCES.txt in this folder.
+
+The complete source is in the folder source/ beside this file: Debian's source package bird2 2.20.1-1, unchanged,
+as Debian sid had it at 20261229T081055Z. Debian's patches in it are part of the program. The files and their SHA-256:
+
+  80c67e430b8776b8293d5f143865303e6b7f42dc8b14c7993dc26c4eb6526fb2  bird2_2.20.1-1.dsc
+  00c52f19875ae09bd3252f7580086ebe0a589d5df5c2e55f19e20c3c3a4b5537  bird2_2.20.1-1.debian.tar.xz
+  067a5e34cac3f87e8c9c01896c9ee88cc3d93c63dc0d7b90e660667626449d5c  bird2_2.20.1.orig.tar.xz
+
+The same package is at https://snapshot.debian.org/package/bird2/2.20.1-1/
+
+Debian did not build this program. spike/v86/guest/build-bird-evpn.sh in https://github.com/snowch-labs/network-lab
+did, at 20261229T100346Z, in Debian 12.15 (i386), with
+
+  gcc (Debian 12.2.0-14+deb12u1) 12.2.0
+  CFLAGS="-Os -g0" ./configure --prefix=/usr \
+    --sysconfdir=/etc/bird \
+    --runstatedir=/run/bird \
+    --localstatedir=/var \
+    --disable-libssh \
+    --with-protocols=bgp,bridge,evpn,l3vpn,ospf,static,pipe
+
+Parts of three libraries of Debian 12 are used while it runs. They are in the machine already, with their licences:
+libc6, libreadline8 and libtinfo6.

@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "93f79d488f94bd965c29f46005ac7e39697c864075871e35a4d2105fa5f8c416",
+ "id": "76275b88dd63ba4fb838427b93c0e1ac30792703f60ddbfd2c4d471cbc8b29d0",
  "runtime": null,
- "bytes": 47182020,
+ "bytes": 48725715,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -13,6 +13,36 @@
    "path": "app.mjs",
    "bytes": 6136,
    "sha256": "6c919fdbe860a8bdeba77c300f77f63325fae7581e344fced0301dc9c0485052"
+  },
+  {
+   "path": "bird-evpn/LICENCES.txt",
+   "bytes": 21842,
+   "sha256": "42dc846235c96ea5399104184c609a3cd1f6a5a84ce0e9b1a349a24f3d707674"
+  },
+  {
+   "path": "bird-evpn/NOTICE.txt",
+   "bytes": 1536,
+   "sha256": "3dd2e016d787a99f4a8b109f56f8bdcf4b8a8f1b943c1c75b03f56b56cf4aca8"
+  },
+  {
+   "path": "bird-evpn/bird-evpn.tar.gz",
+   "bytes": 409197,
+   "sha256": "b747316659569a0ee6967d368b52c852b1d81aa228642eb619f86ae376851f02"
+  },
+  {
+   "path": "bird-evpn/source/bird2_2.20.1-1.debian.tar.xz",
+   "bytes": 16116,
+   "sha256": "00c52f19875ae09bd3252f7580086ebe0a589d5df5c2e55f19e20c3c3a4b5537"
+  },
+  {
+   "path": "bird-evpn/source/bird2_2.20.1-1.dsc",
+   "bytes": 2352,
+   "sha256": "80c67e430b8776b8293d5f143865303e6b7f42dc8b14c7993dc26c4eb6526fb2"
+  },
+  {
+   "path": "bird-evpn/source/bird2_2.20.1.orig.tar.xz",
+   "bytes": 930896,
+   "sha256": "067a5e34cac3f87e8c9c01896c9ee88cc3d93c63dc0d7b90e660667626449d5c"
   },
   {
    "path": "c-tools/LICENCES.txt",
@@ -105,9 +135,14 @@
    "sha256": "5685ca4f670d5bdd51d98cf0dc561b718c6626bb017940ece17b4e7cb3a47947"
   },
   {
+   "path": "chapters/vxlan-evpn/index.html",
+   "bytes": 4581,
+   "sha256": "805769ec978ec37e21ae595dd7eedb0c794ebe0f6741bc58f1638fc339138453"
+  },
+  {
    "path": "course.json",
    "bytes": 43,
-   "sha256": "b6cf08f9952c6a125b9c5b769c9a05914c9c3fc78dbab0739fa42fcff2b23cc6"
+   "sha256": "bb2680b2ab1748c81578fe5504f20318785d4886c56b2e8e4950403e1936550d"
   },
   {
    "path": "file-field.mjs",
@@ -131,8 +166,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 20365,
-   "sha256": "020417c4e1d650f3d14e92822fe0798dd28e9f895292358b48ac6c808d5f2890"
+   "bytes": 20833,
+   "sha256": "b94ee967694e9adae56d18f79c20bef01d18614abba1f06567852341466f7f6d"
   },
   {
    "path": "lab.mjs",
@@ -483,6 +518,46 @@
    "path": "lessons/27-task/lesson.mjs",
    "bytes": 7635,
    "sha256": "31f4f3b140a3b2ec27ad258a81cece529fa218c0805e306dadb3bf8d6bbf4112"
+  },
+  {
+   "path": "lessons/28-1/index.html",
+   "bytes": 17340,
+   "sha256": "b79b073b643a6c1f79846071e985b2f91f915f7237dbb1e78cedd84b69f6f505"
+  },
+  {
+   "path": "lessons/28-1/lesson.mjs",
+   "bytes": 3808,
+   "sha256": "5d4c14945c76b52c3b9e7cb1e3c179bacaed6ccb00a3d70f73fb476ea85b8041"
+  },
+  {
+   "path": "lessons/28-2/index.html",
+   "bytes": 21206,
+   "sha256": "3d61bde0b3f54ba3c98b6859370a532f202adb00d7cd7012252eed760ef0d0da"
+  },
+  {
+   "path": "lessons/28-2/lesson.mjs",
+   "bytes": 4704,
+   "sha256": "ba364df6e1a42965e5897fa2cb9b63554ca4c9bf4f9bdfb842d8977e6b0fe674"
+  },
+  {
+   "path": "lessons/28-3/index.html",
+   "bytes": 18581,
+   "sha256": "8fa832f63d98f9493974855f41fdf5e12405611cb1140dc2485288736c79f5e5"
+  },
+  {
+   "path": "lessons/28-3/lesson.mjs",
+   "bytes": 5021,
+   "sha256": "276cd0e0e0d28ed70267902e6ca53bd8ed0410f8f9bd009aaf090a6784fceb71"
+  },
+  {
+   "path": "lessons/28-task/index.html",
+   "bytes": 10393,
+   "sha256": "5df8cd7e002bea5515cddef2e2eee4e173cbaf1a99313db6ba0a93cc2ad85aff"
+  },
+  {
+   "path": "lessons/28-task/lesson.mjs",
+   "bytes": 7608,
+   "sha256": "ac812054d6501f1756b29fdd2d9b29591ddb48678cf52320987d9b4c4f26f31e"
   },
   {
    "path": "lessons/3-1/index.html",
@@ -1708,6 +1783,41 @@
    "path": "networks/dns-wrong-delegation.tar.gz",
    "bytes": 7401,
    "sha256": "cc812b869145eb61a2cbe895a6f342387b0542b5ad6d40287c938c8a73494fef"
+  },
+  {
+   "path": "networks/evpn-lost-rack.tar.gz",
+   "bytes": 10013,
+   "sha256": "3b0e8bdb574540ad29847aa55db6370f31cd03e08a0b3d869edd25523a2a337b"
+  },
+  {
+   "path": "networks/evpn-moving-host.tar.gz",
+   "bytes": 8773,
+   "sha256": "41da2da2da45fe8fbccfd98fb939af74b68f7567314bf0e957b6fa1b91a67f66"
+  },
+  {
+   "path": "networks/evpn-old-copy.tar.gz",
+   "bytes": 11257,
+   "sha256": "e81ea8a0304c87aa947c5dbe45c37cb96c88105bed794560a0dff4b3a767d1e3"
+  },
+  {
+   "path": "networks/evpn-other-target.tar.gz",
+   "bytes": 10287,
+   "sha256": "a74104bbf0027a1147b22273195312725bf85a7442141ccc7a2ab74c0a2aa998"
+  },
+  {
+   "path": "networks/evpn-quiet-rack.tar.gz",
+   "bytes": 8348,
+   "sha256": "8cb5a71c5177d8251ada625e04367451d7a98fd670e013fc6403bb79a72a846f"
+  },
+  {
+   "path": "networks/evpn-task.tar.gz",
+   "bytes": 11548,
+   "sha256": "84d0e74319969f0c56f4337ca36f09cd4ca6fff5d3b2209d661f0d430301feb0"
+  },
+  {
+   "path": "networks/evpn-two-racks.tar.gz",
+   "bytes": 7820,
+   "sha256": "1591715483f6b4f244bf2a5867a1228c7a49eae2bdb600c6cf380b7a3080a8a4"
   },
   {
    "path": "networks/fabric-idle-spine.tar.gz",
