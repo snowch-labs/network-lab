@@ -124,6 +124,7 @@ faults:
     apply:
       - {host: r2, run: "sed -i s/eth1/eth2/ /etc/bird/ospf.conf && birdc configure"}
       - {host: r1, run: "for i in $(seq 100); do ip route | grep -q 10.7.3.0/24 || exit 0; sleep 0.2; done; exit 1"}
+      - {host: r3, run: "for i in $(seq 100); do birdc show ospf neighbors | grep -q 2.2.2.2 || exit 0; sleep 0.2; done; exit 1"}
     revert:
       - {host: r2, run: "sed -i s/eth2/eth1/ /etc/bird/ospf.conf && birdc configure"}
 

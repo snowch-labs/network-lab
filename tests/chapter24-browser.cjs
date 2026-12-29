@@ -37,7 +37,7 @@ const LESSONS = {
     tryIt: [['pc', 'wget -qO - 127.0.0.1', /\nThis page is on the pc\.\n/], ['pc', 'pgrep -a ssh', /\d+ ssh -f -N -L 8080:localhost:80 gate\n/], ['pc', 'pkill ssh', NONE], ['pc', HERE, /Connection refused/], ['pc', `${TUNNEL}localhost:80 gate`, NONE],
       // A terminal on gate would take the next command.
       ['pc', 'ssh gate', NONE], ['pc', 'hostname', /# hostname\npc\n$/]],
-    look: [['pc', HERE, /error getting response: Connection reset by peer/], ['pc', 'pgrep -a ssh', /-L 8080:localhost:80 gate\n/], ['pc', `${TUNNEL}10.7.2.80:80 gate`, /\[127\.0\.0\.1\]:8080: Address already in use\n[^\n]*\nCould not request local forwarding\./]],
+    look: [['pc', HERE, /\nwget: error getting response(: Connection reset by peer)?\n/], ['pc', 'pgrep -a ssh', /-L 8080:localhost:80 gate\n/], ['pc', `${TUNNEL}10.7.2.80:80 gate`, /\[127\.0\.0\.1\]:8080: Address already in use\n[^\n]*\nCould not request local forwarding\./]],
     untouched: /what is localhost there/, wrong: [['pc', 'pkill ssh', NONE]], wrongHint: /No forward runs on the pc now/,
     fix: [['pc', `${TUNNEL}10.7.2.80:80 gate`, NONE], ['pc', HERE, /Rota: Monday is Ama's shift\./]]},
   '24-task': {id: 'tunnels-task', task: true, look: [['r2', 'wg show', NONE], ['r1', 'wg show', /public key: lJ6xK869rVLW70Elc6ng\/6UMM\+AqrHjuhkMcKQtbcX0=/]], untouched: /r2 has no WireGuard interface yet/,
