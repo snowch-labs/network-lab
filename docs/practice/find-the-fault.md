@@ -549,7 +549,8 @@ Hints of the layers:
 9. **A learner runs one command at a time.** So the short ways need no tcpdump on one host while another one sends. They compare what two hosts see.
 10. **Left out:** two hosts with one address (2.5), because which of them answers first is chance, and DHCP (8.1, 8.2), because the hosts here have fixed addresses.
 11. **A trace from the office ends at r2** on the first page: traceroute sends UDP, and the firewall lets none in. The plan says so.
-12. **No limit on ICMP messages** (`net.ipv4.icmp_ratelimit` is 0 on every host), or a second trace shows stars.
+12. **A failure that the fault does not explain gets a second look.** The checks run side by side, and on a slow computer one can run out of time. So the page asks again for those that failed, one after the other, before it says so.
+13. **No limit on ICMP messages** (`net.ipv4.icmp_ratelimit` is 0 on every host), or a second trace shows stars.
 
 ## What I verified
 
