@@ -288,7 +288,7 @@ The four files, for the reviewer. North on r2 lets 10.7.1.0/24 (given) and 10.7.
 | `r4-keeps-its-numbers` | pass: the page says to change nothing on r4. Another number there may do nothing at first. But after an emergency r4 might not go back to the radio link |
 | Those of step 2, but for `pc-reaches-archive`, which the trace covers | pass |
 
-**How a check reads a filter.** `/etc/lab/filters` on each router starts a second BIRD for a moment, which talks to nobody. It has a route to each of 18 networks, and asks the filter from the learner's file about each. So the check compares what a filter does, and not how it is written. It also sees what the normal state does not show: North tells East about South's network only in an emergency, because its own way there leads through East.
+**How a check reads a filter.** `/etc/lab/filters` on each router starts a second BIRD for a moment, which talks to nobody. It has a route to each of 18 networks, and asks the filter from the learner's file about each. So the check compares what a filter does, and not how it is written. The answers are kept as long as the file has the same text, because the start of a BIRD takes time on a phone. It also sees what the normal state does not show: North tells East about South's network only in an emergency, because its own way there leads through East.
 
 | Result | Hint |
 |---|---|
@@ -578,7 +578,8 @@ node bench/first-network.mjs --steps ./three-networks-steps.mjs
 - **The emergency:** with 300 and 3, 10 of 70 pings were lost when the link fell silent, ten pings in a second. Without BFD, 92 of 150 were lost. The copies got *Packet filtered* from r3, and all other packets to South went over the satellite. When the link worked again, everything went back.
 - **Memory:** with step 5 up, `free` shows 18 of 95 MB available.
 - **Time:** the start of step 5 took 66 and 74 seconds from nothing, beside two or three other guests.
-- **The page:** `tests/three-networks-browser.cjs`, all five steps at 390 px light and 1200 px dark.
+- **The page:** `tests/three-networks-browser.cjs`, all five steps at 390 px light and 1200 px dark. With the browser's processor at a third of its speed, and other guests beside it, all five steps passed too at 390 px. There BFD can give the link up although it works, so a ping after that can lose nothing.
+- **How long a Check takes:** 54 checks of step 5 took 21 seconds beside three other guests.
 
 **The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above.
 
