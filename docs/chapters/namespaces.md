@@ -470,7 +470,7 @@ Text before the choices:
 > ip link set v-web up
 > ```
 >
-> web and mail reach each other. box is on no other network, and nobody has given sw an address: a switch needs none (4.1). Now box pings web.
+> web and mail reach each other. box has no `eth0` here, and nobody has given sw an address: a switch needs none (4.1). Now box pings web.
 
 The command, on box:
 
@@ -532,7 +532,7 @@ ping: connect: Network is unreachable
 > Watch for:
 >
 > - The list of `bridge link` has only ports. An end that is in no switch is missing there, and nothing warns you. With `ip link` you see it, without the word *master*.
-> - box has no default gateway. Most computers have one. There the ping would go to the router, and simply get no reply.
+> - box has no default gateway. Most computers have one. There the ping would go to the router, and web would still not reply.
 >
 > Remember: a bridge is a switch. The host that it is on joins the network only when the bridge has an address.
 
@@ -810,7 +810,7 @@ Hints:
 | Result | Hint |
 |---|---|
 | `file-has-its-mistake` passes, `all-hosts-reply` passes | All hosts reply now. But the file still has its mistake, so the next time it leaves till-2 off again. Mend the line in the file too. |
-| `file-has-its-mistake` passes, first or second wrong check | Compare the seven lines of till-1 with the seven of till-2, one by one. Each line under *The host till-2* should name till-2. |
+| `file-has-its-mistake` passes, first or second wrong check | Compare the lines of till-1 with those of till-2, one by one. Each line under *The host till-2* should name till-2. |
 | `file-has-its-mistake` passes, later wrong checks | Line 24 turns on `eth0` in till-1, for the second time. Nobody turns it on in till-2. Change till-1 to till-2 in this line, with the command in step 2. |
 | `file-is-right` fails | The file has changed, but what it builds does not work yet. Another line may have changed too. Choose **Reset network**, which brings the file back, and change only the wrong line. |
 | Any other result | The file is right now. But the network that is up was built before, or has changed since. Run the two commands in step 3. |
@@ -864,7 +864,7 @@ The terminal is on box. The task has two parts.
 > - The addresses in the picture, with `/24`.
 > - Each host reaches the other one, and also itself at 127.0.0.1.
 >
-> You choose the names of the cables' ends, such as v-studio and v-office. Do not take a single letter: `ip` uses some of them as short forms of its own words.
+> You choose the names of the cables' ends, such as v-studio and v-office. Do not use a single letter as a name: `ip` takes some of them as short forms of its own words.
 >
 > **Done when:** in studio, 192.168.7.20 and 127.0.0.1 reply to ping, and in office, 192.168.7.10 and 127.0.0.1.
 >
@@ -932,7 +932,8 @@ The learner types the word. The page takes `pids`, also in quotation marks, in c
 |---|---|
 | `pid`, `PID` | Almost. Look at the end of the word: there can be more than one program. |
 | `identify` | Not this one. It goes the other way: from a program to its namespace. |
-| `list`, `list-id`, `ls`, `show` | Not this one. It lists namespaces. Look for the one that lists *processes*, which are programs that run. |
+| `list`, `list-id`, `ls`, `show` | Not this one. It lists namespaces. Look for the one that finds *processes*, which are programs that run. |
+| `pids` among other words | Almost. The right word is in there. Type it alone. |
 | `exec` | Not this one. It runs a program in the namespace. Look for the one that finds those that run already. |
 | `del`, `delete`, `attach`, `monitor`, `set`, `add` | Not this one. It is about the namespace, and not about the programs in it. |
 | Anything else | Not this one. A program that runs is called a *process* in the manual. Look for the word that reports the processes in a namespace. |
@@ -958,6 +959,8 @@ Done: "Chapter 22 done. You can build a network of Linux hosts on one machine, f
 |---|---|---|---|
 | `ip netns` | Lists the namespaces that were made on this host. | `man ip-netns` | [ip-netns(8)](https://manpages.debian.org/bookworm/iproute2/ip-netns.8.en.html) |
 | `ip netns exec NAME COMMAND` | Runs a command in a namespace. | `man ip-netns` | the same page |
+| `ip link set INTERFACE` | Changes an interface, or moves it with `netns NAME`. | `man ip-link` | [ip-link(8)](https://manpages.debian.org/bookworm/iproute2/ip-link.8.en.html) |
+| `ip -n NAME` | Runs the ip command in a namespace. | `man ip` | [ip(8)](https://manpages.debian.org/bookworm/iproute2/ip.8.en.html) |
 | `ip link add NAME type veth peer name NAME` | Makes a cable with two ends. | `man ip-link` | [ip-link(8)](https://manpages.debian.org/bookworm/iproute2/ip-link.8.en.html) |
 | `ip link add NAME type bridge` | Makes a switch. | `man ip-link` | the same page |
 | `bridge link` | Lists the ports of the switches on this host. | `man bridge` | [bridge(8)](https://manpages.debian.org/bookworm/iproute2/bridge.8.en.html) |

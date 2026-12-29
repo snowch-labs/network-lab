@@ -70,7 +70,7 @@
 <div class="step-body">
 <div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
-<p>This is the output of one run:</p><pre class="output output-fixed">1: lo: &lt;LOOPBACK&gt; mtu 65536 qdisc noop state DOWN group default qlen 1000
+<p>This is the output of one run:</p><pre class="output has-output output-fixed" tabindex="0" aria-label="The output of the command">1: lo: &lt;LOOPBACK&gt; mtu 65536 qdisc noop state DOWN group default qlen 1000
     link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00</pre><p>The command <em>ip netns exec</em> runs another command in a namespace: first its name, and then the command. There, <em>ip addr</em> sees only what belongs to web.</p><h3>A network namespace has its own</h3><ul>
 <li>interfaces, with their addresses</li>
 <li>routes and the list of <em>ip neigh</em></li>

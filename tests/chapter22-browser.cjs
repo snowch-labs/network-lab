@@ -15,7 +15,7 @@ const {serve} = require('./serve.cjs');
 const [root = '.work/web', ...wanted] = process.argv.slice(2);
 const SHOTS = process.env.SHOTS || '.work/shots', PORT = 8182, BASE = `http://127.0.0.1:${PORT}/network-lab/`, MINUTE = 60_000;
 // Steps in a terminal: [host, command, what its output must show]. Every command of this chapter runs on box.
-const NONE = /# [^\n]*\n$/, SILENT = /bytes of data\.\n\n--- [^\n]*\n1 packets transmitted, 0 received/, NOT_THERE = /Cannot find device|No such file or directory/;
+const NONE = /# [^\n]*\n$/, NOT_THERE = /Cannot find device|No such file or directory/;
 const NO_WAY = /\nping: connect: Network is unreachable\n/, NOBODY = /Destination Host Unreachable/, REPLY = /\n64 bytes from [^\n]* ttl=64 /;
 const box = (command, want) => ['box', command, want], quiet = (...commands) => commands.map(command => box(command, NONE));
 const inside = (name, command, want) => box(`ip netns exec ${name} ${command}`, want);
@@ -122,7 +122,7 @@ async function lesson(context, name, label, log) {
       await page.click('#step-2');
       await page.click('[data-run]');
       await page.waitForFunction(() => !document.querySelector('[data-run]').disabled, null, {timeout: MINUTE});
-      check((L.ranAgain ?? L.run).test(await text('[data-output]')) && await page.locator('[data-verdict]').isVisible(), 'a second run after Try it prints the same');
+      check((L.ranAgain ?? L.run).test(await text('[data-output]')) && await page.locator('[data-verdict]').isVisible(), L.ranAgain ? 'a second run after Try it still answers the question' : 'a second run after Try it prints the same');
       await page.click('#step-3');
     }
     if (L.putBack) {
@@ -192,7 +192,7 @@ async function manual(browser, log) {
   const context = await browser.newContext(), page = await context.newPage();
   await page.goto(BASE + 'lessons/22-task/');
   await page.waitForFunction(() => /are running/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 3 * MINUTE});
-  if (/\bpids?\b/i.test(await page.locator('main').innerText())) throw new Error('the task shows the word that the learner has to find');
+  if (/\bpids?\b/i.test(await page.locator('main').innerText() + await page.locator('script[data-lesson-manuals]').textContent())) throw new Error('the task shows the word that the learner has to find');
   await page.fill('#term-fix input', 'man ip-netns');
   await page.press('#term-fix input', 'Enter');
   await page.waitForFunction(() => document.querySelector('#manuals-dialog')?.matches(':popover-open') && document.querySelector('#manuals-dialog article[data-page^="ip-netns"]'));
