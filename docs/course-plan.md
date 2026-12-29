@@ -276,7 +276,7 @@ use for the number of routers left to pass. 8.5 says that the two are different.
 ### 9. Address translation
 
 New commands: `nft add rule ip nat postrouting oifname … masquerade` and `nft flush chain ip TABLE CHAIN` (9.1), `tcpdump -i any` and `nft add rule ip TABLE CHAIN ip saddr ADDRESS accept`
-(9.2), `wget -qO - ADDRESS`, `nft add rule ip nat prerouting tcp dport … dnat to …` and `tcpdump -q` (9.3). New words: private address, address translation or NAT, source address and
+(9.2), `wget -qO - ADDRESS`, `nft add rule ip nat prerouting iifname … tcp dport … dnat to …` and `tcpdump -q` (9.3). New words: private address, address translation or NAT, source address and
 destination address (9.1), port forward (9.3). New messages: `Connection refused` and `Connection timed out` of wget (9.3). The word `redirect` of nft is the answer of the task's manual question.
 **Drafted:** [chapters/nat.md](chapters/nat.md).
 
@@ -284,7 +284,8 @@ Relies on: `ip addr` (1.1), ping and its output (1.2), reading a manual page (2.
 `Destination Net Unreachable` (6.1, 7.1), and a firewall with its table, chain and rule, `nft list ruleset` and `nft delete table` (7.4).
 
 Tried in the guest: BusyBox has a web server, `httpd`, and `wget`, so the chapter needs no new program. Debian's BusyBox crashes when `wget` gets the option `-T`. A visitor that gets no answer gives up after three
-seconds with `net.ipv4.tcp_syn_retries` set to 1. In the office itself, the forward does not work: the reply goes around the router.
+seconds with `net.ipv4.tcp_syn_retries` set to 1. A port forward names the interface where visitors come in, or it also catches
+what the office sends to web servers outside.
 
 The learner adds rules to lists that are there, and empties a list. Chapter 10 makes tables and chains, takes one rule away, and teaches the order of rules. `policy drop` has one sentence in 9.2, and that the first
 rule that fits counts has one in a hint of 9.3.

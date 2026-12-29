@@ -17,7 +17,7 @@ command and output below was run in a real guest: see "What I verified".
 | Chapter 9 task | No (checked task) | — | A router without a way out and without rules, and a web server without a gateway |
 
 Commands this chapter teaches, in order: `nft add rule ip nat postrouting oifname INTERFACE masquerade` and `nft flush chain ip TABLE CHAIN` (9.1), `tcpdump -i any` and
-`nft add rule ip TABLE CHAIN ip saddr ADDRESS accept` (9.2), `wget -qO - ADDRESS`, `nft add rule ip nat prerouting tcp dport PORT dnat to ADDRESS:PORT` and `tcpdump -q` (9.3).
+`nft add rule ip TABLE CHAIN ip saddr ADDRESS accept` (9.2), `wget -qO - ADDRESS`, `nft add rule ip nat prerouting iifname INTERFACE tcp dport PORT dnat to ADDRESS:PORT` and `tcpdump -q` (9.3).
 New words: **private address**, **address translation** or **NAT**, **source address** and **destination address** (9.1), **port forward** (9.3). In the lists of nft: `postrouting`, `oifname` and `masquerade` (9.1), `input`, `policy drop`, `saddr` and `accept` (9.2), `prerouting`, `dport` and `dnat` (9.3).
 New messages: `Connection refused` and `Connection timed out`, both from wget (9.3). The word of the task's manual question is `redirect`.
 
@@ -318,6 +318,8 @@ PING 203.0.113.80 (203.0.113.80) 56(84) bytes of data.
 > eth0  Out IP 203.0.113.80 > 10.0.1.10: ICMP echo reply, id 41, seq 1, length 64
 > ```
 >
+> The first lines only say how tcpdump listens. *LINUX_SLL2* is the form in which it notes packets from all interfaces at once.
+>
 > Line 2 is what web gets. The pc's address is not in it anywhere.
 >
 > **How does r1 know which pc a reply is for?** It keeps a note about each conversation. For a ping, the note has the number after *id*. If two pcs use the same number, r1 changes one of them.
@@ -509,7 +511,7 @@ wget: can't connect to remote host (203.0.113.2): Connection refused
 > When a pc in the office asks first, r1 makes a note, and the reply finds its way. The visitor's packet comes first, and there is no note for it. So r1 needs a rule that says where it should go. Such a rule is a **port forward**:
 >
 > ```sh
-> nft add rule ip nat prerouting tcp dport 80 dnat to 10.0.1.80
+> nft add rule ip nat prerouting iifname eth1 tcp dport 80 dnat to 10.0.1.80
 > ```
 >
 > A **port** is a number in the packet that says which program on the host it is for. Web servers normally wait at port 80, and wget asks there when you name no other. Chapter 12 explains ports.
@@ -517,8 +519,11 @@ wget: can't connect to remote host (203.0.113.2): Connection refused
 > | Part | What it says |
 > |---|---|
 > | `ip nat prerouting` | The list *prerouting* in the table *nat*. A packet passes it when it comes in, before the router chooses a route |
+> | `iifname eth1` | For packets that come in through eth1, from the internet. *iif* is short for *input interface* |
 > | `tcp dport 80` | For packets to port 80. *dport* is short for *destination port*, and web pages travel over TCP, which chapter 13 explains |
 > | `dnat to 10.0.1.80` | Put this address in place of the destination. *dnat* is short for *destination NAT* |
+>
+> **The interface matters here too.** Without it, the rule would fit more than visitors: what the office itself sends to port 80 of any server on the internet would go to web too.
 >
 > With this rule, tcpdump on r1 shows the visitor's first packet and the first one back:
 >
@@ -538,7 +543,7 @@ wget: can't connect to remote host (203.0.113.2): Connection refused
 > **The port outside can be another one.** This rule sends port 8080 of r1 to port 80 of web:
 >
 > ```text
-> nft add rule ip nat prerouting tcp dport 8080 dnat to 10.0.1.80:80
+> nft add rule ip nat prerouting iifname eth1 tcp dport 8080 dnat to 10.0.1.80:80
 > ```
 >
 > The visitor then names the port after the address: `203.0.113.2:8080`. Without *:80* at the end of the rule, the packet would keep port 8080, and there no program waits on web.
@@ -567,7 +572,7 @@ wget: can't connect to remote host (203.0.113.2): Connection refused
 > 1. On r1, add the port forward:
 >
 >    ```sh
->    nft add rule ip nat prerouting tcp dport 80 dnat to 10.0.1.80
+>    nft add rule ip nat prerouting iifname eth1 tcp dport 80 dnat to 10.0.1.80
 >    ```
 >
 > 2. On the visitor, ask again:
@@ -613,7 +618,7 @@ printer ─┘         10.7.1.1  203.0.113.7       203.0.113.50
 >
 >    ```text
 >    nft flush chain ip nat prerouting
->    nft add rule ip nat prerouting tcp dport PORT dnat to ADDRESS:PORT
+>    nft add rule ip nat prerouting iifname INTERFACE tcp dport PORT dnat to ADDRESS:PORT
 >    ```
 >
 > Then choose **Check**.
@@ -623,6 +628,7 @@ The terminal starts on the visitor.
 | Check | Must |
 |---|---|
 | `visitor-gets-the-page` | pass |
+| `only-visitors-forwarded` | pass: the rule names the interface to the internet, or r1's address there |
 | `web-has-its-page`, `printer-has-its-page`, `still-shares-address` | pass (they were right) |
 | `visitor-gets-the-printer`, `list-is-there`, `a-rule-names-web`, `rule-is-for-8080`, `rule-names-port-80` | not needed to pass; they only choose a hint |
 
@@ -631,16 +637,17 @@ Hints:
 | Result | Hint |
 |---|---|
 | `web-has-its-page` or `printer-has-its-page` fails | web or the printer does not give its page in the office any more, and both did. Choose **Reset network**, and change only the list *prerouting* on r1. |
-| `still-shares-address` fails | The list *postrouting* on r1 changed, and it was right: it translates what goes out. Choose **Reset network**, and change only the list *prerouting*. |
 | `list-is-there` fails | r1 has no list *prerouting* in the table *nat* any more. Choose **Reset network**. Then empty the list, and leave the table where it is. |
-| `visitor-gets-the-page` passes | The visitor gets web's page now. Something else changed on the way: choose **Reset network**, and change only the list *prerouting* on r1. |
+| `still-shares-address` fails | The list *postrouting* on r1 changed, and it was right: it translates what goes out. Choose **Reset network**, and change only the list *prerouting*. |
+| `visitor-gets-the-page` passes | The visitor gets web's page now. But the rule fits more than visitors: what the office itself sends to this port of any server goes to web too. Empty the list *prerouting*, and add the rule again, with the interface where visitors come in. |
 | `visitor-gets-the-printer` and `a-rule-names-web` pass | There is a rule for web now, but the one for the printer still stands above it. r1 takes the first rule that fits. Empty the list *prerouting*, and add only the rule for web. |
 | `visitor-gets-the-printer` passes, first or second wrong check | The visitor still gets the printer's page. On r1, run `nft list ruleset`, and read the address after *dnat to*. Which host in the picture has it? |
 | The same, later wrong checks | The rule sends visitors to 10.7.1.30, the printer. web has 10.7.1.80, and its page is at port 80. Empty the list *prerouting*, and add the rule with web's address. |
 | `a-rule-names-web` fails | No rule sends visitors to web now. Add one to the list *prerouting*, for the port where they ask, with the address of web and its port. |
 | `rule-is-for-8080` fails | The rule names web, but it is not for port 8080, where the visitors ask. That number stands after *dport*. Empty the list *prerouting*, and add the rule again. |
 | `rule-names-port-80` fails | The rule sends port 8080 to web, but not to the port where web's page is, port 80. Empty the list *prerouting*, and write this port at the end of the rule, after a colon. |
-| Any other result | The rule for web is right. Something else changed on the way: choose **Reset network**, and change only the list *prerouting* on r1. |
+| `only-visitors-forwarded` fails | There is a rule for web, but it does not name the interface where the visitors come in. On r1, the routes show which one is on the internet's network, 203.0.113.0/24. Empty the list *prerouting*, and add the rule again. |
+| Any other result | The rule for web is there, but an earlier one in the list may fit first. Empty the list *prerouting*, and add only the right rule. If that does not help, choose **Reset network**. |
 
 Done: "Lesson 9.3 done. Visitors get web's page, and the printer is private again."
 
@@ -650,7 +657,7 @@ Answer (shown after three wrong checks):
 >
 > ```sh
 > nft flush chain ip nat prerouting
-> nft add rule ip nat prerouting tcp dport 8080 dnat to 10.7.1.80:80
+> nft add rule ip nat prerouting iifname eth1 tcp dport 8080 dnat to 10.7.1.80:80
 > ```
 
 Why this fix step is not the example: the visitors ask at port 8080 here, so the example's rule is for a port where nobody asks, and names a host that is not there.
@@ -663,8 +670,9 @@ Why this fix step is not the example: the visitors ask at port 8080 here, so the
 4. **BusyBox's `wget`,** which the guest has already, as it has the web server, BusyBox's `httpd`. curl comes with chapter 16. BusyBox's `wget` in Debian crashes with the option `-T`, so no command here uses it, and the visitor gets a
    short waiting time from the kernel (`net.ipv4.tcp_syn_retries`).
 5. **The printer has a page of its own.** So the wrong forward is something that the visitor sees, and publishing a device by mistake is a real danger.
-6. **What 16.6 and 16.7 need** is here: the packet's destination is changed and nothing inside it, the source stays the visitor's, and the port outside can differ from the one inside.
-7. **The order of rules in one hint.** A learner who adds the right rule below the wrong one still gets the printer. The hint says why in a sentence, and 10.2 teaches it.
+6. **The rule names the interface where visitors come in.** A forward for port 80 without it also catches what the office sends to web servers outside. The review of this chapter found that, in the guest. The fix step and the task refuse such a rule.
+7. **What 16.6 and 16.7 need** is here: the packet's destination is changed and nothing inside it, the source stays the visitor's, and the port outside can differ from the one inside.
+8. **The order of rules in one hint.** A learner who adds the right rule below the wrong one still gets the printer. The hint says why in a sentence, and 10.2 teaches it.
 
 ---
 
@@ -691,32 +699,33 @@ The terminal starts on r1. The task has two parts.
 > - r1 forwards packets, and it has a table *nat* with the lists *prerouting* and *postrouting*. Both are empty.
 > - web's page is at port 8080 of web. Visitors ask for it at 203.0.113.2, without naming a port.
 >
-> **Done when:** the pc gets a reply from the visitor, 198.51.100.50, and `wget -qO - 203.0.113.2` on the visitor prints *Welcome to the bookshop.* isp and the visitor belong to others, so leave them as they are.
+> **Done when:** the pc and the visitor get each other's page. On the pc, `wget -qO - 198.51.100.50` prints *Greetings from far away.* On the visitor, `wget -qO - 203.0.113.2` prints *Welcome to the bookshop.* isp and the visitor belong to others, so leave them as they are.
 >
 > Where to look: a way to the internet is a default route, in 5.2. The rule for what goes out is in 9.1, and the one for visitors in 9.3. If the visitor's request times out, read in 9.3 what web needs to answer.
 
 | Check | Must |
 |---|---|
-| `pc-reaches-visitor`, `visitor-gets-the-page` | pass |
+| `pc-reaches-visitor`, `pc-gets-a-page`, `visitor-gets-the-page` | pass |
 | `only-outside-changed` | pass: no rule changes the source address of packets that go into the office |
-| `isp-knows-no-office`, `visitor-as-it-was`, `web-has-its-page` | pass (they were right) |
+| `isp-knows-no-office`, `visitor-as-it-was`, `visitor-has-its-page`, `web-has-its-page` | pass (they were right) |
 | `lists-are-there`, `r1-knows-the-way-out`, `rule-for-outside`, `web-knows-the-way-back`, `a-rule-names-web`, `rule-is-for-80`, `rule-names-port-8080` | not needed to pass; they only choose a hint |
 
 Hints:
 
 | Result | Hint |
 |---|---|
-| `isp-knows-no-office` or `visitor-as-it-was` fails | A route on isp or on the visitor changed. They belong to others. Choose **Reset network**, and change only hosts in the office. |
+| `isp-knows-no-office`, `visitor-as-it-was` or `visitor-has-its-page` fails | Something on isp or on the visitor changed. They belong to others. Choose **Reset network**, and change only hosts in the office. |
 | `web-has-its-page` fails | web does not give its page in the office any more, and at first it did. Choose **Reset network**, and leave web's address and its program as they are. |
 | `lists-are-there` fails | r1 has lost one of the two lists in its table *nat*. Choose **Reset network**. To take a rule away, empty its list, and leave the table where it is. |
 | `r1-knows-the-way-out` fails | r1 has no default route through isp. Which address of isp is on the line between the two? |
 | `only-outside-changed` fails | A rule changes packets that go into the office too, so web would take every visitor for r1. Empty the list *postrouting*, and add only a rule for the interface that leads to isp. |
 | `pc-reaches-visitor` fails, `rule-for-outside` passes | r1 has its route and the rule for what goes out. Something else changed on the way: choose **Reset network**, and do the same steps once more. |
 | `pc-reaches-visitor` fails | r1 knows the way out, but no rule in *postrouting* puts in its address for packets that leave to isp. On r1, `ip route` shows which interface that is. |
+| `pc-gets-a-page` fails | The pc's pings go out now, but its requests for web pages do not. A rule in the list *prerouting* fits them too, and sends them somewhere else. Empty this list, and add a rule that also names the interface where visitors come in. |
 | `a-rule-names-web` fails | The pc reaches the internet. For visitors there is no rule yet that sends them to web. Add one to the list *prerouting*. |
 | `rule-is-for-80` fails | The rule names web, but it is not for port 80. That is where wget asks when nobody names a port. Empty the list *prerouting*, and add the rule again. |
 | `rule-names-port-8080` fails | The rule sends port 80 to web, but not to the port where web's page is. Look at the picture. Empty the list *prerouting*, and add the rule again. |
-| `web-knows-the-way-back` fails | The rule is right, and the visitor's packets get to web. They still have the visitor's address in them, and web has no route to it. On web, look at `ip route`. What does a host need to answer somebody outside its own network? |
+| `web-knows-the-way-back` fails | There is a right rule for visitors now. But their packets still have the visitor's address in them, and web has no route to it. On web, look at `ip route`. What does a host need to answer somebody outside its own network? |
 | Any other result | A rule sends visitors to web, but an earlier one in the list may fit first. Empty the list *prerouting*, and add only the right rule. If that does not help, choose **Reset network**, and do the same steps once more. |
 
 Passed: "Right. Part 1 is done. The office shares one address, and visitors find its page there."
@@ -728,7 +737,7 @@ Answer (shown after three wrong checks):
 > ```sh
 > ip route add default via 203.0.113.1
 > nft add rule ip nat postrouting oifname eth1 masquerade
-> nft add rule ip nat prerouting tcp dport 80 dnat to 10.7.1.80:8080
+> nft add rule ip nat prerouting iifname eth1 tcp dport 80 dnat to 10.7.1.80:8080
 > ```
 >
 > Then, on web:
@@ -739,7 +748,7 @@ Answer (shown after three wrong checks):
 
 **Part 2: find a word in the manual**
 
-> r1 has a page of its own, at port 8000. It should open at port 81 as well. For that, r1 must send packets for port 81 to another port on r1 itself, and a rule can do this without naming an address.
+> r1 has a page of its own, at port 8000. Visitors should get it at port 81 as well. One kind of rule is made for this: it always sends a packet to the router itself, whatever address the router has, and can change the port.
 >
 > **Which word stands in the rule, where a port forward has `dnat`?** Type it as the manual writes it.
 >
@@ -754,13 +763,13 @@ The learner types the word. The page takes `redirect`, also in capitals, in quot
 | Typed | Reply |
 |---|---|
 | `redirect` with other words around it, not a rule | Almost. The right word is in there. Type it alone. |
-| `dnat` | Not this one. It needs an address, and r1's can change. Look for the statement that always takes the host's own. |
+| `dnat` | Not this one. That is the word of a port forward. Look for its special form, which always takes the host's own address. |
 | `snat`, `masquerade` | Not this one. It changes where a packet comes from. Look for the statement that changes where it goes. |
 | `tproxy` | Not this one. It hands a packet to a program and does not change it. Look for the statement that changes the port. |
 | `fwd`, `dup` | Not this one. It sends a packet out of another interface. Look for the statement that changes the port. |
 | Anything else | Not this one. The section begins with four words that change addresses or ports. One of them is a special form of *dnat*. |
 
-Right: "**Right: redirect.** When part 1 is done, run this on r1:", with `nft add rule ip nat prerouting tcp dport 81 redirect to :8000` in a block, "and this on the visitor:", with `wget -qO - 203.0.113.2:81`. "The answer comes from r1 itself, although
+Right: "**Right: redirect.** When part 1 is done, run this on r1:", with `nft add rule ip nat prerouting iifname eth1 tcp dport 81 redirect to :8000` in a block, "and this on the visitor:", with `wget -qO - 203.0.113.2:81`. "The answer comes from r1 itself, although
 no program there waits at port 81."
 
 Answer (shown after three wrong tries): "The word is `redirect`."
@@ -774,7 +783,8 @@ Done: "Chapter 9 done. You connected an office through one address, in both dire
 3. **web waits at port 8080,** so the learner has to use both ports of the rule.
 4. **The tables and chains are there.** Making them is chapter 10, and typing the braces and semicolons on a phone would teach nothing here.
 5. **`redirect`, and not `snat`.** Whoever knows `dnat` can guess `snat` without the manual.
-6. **r1's own page** is there only so that the learner can try the word. It waits at port 8000, away from the port of the forward.
+6. **The visitor has a page too.** The check then sees whether the pc's own requests still go out, and a ping would not show it.
+7. **r1's own page** is there only so that the learner can try the word. It waits at port 8000, away from the port of the forward.
 
 ---
 
@@ -811,7 +821,7 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./nat-steps.mjs
 ```
 
-Of its 200 steps, 198 say what they expect, and each gave it. The other two only wait. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+Of its 224 steps, 222 say what they expect, and each gave it. The other two only wait. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
 one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines. Numbers after *id*, the visitor's port, and times change from run to run.
 
 **The example is not the answer (issue #20).** For 9.1 to 9.3, the steps file runs the example's commands and the Try it commands on
@@ -822,9 +832,9 @@ every host of the network to fix, and then the checks. The network was still bro
 - **9.2** pc-2 gets nothing, and r1 as well, because it has the blocked address. The four packets on r1. Two pcs that ping with the same number at the same time both get all their replies. In the network to fix, web sees 203.0.113.7. Accepted: this address on the
   list, with or without others that do no harm. Refused: r1's address alone; everybody; the whole network, which lets the stranger in; the table deleted; a change on r2.
 - **9.3** `Connection refused` without a rule, the page with it, and the four packets. Without the port at the end, port 8081 of r1 becomes 8081 of web, and is refused. When web has no gateway, or r1 has a firewall that drops, the visitor sees `Connection timed out` after three seconds. A request
-  from web itself to 203.0.113.2 gets no answer. Accepted: the rule for web, also with `iifname`. Refused: the right rule below the wrong one; an empty list; port 80 outside; no port, or the wrong one, inside; a change in *postrouting*.
+  from web itself to 203.0.113.2 is refused by r1. Without `iifname`, a request from the office to port 80 of a server outside gets no answer. Accepted: the rule for web, with `iifname` or with r1's address. Refused: that rule without either; the right rule below the wrong one; an empty list; port 80 outside; no port, or the wrong one, inside; a change in *postrouting*.
 - **Task** `Destination Net Unreachable` at first, and `timed out` until web has its gateway. Accepted: the four commands, in two orders; a rule for the office's addresses. Refused: only the first, the first two or the first three of them; web's port left out; the wrong port outside; the pc in place of web;
-  `masquerade` into the office in place of web's gateway; a route on isp. `redirect to :8000` gives r1's page at port 81.
+  `masquerade` into the office in place of web's gateway; a forward that also catches the pc's requests; a route on isp. `redirect to :8000` gives r1's page at port 81.
 
 **Memory.** With the largest network of the chapter up (the task, with five hosts), `free` shows 29 of 95 MB available. The networks took 10 to 17 seconds to build on this computer, with others running beside them.
 
