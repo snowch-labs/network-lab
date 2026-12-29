@@ -17,7 +17,7 @@ mountTask({
     checks: ['tcpdump-sees-none', 'desk-gets-answers', 'ann-gets-answers', 'cleo-gets-answers', 'ben-in-the-map', 'flood-goes-on'],
     hintChecks: ['program-at-eth0', 'program-at-eth1', 'other-at-eth0', 'other-at-eth1', 'ben-gets-none'],
     word: 'Right.',
-    notYet: 'Not yet: the packets of one host still come as far as tcpdump, or one of the others gets no answers.',
+    notYet: 'Not yet: the program on the shop should drop the packets of one host, and the others should get their answers.',
     hint(ok) {
       if (!ok['flood-goes-on']) return `<p>The pings have stopped at their source, and at first they came. Choose <strong>Reset network</strong>, and work only on the shop.</p>`;
       if (ok['other-at-eth0'] || ok['other-at-eth1']) return `<p>One of the interfaces has the program <code>no_icmp</code>, and there it drops the pings of everybody. Take it away, and use the file <code>/srv/blocked.o</code>. This shows which interface it is:</p><pre class="code-block code-form">ip link show</pre>`;

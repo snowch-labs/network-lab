@@ -282,7 +282,7 @@ Hints:
 | Result | Hint |
 |---|---|
 | `street-gets-the-page` fails | The street does not get the page of the library any more, and at first it did. Choose **Reset network**, and change only where the program is attached. |
-| `nothing-at-the-passer` fails | There is a program at eth0 of the passer now, and it drops the answers of the library there. Take it away on the passer, and work only on the library: `ip link set dev eth0 xdp off` |
+| `nothing-at-the-passer` fails | There is a program at eth0 of the passer now, and it does not belong there. Work only on the library, and take this one away on the passer. If you loaded it with *xdpgeneric*, use that word here too: `ip link set dev eth0 xdp off` |
 | `other-at-the-street` or `other-at-the-staff` passes | One of the interfaces has another program now, `drop_blocked`. Take it away there, and use the file `/srv/no-icmp.o`. This shows which interface it is: `ip link show` |
 | `program-at-the-street` and `program-at-the-staff` pass | The program is on the side of the street now. But it is still on the side of the staff too. Take it away there. If you loaded it with *xdpgeneric*, use that word here too: `ip link set dev eth1 xdp off` |
 | `program-at-the-street` passes | The program is only on the side of the street now, and that is right. But the pings do not go as they should. Did you load a program on the desk too? Look at its eth0, and take it away there. When there is none, choose **Reset network**. |
