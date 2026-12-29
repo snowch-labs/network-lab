@@ -577,7 +577,8 @@ bridge, with NAT to the outside and one published port: what a container runtime
 the way out · a port for visitors, and for the host itself · the containers come back with each other's address.
 It explains `ip daddr`, `mkdir`, `$1` in a file, and `httpd -h FOLDER`. No chapter relies on it.
 
-Practice (optional): **Find the fault, inside Linux.** Planned, as `site/practice/find-the-fault-inside-linux`. The same idea, with namespaces, VLANs, tunnels and traffic control.
+Practice (optional): **Find the fault, inside Linux.** **Online**, from [practice/find-the-fault-inside-linux.md](practice/find-the-fault-inside-linux.md). The same idea, with 12 faults from chapters 22 to 25: two containers on a host, two VLANs over two trunks,
+a WireGuard tunnel, and a limit at each end of a thin line. It explains `httpd -h FOLDER`. No chapter relies on it.
 
 ### 22. Namespaces, veth and bridges
 

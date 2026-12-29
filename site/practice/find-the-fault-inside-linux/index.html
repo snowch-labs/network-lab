@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Practice: Find the fault, inside Linux · Part 5 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=7c51f840f478">
+<link rel="stylesheet" href="../../shell/app-status.css?v=7c51f840f478">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=7c51f840f478">
+<link rel="stylesheet" href="../../network-lab.css?v=7c51f840f478">
+<script src="../../theme.js?v=7c51f840f478"></script>
+<script src="../../lessons/machine/libv86.js?v=7c51f840f478"></script>
+<script type="module" src="page.mjs?v=7c51f840f478"></script>
+<script type="module" src="../../app.mjs?v=7c51f840f478"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 5: Inside Linux networking</span></p>
+<article id="practice" class="lab-lesson" data-lesson="practice-5">
+<h1 aria-describedby="lesson-place">Practice: find the fault, inside Linux</h1>
+<div class="intro">
+<p>In a real network, somebody only says what does not work, and you find out why. Here, one thing is broken in a network with containers, VLANs, a tunnel and limits.</p>
+<p>The page chooses it at random from 12 faults, and all of them are faults that you know from chapters 22 to 25. You also need what chapters 1 to 12 taught about addresses, routes and ports. There are no points and no clock. The page is optional.</p>
+<p>The page remembers which faults you have found, and which one you are looking for. The network itself lives in this tab only, so after a reload the page builds it again, with the same fault.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="practice-report" aria-labelledby="fault-title">
+<h2 id="fault-title" tabindex="-1">What does not work</h2>
+<blockquote data-say>The page chooses a fault when it has loaded. This needs JavaScript.</blockquote>
+<p>One thing is wrong, in one place. Find it, and mend it there.</p>
+</section>
+<figure class="net-figure">
+<figcaption class="net-caption">A firm that repairs pianos: the house with box and the switch, and below it the line to the workshop</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 626" role="img" aria-label="box is a machine with two containers, orders with 10.30.10.50 and web with 10.30.20.80. Their cables end at v-orders and v-web in the switch sw on box. A trunk with VLANs 10 and 20 joins sw, at eth0, to eth0 of switch. The desk, 10.30.10.10, is at eth1 of switch in VLAN 10, and the guest, 10.30.20.10, at eth2 in VLAN 20. At eth3 is a trunk to eth0 of r1, which has 10.30.10.1 and 10.30.20.1. eth1 of r1 has 203.0.113.1 on the line to eth1 of r2, 203.0.113.2. The tunnel wg0 goes over this line. r2 has 10.30.40.1 at eth0, and the workshop has 10.30.40.10."><rect class="net-switch" x="6" y="22" width="360" height="152" rx="12"/><line class="net-wire" x1="90" y1="74" x2="90" y2="80"/><line class="net-wire" x1="90" y1="96" x2="90" y2="130"/><line class="net-wire" x1="282" y1="74" x2="282" y2="80"/><line class="net-wire" x1="282" y1="96" x2="282" y2="130"/><line class="net-wire" x1="186" y1="158" x2="186" y2="206"/><line class="net-wire" x1="62" y1="234" x2="62" y2="274"/><line class="net-wire" x1="310" y1="234" x2="310" y2="274"/><line class="net-wire" x1="186" y1="234" x2="186" y2="352"/><line class="net-wire" x1="186" y1="392" x2="186" y2="470"/><line class="net-wire" x1="186" y1="510" x2="186" y2="556"/><text class="net-name" x="16" y="14">box</text><rect class="net-box" x="30" y="34" width="120" height="40" rx="8"/><text class="net-name" x="90" y="60" text-anchor="middle">orders</text><text class="net-addr" x="90" y="90" text-anchor="middle">10.30.10.50</text><text class="net-label" x="98" y="114">v-orders, 10</text><rect class="net-box" x="222" y="34" width="120" height="40" rx="8"/><text class="net-name" x="282" y="60" text-anchor="middle">web</text><text class="net-addr" x="282" y="90" text-anchor="middle">10.30.20.80</text><text class="net-label" x="290" y="114">v-web, 20</text><rect class="net-switch" x="36" y="130" width="300" height="28" rx="14"/><text class="net-label" x="186" y="149" text-anchor="middle">sw</text><text class="net-label" x="196" y="170">eth0</text><text class="net-label" x="196" y="192">trunk: 10 and 20</text><text class="net-label" x="176" y="200" text-anchor="end">eth0</text><rect class="net-switch" x="36" y="206" width="300" height="28" rx="14"/><text class="net-label" x="186" y="225" text-anchor="middle">switch</text><rect class="net-box" x="6" y="274" width="112" height="40" rx="8"/><text class="net-name" x="62" y="300" text-anchor="middle">desk</text><text class="net-addr" x="62" y="332" text-anchor="middle">10.30.10.10</text><text class="net-label" x="70" y="254">eth1, 10</text><rect class="net-box" x="254" y="274" width="112" height="40" rx="8"/><text class="net-name" x="310" y="300" text-anchor="middle">guest</text><text class="net-addr" x="310" y="332" text-anchor="middle">10.30.20.10</text><text class="net-label" x="318" y="254">eth2, 20</text><text class="net-label" x="176" y="250" text-anchor="end">eth3</text><text class="net-label" x="192" y="300">trunk</text><text class="net-label" x="176" y="346" text-anchor="end">eth0</text><rect class="net-box" x="130" y="352" width="112" height="40" rx="8"/><text class="net-name" x="186" y="378" text-anchor="middle">r1</text><text class="net-addr" x="250" y="368">10.30.10.1</text><text class="net-addr" x="250" y="386">10.30.20.1</text><text class="net-label" x="176" y="408" text-anchor="end">eth1</text><text class="net-addr" x="196" y="408">203.0.113.1</text><text class="net-label" x="196" y="434">line, with the tunnel wg0</text><text class="net-label" x="176" y="462" text-anchor="end">eth1</text><text class="net-addr" x="196" y="462">203.0.113.2</text><rect class="net-box" x="130" y="470" width="112" height="40" rx="8"/><text class="net-name" x="186" y="496" text-anchor="middle">r2</text><text class="net-label" x="176" y="526" text-anchor="end">eth0</text><text class="net-addr" x="196" y="526">10.30.40.1</text><rect class="net-box" x="130" y="556" width="112" height="40" rx="8"/><text class="net-name" x="186" y="582" text-anchor="middle">workshop</text><text class="net-addr" x="186" y="614" text-anchor="middle">10.30.40.10</text></svg>
+</figure>
+<details class="practice-part" open><summary><h2>The plan</h2></summary>
+<p>This is how the network is when everything works. Compare it with what you find.</p>
+<p>The house has two VLANs: 10 for the staff, and 20 for customers and the web page. The workshop is in another street.</p>
+<ul class="practice-plan">
+<li><strong>box:</strong> a machine with two containers, which are the namespaces orders and web. In both, the loopback is on. Its switch sw has three ports: <code>v-orders</code> in VLAN 10, <code>v-web</code> in VLAN 20, and <code>eth0</code>, a trunk for both. box itself has no address.</li>
+<li><strong>orders</strong> (on box): <code>orders-in</code> with 10.30.10.50/24, default route to 10.30.10.1. It gives the list of orders at port 80.</li>
+<li><strong>web</strong> (on box): <code>web-in</code> with 10.30.20.80/24, default route to 10.30.20.1. It gives the web page of the firm at port 80.</li>
+<li><strong>switch:</strong> its switch is br0, with four ports. <code>eth0</code> is the trunk to box, and <code>eth3</code> the trunk to r1, both for VLANs 10 and 20. <code>eth1</code> is for the desk, in VLAN 10, and <code>eth2</code> for the guest, in VLAN 20.</li>
+<li><strong>desk:</strong> 10.30.10.10/24, default route to 10.30.10.1.</li>
+<li><strong>guest:</strong> a laptop for customers in the waiting room. 10.30.20.10/24, default route to 10.30.20.1.</li>
+<li><strong>r1:</strong> 10.30.10.1/24 at <code>eth0.10</code>, 10.30.20.1/24 at <code>eth0.20</code>, and 203.0.113.1/24 at <code>eth1</code>. It forwards, and sends packets for 10.30.40.0/24 into the tunnel <code>wg0</code>.</li>
+<li><strong>r2:</strong> 10.30.40.1/24 at <code>eth0</code>, and 203.0.113.2/24 at <code>eth1</code>. It forwards, and sends packets for 10.30.10.0/24 and 10.30.20.0/24 into the tunnel <code>wg0</code>.</li>
+<li><strong>workshop:</strong> a pc with 10.30.40.10/24, default route to 10.30.40.1.</li>
+</ul>
+<p><strong>The web servers.</strong> A small program, httpd, gives the pages in a folder. The folder of orders is <code>/srv/orders</code>, and that of web is <code>/srv/web</code>. This command starts it in the namespace web:</p>
+<pre class="code-block practice-code">ip netns exec web httpd -h /srv/web</pre>
+<p>If you stop one with <em>pkill httpd</em>, you stop both. Then start both again.</p>
+<p><strong>The tunnel</strong> is made with WireGuard. On r1 and on r2, the private key is in the file <code>/etc/wireguard/private.key</code>, and the port is 51820.</p>
+<ul class="practice-plan">
+<li>The public key of r1:<pre class="code-block practice-code">2V819/OxJgFKN6UkuVONvCUwvLnnFK2kWkN6MDI96gA=</pre>On r2, its <em>allowed ips</em> are 10.30.10.0/24 and 10.30.20.0/24.</li>
+<li>The public key of r2:<pre class="code-block practice-code">isGWEk/TfHi0JRnGV4pRde1sWy6/23U4BA4WM7kJMnM=</pre>On r1, its <em>allowed ips</em> are 10.30.40.0/24.</li>
+</ul>
+<p>To change such a list you need the key of the other end: on r2 that of r1, and on r1 that of r2. Below the terminal there is a command for each of the two keys. Tap it, and add the networks, with a comma between them and no space. If <em>wg show</em> has not changed after that, you took the wrong one.</p>
+<p><strong>The limits.</strong> The line between r1 and r2 is thin, so each of them limits what it sends there. Both have this setting, at <code>eth1</code>. No other host has a setting of tc, and no container either.</p>
+<pre class="code-block practice-code">tc qdisc replace dev eth1 root tbf rate 2mbit burst 10kb latency 100ms</pre>
+<p><strong>What should work:</strong></p>
+<ul class="practice-plan">
+<li>The list of orders opens at the desk and in the workshop. This prints <em>Orders of today: two pianos.</em><pre class="code-block practice-code">wget -qO - 10.30.10.50</pre></li>
+<li>The web page opens for the desk, the guest and the workshop. This prints <em>We repair pianos.</em><pre class="code-block practice-code">wget -qO - 10.30.20.80</pre></li>
+<li>The long price list opens in the workshop. It ends with <em>This is the last price.</em><pre class="code-block practice-code">wget -qO - 10.30.20.80/prices.txt</pre></li>
+<li>orders and web answer at once. For the desk, a ping to one takes about as long as a ping to the other.</li>
+</ul>
+<p>If a command does not come to an end, choose <strong>Stop</strong>.</p>
+</details>
+<details class="practice-part" open><summary><h2>The order of checking</h2></summary>
+<p>Begin on the host that has the trouble, and find out how far it gets. Then go through these points in this order. Tick what is good, so that you know how far you are.</p>
+<ol class="practice-order">
+<li><label><input type="checkbox" data-note="namespace"> <strong>Namespace.</strong></label> Does each container have its end of a cable (<a href="../../lessons/22-2/">lesson 22.2</a>), and does its web server run in it (<a href="../../lessons/22-1/">lesson 22.1</a>)? To see who listens in web, run <code>ss</code> there:<pre class="code-block practice-code">ip netns exec web ss -ltn</pre></li>
+<li><label><input type="checkbox" data-note="port"> <strong>Switch.</strong></label> Is every interface on, and each end in its switch (<a href="../../lessons/22-3/">lesson 22.3</a>)? There is one switch on box, and one on switch.</li>
+<li><label><input type="checkbox" data-note="vlan"> <strong>VLAN.</strong></label> Is each port in the VLAN of the plan (<a href="../../lessons/23-1/">lesson 23.1</a>)? Does each trunk carry both, at both ends (<a href="../../lessons/23-2/">lesson 23.2</a>)?</li>
+<li><label><input type="checkbox" data-note="address"> <strong>Address and route.</strong></label> Is each address at the right interface (<a href="../../lessons/23-3/">lesson 23.3</a>)? Is there a way there and a way back, for the containers too (<a href="../../lessons/5-5/">lesson 5.5</a>)?</li>
+<li><label><input type="checkbox" data-note="tunnel"> <strong>Tunnel.</strong></label> Do the two ends know each other, and does each one let the other have the right networks (<a href="../../lessons/24-2/">lesson 24.2</a>)?</li>
+<li><label><input type="checkbox" data-note="queue"> <strong>Queue.</strong></label> Does an interface hold packets back (<a href="../../lessons/25-3/">lesson 25.3</a>), or not let some of them out (<a href="../../lessons/25-2/">lesson 25.2</a>)? <em>noqueue</em> means that there is no setting. Compare with the plan, and with a host that does the same work. The times alone do not tell you, because every device has its own.</li>
+</ol>
+</details>
+<section class="project-bench" aria-labelledby="bench-title">
+<h2 id="bench-title">The hosts</h2>
+<div class="term" id="term-practice" data-terminal="practice"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-hint>Hint</button> <button type="button" data-reset-network>Reset network</button> <button type="button" data-another>Another fault</button></div>
+<div role="log" aria-label="Hints" data-hint-box hidden><ol class="practice-hints" data-hints></ol></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-answer>Give up, and show the answer</button></p>
+<p>Reset network builds the network again with the same fault.</p>
+</section>
+<section aria-labelledby="found-title">
+<h2 id="found-title">The faults you have found</h2>
+<p data-count role="status">None yet.</p>
+<details class="step-more" data-found hidden><summary>Show them</summary><ul data-found-list></ul></details>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Practice done.</strong> You found all 12 faults, and each time you knew only what did not work.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this practice again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-netns.8","note":"Lists the namespaces, and runs a command in one."},{"page":"ip-link.8","note":"Shows and changes interfaces: on or off, in which switch, in which namespace."},{"page":"bridge.8","note":"Shows the ports of a switch and their VLANs, and changes the VLANs."},{"page":"ip-address.8","note":"Shows, adds and takes away addresses."},{"page":"ip-route.8","note":"Shows the routes, and adds, changes and takes them away."},{"page":"wg.8","note":"Shows a WireGuard tunnel, and changes its settings."},{"page":"tc.8","note":"Shows and changes the settings for what leaves an interface."},{"page":"tc-tbf.8","note":"The limit that r1 and r2 have."},{"page":"ss.8","note":"Shows where programs listen."},{"page":"ping.8","note":"Asks a host for a reply."},{"page":"traceroute.1","note":"Shows the routers on the way."},{"page":"tcpdump.8","note":"Shows the packets that a host sends and gets."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../lessons/26-task/">Chapter 26 task: One line there, and one line back</a><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software on this page</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/587ab1952e33885c70de49a0a148fff9026d7c53">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
