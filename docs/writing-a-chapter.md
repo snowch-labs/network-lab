@@ -79,7 +79,7 @@ something about the work itself, add it here in the same pull request.
 - **Where the learner traces,** set `net.ipv4.icmp_ratelimit` to 0 on every host that answers, the server too: Linux limits how often a host sends ICMP errors, so a second trace soon after the first
   one shows stars. Run the trace several times in a row in the steps file. Where the way back is another one, set `net.ipv4.icmp_errors_use_inbound_ifaddr` to 1 on
   the routers, or the trace shows an address that is not on the way. Leave the limit as it is where a lesson needs *Destination Net Unreachable* (see chapter 7 in the plan).
-- `lab.bin.gz` is 35 MB since chapter 8. A pull request with a new machine commits it once, at the end. The site stays under 60 MB.
+- `lab.bin.gz` is 39.8 million bytes (38 MB on the page) since chapter 24. A new machine changes the size in `site/app.mjs` and `site/how-it-works/` too. A pull request with a new machine commits it once, at the end. The site stays under 60 MB.
 - `lab.bin.gz`, `files.sha256`, the size in `machine.mjs`, the build time in `NOTICE.txt`, `packages.txt` and `LICENCES-guest.txt` come from one build of the
   newest main. `coursesnap.mjs` prints the command for `files.sha256`.
 - Four emulators at once run at less than half speed. Long runs go in the background.

@@ -27,7 +27,7 @@ for b in dash bash ip bridge tc ss bird birdc tcpdump iperf3 nft ping traceroute
   ldd $p 2>/dev/null | awk '/=>/ {print $3} /ld-linux/ {print $1}' | while read l; do [ -f "$l" ] && echo "$l" >> /tmp/guest-files && cp -Ln "$l" $R/lib/ 2>/dev/null || true; done
 done
 mkdir -p $R/lib/i386-linux-gnu; cp -L /lib/ld-linux.so.2 $R/lib/; for l in $R/lib/*.so*; do ln -sf ../$(basename $l) $R/lib/i386-linux-gnu/; done
-# The programs of chapters 8 and 12 and the libraries that only they need: 26 MB, and the guest's files are in its memory.
+# The programs from chapter 8 on and the libraries that only they need: they are large, and the guest's files are in its memory.
 # So they are in a compressed image, /sw.img, which init mounts at /sw, with a link to each file from its usual place.
 # The kernel then keeps in memory only what is in use.
 SW=/sw-root; mkdir -p $SW/bin $SW/lib

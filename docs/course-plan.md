@@ -368,7 +368,7 @@ they have to answer everybody, and ss shows them under names of their own. Both 
 ### 13. TCP connections
 
 13.2 and 13.5 were added on 2026-12-28. 14.2 relies on the numbers of 13.2, and 13.5 on connection state
-(10.3). The lessons say in a sentence that the repeated lines of 13.2 are TCP trying again (14.2). **Drafted:** [chapters/tcp-connections.md](chapters/tcp-connections.md).
+(10.3). The lessons say in a sentence that the repeated lines of 13.2 are TCP trying again (14.2). **Online**, from [chapters/tcp-connections.md](chapters/tcp-connections.md).
 
 New commands: `tcpdump -n tcp`, `nc -v` and `nc -N` (13.1), `tcpdump -n -r FILE` (13.2), `ss -tan` and `ss -tanp` (13.3), `reject` in a rule of nft (13.4), and `ss -tno` (13.5).
 New words: connection, flags, SYN, ACK, reset (13.1), sequence number (13.2), state of a connection, FIN (13.3), reject (13.4), keepalive (13.5). In tcpdump: `Flags` with `S`, `.`, `P`, `F` and `R` (13.1), `seq` and `ack` (13.2), and `win` and `options [mss 1460]` in a sentence each (13.1), for chapter 15. In ss: `ESTAB`,
@@ -561,8 +561,8 @@ the other side notices after the hold time, so a trace prints lines with `*` for
 
 ### 21. Failure and convergence
 
-21.4 was added on 2026-12-28. The routers find each other by multicast (17.1). The guest needs a program for VRRP,
-such as keepalived; not tried yet.
+21.4 was added on 2026-12-28. The routers find each other by multicast (17.1). The program for VRRP is
+keepalived, in the guest since the machine of chapter 24.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
