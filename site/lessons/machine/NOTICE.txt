@@ -16,7 +16,9 @@ lab.bin.gz
   the Linux kernel 6.1.0-59-686 (GNU GPL version 2) and Debian packages including busybox-static,
   bash, dash, iproute2, iputils-ping, traceroute, tcpdump, util-linux, tini, procps, kmod, bird2,
   iperf3, nftables, ethtool, dnsmasq-base (GNU GPL version 2 or 3), unbound (BSD-3-Clause),
-  bind9-dnsutils (MPL 2.0) and isc-dhcp-client (MPL 2.0), each under its own licence. The machine was built by
+  bind9-dnsutils (MPL 2.0), isc-dhcp-client (MPL 2.0), netcat-openbsd (BSD-3-Clause), socat (GNU GPL version 2),
+  wireguard-tools (GNU GPL version 2), and openssh-client and openssh-server (the OpenSSH licence, of the BSD kind), each
+  under its own licence. The machine was built by
   spike/v86/guest/build-min.sh in https://github.com/snowch-labs/network-lab, from Debian's
   binary packages, on 29 December 2026 (at 20261229T051132Z) from the Debian 12 archive of
   that day. The Debian packages in the guest, with each binary package's version and its
@@ -29,6 +31,10 @@ lab.bin.gz
   https://snowch-labs.github.io/network-lab/lessons/machine/LICENCES-guest.txt
   One library is not Debian's: libicudata.so.72, the data tables of ICU (libicu72). In its place is an
   empty library of the same name, made by build-min.sh, because no program here reads the tables.
+  One program is not Debian's binary: keepalived 2.2.7 (GNU GPL version 2 or later). build-min.sh built it from
+  Debian's unchanged source package keepalived 1:2.2.7-1, without its parts for load balancing, SNMP, systemd,
+  iptables and nftables. The options are in packages.txt. Its source is at
+  https://snapshot.debian.org/package/keepalived/1:2.2.7-1/
   To fetch the source of a package, open https://snapshot.debian.org/package/SOURCE/VERSION/
   with the source package and source version from the list, for example
   https://snapshot.debian.org/package/iproute2/6.1.0-3/ ; the same sources are also at
