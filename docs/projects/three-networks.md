@@ -91,7 +91,7 @@ Tabs: r1, r2, r3, pc. Closed hints:
 
 Any costs are right that keep the old line out of use.
 
-Three hints come first at every step, for each router in turn:
+Three hints come first at every step, but for one in step 4. Each is tried for all routers before the next one:
 
 | Result | Hint |
 |---|---|
@@ -222,8 +222,8 @@ The four files, for the reviewer. North on r2 lets 10.7.1.0/24 (given) and 10.7.
 | `HOST-tells-the-right-networks` for r2, r3, r4 and r5 | pass |
 | `north-goes-through-east`, `south-goes-through-east` | pass: traces from the pc and from the archive |
 | `r3-spares-the-satellite`, `south-has-the-spare-ways` | pass: the way over the satellite is known at both ends |
-| `r4-keeps-its-numbers` | pass: the page says to change nothing on r4. Another number there does nothing at first, but after an emergency r4 would not go back to the radio link |
-| Those of step 2 | pass |
+| `r4-keeps-its-numbers` | pass: the page says to change nothing on r4. Another number there may do nothing at first. But after an emergency r4 might not go back to the radio link |
+| Those of step 2, but for `pc-reaches-archive`, which the trace covers | pass |
 
 **How a check reads a filter.** `/etc/lab/filters` on each router starts a second BIRD for a moment, which talks to nobody. It has a route to each of 18 networks, and asks the filter from the learner's file about each. So the check compares what a filter does, and not how it is written. It also sees what the normal state does not show: North tells East about South's network only in an emergency, because its own way there leads through East.
 
@@ -345,13 +345,16 @@ Every pair of times is right that fits the wishes: 200 milliseconds or more, two
 
 | Result | Hint |
 |---|---|
-| A filter or something in North has changed | It was right. |
+| A filter, r4's local preference or something in North has changed | It was right. |
 | `HOST-asks-for-bfd` fails | On this router, the session does not ask for BFD. |
 | `r4-hears-r5` or `r5-hears-r4` fails | Both ends ask, but do not hear each other yet. |
 | `…-sends-at-most-five`, `…-forgives-one-packet`, `…-notices-within-a-second` fails | Which wish the times do not fit. |
+| A session is not up | Count to ten, and check again. |
 | `others-may-use-the-satellite` fails | A rule on r3 is too wide. |
 | `copies-arrive` fails | A router on the usual way refuses the copies. |
 | `copies-stay-off-the-satellite` fails | A route looks only at where a packet goes. From the third wrong Check on: the word is *from*, and the three types. |
+| A way of step 3 fails | The hint of step 3. |
+| Any other result, in steps 2 to 5 | A host does not reach another one yet. Count to ten, and check again. |
 
 Why this is not the task of chapter 21 again: there the times are given, and the faults are to be found. Here the learner works the times out, and the second half is new.
 
@@ -360,7 +363,7 @@ Why this is not the task of chapter 21 again: there the times are given, and the
 ## Decisions
 
 1. **Five routers, and not the six of the spike's ring.** Only one of three networks needs more than one router to show what a network inside is. The sixth would take 3 MB and ten seconds of building on a slow phone, and show nothing new.
-2. **BGP between the routers of one network** is not in a lesson. With two routers at the edge of North there is no way around it, so step 2 explains it in one paragraph. What is new for the learner is one number. The rest (`next hop self`, and that only routes from outside are passed on) is in BIRD's main file.
+2. **BGP between the routers of one network** is not in a lesson. With two routers at the edge of North there is no way around it, so step 2 explains it in one paragraph. What is new for the learner is one number. The rest (`next hop self`, and that only routes from outside are passed on) is in `extra.conf`, which BIRD's main file takes in.
 3. **The numbers on `lo`** make OSPF worth its work: the sessions inside need it.
 4. **A customer in place of "customer first".** North prefers East because East pays. South wants to save the satellite. Two reasons lead to the same way, from both ends, and each owner can decide only for its own packets.
 5. **North and East lose each other when the line between r2 and r4 breaks.** That is what South's wish means, and the page says so.
@@ -369,7 +372,7 @@ Why this is not the task of chapter 21 again: there the times are given, and the
 8. **The rule for the copies** is the step for the manual. It cannot be done with a route or a filter of BGP, because both look at the destination. A firewall could do it, and the page asks for a rule.
 9. **The link falls silent only in step 5,** when pings with less than half a second between them have crossed it for three seconds.
 
-10. **A route over the satellite off by hand is refused,** as is a typed route: South wants the spare way to be ready.
+10. **Turning the satellite off by hand is refused,** and so is a typed route: South wants the spare way to be ready.
 11. **r5 takes the false route of step 4.** Its rule guards only South's own network. So the page says that North does not take it, and not that nobody does.
 12. **A stricter filter in step 3 is right too.** When r2 takes only the networks of East and South, the false route of step 4 cannot get in. `begin-4` waits for it, ends with an error, and
     the page builds step 4 from nothing, with the course's own files. The step works, but this learner's filter is gone.
@@ -401,7 +404,7 @@ node bench/first-network.mjs --steps ./three-networks-steps.mjs
 - **Step 3** Accepted: a higher number for the way through East, or a lower one for the satellite. Refused: North's number alone; the neighbour's own network in a filter; a network of North announced by South; the satellite turned off, or its routes refused; a typed route; another number on r4.
 - **Step 4** Accepted: a filter written in another way. Refused: the wrong network at a door, and *=* in place of *~*.
 - **Step 5** Accepted: 200 and 5, 300 and 3, 500 and 2, and each of the three types of rule. Refused: 400 and 3, 100 and 3, 900 and 1, BFD at one end, a rule about where packets go, one for all of East, and one on r4.
-- **The emergency:** with 300 and 3, 10 of 70 pings were lost when the link fell silent, ten pings in a second. Without BFD, 92 of 150 were lost. The copies got *Packet filtered* from r3, and all other packets went over the satellite. When the link worked again, everything went back.
+- **The emergency:** with 300 and 3, 10 of 70 pings were lost when the link fell silent, ten pings in a second. Without BFD, 92 of 150 were lost. The copies got *Packet filtered* from r3, and all other packets to South went over the satellite. When the link worked again, everything went back.
 - **Memory:** with step 5 up, `free` shows 18 of 95 MB available.
 - **Time:** the start of step 5 took 66 and 74 seconds from nothing, beside two or three other guests.
 - **The page:** `tests/three-networks-browser.cjs`, all five steps at 390 px light and 1200 px dark.
