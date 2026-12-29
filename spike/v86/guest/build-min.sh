@@ -68,8 +68,9 @@ echo '# no disks' > $R/etc/fstab   # dhclient-script reads it
 sed 's/^#timeout 60;/timeout 10;/' /etc/dhcp/dhclient.conf > $R/etc/dhcp/dhclient.conf; grep -q '^timeout 10;' $R/etc/dhcp/dhclient.conf; cp /etc/dhcp/dhclient-exit-hooks.d/rfc3442-classless-routes $R/etc/dhcp/dhclient-exit-hooks.d/
 cp -r /src/etc/. $R/etc/; mkdir -p $R/etc/dnsmasq.d   # the settings that are the same in every lab
 mksquashfs $SW $R/sw.img -comp zstd -Xcompression-level 19 -all-root -no-progress -quiet >/dev/null; mkdir -p $R/sw
-# The Debian packages whose files are now in the guest, with their versions. manuals/check.py
-# checks that each manual page marked in_guest comes from the same version (spike/v86/guest/packages.txt).
+# The Debian packages whose files are now in the guest, with their versions. Shared's platform/manuals
+# check.py (manual_set.py check) checks that each manual page marked in_guest comes from the same
+# version (spike/v86/guest/packages.txt).
 # Each line: binary package, its version, its source package, the source version.
 echo /bin/busybox /lib/ld-linux.so.2 /boot/vmlinuz-* | tr ' ' '\n' >> /tmp/guest-files
 {
