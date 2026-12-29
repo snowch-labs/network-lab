@@ -27,7 +27,7 @@ Each lesson's idea in one sentence:
 - **21.1** A router that sees its own link go off changes to its next best way in a fraction of a second.
 - **21.2** When a link looks fine and nothing gets through, only a timer notices, and packets are lost until it runs out.
 - **21.3** With BFD, two routers listen for each other many times a second, so they notice in less than a second.
-- **21.4** With VRRP, two routers share one gateway address: one holds it, and the other takes it over when the first one falls silent.
+- **21.4** With VRRP, two routers share one gateway address: one holds it, and the other takes it over when it hears nothing more from the first one.
 
 How to read this draft: quoted text (`>`) is what the learner reads. In the tables and the "Should work" lines, a command
 stands inside the sentence to save space; on the page, a command with arguments gets a block of its own, as the shared
@@ -92,7 +92,9 @@ PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
 rtt min/avg/max/mdev = 1.299/2.385/22.800/1.811 ms
 ```
 
-> The numbers in your output are a little different. Each lost ping stands for 0.02 seconds. So count: 500 minus the pings that were *received*, times 0.02. In the run above, 8 pings are missing, and that is 0.16 seconds without a connection.
+> The numbers in your output are a little different. Each lost ping stands for 0.02 seconds. Take the number of *received* pings away from 500, and multiply by 0.02. In the run above, 8 pings are missing, and that is 0.16 seconds without a connection.
+>
+> On a slow computer, two more words can stand in the output. *+1 errors* means that a router sent an error message in place of a reply. *pipe 2* means that two pings were on the way at the same time.
 >
 > **What the routers did in this time:**
 >
@@ -113,7 +115,7 @@ rtt min/avg/max/mdev = 1.299/2.385/22.800/1.811 ms
 
 > The lesson is done when you mend the network in the last step.
 >
-> 1. Ping again from the pc. Right after that, ask r1 for its session with r2. With a name at the end, BIRD shows only this one:
+> 1. Ping again from the pc. Within ten seconds after that, ask r1 for its session with r2. With a name at the end, BIRD shows only this one:
 >
 >    ```sh
 >    ping -q -i 0.02 -c 500 10.0.2.10
@@ -125,7 +127,7 @@ rtt min/avg/max/mdev = 1.299/2.385/22.800/1.811 ms
 >
 >    While the link is off, the state is *Idle*, and the message is *Error: Neighbor lost*.
 >
-> 2. On the pc, look at the way while the link is off, and once more half a minute later:
+> 2. Right after step 1, trace the way from the pc. Trace it once more half a minute later:
 >
 >    ```sh
 >    traceroute -n -q 1 -w 1 10.0.2.10
@@ -151,7 +153,7 @@ pc ───── r1 ─ ✕ ───────────── r2 ──�
                10.7.13.3  10.7.23.3
 ```
 
-> Somebody works on r1, and has turned off eth1, its link to r2. It stays off until tonight. That should be no problem: the way through r3 works, and BIRD on every router knows it. But the pc gets no reply from the server.
+> Somebody is working on r1, and has turned off eth1, its link to r2. It stays off until tonight. That should be no problem: the way through r3 works, and BIRD on every router knows it. But the pc gets no reply from the server.
 >
 > **Should work:** the pc gets a reply from 10.7.2.10 while the link is off, and the routers use the ways that BIRD has found.
 >
@@ -187,7 +189,7 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| `link12-is-off` fails | The link between r1 and r2 is on. Somebody works on it, so it has to stay off until tonight. On r1, turn eth1 off again, and look at the routes. |
+| `link12-is-off` fails | The link between r1 and r2 is on. Somebody is working on it, so it has to stay off until tonight. On r1, turn eth1 off again, and look at the routes. |
 | `r1-runs-bird`, `r2-runs-bird` or `r3-runs-bird` fails | BIRD does not run on every router any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. Then count to ten, and choose **Check** again. |
 | `nobody-typed-a-route-on-r1` fails | r1 has a route that somebody typed, and at first it had none. Choose **Reset network**, and look for the wrong route on the other routers. |
 | `r2-has-the-route-of-bird` fails | r2 does not have BIRD's route to the network of the pc any more, and this one was right. Choose **Reset network**, and delete the other one. |
@@ -253,15 +255,15 @@ ping -q -i 0.1 -c 150 10.0.2.10
 | Choice | Shown as | Real mistake it names |
 |---|---|---|
 | A | Fewer than 10 | "The routers notice at once, as in 21.1." |
-| B (answer) | About 80 | — |
+| B (answer) | Between 40 and 100 | — |
 | C | About 120, all after the switch breaks | "The interfaces are up, so the routers never notice." |
 
 Feedback after the run:
 
-- **A:** Not right. No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits up to nine seconds before it gives the other one up.
-- **B:** Right. No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits up to nine seconds before it gives the other one up.
-- **C:** Not right. The interfaces stay up, but the routers do notice: each one hears nothing more from the other. After nine seconds without a message it gives the other one up, and changes to the way through r3.
-- **No guess:** Answer: B. No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits up to nine seconds before it gives the other one up.
+- **A:** Not right. No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits some seconds before it gives the other one up.
+- **B:** Right. No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits some seconds before it gives the other one up.
+- **C:** Not right. The interfaces stay up, but the routers do notice: each one hears nothing more from the other. After nine seconds at most it gives the other one up, and changes to the way through r3.
+- **No guess:** Answer: B. No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits some seconds before it gives the other one up.
 
 ### What happened
 
@@ -288,9 +290,9 @@ OUTPUT-21.2
 > hold time 9;
 > ```
 >
-> A keepalive goes out about three times in each hold time, so here every three seconds. When the switch broke, the last one was up to three seconds old. So the clock ran out six to nine seconds later.
+> A keepalive goes out about three times in each hold time, so here about every three seconds. When the switch broke, the last one was up to three seconds old. BIRD also makes each wait a little shorter, by chance, so that not all routers send at the same moment. So each clock ran out four to nine seconds later. The pings got through again when both routers had noticed.
 >
-> OSPF does the same with other names: the *hello* and the *dead time* of 17.2.
+> OSPF does the same with other names: the *hello* and the *dead time* of 17.2 and 17.4.
 >
 > **After the failure,** r1 says why the session ended:
 >
@@ -306,7 +308,7 @@ OUTPUT-21.2
 >
 > **Two rules about the hold time.** The shortest one that BGP allows is 3 seconds. And when two neighbours have different ones, both use the shorter one.
 >
-> Watch for: nine seconds is short. Without this line in the file, BIRD waits four minutes, and many routers wait for one and a half or three minutes.
+> Watch for: nine seconds is short. Without this line in the file, BIRD waits up to four minutes, and many routers wait for one and a half or three minutes.
 >
 > Remember: when a link looks fine and nothing gets through, only a clock notices, and packets are lost until it runs out.
 
@@ -314,7 +316,7 @@ OUTPUT-21.2
 
 > The lesson is done when you mend the network in the last step. In this lab the switch works again 25 seconds after it broke. So count to forty before you ping again.
 >
-> 1. Ping again from the pc, and look at the session on r1 right after that:
+> 1. Ping again from the pc. Within ten seconds after that, look at the session on r1:
 >
 >    ```sh
 >    ping -q -i 0.1 -c 150 10.0.2.10
@@ -324,10 +326,10 @@ OUTPUT-21.2
 >    birdc show protocols r2
 >    ```
 >
-> 2. Do it again right away on r1. What does Linux say about eth1 while the switch is broken?
+> 2. Stay on r1. What does Linux say about eth1 while the switch is still broken?
 >
 >    ```sh
->    ip addr show eth1
+>    ip addr show dev eth1
 >    ```
 >
 > 3. Count to forty. On r1, is the session back?
@@ -377,6 +379,8 @@ pc ───── r1 ───── switch ───── r2 ───── 
 >    ping -q -i 0.1 -c 150 10.7.2.10
 >    ```
 >
+>    The switch works again 25 seconds after it broke. Until then, the session may be down.
+>
 > Then choose **Check**. If the switch has just broken, the check waits until it works again.
 
 The terminal starts on r1.
@@ -391,7 +395,7 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| `r1-runs-bird`, `r2-runs-bird` or `r3-runs-bird` fails | BIRD does not run on every router any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. If that prints *syntax error*, there is a mistake in the file, so choose **Reset network**. |
+| `r1-runs-bird`, `r2-runs-bird` or `r3-runs-bird` fails | BIRD does not run on every router any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. If that prints an error with the name of a file, there is a mistake in this file, so choose **Reset network**. |
 | `nobody-typed-a-route-on-r1` or `nobody-typed-a-route-on-r2` fails | A router has a route that somebody typed. It would stay when the switch breaks. Choose **Reset network**, and change only a time. |
 | `r1-gives-up-in-time` passes | The hold time is short enough now. But a session of r1 is not up yet, or another line of a file has changed. Count to ten, and choose **Check** again. If that does not help, choose **Reset network**, and change only the time. |
 | `r1-file-has-a-short-time` or `r2-file-has-a-short-time` passes | A file has a short time now. But BIRD reads it only when you tell it to. On the router with the changed file, run this: `birdc configure`. If you have done that, count to ten and choose **Check** again. If that does not help, choose **Reset network**. |
@@ -417,7 +421,7 @@ Why this fix step is not the example: the example's file has the right time alre
 
 1. **The title.** The plan's "A silent failure" says that nobody is told, which is half of the answer. The new one says what the learner can see.
 2. **A real switch in the picture.** The learner knows switches from chapter 4. A rule on a router that drops packets would do the same, but the picture would hide it.
-3. **The choices are about 80 and about 120,** and not close to each other, because the number depends on when the last keepalive came, and on the speed of the computer.
+3. **The right choice is a wide range,** because the number depends on when the last keepalive came, on the part that BIRD takes off each wait by chance, and on the speed of the computer. It can be from about 40 to about 90 pings.
 4. **One of the two files is enough.** It follows from the rule about the shorter time, and the check asks BIRD which time is in use.
 5. **`birdc show protocols all NAME`** shows how much of the hold time is left. It prints about forty lines, with many words that no lesson needs, so the page does not use it. The check does.
 6. **Shorter than 9 is right as well,** down to 3. BIRD refuses less.
@@ -460,7 +464,7 @@ ping -q -i 0.1 -c 150 10.0.2.10
 |---|---|---|
 | A | None of them | "With so many packets, the routers notice before a ping is lost." |
 | B (answer) | Some, but fewer than 30 | — |
-| C | About 80, as in 21.2 | "The routes come from BGP, so its hold time decides." |
+| C | Between 40 and 100, as in 21.2 | "The routes come from BGP, so its hold time decides." |
 
 Feedback after the run:
 
@@ -501,6 +505,8 @@ OUTPUT-21.3
 > | `Interval` | The time between two packets, in seconds. |
 > | `Timeout` | After this time without a packet, the neighbour is gone. |
 >
+> While a session is *Down*, a router sends only one packet a second, and the timeout is 0.000. That is normal, and nobody has to change it. In the second line, *bfd1* is BIRD's name for its BFD part.
+>
 > **Two files make this work.** The times are in a file for BFD, on both routers:
 >
 > ```sh
@@ -528,7 +534,7 @@ OUTPUT-21.3
 
 > The lesson is done when you mend the network in the last step. In this lab the switch works again 25 seconds after it broke. So count to forty before you ping again.
 >
-> 1. On r1, watch four packets of BFD. Compare their times:
+> 1. On r1, watch four packets of BFD. The word `udp` leaves out packets of other kinds. Compare their times:
 >
 >    ```sh
 >    tcpdump -n -i eth1 -c 4 udp
@@ -536,7 +542,7 @@ OUTPUT-21.3
 >
 >    *BFDv1, Control* is the name of these packets, and *State Up* says that the sender hears the other one. You can pass over the rest.
 >
-> 2. Ping from the pc again. Right after that, look at both on r1:
+> 2. Ping from the pc again. Within ten seconds after that, look at both on r1:
 >
 >    ```sh
 >    ping -q -i 0.1 -c 150 10.0.2.10
@@ -568,7 +574,7 @@ pc ───── r1 ───── switch ───── r2 ───── 
                 10.7.13.3  10.7.23.3
 ```
 
-> Since yesterday, BFD should watch the way between r1 and r2. BIRD has the settings for it on both routers. But today the switch broke again, and it took more than six seconds until the pc got replies again.
+> Since yesterday, BFD should watch the way between r1 and r2. BIRD has the settings for it on both routers. But today the switch broke again, and it took several seconds until the pc got replies again.
 >
 > **Should work:** r1 and r2 hear each other over BFD, and notice within a second when the switch breaks. All times stay as they are.
 >
@@ -601,6 +607,8 @@ pc ───── r1 ───── switch ───── r2 ───── 
 >    ping -q -i 0.1 -c 150 10.7.2.10
 >    ```
 >
+>    The switch works again 25 seconds after it broke. Until then, both routers say *Down*.
+>
 > Then choose **Check**. If the switch has just broken, the check waits until it works again.
 
 The terminal starts on r1.
@@ -615,7 +623,7 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| `r1-runs-bird`, `r2-runs-bird` or `r3-runs-bird` fails | BIRD does not run on every router any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. If that prints *syntax error*, there is a mistake in the file, so choose **Reset network**. |
+| `r1-runs-bird`, `r2-runs-bird` or `r3-runs-bird` fails | BIRD does not run on every router any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. If that prints an error with the name of a file, there is a mistake in this file, so choose **Reset network**. |
 | `nobody-typed-a-route-on-r1` or `nobody-typed-a-route-on-r2` fails | A router has a route that somebody typed. It would stay when the switch breaks. Choose **Reset network**, and change only what BIRD does. |
 | `r1-keeps-its-times` or `r2-keeps-its-times` fails | A time has changed, and all of them were right. A shorter hold time helps a little, but BGP allows no less than 3 seconds. Choose **Reset network**, and look for a word that is not the same on both routers. |
 | `r1-asks-for-bfd` fails | On r1, BFD is off for the session with r2, and it was on before. Both routers need it. Choose **Reset network**, and change only the file on the other router. |
@@ -661,7 +669,7 @@ Picture: yes. The learner sees that no router has the gateway's address as its o
 
 Text before the choices:
 
-> The pc has one gateway: 10.0.1.1. Two routers in the office can lead to the internet: r1 with the address 10.0.1.2, and r2 with 10.0.1.3. A program called `keepalived` runs on both. At the moment, r1 also has the address 10.0.1.1, and the packets of the pc go through r1.
+> The pc has one gateway: 10.0.1.1. Two routers in the office can lead to the internet: r1 with the address 10.0.1.2, and r2 with 10.0.1.3. A program called `keepalived` runs on both. r1 also has the address 10.0.1.1, and the packets of the pc go through r1.
 >
 > The pc sends 100 pings to a server on the internet, ten in a second. Three seconds after the first one, somebody switches r1 off. Nobody changes anything on the pc.
 
@@ -678,7 +686,7 @@ ping -q -i 0.1 -c 100 10.0.2.10
 | Choice | Shown as | Real mistake it names |
 |---|---|---|
 | A | None of them | "Both routers are there all the time, so the other one just goes on." |
-| B (answer) | About 35 | — |
+| B (answer) | Between 25 and 50 | — |
 | C | About 70, all after r1 is off | "The pc has one gateway, and this gateway is gone." |
 
 Feedback after the run:
@@ -699,7 +707,7 @@ OUTPUT-21.4
 > r1 is off, and the pc still sends to 10.0.1.1. But this address is on r2 now. While r1 is off, eth0 of r2 has two addresses:
 >
 > ```sh
-> ip addr show eth0
+> ip addr show dev eth0
 > ```
 >
 > ```text
@@ -744,19 +752,19 @@ OUTPUT-21.4
 > | `advert_int 1` | Say every second who has the address. |
 > | `virtual_ipaddress` | The address that they share. |
 >
-> **When r1 comes back,** it has the higher priority, so it takes the address again, and r2 gives it away. This costs no ping, or only a few.
+> **When r1 comes back,** it has the higher priority, so it takes the address again, and r2 removes it. This costs no ping, or only a few.
 >
-> In this network, each router translates addresses, as in 9.1. So the server always answers the router that sent the packet.
+> **In this lab,** a small program turns off both links of r1, and turns them on again after 25 seconds. So you can still type on r1. Each router translates addresses, as in 9.1. So the server always answers the router that sent the packet.
 >
 > Watch for: the number of the group, the **virtual router ID**, has nothing to do with the router ID of OSPF. Two pairs of routers on one network need two different numbers.
 >
-> Remember: a gateway is an address, and with VRRP a second router takes it over when the first one falls silent.
+> Remember: a gateway is an address, and with VRRP a second router takes it over when it hears nothing more from the first one.
 
 ### Try it (optional)
 
 > The lesson is done when you mend the network in the last step. In this lab r1 is on again 25 seconds after somebody switched it off. So count to forty before you ping again.
 >
-> 1. On the pc, listen to the group. Who speaks, and how often?
+> 1. On the pc, listen to the group. With `host` and an address, tcpdump shows only packets from this address or to it. Who speaks, and how often?
 >
 >    ```sh
 >    tcpdump -n -c 3 host 224.0.0.18
@@ -776,14 +784,14 @@ OUTPUT-21.4
 >    ip neigh
 >    ```
 >
-> 3. Count to forty. Then stop the program on r1. It says goodbye to the group, so r2 does not have to wait. Look at the addresses of r2:
+> 3. Count to forty. Then stop the program on r1. It tells the group that it stops, so r2 does not have to wait. Look at the addresses of r2:
 >
 >    ```sh
 >    pkill keepalived
 >    ```
 >
 >    ```sh
->    ip addr show eth0
+>    ip addr show dev eth0
 >    ```
 >
 > 4. On r1, start it again. After five seconds, who has 10.0.1.1?
@@ -822,7 +830,7 @@ gateway 10.7.1.1
 > 1. On both routers, look at the addresses:
 >
 >    ```sh
->    ip addr show eth0
+>    ip addr show dev eth0
 >    ```
 >
 > 2. On the pc, listen to the group. Who speaks? What is different in the lines, apart from the priority?
@@ -863,8 +871,8 @@ Hints:
 | `r1-keeps-its-priority` or `r2-keeps-its-priority` fails | A priority has changed, and both were right: 200 on r1, and 100 on r2. Choose **Reset network**, and look for another number that should be the same on both routers. |
 | both files have 5, or both have 15 | Both files have the same number now. But keepalived reads its file only when it starts. On the router with the changed file, run this: `pkill keepalived`. Count to three, and type `keepalived`. If you have done that, choose **Check** again. If that does not help, choose **Reset network**. |
 | `one-router-has-the-address` and `one-group` pass | Only one router speaks now, but the pc does not reach the server through r1 yet. Choose **Check** again. If that does not help, choose **Reset network**. |
-| Any other result, first or second wrong check | Each router says on the network that it has the address, and neither listens to the other. In the lines of tcpdump, compare the number after *vrid*. Then look for this number in the files. |
-| Any other result, later wrong checks | At the start, the number after *virtual_router_id* was 5 on r1 and 15 on r2. Two routers that share an address need the same one. |
+| Any other result, first or second wrong check | Each router says on the network that it has the address, and neither listens to the other. In the lines of tcpdump, compare the number after *vrid*. Then look for this number in the files. If the two files have the same number already, stop keepalived on the router that you changed, count to three, and start it again. |
+| Any other result, later wrong checks | At the start, the number after *virtual_router_id* was 5 on r1 and 15 on r2. Two routers that share an address need the same one. If the two files have the same number already, stop keepalived on the router that you changed, count to three, and start it again. |
 
 Done: "Lesson 21.4 done. r1 and r2 are in one group: r1 has the address, and r2 waits until it is needed."
 
@@ -937,22 +945,22 @@ The terminal starts on r1. The task has two parts.
 
 | Check | Must |
 |---|---|
-| `r1-hears-its-neighbour`, `r2-hears-its-neighbour`, `r1-knows-two-ways`, `r2-knows-two-ways`, `nobody-typed-a-route-on-r2` | pass |
-| `nobody-typed-a-route-on-r1` | pass (it was right) |
-| `r3-names-r2`, `r1-asks-for-bfd`, `r2-asks-for-bfd`, `r1-has-the-planned-interval`, `r2-has-the-planned-interval`, `r1-runs-bird`, `r2-runs-bird`, `r3-runs-bird` | not needed to pass; they only choose a hint |
+| `r1-hears-its-neighbour`, `r2-hears-its-neighbour`, `r1-knows-two-ways`, `r2-knows-two-ways`, `nobody-typed-a-route-on-r2`, `r3-names-r2`, `r2-has-the-planned-interval` | pass |
+| `nobody-typed-a-route-on-r1`, `r1-has-the-planned-interval` | pass (they were right) |
+| `r1-asks-for-bfd`, `r2-asks-for-bfd`, `r1-runs-bird`, `r2-runs-bird`, `r3-runs-bird` | not needed to pass; they only choose a hint |
 
 Hints:
 
 | Result | Hint |
 |---|---|
-| `r1-runs-bird`, `r2-runs-bird` or `r3-runs-bird` fails | BIRD does not run on every router any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. If that prints *syntax error*, there is a mistake in a file, so choose **Reset network**. |
+| `r1-runs-bird`, `r2-runs-bird` or `r3-runs-bird` fails | BIRD does not run on every router any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. If that prints an error with the name of a file, there is a mistake in this file, so choose **Reset network**. |
 | `nobody-typed-a-route-on-r1` fails | r1 has a route that somebody typed, and at first it had none. Choose **Reset network**, and begin again. |
-| `r3-names-r2` fails | The way through r3 is not ready. Look at the sessions of r3. Which one is not *Established*, and what does its message say? |
+| `r3-names-r2` fails | The way through r3 is not ready, or it uses a number that is not in the picture. Look at the sessions of r3, and compare its file about r2 with the picture. If you have changed a number on r2, choose **Reset network**. |
 | `r1-knows-two-ways` or `r2-knows-two-ways` fails | The number that r3 has for r2 is right now. But BIRD reads a file only when you tell it to. On r3, run this: `birdc configure`. If you have done that, count to ten and choose **Check** again. If that does not help, choose **Reset network**. |
 | `nobody-typed-a-route-on-r2` fails | Look at all routes of r2. One of them does not come from BIRD, and it stays when the switch breaks. |
 | `r2-asks-for-bfd` or `r1-has-the-planned-interval` fails | Something about BFD has changed that was right: a time on r1, or the last line of the file about r1 on r2. Choose **Reset network**, and begin again. |
 | `r1-asks-for-bfd` fails | r1 and r2 do not hear each other over BFD. Both have to ask for it, each in its file about the other one. |
-| `r2-has-the-planned-interval` fails | BFD works, but it is too slow. Compare the times in its file on both routers with the plan. |
+| `r2-has-the-planned-interval` fails | The times of BFD on r2 are not those of the plan. Read its file for BFD, and compare. |
 | Any other result | All files are as planned now. But BIRD reads a file only when you tell it to. On each router whose file you changed, run this: `birdc configure`. Then count to ten, and choose **Check** again. If that does not help, choose **Reset network**. |
 
 Passed: "Right. Part 1 is done. When the switch breaks, the way through r3 takes over within a second."
@@ -1002,12 +1010,12 @@ The learner types the option. Capitals count. The page takes `-O`, also in quota
 | `O`, `- O` | Almost. An option begins with a dash, and no space follows it. |
 | `-o` | Not this one. Capitals matter here. Look at how the manual writes it. |
 | `-f` | Not this one. It prints a point for each ping and takes it away for each reply, but it also sends the pings as fast as it can. |
-| `-v`, `-D`, `-d` | Not this one. It prints more about the replies that come, or about the time. Look for the option that is about a missing reply. |
+| `-v`, `-D` | Not this one. It prints more about the replies that come, or about the time. Look for the option that is about a missing reply. |
 | `-W`, `-w`, `-i`, `-c` | Not this one. It says how long ping waits, or how many pings it sends. Look for the option that prints something. |
 | Any other option that begins with a dash | Not this one. Look for an option that reports a reply which is *outstanding*. That is another word for missing. |
 | Anything else | Not this one. In the section `OPTIONS`, look for an option that reports something before it sends the next packet. |
 
-Right: "**Right: `-O`.** Try it on the pc:", with `ping -O -i 0.2 -c 30 10.7.2.10` in a block. "When the switch breaks, ping prints *no answer yet* with the number of each ping that has no reply so far."
+Right: "**Right: `-O`.** Try it on the pc:", with `ping -O -i 0.2 -c 30 10.7.2.10` in a block. "When the switch breaks, ping prints *no answer yet* with the number of each ping that has no reply so far. If you have just pinged, count to forty first."
 
 Answer (shown after three wrong tries): "The option is `-O`."
 

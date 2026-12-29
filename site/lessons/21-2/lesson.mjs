@@ -11,7 +11,7 @@ mountLesson({
     network: ['fail-silent-link', 'the network of the example'], hosts: ['pc', 'r1', 'switch', 'r2', 'r3', 'server'], host: 'pc',
     command: 'ping -q -i 0.1 -c 150 10.0.2.10',
     ran: /\n150 packets transmitted, \d+ received/,
-    chips: ['ping -q -i 0.1 -c 150 10.0.2.10', 'birdc show protocols r2', 'ip addr show eth1', 'cat /etc/bird/r2.conf'],
+    chips: ['ping -q -i 0.1 -c 150 10.0.2.10', 'birdc show protocols r2', 'ip addr show dev eth1', 'cat /etc/bird/r2.conf'],
   },
   fix: {
     network: ['fail-long-timer', 'the network to fix', 'long-timer'], hosts: ['r1', 'r2', 'r3', 'switch', 'pc', 'server'],
@@ -20,7 +20,7 @@ mountLesson({
     hintChecks: ['r1-file-has-a-short-time', 'r2-file-has-a-short-time', 'r1-runs-bird', 'r2-runs-bird', 'r3-runs-bird'],
     notYet: 'Not fixed yet: r1 and r2 still wait too long before they give each other up, or the pc does not reach the server.',
     hint(ok, wrong) {
-      if (!ok['r1-runs-bird'] || !ok['r2-runs-bird'] || !ok['r3-runs-bird']) return '<p>BIRD does not run on every router any more. This prints nothing where it is missing:</p><pre class="code-block code-form">pgrep -a bird</pre><p>Start it there: type <code>bird</code>. If that prints <em>syntax error</em>, there is a mistake in the file, so choose <strong>Reset network</strong>.</p>';
+      if (!ok['r1-runs-bird'] || !ok['r2-runs-bird'] || !ok['r3-runs-bird']) return '<p>BIRD does not run on every router any more. This prints nothing where it is missing:</p><pre class="code-block code-form">pgrep -a bird</pre><p>Start it there: type <code>bird</code>. If that prints an error with the name of a file, there is a mistake in this file, so choose <strong>Reset network</strong>.</p>';
       if (!ok['nobody-typed-a-route-on-r1'] || !ok['nobody-typed-a-route-on-r2']) return '<p>A router has a route that somebody typed. It would stay when the switch breaks. Choose <strong>Reset network</strong>, and change only a time.</p>';
       if (ok['r1-gives-up-in-time']) return '<p>The hold time is short enough now. But a session of r1 is not up yet, or another line of a file has changed. Count to ten, and choose <strong>Check</strong> again. If that does not help, choose <strong>Reset network</strong>, and change only the time.</p>';
       if (ok['r1-file-has-a-short-time'] || ok['r2-file-has-a-short-time']) return '<p>A file has a short time now. But BIRD reads it only when you tell it to. On the router with the changed file, run this:</p><pre class="code-block code-form">birdc configure</pre><p>If you have done that, count to ten and choose <strong>Check</strong> again. If that does not help, choose <strong>Reset network</strong>.</p>';

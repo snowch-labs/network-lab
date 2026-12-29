@@ -41,7 +41,7 @@
 <fieldset class="lesson-choices" data-choices aria-labelledby="question">
 <label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>None of them</span></label>
 <label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Some, but fewer than 30</span></label>
-<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>About 80, as in 21.2</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Between 40 and 100, as in 21.2</span></label>
 </fieldset>
 <template data-feedback="A"><strong>Your guess was not right.</strong> BFD is quick, but it cannot know at once. It waits until three packets in a row are missing, and in this time pings are lost too.</template>
 <template data-feedback="B"><strong>Your guess was right.</strong> When three packets in a row are missing, BFD tells BGP, and BGP ends the session at once. It does not wait for the hold time.</template>
@@ -79,7 +79,7 @@
 <tr><td><code>Interval</code></td><td>The time between two packets, in seconds.</td></tr>
 <tr><td><code>Timeout</code></td><td>After this time without a packet, the neighbour is gone.</td></tr>
 </tbody>
-</table></div><p><strong>Two files make this work.</strong> The times are in a file for BFD, on both routers:</p><pre class="code-block code-form">cat /etc/bird/bfd.conf</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="The file">interface "eth1" { interval 200 ms; multiplier 3; };</pre><div class="table-box"><table>
+</table></div><p>While a session is <em>Down</em>, a router sends only one packet a second, and the timeout is 0.000. That is normal, and nobody has to change it. In the second line, <em>bfd1</em> is BIRD's name for its BFD part.</p><p><strong>Two files make this work.</strong> The times are in a file for BFD, on both routers:</p><pre class="code-block code-form">cat /etc/bird/bfd.conf</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="The file">interface "eth1" { interval 200 ms; multiplier 3; };</pre><div class="table-box"><table>
 <thead><tr><th>Words</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><em>interval 200 ms</em></td><td>Send a packet every 200 milliseconds, which is 0.2 seconds.</td></tr>
@@ -92,8 +92,8 @@
 <summary>Try it (optional)</summary>
 <p>The lesson is done when you mend the network in the last step. In this lab the switch works again 25 seconds after it broke. So count to forty before you ping again. Choose a tab, then type a command or tap one.</p>
 <ol>
-<li>On r1, watch four packets of BFD. Compare their times:<pre class="code-block code-form">tcpdump -n -i eth1 -c 4 udp</pre><p><em>BFDv1, Control</em> is the name of these packets, and <em>State Up</em> says that the sender hears the other one. You can pass over the rest.</p></li>
-<li>Ping from the pc again. Right after that, look at both on r1:<pre class="code-block code-form">ping -q -i 0.1 -c 150 10.0.2.10</pre><pre class="code-block code-form">birdc show bfd sessions</pre><pre class="code-block code-form">birdc show protocols r2</pre></li>
+<li>On r1, watch four packets of BFD. The word <code>udp</code> leaves out packets of other kinds. Compare their times:<pre class="code-block code-form">tcpdump -n -i eth1 -c 4 udp</pre><p><em>BFDv1, Control</em> is the name of these packets, and <em>State Up</em> says that the sender hears the other one. You can pass over the rest.</p></li>
+<li>Ping from the pc again. Within ten seconds after that, look at both on r1:<pre class="code-block code-form">ping -q -i 0.1 -c 150 10.0.2.10</pre><pre class="code-block code-form">birdc show bfd sessions</pre><pre class="code-block code-form">birdc show protocols r2</pre></li>
 <li>Count to forty. On r1, is BFD <em>Up</em> again?<pre class="code-block code-form">birdc show bfd sessions</pre></li>
 </ol>
 <div class="step-slot" data-slot="why"></div>
@@ -112,12 +112,12 @@
 <svg class="net-picture net-3" viewBox="0 0 412 350" role="img" aria-label="The pc, at 10.7.1.10, is behind r1, and the server, at 10.7.2.10, is behind r2. There are two ways between r1 and r2. The short one goes from 10.7.12.1 on eth1 of r1 through a switch to 10.7.12.2 on eth1 of r2. The long one goes through r3, which has 10.7.13.3 towards r1 and 10.7.23.3 towards r2. r1 and r2 speak BFD over the short way."><line class="net-wire" x1="58" y1="94" x2="58" y2="126"/><line class="net-wire" x1="354" y1="94" x2="354" y2="126"/><line class="net-wire" x1="104" y1="146" x2="160" y2="146"/><line class="net-wire" x1="252" y1="146" x2="308" y2="146"/><line class="net-wire" x1="104" y1="160" x2="162" y2="262"/><line class="net-wire" x1="250" y1="262" x2="308" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.10</text><rect class="net-box" x="12" y="126" width="92" height="40" rx="8"/><text class="net-name" x="58" y="152" text-anchor="middle">r1</text><rect class="net-box" x="308" y="126" width="92" height="40" rx="8"/><text class="net-name" x="354" y="152" text-anchor="middle">r2</text><rect class="net-box" x="160" y="250" width="92" height="40" rx="8"/><text class="net-name" x="206" y="276" text-anchor="middle">r3</text><rect class="net-box" x="160" y="126" width="92" height="40" rx="8"/><text class="net-name" x="206" y="152" text-anchor="middle">switch</text><text class="net-addr" x="50" y="190" text-anchor="middle">10.7.12.1</text><text class="net-addr" x="362" y="190" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="206" y="314" text-anchor="middle">10.7.13.3</text><text class="net-addr" x="206" y="334" text-anchor="middle">10.7.23.3</text><text class="net-label" x="108" y="138" text-anchor="start">eth1</text><text class="net-label" x="304" y="138" text-anchor="end">eth1</text><text class="net-label" x="126" y="182" text-anchor="start">eth2</text><text class="net-label" x="286" y="182" text-anchor="end">eth2</text><text class="net-label" x="206" y="116" text-anchor="middle">BFD</text></svg>
 </figure>
 </div>
-<p data-fix-goal><strong>This is another network.</strong> Since yesterday, BFD should watch the way between r1 and r2. BIRD has the settings for it on both routers. But today the switch broke again, and it took more than six seconds until the pc got replies again.</p><p><strong>Should work:</strong> r1 and r2 hear each other over BFD, and notice within a second when the switch breaks. All times stay as they are.</p>
+<p data-fix-goal><strong>This is another network.</strong> Since yesterday, BFD should watch the way between r1 and r2. BIRD has the settings for it on both routers. But today the switch broke again, and it took several seconds until the pc got replies again.</p><p><strong>Should work:</strong> r1 and r2 hear each other over BFD, and notice within a second when the switch breaks. All times stay as they are.</p>
 <ol class="step-how">
 <li>On both routers, look at BFD. Who hears whom?<pre class="code-block code-form">birdc show bfd sessions</pre></li>
 <li>On both, read the file about the other one, and compare the two:<pre class="code-block code-form">cat /etc/bird/r2.conf</pre><pre class="code-block code-form">cat /etc/bird/r1.conf</pre></li>
 <li>Change the word that is wrong, and let BIRD read the file again. NAME is the neighbour:<pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/NAME.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
-<li>Count to five, and test it. The switch breaks in this network too:<pre class="code-block code-form">ping -q -i 0.1 -c 150 10.7.2.10</pre></li>
+<li>Count to five, and test it. The switch breaks in this network too:<pre class="code-block code-form">ping -q -i 0.1 -c 150 10.7.2.10</pre><p>The switch works again 25 seconds after it broke. Until then, both routers say <em>Down</em>.</p></li>
 </ol>
 <p>Then choose <strong>Check</strong>. If the switch has just broken, the check waits until it works again.</p>
 <div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>

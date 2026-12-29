@@ -40,13 +40,13 @@
 <p><span class="lesson-question" id="question">How many of the 150 pings get no reply?</span></p>
 <fieldset class="lesson-choices" data-choices aria-labelledby="question">
 <label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>Fewer than 10</span></label>
-<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>About 80</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Between 40 and 100</span></label>
 <label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>About 120, all after the switch breaks</span></label>
 </fieldset>
-<template data-feedback="A"><strong>Your guess was not right.</strong> No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits up to nine seconds before it gives the other one up.</template>
-<template data-feedback="B"><strong>Your guess was right.</strong> No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits up to nine seconds before it gives the other one up.</template>
-<template data-feedback="C"><strong>Your guess was not right.</strong> The interfaces stay up, but the routers do notice: each one hears nothing more from the other. After nine seconds without a message it gives the other one up, and changes to the way through r3.</template>
-<template data-feedback=""><strong>The answer is B.</strong> No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits up to nine seconds before it gives the other one up.</template>
+<template data-feedback="A"><strong>Your guess was not right.</strong> No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits some seconds before it gives the other one up.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits some seconds before it gives the other one up.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The interfaces stay up, but the routers do notice: each one hears nothing more from the other. After nine seconds at most it gives the other one up, and changes to the way through r3.</template>
+<template data-feedback=""><strong>The answer is B.</strong> No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits some seconds before it gives the other one up.</template>
 </div>
 <p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
 </div>
@@ -73,15 +73,15 @@
 <p>This is the output of one run:</p><pre class="output output-fixed">OUTPUT-21.2</pre><p>Each lost ping stands for 0.1 seconds. So this failure took LOSS-21.2 seconds, and the one in 21.1 took a fraction of a second.</p><p><strong>How the routers noticed.</strong> Two routers with a BGP session send each other a short message every few seconds, even when there is no news: a <em>keepalive</em>. Each router has a clock that runs down, and every message sets it back to the start. This time is the <strong>hold time</strong>. When the clock runs out, the router ends the session, and all routes from this neighbour are gone.</p><p>On r1, the hold time is the fourth line of the file about r2:</p><pre class="code-block code-form">cat /etc/bird/r2.conf</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="The file">local as 65001;
 neighbor 10.0.12.2 as 65002;
 ipv4 { import all; export all; };
-hold time 9;</pre><p>A keepalive goes out about three times in each hold time, so here every three seconds. When the switch broke, the last one was up to three seconds old. So the clock ran out six to nine seconds later.</p><p>OSPF does the same with other names: the <em>hello</em> and the <em>dead time</em> of 17.2.</p><p><strong>After the failure,</strong> r1 says why the session ended:</p><pre class="code-block code-form">birdc show protocols r2</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="The file">PROTO-21.2</pre><p>The word after the time can also be <em>Active</em> or <em>Idle</em>, because r1 tries again and again.</p><p><strong>Two rules about the hold time.</strong> The shortest one that BGP allows is 3 seconds. And when two neighbours have different ones, both use the shorter one.</p><h3>Watch for</h3><p>Nine seconds is short. Without this line in the file, BIRD waits four minutes, and many routers wait for one and a half or three minutes.</p>
+hold time 9;</pre><p>A keepalive goes out about three times in each hold time, so here about every three seconds. When the switch broke, the last one was up to three seconds old. BIRD also makes each wait a little shorter, by chance, so that not all routers send at the same moment. So each clock ran out four to nine seconds later. The pings got through again when both routers had noticed.</p><p>OSPF does the same with other names: the <em>hello</em> and the <em>dead time</em> of 17.2 and 17.4.</p><p><strong>After the failure,</strong> r1 says why the session ended:</p><pre class="code-block code-form">birdc show protocols r2</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="The file">PROTO-21.2</pre><p>The word after the time can also be <em>Active</em> or <em>Idle</em>, because r1 tries again and again.</p><p><strong>Two rules about the hold time.</strong> The shortest one that BGP allows is 3 seconds. And when two neighbours have different ones, both use the shorter one.</p><h3>Watch for</h3><p>Nine seconds is short. Without this line in the file, BIRD waits up to four minutes, and many routers wait for one and a half or three minutes.</p>
 <p class="takeaway"><strong>Remember:</strong> when a link looks fine and nothing gets through, only a clock notices, and packets are lost until it runs out.</p>
 </div>
 <details class="lesson-try" open>
 <summary>Try it (optional)</summary>
 <p>The lesson is done when you mend the network in the last step. In this lab the switch works again 25 seconds after it broke. So count to forty before you ping again. Choose a tab, then type a command or tap one.</p>
 <ol>
-<li>Ping again from the pc, and look at the session on r1 right after that:<pre class="code-block code-form">ping -q -i 0.1 -c 150 10.0.2.10</pre><pre class="code-block code-form">birdc show protocols r2</pre></li>
-<li>Do it again right away on r1. What does Linux say about eth1 while the switch is broken?<pre class="code-block code-form">ip addr show eth1</pre></li>
+<li>Ping again from the pc. Within ten seconds after that, look at the session on r1:<pre class="code-block code-form">ping -q -i 0.1 -c 150 10.0.2.10</pre><pre class="code-block code-form">birdc show protocols r2</pre></li>
+<li>Stay on r1. What does Linux say about eth1 while the switch is still broken?<pre class="code-block code-form">ip addr show dev eth1</pre></li>
 <li>Count to forty. On r1, is the session back?<pre class="code-block code-form">birdc show protocols r2</pre></li>
 </ol>
 <div class="step-slot" data-slot="why"></div>
@@ -104,7 +104,7 @@ hold time 9;</pre><p>A keepalive goes out about three times in each hold time, s
 <ol class="step-how">
 <li>On r1 and on r2, read the file about the other one:<pre class="code-block code-form">cat /etc/bird/r2.conf</pre><pre class="code-block code-form">cat /etc/bird/r1.conf</pre></li>
 <li>Change the time that is too long, and let BIRD read the file again. NAME is the neighbour:<pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/NAME.conf</pre><pre class="code-block code-form">birdc configure</pre><p>BIRD ends the session, and starts it again with the new time. Count to five.</p></li>
-<li>Test it. The switch breaks in this network too, three seconds after the pc begins to ping like this:<pre class="code-block code-form">ping -q -i 0.1 -c 150 10.7.2.10</pre></li>
+<li>Test it. The switch breaks in this network too, three seconds after the pc begins to ping like this:<pre class="code-block code-form">ping -q -i 0.1 -c 150 10.7.2.10</pre><p>The switch works again 25 seconds after it broke. Until then, the session may be down.</p></li>
 </ol>
 <p>Then choose <strong>Check</strong>. If the switch has just broken, the check waits until it works again.</p>
 <div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>

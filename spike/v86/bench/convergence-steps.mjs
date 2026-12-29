@@ -45,7 +45,7 @@ const OK5 = all(Object.keys(OLD5));
 const TYPED = "ip route del 10.7.1.0/24 via 10.7.12.1", KEEPALIVED = "/etc/keepalived/keepalived.conf";
 const mend = {as: [change("r3", "r2", 65002, 65020), configure("r3")], typed: [on("r2", TYPED, NONE)], slow: [change("r2", "bfd", 2000, 200), configure("r2")], off: [change("r1", "r2", "off", "on"), configure("r1")]};
 const back = result => checks({"back-within-a-second": result});
-const eth0 = (host, ...addresses) => on(host, "ip addr show eth0", new RegExp("^2: eth0@if\\d+: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 [^\\n]*\\n *link/ether [0-9a-f:]{17} [^\\n]*\\n" + addresses.map((a, i) => ` *inet ${esc(a)}/24 scope global ${i ? "secondary " : ""}eth0 *\\n *valid_lft forever preferred_lft forever *`).join("\\n") + "$"));
+const eth0 = (host, ...addresses) => on(host, "ip addr show dev eth0", new RegExp("^2: eth0@if\\d+: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 [^\\n]*\\n *link/ether [0-9a-f:]{17} [^\\n]*\\n" + addresses.map((a, i) => ` *inet ${esc(a)}/24 scope global ${i ? "secondary " : ""}eth0 *\\n *valid_lft forever preferred_lft forever *`).join("\\n") + "$"));
 const again = host => [on(host, "pkill keepalived", NONE), wait(3), on(host, "keepalived", NONE)];
 const vrrp = (from, vrid, prio) => `IP ${esc(from)} > 224\\.0\\.0\\.18: VRRPv2, Advertisement, vrid ${vrid}, prio ${prio}, authtype none, intvl 1s, length 20`;
 
@@ -71,18 +71,18 @@ export const sections = {
     on("r3", "pkill bird", NONE), wait(2), checks(but(OLD1, "r2-has-the-route-of-bird", "nobody-typed-a-route-on-r1", "r3-runs-bird")),
   ],
   "21.2": [
-    up("fail-silent-link"), file("r1", "r2", "local as 65001;", "neighbor 10.0.12.2 as 65002;", "ipv4 { import all; export all; };", "hold time 9;"), pings(0.1, 150, "10.0.2.10", 55, 100), session("r1", "r2", "BGP Error: Hold timer expired"),
-    on("r1", "ip addr show eth1", /^3: eth1@if\d+: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP /), wait(33), UP("r1", "r2"), pings(0.1, 150, "10.0.2.10", 55, 100), session("r2", "r1", "BGP Error: Hold timer expired"),
+    up("fail-silent-link"), file("r1", "r2", "local as 65001;", "neighbor 10.0.12.2 as 65002;", "ipv4 { import all; export all; };", "hold time 9;"), pings(0.1, 150, "10.0.2.10", 38, 100), session("r1", "r2", "BGP Error: Hold timer expired"),
+    on("r1", "ip addr show dev eth1", /^3: eth1@if\d+: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP /), wait(33), UP("r1", "r2"), pings(0.1, 150, "10.0.2.10", 38, 100), session("r2", "r1", "BGP Error: Hold timer expired"),
   ],
   "21.2-fix": [
     up("fail-long-timer", "long-timer"), checks(OLD2), file("r1", "r2", "local as 65010;", "neighbor 10.7.12.2 as 65020;", "ipv4 { import all; export all; };", "hold time 90;"), file("r2", "r1", "local as 65020;", "neighbor 10.7.12.1 as 65010;", "ipv4 { import all; export all; };", "hold time 90;"),
-    ...everywhere(EVERY, ["ping -q -i 0.1 -c 150 10.0.2.10", "birdc show protocols r2", "ip addr show eth1", "cat /etc/bird/r2.conf"]), checks(OLD2), pings(0.1, 150, "10.7.2.10", 110, 125),
+    ...everywhere(EVERY, ["ping -q -i 0.1 -c 150 10.0.2.10", "birdc show protocols r2", "ip addr show dev eth1", "cat /etc/bird/r2.conf"]), checks(OLD2), pings(0.1, 150, "10.7.2.10", 110, 125),
     // The file is changed while the switch is broken: Check waits.
-    change("r2", "r1", 90, 9), configure("r2", "Reconfiguration in progress"), checks(but(OK2, "r1-file-has-a-short-time")), pings(0.1, 150, "10.7.2.10", 55, 100), checks(but(OK2, "r1-file-has-a-short-time")),
+    change("r2", "r1", 90, 9), configure("r2", "Reconfiguration in progress"), checks(but(OK2, "r1-file-has-a-short-time")), pings(0.1, 150, "10.7.2.10", 38, 100), checks(but(OK2, "r1-file-has-a-short-time")),
   ],
   "21.2-more": [
     up("fail-long-timer", "long-timer"), change("r1", "r2", 90, 9), checks(but(OLD2, "r1-file-has-a-short-time")), configure("r1", "Reconfiguration in progress"), checks(but(OK2, "r2-file-has-a-short-time")),
-    change("r1", "r2", 9, 2), configure("r1", "/etc/bird/r2.conf:4:12 Hold time must be in range 3-65535 or zero"), change("r1", "r2", 2, 3), configure("r1"), checks(but(OK2, "r2-file-has-a-short-time")), change("r1", "r2", 3, 0), configure("r1"), checks(OLD2),
+    change("r1", "r2", 9, 2), configure("r1", "/etc/bird/r2.conf:4:12 Hold time must be in range 3-65535 or zero"), change("r1", "r2", "time.2", "time.3"), configure("r1"), checks(but(OK2, "r2-file-has-a-short-time")), change("r1", "r2", "time.3", "time.0"), configure("r1"), checks(OLD2),
     change("r1", "r2", "all", "none"), configure("r1"), wait(3), checks(but(OLD2, "r1-knows-two-ways")),
   ],
   "21.3": [
@@ -92,7 +92,7 @@ export const sections = {
   ],
   "21.3-fix": [
     up("fail-bfd-unheard", "one-side"), checks(OLD3), bfd("r1", "10.7.12.2", "Down", "1.000", "0.000"), bfd("r2"), UP("r1", "r2"), file("r2", "r1", "local as 65020;", "neighbor 10.7.12.1 as 65010;", "ipv4 { import all; export all; };", "hold time 9;", "bfd off;"),
-    ...everywhere(EVERY, ["tcpdump -n -i eth1 -c 4 udp", "ping -q -i 0.1 -c 150 10.0.2.10", "birdc show bfd sessions", "birdc show protocols r2"]), checks(OLD3), pings(0.1, 150, "10.7.2.10", 55, 100),
+    ...everywhere(EVERY, ["tcpdump -n -i eth1 -c 4 udp", "ping -q -i 0.1 -c 150 10.0.2.10", "birdc show bfd sessions", "birdc show protocols r2"]), checks(OLD3), pings(0.1, 150, "10.7.2.10", 38, 100),
     change("r2", "r1", "off", "on"), configure("r2"), checks(OK3), bfd("r1", "10.7.12.2", "Up", "0.200", "0.600"), bfd("r2", "10.7.12.1", "Up", "0.200", "0.600"), pings(0.1, 150, "10.7.2.10", 3, 29), checks(OK3),
   ],
   "21.3-more": [
@@ -108,7 +108,7 @@ export const sections = {
   ],
   "21.4-fix": [
     up("gateway-twice", "two-groups"), checks(OLD4), eth0("r1", "10.7.1.2", "10.7.1.1"), eth0("r2", "10.7.1.3", "10.7.1.1"), on("pc", "tcpdump -n -c 4 host 224.0.0.18", new RegExp(`(?=[^]*${vrrp("10.7.1.2", 5, 200)})(?=[^]*${vrrp("10.7.1.3", 15, 100)})`)),
-    ...everywhere(["r1", "r2", "pc", "server"], ["tcpdump -n -c 3 host 224.0.0.18", "ip neigh", "ping -q -i 0.1 -c 100 10.0.2.10", "ip addr show eth0"]), checks(OLD4), on("r2", `sed -i s/15/5/ ${KEEPALIVED}`, NONE), checks(but(OLD4, "r2-file-has-5", "r2-file-has-15")), ...again("r2"), checks(OK4), eth0("r2", "10.7.1.3"),
+    ...everywhere(["r1", "r2", "pc", "server"], ["tcpdump -n -c 3 host 224.0.0.18", "ip neigh", "ping -q -i 0.1 -c 100 10.0.2.10", "ip addr show dev eth0"]), checks(OLD4), on("r2", `sed -i s/15/5/ ${KEEPALIVED}`, NONE), checks(but(OLD4, "r2-file-has-5", "r2-file-has-15")), ...again("r2"), checks(OK4), eth0("r2", "10.7.1.3"),
     // Now r2 takes over: r1 goes, and comes back.
     on("r1", "pkill keepalived", NONE), wait(3), eth0("r2", "10.7.1.3", "10.7.1.1"), checks(but(OK4, "one-router-has-the-address", "r1-has-the-address", "one-group", "r1-runs-keepalived")), on("r1", "keepalived", NONE), wait(5), checks(OK4),
   ],
@@ -127,6 +127,10 @@ export const sections = {
   "task-one-left": [
     // The conditions are enough and all needed: with one mistake left, the pc waits longer. First the typed route, then BFD.
     up("fail-task", "as-found"), ...mend.as, ...mend.slow, ...mend.off, wait(5), checks(but(OK5, "nobody-typed-a-route-on-r2")), back(false), wait(30), ...mend.typed, checks(OK5), change("r1", "r2", "on\\;", "off\\;"), configure("r1"), checks(but(OK5, "r1-hears-its-neighbour", "r2-hears-its-neighbour", "r1-asks-for-bfd")), back(false),
+  ],
+  "task-other-numbers": [
+    // A number on r2 changed in place of the one on r3, and an interval that is short enough and not the plan's.
+    up("fail-task", "as-found"), change("r2", "r3", 65020, 65002), configure("r2"), ...mend.typed, ...mend.off, change("r2", "bfd", 2000, 300), configure("r2"), wait(6), checks(but(OK5, "r3-names-r2", "r2-has-the-planned-interval")),
   ],
   "task-slow": [
     up("fail-task", "as-found"), ...mend.as, ...mend.typed, ...mend.off, wait(8), checks(but(OK5, "r1-hears-its-neighbour", "r2-hears-its-neighbour", "r2-has-the-planned-interval")), bfd("r1", "10.7.12.2", "Up", "2.000", "6.000"), back(false),

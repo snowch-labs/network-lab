@@ -20,7 +20,7 @@ mountLesson({
     hintChecks: ['r1-runs-bird', 'r2-runs-bird', 'r3-runs-bird'],
     notYet: 'Not fixed yet: the pc gets no reply from the server, or a router does not use the ways that BIRD has found.',
     hint(ok, wrong) {
-      if (!ok['link12-is-off']) return '<p>The link between r1 and r2 is on. Somebody works on it, so it has to stay off until tonight. On r1, turn eth1 off again, and look at the routes.</p>';
+      if (!ok['link12-is-off']) return '<p>The link between r1 and r2 is on. Somebody is working on it, so it has to stay off until tonight. On r1, turn eth1 off again, and look at the routes.</p>';
       if (!ok['r1-runs-bird'] || !ok['r2-runs-bird'] || !ok['r3-runs-bird']) return '<p>BIRD does not run on every router any more. This prints nothing where it is missing:</p><pre class="code-block code-form">pgrep -a bird</pre><p>Start it there: type <code>bird</code>. Then count to ten, and choose <strong>Check</strong> again.</p>';
       if (!ok['nobody-typed-a-route-on-r1']) return '<p>r1 has a route that somebody typed, and at first it had none. Choose <strong>Reset network</strong>, and look for the wrong route on the other routers.</p>';
       if (!ok['r2-has-the-route-of-bird']) return '<p>r2 does not have BIRD\'s route to the network of the pc any more, and this one was right. Choose <strong>Reset network</strong>, and delete the other one.</p>';

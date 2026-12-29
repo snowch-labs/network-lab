@@ -566,7 +566,7 @@ Lost pings with a fixed time between them measure a failure on a slow phone too.
 | 21.1 The link goes off while the pc pings | A router that sees its own link go off changes to its next best way in a fraction of a second | A typed route over the dead link wins over BIRD's route |
 | 21.2 Both ends of the link stay up | A switch between the routers breaks without a sign: only the hold time notices | The routers wait 90 seconds: shorten the time |
 | 21.3 Five packets a second | BFD: three missing packets in a row, and BGP ends the session at once | BFD is on at one of the two routers only |
-| 21.4 One gateway address, two routers | Hosts have one gateway address. With VRRP one router holds it, and the other takes it over when the first one falls silent | The two routers have different virtual router IDs, so both hold the address at once: give them the same number |
+| 21.4 One gateway address, two routers | Hosts have one gateway address. With VRRP one router holds it, and the other takes it over when it hears nothing more from the first one | The two routers have different virtual router IDs, so both hold the address at once: give them the same number |
 | Task | Make a network ready for the day when its switch breaks, so that the pc has its replies again within a second. Then find in the manual the option of ping that reports a missing reply | |
 
 ---

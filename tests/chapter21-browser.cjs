@@ -26,7 +26,7 @@ const pings = (every, count, address, received) => ['pc', `ping -q -i ${every} -
 const works = (host, name) => until(host, `birdc show protocols ${name}`, / up +[\d:.]+ +Established/);
 const UP = / Up +[\d:.]+ +0\.200 +0\.600/, KEEPALIVED = '/etc/keepalived/keepalived.conf', PAUSE = 4;
 const trace = (address, ...hops) => until('pc', `traceroute -n -q 1 -w 1 ${address}`, new RegExp(hops.map((hop, n) => ` ${n + 1}  ${hop}  [^\\n]*\\n`).join('')));
-const MANY = '(?:[4-9]\\d)', FEW = '1[1-4]\\d';
+const MANY = '(?:[4-9]\\d|1[01]\\d)', FEW = '1[1-4]\\d';
 const LESSONS = {
   '21-1': {id: 'convergence-1', wrongGuess: 'A', right: 'B', run: /\n500 packets transmitted, 4[5-9]\d received/, rest: 40, again: true,
     tryIt: [pings('0.02', 500, '10.0.2.10', '4[5-9]\\d'), session('r1', 'r2', / start +[\d:.]+ +Idle +Error: Neighbor lost/), trace('10.0.2.10', '10.0.1.1', '10.0.13.3', '10.0.23.2', '10.0.2.10'), works('r1', 'r2'), trace('10.0.2.10', '10.0.1.1', '10.0.12.2', '10.0.2.10'), pings('0.1', 100, '10.0.2.10', '9\\d')],
@@ -34,7 +34,7 @@ const LESSONS = {
     untouched: /Which route does r2 take for 10\.7\.1\.0\/24/, wrong: [['r1', 'ip link set eth1 up', NONE], works('r1', 'r2')], wrongHint: /it has to stay off until tonight/,
     fix: [['r1', 'ip link set eth1 down', NONE], ['r2', 'ip route del 10.7.1.0/24 via 10.7.12.1', NONE], until('pc', 'ping -c 3 -W 1 10.7.2.10', / 0% packet loss/)]},
   '21-2': {id: 'convergence-2', wrongGuess: 'C', right: 'B', run: new RegExp(`\\n150 packets transmitted, ${MANY} received`), rest: 40,
-    tryIt: [works('r1', 'r2'), pings('0.1', 150, '10.0.2.10', MANY), session('r1', 'r2', / start +[\d:.]+ +\w+ +BGP Error: Hold timer expired/), ['r1', 'ip addr show eth1', /<BROADCAST,MULTICAST,UP,LOWER_UP>[^\n]* state UP /], cat('r1', 'r2', /\nhold time 9;\n$/), works('r1', 'r2')],
+    tryIt: [works('r1', 'r2'), pings('0.1', 150, '10.0.2.10', MANY), session('r1', 'r2', / start +[\d:.]+ +\w+ +BGP Error: Hold timer expired/), ['r1', 'ip addr show dev eth1', /<BROADCAST,MULTICAST,UP,LOWER_UP>[^\n]* state UP /], cat('r1', 'r2', /\nhold time 9;\n$/), works('r1', 'r2')],
     look: [cat('r1', 'r2', /\nhold time 90;\n$/), cat('r2', 'r1', /\nhold time 90;\n$/)],
     untouched: /How long does r1 wait before it gives r2 up/, wrong: [change('r1', 'r2', 90, 9)], wrongHint: /BIRD reads it only when you tell it to/,
     fix: [configure('r1'), works('r1', 'r2'), pings('0.1', 150, '10.7.2.10', MANY)]},
@@ -43,14 +43,14 @@ const LESSONS = {
     look: [bfd('r1', /\n10\.7\.12\.2 +eth1 +Down /), bfd('r2', /Timeout *\n$/), cat('r2', 'r1', /\nbfd off;\n$/)],
     untouched: /Who should ask for it on r2/, wrong: [change('r2', 'r1', 9, 3), configure('r2')], wrongHint: /look for a word that is not the same on both routers/, reset: true,
     fix: [change('r2', 'r1', 'off', 'on'), configure('r2'), until('r2', 'birdc show bfd sessions', UP), pings('0.1', 150, '10.7.2.10', FEW)]},
-  '21-4': {id: 'convergence-4', wrongGuess: 'C', right: 'B', run: /\n100 packets transmitted, [4-8]\d received/, rest: 40,
-    tryIt: [until('r1', 'ip addr show eth0', /inet 10\.0\.1\.1\/24 scope global secondary eth0/), ['pc', 'tcpdump -n -c 3 host 224.0.0.18', /IP 10\.0\.1\.2 > 224\.0\.0\.18: VRRPv2, Advertisement, vrid 1, prio 200, authtype none, intvl 1s, length 20/], ['pc', 'ip neigh', /\n10\.0\.1\.1 dev eth0 lladdr /], pings('0.1', 100, '10.0.2.10', '[4-8]\\d'), ['r2', 'ip addr show eth0', /inet 10\.0\.1\.1\/24 scope global secondary eth0/],
-      until('r1', 'ip addr show eth0', /state UP [^]*inet 10\.0\.1\.1\/24/), ['r1', 'pkill keepalived', NONE], until('r2', 'ip addr show eth0', /inet 10\.0\.1\.1\/24/), PAUSE, ['r1', 'keepalived', NONE], until('r1', 'ip addr show eth0', /inet 10\.0\.1\.1\/24/)],
-    look: [['r1', 'ip addr show eth0', /inet 10\.7\.1\.1\/24/], ['r2', 'ip addr show eth0', /inet 10\.7\.1\.1\/24/], ['pc', 'tcpdump -n -c 4 host 224.0.0.18', /(?=[^]*vrid 5, prio 200)(?=[^]*vrid 15, prio 100)/], ['r2', `cat ${KEEPALIVED}`, /virtual_router_id 15/]],
+  '21-4': {id: 'convergence-4', wrongGuess: 'C', right: 'B', run: /\n100 packets transmitted, [4-7]\d received/, rest: 40,
+    tryIt: [until('r1', 'ip addr show dev eth0', /inet 10\.0\.1\.1\/24 scope global secondary eth0/), ['pc', 'tcpdump -n -c 3 host 224.0.0.18', /IP 10\.0\.1\.2 > 224\.0\.0\.18: VRRPv2, Advertisement, vrid 1, prio 200, authtype none, intvl 1s, length 20/], ['pc', 'ip neigh', /\n10\.0\.1\.1 dev eth0 lladdr /], pings('0.1', 100, '10.0.2.10', '[4-8]\\d'), ['r2', 'ip addr show dev eth0', /inet 10\.0\.1\.1\/24 scope global secondary eth0/],
+      until('r1', 'ip addr show dev eth0', /state UP [^]*inet 10\.0\.1\.1\/24/), ['r1', 'pkill keepalived', NONE], until('r2', 'ip addr show dev eth0', /inet 10\.0\.1\.1\/24/), PAUSE, ['r1', 'keepalived', NONE], until('r1', 'ip addr show dev eth0', /inet 10\.0\.1\.1\/24/)],
+    look: [['r1', 'ip addr show dev eth0', /inet 10\.7\.1\.1\/24/], ['r2', 'ip addr show dev eth0', /inet 10\.7\.1\.1\/24/], ['pc', 'tcpdump -n -c 4 host 224.0.0.18', /(?=[^]*vrid 5, prio 200)(?=[^]*vrid 15, prio 100)/], ['r2', `cat ${KEEPALIVED}`, /virtual_router_id 15/]],
     untouched: /compare the number after vrid/, wrong: [['r2', `sed -i s/15/5/ ${KEEPALIVED}`, NONE]], wrongHint: /keepalived reads its file only when it starts/,
-    fix: [['r2', 'pkill keepalived', NONE], PAUSE, ['r2', 'keepalived', NONE], until('r2', 'ip addr show eth0', /^(?![^]*inet 10\.7\.1\.1\/)[^]*inet 10\.7\.1\.3\//)]},
+    fix: [['r2', 'pkill keepalived', NONE], PAUSE, ['r2', 'keepalived', NONE], until('r2', 'ip addr show dev eth0', /^(?![^]*inet 10\.7\.1\.1\/)[^]*inet 10\.7\.1\.3\//)]},
   '21-task': {id: 'convergence-task', task: true, look: [session('r3', 'r2', /BGP Error: Bad peer AS/), bfd('r1', /Timeout *\n$/), ['r2', 'ip route', /\n10\.7\.1\.0\/24 via 10\.7\.12\.1 dev eth1 *\n10\.7\.1\.0\/24 via 10\.7\.12\.1 dev eth1 proto bird metric 32/], cat('r2', 'bfd', /interval 2000 ms;/)], untouched: /The way through r3 is not ready/,
-    wrong: [change('r3', 'r2', 65002, 65020), configure('r3'), works('r3', 'r2'), change('r1', 'r2', 'off', 'on'), configure('r1'), ['r2', 'ip route del 10.7.1.0/24 via 10.7.12.1', NONE]], wrongHint: /BFD works, but it is too slow/,
+    wrong: [change('r3', 'r2', 65002, 65020), configure('r3'), works('r3', 'r2'), change('r1', 'r2', 'off', 'on'), configure('r1'), ['r2', 'ip route del 10.7.1.0/24 via 10.7.12.1', NONE]], wrongHint: /The times of BFD on r2 are not those of the plan/,
     fix: [change('r2', 'bfd', 2000, 200), configure('r2'), until('r1', 'birdc show bfd sessions', UP), pings('0.1', 150, '10.7.2.10', FEW)],
     after: [works('r1', 'r2'), ['pc', 'ping -O -i 0.2 -c 30 10.7.2.10', /\nno answer yet for icmp_seq=\d+\n/]]},
 };
