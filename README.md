@@ -80,7 +80,7 @@ build downloads nothing.
 set -eu
 mkdir -p .work
 git clone --no-checkout https://github.com/snowch-labs/course-and-lab-shared.git .work/shared
-git -C .work/shared checkout --detach dd8802bb3b5ed35d2e881672f672af83ff5e6b15
+git -C .work/shared checkout --detach efa9ea5ba155d4ad4d3c5b87ddb7df62c0121c94
 python3 -B build.py preflight
 python3 -B tests/site_test.py
 python3 -B manuals/check.py

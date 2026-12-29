@@ -13,16 +13,18 @@
 // the book icon, the label Manuals, before Settings, a nonmodal popover with focus
 // on Close, Escape and Close return focus, a click outside closes it.
 //
-// Offline: the first time the reader opens, the page saves the reader and every
-// manual page in this browser's cache (CACHE). sw.js only reads that cache, when
-// the network does not answer.
+// Offline: the course's worker (sw.js, the shared course-worker.js) keeps every
+// file of the course that a visit reads, and Settings saves the whole course. The
+// first time the reader opens, it reads every manual page once, so that the worker
+// keeps them and Manuals works without a connection from then on.
 import { icon } from './shell/header-controls.mjs';
 
 export const ROOT = new URL('./', import.meta.url);
 export const SET = new URL('manuals/', ROOT);
-export const CACHE = `network-lab:${ROOT.pathname}:manuals`;
-// Files that are never kept here: a lesson's machine, which is far too large.
-const MACHINE = /\/lessons\/[^/]+\/(?:lab\.bin\.gz|v86\.wasm|libv86\.js|seabios\.bin|vgabios\.bin)$/;
+// The course's caches: the saved copy and the files kept from visits (shell/course-copy.mjs).
+const PREFIX = `network-lab:${ROOT.pathname}:`;
+// The cache in which earlier versions of the course kept the manual pages. It goes at a visit.
+const OLD_CACHE = PREFIX + 'manuals';
 
 const esc = value => String(value).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const json = async url => {
@@ -108,36 +110,58 @@ export function manReply(result) {
   }
 }
 
-// Save the reader and every manual page in this browser, so that they open without
-// a connection. Runs once a visit; the worker sw.js reads what is saved here.
+// Earlier versions of the course kept the manual pages in a cache of their own. The
+// worker no longer reads it, so it goes, and nothing stale stays on the device.
+export const removeOldCopy = () => globalThis.caches?.delete(OLD_CACHE).catch(() => false);
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+// Whether the course's caches have the file: the saved copy, or the files kept from visits.
+async function stored(url) {
+  for (const name of await caches.keys()) {
+    if (name.startsWith(PREFIX) && name !== OLD_CACHE && await caches.match(url, {cacheName: name})) return true;
+  }
+  return false;
+}
+// The reader and every manual page, as the worker names them.
+async function setFiles() {
+  const idx = await loadIndex();
+  return [SET.href + 'index.html', new URL('index.json', SET).href, new URL('search.json', SET).href, ...idx.pages.map(page => new URL(page.file, SET).href)];
+}
+
+// Read the reader and every manual page once, so that the course's worker keeps them.
+// The worker keeps a file from a visit only once the course copy has given it the list
+// of files (course-copy.mjs, listed) and has taken this page, so this waits for both.
+// It runs once a visit, and resolves true when every file is on this device.
 let keeping;
 export function keepOffline() {
   return keeping ??= (async () => {
-    if (!('caches' in globalThis) || !navigator.serviceWorker || !isSecureContext) return false;
-    await navigator.serviceWorker.register(new URL('sw.js', ROOT), {scope: ROOT.pathname, type: 'classic'});
-    const idx = await loadIndex();
-    const urls = new Set([new URL('index.json', SET).href, new URL('search.json', SET).href, SET.href,
-      ...idx.pages.map(page => new URL(page.file, SET).href)]);
-    // The styles and scripts this page has loaded: the reader needs the same ones.
-    for (const entry of performance.getEntriesByType('resource')) {
-      const url = new URL(entry.name);
-      if (url.origin === location.origin && url.pathname.startsWith(ROOT.pathname) && /\.(?:m?js|css|svg)$/.test(url.pathname) && !MACHINE.test(url.pathname))
-        urls.add(url.href);
+    const workers = navigator.serviceWorker;
+    if (!('caches' in globalThis) || !workers || !isSecureContext) return false;
+    const copies = globalThis[Symbol.for('lab-shell:course-files-listed')] ?? new Map();
+    await Promise.all([...copies].filter(([base]) => ROOT.href.startsWith(base)).map(([, listed]) => listed));
+    if (!workers.controller) {
+      await workers.ready;
+      if (!workers.controller) await new Promise(resolve => { workers.addEventListener('controllerchange', resolve, {once: true}); setTimeout(resolve, 5000); });
     }
-    if (location.pathname === SET.pathname) urls.add(new URL(location.pathname, location.href).href);
-    const cache = await caches.open(CACHE);
-    const results = await Promise.allSettled([...urls].map(url => cache.add(url)));
-    await navigator.serviceWorker.ready;
-    return results.every(result => result.status === 'fulfilled');
+    const urls = await setFiles(), missing = [];
+    for (const url of urls) if (!await stored(url)) missing.push(url);
+    await Promise.allSettled(missing.map(url => fetch(url).then(answer => answer.arrayBuffer())));
+    // The worker keeps each file just after it answers.
+    for (let at = Date.now(); Date.now() - at < 5000; await wait(200)) {
+      if ((await Promise.all(missing.map(stored))).every(Boolean)) return true;
+    }
+    keeping = null;
+    return false;
   })().catch(() => { keeping = null; return false; });
 }
 
-// How many manual pages are saved here, of how many. For Settings.
+// How many manual pages are on this device, of how many. For Settings.
 export async function offlineState() {
-  if (!('caches' in globalThis) || !(await caches.has(CACHE))) return {saved: 0, total: null};
-  const [keys, idx] = await Promise.all([caches.open(CACHE).then(cache => cache.keys()), loadIndex().catch(() => null)]);
-  const pages = new Set(keys.map(request => new URL(request.url).pathname).filter(path => path.startsWith(SET.pathname + 'pages/')));
-  return {saved: pages.size, total: idx ? idx.pages.length : null};
+  if (!('caches' in globalThis)) return {saved: 0, total: null};
+  const idx = await loadIndex().catch(() => null);
+  if (!idx) return {saved: 0, total: null};
+  const here = await Promise.all(idx.pages.map(page => stored(new URL(page.file, SET).href)));
+  return {saved: here.filter(Boolean).length, total: idx.pages.length};
 }
 
 // The reader in an element. mode 'page' keeps the address in step with the page shown.

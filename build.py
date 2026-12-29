@@ -13,12 +13,13 @@ It follows C Foundry's build.py. Network Lab pins no runtime release: the lesson
 machine pins its files (site/lessons/machine/files.sha256)."""
 from pathlib import Path
 import hashlib
+import json
 import re
 import shutil
 import sys
 
 SHARED = Path('.work/shared')
-REV = 'dd8802bb3b5ed35d2e881672f672af83ff5e6b15'
+REV = 'efa9ea5ba155d4ad4d3c5b87ddb7df62c0121c94'
 SITE = Path('.work/web/network-lab')
 COURSE = Path('site')
 # The manual set that manuals/build.sh made and manuals/check.py checks. The site has it
@@ -29,6 +30,10 @@ MANUAL_SET = ('pages', 'licences', 'source', 'index.json', 'search.json', 'NOTIC
 # and the shared project's licence, which covers the shell code.
 SHELL_NOTICE = 'README.txt'
 SHELL_LICENCE = 'LICENSE.txt'
+# Every file of the site with its size and SHA-256, for the copy that a learner saves
+# in Settings (site/shell/course-files.mjs writes the same list from the built site).
+# The machine is among the course's own files, so the list pins no runtime.
+LIST = 'course-files.json'
 # No file may come near GitHub's 50 MB warning, and the site stays small.
 LARGEST, TOTAL = 50 << 20, 60 << 20
 
@@ -93,11 +98,22 @@ def with_version(text, mark):
                   rf'\g<1>?v={mark}"', text)
 
 
+def course_files():
+    """The list of the site's files, as site/shell/course-files.mjs makes it with --no-runtime.
+    The worker (sw.js) and the list itself are not in it: a saved copy needs neither."""
+    rows = [{'path': name, 'bytes': path.stat().st_size, 'sha256': digest(path)}
+            for name, path in sorted(inputs().items()) if name not in (LIST, 'sw.js')]
+    known = ''.join(f"{row['sha256']}  {row['path']}\n" for row in rows)
+    return json.dumps({'schema': 1, 'id': hashlib.sha256(known.encode()).hexdigest(), 'runtime': None,
+                       'bytes': sum(row['bytes'] for row in rows), 'files': rows}, indent=1) + '\n'
+
+
 def seal():
     """Write the pins again after a change of the course."""
     mark = version()
     for page in COURSE.rglob('*.html'):
         page.write_text(with_version(page.read_text(), mark))
+    (COURSE/LIST).write_text(course_files())
     Path('course.sha256').write_text(''.join(f'{sha}  {name}\n' for name, sha in input_digests().items()))
     shutil.rmtree('.work/web', ignore_errors=True)
     build()
@@ -149,6 +165,7 @@ def preflight():
     for page in COURSE.rglob('*.html'):
         text = page.read_text()
         require(text == with_version(text, mark), f'{page} names another version of the styles and scripts. Run build.py seal')
+    require((COURSE/LIST).read_text() == course_files(), f'site/{LIST} is not current. Run build.py seal')
     require(input_digests() == pins(Path('course.sha256')), 'Unreviewed course files. Run build.py seal and review the change')
 
 
