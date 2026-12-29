@@ -4,8 +4,9 @@
 // Check and Reset network (the bench) stand in the step that the learner is at, and move with the
 // learner. The network goes on from step to step as the learner left it.
 //
-// mountProject({id, name, machine, scenario, steps, place, noun}). machine can have tools (programs.mjs). place (optional) is what
-// the page calls the network, in the singular: 'the office'. The default is 'the network'. noun is as in lesson-form.mjs.
+// mountProject({id, name, machine, scenario, steps, place, plural, noun}). machine can have tools (programs.mjs). place (optional) is what
+// the page calls the network: 'the office'. The default is 'the network'. With plural: true it can be
+// 'the two machines'. noun is as in lesson-form.mjs.
 // Each step:
 //   begin     (optional) what changes in the network when the step begins: a fault of the scenario (not for step 1)
 //   start     the faults that build the start of the step from nothing, in order: for a reload and for
@@ -29,7 +30,7 @@ import { read, write } from './progress.mjs';
 const article = document.querySelector('article[data-lesson]');
 const $ = selector => article.querySelector(selector);
 
-export function mountProject({id, name, machine, scenario, steps, place: called = 'the network', noun = 'hosts'}) {
+export function mountProject({id, name, machine, scenario, steps, place: called = 'the network', plural = false, noun = 'hosts'}) {
   const kept = read(id), last = steps.length - 1, Called = called[0].toUpperCase() + called.slice(1);
   const record = {stage: Number.isSafeInteger(kept?.stage) ? Math.min(Math.max(kept.stage, 0), steps.length) : 0, tries: kept?.tries || 0, done: kept?.done === true};
   // Only a step with a question has these two, so what other projects keep has the same three names as before.
@@ -201,7 +202,7 @@ export function mountProject({id, name, machine, scenario, steps, place: called 
     lab.interrupt();
     lab.forget();
     const built = await lab.useNetwork(network(at));
-    terminal.clear(built ? `${Called} was built again as it was at the start of step ${at + 1}.` : `${Called} could not be built. Choose Reset network to try again.`);
+    terminal.clear(built ? `${Called} ${plural ? 'were' : 'was'} built again as ${plural ? 'they were' : 'it was'} at the start of step ${at + 1}.` : `${Called} could not be built. Choose Reset network to try again.`);
     rebuilt = Boolean(steps[at].checks) && checked();
     // The last hint was about the network that is gone.
     tellState();
