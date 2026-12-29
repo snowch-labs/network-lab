@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>9.3 A visitor asks for the office's web page · Chapter 9 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=fbf25eb9a80d">
+<link rel="stylesheet" href="../../shell/app-status.css?v=fbf25eb9a80d">
+<link rel="stylesheet" href="../../network-lab.css?v=fbf25eb9a80d">
+<script src="../../theme.js?v=fbf25eb9a80d"></script>
+<script src="../machine/libv86.js?v=fbf25eb9a80d"></script>
+<script type="module" src="lesson.mjs?v=fbf25eb9a80d"></script>
+<script type="module" src="../../app.mjs?v=fbf25eb9a80d"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/nat/">Chapter 9: Address translation</a> <span>Lesson 3 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="nat-3">
+<h1 aria-describedby="lesson-place">9.3 A visitor asks for the office's web page</h1>
+<div class="intro">
+<p>The office has a web server, web. r1 translates what goes out, as home routers do. It has no other rules, and no web server of its own.</p>
+<p>A visitor on the internet asks for the page, at the only address of the office that the internet knows. The program <code>wget</code> fetches a web page and prints it.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">A web server in an office, and a visitor on the internet</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Three in a line. The web server web has 10.0.1.80 in the office. r1 has 10.0.1.1 there, and 203.0.113.2 on the internet. The visitor has 203.0.113.50 on the internet."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">web</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.80</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">203.0.113.2</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">visitor</text><text class="net-addr" x="354" y="88" text-anchor="middle">203.0.113.50</text><text class="net-label" x="132" y="34" text-anchor="middle">office</text><text class="net-label" x="280" y="34" text-anchor="middle">internet</text></svg>
+<pre class="net-command code-form"><span class="net-on">on visitor:</span> wget -qO - 203.0.113.2</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="A">
+<p><span class="lesson-question" id="question">What does wget print?</span></p>
+<p><em>Refused</em> means that somebody said no. <em>Timed out</em> means that nobody answered.</p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">wget: can't connect to remote host (203.0.113.2): Connection refused</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">Welcome to the bakery.</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">wget: can't connect to remote host (203.0.113.2): Connection timed out</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was right.</strong> The packet is for r1's own address, and no rule sends it on. So r1 takes it for itself. It has no web server, and says no.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> r1 does not look for a web server in the office. The packet is for r1's own address, so r1 takes it for itself. It has no web server, and says no.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> r1 only translates, and drops nothing. The packet is for r1's own address, so r1 takes it for itself. It has no web server, and says no.</template>
+<template data-feedback=""><strong>The answer is A.</strong> The packet is for r1's own address, and no rule sends it on. So r1 takes it for itself. It has no web server, and says no.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the visitor, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">wget: can't connect to remote host (203.0.113.2): Connection refused</pre><p>When a pc in the office asks first, r1 makes a note, and the reply finds its way. The visitor's packet comes first, and there is no note for it. So r1 needs a rule that says where it should go. Such a rule is a <strong>port forward</strong>:</p><pre class="code-block code-form">nft add rule ip nat prerouting iifname eth1 tcp dport 80 dnat to 10.0.1.80</pre><p>A <strong>port</strong> is a number in the packet that says which program on the host it is for. Web servers normally wait at port 80, and wget asks there when you name no other. Chapter 12 explains ports.</p><div class="table-box"><table>
+<thead><tr><th>Part</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td>ip nat prerouting</td><td>The list <em>prerouting</em> in the table <em>nat</em>. A packet passes it when it comes in, before the router chooses a route</td></tr>
+<tr><td>iifname eth1</td><td>For packets that come in through eth1, from the internet. <em>iif</em> is short for <em>input interface</em></td></tr>
+<tr><td>tcp dport 80</td><td>For packets to port 80. <em>dport</em> is short for <em>destination port</em>, and web pages travel over TCP, which chapter 13 explains</td></tr>
+<tr><td>dnat to 10.0.1.80</td><td>Put this address in place of the destination. <em>dnat</em> is short for <em>destination NAT</em></td></tr>
+</tbody>
+</table></div><p>The interface matters here too. Without it, the rule would fit more than visitors: what the office itself sends to port 80 of any server on the internet would go to web too.</p><p>With this rule, tcpdump on r1 shows the visitor's first packet and the first one back:</p><pre class="output output-fixed">eth1  In  IP 203.0.113.50.39040 &gt; 203.0.113.2.80: tcp 0
+eth0  Out IP 203.0.113.50.39040 &gt; 10.0.1.80.80: tcp 0
+eth0  In  IP 10.0.1.80.80 &gt; 203.0.113.50.39040: tcp 0
+eth1  Out IP 203.0.113.2.80 &gt; 203.0.113.50.39040: tcp 0</pre><p>The last number of each address is the port. <em>tcp 0</em> means that there is no text in the packet yet. The first packets only open the connection.</p><ul>
+<li>Going in, r1 changes the <strong>destination</strong>: from its own address to web's.</li>
+<li>The source stays the visitor's. So web sees who asks. It also has to know the way back, and needs r1 as its gateway.</li>
+<li>Going out, r1 puts its own address back in. The visitor never sees 10.0.1.80.</li>
+</ul><h3>The port outside can be another one</h3><p>This rule sends port 8080 of r1 to port 80 of web:</p><pre class="code-block code-form">nft add rule ip nat prerouting iifname eth1 tcp dport 8080 dnat to 10.0.1.80:80</pre><p>The visitor then names the port after the address: <code>203.0.113.2:8080</code>. Without the port 80 at the end of the rule, the packet would keep port 8080, and there no program waits on web.</p><h3>Refused, or timed out?</h3><p><em>Refused</em> came from r1 at once. <em>Timed out</em> means that no answer came: something on the way drops packets, or the answer is lost. This visitor gives up after three seconds. Other programs often wait for more than two minutes.</p><h3>Watch for</h3><ul>
+<li>Address translation is not a firewall. Many home routers have both, and there the visitor gets no answer at all.</li>
+<li>The forward is for those outside. In the office, use web's own address.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> a port forward sends what comes in for one port to one host inside, and changes the destination address.</p>
+</div>
+<details class="step-more"><summary>What do the options mean?</summary>
+<dl class="flag-list">
+<dt><code>-q</code> of wget</dt><dd><em>Quiet</em>: print nothing about the work itself.</dd>
+<dt><code>-O</code> of wget</dt><dd><em>Output</em>: write the page to the screen, for which the dash behind it stands, and not into a file. Here both options stand behind one dash.</dd>
+<dt><code>-q</code> of tcpdump</dt><dd><em>Quiet</em> too: print less about each packet.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On r1, add the port forward:<pre class="code-block code-form">nft add rule ip nat prerouting iifname eth1 tcp dport 80 dnat to 10.0.1.80</pre></li>
+<li>On the visitor, ask again:<pre class="code-block code-form">wget -qO - 203.0.113.2</pre></li>
+<li>The visitor also asks by itself every few seconds. Watch four packets on r1. Which address does r1 change on the way in?<pre class="code-block code-form">tcpdump -n -q -i any -c 4 tcp</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="The web server web with 10.7.1.80 and a printer with 10.7.1.30 are on the office's network. r1 has 10.7.1.1 there, and 203.0.113.7 on the internet. The visitor has 203.0.113.50 on the internet."><line class="net-wire" x1="104" y1="50" x2="174" y2="96"/><line class="net-wire" x1="104" y1="180" x2="174" y2="122"/><line class="net-wire" x1="308" y1="50" x2="214" y2="96"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><rect class="net-switch" x="160" y="95" width="68" height="28" rx="14"/><text class="net-label" x="194" y="114" text-anchor="middle">office</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">web</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.80</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">printer</text><text class="net-addr" x="58" y="224" text-anchor="middle">10.7.1.30</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r1</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">203.0.113.7</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">visitor</text><text class="net-addr" x="354" y="224" text-anchor="middle">203.0.113.50</text><text class="net-label" x="346" y="142" text-anchor="end">internet</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The office's web page is for visitors, at port 8080 of 203.0.113.7. They get another page. Many printers have a web page of their own, and this one does too.</p>
+<p><strong>Should work:</strong> on the visitor, wget prints web's page from there, <em>Welcome to the flower shop.</em> On web, the page is at port 80.</p>
+<ol class="step-how">
+<li>On the visitor, ask for the page:<pre class="code-block code-form">wget -qO - 203.0.113.7:8080</pre></li>
+<li>On r1, look at the rules. Where does r1 send these packets?<pre class="code-block code-form">nft list ruleset</pre></li>
+<li>Empty the list <em>prerouting</em>, and add the right rule:<pre class="code-block code-form">nft flush chain ip nat prerouting</pre><pre class="code-block code-form">nft add rule ip nat prerouting iifname INTERFACE tcp dport PORT dnat to ADDRESS:PORT</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 9.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/nat/">Back to Chapter 9</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"nft.8","anchor":"ruleset","note":"nft list ruleset shows all tables, lists and rules on this host."},{"page":"nft.8","anchor":"rules","note":"nft add rule ip TABLE CHAIN RULE adds a rule at the end of a list."},{"page":"nft.8","anchor":"chains","note":"nft flush chain ip TABLE CHAIN takes all rules out of a list."},{"page":"tcpdump.8","anchor":"q","note":"tcpdump with -q prints less about each packet."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../9-2/">9.2 A server blocks one address</a><a rel="next" href="../9-task/">Chapter 9 task</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

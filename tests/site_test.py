@@ -58,7 +58,7 @@ for part in (r"\\036S%s", r"\\036E%s %s", "timeout -s INT 60 on ${host}", "lab-u
         fail.append(f"the lessons' machine code no longer has {part}")
 # No inline code in a lesson's text holds a space or an operator (course design guide). In chapter 1
 # that goes for the feedback and the hints too; words to search a manual for are the exception.
-SEARCH = {"addresses to names", "new protocol address", "change the state", "ip route"}
+SEARCH = {"addresses to names", "NAT STATEMENTS", "new protocol address", "change the state", "ip route"}
 for page in sorted([*SITE.glob("lessons/*/index.html"), *SITE.glob("projects/*/index.html")]):
     text = page.read_text()
     # Lesson 5.4's feedback and hints are older than the rule; they are left as they were.
