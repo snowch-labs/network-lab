@@ -1,0 +1,105 @@
+# Two offices, each with a router that hands out addresses: the network to fix in lesson 8.1.
+#
+#   pc-1 ---- net1 ---- r1 ---- net12 ---- r2 ---- net2 ---- pc-2
+#   from DHCP   10.7.1.1  10.7.12.1   10.7.12.2  10.7.2.1    no address
+#
+# r1 serves net1, and r2 serves net2. The fault stops the DHCP server on r2, so nobody on net2 answers pc-2.
+version: 1
+name: dhcp-no-offer
+title: Nobody answers
+description: Two networks with a router each. One pc has got its address, and the other gets no answer.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  dnsmasq:
+    description: hands out addresses, and answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+  starts-without-an-address:
+    description: the host has nothing set, as after it was switched on
+    private_dirs: [/var/lib/dhcp]
+    start: 'ip addr flush dev eth0; : > /etc/resolv.conf'
+    stop: 'true'
+    check: '! ip -4 addr show dev eth0 | grep -q inet'
+  asks-for-an-address:
+    description: the host has its address from DHCP, not from this file
+    private_dirs: [/var/lib/dhcp]
+    start: 'ip addr flush dev eth0; : > /etc/resolv.conf; dhclient eth0'
+    stop: 'dhclient -r eth0'
+    check: 'ip -4 addr show dev eth0 | grep -q dynamic'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "pc-1's network"}
+  net12: {subnet: 10.7.12.0/24, description: "link between r1 and r2"}
+  net2: {subnet: 10.7.2.0/24, description: "pc-2's network"}
+
+hosts:
+  r1:
+    description: joins net1 and net12, and hands out addresses on net1
+    networks: {net1: 10.7.1.1, net12: 10.7.12.1}
+    forwarding: true
+    gateway: 10.7.12.2
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/office.conf:
+        content: |
+          dhcp-range=10.7.1.100,10.7.1.199,1h
+  r2:
+    description: joins net12 and net2, and hands out addresses on net2
+    networks: {net12: 10.7.12.2, net2: 10.7.2.1}
+    forwarding: true
+    gateway: 10.7.12.1
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/office.conf:
+        content: |
+          dhcp-range=10.7.2.100,10.7.2.199,1h
+  pc-1:
+    description: a host on net1 that has its address from r1
+    networks: {net1: 10.7.1.10}
+    services: [asks-for-an-address]
+  pc-2:
+    description: a host on net2 that has no address yet
+    networks: {net2: 10.7.2.10}
+    services: [starts-without-an-address]
+
+faults:
+  r2-silent:
+    description: the DHCP server on r2 does not run
+    kind: service-stopped
+    host: r2
+    service: dnsmasq
+
+checks:
+  pc-2-has-a-lease:
+    description: pc-2 has an address from DHCP
+    host: pc-2
+    run: ip -4 addr show dev eth0
+    expect: {regex: "inet 10\\.7\\.2\\.1[0-9][0-9]/24 .* dynamic"}
+  pc-2-reaches-net1:
+    description: pc-2 gets a reply from r1's address on net1
+    host: pc-2
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.1
+    expect: {regex: "1 (packets )?received"}
+  r2-serves:
+    description: the DHCP server on r2 runs
+    host: r2
+    run: pgrep dnsmasq
+    expect: {status: 0}
+  r1-serves:
+    description: the DHCP server on r1 runs, as at first
+    host: r1
+    run: pgrep dnsmasq
+    expect: {status: 0}
+  pc-1-has-a-lease:
+    description: pc-1 has an address from DHCP, as at first
+    host: pc-1
+    run: ip -4 addr show dev eth0
+    expect: {regex: "inet 10\\.7\\.1\\.1[0-9][0-9]/24 .* dynamic"}
+  pc-2-has-an-address:
+    description: pc-2 has some address, from DHCP or by hand
+    host: pc-2
+    run: ip -4 addr show dev eth0
+    expect: {contains: "inet "}

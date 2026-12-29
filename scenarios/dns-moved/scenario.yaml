@@ -1,0 +1,82 @@
+# A web server that has just moved to a new address: the example of lesson 8.5.
+#
+#   pc ------------ net1 ------------ resolver
+#   10.0.1.10    |    |    |          10.0.1.53
+#             shop   old   new
+#       10.0.1.20  10.0.1.80  10.0.1.90
+#
+# moved is not a fault, but what happened before the lesson: the pc asked for www.shop.test while it was at
+# 10.0.1.80, and then the shop's name server got the new address.
+version: 1
+name: dns-moved
+title: A web server that has moved
+description: A pc, a resolver, the shop's name server, and the web server at its old and its new address.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  dnsmasq:
+    description: hands out addresses, and answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+  unbound:
+    description: answers questions about names, from its own list or by asking other servers
+    private_dirs: [/etc/unbound]
+    start: 'unbound'
+    stop: 'pkill unbound'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "one network"}
+
+hosts:
+  pc:
+    description: the host that asks for the name
+    networks: {net1: 10.0.1.10}
+    resolver: 10.0.1.53
+  resolver:
+    description: asks the shop's name server, and keeps the answer
+    networks: {net1: 10.0.1.53}
+    services: [unbound]
+    files:
+      /etc/unbound/unbound.conf:
+        content: |
+          include: "/etc/unbound/lab.conf"
+          # It knows already which server has the shop's names.
+          stub-zone:
+              name: "shop.test."
+              stub-addr: 10.0.1.20
+      /etc/unbound/root.hints:
+        content: ""
+  shop:
+    description: has the names that end in shop.test
+    networks: {net1: 10.0.1.20}
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/names.conf:
+        content: |
+          host-record=www.shop.test,10.0.1.80,86400
+          local=/shop.test/
+  old:
+    description: the machine that was www.shop.test until now
+    networks: {net1: 10.0.1.80}
+  new:
+    description: the machine that is www.shop.test now
+    networks: {net1: 10.0.1.90}
+
+faults:
+  moved:
+    description: the pc asks for the name, and then the name gets its new address
+    apply:
+      - {host: pc, run: 'for i in 1 2 3 4 5; do [ "$(dig +short +tries=1 www.shop.test)" = 10.0.1.80 ] && exit 0; sleep 1; done; exit 1'}
+      - {host: shop, run: "sed -i 's/10.0.1.80/10.0.1.90/' /etc/dnsmasq.d/names.conf && kill $(cat /run/dnsmasq.pid) && while pgrep dnsmasq >/dev/null; do sleep 0.1; done; dnsmasq"}
+    revert:
+      - {host: shop, run: "sed -i 's/10.0.1.90/10.0.1.80/' /etc/dnsmasq.d/names.conf && kill $(cat /run/dnsmasq.pid) && while pgrep dnsmasq >/dev/null; do sleep 0.1; done; dnsmasq"}
+
+checks:
+  shop-has-the-new-address:
+    description: the shop's name server gives the new address
+    host: pc
+    run: dig +short @10.0.1.20 www.shop.test
+    expect: {stdout: "10.0.1.90"}

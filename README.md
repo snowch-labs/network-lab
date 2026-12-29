@@ -10,7 +10,7 @@ faults.
 
 ## Status
 
-Chapters 1 to 7 are drafted in full in `docs/chapters/`. The course site is online at
+Chapters 1 to 8 are drafted in full in `docs/chapters/`. The course site is online at
 <https://snowch-labs.github.io/network-lab/>: the home page with the whole plan, all of
 chapters 1 to 7, and the manual reader. The other chapters are planned.
 
@@ -32,6 +32,8 @@ chapters 1 to 7, and the manual reader. The other chapters are planned.
   all four lessons and the chapter task written out in full and checked in a real guest. All online.
 - [`docs/chapters/icmp-mtu.md`](docs/chapters/icmp-mtu.md): chapter 7, "ICMP, TTL and packet size", with
   all four lessons and the chapter task written out in full and checked in a real guest. All online.
+- [`docs/chapters/dhcp-dns.md`](docs/chapters/dhcp-dns.md): chapter 8, "DHCP and DNS", with
+  all five lessons and the chapter task written out in full and checked in a real guest. Its pages are not online yet.
 - [`docs/projects/small-office.md`](docs/projects/small-office.md): the optional project of Part 1, "Wire up a small
   office", in five steps, checked in a real guest. Online.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by

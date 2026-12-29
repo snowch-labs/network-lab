@@ -61,6 +61,10 @@ something about the work itself, add it here in the same pull request.
 
 - "Rebuilding the v86 image" in `spike/README.md`. Start `dockerd` first, and run `npm install` in `.work/shared/platform/scenario`. The build
   takes about two minutes.
+- **A new program goes into `/sw.img`:** add it to the list in `build-min.sh` that says `stow`. The guest's files are in its memory, and only that image is compressed. Look at
+  `ldd` first: one library can be larger than the guest. Its settings that are the same in every lab go into `spike/v86/guest/etc/`.
+- The page's terminal has one line and no editor. A learner changes a file with `sed -i s/OLD/NEW/ FILE` (8.2) or `echo LINE > FILE` (8.3), without quotation marks, which are hard to type on a phone.
+  The file has to be in a folder of `private_dirs`: `sed -i` cannot replace a file that is mounted by itself.
 - To try a scenario without a build, compile it and append it to `initrd-min.img` as a second cpio archive: Linux unpacks both. A steps
   file can export `before`, and the bench then builds a network once for all its sections.
 - `lab.bin.gz` is 25 MB. Commit it once in a chapter, at the end. The site stays under 60 MB.

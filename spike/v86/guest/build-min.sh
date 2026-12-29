@@ -16,16 +16,40 @@ fi
 apt-get update -qq
 export DEBIAN_FRONTEND=noninteractive
 apt-get install -y -qq --no-install-recommends linux-image-686 kmod busybox-static coreutils \
-  iproute2 bird2 tcpdump iperf3 nftables iputils-ping traceroute ethtool procps cpio xz-utils util-linux tini >/dev/null
-R=/min; mkdir -p $R/bin $R/lib $R/etc $R/root $R/proc $R/sys $R/dev $R/run $R/tmp $R/var/run
+  iproute2 bird2 tcpdump iperf3 nftables iputils-ping traceroute ethtool procps cpio xz-utils util-linux tini \
+  dnsmasq-base unbound bind9-dnsutils isc-dhcp-client binutils squashfs-tools >/dev/null
+R=/min; mkdir -p $R/bin $R/lib $R/etc $R/root $R/proc $R/sys $R/dev $R/run $R/tmp $R/var
+ln -s /run $R/var/run   # as in Debian; each host of a lab has a /run of its own
 ln -s bin $R/sbin; ln -s . $R/usr
 cp /bin/busybox $R/bin/; for a in $(/bin/busybox --list); do [ -e $R/bin/$a ] || ln -s busybox $R/bin/$a; done
 # real tools (override busybox applets where both exist)
-for b in dash bash ip bridge tc ss bird birdc tcpdump iperf3 nft ping traceroute ethtool ps free kmod date seq pgrep nsenter unshare mount umount setsid timeout tini sysctl hostname; do
+for b in dash bash ip bridge tc ss bird birdc tcpdump iperf3 nft ping traceroute ethtool ps free kmod date seq pgrep pkill run-parts chown chmod nsenter unshare mount umount setsid timeout tini sysctl hostname; do
   p=$(command -v $b); rm -f $R/bin/$b; cp -L $p $R/bin/$b; echo $p >> /tmp/guest-files
   ldd $p 2>/dev/null | awk '/=>/ {print $3} /ld-linux/ {print $1}' | while read l; do [ -f "$l" ] && echo "$l" >> /tmp/guest-files && cp -Ln "$l" $R/lib/ 2>/dev/null || true; done
 done
 mkdir -p $R/lib/i386-linux-gnu; cp -L /lib/ld-linux.so.2 $R/lib/; for l in $R/lib/*.so*; do ln -sf ../$(basename $l) $R/lib/i386-linux-gnu/; done
+# The programs of chapter 8 and the libraries that only they need: 26 MB, and the guest's files are in its memory.
+# So they are in a compressed image, /sw.img, which init mounts at /sw, with a link to each file from its usual place.
+# The kernel then keeps in memory only what is in use.
+SW=/sw-root; mkdir -p $SW/bin $SW/lib
+stow() { cp -L "$1" "$SW/$2/"; rm -f "$R/$2/$(basename "$1")"; ln -s "/sw/$2/$(basename "$1")" "$R/$2/$(basename "$1")"; echo "$1" >> /tmp/guest-files; }
+for b in dnsmasq unbound dig dhclient; do
+  p=$(command -v $b); stow "$p" bin
+  ldd $p | awk '/=>/ {print $3}' | while read l; do
+    n=$(basename "$l"); [ -e "$R/lib/$n" ] || [ -L "$R/lib/$n" ] || [ "${n#libicudata}" != "$n" ] || { stow "$l" lib; ln -sf ../$n $R/lib/i386-linux-gnu/$n; }
+  done
+done
+# dig needs libxml2, which needs ICU, whose data library has 31 MB of tables. Nothing here reads them, so the guest
+# has an empty library of that name in its place, made here. It holds the one symbol that libicuuc asks for.
+printf '.section .rodata\n.balign 16\n.globl icudt72_dat\n.type icudt72_dat,@object\nicudt72_dat: .fill 256,1,0\n.size icudt72_dat,.-icudt72_dat\n.section .note.GNU-stack,"",@progbits\n' | as --32 -o /tmp/icu.o -
+ld -m elf_i386 -shared -soname libicudata.so.72 -o $R/lib/libicudata.so.72 /tmp/icu.o; ln -sf ../libicudata.so.72 $R/lib/i386-linux-gnu/
+# dhclient runs this script to set what it was given. The guest's /etc/dhcp is Debian's, without its debug hooks. A host
+# without a DHCP server gives up after 10 seconds, not after a minute, because the learner waits for it.
+cp /sbin/dhclient-script $R/bin/; mkdir -p $R/etc/dhcp/dhclient-exit-hooks.d $R/var/lib/dhcp $R/var/lib/misc
+echo '# no disks' > $R/etc/fstab   # dhclient-script reads it
+sed 's/^#timeout 60;/timeout 10;/' /etc/dhcp/dhclient.conf > $R/etc/dhcp/dhclient.conf; grep -q '^timeout 10;' $R/etc/dhcp/dhclient.conf; cp /etc/dhcp/dhclient-exit-hooks.d/rfc3442-classless-routes $R/etc/dhcp/dhclient-exit-hooks.d/
+cp -r /src/etc/. $R/etc/; mkdir -p $R/etc/dnsmasq.d   # the settings that are the same in every lab
+mksquashfs $SW $R/sw.img -comp zstd -Xcompression-level 19 -all-root -no-progress -quiet >/dev/null; mkdir -p $R/sw
 # The Debian packages whose files are now in the guest, with their versions. manuals/check.py
 # checks that each manual page marked in_guest comes from the same version (spike/v86/guest/packages.txt).
 # Each line: binary package, its version, its source package, the source version.
@@ -51,12 +75,15 @@ echo 'export PS1="\h:\w# "' > $R/root/.bashrc
 printf 'export HOME=/root\n. /root/.bashrc\n' > $R/root/.profile
 cp -r /usr/lib/tc $R/lib/ 2>/dev/null || true; cp -r /etc/iproute2 $R/etc/ 2>/dev/null || true
 echo 'root:x:0:0:root:/root:/bin/sh' > $R/etc/passwd; echo 'root:x:0:' > $R/etc/group
-printf 'hosts: files\n' > $R/etc/nsswitch.conf; printf '127.0.0.1 localhost\n' > $R/etc/hosts
+printf 'hosts: files dns\n' > $R/etc/nsswitch.conf; printf '127.0.0.1 localhost\n' > $R/etc/hosts
 # tcpdump gives up root for this user, and does not start without it
 echo 'tcpdump:x:100:102::/nonexistent:/usr/sbin/nologin' >> $R/etc/passwd; echo 'tcpdump:x:102:' >> $R/etc/group
+# so do dnsmasq and unbound, for these two
+echo 'nobody:x:65534:65534::/nonexistent:/usr/sbin/nologin' >> $R/etc/passwd; echo 'unbound:x:103:103::/nonexistent:/usr/sbin/nologin' >> $R/etc/passwd
+printf 'nogroup:x:65534:\ndip:x:30:\nunbound:x:103:\n' >> $R/etc/group
 # only the kernel modules the labs need, with dependencies
 K=$(ls /lib/modules); mkdir -p $R/lib/modules/$K
-for m in veth bridge 8021q vxlan sch_netem sch_prio sch_tbf sch_htb sch_fq tcp_bbr wireguard mpls_router mpls_iptunnel vrf nf_tables nft_chain_nat nft_ct nft_masq dummy macvlan ipip ip_gre ip6_tunnel tun ifb act_mirred cls_bpf sch_ingress; do
+for m in veth bridge 8021q vxlan sch_netem sch_prio sch_tbf sch_htb sch_fq tcp_bbr wireguard mpls_router mpls_iptunnel vrf nf_tables nft_chain_nat nft_ct nft_masq dummy macvlan ipip ip_gre ip6_tunnel tun ifb act_mirred cls_bpf sch_ingress loop squashfs; do
   modprobe -S $K --show-depends $m 2>/dev/null | awk '/^insmod/ {print $2}'
 done | sort -u | while read f; do mkdir -p $R$(dirname $f); cp $f $R$f; done
 cp /lib/modules/$K/modules.order /lib/modules/$K/modules.builtin* $R/lib/modules/$K/

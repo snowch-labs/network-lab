@@ -1,0 +1,154 @@
+# A small network with nothing set up: the network of chapter 8's task.
+#
+#   pc-1 ---- net1 ---- r1 ---- net3 ---- web
+#   pc-2 ------|     10.7.1.1  10.7.3.1   10.7.3.10, www.shop.test
+#   no         |
+#   address  server
+#            10.7.1.2, DHCP and names
+#
+# The file of the server has five words in capitals where the learner puts an address.
+version: 1
+name: dhcp-dns-task
+title: Bring up a small network
+description: Two pcs without an address, a server for DHCP and names, a router, and a web server behind it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  dnsmasq:
+    description: hands out addresses, and answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+  starts-without-an-address:
+    description: the host has nothing set, as after it was switched on
+    private_dirs: [/var/lib/dhcp]
+    start: 'ip addr flush dev eth0; : > /etc/resolv.conf'
+    stop: 'true'
+    check: '! ip -4 addr show dev eth0 | grep -q inet'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "the pcs' network"}
+  net3: {subnet: 10.7.3.0/24, description: "web server's network"}
+
+hosts:
+  server:
+    description: hands out addresses, and answers questions about names
+    networks: {net1: 10.7.1.2}
+    gateway: 10.7.1.1
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/office.conf:
+        content: |
+          dhcp-range=10.7.1.100,10.7.1.199,1h
+          dhcp-option=option:router,10.7.1.1
+          dhcp-option=option:dns-server,10.7.1.2
+          host-record=www.shop.test,10.7.3.10
+          local=/shop.test/
+  r1:
+    description: joins net1 and net3
+    networks: {net1: 10.7.1.1, net3: 10.7.3.1}
+    forwarding: true
+  web:
+    description: the host that www.shop.test is the name of
+    networks: {net3: 10.7.3.10}
+    gateway: 10.7.3.1
+  pc-1:
+    description: a host that has no address yet
+    networks: {net1: 10.7.1.10}
+    services: [starts-without-an-address]
+  pc-2:
+    description: another host that has no address yet
+    networks: {net1: 10.7.1.11}
+    services: [starts-without-an-address]
+
+faults:
+  not-set-up:
+    description: the server's file has gaps, and nothing runs there
+    apply:
+      - host: server
+        run: >-
+          kill $(cat /run/dnsmasq.pid) && while pgrep dnsmasq >/dev/null; do sleep 0.1; done; rm -f /run/dnsmasq.leases;
+          printf 'dhcp-range=FIRST,LAST,1h\ndhcp-option=option:router,GATEWAY\ndhcp-option=option:dns-server,RESOLVER\nhost-record=www.shop.test,WEB\nlocal=/shop.test/\n' > /etc/dnsmasq.d/office.conf
+    revert:
+      - host: server
+        run: >-
+          printf 'dhcp-range=10.7.1.100,10.7.1.199,1h\ndhcp-option=option:router,10.7.1.1\ndhcp-option=option:dns-server,10.7.1.2\nhost-record=www.shop.test,10.7.3.10\nlocal=/shop.test/\n' > /etc/dnsmasq.d/office.conf;
+          dnsmasq
+
+checks:
+  pc-1-has-a-lease:
+    description: pc-1 has an address between 10.7.1.100 and 10.7.1.199 from DHCP
+    host: pc-1
+    run: ip -4 addr show dev eth0
+    expect: {regex: "inet 10\\.7\\.1\\.1[0-9][0-9]/24 .* dynamic"}
+  pc-1-uses-r1:
+    description: pc-1's default route leads to r1
+    host: pc-1
+    run: ip route show default
+    expect: {contains: "via 10.7.1.1 "}
+  pc-1-asks-the-server:
+    description: pc-1's file names the server that has the names
+    host: pc-1
+    run: cat /etc/resolv.conf
+    expect: {regex: "^nameserver 10\\.7\\.1\\.2$"}
+  pc-1-pings-www:
+    description: pc-1 finds www.shop.test by its name, and gets a reply
+    host: pc-1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) www.shop.test
+    expect: {regex: "1 (packets )?received"}
+  pc-2-has-a-lease:
+    description: pc-2 has an address between 10.7.1.100 and 10.7.1.199 from DHCP
+    host: pc-2
+    run: ip -4 addr show dev eth0
+    expect: {regex: "inet 10\\.7\\.1\\.1[0-9][0-9]/24 .* dynamic"}
+  pc-2-uses-r1:
+    description: pc-2's default route leads to r1
+    host: pc-2
+    run: ip route show default
+    expect: {contains: "via 10.7.1.1 "}
+  pc-2-asks-the-server:
+    description: pc-2's file names the server that has the names
+    host: pc-2
+    run: cat /etc/resolv.conf
+    expect: {regex: "^nameserver 10\\.7\\.1\\.2$"}
+  pc-2-pings-www:
+    description: pc-2 finds www.shop.test by its name, and gets a reply
+    host: pc-2
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) www.shop.test
+    expect: {regex: "1 (packets )?received"}
+  file-has-no-gaps:
+    description: no word in capitals is left in the server's file
+    host: server
+    run: '! grep -Eq "FIRST|LAST|GATEWAY|RESOLVER|WEB" /etc/dnsmasq.d/office.conf'
+    expect: {status: 0}
+  server-runs:
+    description: the server for DHCP and names runs
+    host: server
+    run: pgrep dnsmasq
+    expect: {status: 0}
+  server-knows-www:
+    description: the server gives the address of www.shop.test
+    host: server
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.2 www.shop.test
+    expect: {stdout: "10.7.3.10"}
+  file-has-the-range:
+    description: the server's file has the range from 10.7.1.100 to 10.7.1.199
+    host: server
+    run: cat /etc/dnsmasq.d/office.conf
+    expect: {regex: "^dhcp-range=10\\.7\\.1\\.100,10\\.7\\.1\\.199,"}
+  file-names-r1:
+    description: the server's file names r1 as the gateway
+    host: server
+    run: cat /etc/dnsmasq.d/office.conf
+    expect: {regex: "^dhcp-option=(option:router|3),10\\.7\\.1\\.1$"}
+  file-names-the-server:
+    description: the server's file names the server itself for questions about names
+    host: server
+    run: cat /etc/dnsmasq.d/office.conf
+    expect: {regex: "^dhcp-option=(option:dns-server|6),10\\.7\\.1\\.2$"}
+  web-replies:
+    description: the server gets a reply from the web server, so the way there works
+    host: server
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.10
+    expect: {regex: "1 (packets )?received"}

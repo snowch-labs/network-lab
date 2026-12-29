@@ -1,0 +1,61 @@
+# A DHCP server that is not the router: the example of lesson 8.2.
+#
+#   pc ---- net1 ---- r1 ---- net3 ---- web
+#   from DHCP |  10.0.1.1  10.0.3.1     10.0.3.10
+#           server
+#           10.0.1.2, hands out addresses
+version: 1
+name: dhcp-gateway
+title: A DHCP server that is not the router
+description: A pc that has its address from DHCP, the server that gave it, a router, and a web server behind it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  dnsmasq:
+    description: hands out addresses, and answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+  asks-for-an-address:
+    description: the host has its address from DHCP, not from this file
+    private_dirs: [/var/lib/dhcp]
+    start: 'ip addr flush dev eth0; : > /etc/resolv.conf; dhclient eth0'
+    stop: 'dhclient -r eth0'
+    check: 'ip -4 addr show dev eth0 | grep -q dynamic'
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "pc's network"}
+  net3: {subnet: 10.0.3.0/24, description: "web server's network"}
+
+hosts:
+  server:
+    description: hands out addresses with DHCP
+    networks: {net1: 10.0.1.2}
+    gateway: 10.0.1.1
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/office.conf:
+        content: |
+          dhcp-range=10.0.1.100,10.0.1.199,1h
+          dhcp-option=option:router,10.0.1.1
+          dhcp-option=option:dns-server,10.0.1.2
+  r1:
+    description: joins net1 and net3
+    networks: {net1: 10.0.1.1, net3: 10.0.3.1}
+    forwarding: true
+  web:
+    description: a web server on another network
+    networks: {net3: 10.0.3.10}
+    gateway: 10.0.3.1
+  pc:
+    description: a host that has its address from the server
+    networks: {net1: 10.0.1.10}
+    services: [asks-for-an-address]
+
+checks:
+  pc-reaches-web:
+    description: the pc gets a reply from the web server
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.3.10
+    expect: {regex: "1 (packets )?received"}

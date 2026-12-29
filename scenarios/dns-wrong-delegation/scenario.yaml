@@ -1,0 +1,149 @@
+# The server at the top sends everybody to the shop's old name server: the network to fix in lesson 8.4.
+#
+#   pc ------------- net1 ------------- resolver
+#   10.7.1.10    |     |     |          10.7.1.53
+#              top   shop   old
+#        10.7.1.5  10.7.1.20  10.7.1.21
+#
+# The shop's names have moved from old to shop. The fault: top still names old's address.
+version: 1
+name: dns-wrong-delegation
+title: The wrong server is asked
+description: A pc, a resolver, the server at the top of all names, and the shop's new and old name servers.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  unbound:
+    description: answers questions about names, from its own list or by asking other servers
+    private_dirs: [/etc/unbound]
+    start: 'unbound'
+    stop: 'pkill unbound'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+  dnsmasq:
+    description: hands out addresses, and answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "one network"}
+
+hosts:
+  pc:
+    description: the host that asks for names
+    networks: {net1: 10.7.1.10}
+    resolver: 10.7.1.53
+  resolver:
+    description: asks one server after another, until it has the answer
+    networks: {net1: 10.7.1.53}
+    services: [unbound]
+    files:
+      /etc/unbound/unbound.conf:
+        content: |
+          include: "/etc/unbound/lab.conf"
+          # It keeps no answer, so that each question goes to the servers again.
+          server:
+              cache-max-ttl: 0
+              cache-max-negative-ttl: 0
+      /etc/unbound/root.hints:
+        content: |
+          .     86400 NS top.
+          top.  86400 A  10.7.1.5
+  top:
+    description: knows which server has which names
+    networks: {net1: 10.7.1.5}
+    services: [unbound]
+    files:
+      /etc/unbound/unbound.conf:
+        content: |
+          include: "/etc/unbound/lab.conf"
+          # It answers from its own list, and asks nobody else.
+          server:
+              access-control: 0.0.0.0/0 refuse_non_local
+          auth-zone:
+              name: "."
+              zonefile: "/etc/unbound/names.zone"
+              for-upstream: no
+      /etc/unbound/root.hints:
+        content: ""
+      /etc/unbound/names.zone:
+        content: |
+          .              86400 IN SOA top. admin.top. 1 3600 600 86400 300
+          .              86400 IN NS  top.
+          top.           86400 IN A   10.7.1.5
+          shop.test.     3600  IN NS  ns.shop.test.
+          ns.shop.test.  3600  IN A   10.7.1.20
+  shop:
+    description: has the names that end in shop.test
+    networks: {net1: 10.7.1.20}
+    services: [unbound]
+    files:
+      /etc/unbound/unbound.conf:
+        content: |
+          include: "/etc/unbound/lab.conf"
+          # It answers from its own list, and asks nobody else.
+          server:
+              access-control: 0.0.0.0/0 refuse_non_local
+          auth-zone:
+              name: "shop.test."
+              zonefile: "/etc/unbound/names.zone"
+              for-upstream: no
+      /etc/unbound/root.hints:
+        content: ""
+      /etc/unbound/names.zone:
+        content: |
+          shop.test.      300 IN SOA ns.shop.test. admin.shop.test. 1 3600 600 86400 300
+          shop.test.      300 IN NS  ns.shop.test.
+          ns.shop.test.   300 IN A   10.7.1.20
+          www.shop.test.  300 IN A   10.7.3.10
+  old:
+    description: the shop's old name server, which has no names any more
+    networks: {net1: 10.7.1.21}
+    services: [dnsmasq]
+
+faults:
+  top-names-old:
+    description: top gives the address of the shop's old name server
+    apply:
+      - {host: top, run: "sed -i 's/10.7.1.20/10.7.1.21/' /etc/unbound/names.zone && kill $(cat /run/unbound.pid) && while pgrep unbound >/dev/null; do sleep 0.1; done; unbound"}
+    revert:
+      - {host: top, run: "sed -i 's/10.7.1.21/10.7.1.20/' /etc/unbound/names.zone && kill $(cat /run/unbound.pid) && while pgrep unbound >/dev/null; do sleep 0.1; done; unbound"}
+
+checks:
+  pc-finds-www:
+    description: the pc learns the address of www.shop.test through its resolver, which keeps a failure for five seconds
+    host: pc
+    run: for i in 1 2 3 4 5 6; do a=$(dig +short +tries=1 +time=$((3 * LAB_TIMEOUT_SCALE)) www.shop.test); [ "$a" = 10.7.3.10 ] && break; sleep 1; done; echo "$a"
+    timeout: 20
+    expect: {stdout: "10.7.3.10"}
+  top-sends-to-shop:
+    description: top gives the address of the server that has the shop's names
+    host: pc
+    run: dig +norecurse +noall +additional +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.5 www.shop.test
+    expect: {regex: "^ns\\.shop\\.test\\..*[^0-9]10\\.7\\.1\\.20$"}
+  file-names-shop:
+    description: top's file has the address of the server that has the shop's names
+    host: top
+    run: cat /etc/unbound/names.zone
+    expect: {regex: "^ns\\.shop\\.test\\..*[^0-9]10\\.7\\.1\\.20$"}
+  file-names-old:
+    description: top's file has the address of the old server
+    host: top
+    run: cat /etc/unbound/names.zone
+    expect: {contains: "10.7.1.21"}
+  top-answers:
+    description: top's name server runs
+    host: top
+    run: ss -lnu "sport = :53" | grep -q UNCONN
+    expect: {status: 0}
+  shop-answers:
+    description: the shop's name server gives the address of www.shop.test, as at first
+    host: pc
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.20 www.shop.test
+    expect: {stdout: "10.7.3.10"}
+  resolver-answers:
+    description: the resolver runs
+    host: resolver
+    run: ss -lnu "sport = :53" | grep -q UNCONN
+    expect: {status: 0}

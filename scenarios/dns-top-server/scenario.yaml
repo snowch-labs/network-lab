@@ -1,0 +1,97 @@
+# A resolver, and the two servers that it asks for a name: the example of lesson 8.4.
+#
+#   pc ---------- net1 ---------- resolver
+#   10.0.1.10    |    |           10.0.1.53
+#              top    shop
+#        10.0.1.5     10.0.1.20
+#
+# top is the server where every search for a name begins. shop has the names that end in shop.test.
+version: 1
+name: dns-top-server
+title: Ask the server at the top
+description: A pc, a resolver, the server at the top of all names, and the shop's own name server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  unbound:
+    description: answers questions about names, from its own list or by asking other servers
+    private_dirs: [/etc/unbound]
+    start: 'unbound'
+    stop: 'pkill unbound'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "one network"}
+
+hosts:
+  pc:
+    description: the host that asks for names
+    networks: {net1: 10.0.1.10}
+    resolver: 10.0.1.53
+  resolver:
+    description: asks one server after another, until it has the answer
+    networks: {net1: 10.0.1.53}
+    services: [unbound]
+    files:
+      /etc/unbound/unbound.conf:
+        content: |
+          include: "/etc/unbound/lab.conf"
+      /etc/unbound/root.hints:
+        content: |
+          .     86400 NS top.
+          top.  86400 A  10.0.1.5
+  top:
+    description: knows which server has which names
+    networks: {net1: 10.0.1.5}
+    services: [unbound]
+    files:
+      /etc/unbound/unbound.conf:
+        content: |
+          include: "/etc/unbound/lab.conf"
+          # It answers from its own list, and asks nobody else.
+          server:
+              access-control: 0.0.0.0/0 refuse_non_local
+          auth-zone:
+              name: "."
+              zonefile: "/etc/unbound/names.zone"
+              for-upstream: no
+      /etc/unbound/root.hints:
+        content: ""
+      /etc/unbound/names.zone:
+        content: |
+          .              86400 IN SOA top. admin.top. 1 3600 600 86400 300
+          .              86400 IN NS  top.
+          top.           86400 IN A   10.0.1.5
+          shop.test.     3600  IN NS  ns.shop.test.
+          ns.shop.test.  3600  IN A   10.0.1.20
+  shop:
+    description: has the names that end in shop.test
+    networks: {net1: 10.0.1.20}
+    services: [unbound]
+    files:
+      /etc/unbound/unbound.conf:
+        content: |
+          include: "/etc/unbound/lab.conf"
+          # It answers from its own list, and asks nobody else.
+          server:
+              access-control: 0.0.0.0/0 refuse_non_local
+          auth-zone:
+              name: "shop.test."
+              zonefile: "/etc/unbound/names.zone"
+              for-upstream: no
+      /etc/unbound/root.hints:
+        content: ""
+      /etc/unbound/names.zone:
+        content: |
+          shop.test.      300 IN SOA ns.shop.test. admin.shop.test. 1 3600 600 86400 300
+          shop.test.      300 IN NS  ns.shop.test.
+          ns.shop.test.   300 IN A   10.0.1.20
+          www.shop.test.  300 IN A   10.0.3.10
+          mail.shop.test. 300 IN A   10.0.3.25
+
+checks:
+  pc-finds-www:
+    description: the pc learns the address of www.shop.test through its resolver
+    host: pc
+    run: dig +short www.shop.test
+    expect: {stdout: "10.0.3.10"}
