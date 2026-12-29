@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>8.5 A name gets a new address · Chapter 8 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=8de4ad472e10">
+<link rel="stylesheet" href="../../shell/app-status.css?v=8de4ad472e10">
+<link rel="stylesheet" href="../../network-lab.css?v=8de4ad472e10">
+<script src="../../theme.js?v=8de4ad472e10"></script>
+<script src="../machine/libv86.js?v=8de4ad472e10"></script>
+<script type="module" src="lesson.mjs?v=8de4ad472e10"></script>
+<script type="module" src="../../app.mjs?v=8de4ad472e10"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/dhcp-dns/">Chapter 8: DHCP and DNS</a> <span>Lesson 5 of 5</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="dhcp-dns-5">
+<h1 aria-describedby="lesson-place">8.5 A name gets a new address</h1>
+<div class="intro">
+<p>The shop's web server has just moved from the machine old to the machine new. The shop's own server for names, shop, already gives the new address for www.shop.test.</p>
+<p>The pc asked its resolver for this name shortly before the move. Now it asks again.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">One network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="Five hosts on net1: the pc at 10.0.1.10, the resolver at 10.0.1.53, shop at 10.0.1.20, old at 10.0.1.80 and new at 10.0.1.90."><line class="net-wire" x1="104" y1="50" x2="174" y2="96"/><line class="net-wire" x1="308" y1="50" x2="238" y2="96"/><line class="net-wire" x1="104" y1="180" x2="174" y2="122"/><line class="net-wire" x1="308" y1="180" x2="238" y2="122"/><line class="net-wire" x1="206" y1="122" x2="206" y2="160"/><rect class="net-switch" x="172" y="95" width="68" height="28" rx="14"/><text class="net-label" x="206" y="114" text-anchor="middle">net1</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">resolver</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.53</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">old</text><text class="net-addr" x="58" y="224" text-anchor="middle">10.0.1.80</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">new</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.0.1.90</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">shop</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.0.1.20</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> dig www.shop.test</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which address does the pc get?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>Only the new one, 10.0.1.90</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Only the old one, 10.0.1.80</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Both of them</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The shop's server was not asked this time. The resolver still had its earlier answer, and gave that.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The resolver still had its earlier answer, and gave that. It did not ask the shop's server again.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The resolver has only one answer, the earlier one. It has not asked the shop's server again, so it does not know the new address.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The resolver still had its earlier answer, and gave that. It did not ask the shop's server again.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-whole" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the line that counts:</p><pre class="output output-fixed">www.shop.test. 86391 IN A 10.0.1.80</pre><p>The resolver keeps each answer for a while, so that it does not have to search again. The number says for how many more seconds: 86391. Ask again, and it is smaller. At 0, the resolver throws the answer away, and asks the shop's server the next time.</p><h3>The answer itself sets the time</h3><p>The shop's list says 86400 seconds for this name, and that is one day. So for up to a day, some people get to the old machine, and others to the new one.</p><p>DNS calls this number the <strong>TTL</strong> as well, <em>time to live</em>. It has nothing to do with the TTL of a packet:</p><div class="table-box"><table>
+<thead><tr><th></th><th>Counts</th><th>Goes down</th></tr></thead>
+<tbody>
+<tr><td>TTL of a packet</td><td>routers</td><td>by one at each router</td></tr>
+<tr><td>TTL of an answer</td><td>seconds</td><td>by one each second</td></tr>
+</tbody>
+</table></div><h3>Before a move</h3><p>People make the number small, for example 60, and wait until the old one has run out. Then the change reaches everybody within a minute.</p><h3>To ask past the resolver</h3><p>Give dig the address of the shop's own server. It shows the new address, with the whole time:</p><pre class="output output-fixed">www.shop.test. 86400 IN A 10.0.1.90</pre><h3>To clear what a resolver keeps</h3><p>Stop the program and start it again. It keeps its answers in memory only. The resolver here runs <code>unbound</code>:</p><pre class="code-block code-form">pkill unbound</pre><pre class="code-block code-form">unbound</pre><p>That helps the hosts that ask this resolver. Others have to be cleared too, or they wait. Your own computer and your browser often keep answers as well.</p><h3>Watch for</h3><p>The words <em>it works for me</em> mean little after a change. Look at the line <em>SERVER</em>: who asks another resolver can get another answer.</p>
+<p class="takeaway"><strong>Remember:</strong> a resolver gives the answer that it has until its time is over, even when the address has changed.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, ask again. What became of the number?<pre class="code-block code-form">dig www.shop.test</pre></li>
+<li>Ask the shop's own server:<pre class="code-block code-form">dig @10.0.1.20 www.shop.test</pre></li>
+<li>On the resolver, start the program again. Then ask on the pc once more:<pre class="code-block code-form">pkill unbound</pre><pre class="code-block code-form">unbound</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 256" role="img" aria-label="Six hosts on net1: pc-1 at 10.7.1.10, pc-2 at 10.7.1.11, dns-1 at 10.7.1.53, dns-2 at 10.7.1.54, shop at 10.7.1.20 and web at 10.7.1.90."><line class="net-wire" x1="104" y1="50" x2="174" y2="110"/><line class="net-wire" x1="308" y1="50" x2="238" y2="110"/><line class="net-wire" x1="104" y1="196" x2="174" y2="136"/><line class="net-wire" x1="308" y1="196" x2="238" y2="136"/><line class="net-wire" x1="206" y1="80" x2="206" y2="108"/><line class="net-wire" x1="206" y1="136" x2="206" y2="176"/><rect class="net-switch" x="172" y="108" width="68" height="28" rx="14"/><text class="net-label" x="206" y="127" text-anchor="middle">net1</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc-1</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">dns-1</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.53</text><rect class="net-box" x="160" y="8" width="92" height="40" rx="8"/><text class="net-name" x="206" y="34" text-anchor="middle">shop</text><text class="net-addr" x="206" y="72" text-anchor="middle">10.7.1.20</text><rect class="net-box" x="12" y="176" width="92" height="40" rx="8"/><text class="net-name" x="58" y="202" text-anchor="middle">pc-2</text><text class="net-addr" x="58" y="240" text-anchor="middle">10.7.1.11</text><rect class="net-box" x="308" y="176" width="92" height="40" rx="8"/><text class="net-name" x="354" y="202" text-anchor="middle">dns-2</text><text class="net-addr" x="354" y="240" text-anchor="middle">10.7.1.54</text><rect class="net-box" x="160" y="176" width="92" height="40" rx="8"/><text class="net-name" x="206" y="202" text-anchor="middle">web</text><text class="net-addr" x="206" y="240" text-anchor="middle">10.7.1.90</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network, with two pcs.</strong> www.shop.test has moved from 10.7.1.80 to 10.7.1.90. pc-1 reaches it by its name. pc-2 does not: it still goes to the old address. The shop's own server, shop, is right.</p>
+<p><strong>Should work:</strong> pc-2 gets a reply from www.shop.test by its name, and so does every host that asks the same resolver.</p>
+<ol class="step-how">
+<li>Run this on both pcs. Compare the address, and the line <em>SERVER</em>:<pre class="code-block code-form">dig www.shop.test</pre></li>
+<li>Where is the old answer kept? On that host, start the program again. Here every server for names runs <code>dnsmasq</code>, and it also keeps its answers in memory:<pre class="code-block code-form">pkill dnsmasq</pre><pre class="code-block code-form">dnsmasq</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 8.5 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/dhcp-dns/">Back to Chapter 8</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"dig.1","anchor":"simple-usage","note":"dig NAME asks for the address that belongs to a name. With @SERVER it asks the server that you name."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../8-4/">8.4 Ask the server at the top</a><a rel="next" href="../8-task/">Chapter 8 task</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -103,12 +103,12 @@ bound to 10.0.1.100 -- renewal in 1477 seconds.
 
 > The first lines only name the program, its makers, and the interface with its hardware address. Then come the four messages of **DHCP**, the *Dynamic Host Configuration Protocol*:
 >
-> | Message | Who sends it | What it says |
-> |---|---|---|
-> | DHCPDISCOVER | the pc | Is there anybody who gives addresses? |
-> | DHCPOFFER | the server | You can have 10.0.1.100. |
-> | DHCPREQUEST | the pc | I take 10.0.1.100. |
-> | DHCPACK | the server | It is yours. *ACK* is short for *acknowledge*. |
+> | Message | What it says |
+> |---|---|
+> | DHCPDISCOVER | The pc: is there anybody who gives addresses? |
+> | DHCPOFFER | The server: you can have 10.0.1.100. |
+> | DHCPREQUEST | The pc: I take 10.0.1.100. |
+> | DHCPACK | The server: it is yours. *ACK* is short for *acknowledge*. |
 >
 > The address **255.255.255.255** means every host on this network. The third message goes to everybody as well. There can be several servers, and so each of them
 > hears which offer the pc took.
@@ -451,7 +451,7 @@ The terminal starts on pc-1.
 | `pc-1-has-a-lease`, `pc-2-has-a-lease` | pass |
 | `pc-1-uses-r1`, `pc-2-uses-r1`, `file-names-r1`, `server-runs` | not needed to pass; they only choose a hint |
 
-Hints. PC stands for the first of the two pcs that fits:
+Hints. PC stands for the first of the two pcs that fits; both rows about a pc are tried for pc-1, and then for pc-2:
 
 | Result | Hint |
 |---|---|
@@ -1024,7 +1024,7 @@ www.shop.test.		86391	IN	A	10.0.1.80
 >
 > That helps the hosts that ask this resolver. Others have to be cleared too, or they wait. Your own computer and your browser often keep answers as well.
 >
-> Watch for: "it works for me" means little after a change. Look at the line *SERVER*: who asks another resolver can get another answer.
+> Watch for: the words *it works for me* mean little after a change. Look at the line *SERVER*: who asks another resolver can get another answer.
 >
 > Remember: a resolver gives the answer that it has until its time is over, even when the address has changed.
 
@@ -1222,11 +1222,13 @@ Answer (shown after three wrong checks):
 > man dig
 > ```
 
-The learner types the option. The page takes `-x`, also as a capital, in quotation marks, with the long dash of some phones, and in a whole command.
+The learner types the option. The page takes `-x`, also as a capital, in quotation marks, with the dashes that phones make, and in a whole command.
+A list of several options is not taken.
 
 | Typed | Reply |
 |---|---|
-| `x` | Almost. The manual writes it with a dash in front. |
+| `-x` with other words around it | Almost. The right option is in there. Type it alone. |
+| `x`, `--x`, `- x`, dash x, minus x | Almost. The manual writes it with one dash in front, and no space. |
 | `+trace` | Not this one. It shows the way from the top to a name. Look for the option that takes an address. |
 | `-t`, `-q`, `ptr`, `-t ptr` | Close, but there is a shorter way. Look for the option that takes an address, and does the rest by itself. |
 | `-b`, `-4`, `-p` | Not this one. It is about how dig sends its question. Look for the option that takes an address to ask about. |
@@ -1266,6 +1268,17 @@ the server at the top answers, and in 8.5 not that answers are kept. In the task
 
 ---
 
+## The pages
+
+`site/lessons/8-1/` to `8-5/` and `8-task/`, with `site/chapters/dhcp-dns/`. They follow the text above. Every network of the chapter is built in the page; the saved machine starts with chapter 1's.
+In the quoted outputs the pages have one space where dig prints tabs, so that a line fits on a phone.
+In 8.1 the page takes the pc's address and its list of leases away before each run, so that all four messages come every time.
+
+`tests/chapter8-browser.cjs` does each lesson from the guess to the done mark in Chromium, with the real hosts. On each network to fix it first runs commands that only look, and the first Check still fails. It runs each example again after Try it,
+types right and wrong options in the task, and checks that the page does not show the option before the learner has found it.
+
+---
+
 ## New programs in the guest
 
 This is the first chapter that needs programs that the guest did not have. All come from Debian 12, unchanged.
@@ -1281,7 +1294,8 @@ This is the first chapter that needs programs that the guest did not have. All c
 - **Memory.** The guest's files are in its memory. The four programs and the 27 libraries that only they need have 26 MB, so they are in a compressed image of 10 MB, `/sw.img`, which
   the guest mounts when it starts. The kernel can drop pages of it, which it cannot do with the other files.
 - **A library left out.** dig needs libxml2, libxml2 needs ICU, and ICU's data library has 31 MB of tables. Nothing here reads them. In its place the guest has an empty library that the build makes, with the one name that ICU looks for.
-- **Size.** The initramfs grew from 11 to 21 MB. `lab.bin.gz` grows with it; its size stands in the pull request of the pages.
+- **Size.** The initramfs grew from 11 to 21 MB. `lab.bin.gz` grew from 25 to 35 MB.
+- **Licences.** `site/lessons/machine/LICENCES-guest.txt` has the copyright file of every package in the guest, and the licence texts. The build writes it.
 - **Settings.** What is the same in every lab stands in `spike/v86/guest/etc/`: dnsmasq does not test an address with a ping first, which takes three seconds, and hands addresses out in order; Unbound has
   small caches and no signatures. Each scenario adds a host's own file.
 - **In the guest.** The file `nsswitch.conf` now says that names come from `/etc/hosts` and then from DNS. `/var/run` is a link to `/run`, as in Debian, so that each host has its own process numbers. The root file system is a ramfs, because a

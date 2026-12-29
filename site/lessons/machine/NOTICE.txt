@@ -15,14 +15,20 @@ lab.bin.gz
   A saved state of the emulated machine. It holds a running Debian 12 (bookworm) i386 system:
   the Linux kernel 6.1.0-59-686 (GNU GPL version 2) and Debian packages including busybox-static,
   bash, dash, iproute2, iputils-ping, traceroute, tcpdump, util-linux, tini, procps, kmod, bird2,
-  iperf3, nftables and ethtool, each under its own licence. The machine was built by
+  iperf3, nftables, ethtool, dnsmasq-base (GNU GPL version 2 or 3), unbound (BSD-3-Clause),
+  bind9-dnsutils (MPL 2.0) and isc-dhcp-client (MPL 2.0), each under its own licence. The machine was built by
   spike/v86/guest/build-min.sh in https://github.com/snowch-labs/network-lab, from Debian's
-  binary packages, on 29 December 2026 (at 20261229T010816Z) from the Debian 12 archive of
+  binary packages, on 29 December 2026 (at 20261229T025239Z) from the Debian 12 archive of
   that day. The Debian packages in the guest, with each binary package's version and its
   source package and source version, are listed in
   https://github.com/snowch-labs/network-lab/blob/main/spike/v86/guest/packages.txt
   That list was written by the same build as the guest in this saved state, and gives the date
   of each Debian archive that the build used.
+  The copyright file of each of these packages, and the licence texts that they name, are in
+  LICENCES-guest.txt in this folder:
+  https://snowch-labs.github.io/network-lab/lessons/machine/LICENCES-guest.txt
+  One library is not Debian's: libicudata.so.72, the data tables of ICU (libicu72). In its place is an
+  empty library of the same name, made by build-min.sh, because no program here reads the tables.
   To fetch the source of a package, open https://snapshot.debian.org/package/SOURCE/VERSION/
   with the source package and source version from the list, for example
   https://snapshot.debian.org/package/iproute2/6.1.0-3/ ; the same sources are also at

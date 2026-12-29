@@ -1,0 +1,98 @@
+<article class="man-page" data-page="unbound.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">unbound(8)</td>
+    <td class="head-vol">unbound 1.17.1</td>
+    <td class="head-rtitle">unbound(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp"><b>unbound</b> - Unbound DNS validating resolver 1.17.1.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<p class="Pp"><b>unbound</b> [<b>-h</b>] [<b>-d</b>] [<b>-p</b>] [<b>-v</b>]
+    [<b>-c</b> <i>cfgfile</i>]</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp"><b>Unbound</b> is a caching DNS resolver.</p>
+<p class="Pp">It uses a built in list of authoritative nameservers for the root
+    zone (.), the so called root hints. On receiving a DNS query it will ask the
+    root nameservers for an answer and will in almost all cases receive a
+    delegation to a top level domain (TLD) authoritative nameserver. It will
+    then ask that nameserver for an answer. It will recursively continue until
+    an answer is found or no answer is available (NXDOMAIN). For performance and
+    efficiency reasons that answer is cached for a certain time (the answer's
+    time-to-live or TTL). A second query for the same name will then be answered
+    from the cache. Unbound can also do DNSSEC validation.</p>
+<p class="Pp">To use a locally running <b>Unbound</b> for resolving put</p>
+<p class="Pp"></p>
+<div class="Bd-indent">nameserver 127.0.0.1</div>
+<p class="Pp">into <a class="xr" href="resolv.conf.5.html"><i>resolv.conf</i>(5)</a>.</p>
+<p class="Pp">If authoritative DNS is needed as well using <i>nsd</i>(8),
+    careful setup is required because authoritative nameservers and resolvers
+    are using the same port number (53).</p>
+<p class="Pp">The available options are:</p>
+<dl class="Bl-tag">
+  <dt id="h"><b>-h</b></dt>
+  <dd>Show the version number and commandline option help, and exit.</dd>
+  <dt id="c"><b>-c<i> cfgfile</i></b></dt>
+  <dd>Set the config file with settings for Unbound to read instead of reading
+      the file at the default location, /etc/unbound/unbound.conf. The syntax is
+      described in <i>unbound.conf</i>(5).</dd>
+  <dt id="d"><b>-d</b></dt>
+  <dd>Debug flag: do not fork into the background, but stay attached to the
+      console. This flag will also delay writing to the log file until the
+      thread-spawn time, so that most config and setup errors appear on stderr.
+      If given twice or more, logging does not switch to the log file or to
+      syslog, but the log messages are printed to stderr all the time.</dd>
+  <dt id="p"><b>-p</b></dt>
+  <dd>Don't use a pidfile. This argument should only be used by supervision
+      systems which can ensure that only one instance of Unbound will run
+      concurrently.</dd>
+  <dt id="v"><b>-v</b></dt>
+  <dd>Increase verbosity. If given multiple times, more information is logged.
+      This is added to the verbosity (if any) from the config file.</dd>
+  <dt id="V"><b>-V</b></dt>
+  <dd>Show the version number and build options, and exit.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><i>unbound.conf</i>(5), <i>unbound-checkconf</i>(8),
+    <i>nsd</i>(8).</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="authors">AUTHORS</h1>
+<p class="Pp"><b>Unbound</b> developers are mentioned in the CREDITS file in the
+    distribution.</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">January 12, 2023</td>
+    <td class="foot-os">NLnet Labs</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>unbound</b> version <b>1.17.1-2+deb12u4</b> (source package unbound 1.17.1-2+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/unbound-LICENSE.txt">BSD 3-Clause License</a> (SPDX: <code>BSD-3-Clause</code>), as stated in the page&#x27;s own header, which names upstream&#x27;s LICENSE.</p>
+<p>The page's original header, reproduced verbatim:</p>
+<pre class="notice-header">.\&quot;
+.\&quot; unbound.8 -- unbound manual
+.\&quot;
+.\&quot; Copyright (c) 2007, NLnet Labs. All rights reserved.
+.\&quot;
+.\&quot; See LICENSE for the license.
+.\&quot;
+.\&quot;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/unbound-1.17.1-2+deb12u4/installed/usr/share/man/man8/unbound.8">usr/share/man/man8/unbound.8</a> (as installed by the .deb); <a class="source" href="../source/unbound-1.17.1-2+deb12u4/upstream/doc/unbound.8.in">doc/unbound.8.in</a> (source package). Online: <a href="https://sources.debian.org/src/unbound/1.17.1-2+deb12u4/doc/unbound.8.in/">sources.debian.org/src/unbound/1.17.1-2+deb12u4/doc/unbound.8.in</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-29: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>

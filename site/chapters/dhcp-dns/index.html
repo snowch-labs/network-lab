@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 8: DHCP and DNS · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=8de4ad472e10">
+<link rel="stylesheet" href="../../shell/app-status.css?v=8de4ad472e10">
+<link rel="stylesheet" href="../../network-lab.css?v=8de4ad472e10">
+<script src="../../theme.js?v=8de4ad472e10"></script>
+<script type="module" src="../../app.mjs?v=8de4ad472e10"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 8: DHCP and DNS</h1>
+<p class="lead">Let hosts get their addresses by themselves, turn names into addresses, and find out who gives a wrong answer.</p>
+<p>All five lessons and the chapter task are online.</p>
+<ol class="lessons">
+<li data-lesson="dhcp-dns-1"><a href="../../lessons/8-1/"><span class="tick" aria-hidden="true"></span><span class="n">8.1</span> <span class="what"><span class="name">A host without an address</span> <span class="objective">Let a pc that has no address ask for one.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="dhcp-dns-2"><a href="../../lessons/8-2/"><span class="tick" aria-hidden="true"></span><span class="n">8.2</span> <span class="what"><span class="name">Can the pc leave its network?</span> <span class="objective">See which default route a pc has after it got its address.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="dhcp-dns-3"><a href="../../lessons/8-3/"><span class="tick" aria-hidden="true"></span><span class="n">8.3</span> <span class="what"><span class="name">Who knows the address of a name?</span> <span class="objective">Ask for the address of a name, and see which host answers.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="dhcp-dns-4"><a href="../../lessons/8-4/"><span class="tick" aria-hidden="true"></span><span class="n">8.4</span> <span class="what"><span class="name">Ask the server at the top</span> <span class="objective">Ask a server for a name that is not in its own list.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="dhcp-dns-5"><a href="../../lessons/8-5/"><span class="tick" aria-hidden="true"></span><span class="n">8.5</span> <span class="what"><span class="name">A name gets a new address</span> <span class="objective">Ask again for a name that has just got a new address.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="dhcp-dns-task"><a href="../../lessons/8-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Bring up a small network</span> <span class="objective">Give an office its addresses and its names, and find an option in the manual.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

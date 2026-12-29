@@ -25,6 +25,8 @@ const SHOTS = process.env.SHOTS || '.work/shots';
 const PORT = 8157;
 const BASE = `http://127.0.0.1:${PORT}/network-lab/`;
 const MINUTE = 60_000;
+// How many manual pages the built site has; it says so in Settings when it has saved them.
+const PAGES = JSON.parse(fs.readFileSync(path.join(root, 'network-lab/manuals/index.json'))).pages.length;
 
 function check(condition, message) {
   if (!condition) throw new Error(message);
@@ -257,7 +259,7 @@ async function manuals(browser, {name, width, theme}) {
   check(true, 'offline, a reload of the reader works');
   await shot('9-offline');
   await page.click('#app-status-open');
-  await page.waitForFunction(() => /all 36 manual pages are saved/.test(document.querySelector('[data-manuals-offline]').textContent));
+  await page.waitForFunction(pages => document.querySelector('[data-manuals-offline]').textContent.includes(`all ${pages} manual pages are saved`), PAGES);
   check(/no offline copy of its lessons/.test(await page.locator('#app-status-dialog').textContent()), 'Settings says the manual pages are saved, and the lessons are not');
   await context.setOffline(false);
   check(!errors.length, 'no script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
