@@ -15,9 +15,10 @@ const unread = (key, router) => slip(key, `BIRD on ${router} goes on`);
 
 export const cases = {
   "line-off": {
+    // While the line is off, BFD has nobody to watch.
+    came: {"r2-watches-r4": false},
     shows: [trace("pc", "10.7.4.10", "10.7.12.2", "10.7.23.3", "10.7.34.4"), ["r2", "birdc show protocols", /r4 +BGP +--- +start.*Error: Neighbor lost/], ["r2", "ip link", /eth3@if\d+: <BROADCAST,MULTICAST> /]],
-    // A typed route in the place of the line, and the spare way taken away.
-    wrong: [{run: [["r2", "ip link set eth2 down"]], hints: {"r2-r3-session": false}, fails: ["pc-reaches-server", "pc-reaches-user", ...SLOW, "r2-link", "r2-session", "r3-session", "r4-session"]}],
+    wrong: [{run: [["r2", "ip link set eth2 down"]], hints: {"r2-r3-session": false, "r2-watches-r4": false}, fails: ["pc-reaches-server", "pc-reaches-user", ...SLOW, "r2-link", "r2-session", "r3-session", "r4-session"]}],
     other: [["r4", "birdc show protocols"], ["r2", "ip link set dev eth3 up"], ["r2", "ip link show dev eth3"]],
   },
   "times-differ": {
