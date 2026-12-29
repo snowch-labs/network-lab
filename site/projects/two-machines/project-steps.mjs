@@ -40,7 +40,7 @@ mountProject({
   name: 'Containers on two machines',
   machine,
   scenario: 'two-machines',
-  place: 'the network',
+  place: 'the two machines', plural: true,
   steps: [
     {
       start: [],

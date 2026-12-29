@@ -26,7 +26,7 @@ async function project(browser, label, log) {
   page.on('dialog', dialog => dialog.accept());
   const text = selector => page.locator(selector).first().textContent();
   const shot = part => page.screenshot({path: path.join(SHOTS, `${label}-machines-${part}.png`), fullPage: true});
-  const running = step => page.waitForFunction(step => document.querySelector('[data-machine-text]').textContent === `The hosts are running: the network at step ${step}.`, step, {timeout: 8 * MINUTE});
+  const running = step => page.waitForFunction(step => document.querySelector('[data-machine-text]').textContent === `The hosts are running: the two machines at step ${step}.`, step, {timeout: 8 * MINUTE});
   const fits = async part => {
     const cut = await page.evaluate(() => [...document.querySelectorAll('main .code-block, main .table-box')].filter(box => box.offsetParent && box.scrollWidth > box.clientWidth + 1).map(box => box.textContent));
     check(!cut.length && !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${part}: every command shows whole, and the page does not scroll sideways${cut.length ? ': ' + cut.join(' | ') : ''}`);
@@ -84,7 +84,7 @@ async function project(browser, label, log) {
 
   async function reset(step) {
     await page.click('[data-reset-network]');
-    await page.waitForFunction(step => document.querySelector('#term-project .term-out').textContent === `The network was built again as it was at the start of step ${step}.`, step, {timeout: 8 * MINUTE});
+    await page.waitForFunction(step => document.querySelector('#term-project .term-out').textContent === `The two machines were built again as they were at the start of step ${step}.`, step, {timeout: 8 * MINUTE});
   }
 
   await page.goto(PAGE);
