@@ -587,7 +587,7 @@ Why this fix step is not the example: the example shows how the waits grow. Here
 2. **`-ttttt`** gives the time since the first packet. The learner needs this for the fix step, and the waits are easy to see. `-ttt` would give the waits, and leave the adding up to the learner.
 3. **`-c 8`,** because the pc goes on trying, and the recording grows.
 4. **Short waits.** The recordings are made while the network is built. The fix step needs one try that comes after 6.5 seconds, and a Check takes up to about ten seconds with a number near the right one.
-5. **One second of radio, and whole numbers.** The next try came between 6.4 and 6.7 seconds in all runs, so 6 is safe. A learner who types 6.5 also gets the radio at 6.
+5. **One second of radio, and whole numbers.** The next try came between 6.4 and 6.7 seconds in all runs, so 6 is safe. The radio opens 0.2 seconds early and closes on time, so that a slow computer has it open by then. A learner who types 6.5 also gets the radio at 6.
 6. **Not below 4.** With 0, 1 or 3 the radio would catch one of the tries that the recording shows, and nothing would have to be worked out.
 7. **A later try counts too.** The one after the next comes at about 13.2, and a number that catches it passes, because the message has come.
 
