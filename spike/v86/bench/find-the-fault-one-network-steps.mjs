@@ -40,7 +40,7 @@ const {look, sections: faults} = sectionsOf(data, {"pump-has-40": true, "pump-ha
     came: {"camera-has-30": false, "camera-has-130": true},
     shows: [ping("pc", CAMERA, HOST), ping("camera", PC, NET), ["camera", "ip addr", at("10.6.8.130/25")]],
     wrong: [{run: [add("camera", "10.6.8.30/25")], hints: {"camera-has-130": true}, fails: ["camera-address"], slip: 1}, {run: [["camera", "ip addr flush dev eth0"], add("camera", "10.6.8.130/24")], hints: {"camera-has-30": false, "camera-has-130": true}, fails: bad("camera-outside")},
-      {run: [add("camera", "10.6.8.30")], hints: {"camera-has-30": false, "camera-has-130": true, "camera-other-prefix": true}, fails: ["camera-address"], slip: 0}],
+      {run: [add("camera", "10.6.8.30")], hints: {"camera-has-30": false, "camera-has-130": true, "camera-other-prefix": true}, fails: bad("camera-outside"), slip: 0}],
     other: [["camera", "ip addr flush dev eth0"], add("camera", "10.6.8.30/25")],
   },
   "disk-last": {
