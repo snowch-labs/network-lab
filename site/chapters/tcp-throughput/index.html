@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 15: Throughput and congestion control · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=7e68ed89e46f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=7e68ed89e46f">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=7e68ed89e46f">
+<link rel="stylesheet" href="../../network-lab.css?v=7e68ed89e46f">
+<script src="../../theme.js?v=7e68ed89e46f"></script>
+<script type="module" src="../../app.mjs?v=7e68ed89e46f"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 15: Throughput and congestion control</h1>
+<p class="lead">Measure how fast a connection is, and see how delay and congestion control limit it.</p>
+<p>All four lessons and the chapter task are online.</p>
+<ol class="lessons">
+<li data-lesson="tcp-throughput-1"><a href="../../lessons/15-1/"><span class="tick" aria-hidden="true"></span><span class="n">15.1</span> <span class="what"><span class="name">Three links to the server</span> <span class="objective">Measure how many bytes per second get through to a server.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="tcp-throughput-2"><a href="../../lessons/15-2/"><span class="tick" aria-hidden="true"></span><span class="n">15.2</span> <span class="what"><span class="name">A printer without paper</span> <span class="objective">See what TCP does when the program at the other end reads nothing.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="tcp-throughput-3"><a href="../../lessons/15-3/"><span class="tick" aria-hidden="true"></span><span class="n">15.3</span> <span class="what"><span class="name">A near server and a far one</span> <span class="objective">Measure two servers behind the same line, one near and one far away.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="tcp-throughput-4"><a href="../../lessons/15-4/"><span class="tick" aria-hidden="true"></span><span class="n">15.4</span> <span class="what"><span class="name">Three of a hundred packets</span> <span class="objective">Measure how fast TCP is over a radio link that loses some packets.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="tcp-throughput-task"><a href="../../lessons/15-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">The copy of the night</span> <span class="objective">Find out what holds a copy back, and an option in the manual.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -1,0 +1,153 @@
+# A copy that is much slower than the line: the chapter 15 task.
+#
+#   office ---- house ---- r1 ---- provider ---- r2 ---- cellar ---- store      keep listens at TCP port 7001
+#   10.7.1.10         10.7.1.1  10.7.2.1    10.7.3.2  10.7.4.1       10.7.4.80   iperf3 at 5201 on r1, r2 and store
+#
+# The provider's line carries 8 Mbit/s, and an answer takes 100 ms. The program copy on the office sends all the time, and writes its
+# speed into /srv/speed.txt. Two things hold it back, one behind the other: r2 sends only 1 Mbit/s into the cellar, and keep on the store
+# has a window of 20 000 bytes, which makes 1.6 Mbit/s. For 5 Mbit/s it needs 62 500.
+version: 1
+name: speed-task
+title: The copy of the night
+description: An office that copies its files to a store, over the line of a provider.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv4-only:
+    description: this lab is about IPv4, so IPv6 is off, and each connection starts without what the host learned from earlier ones
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; echo 1 > /proc/sys/net/ipv4/tcp_no_metrics_save'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_no_metrics_save'
+  iperf3:
+    description: iperf3 waits for tests at port 5201
+    start: 'setsid iperf3 -s >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x iperf3'
+    check: 'ss -lnt "sport = :5201" | grep -q LISTEN'
+  keep:
+    description: takes the copy at port 7001, with the window from /etc/keep/keep.conf. When somebody stops it, it starts again
+    start: |-
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/keep; setsid sh -c "while :; do sh /etc/lab/keep; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/keep.pid
+    stop: 'kill $(cat /run/keep.pid); pkill -x keep'
+    check: 'ss -lnt "sport = :7001" | grep -q LISTEN'
+  copy:
+    description: sends all the time, and opens the connection again when it ends. Its speed is in /srv/speed.txt
+    start: |-
+      echo 4096 16384 500000 > /proc/sys/net/ipv4/tcp_wmem; tc qdisc replace dev eth0 root tbf rate 20mbit burst 15k latency 100ms
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/copy; setsid sh -c "while :; do /run/bin/copy -u OPEN:/dev/zero TCP4:10.7.4.80:7001; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/copy.pid
+      setsid sh /etc/lab/speed >/dev/null 2>&1 </dev/null & echo $! >/run/speed.pid
+    stop: 'kill $(cat /run/copy.pid /run/speed.pid); pkill -x copy; tc qdisc del dev eth0 root'
+    check: 'ss -tn "dport = :7001" | grep -q ESTAB'
+  line:
+    description: the line of the provider carries 8 Mbit/s towards the store, and an answer takes 100 ms
+    start: 'tc qdisc replace dev eth1 root tbf rate 8mbit burst 8k latency 150ms; tc qdisc replace dev eth0 root netem delay 100ms limit 2000'
+    stop: 'tc qdisc del dev eth1 root; tc qdisc del dev eth0 root'
+    check: 'tc qdisc show dev eth1 | grep -q tbf'
+
+networks:
+  house: {subnet: 10.7.1.0/24, description: "the network of the office"}
+  line-a: {subnet: 10.7.2.0/24, description: "the provider's line, near end"}
+  line-b: {subnet: 10.7.3.0/24, description: "the provider's line, far end"}
+  cellar: {subnet: 10.7.4.0/24, description: "the network of the store"}
+
+hosts:
+  store:
+    description: keeps the copy
+    networks: {cellar: 10.7.4.80}
+    gateway: 10.7.4.1
+    services: [ipv4-only, iperf3, keep]
+    private_dirs: [/etc/keep]
+    files:
+      /etc/keep/keep.conf: {content: "# keep reads this file when it starts.\nwindow=150000\n"}
+      /etc/lab/keep:
+        content: |
+          # Starts keep with the window of the file. No number, or one of no use: it does not start.
+          n=$(sed -n 's/^window=\([0-9][0-9]*\) *$/\1/p' /etc/keep/keep.conf); [ "${n:-0}" -ge 3000 ] || exit
+          [ "$n" -gt 200000 ] && n=200000
+          exec /run/bin/keep -u TCP4-LISTEN:7001,reuseaddr,fork,rcvbuf=$n OPEN:/dev/null
+  r2:
+    description: the router in front of the store
+    networks: {line-b: 10.7.3.2, cellar: 10.7.4.1}
+    gateway: 10.7.3.1
+    forwarding: true
+    services: [ipv4-only, iperf3]
+  provider:
+    description: stands for the line of the provider
+    networks: {line-a: 10.7.2.9, line-b: 10.7.3.1}
+    forwarding: true
+    routes: [{to: 10.7.1.0/24, via: 10.7.2.1}, {to: 10.7.4.0/24, via: 10.7.3.2}]
+    services: [ipv4-only, line]
+  r1:
+    description: the router of the office
+    networks: {house: 10.7.1.1, line-a: 10.7.2.1}
+    gateway: 10.7.2.9
+    forwarding: true
+    services: [ipv4-only, iperf3]
+  office:
+    description: copies its files to the store
+    networks: {house: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [ipv4-only, copy]
+    private_dirs: [/srv]
+    files:
+      /etc/lab/speed:
+        content: |
+          # Writes the speed of the last two seconds into /srv/speed.txt. The first look at a new connection only sets the start.
+          b=; t=$(date +%s%N)
+          while sleep 2; do
+            n=$(ss -Htin 'dport = :7001' | sed -n 's/.*bytes_acked:\([0-9]*\).*/\1/p' | sort -n | tail -1); u=$(date +%s%N)
+            [ -n "$b" ] && [ "${n:-0}" -gt "$b" ] &&
+            awk -v d=$((n - b)) -v t=$(((u - t) / 1000000)) 'BEGIN {printf "%.1f Mbit/s\n", d * 8 / t / 1000}' > /srv/speed.new && mv /srv/speed.new /srv/speed.txt
+            b=$n; t=$u
+          done
+
+faults:
+  slow-copy:
+    description: r2 sends only 1 Mbit/s into the cellar, and keep has a window of 20 000 bytes
+    apply:
+      - {host: r2, run: "tc qdisc replace dev eth1 root tbf rate 1mbit burst 4k latency 150ms"}
+      - {host: store, run: "sed -i s/window=150000/window=20000/ /etc/keep/keep.conf; sleep 1; pkill -x keep; sleep 0.5; pkill -x keep; sleep 1"}
+      - {host: office, run: "sleep 1; rm -f /srv/speed.txt; for i in $(seq 60); do [ -s /srv/speed.txt ] && break; sleep 0.5; done"}
+    revert:
+      - {host: r2, run: "tc qdisc del dev eth1 root"}
+      - {host: store, run: "sed -i s/window=20000/window=150000/ /etc/keep/keep.conf; pkill -x keep"}
+
+checks:
+  cellar-has-no-limit:
+    description: r2 does not hold back what goes into the cellar, or not below 5 Mbit/s
+    host: r2
+    run: "if tc qdisc show dev eth1 | grep -qE 'rate ([1-4](\\.[0-9]*)?M|[0-9.]+K)?bit'; then exit 1; fi"
+    expect: {status: 0}
+  window-is-large-enough:
+    description: >-
+      keep has room for at least 62 000 bytes on the connection that it has now (the kernel keeps twice the room, rb). This is what decides, and
+      not the measured speed, which is lower on a slow phone. After somebody has stopped keep, it needs a moment
+    host: store
+    run: |-
+      for i in $(seq $((5 * LAB_TIMEOUT_SCALE))); do
+        n=$(ss -Htnm state established 'sport = :7001' | sed -n 's/.*,rb\([0-9]*\),.*/\1/p' | sort -n | tail -1); [ -n "$n" ] && { [ "$n" -ge 124000 ]; exit; }; sleep 1
+      done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  copy-arrives:
+    description: new bytes of the copy arrive at the store
+    host: office
+    run: |-
+      b() { ss -Htin 'dport = :7001' | sed -n 's/.*bytes_acked:\([0-9]*\).*/\1/p' | sort -n | tail -1; }
+      for i in $(seq $((3 * LAB_TIMEOUT_SCALE))); do x=$(b); sleep 1; y=$(b); [ "${y:-0}" -gt "${x:-0}" ] && exit 0; done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  file-has-a-number:
+    description: the file has a window that keep can use
+    host: store
+    run: n=$(sed -n 's/^window=\([0-9][0-9]*\) *$/\1/p' /etc/keep/keep.conf); [ "${n:-0}" -ge 3000 ]
+    expect: {status: 0}
+  file-is-large-enough:
+    description: the number in the file is large enough for 5 Mbit/s
+    host: store
+    run: n=$(sed -n 's/^window=\([0-9][0-9]*\) *$/\1/p' /etc/keep/keep.conf); [ "${n:-0}" -ge 62000 ]
+    expect: {status: 0}
+  file-is-as-at-first:
+    description: the file still has the old number
+    host: store
+    run: cat /etc/keep/keep.conf
+    expect: {regex: "^window=20000 *$"}

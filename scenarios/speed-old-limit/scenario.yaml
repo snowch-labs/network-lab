@@ -1,0 +1,105 @@
+# A path that is slower than its slowest link should be: the network to fix in lesson 15.1.
+#
+#   pc ---- office ---- r1 ---- line ---- r2 ---- hall ---- server      iperf3 listens at TCP port 5201 on r1, r2 and server
+#   10.7.1.10     10.7.1.1  10.7.2.1  10.7.2.2  10.7.3.1     10.7.3.80
+#
+# The office is for 20 Mbit/s, and the line for 10 Mbit/s in both directions: r1 and r2 keep to that, and it has to stay. The
+# fault: somebody tried out a slow line on r2, towards the hall, and forgot it.
+version: 1
+name: speed-old-limit
+title: The slow way to the hall
+description: A pc and a server with two routers between them, and a line that is paid for.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv4-only:
+    description: this lab is about IPv4, so IPv6 is off, and each connection starts without what the host learned from earlier ones
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; echo 1 > /proc/sys/net/ipv4/tcp_no_metrics_save'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_no_metrics_save'
+  iperf3:
+    description: iperf3 waits for tests at port 5201
+    start: 'setsid iperf3 -s >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x iperf3'
+    check: 'ss -lnt "sport = :5201" | grep -q LISTEN'
+  office-speed:
+    description: the network of the office carries 20 Mbit/s
+    start: 'tc qdisc replace dev eth0 root tbf rate 20mbit burst 15k latency 100ms'
+    stop: 'tc qdisc del dev eth0 root'
+    check: 'tc qdisc show dev eth0 | grep -q tbf'
+  line-out:
+    description: the line carries 10 Mbit/s, and r1 keeps to it
+    start: 'tc qdisc replace dev eth1 root tbf rate 10mbit burst 10k latency 100ms'
+    stop: 'tc qdisc del dev eth1 root'
+    check: 'tc qdisc show dev eth1 | grep -q tbf'
+  line-back:
+    description: the line carries 10 Mbit/s, and r2 keeps to it
+    start: 'tc qdisc replace dev eth0 root tbf rate 10mbit burst 10k latency 100ms'
+    stop: 'tc qdisc del dev eth0 root'
+    check: 'tc qdisc show dev eth0 | grep -q tbf'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the network of the pc"}
+  line: {subnet: 10.7.2.0/24, description: "the line that is paid for"}
+  hall: {subnet: 10.7.3.0/24, description: "the network of the server"}
+
+hosts:
+  server:
+    description: waits for tests
+    networks: {hall: 10.7.3.80}
+    gateway: 10.7.3.1
+    services: [ipv4-only, iperf3]
+  r2:
+    description: the router of the hall
+    networks: {line: 10.7.2.2, hall: 10.7.3.1}
+    gateway: 10.7.2.1
+    forwarding: true
+    services: [ipv4-only, line-back, iperf3]
+  r1:
+    description: the router of the office
+    networks: {office: 10.7.1.1, line: 10.7.2.1}
+    gateway: 10.7.2.2
+    forwarding: true
+    services: [ipv4-only, line-out, iperf3]
+  pc:
+    description: works with the server
+    networks: {office: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [ipv4-only, office-speed]
+
+faults:
+  forgotten-limit:
+    description: r2 sends only 1 Mbit/s into the hall
+    apply:
+      - {host: r2, run: "tc qdisc replace dev eth1 root tbf rate 1mbit burst 4k latency 100ms"}
+    revert:
+      - {host: r2, run: "tc qdisc del dev eth1 root"}
+
+checks:
+  path-is-fast:
+    description: >-
+      from the pc to the server go more than 1.2 Mbit/s. With the forgotten limit it cannot be more than 1, and without it it is more than 9, so a slow
+      phone changes nothing. After a test that somebody stopped, iperf3 can be busy for a moment
+    host: pc
+    run: |-
+      for i in $(seq $((2 * LAB_TIMEOUT_SCALE))); do
+        n=$(timeout 20 iperf3 -c 10.7.3.80 -t 2 -f k 2>/dev/null | awk '/receiver/ {print int($7)}'); [ -n "$n" ] && break; sleep 1
+      done
+      [ "${n:-0}" -gt 1200 ]
+    timeout: 60
+    expect: {status: 0}
+  hall-has-no-limit:
+    description: r2 does not hold back what goes into the hall, or not below the speed of the line
+    host: r2
+    run: "if tc qdisc show dev eth1 | grep -qE 'rate ([1-9](\\.[0-9]*)?M|[0-9.]+K)?bit'; then exit 1; fi"
+    expect: {status: 0}
+  line-keeps-its-speed-out:
+    description: r1 still sends at most 10 Mbit/s over the line
+    host: r1
+    run: tc qdisc show dev eth1
+    expect: {contains: "rate 10Mbit"}
+  line-keeps-its-speed-back:
+    description: r2 still sends at most 10 Mbit/s over the line
+    host: r2
+    run: tc qdisc show dev eth0
+    expect: {contains: "rate 10Mbit"}
