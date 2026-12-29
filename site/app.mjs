@@ -37,9 +37,9 @@ function mountSettings(actions) {
   const dialog = document.createElement('dialog');
   dialog.id = 'app-status-dialog';
   dialog.setAttribute('aria-labelledby', 'app-status-title');
-  // The part that saves the course comes after the first paragraph (mountCourseOffline, below).
+  // The part that saves the course comes after these two paragraphs (mountCourseOffline, below).
   dialog.innerHTML = `<div class="status-heading"><h2 id="app-status-title">Settings</h2><button type="button" data-status-close>Close</button></div>
-<p id="course-status">Your progress is kept in this browser. A lesson downloads its hosts, about 24 MB, when it opens. All lessons share one download.</p>
+<p>Your progress is kept in this browser. A lesson downloads its hosts, about 24 MB, when it opens. All lessons share one download.</p>
 <p data-manuals-offline>Manuals keeps the manual pages in this browser the first time it opens with a connection. After that it works without one.</p>`;
   document.body.append(dialog);
   const close = dialog.querySelector('[data-status-close]'), manuals = dialog.querySelector('[data-manuals-offline]');
@@ -70,7 +70,7 @@ const actions = document.querySelector('header .header-actions');
 if (actions) {
   mountSettings(actions);
   // A lesson's machine has read its files whole when it starts, so Remove has nothing to stop.
-  mountCourseOffline({copy, appId: 'network-lab', text: {
+  mountCourseOffline({copy, appId: 'network-lab', after: '[data-manuals-offline]', text: {
     saved: {complete: 'Every lesson, its hosts and the manual pages are saved on this device. You can use this course without a connection.'},
     saving: (done, total) => `Saving the lessons, their hosts and the manual pages: ${megabytes(done)} of ${megabytes(total)}. You can close this and keep working.`,
     savedAll: 'Every lesson, its hosts and the manual pages are saved on this device, and every file was checked.',
