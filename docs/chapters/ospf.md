@@ -1036,7 +1036,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 node bench/first-network.mjs --steps ./ospf-steps.mjs
 ```
 
-Of its 236 steps, 234 say what they expect, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+Of its 235 steps, 233 say what they expect, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
 one of the same commands in the same guest. Times, and the order of the replies to a group, change from run to run.
 
 **The example is not the answer (issue #20).** For 17.1 to 17.4, the steps file runs the example's commands and the Try it commands on
