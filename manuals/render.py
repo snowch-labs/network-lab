@@ -360,6 +360,7 @@ STYLE_CLASSES = (
     ('<td style="vertical-align: top;"', '<td class="td-top"'),
     (' style="text-align: center;"', ' class="td-center"'),
     ('<dd style="width: auto;">', '<dd>'),   # ssh(1): the width that a <dd> has anyway
+    ('<tr style="border-bottom-style: solid;">', '<tr>'),   # keepalived(8): a line under the heads of two small tables
 )
 
 

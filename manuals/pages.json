@@ -1294,6 +1294,38 @@
    "copyright": {
     "header": true
    }
+  },
+  {
+   "name": "keepalived",
+   "section": "8",
+   "binary": "keepalived",
+   "source": "keepalived",
+   "deb_path": "usr/share/man/man8/keepalived.8.gz",
+   "upstream": [
+    "doc/man/man8/keepalived.8.in"
+   ],
+   "command": "keepalived",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "debian/copyright; upstream COPYING",
+    "note": "The page has no licence header. keepalived's debian/copyright gives the whole package under GPL version 2 or any later version, and upstream's COPYING is GPL version 2. The guest's program is built from this source without some parts (spike/v86/guest/build-min.sh); the page is Debian's, and describes all of them.",
+    "evidence": [
+     [
+      "debian/copyright",
+      "either version 2 of the License, or"
+     ],
+     [
+      "COPYING",
+      "GNU GENERAL PUBLIC LICENSE"
+     ]
+    ]
+   },
+   "copyright": {
+    "sections": [
+     "AUTHOR"
+    ]
+   }
   }
  ]
 }

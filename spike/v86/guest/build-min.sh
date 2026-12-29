@@ -38,6 +38,23 @@ for b in dnsmasq unbound dig dhclient nc.openbsd wg socat ssh sshd ssh-keygen; d
     n=$(basename "$l"); [ -e "$R/lib/$n" ] || [ -L "$R/lib/$n" ] || [ "${n#libicudata}" != "$n" ] || { stow "$l" lib; ln -sf ../$n $R/lib/i386-linux-gnu/$n; }
   done
 done
+# keepalived, for VRRP (chapter 21). Debian's binary needs net-snmp and through it perl's library, 28 MB that nothing here
+# uses. So this is Debian's source, unchanged, built here without the parts for load balancing, SNMP, systemd and the
+# firewall: one program that needs only libc. The compiler stays outside: the guest gets no file but this program.
+KEEPALIVED=1:2.2.7-1 KEEPALIVED_DSC=6e0aad92343adfe2d2855365ce036bb638a6789cc5c52062c0c1ad451b32abad
+KEEPALIVED_WITHOUT="--disable-lvs --disable-systemd --disable-iptables --disable-nftables --disable-track-process --disable-checksum-compat --disable-vrrp-auth --disable-routes --disable-linkbeat --disable-dynamic-linking"
+KEEPALIVED_BIN=$(apt-cache policy keepalived | awk '/Candidate:/ {print $2}'); [ "${KEEPALIVED_BIN%+b*}" = "$KEEPALIVED" ]   # +b2: Debian built the same source again
+apt-get install -y -qq --no-install-recommends gcc make libc6-dev dpkg-dev pkg-config >/dev/null
+sed 's/^Types: deb$/Types: deb-src/' /etc/apt/sources.list.d/debian.sources > /etc/apt/sources.list.d/source.sources; apt-get update -qq
+mkdir -p /tmp/keepalived; (
+  cd /tmp/keepalived; apt-get source -qq --download-only "keepalived=$KEEPALIVED" 2>/dev/null
+  echo "$KEEPALIVED_DSC  keepalived_${KEEPALIVED#*:}.dsc" | sha256sum -c --quiet
+  dpkg-source -q -x "keepalived_${KEEPALIVED#*:}.dsc" src >/dev/null 2>&1; cd src
+  ./configure --prefix=/usr --sysconfdir=/etc $KEEPALIVED_WITHOUT >/dev/null; make -j4 >/tmp/keepalived/make.log 2>&1; strip bin/keepalived
+  [ "$(ldd bin/keepalived | awk '/=>/ {print $1}')" = libc.so.6 ]
+  mkdir -p /usr/share/doc/keepalived; cp debian/copyright /usr/share/doc/keepalived/copyright
+)
+stow /tmp/keepalived/src/bin/keepalived bin
 # nc is the one of OpenBSD, which knows UDP. BusyBox's does not.
 rm -f $R/bin/nc; ln -s nc.openbsd $R/bin/nc
 # dig needs libxml2, which needs ICU, whose data library has 31 MB of tables. Nothing here reads them, so the guest
@@ -66,10 +83,15 @@ echo /bin/busybox /lib/ld-linux.so.2 /boot/vmlinuz-* | tr ' ' '\n' >> /tmp/guest
   echo "# Built at $(date -u +%Y%m%dT%H%M%SZ)${DEBIAN_SNAPSHOT:+, from snapshot.debian.org at $DEBIAN_SNAPSHOT}. To repeat the build, run it with"
   echo "# DEBIAN_SNAPSHOT set to a snapshot.debian.org time that has all the archive dates above, such as the"
   echo "# build time. Each source package is at https://snapshot.debian.org/package/SOURCE/VERSION/"
+  echo "# keepalived is not Debian's binary: build-min.sh built it from Debian's source of this version, with"
+  echo "$KEEPALIVED_WITHOUT" | fold -s -w 110 | sed 's/^/#   /; s/ *$//'
 } > /out/packages.txt
 sort -u /tmp/guest-files | while read f; do
   for g in "$f" "$(readlink -f "$f")" "${f#/usr}" "/usr$f"; do dpkg -S "$g" 2>/dev/null && break; done
-done | cut -d: -f1 | tr ', ' '\n\n' | grep -v '^$' | sort -u | xargs dpkg-query -W -f='${Package} ${Version} ${source:Package} ${source:Version}\n' | sort >> /out/packages.txt
+done | cut -d: -f1 | tr ', ' '\n\n' | grep -v '^$' | sort -u | {
+  xargs dpkg-query -W -f='${Package} ${Version} ${source:Package} ${source:Version}\n'
+  echo "keepalived $KEEPALIVED_BIN keepalived $KEEPALIVED"
+} | sort >> /out/packages.txt
 # The copyright file of each of these packages, as Debian ships it, and the licence texts that they name. The machine
 # holds these packages, so the site serves this beside its notice: site/lessons/machine/LICENCES-guest.txt.
 {
