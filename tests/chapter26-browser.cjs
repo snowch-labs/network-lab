@@ -305,7 +305,8 @@ async function saveBoth(browser, log) {
     await page.click(`#term-fix .term-tabs button[data-host=${host}]`);
     await page.fill('#term-fix input', `cat ${files[host]}`);
     await page.press('#term-fix input', 'Enter');
-    await page.waitForFunction(() => /\n\}\n$/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: MINUTE});
+    // The end of the file shows a moment before the command has ended, and until then the terminal takes no other.
+    await page.waitForFunction(() => /\n\}\n$/.test(document.querySelector('#term-fix .term-out').textContent) && document.querySelector('#term-fix [data-term-stop]').hidden, null, {timeout: MINUTE});
     if (await page.textContent('#term-fix .term-out') !== `${host}# cat ${files[host]}\n${texts[host]}`) throw new Error(`with both programs saved at once, ${files[host]} on ${host} is not what its field shows`);
   }
   log.push('  ok both programs saved at once: each host has its own');
