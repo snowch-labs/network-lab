@@ -1,0 +1,118 @@
+# Two firewalls that drop what their lists do not name: the network to fix in lesson 10.4.
+#
+#   monitor ---- net1 ---- r1 ---- net2 ---- server
+#   10.7.1.10   10.7.1.1  10.7.2.1      10.7.2.80
+#
+# monitor pings the server every three seconds, to see whether it runs. The fault: r1's list does not name ping.
+version: 1
+name: fw-no-ping
+title: A monitor that sees nothing
+description: A monitor, a router with a firewall, and a server with a firewall of its own.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  router-firewall:
+    description: lets answers, port 80 and pings through; drops the rest
+    start: "nft add table ip shield && nft add chain ip shield transit '{ type filter hook forward priority 0; policy drop; }' && nft add rule ip shield transit ct state established,related accept && nft add rule ip shield transit tcp dport 80 accept && nft add rule ip shield transit icmp type echo-request accept"
+    stop: 'nft delete table ip shield'
+    check: 'nft list table ip shield'
+  server-firewall:
+    description: lets in itself, answers, pings and both pages; drops the rest
+    start: "nft add table ip door && nft add chain ip door entry '{ type filter hook input priority 0; policy drop; }' && nft add rule ip door entry iifname lo accept && nft add rule ip door entry ct state established,related accept && nft add rule ip door entry icmp type echo-request accept && nft add rule ip door entry tcp dport 80 accept && nft add rule ip door entry tcp dport 8080 accept"
+    stop: 'nft delete table ip door'
+    check: 'nft list table ip door'
+  website:
+    description: a page for everybody, at port 80
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  staff-page:
+    description: a page for the staff, at port 8080
+    start: 'httpd -h /srv/admin -p 8080'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :8080" | grep -q LISTEN'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+  keeps-pinging:
+    description: >-
+      sends the server a ping every three seconds, as monitors do; the page runs one command at a time, and tcpdump on
+      another host needs something to show
+    start: 'setsid sh -c "while :; do ping -c 1 -W 1 10.7.2.80; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "the monitor's network"}
+  net2: {subnet: 10.7.2.0/24, description: "the server's network"}
+
+hosts:
+  monitor:
+    description: a host that watches whether the server runs
+    networks: {net1: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [gives-up-soon, keeps-pinging]
+  r1:
+    description: the router between the two networks, with a firewall
+    networks: {net1: 10.7.1.1, net2: 10.7.2.1}
+    forwarding: true
+    services: [router-firewall, gives-up-soon]
+  server:
+    description: the server, with two pages and a firewall
+    networks: {net2: 10.7.2.80}
+    gateway: 10.7.2.1
+    services: [server-firewall, website, staff-page]
+    files:
+      /srv/www/index.html: {content: "Welcome to the station.\n"}
+      /srv/admin/index.html: {content: "For the staff of the station only.\n"}
+
+faults:
+  no-pings:
+    description: r1's list does not name pings
+    apply:
+      - {host: r1, run: "nft flush chain ip shield transit && nft add rule ip shield transit ct state established,related accept && nft add rule ip shield transit tcp dport 80 accept"}
+    revert:
+      - {host: r1, run: "nft flush chain ip shield transit && nft add rule ip shield transit ct state established,related accept && nft add rule ip shield transit tcp dport 80 accept && nft add rule ip shield transit icmp type echo-request accept"}
+
+checks:
+  monitor-reaches-the-server:
+    description: the monitor gets a reply from the server
+    host: monitor
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.2.80
+    expect: {regex: "1 (packets )?received"}
+  monitor-gets-the-page:
+    description: the monitor gets the page for everybody
+    host: monitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80
+    timeout: 60
+    expect: {contains: "Welcome to the station."}
+  staff-page-is-closed:
+    description: r1 does not let the monitor have the page for the staff
+    host: monitor
+    run: if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80:8080 | grep -q .; then echo open; else echo closed; fi
+    timeout: 90
+    expect: {stdout: "closed"}
+  server-answers-r1:
+    description: the server answers a ping from r1, as at first
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.2.80
+    expect: {regex: "1 (packets )?received"}
+  server-has-its-staff-page:
+    description: the server gives the page for the staff inside, as at first
+    host: r1
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80:8080
+    timeout: 60
+    expect: {contains: "For the staff of the station only."}
+  list-is-there:
+    description: r1 drops what its list does not name
+    host: r1
+    run: nft list chain ip shield transit
+    expect: {regex: "policy drop"}
+  rule-for-pings:
+    description: a rule in r1's list accepts pings
+    host: r1
+    run: nft list chain ip shield transit
+    expect: {regex: "(icmp.*|ip protocol 1|meta l4proto 1) accept"}

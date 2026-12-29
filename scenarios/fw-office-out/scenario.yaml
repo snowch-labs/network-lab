@@ -1,0 +1,67 @@
+# A router that lets an office out and nobody in: the example of lesson 10.3.
+#
+#   pc ---- office ---- r1 ---- partner ---- web
+#   10.0.1.10   10.0.1.1  10.0.2.1     10.0.2.80
+#
+# r1 accepts what comes in from the office, and drops the rest, so also every answer. The pc pings web all the time.
+version: 1
+name: fw-office-out
+title: An office that lets nobody in
+description: A pc in an office, a router with a firewall, and a web server in a partner's network.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  firewall:
+    description: accepts what comes in from the office, and drops the rest
+    start: "nft add table ip guard && nft add chain ip guard passing '{ type filter hook forward priority 0; policy drop; }' && nft add rule ip guard passing iifname eth0 accept"
+    stop: 'nft delete table ip guard'
+    check: 'nft list table ip guard'
+  website:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+  keeps-pinging:
+    description: >-
+      sends web a ping every three seconds, because the page runs one command at a time, and tcpdump on another host needs
+      something to show
+    start: 'setsid sh -c "while :; do ping -c 1 -W 1 10.0.2.80; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+
+networks:
+  office: {subnet: 10.0.1.0/24, description: "the office"}
+  partner: {subnet: 10.0.2.0/24, description: "the network of another firm"}
+
+hosts:
+  pc:
+    description: a pc in the office
+    networks: {office: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [gives-up-soon, keeps-pinging]
+  r1:
+    description: the router between the two networks, with a firewall
+    networks: {office: 10.0.1.1, partner: 10.0.2.1}
+    forwarding: true
+    services: [firewall]
+  web:
+    description: the web server of the other firm
+    networks: {partner: 10.0.2.80}
+    gateway: 10.0.2.1
+    services: [website]
+    files:
+      /srv/www/index.html: {content: "Welcome to the printing house.\n"}
+
+checks:
+  pc-gets-the-page:
+    description: the pc gets web's page
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.0.2.80
+    timeout: 60
+    expect: {contains: "Welcome to the printing house."}
