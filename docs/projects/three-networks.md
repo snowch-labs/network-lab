@@ -404,11 +404,11 @@ node bench/first-network.mjs --steps ./three-networks-steps.mjs
 - **Step 3** Accepted: a higher number for the way through East, or a lower one for the satellite. Refused: North's number alone; the neighbour's own network in a filter; a network of North announced by South; the satellite turned off, or its routes refused; a typed route; another number on r4.
 - **Step 4** Accepted: a filter written in another way. Refused: the wrong network at a door, and *=* in place of *~*.
 - **Step 5** Accepted: 200 and 5, 300 and 3, 500 and 2, and each of the three types of rule. Refused: 400 and 3, 100 and 3, 900 and 1, BFD at one end, a rule about where packets go, one for all of East, and one on r4.
-- **The emergency:** with 300 and 3, 10 of 70 pings were lost when the link fell silent, ten pings in a second. Without BFD, 92 of 150 were lost. The copies got *Packet filtered* from r3, and all other packets to South went over the satellite. When the link worked again, everything went back.
+- **The emergency:** with 300 and 3, 10 to 12 of 70 pings were lost when the link fell silent, ten pings in a second. Without BFD, 88 to 92 of 150 were lost. The copies got *Packet filtered* from r3, and all other packets to South went over the satellite. When the link worked again, everything went back.
 - **Memory:** with step 5 up, `free` shows 18 of 95 MB available.
-- **Time:** the start of step 5 took 66 and 74 seconds from nothing, beside two or three other guests.
-- **The page:** `tests/three-networks-browser.cjs`, all five steps at 390 px light and 1200 px dark. With the browser's processor at a third of its speed, and other guests beside it, all five steps passed too at 390 px. There BFD can give the link up although it works, so a ping after that can lose nothing.
-- **How long a Check takes:** 54 checks of step 5 took 21 seconds beside three other guests.
+- **Time:** the start of step 5 took 66 to 89 seconds from nothing, beside two or three other guests.
+- **The page:** `tests/three-networks-browser.cjs`, all five steps at 390 px light and 1200 px dark. With the browser's processor at a third of its speed, and other guests beside it, all five steps passed at 390 px. That was before the filters' answers were kept, and the run at 1200 px was stopped in step 5. There BFD can give the link up although it works, so a ping after that can lose nothing.
+- **How long a Check takes:** 54 checks of step 5, with the right answer, took 12 to 55 seconds beside up to three other guests.
 
 **The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above.
 
