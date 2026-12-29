@@ -6,6 +6,8 @@
 //   <p class="term-wait" role="status" data-said></p>
 //   </div>
 //
+// data-then on the box is what stands after "Saved on pc." in place of "Now compile it.".
+//
 // The page has the text that the file has when the network is new, so nothing has to be read from the host first. Save
 // writes the field into the file. When the learner changed the file in the terminal, the field takes that over as soon as
 // they come back to it. What the learner wrote stays in the lesson's record in this browser (progress.mjs). Nothing here compiles the program: that is the learner's part.
@@ -63,7 +65,7 @@ function mountFile(box, {lab, network, record, save: keepRecord}) {
     saved = text;
     if (area.value + '\n' === text) put(text);
     keep();
-    show(changed() ? undefined : `Saved on ${host}. Now compile it.`);
+    show(changed() ? undefined : `Saved on ${host}. ${box.dataset.then ?? 'Now compile it.'}`);
   }
   // What the learner did to the file in the terminal.
   async function look() {

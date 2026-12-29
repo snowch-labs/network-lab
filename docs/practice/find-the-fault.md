@@ -582,6 +582,6 @@ What the guest taught:
 
 **Not verified**
 
-- The browser tests ran beside other emulators on four processors, but not yet with the browser's processor at a third of its speed.
+- With the browser's processor at a third of its speed, the browser test of each of the two pages passed, but at one width only.
 - Nothing was run on a real phone. No learner has tried the pages.
 - Two tabs with the same page: each goes on with its own fault, and after a reload both have the one that was kept last. The list of what was found is put together.
