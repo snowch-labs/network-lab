@@ -6,12 +6,19 @@
 // It follows C Foundry's app.mjs with what Network Lab uses of the shared shell.
 // Network Lab has no code runner of the shell: each lesson starts its own routers
 // in the page (lab.mjs). Its Manuals control shows whole manual pages (manuals.mjs).
+//
+// Offline: the course is a course of small pages that pins no runtime (shared
+// offline-update-design.md). Its machine, lessons/machine/, is one of its own files, so
+// Settings saves the whole course with one button (shell/course-offline.mjs), and the
+// worker sw.js reads the saved copy, or the files kept from visits, without a connection.
 import { mountHeaderControls } from './shell/header-controls.mjs';
+import { mountCourseCopy } from './shell/course-copy.mjs';
+import { megabytes, mountCourseOffline } from './shell/course-offline.mjs';
 import { mountCourseReset } from './shell/course-reset.mjs';
 import { isWork } from './progress.mjs';
 import * as contents from './home.mjs';
 import * as chapter from './chapter.mjs';
-import { mountManualsControl, mountReaderPage, offlineState } from './manuals.mjs';
+import { mountManualsControl, mountReaderPage, offlineState, removeOldCopy } from './manuals.mjs';
 
 const ROOT = new URL('./', import.meta.url);
 const NAME = 'Network Lab';
@@ -30,10 +37,10 @@ function mountSettings(actions) {
   const dialog = document.createElement('dialog');
   dialog.id = 'app-status-dialog';
   dialog.setAttribute('aria-labelledby', 'app-status-title');
-  // A course without a complete offline copy says so in Settings (header-and-controls.md).
+  // The part that saves the course comes after these two paragraphs (mountCourseOffline, below).
   dialog.innerHTML = `<div class="status-heading"><h2 id="app-status-title">Settings</h2><button type="button" data-status-close>Close</button></div>
-<p>Network Lab has no offline copy of its lessons yet. A lesson downloads its hosts, about 34 MB, when it opens, and needs a connection. All lessons share one download. Your progress is kept in this browser.</p>
-<p data-manuals-offline>Manuals saves the manual pages in this browser the first time it opens with a connection. After that it works without one.</p>`;
+<p>Your progress is kept in this browser. A lesson downloads its hosts, about 34 MB, when it opens. All lessons share one download.</p>
+<p data-manuals-offline>Manuals keeps the manual pages in this browser the first time it opens with a connection. After that it works without one.</p>`;
   document.body.append(dialog);
   const close = dialog.querySelector('[data-status-close]'), manuals = dialog.querySelector('[data-manuals-offline]');
   button.addEventListener('click', () => {
@@ -52,9 +59,23 @@ function mountSettings(actions) {
   return dialog;
 }
 
+// The lessons, their machine and the manual pages on this device: the files kept from
+// visits, and the whole course once the learner saves it in Settings. The worker is sw.js.
+const copy = mountCourseCopy({appId: 'network-lab', root: ROOT.href});
+// The checks wait for this: the copy has done its work for this visit.
+copy.updated.then(() => { window.networkLabOfflineReady = true; });
+removeOldCopy();
+
 const actions = document.querySelector('header .header-actions');
 if (actions) {
   mountSettings(actions);
+  // A lesson's machine has read its files whole when it starts, so Remove has nothing to stop.
+  mountCourseOffline({copy, appId: 'network-lab', after: '[data-manuals-offline]', text: {
+    saved: {complete: 'Every lesson, its hosts and the manual pages are saved on this device. You can use this course without a connection.'},
+    saving: (done, total) => `Saving the lessons, their hosts and the manual pages: ${megabytes(done)} of ${megabytes(total)}. You can close this and keep working.`,
+    savedAll: 'Every lesson, its hosts and the manual pages are saved on this device, and every file was checked.',
+    removeQuestion: 'Remove the saved lessons, their hosts and the manual pages from this device? Your progress is kept.',
+  }});
   mountManualsControl({actions});
   mountCourseReset({appId: 'network-lab', name: NAME, home: ROOT.href, isWork});
 }
