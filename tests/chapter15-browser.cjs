@@ -35,7 +35,7 @@ const LESSONS = {
     untouched: /which router sends into it/, wrong: [quiet('r2', 'tc qdisc del dev eth0 root')], wrongHint: /The line has lost a limit that was right/, reset: true,
     fix: [quiet('r2', 'tc qdisc del dev eth1 root'), iperf('pc', '10.7.3.80', '-t 3', 2, 10)]},
   '15-2': {id: 'tcp-throughput-2', wrongGuess: 'A', right: 'C', run: WAITS, putBack: true,
-    tryIt: [['pc', 'ss -tn', /ESTAB +0 +[1-9]\d* +10\.0\.1\.10:/], ['printer', 'ss -tnp', /ESTAB +2920 +0 [^]*"paper"/], quiet('printer', 'echo yes > /srv/paper.txt'), ['pc', PCAP, WAITS]],
+    tryIt: [['pc', 'ss -tn', /ESTAB +0 +[1-9]\d* +10\.0\.1\.10:/], ['printer', 'ss -tnp', /ESTAB +2920 +0 [^]*"paper"/], quiet('printer', 'echo yes > /srv/paper.txt'), quiet('pc', 'sleep 4'), ['pc', PCAP, /win 0, length 0[^]*seq 2921:4381, /]],
     look: [['studio', 'tcpdump -n -c 30 tcp', /\.6003 > [^\n]*win 0, length 0/], ['store', 'ss -tanp', /ESTAB +[1-9]\d{3} +0 +10\.7\.2\.80:6003 [^\n]*"films"/], ['studio', PCAP, NO_FILE]],
     untouched: /Which program stands at the end of this line/, wrong: [quiet('store', 'pkill music')], wrongHint: /You have stopped a program that worked/, reset: true,
     fix: [quiet('store', 'pkill films')]},
