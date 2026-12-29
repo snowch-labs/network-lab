@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task Build a two-host network from nothing · Chapter 22 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=ca686fb4d0dd">
+<link rel="stylesheet" href="../../shell/app-status.css?v=ca686fb4d0dd">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=ca686fb4d0dd">
+<link rel="stylesheet" href="../../network-lab.css?v=ca686fb4d0dd">
+<script src="../../theme.js?v=ca686fb4d0dd"></script>
+<script src="../machine/libv86.js?v=ca686fb4d0dd"></script>
+<script type="module" src="lesson.mjs?v=ca686fb4d0dd"></script>
+<script type="module" src="../../app.mjs?v=ca686fb4d0dd"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/namespaces/">Chapter 22: Namespaces, veth and bridges</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="namespaces-task">
+<h1 aria-describedby="lesson-place">Task Build a two-host network from nothing</h1>
+<div class="intro">
+<p>In the task of chapter 1, two hosts were there, and you set them up. Now box is empty, and you make the hosts too.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">What to build on box</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 122" role="img" aria-label="The plan. box holds two namespaces, studio with 192.168.7.10 and office with 192.168.7.20. Each has a cable to the switch home between them."><rect class="net-switch" x="6" y="6" width="400" height="110" rx="12"/><text class="net-name" x="22" y="30">box</text><line class="net-wire" x1="140" y1="76" x2="272" y2="76"/><rect class="net-box" x="18" y="48" width="122" height="56" rx="8"/><text class="net-name" x="79" y="72" text-anchor="middle">studio</text><text class="net-addr" x="79" y="92" text-anchor="middle">192.168.7.10</text><rect class="net-box" x="272" y="48" width="122" height="56" rx="8"/><text class="net-name" x="333" y="72" text-anchor="middle">office</text><text class="net-addr" x="333" y="92" text-anchor="middle">192.168.7.20</text><rect class="net-switch" x="172" y="62" width="68" height="28" rx="14"/><text class="net-label" x="206" y="81" text-anchor="middle">home</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: the network</h2>
+<p>Build this on box:</p><ul data-fix-goal>
+<li>Two hosts, as namespaces with the names studio and office.</li>
+<li>A switch with the name home, and a cable from each host to it.</li>
+<li>The addresses in the picture, with <code>/24</code>.</li>
+<li>Each host reaches the other one, and also itself at 127.0.0.1.</li>
+</ul><p>You choose the names of the cables' ends, such as v-studio and v-office. Do not use a single letter as a name: <code>ip</code> takes some of them as short forms of its own words.</p><p><strong>Done when:</strong> in studio, 192.168.7.20 and 127.0.0.1 reply to ping, and in office, 192.168.7.10 and 127.0.0.1.</p><p>It takes about 14 commands. Do one host first, and then the other. <strong>Check</strong> tells you what is missing next.</p><p>If you want to begin again, choose <strong>Reset network</strong>.</p>
+<h3>Where to look</h3>
+<ul>
+<li>Hosts: <a href="../22-1/">22.1 Inside a new namespace</a></li>
+<li>Cables: <a href="../22-2/">22.2 A cable with two ends</a></li>
+<li>The switch: <a href="../22-3/">22.3 A switch of your own</a></li>
+<li>All of it together: <a href="../22-4/">22.4 How this course builds its labs</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Build the network">
+<h2>The terminal of box</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find a word in the manual</h2>
+<p>A namespace goes away when nobody uses it any more. When you delete one while a program runs in it, only its name goes. The program, the namespace and the cable stay, and are hard to find. So look first which programs run in it.</p><p>The command <em>ip netns</em> can list them. <strong>Which word comes after <em>ip netns</em> for that?</strong> Type it as the manual writes it.</p><p>The answer is in the manual page for ip netns, under <code>DESCRIPTION</code>:</p><pre class="code-block code-form">man ip-netns</pre>
+<form class="term-form"><label for="question-word">The word</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 22 done.</strong> You can build a network of Linux hosts on one machine, from nothing.</p><a class="button primary" href="../../chapters/namespaces/">Back to Chapter 22</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-netns.8","anchor":"description","note":"ip netns works with namespaces. The word that part 2 asks for stands in this section."},{"page":"ip-link.8","anchor":"VETH","note":"ip link add NAME type veth peer name NAME makes a cable."},{"page":"ip-link.8","anchor":"BRIDGE","note":"ip link add NAME type bridge makes a switch."},{"page":"bridge.8","anchor":"link","note":"bridge link lists the ports of the switches on this host."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../22-4/">22.4 How this course builds its labs</a><a rel="next" href="../../chapters/namespaces/">Chapter 22 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

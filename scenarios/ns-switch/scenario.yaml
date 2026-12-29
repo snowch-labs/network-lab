@@ -1,0 +1,49 @@
+# The example of lesson 22.3: box has a switch, sw, with the namespaces web and mail on it. box has no address.
+#
+# box has no eth0. The other end of each port has the number 2 in its namespace, and `bridge link` would show the name of box's own
+# number 2 after the @ (as in switch-task).
+# The hosts of this chapter are namespaces that are made on the host box, as a learner makes them. box has a /run of its own,
+# so its namespaces are there and nowhere else. They go with box, also when the learner has made more.
+version: 1
+name: ns-switch
+title: A switch on box
+description: Two namespaces on a switch that was made on their host.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  # The shared format gives every host a cable. In this chapter box makes its own, so this one goes. down.sh takes no notice.
+  no-cable:
+    description: takes eth0 away, so that box has only what is made on it
+    start: 'ip link del eth0'
+    stop: 'true'
+    check: '! ip link show dev eth0 >/dev/null 2>&1'
+  switched:
+    description: >-
+      makes the switch {{switch}} on box, and one namespace for each NAME/ADDRESS, with eth0 in it. The other end of its cable is
+      v-NAME on box, a port of the switch
+    vars:
+      switch: {default: sw}
+      hosts: {default: [web/10.0.3.10]}
+    start: |-
+      ip link add {{switch}} type bridge && ip link set {{switch}} up || exit 1
+      for h in {{hosts}}; do n=${h%/*}; ip netns add $n && ip -n $n link set lo up &&
+      ip link add v-$n type veth peer name eth0 netns $n && ip link set v-$n master {{switch}} up &&
+      ip -n $n addr add ${h#*/}/24 dev eth0 && ip -n $n link set eth0 up || exit 1; done
+    stop: 'for h in {{hosts}}; do ip netns del ${h%/*}; done; ip link del {{switch}}'
+    check: 'for h in {{hosts}}; do bridge link show dev v-${h%/*} | grep -q "master {{switch}} state forwarding" || exit 1; done'
+
+networks:
+  cable: {subnet: 10.255.0.0/30, description: "goes when the services start"}
+
+hosts:
+  box:
+    description: the host that the switch and the namespaces are made on
+    networks: {cable: 10.255.0.1}
+    services: [no-cable, {name: switched, vars: {switch: sw, hosts: [web/10.0.3.10, mail/10.0.3.20]}}]
+
+checks:
+  mail-reaches-web:
+    description: in mail, web replies
+    host: box
+    run: ip netns exec mail ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.3.10
+    expect: {regex: "1 (packets )?received"}
