@@ -1,0 +1,601 @@
+# The project of Part 5, "Build a container network by hand" (docs/projects/container-network.md): one network that goes on
+# through five steps. Three "containers", which are namespaces, on a switch inside box, with a way out and one published port.
+#
+#   box                                                                 laptop
+#     web, db, mail: 172.18.0.2 to .4 ---- br0 172.18.0.1 | eth1 192.0.2.10 ---- lan ---- 192.0.2.50
+#
+# After up.sh, box has only its cable to the laptop: this is the start of step 1. For a later step, begin-N is what changes when
+# the step begins, and done-N is what the learner does in it. The names and addresses of done-N are only one right way:
+# the learner chooses the name of the switch, those of the cables' ends, and the addresses of the containers. So begin-5 and
+# every check look up what is there.
+#
+# box has no interface with the number 2. The other end of each port has this number in its namespace, and `bridge link` would show
+# the name of box's own number 2 after the @ (as in switch-task). So the first cable of box goes, and eth1, number 3, stays.
+# The containers are made on box, as a learner makes them. box has its own /run, /etc/netns and /lab, so they go with it.
+version: 1
+name: container-network
+title: Build a container network by hand
+description: A host on which the learner builds three containers with a switch, a way out and a published port, and a laptop outside.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  no-first-cable:
+    description: takes eth0 away, so that box has no interface with the number 2. down.sh takes no notice
+    start: 'ip link del eth0'
+    stop: 'true'
+    check: '! ip link show dev eth0 >/dev/null 2>&1'
+  no-names:
+    description: box's own copy of /etc/netns begins empty. The format fills it with the files that box itself got
+    start: 'rm -rf /etc/netns/*'
+    stop: 'true'
+    check: '[ -z "$(ls /etc/netns)" ]'
+  empty-lists:
+    description: the table nat with three lists, and no rule in them
+    start: "nft add table ip nat && nft add chain ip nat prerouting '{ type nat hook prerouting priority -100; }' && nft add chain ip nat output '{ type nat hook output priority -100; }' && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }'"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+  gives-up-soon:
+    description: a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+  page:
+    description: a page of the laptop, at port 80
+    start: 'httpd -h /srv/one'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  second-page:
+    description: another page of the laptop, at port 8080. A rule on box that fits too much catches it
+    start: 'httpd -h /srv/two -p 8080'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :8080" | grep -q LISTEN'
+
+networks:
+  cable: {subnet: 10.255.0.0/30, description: "goes when the services start"}
+  lan: {subnet: 192.0.2.0/24, description: "the network outside, with box and the laptop"}
+
+hosts:
+  box:
+    description: the host that the containers are made on
+    networks: {cable: 10.255.0.1, lan: 192.0.2.10}
+    private_dirs: [/etc/netns, /lab]
+    files:
+      /srv/web/index.html: {content: "Welcome to the container web.\n"}
+    services: [no-first-cable, no-names, empty-lists, gives-up-soon]
+  laptop:
+    description: a computer outside. It knows nothing of the containers
+    networks: {lan: 192.0.2.50}
+    files:
+      /srv/one/index.html: {content: "Hello from the laptop.\n"}
+      /srv/two/index.html: {content: "The laptop has a second page.\n"}
+    services: [gives-up-soon, page, second-page]
+
+faults:
+  done-1:
+    description: the switch br0 with the address of box, and web on it
+    apply:
+      - host: box
+        run: >-
+          ip link add br0 type bridge && ip link set br0 up && ip addr add 172.18.0.1/24 dev br0 &&
+          ip netns add web && ip -n web link set lo up && ip link add v-web type veth peer name eth0 netns web && ip link set v-web master br0 up &&
+          ip -n web addr add 172.18.0.2/24 dev eth0 && ip -n web link set eth0 up
+    revert:
+      - {host: box, run: "ip netns del web; ip link del br0"}
+  begin-2:
+    description: box gets a file with the commands that make a container
+    apply:
+      - host: box
+        run: |-
+          cat > /lab/run.sh <<'END'
+          # sh /lab/run.sh NAME ADDRESS SWITCH
+          ip netns add $1
+          ip -n $1 link set lo up
+          ip link add v-$1 type veth peer name eth0 netns $1
+          ip link set v-$1 master $3 up
+          ip -n $1 addr add $2/24 dev eth0
+          ip -n $1 link set eth0 up
+          END
+    revert:
+      - {host: box, run: "rm /lab/run.sh"}
+  done-2:
+    description: db and mail are on the switch too, and web has a list of names with db
+    apply:
+      - {host: box, run: "sh /lab/run.sh db 172.18.0.3 br0 && sh /lab/run.sh mail 172.18.0.4 br0 && mkdir /etc/netns/web && echo 172.18.0.3 db > /etc/netns/web/hosts"}
+    revert:
+      - {host: box, run: "ip netns del db; ip netns del mail; rm -r /etc/netns/web"}
+  begin-3:
+    description: nothing changes
+    apply:
+      - {host: box, run: "true"}
+    revert:
+      - {host: box, run: "true"}
+  done-3:
+    description: box passes packets on and puts its address into those that leave, and every container has a default route
+    apply:
+      - {host: box, run: "for n in web db mail; do ip -n $n route add default via 172.18.0.1 || exit 1; done; sysctl -qw net.ipv4.ip_forward=1 && nft add rule ip nat postrouting oifname eth1 masquerade"}
+    revert:
+      - {host: box, run: "for n in web db mail; do ip -n $n route del default; done; sysctl -qw net.ipv4.ip_forward=0; nft flush chain ip nat postrouting"}
+  begin-4:
+    description: nothing changes
+    apply:
+      - {host: box, run: "true"}
+    revert:
+      - {host: box, run: "true"}
+  done-4:
+    description: the web server runs in web, and port 8080 of box leads to it, for the laptop and for box itself
+    apply:
+      - {host: box, run: "ip netns exec web httpd -h /srv/web && nft add rule ip nat prerouting ip daddr 192.0.2.10 tcp dport 8080 dnat to 172.18.0.2:80 && nft add rule ip nat output ip daddr 192.0.2.10 tcp dport 8080 dnat to 172.18.0.2:80"}
+    revert:
+      - {host: box, run: "pkill httpd; nft flush chain ip nat prerouting; nft flush chain ip nat output"}
+  begin-5:
+    description: >-
+      web and db have each other's address, as after a start in another order. Whatever the addresses and the interfaces are called. The
+      default routes come back, and nobody keeps an old hardware address
+    apply:
+      - host: box
+        run: >-
+          f() { ip -n $1 -4 -o addr show | awk '$4 ~ /^172\.18\.0\./ {print $2, $4; exit}'; };
+          set -- $(f web) $(f db); [ $# = 4 ] || exit 1;
+          ip -n web addr flush dev $1 && ip -n db addr flush dev $3 && ip -n web addr add $4 dev $1 && ip -n db addr add $2 dev $3 || exit 1;
+          for n in web db; do ip -n $n route replace default via 172.18.0.1 || exit 1; done;
+          for n in web db mail; do ip -n $n neigh flush all; done; ip neigh flush all; true
+    revert:
+      - {host: box, run: "true"}
+  done-5:
+    description: the two rules and the list of names have the new addresses
+    apply:
+      - {host: box, run: "nft flush chain ip nat prerouting && nft flush chain ip nat output && nft add rule ip nat prerouting ip daddr 192.0.2.10 tcp dport 8080 dnat to 172.18.0.3:80 && nft add rule ip nat output ip daddr 192.0.2.10 tcp dport 8080 dnat to 172.18.0.3:80 && echo 172.18.0.2 db > /etc/netns/web/hosts"}
+    revert:
+      - {host: box, run: "true"}
+
+checks:
+  switch-is-there:
+    description: box has a bridge
+    host: box
+    run: >-
+      ip -o link show type bridge
+    expect: {contains: ": "}
+  switch-has-its-address:
+    description: a bridge on box has 172.18.0.1/24
+    host: box
+    run: >-
+      for b in $(ip -o link show type bridge | awk -F': ' '{print $2}'); do ip -4 -o addr show dev $b; done
+    expect: {contains: " 172.18.0.1/24 "}
+  address-is-elsewhere:
+    description: used to choose a hint - box has 172.18.0.1 on something that is no bridge, or without /24
+    host: box
+    run: >-
+      ip -4 -o addr show
+    expect: {contains: " 172.18.0.1/"}
+  switch-is-on:
+    description: used to choose a hint - every bridge on box is on (prints those that are off)
+    host: box
+    run: >-
+      for b in $(ip -o link show type bridge | awk -F': ' '{print $2}'); do ip link show dev $b | grep -q '[<,]UP[,>]' ||
+      echo $b; done
+    expect: {stdout: ""}
+  ports-are-on:
+    description: used to choose a hint - every port of a bridge is on (prints those that are off)
+    host: box
+    run: >-
+      for d in /sys/class/net/*/brif/*; do [ -e $d ] || continue; ip link show dev ${d##*/} | grep -q '[<,]UP[,>]' || echo
+      ${d##*/}; done
+    expect: {stdout: ""}
+  box-keeps-its-cable:
+    description: eth1 of box is on, has 192.0.2.10/24, and is in no switch
+    host: box
+    run: >-
+      ip -o link show dev eth1 | grep -v ' master ' | grep -q '[<,]UP[,>]' && ip -4 -o addr show dev eth1
+    expect: {contains: " 192.0.2.10/24 "}
+  web-is-there:
+    description: there is a namespace web
+    host: box
+    run: >-
+      ip -n web link show dev lo
+    expect: {contains: "LOOPBACK"}
+  web-has-an-end:
+    description: used to choose a hint - web has an interface beside its loopback
+    host: box
+    run: >-
+      ip -n web -o link show | grep -cv LOOPBACK
+    expect: {regex: "^[1-9]"}
+  web-is-plugged-in:
+    description: the other end of a cable from web is a port of a switch on box
+    host: box
+    run: >-
+      p=$(ip netns exec web sh -c 'for d in /sys/class/net/*; do echo $(cat $d/iflink) $(cat $d/ifindex); done'); for d in
+      /sys/class/net/*/brif/*; do [ -e $d ] || continue; n=/sys/class/net/${d##*/}; echo "$p" | grep -qx "$(cat $n/ifindex)
+      $(cat $n/iflink)" && echo in; done; true
+    expect: {contains: "in"}
+  web-has-its-address:
+    description: web has one address beside its loopback, and it is one that a host can have in 172.18.0.0/24, but not that of box
+    host: box
+    run: >-
+      ip -n web -4 -o addr show | grep -v ': lo ' | awk '{split($4, p, /[.\/]/); print (NF && p[1] == 172 && p[2] == 18 &&
+      p[3] == 0 && p[4] > 1 && p[4] < 255 && p[5] == 24) ? "ok" : "no"}'
+    expect: {stdout: "ok"}
+  web-has-any-address:
+    description: used to choose a hint - web has an address beside its loopback
+    host: box
+    run: >-
+      ip -n web -4 -o addr show | grep -v ': lo '
+    expect: {contains: "inet "}
+  web-has-one-address:
+    description: used to choose a hint - web has one address beside its loopback, and no more
+    host: box
+    run: >-
+      ip -n web -4 -o addr show | grep -vc ': lo '
+    expect: {stdout: "1"}
+  web-end-is-on:
+    description: used to choose a hint - the interface of web with the address is on
+    host: box
+    run: >-
+      ip -n web -4 -o addr show up | grep -v ': lo '
+    expect: {contains: "inet "}
+  web-reaches-itself:
+    description: in web, 127.0.0.1 replies
+    host: box
+    run: >-
+      ip netns exec web ping -c 1 -W $LAB_TIMEOUT_SCALE 127.0.0.1
+    expect: {regex: "1 (packets )?received"}
+  web-reaches-box:
+    description: in web, 172.18.0.1 replies
+    host: box
+    run: >-
+      ip -n web neigh flush all; ip netns exec web ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 172.18.0.1
+    expect: {regex: "1 (packets )?received"}
+  web-is-on-the-network:
+    description: web has an address in 172.18.0.0/24, reaches box there, and reaches itself
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; [ -n "$(a web)" ] && ip netns exec web ping -c 1 -W $LAB_TIMEOUT_SCALE 127.0.0.1 >/dev/null && ip netns exec
+      web ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 172.18.0.1
+    expect: {regex: "1 (packets )?received"}
+  web-knows-the-way-out:
+    description: used to choose a hint - web has a default route to box
+    host: box
+    run: >-
+      ip -n web route
+    expect: {regex: "^default via 172\\.18\\.0\\.1 "}
+  web-gets-the-laptops-page:
+    description: in web, wget gets the page of the laptop. Without a route or without forwarding it says no at once
+    host: box
+    run: >-
+      [ $(cat /proc/sys/net/ipv4/ip_forward) = 1 ] && ip -n web route get 192.0.2.50 >/dev/null && ip netns exec web timeout
+      $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 192.0.2.50
+    timeout: 60
+    expect: {stdout: "Hello from the laptop."}
+  db-is-there:
+    description: there is a namespace db
+    host: box
+    run: >-
+      ip -n db link show dev lo
+    expect: {contains: "LOOPBACK"}
+  db-has-an-end:
+    description: used to choose a hint - db has an interface beside its loopback
+    host: box
+    run: >-
+      ip -n db -o link show | grep -cv LOOPBACK
+    expect: {regex: "^[1-9]"}
+  db-is-plugged-in:
+    description: the other end of a cable from db is a port of a switch on box
+    host: box
+    run: >-
+      p=$(ip netns exec db sh -c 'for d in /sys/class/net/*; do echo $(cat $d/iflink) $(cat $d/ifindex); done'); for d in
+      /sys/class/net/*/brif/*; do [ -e $d ] || continue; n=/sys/class/net/${d##*/}; echo "$p" | grep -qx "$(cat $n/ifindex)
+      $(cat $n/iflink)" && echo in; done; true
+    expect: {contains: "in"}
+  db-has-its-address:
+    description: db has one address beside its loopback, and it is one that a host can have in 172.18.0.0/24, but not that of box
+    host: box
+    run: >-
+      ip -n db -4 -o addr show | grep -v ': lo ' | awk '{split($4, p, /[.\/]/); print (NF && p[1] == 172 && p[2] == 18 &&
+      p[3] == 0 && p[4] > 1 && p[4] < 255 && p[5] == 24) ? "ok" : "no"}'
+    expect: {stdout: "ok"}
+  db-has-any-address:
+    description: used to choose a hint - db has an address beside its loopback
+    host: box
+    run: >-
+      ip -n db -4 -o addr show | grep -v ': lo '
+    expect: {contains: "inet "}
+  db-has-one-address:
+    description: used to choose a hint - db has one address beside its loopback, and no more
+    host: box
+    run: >-
+      ip -n db -4 -o addr show | grep -vc ': lo '
+    expect: {stdout: "1"}
+  db-end-is-on:
+    description: used to choose a hint - the interface of db with the address is on
+    host: box
+    run: >-
+      ip -n db -4 -o addr show up | grep -v ': lo '
+    expect: {contains: "inet "}
+  db-reaches-itself:
+    description: in db, 127.0.0.1 replies
+    host: box
+    run: >-
+      ip netns exec db ping -c 1 -W $LAB_TIMEOUT_SCALE 127.0.0.1
+    expect: {regex: "1 (packets )?received"}
+  db-reaches-box:
+    description: in db, 172.18.0.1 replies
+    host: box
+    run: >-
+      ip -n db neigh flush all; ip netns exec db ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 172.18.0.1
+    expect: {regex: "1 (packets )?received"}
+  db-is-on-the-network:
+    description: db has an address in 172.18.0.0/24, reaches box there, and reaches itself
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; [ -n "$(a db)" ] && ip netns exec db ping -c 1 -W $LAB_TIMEOUT_SCALE 127.0.0.1 >/dev/null && ip netns exec
+      db ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 172.18.0.1
+    expect: {regex: "1 (packets )?received"}
+  db-knows-the-way-out:
+    description: used to choose a hint - db has a default route to box
+    host: box
+    run: >-
+      ip -n db route
+    expect: {regex: "^default via 172\\.18\\.0\\.1 "}
+  db-gets-the-laptops-page:
+    description: in db, wget gets the page of the laptop. Without a route or without forwarding it says no at once
+    host: box
+    run: >-
+      [ $(cat /proc/sys/net/ipv4/ip_forward) = 1 ] && ip -n db route get 192.0.2.50 >/dev/null && ip netns exec db timeout
+      $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 192.0.2.50
+    timeout: 60
+    expect: {stdout: "Hello from the laptop."}
+  mail-is-there:
+    description: there is a namespace mail
+    host: box
+    run: >-
+      ip -n mail link show dev lo
+    expect: {contains: "LOOPBACK"}
+  mail-has-an-end:
+    description: used to choose a hint - mail has an interface beside its loopback
+    host: box
+    run: >-
+      ip -n mail -o link show | grep -cv LOOPBACK
+    expect: {regex: "^[1-9]"}
+  mail-is-plugged-in:
+    description: the other end of a cable from mail is a port of a switch on box
+    host: box
+    run: >-
+      p=$(ip netns exec mail sh -c 'for d in /sys/class/net/*; do echo $(cat $d/iflink) $(cat $d/ifindex); done'); for d in
+      /sys/class/net/*/brif/*; do [ -e $d ] || continue; n=/sys/class/net/${d##*/}; echo "$p" | grep -qx "$(cat $n/ifindex)
+      $(cat $n/iflink)" && echo in; done; true
+    expect: {contains: "in"}
+  mail-has-its-address:
+    description: mail has one address beside its loopback, and it is one that a host can have in 172.18.0.0/24, but not that of box
+    host: box
+    run: >-
+      ip -n mail -4 -o addr show | grep -v ': lo ' | awk '{split($4, p, /[.\/]/); print (NF && p[1] == 172 && p[2] == 18 &&
+      p[3] == 0 && p[4] > 1 && p[4] < 255 && p[5] == 24) ? "ok" : "no"}'
+    expect: {stdout: "ok"}
+  mail-has-any-address:
+    description: used to choose a hint - mail has an address beside its loopback
+    host: box
+    run: >-
+      ip -n mail -4 -o addr show | grep -v ': lo '
+    expect: {contains: "inet "}
+  mail-has-one-address:
+    description: used to choose a hint - mail has one address beside its loopback, and no more
+    host: box
+    run: >-
+      ip -n mail -4 -o addr show | grep -vc ': lo '
+    expect: {stdout: "1"}
+  mail-end-is-on:
+    description: used to choose a hint - the interface of mail with the address is on
+    host: box
+    run: >-
+      ip -n mail -4 -o addr show up | grep -v ': lo '
+    expect: {contains: "inet "}
+  mail-reaches-itself:
+    description: in mail, 127.0.0.1 replies
+    host: box
+    run: >-
+      ip netns exec mail ping -c 1 -W $LAB_TIMEOUT_SCALE 127.0.0.1
+    expect: {regex: "1 (packets )?received"}
+  mail-reaches-box:
+    description: in mail, 172.18.0.1 replies
+    host: box
+    run: >-
+      ip -n mail neigh flush all; ip netns exec mail ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 172.18.0.1
+    expect: {regex: "1 (packets )?received"}
+  mail-is-on-the-network:
+    description: mail has an address in 172.18.0.0/24, reaches box there, and reaches itself
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; [ -n "$(a mail)" ] && ip netns exec mail ping -c 1 -W $LAB_TIMEOUT_SCALE 127.0.0.1 >/dev/null && ip netns
+      exec mail ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 172.18.0.1
+    expect: {regex: "1 (packets )?received"}
+  mail-knows-the-way-out:
+    description: used to choose a hint - mail has a default route to box
+    host: box
+    run: >-
+      ip -n mail route
+    expect: {regex: "^default via 172\\.18\\.0\\.1 "}
+  mail-gets-the-laptops-page:
+    description: in mail, wget gets the page of the laptop. Without a route or without forwarding it says no at once
+    host: box
+    run: >-
+      [ $(cat /proc/sys/net/ipv4/ip_forward) = 1 ] && ip -n mail route get 192.0.2.50 >/dev/null && ip netns exec mail
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 192.0.2.50
+    timeout: 60
+    expect: {stdout: "Hello from the laptop."}
+  addresses-differ:
+    description: no two containers have the same address (prints one that is there twice)
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; for n in web db mail; do a $n; done | sort | uniq -d
+    expect: {stdout: ""}
+  containers-reach-each-other:
+    description: each container gets a reply from the next one (prints those that do not)
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; for p in web/db db/mail mail/web; do t=$(a ${p#*/}); [ -n "$t" ] && ip netns exec ${p%/*} ping -c 1 -W $((2
+      * LAB_TIMEOUT_SCALE)) $t >/dev/null 2>&1 || echo $p; done
+    timeout: 30
+    expect: {stdout: ""}
+  web-knows-db:
+    description: in web, the name db leads to the address of db, and it replies
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; t=$(a db); [ -n "$t" ] && ip netns exec web ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) db | grep -F "PING db
+      ($t)"
+    expect: {contains: "PING db "}
+  only-web-knows-db:
+    description: the list of names of box, and the one that mail sees, do not have db (prints those that do)
+    host: box
+    run: >-
+      grep -v '^ *#' /etc/hosts | grep -qw db && echo box; ip netns exec mail cat /etc/hosts | grep -v '^ *#' | grep -qw db
+      && echo mail; true
+    expect: {stdout: ""}
+  box-knows-db:
+    description: used to choose a hint - the list of names of box has db
+    host: box
+    run: >-
+      grep -v '^ *#' /etc/hosts | grep -w db
+    expect: {contains: "db"}
+  web-has-a-list:
+    description: used to choose a hint - web has a list of names of its own that has db
+    host: box
+    run: >-
+      grep -w db /etc/netns/web/hosts
+    expect: {contains: "db"}
+  db-leads-to-web:
+    description: used to choose a hint - in web, the name db leads to the address of web itself
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; t=$(a web); [ -n "$t" ] && ip netns exec web ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) db | grep -F "PING db
+      ($t)"
+    expect: {contains: "PING db "}
+  box-forwards:
+    description: box passes packets on
+    host: box
+    run: >-
+      cat /proc/sys/net/ipv4/ip_forward
+    expect: {stdout: "1"}
+  nat-lists-are-there:
+    description: box has the three lists of the table nat (prints one that is not there)
+    host: box
+    run: >-
+      for l in prerouting output postrouting; do nft list chain ip nat $l 2>/dev/null | grep -q "hook $l" || echo $l; done
+    expect: {stdout: ""}
+  a-rule-for-the-sender:
+    description: used to choose a hint - a rule in postrouting changes the address of the sender
+    host: box
+    run: >-
+      nft list chain ip nat postrouting
+    expect: {regex: "masquerade|snat"}
+  containers-see-the-sender:
+    description: what box sends to web keeps its address, so no rule changes packets that go to the containers
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; t=$(a web); [ -n "$t" ] || exit 1; ping -I 192.0.2.10 -i 0.3 -c 40 $t >/dev/null 2>&1 & ip netns exec web
+      timeout $((5 * LAB_TIMEOUT_SCALE)) tcpdump -nqt -c 1 'icmp[0] == 8' 2>/dev/null; kill $!
+    timeout: 30
+    expect: {contains: "IP 192.0.2.10 > "}
+  laptop-as-it-was:
+    description: the laptop has its address and no route to the containers, as at first
+    host: laptop
+    run: >-
+      ip -4 -o addr show dev eth0 | awk '{print $4}'; ip route | grep -v ' proto kernel '; true
+    expect: {stdout: "192.0.2.50/24"}
+  laptop-has-its-pages:
+    description: the laptop gives its two pages, as at first
+    host: laptop
+    run: >-
+      wget -qO - 127.0.0.1; wget -qO - 127.0.0.1:8080
+    expect: {stdout: "Hello from the laptop.\nThe laptop has a second page."}
+  web-gives-its-page:
+    description: web gives its page at port 80
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; t=$(a web); [ -n "$t" ] && timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - $t
+    timeout: 60
+    expect: {stdout: "Welcome to the container web."}
+  only-web-gives-a-page:
+    description: no program waits at port 80 or 8080 on box, in db or in mail (prints those with one)
+    host: box
+    run: >-
+      for n in box db mail; do [ $n = box ] && r= || r="ip netns exec $n"; $r ss -Hltn | awk '{print $4}' | grep -Eq
+      ':(80|8080)$' && echo $n; done; true
+    expect: {stdout: ""}
+  laptop-gets-the-page:
+    description: the laptop gets the page of web at port 8080 of box
+    host: laptop
+    run: >-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 192.0.2.10:8080
+    timeout: 60
+    expect: {stdout: "Welcome to the container web."}
+  box-gets-the-page:
+    description: box itself gets the page of web at 192.0.2.10, port 8080
+    host: box
+    run: >-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 192.0.2.10:8080
+    timeout: 60
+    expect: {stdout: "Welcome to the container web."}
+  other-ports-stay-closed:
+    description: at the ports 80 and 8081 of box, the laptop gets nothing (prints what it gets)
+    host: laptop
+    run: >-
+      for p in 80 8081; do timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 192.0.2.10:$p 2>/dev/null; done; true
+    timeout: 60
+    expect: {stdout: ""}
+  containers-get-port-8080:
+    description: in mail, port 8080 of the laptop is still the one of the laptop
+    host: box
+    run: >-
+      ip netns exec mail timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 192.0.2.50:8080
+    timeout: 60
+    expect: {stdout: "The laptop has a second page."}
+  box-gets-port-8080:
+    description: on box, port 8080 of the laptop is still the one of the laptop
+    host: box
+    run: >-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 192.0.2.50:8080
+    timeout: 60
+    expect: {stdout: "The laptop has a second page."}
+  visitors-rule-names-web:
+    description: used to choose a hint - a rule in prerouting names web
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; t=$(a web); [ -n "$t" ] && nft list chain ip nat prerouting | grep -E "dnat to $t"
+    expect: {contains: "dnat"}
+  visitors-rule-names-80:
+    description: used to choose a hint - a rule in prerouting names web and its port 80
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; t=$(a web); [ -n "$t" ] && nft list chain ip nat prerouting | grep -E "dnat to $t:80( |$)"
+    expect: {contains: "dnat"}
+  visitors-rule-names-db:
+    description: used to choose a hint - a rule in prerouting names db
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; t=$(a db); [ -n "$t" ] && nft list chain ip nat prerouting | grep -E "dnat to $t"
+    expect: {contains: "dnat"}
+  own-rule-names-web:
+    description: used to choose a hint - a rule in output names web
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; t=$(a web); [ -n "$t" ] && nft list chain ip nat output | grep -E "dnat to $t"
+    expect: {contains: "dnat"}
+  own-rule-names-db:
+    description: used to choose a hint - a rule in output names db
+    host: box
+    run: >-
+      a() { ip -n $1 -4 -o addr show 2>/dev/null | awk '$4 ~ /^172\.18\.0\.[0-9]+\/24$/ {sub("/24", "", $4); print $4;
+      exit}'; }; t=$(a db); [ -n "$t" ] && nft list chain ip nat output | grep -E "dnat to $t"
+    expect: {contains: "dnat"}
