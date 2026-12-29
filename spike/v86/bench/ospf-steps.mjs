@@ -23,6 +23,8 @@ const start = host => on(host, "bird", NONE), stop = host => on(host, "pkill bir
 const neighbours = (host, ...list) => on(host, "birdc show ospf neighbors", lines(READY, "ospf1:", "Router ID   \tPri\t     State     \tDTime\tInterface  Router IP",
   ...list.map(([n, i, address]) => `${n}.${n}.${n}.${n}     \t  1\tFull/PtP  \tSEC\teth${i}       ${address}`)));
 const trace = (host, to, ...hops) => on(host, `traceroute -n -q 1 -w 1 ${to}`, lines(`traceroute to ${to} (${to}), 30 hops max, 60 byte packets`, ...hops.map((h, i) => ` ${i + 1}  ${h}  MS`)));
+// Eight traces one after the other: none may show a star.
+const traces = (host, command) => [`for i in 1 2 3 4 5 6 7 8; do on ${host} ${command} | grep -c '[*]'; done | tr '\\n' ' '`, /^(0 ?){8}$/];
 const ping = (host, address, want) => on(host, `ping -c 1 ${address}`, want);
 const reply = (address, ttl) => `64 bytes from ${address}: icmp_seq=1 ttl=${ttl} time=`;
 const NO_WAY = "From 10.7.1.1 icmp_seq=1 Destination Net Unreachable";
@@ -92,11 +94,12 @@ export const sections = {
   "17.3": [
     up("ospf-two-ways"), on("r1", "traceroute -n -w 1 10.0.4.10", lines("traceroute to 10.0.4.10 (10.0.4.10), 30 hops max, 60 byte packets", ...["10.0.12.2", "10.0.23.3", "10.0.34.4", "10.0.4.10"].map((h, i) => ` ${i + 1}  ${h}  MS  MS  MS`))),
     on("r1", "birdc show route for 10.0.4.10", lines(READY, "Table master4:", "10.0.4.0/24          unicast [ospf1 TIME] * I (150/40) [4.4.4.4]", "\tvia 10.0.12.2 on eth0")), file("r1", ptp(0, 10), ptp(1, 100)), on("r1", "birdc show ospf state", "\t\trouter 4.4.4.4 metric 100"),
+    traces("r1", "traceroute -n -w 1 10.0.4.10"), traces("server", "traceroute -n -w 1 10.0.12.1"),
     // The short way made cheaper, on the side of r1 only.
     change("r1", 100, 20), configure("r1"), wait(6), trace("r1", "10.0.4.10", "10.0.14.4", "10.0.4.10"), on("r1", "birdc show route for 10.0.4.10", /\(150\/30\) \[4\.4\.4\.4\]\n\tvia 10\.0\.14\.4 on eth1$/), trace("server", "10.0.12.1", "10.0.4.1", "10.0.34.3", "10.0.23.2", "10.0.12.1"),
   ],
   "17.3-fix": [
-    up("ospf-dear-link", "wrong-cost"), checks(OLD3), trace("pc", "10.7.4.10", "10.7.1.1", "10.7.13.3", "10.7.34.4", "10.7.4.10"), file("r1", lan(0), ptp(1, 10), ptp(2, 30)), file("r2", ptp(0, 10), ptp(1, 100)),
+    up("ospf-dear-link", "wrong-cost"), checks(OLD3), trace("pc", "10.7.4.10", "10.7.1.1", "10.7.13.3", "10.7.34.4", "10.7.4.10"), file("r1", lan(0), ptp(1, 10), ptp(2, 30)), file("r2", ptp(0, 10), ptp(1, 100)), traces("pc", "traceroute -n -q 1 -w 1 10.7.4.10"),
     trace("server", "10.7.1.10", "10.7.4.1", "10.7.24.2", "10.7.12.1", "10.7.1.10"), on("r1", "birdc show route for 10.7.4.10", "(150/70)"),
     ...everywhere(["pc", "r1", "r3", "r4", "server"], ["traceroute -n -w 1 10.0.4.10", "birdc show route for 10.0.4.10", `sed -i s/100/20/ ${FILE}`, "birdc configure"]), wait(5), checks(OLD3),
     change("r2", 100, 10), checks(but(OLD3, "r2-file-is-right")), configure("r2"), checks(OK3), trace("pc", "10.7.4.10", "10.7.1.1", "10.7.12.2", "10.7.24.4", "10.7.4.10"),
@@ -118,7 +121,7 @@ export const sections = {
     up("ospf-two-ways"), change("r1", 100, 30), configure("r1"), wait(7), on("r1", "ip route show 10.0.4.0/24", lines("10.0.4.0/24 proto bird metric 32", "\tnexthop via 10.0.12.2 dev eth0 weight 1", "\tnexthop via 10.0.14.4 dev eth1 weight 1")),
   ],
   "17.4": [
-    up("ospf-cut-link", "link-off"), trace("r1", "10.0.4.10", ...ROUND), neighbours("r1", [2, 1, "10.0.12.2"], [3, 2, "10.0.13.3"]), neighbours("r2", [1, 0, "10.0.12.1"]), on("r1", "birdc show route for 10.0.4.10", "(150/70) [4.4.4.4]"),
+    up("ospf-cut-link", "link-off"), trace("r1", "10.0.4.10", ...ROUND), traces("r1", "traceroute -n -q 1 -w 1 10.0.4.10"), neighbours("r1", [2, 1, "10.0.12.2"], [3, 2, "10.0.13.3"]), neighbours("r2", [1, 0, "10.0.12.1"]), on("r1", "birdc show route for 10.0.4.10", "(150/70) [4.4.4.4]"),
     // Off and on again: the packets follow.
     on("r2", "ip link set eth1 up", NONE), wait(10), trace("r1", "10.0.4.10", ...DIRECT), on("r2", "ip link set eth1 down", NONE), wait(5), trace("r1", "10.0.4.10", ...ROUND),
     // The second way off too: r1 has no route any more.
@@ -145,7 +148,7 @@ export const sections = {
   "task": [
     up("ospf-task", "as-copied"), checks(OLD5), file("r1", lan(0), ptp(1, 10), ptp(2, 10)), file("r2", ptp(0, 10), ptp(1, 100)), file("r3", ptp(0, 10), ptp(2, 10)), file("r4", ptp(0, 10), ptp(1, 10, 40)), file("r5", ptp(0, 10), ptp(1, 5), lan(2)),
     neighbours("r1", [3, 2, "10.7.13.3"]), ["free -m | head -2"],
-    ...mend.r2, ...mend.r3, ...mend.r4, ...mend.r5, wait(3), checks(OK5), trace("pc", "10.7.5.10", "10.7.1.1", "10.7.13.3", "10.7.34.4", "10.7.45.5", "10.7.5.10"),
+    ...mend.r2, ...mend.r3, ...mend.r4, ...mend.r5, wait(3), checks(OK5), trace("pc", "10.7.5.10", "10.7.1.1", "10.7.13.3", "10.7.34.4", "10.7.45.5", "10.7.5.10"), traces("pc", "traceroute -n -q 1 -w 1 10.7.5.10"),
     on("r1", "birdc -r show ospf neighbors", /^BIRD 2\.0\.12 ready\.\nAccess restricted\nospf1:\n/), on("r1", "birdc -r configure", lines(READY, "Access restricted", "Access denied")),
   ],
   "task-one-left": [

@@ -15,6 +15,13 @@ description: The packets of the pc take the way with the slow links.
 requires: {arch: any, cpus: 1, memory_mb: 128}
 
 services:
+  answers-every-trace:
+    description: >-
+      the host answers every packet of a traceroute. Linux limits how many ICMP errors it sends to one host in a short time,
+      so a second trace soon after the first one would show stars although nothing is wrong
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0'
+    stop: 'sysctl -qw net.ipv4.icmp_ratelimit=1000'
+    check: 'sysctl -n net.ipv4.icmp_ratelimit | grep -qx 0'
   bird:
     description: >-
       speaks OSPF. Its settings are in /etc/bird/bird.conf, and the lines about the router's interfaces in a short file of
@@ -43,7 +50,7 @@ hosts:
     description: the pc's gateway
     networks: {lan1: 10.7.1.1, link12: 10.7.12.1, link13: 10.7.13.1}
     forwarding: true
-    services: [bird]
+    services: [answers-every-trace, bird]
     files:
       /etc/bird/bird.conf:
         content: |
@@ -69,7 +76,7 @@ hosts:
     description: is on the way with the low costs
     networks: {link12: 10.7.12.2, link24: 10.7.24.2}
     forwarding: true
-    services: [bird]
+    services: [answers-every-trace, bird]
     files:
       /etc/bird/bird.conf:
         content: |
@@ -94,7 +101,7 @@ hosts:
     description: is on the way with the high costs
     networks: {link13: 10.7.13.3, link34: 10.7.34.3}
     forwarding: true
-    services: [bird]
+    services: [answers-every-trace, bird]
     files:
       /etc/bird/bird.conf:
         content: |
@@ -119,7 +126,7 @@ hosts:
     description: the server's gateway
     networks: {link24: 10.7.24.4, link34: 10.7.34.4, lan4: 10.7.4.1}
     forwarding: true
-    services: [bird]
+    services: [answers-every-trace, bird]
     files:
       /etc/bird/bird.conf:
         content: |
@@ -145,11 +152,12 @@ hosts:
     description: is behind r4
     networks: {lan4: 10.7.4.10}
     gateway: 10.7.4.1
+    services: [answers-every-trace]
   pc:
     description: is behind r1
     networks: {lan1: 10.7.1.10}
     gateway: 10.7.1.1
-    services: [routes-are-there]
+    services: [answers-every-trace, routes-are-there]
 
 faults:
   wrong-cost:

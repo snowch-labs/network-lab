@@ -1023,6 +1023,7 @@ The course has these pages already. There is no page for `ip maddr` among them: 
 
 - **No new program and no new module.** BIRD is in the guest since the beginning.
 - **BIRD's own file** `/etc/bird/bird.conf` is in each scenario, and no lesson shows it. It passes on to Linux only routes with a next router, because Linux has its own for the networks of the host. Without that, `ip route` shows each own network twice.
+- **A second trace soon after the first one shows stars,** because Linux limits how many ICMP errors a host sends in a short time. So the networks in which the learner traces set `net.ipv4.icmp_ratelimit` to 0 on every host, also on the pc and the server.
 - **After a start, OSPF needs about seven seconds** until all routes are there, and about twelve when a router comes back after a stop. A router describes itself anew at most every five seconds, and this cannot be set. So the networks are ready only when a ping gets through, the lessons say how far to count, and the first check of each list waits.
 
 ---
@@ -1036,7 +1037,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 node bench/first-network.mjs --steps ./ospf-steps.mjs
 ```
 
-Of its 249 steps, 247 say what they expect, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+Of its 254 steps, 252 say what they expect, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
 one of the same commands in the same guest. Times, and the order of the replies to a group, change from run to run.
 
 **The example is not the answer (issue #20).** For 17.1 to 17.4, the steps file runs the example's commands and the Try it commands on
@@ -1044,7 +1045,7 @@ the hosts of the network to fix, and then the checks. The network was still brok
 
 - **17.1** Two replies to one ping, the groups of r1 and of the printer, the hellos on the printer, and four replies from the group of all hosts. Accepted: `bird` on r3. Refused: r3 put into the group by hand, without the program; another router stopped.
 - **17.2** The routes of r1, the neighbours, the map, and the route going and coming back with BIRD on r3. Accepted: the right name and `birdc configure`, or BIRD started again. Refused: the file alone; the other line changed; routes typed by hand. A mistake in the file gives the syntax error, and BIRD goes on.
-- **17.3** The way with the sum of 40, and the straight one with 30 after Try it, while the server still sends through r3 and r2. Two ways with the same sum are both in Linux's list. Accepted: 10, with `birdc configure` or with BIRD started again. Refused: 20; the slow way made dearer; the file alone.
+- **17.3** The way with the sum of 40, and the straight one with 30 after Try it, while the server still sends through r3 and r2. Two ways with the same sum are both in Linux's list. Eight traces one after the other show no star, here and in 17.4 and the task. Accepted: 10, with `birdc configure` or with BIRD started again. Refused: 20; the slow way made dearer; the file alone.
 - **17.4** The way through r3, the way back to r2 when the link is on again, and *Network is unreachable* with both ways off. Accepted: 4 on r4, or 40 at both ends of that link only. Refused: the link turned on; 40 on every link of r3; 40 on r4's link to r2.
 - **Task** Accepted: the four repairs. Refused: each of them left out, one at a time or not loaded. `birdc -r` shows the neighbours, and refuses `configure`.
 
