@@ -133,7 +133,7 @@ export const sections = {
     cmd("router", `sed -i /option/d ${FILE}`), write("host-record=printer.home.test,192.168.8.20", "server=192.168.8.1"), again, ask("laptop"), check(3, /do not name the provider's server yet/),
   ],
   "3 two lines": [
-    start(3), write("host-record=printer.home.test,192.168.8.2", "host-record=printer.home.test,192.168.8.20", "server=203.0.113.1#53"), check(3, /The program can still have the old settings/),
+    start(3), write("host-record=printer.home.test,198.168.8.20", "host-record=printer.home.test,192.168.8.20", "server=203.0.113.1#53"), check(3, /The program can still have the old settings/),
     again, check(3, /gives two addresses for printer\.home\.test/),
   ],
   "3 other ways": [
@@ -144,8 +144,8 @@ export const sections = {
   "3 answer": [start(3), ...answer(3, [["router"]]), check(3)],
   "4 one address": [
     start(4), ["on laptop ping -c 1 www.news.test", /PING www\.news\.test \(198\.51\.100\.80\)[^]* 0 received/], ["on laptop wget -qO - www.news.test", "timed out"], check(4, /carry an address of the house/),
-    cmd("router", "nft add rule ip nat postrouting oifname eth0 masquerade"), check(4, /does not say on which side the packets leave/),
-    cmd("router", "nft flush chain ip nat postrouting", "nft add rule ip nat postrouting masquerade"), check(4, /does not say on which side the packets leave/),
+    cmd("router", "nft add rule ip nat postrouting oifname eth0 masquerade"), check(4, /A rule is not only for what leaves on the provider's side/),
+    cmd("router", "nft flush chain ip nat postrouting", "nft add rule ip nat postrouting masquerade"), check(4, /A rule is not only for what leaves on the provider's side/),
     cmd("router", "nft flush chain ip nat postrouting", "nft add rule ip nat postrouting oifname eth1 ip saddr 192.168.8.100 masquerade"),
     [`a=$(on laptop ip -4 -o addr show dev eth0 | awk '{print $4}'); on router "nft flush chain ip nat postrouting; nft add rule ip nat postrouting oifname eth1 ip saddr \${a%/*} masquerade"`], check(4, /but the printer does not/),
     cmd("router", "nft flush chain ip nat postrouting", "nft add rule ip nat postrouting oifname eth1 tcp dport 443 masquerade"), check(4, /The rule can name something more that does not fit/),
@@ -155,7 +155,7 @@ export const sections = {
   "4 too narrow": [
     start(4), cmd("router", "nft add rule ip nat postrouting oifname eth1 tcp dport 80 masquerade"), check(4, /The page comes, but not every host outside replies/),
     cmd("router", "nft flush chain ip nat postrouting", "nft add rule ip nat postrouting oifname eth1 ip daddr 198.51.100.80 masquerade"), check(4, /The page comes, but not every host outside replies/),
-    cmd("router", "nft flush chain ip nat postrouting", "nft add rule ip nat postrouting ip daddr 198.51.100.80 masquerade"), check(4, /does not say on which side the packets leave/),
+    cmd("router", "nft flush chain ip nat postrouting", "nft add rule ip nat postrouting ip daddr 198.51.100.80 masquerade"), check(4, /A rule is not only for what leaves on the provider's side/),
   ],
   "4 other ways": [
     start(4), cmd("router", "nft add rule ip nat postrouting ip saddr 192.168.8.0/24 oif eth1 snat to 203.0.113.20"), check(4),
@@ -186,7 +186,8 @@ export const sections = {
   "5 the router's own": [
     // Only the provider's names get in, then a port beside the replies, then replies without the messages about them. And the house's packets dropped too.
     start(5), rule("passing", REPLIES, DROP), rule("incoming", "iifname eth1 ip saddr 203.0.113.1 udp sport 53 accept", DROP), check(5, /the router itself does not get every answer from outside/),
-    cmd("router", "nft flush chain ip guard incoming"), rule("incoming", REPLIES, "iifname eth1 ip saddr 203.0.113.1 udp sport 53 accept", DROP), check(5, /who sends from a port that a rule names/),
+    cmd("router", "nft flush chain ip guard incoming"), rule("incoming", REPLIES, "iifname eth1 ip saddr 203.0.113.1 udp sport 53 accept", DROP), check(5, /accepts packets by the port that they come from/),
+    cmd("router", "nft flush chain ip guard incoming"), rule("incoming", REPLIES, "iifname eth1 ip saddr 203.0.113.1 ip protocol udp accept", DROP), check(5, /but the provider's own router still does/),
     cmd("router", "nft flush chain ip guard incoming"), rule("incoming", "iifname eth1 ct state established accept", DROP), check(5, /about the router's own packets are dropped in incoming/),
     empty, rule("incoming", REPLIES, DROP), rule("passing", "ct state established,related accept", "drop"), check(5, /does a rule drop what comes from the house, too/),
   ],
@@ -198,11 +199,11 @@ export const sections = {
     start(5), rule("incoming", "iifname eth1 tcp dport 80 drop", "iifname eth1 icmp type echo-request drop"), rule("passing", REPLIES, DROP), check(5, /the router itself still answers something/),
     empty, rule("incoming", REPLIES, DROP), rule("passing", "iifname eth1 tcp dport 80 drop", "iifname eth1 icmp type echo-request drop"), check(5, /still gets something from the printer/),
     empty, ...["incoming", "passing"].map(list => rule(list, REPLIES, "ip saddr 203.0.113.66 drop")), check(5, /but the provider's own router still does/),
-    empty, ...["incoming", "passing"].map(list => rule(list, REPLIES, "ip saddr { 203.0.113.66, 203.0.113.1 } drop")), check(5, /who sends from a port that a rule names, such as 53 or 80, or from another address/),
+    empty, ...["incoming", "passing"].map(list => rule(list, REPLIES, "ip saddr { 203.0.113.66, 203.0.113.1 } drop")), check(5, /by sending from a port that a rule names, such as 53 or 80, or from an address that no rule names/),
   ],
   "5 a port of the sender": [
-    start(5), rule("incoming", REPLIES, "iifname eth1 udp sport 53 accept", DROP), rule("passing", REPLIES, DROP), check(5, /who sends from a port that a rule names, such as 53 or 80, or from another address/),
-    empty, rule("incoming", REPLIES, DROP), rule("passing", REPLIES, "iifname eth1 tcp sport 80 accept", DROP), check(5, /who sends from a port that a rule names, such as 53 or 80, or from another address/),
+    start(5), rule("incoming", REPLIES, "iifname eth1 udp sport 53 accept", DROP), rule("passing", REPLIES, DROP), check(5, /by sending from a port that a rule names, such as 53 or 80, or from an address that no rule names/),
+    empty, rule("incoming", REPLIES, DROP), rule("passing", REPLIES, "iifname eth1 tcp sport 80 accept", DROP), check(5, /by sending from a port that a rule names, such as 53 or 80, or from an address that no rule names/),
     // Once the neighbour got in from port 53, the closed door is closed at the next Check too.
     empty, rule("incoming", REPLIES, DROP), rule("passing", REPLIES, DROP), check(5),
   ],
