@@ -289,4 +289,26 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 node bench/first-network.mjs --steps ./find-the-fault-one-network-steps.mjs
 ```
 
-@@VERIFIED@@
+The file has 291 expectations. In the last full run, all held but one: it expected more of a camera with 10.6.8.30/32 beside the wrong address than that camera can reach. The expectation was corrected, and its section run again. The section of the
+loop ran four times with the final network, and held each time. For every fault the file proves:
+
+- the fault makes the listed checks fail, and all others pass;
+- what the short way to find it says, as far as a command shows it;
+- each refused mend above gives the listed result, and the page has the hint above for it. No such hint fits before the learner has changed anything;
+- the page's mend and another one pass every check.
+
+It also proves that every host is back to the plan after a learner has changed much, and that a build with a fault gives the same as the fault on a network that runs.
+
+`tests/find-the-fault-one-network-browser.cjs` goes through every fault once on the page, half of them at 390 px light and half at 1200 px dark. It passed alone (9 minutes on four processors), and with the browser's processor at a third of its speed, beside
+the browsers of the page of Part 2 and another guest (36 minutes).
+
+What the guest taught:
+
+- After a Check, the pump still knew the pc. Its next ping went out without a question, and got no reply. So the hosts forget again after each check.
+- In the loop, replies could push the questions out of the slow queue. See decision 4.
+- A camera with an address outside the network, and the right one with `/32` beside it, reaches nobody.
+
+**Not verified**
+
+- Nothing was run on a real phone. No learner has tried the page.
+- Real switches and cables: there, an interface usually notices that the other end is off.
