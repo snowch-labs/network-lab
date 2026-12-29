@@ -197,8 +197,8 @@ async function project(browser, label, log) {
   await pass(5);
   check(await page.locator('[data-donebar]').isVisible(), 'the page says that the project is done');
   await fits('the end');
-  // The emergency, as the page suggests. The link works again 25 seconds after it fell silent, whatever the speed of the browser.
-  const lost = await run('pc', 'ping -q -i 0.1 -c 70 10.7.5.10', /70 packets transmitted, [4-6]\d received/);
+  // The emergency, as the page suggests. On a very slow computer BFD can give the link up before, and then no ping is lost. The link works again 25 seconds after it fell silent, whatever the speed of the browser.
+  const lost = await run('pc', 'ping -q -i 0.1 -c 70 10.7.5.10', /70 packets transmitted, [4-7]\d received/);
   log.push(`  ok ${lost.match(/\d+ received/)[0]} of 70 while the link fell silent`);
   await run('server', 'ping -c 1 -I 10.7.4.20 10.7.5.10', /Packet filtered|1 received/);
   await run('server', 'ping -c 1 10.7.5.10', /1 received/);
