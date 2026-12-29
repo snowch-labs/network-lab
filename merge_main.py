@@ -11,9 +11,8 @@ import re
 import subprocess
 import sys
 
-# Files that contents.py, build.py seal and networks.mjs write. In site/index.html only <main> is made; a line
-# outside it that both sides changed is main's then, so look at the diff if you changed one.
-MADE = re.compile(r'(course\.sha256|pages\.sha256|site/(course\.json|course-files\.json|index\.html|networks/[^/]+\.tar\.gz))$')
+# Files that contents.py, build.py seal and networks.mjs write. In site/index.html only <main> is made: see plain().
+MADE = re.compile(r'(course\.sha256|pages\.sha256|site/(course\.json|course-files\.json|networks/[^/]+\.tar\.gz))$')
 
 
 def git(*args, check=True):
@@ -30,15 +29,20 @@ def unmerged():
     return found
 
 
+def plain(data):
+    """A page without what is made again: its ?v= marks, and what is in the home page's <main> (contents.py)."""
+    return re.sub(rb'(<main [^>]*data-course-contents>).*(</main>)', rb'\1\2', re.sub(rb'\?v=\w+"', b'"', data), flags=re.S)
+
+
 def merged(blobs, *options):
-    """The three-way merge of a text without its ?v= marks, or None when both sides changed the same lines."""
+    """The three-way merge of a text, plain, or None when both sides changed the same lines."""
     if len(blobs) != 3:
         return None
     work = Path(git('rev-parse', '--git-dir').decode().strip())
     names = []
     for stage in (2, 1, 3):
         names.append(work/f'merge-main-{stage}')
-        names[-1].write_bytes(re.sub(rb'\?v=\w+"', b'"', git('cat-file', 'blob', blobs[stage])))
+        names[-1].write_bytes(plain(git('cat-file', 'blob', blobs[stage])))
     done = subprocess.run(['git', 'merge-file', '-p', *options, *map(str, names)], capture_output=True)
     for name in names:
         name.unlink()
