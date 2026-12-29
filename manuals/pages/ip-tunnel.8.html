@@ -1,0 +1,268 @@
+<article class="man-page" data-page="ip-tunnel.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">IP-TUNNEL(8)</td>
+    <td class="head-vol">Linux</td>
+    <td class="head-rtitle">IP-TUNNEL(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">ip-tunnel - tunnel configuration</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<br/>
+<p class="Pp"><b>ip tunnel help</b></p>
+<p class="Pp"><b>ip </b> [ <i>OPTIONS</i> ] <b>tunnel</b> { <b>add</b> |
+    <b>change</b> | <b>del</b> | <b>show</b> | <b>prl</b> | <b>6rd</b> } [
+    <i>NAME</i> ]
+  <br/>
+  [ <b>mode</b> <i>MODE</i> ] [ <b>remote</b> <i>ADDR</i> ] [ <b>local</b>
+    <i>ADDR</i> ]
+  <br/>
+  [ [<b>i</b>|<b>o</b>]<b>seq</b> ] [ [<b>i</b>|<b>o</b>]<b>key</b> <i>KEY</i> ]
+    [ [<b>i</b>|<b>o</b>]<b>csum</b> ] ]
+  <br/>
+  [ <b>encaplimit</b> <i>ELIM</i> ] [ <b>ttl</b>|<b>hoplimit</b> <i>TTL</i> ]
+  <br/>
+  [ <b>tos</b> <i>TOS</i> ] [ <b>flowlabel</b> <i>FLOWLABEL</i> ]
+  <br/>
+  [ <b>prl-default</b> <i>ADDR</i> ] [ <b>prl-nodefault</b> <i>ADDR</i> ] [
+    <b>prl-delete</b> <i>ADDR</i> ]
+  <br/>
+  [ <b>6rd-prefix</b> <i>ADDR</i> ] [ <b>6rd-relay_prefix</b> <i>ADDR</i> ] [
+    <b>6rd-reset</b> ]
+  <br/>
+  [ [<b>no</b>]<b>pmtudisc</b> ] [ [<b>no</b>]<b>ignore-df</b> ] [
+    [<b>no</b>]<b>allow-localremote</b> ]
+  <br/>
+  [ <b>dev</b> <i>PHYS_DEV</i> ]</p>
+<p class="Pp"><i>MODE</i> := { <b>ipip</b> | <b>gre</b> | <b>sit</b> |
+    <b>isatap</b> | <b>vti</b> | <b>ip6ip6</b> | <b>ipip6</b> | <b>ip6gre</b> |
+    <b>vti6</b> | <b>any</b> }</p>
+<p class="Pp"><i>ADDR</i> := { <i>IP_ADDRESS</i> | <b>any</b> }</p>
+<p class="Pp"><i>TOS</i> := { <i>STRING</i> | <i>00</i>..<i>ff</i> |
+    <b>inherit</b> | <b>inherit/</b><i>STRING</i> |
+    <b>inherit/</b><i>00</i><b>..</b><i>ff</i> }</p>
+<p class="Pp"><i>ELIM</i> := { <b>none</b> | <i>0</i>..<i>255</i> }</p>
+<p class="Pp"><i>TTL</i> := { <i>1</i>..<i>255</i> | <b>inherit</b> }</p>
+<p class="Pp"><i>KEY</i> := { <i>DOTTED_QUAD</i> | <i>NUMBER</i> }</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<p class="Pp"><b>tunnel</b> objects are tunnels, encapsulating packets in IP
+    packets and then sending them over the IP infrastructure. The encapsulating
+    (or outer) address family is specified by the <b>-f</b> option. The default
+    is IPv4.</p>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="ip"><b>ip tunnel add</b></dt>
+  <dd>add a new tunnel</dd>
+  <dt id="description-ip"><b>ip tunnel
+    change</b></dt>
+  <dd>change an existing tunnel</dd>
+  <dt id="description-ip-2"><b>ip tunnel
+    delete</b></dt>
+  <dd>destroy a tunnel</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="description-name"><b>name</b><i> NAME
+    </i><b>(default)</b></dt>
+  <dd>select the tunnel device name.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="mode"><b>mode</b><i>
+    MODE</i></dt>
+  <dd>set the tunnel mode. Available modes depend on the encapsulating address
+      family.
+    <br/>
+    Modes for IPv4 encapsulation available: <b>ipip</b>, <b>sit</b>,
+      <b>isatap</b>, <b>vti</b>, and <b>gre</b>.
+    <br/>
+    Modes for IPv6 encapsulation available: <b>ip6ip6</b>, <b>ipip6</b>,
+      <b>ip6gre</b>, <b>vti6</b>, and <b>any</b>.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="remote"><b>remote</b><i>
+    ADDRESS</i></dt>
+  <dd>set the remote endpoint of the tunnel.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="local"><b>local</b><i>
+    ADDRESS</i></dt>
+  <dd>set the fixed local address for tunneled packets. It must be an address on
+      another interface of this host.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="ttl"><b>ttl</b><i> N</i></dt>
+  <dd></dd>
+  <dt id="hoplimit"><b>hoplimit</b><i>
+    N</i></dt>
+  <dd>set a fixed TTL (IPv4) or hoplimit (IPv6) <i>N</i> on tunneled packets.
+      <i>N</i> is a number in the range 1--255. 0 is a special value meaning
+      that packets inherit the TTL value. The default value for IPv4 tunnels is:
+      <b>inherit</b>. The default value for IPv6 tunnels is: <b>64</b>.
+    <p class="Pp"></p>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="tos"><b>tos</b><i> T</i></dt>
+  <dd></dd>
+  <dt id="dsfield"><b>dsfield</b><i>
+    T</i></dt>
+  <dd></dd>
+  <dt id="tclass"><b>tclass</b><i>
+    T</i></dt>
+  <dd>set the type of service (IPv4) or traffic class (IPv6) field on tunneled
+      packets, which can be specified as either a two-digit hex value (e.g. c0)
+      or a predefined string (e.g. internet). The value <b>inherit</b> causes
+      the field to be copied from the original IP header. The values
+      <b>inherit/</b><i>STRING</i> or <b>inherit/</b><i>00</i><b>..</b><i>ff</i>
+      will set the field to <i>STRING</i> or <i>00</i>..<i>ff</i> when tunneling
+      non-IP packets. The default value is 00.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="dev"><b>dev</b><i> NAME</i></dt>
+  <dd>bind the tunnel to the device <i>NAME</i> so that tunneled packets will
+      only be routed via this device and will not be able to escape to another
+      device when the route to endpoint changes.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="nopmtudisc"><b>nopmtudisc</b></dt>
+  <dd>disable Path MTU Discovery on this tunnel. It is enabled by default. Note
+      that a fixed ttl is incompatible with this option: tunneling with a fixed
+      ttl always makes pmtu discovery.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="ignore-df"><b>ignore-df</b></dt>
+  <dd>enable IPv4 DF suppression on this tunnel. Normally datagrams that exceed
+      the MTU will be fragmented; the presence of the DF flag inhibits this,
+      resulting instead in an ICMP Unreachable (Fragmentation Required) message.
+      Enabling this attribute causes the DF flag to be ignored.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="key"><b>key</b><i> K</i></dt>
+  <dd></dd>
+  <dt id="ikey"><b>ikey</b><i> K</i></dt>
+  <dd></dd>
+  <dt id="okey"><b>okey</b><i> K</i></dt>
+  <dd>(<b> only GRE tunnels </b>) use keyed GRE with key <i>K</i>. <i>K</i> is
+      either a number or an IP address-like dotted quad. The <b>key</b>
+      parameter sets the key to use in both directions. The <b>ikey</b> and
+      <b>okey</b> parameters set different keys for input and output.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="csum"><b>csum</b>, <b>icsum</b>,
+    <b>ocsum</b></dt>
+  <dd>(<b> only GRE tunnels </b>) generate/require checksums for tunneled
+      packets. The <b>ocsum</b> flag calculates checksums for outgoing packets.
+      The <b>icsum</b> flag requires that all input packets have the correct
+      checksum. The <b>csum</b> flag is equivalent to the combination <b>icsum
+      ocsum</b>.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="seq"><b>seq</b>, <b>iseq</b>,
+    <b>oseq</b></dt>
+  <dd>(<b> only GRE tunnels </b>) serialize packets. The <b>oseq</b> flag
+      enables sequencing of outgoing packets. The <b>iseq</b> flag requires that
+      all input packets are serialized. The <b>seq</b> flag is equivalent to the
+      combination <b>iseq oseq</b>. <b>It doesn't work. Don't use it.</b>
+    <p class="Pp"></p>
+  </dd>
+  <dt id="encaplimit"><b>encaplimit</b><i>
+    ELIM</i></dt>
+  <dd>(<b> only IPv6 tunnels </b>) set a fixed encapsulation limit. Default is
+      4.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="flowlabel"><b>flowlabel</b><i>
+    FLOWLABEL</i></dt>
+  <dd>(<b> only IPv6 tunnels </b>) set a fixed flowlabel.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="allow-localremote"><b>allow-localremote</b></dt>
+  <dd>(<b> only IPv6 tunnels </b>) allow remote endpoint on the local host.</dd>
+</dl>
+</div>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="description-ip-3"><b>ip tunnel prl</b></dt>
+  <dd>potential router list (ISATAP only)</dd>
+</dl>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="description-dev"><b>dev</b><i>
+    NAME</i></dt>
+  <dd>mandatory device name.
+    <p class="Pp"></p>
+  </dd>
+  <dt id="prl-default"><b>prl-default</b><i>
+    ADDR</i></dt>
+  <dd></dd>
+  <dt id="prl-nodefault"><b>prl-nodefault</b><i>
+    ADDR</i></dt>
+  <dd></dd>
+  <dt id="prl-delete"><b>prl-delete</b><i>
+    ADDR</i></dt>
+  <dd>Add or delete <b>ADDR</b> as a potential router or default router.</dd>
+</dl>
+</div>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="description-ip-4"><b>ip tunnel show</b></dt>
+  <dd>list tunnels This command has no arguments.
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<p class="Pp"><a class="xr" href="ip.8.html"><b>ip</b>(8)</a></p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="author">AUTHOR</h1>
+<p class="Pp">Original Manpage by Michail Litvak
+  &lt;mci@owl.openwall.com&gt;</p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">20 Dec 2011</td>
+    <td class="foot-os">iproute2</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>iproute2</b> version <b>6.1.0-3</b> (source package iproute2 6.1.0-3).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2</a> (SPDX: <code>GPL-2.0-only</code>), as stated in debian/copyright, &#x27;Files: *&#x27; stanza; upstream COPYING.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/iproute2_6.1.0-3.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">1996-2001 Alexey Kuznetsov &lt;kuznet@ms2.inr.ac.ru&gt;
+           1996-2017 Stephen Hemminger &lt;stephen@networkplumber.org&gt;
+           1999 Pavel Golubev &lt;pg@ksi-linux.com&gt;
+           2001-2004 Lubomir Bulej &lt;pallas@kadan.cz&gt;
+           2001 Robert Olsson &lt;robert.olsson@its.uu.se&gt;
+           2000-2002 Joakim Axelsson &lt;gozem@linux.nu&gt;
+           2000-2002 J Hadi Salim &lt;hadi@cyberus.ca&gt;
+           2002-2007 Volkswagen Group Electronic Research
+           2003-2010 Jozsef Kadlecsik &lt;kadlec@blackhole.kfki.hu&gt;
+           2004 Harald Welte &lt;laforge@gnumonks.org&gt;
+           2004-2007 USAGI/WIDE Project
+           2006,2008 Junio C Hamano
+           2008 Intel Corporation.
+           2009 Wolfgang Grandegger &lt;wg@grandegger.com&gt;
+           2011 Czech Technical University in Prague
+           2011 Volkswagen Group Research
+           2011-2012 Kathleen Nichols &lt;nichols@pollere.com&gt;
+           2011-2012 Van Jacobson &lt;van@pollere.com&gt;
+           2012 Michael D. Taht &lt;dave.taht@bufferbloat.net&gt;
+           2012 Eric Dumazet &lt;edumazet@google.com&gt;</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/iproute2-6.1.0-3/installed/usr/share/man/man8/ip-tunnel.8">usr/share/man/man8/ip-tunnel.8</a> (as installed by the .deb). Online: <a href="https://sources.debian.org/src/iproute2/6.1.0-3/man/man8/ip-tunnel.8/">sources.debian.org/src/iproute2/6.1.0-3/man/man8/ip-tunnel.8</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-29: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>
