@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "26837e91474e0b8ea370b0e57b7360c6c1f92bf7cfd4726449fa424162cc734f",
+ "id": "c86455a1147d66cf57b5a987aa01dbe9efbd0e0cfa26b2d8064c6af1193e74da",
  "runtime": null,
- "bytes": 57978931,
+ "bytes": 58040628,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -3340,6 +3340,11 @@
    "sha256": "bcfbecfd6dc16e53f67a28c0a488471b6b2d4b61f025146d790643e20a865647"
   },
   {
+   "path": "networks/home-router.tar.gz",
+   "bytes": 14136,
+   "sha256": "9e94a3f8936527cb50b38dc4b15b7895be6d4009c79ddaf5e8900b9bbf10effb"
+  },
+  {
    "path": "networks/http-four-layers.tar.gz",
    "bytes": 5522,
    "sha256": "b668e050df11b23b1126b4243af9eadacbf4be7bb8a372ffdfcc4b65a2284328"
@@ -4173,6 +4178,16 @@
    "path": "project.mjs",
    "bytes": 8536,
    "sha256": "4033ab8b92875f40d33071ee04f5bf5fdf0d9c848d10a278383e28f8c08155e8"
+  },
+  {
+   "path": "projects/home-router/index.html",
+   "bytes": 29203,
+   "sha256": "ea8ca75d67a997bfc7641ff57c405f6f44b6d494181dddf1d176768c1eb6e82e"
+  },
+  {
+   "path": "projects/home-router/project-steps.mjs",
+   "bytes": 18358,
+   "sha256": "a4873955f2d85e476f019c92c9acbf886dd0b32a63da3844218664561032bba7"
   },
   {
    "path": "projects/small-office/index.html",
