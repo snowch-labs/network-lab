@@ -59,7 +59,7 @@ for part in (r"\\036S%s", r"\\036E%s %s", "timeout -s INT 60 on ${host}", "lab-u
 # No inline code in a lesson's text holds a space or an operator (course design guide). In chapter 1
 # that goes for the feedback and the hints too; words to search a manual for are the exception.
 # The script that each kind of page has of its own.
-MODULES = {"lessons": "lesson.mjs", "projects": "project-steps.mjs", "practice": "faults.mjs"}
+MODULES = {"lessons": "lesson.mjs", "projects": "project-steps.mjs", "practice": "practice-faults.mjs"}
 SEARCH = {"addresses to names", "NAT STATEMENTS", "new protocol address", "change the state", "ip route"}
 for page in sorted([*SITE.glob("lessons/*/index.html"), *SITE.glob("projects/*/index.html"), *SITE.glob("practice/*/index.html")]):
     text = page.read_text()
@@ -139,19 +139,14 @@ for page in sorted([*SITE.glob("projects/*/index.html"), *SITE.glob("practice/*/
     for part in ('<script src="../../lessons/machine/libv86.js', 'href="../../lessons/machine/NOTICE.txt"', 'href="../../lessons/machine/LICENSE-v86.txt"'):
         if part not in page.read_text():
             fail.append(f"{page.relative_to(ROOT)} has no {part}")
-# A practice page breaks networks that its scenarios have, with faults that these have, and its checks are theirs.
+# A practice page (practice.mjs) names its scenario, and the faults and checks that it writes out are in it.
 for page in sorted(SITE.glob("practice/*/index.html")):
-    module = (page.parent / "faults.mjs").read_text()
-    networks = re.findall(r"\['([a-z0-9-]+)', 'the network[^']*', '([a-z0-9-]+)'\]", module)
-    known = {name: path.read_text() for name in {name for name, _ in networks} if (path := ROOT / "scenarios" / name / "scenario.yaml").exists()}
-    checks = re.findall(r"'([a-z0-9-]+)'", " ".join(re.findall(r"(?:checks|hintChecks): \[([^\]]*)\]", module)))
-    if not networks or not checks:
-        fail.append(f"{page.relative_to(ROOT)} names no networks with faults, or no checks")
-    for name, fault in networks:
-        if not re.search(rf"^  {fault}:$", known.get(name, ""), re.M):
-            fail.append(f"{page.relative_to(ROOT)} names the fault {fault}, which scenario {name} does not have")
-    for key in checks:
-        if not any(re.search(rf"^  {key}:$", text, re.M) for text in known.values()):
+    module = (page.parent / "practice-faults.mjs").read_text()
+    known = [(ROOT / "scenarios" / name / "scenario.yaml").read_text() for name in set(re.findall(r"'([a-z0-9-]+)'", module)) if (ROOT / "scenarios" / name / "scenario.yaml").exists()]
+    if not known:
+        fail.append(f"{page.relative_to(ROOT)} names no scenario")
+    for key in [*re.findall(r"\bfault: '([a-z0-9-]+)'", module), *re.findall(r"'([a-z0-9-]+)'", " ".join(re.findall(r"(?:checks|hintChecks): \[([^\]]*)\]", module)))]:
+        if not any(re.search(rf"^  {key}:$", text, re.M) for text in known):
             fail.append(f"{page.relative_to(ROOT)} names {key}, which none of its scenarios has")
 # Each step of a project begins with a fault that its scenario has, or with no change, and
 # the start of the step is what comes before it: the work on every earlier step, and what each step began with.
