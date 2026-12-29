@@ -1,7 +1,8 @@
 // The learner's progress, kept in this browser only. Each lesson has one record
 // under network-lab:lesson:<id>: {done, step, guess, ran}. A lesson is done when
 // its fix step passes. A project's record is {done, stage, tries}: how many of its steps
-// have passed, and the wrong Checks of the step that the learner is at (project.mjs). The home page, the chapter page and the lesson read the
+// have passed, and the wrong Checks of the step that the learner is at (project.mjs). A practice page's record is {done, found}: the names of the
+// faults that the learner has found. The home page, the chapter page and the lesson read the
 // same records.
 export const PREFIX = 'network-lab:lesson:';
 

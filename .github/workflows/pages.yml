@@ -41,7 +41,8 @@ jobs:
       - name: Check that every script parses
         run: |
           set -eu
-          for f in *.mjs site/*.mjs site/*.js site/shell/*.mjs site/lessons/*/*.mjs site/projects/*/*.mjs tests/*.cjs; do node --check "$f"; done
+          shopt -s nullglob
+          for f in *.mjs site/*.mjs site/*.js site/shell/*.mjs site/lessons/*/*.mjs site/projects/*/*.mjs site/practice/*/*.mjs tests/*.cjs; do node --check "$f"; done
       - name: Check that the compiled networks are those of the scenarios
         run: node networks.mjs --check
       - name: Build the course site
@@ -69,7 +70,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
-  # The chapters and projects that browser_tests.py chose, in a real browser, at phone and desktop widths, light and dark: guess, run, terminal
+  # The chapters, projects and practice pages that browser_tests.py chose, in a real browser, at phone and desktop widths, light and dark: guess, run, terminal
   # tabs, Stop, Check with its hints, the fix, the done mark. A job runs a few
   # tests/NAME-browser.cjs one after the other. The jobs run side by side on the same built site. A new test needs no change here.
   browser:
