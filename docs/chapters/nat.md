@@ -18,7 +18,7 @@ command and output below was run in a real guest: see "What I verified".
 
 Commands this chapter teaches, in order: `nft add rule ip nat postrouting oifname INTERFACE masquerade` and `nft flush chain ip TABLE CHAIN` (9.1), `tcpdump -i any` and
 `nft add rule ip TABLE CHAIN ip saddr ADDRESS accept` (9.2), `wget -qO - ADDRESS`, `nft add rule ip nat prerouting iifname INTERFACE tcp dport PORT dnat to ADDRESS:PORT` and `tcpdump -q` (9.3).
-New words: **private address**, **address translation** or **NAT**, **source address** and **destination address** (9.1), **port forward** (9.3). In the lists of nft: `postrouting`, `oifname` and `masquerade` (9.1), `input`, `policy drop`, `saddr` and `accept` (9.2), `prerouting`, `dport` and `dnat` (9.3).
+New words: **private address**, **address translation** or **NAT**, **source address** and **destination address** (9.1), **port forward** (9.3). In the lists of nft: `postrouting`, `oifname` and `masquerade` (9.1), `input`, `policy drop`, `saddr` and `accept` (9.2), `prerouting`, `iifname`, `dport` and `dnat` (9.3).
 New messages: `Connection refused` and `Connection timed out`, both from wget (9.3). The word of the task's manual question is `redirect`.
 
 Each lesson's idea in one sentence:
@@ -318,7 +318,7 @@ PING 203.0.113.80 (203.0.113.80) 56(84) bytes of data.
 > eth0  Out IP 203.0.113.80 > 10.0.1.10: ICMP echo reply, id 41, seq 1, length 64
 > ```
 >
-> The first lines only say how tcpdump listens. *LINUX_SLL2* is the form in which it notes packets from all interfaces at once.
+> Above these, tcpdump prints some lines that only say how it listens. *LINUX_SLL2* there is the form in which it notes packets from all interfaces at once.
 >
 > Line 2 is what web gets. The pc's address is not in it anywhere.
 >
@@ -726,7 +726,7 @@ Hints:
 | `rule-is-for-80` fails | The rule names web, but it is not for port 80. That is where wget asks when nobody names a port. Empty the list *prerouting*, and add the rule again. |
 | `rule-names-port-8080` fails | The rule sends port 80 to web, but not to the port where web's page is. Look at the picture. Empty the list *prerouting*, and add the rule again. |
 | `web-knows-the-way-back` fails | There is a right rule for visitors now. But their packets still have the visitor's address in them, and web has no route to it. On web, look at `ip route`. What does a host need to answer somebody outside its own network? |
-| Any other result | A rule sends visitors to web, but an earlier one in the list may fit first. Empty the list *prerouting*, and add only the right rule. If that does not help, choose **Reset network**, and do the same steps once more. |
+| Any other result | A rule sends visitors to web, but it may name the wrong interface, or an earlier one in the list fits first. Empty the list *prerouting*, and add only the right rule. If that does not help, choose **Reset network**, and do the same steps once more. |
 
 Passed: "Right. Part 1 is done. The office shares one address, and visitors find its page there."
 
