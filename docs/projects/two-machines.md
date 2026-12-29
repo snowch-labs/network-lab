@@ -345,7 +345,7 @@ Hints after a wrong Check:
 | `NODE-has-no-other-route` fails | As in step 3 |
 | `NODE-routes-into-the-tunnel` fails | A route, but its next router is not the other end of the tunnel; or no route |
 | `NODE-knows-the-neighbour` fails | A wrong hardware address; or one entry for every unknown address, which cannot work with three machines; or none, and why ARP cannot find it |
-| `NODE-knows-the-machine` fails, `NODE-has-an-entry` passes | The outer packet goes to a wrong place. It has to go to the machine's address on the link, and the wrong line has to go first |
+| `NODE-knows-the-machine` fails, `NODE-has-an-entry` passes | The outer packet goes to a wrong place, or to another port. It has to go to the machine's address on the link, and the wrong line has to go first |
 | It fails, `NODE-sends-all-to-one` passes | One entry for every unknown address works with two machines only. Enter the address itself |
 | It fails | The tunnel does not know at which machine the address is, and where in the manual to look |
 | Any other result | As in step 3 |
