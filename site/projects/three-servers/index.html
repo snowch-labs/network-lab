@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Project: one address, three servers · Rebuild real systems · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=e9153c11610e">
+<link rel="stylesheet" href="../../shell/app-status.css?v=e9153c11610e">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=e9153c11610e">
+<link rel="stylesheet" href="../../network-lab.css?v=e9153c11610e">
+<script src="../../theme.js?v=e9153c11610e"></script>
+<script src="../../lessons/machine/libv86.js?v=e9153c11610e"></script>
+<script type="module" src="project-steps.mjs?v=e9153c11610e"></script>
+<script type="module" src="../../app.mjs?v=e9153c11610e"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 8: Rebuild real systems</span></p>
+<article id="part-project" class="lab-lesson" data-lesson="rebuild-4-project">
+<h1 aria-describedby="lesson-place">Project: one address, three servers</h1>
+<div class="intro">
+<p>A web service has one address, and three servers that can answer for it. When a server stops, the visitors should not notice much. In this project you build this twice. First, the address moves from server to server with ARP. Then all three servers have it at the same time, with BGP.</p>
+<p>MetalLB is a program that does the same for Kubernetes, a system that runs programs on many machines. It has these two ways too, and calls them <em>layer 2 mode</em> and <em>BGP mode</em>. You need no Kubernetes here, and you do each part by hand.</p>
+<p>There are five steps, all on the same network, and the page checks each one. One step has its answer only in the manual. The project is optional.</p>
+<p>The page remembers your step. The network itself lives in this tab only. When you come back later, the page builds it again as it is at the start of your step.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form">
+<ol class="steps project-steps">
+<li class="step" data-step="1">
+<h2 class="step-title" id="step-1">One server gets the address</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">Three web servers, and the visitors behind a router</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 390" role="img" aria-label="The twelve visitors, 10.9.9.11 to 10.9.9.22, are behind the router. On its other side, at 10.9.1.1, are web1 at 10.9.1.11, web2 at 10.9.1.12 and web3 at 10.9.1.13."><line class="net-wire" x1="206" y1="102" x2="206" y2="172"/><line class="net-wire" x1="206" y1="212" x2="58" y2="300"/><line class="net-wire" x1="206" y1="212" x2="206" y2="300"/><line class="net-wire" x1="206" y1="212" x2="354" y2="300"/><rect class="net-box" x="150" y="28" width="112" height="40" rx="8"/><text class="net-name" x="206" y="54" text-anchor="middle">visitors</text><text class="net-addr" x="206" y="86" text-anchor="middle">10.9.9.11 to 10.9.9.22</text><rect class="net-box" x="160" y="172" width="92" height="40" rx="8"/><text class="net-name" x="206" y="198" text-anchor="middle">router</text><text class="net-addr" x="264" y="190" text-anchor="start">10.9.1.1</text><rect class="net-box" x="12" y="300" width="92" height="40" rx="8"/><text class="net-name" x="58" y="326" text-anchor="middle">web1</text><text class="net-addr" x="58" y="358" text-anchor="middle">10.9.1.11</text><rect class="net-box" x="160" y="300" width="92" height="40" rx="8"/><text class="net-name" x="206" y="326" text-anchor="middle">web2</text><text class="net-addr" x="206" y="358" text-anchor="middle">10.9.1.12</text><rect class="net-box" x="308" y="300" width="92" height="40" rx="8"/><text class="net-name" x="354" y="326" text-anchor="middle">web3</text><text class="net-addr" x="354" y="358" text-anchor="middle">10.9.1.13</text></svg>
+</figure>
+<p>The service has the address 10.9.1.100. It is in the network of the three servers, but no host has it yet. On each server a web server runs, and its page says which server it is.</p>
+<p>The host visitors stands for twelve computers. This file asks for the page once for each of them, as in <a href="../../lessons/29-1/">lesson 29.1</a>. A visitor waits one second at most, so twelve that get nothing take about twelve seconds:</p>
+<pre class="code-block">curl -K /etc/visitors</pre>
+<p>Let web1 answer for 10.9.1.100, beside its own address. The router finds it as it finds every host in this network: it asks with ARP. So change nothing on the router.</p>
+<p><strong>Done when:</strong> all twelve visitors get the page of web1, and no other host has the address.</p>
+<details class="step-more"><summary>Hint 1</summary><p>A host answers every ARP question for an address that it has (<a href="../../lessons/2-5/">lesson 2.5</a>). An interface can have more than one address.</p></details><details class="step-more"><summary>Hint 2</summary><p><a href="../../lessons/1-3/">Lesson 1.3</a> has the command that gives a host an address. The network of the servers is 10.9.1.0/24.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Let the visitors ask, and see that nobody answers.</li><li>Give web1 the address on <code>eth0</code>, beside the one that it has.</li><li>Let the visitors ask again.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="2">
+<h2 class="step-title" id="step-2">Another server takes over</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">web1 has no power. The router does not know that</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 416" role="img" aria-label="The twelve visitors, 10.9.9.11 to 10.9.9.22, are behind the router. On its other side, at 10.9.1.1, are web1 at 10.9.1.11, web2 at 10.9.1.12 and web3 at 10.9.1.13. No line goes to web1, which has no power. It had the address of the service, 10.9.1.100."><line class="net-wire" x1="206" y1="102" x2="206" y2="172"/><line class="net-wire" x1="206" y1="212" x2="206" y2="300"/><line class="net-wire" x1="206" y1="212" x2="354" y2="300"/><rect class="net-box" x="150" y="28" width="112" height="40" rx="8"/><text class="net-name" x="206" y="54" text-anchor="middle">visitors</text><text class="net-addr" x="206" y="86" text-anchor="middle">10.9.9.11 to 10.9.9.22</text><rect class="net-box" x="160" y="172" width="92" height="40" rx="8"/><text class="net-name" x="206" y="198" text-anchor="middle">router</text><text class="net-addr" x="264" y="190" text-anchor="start">10.9.1.1</text><rect class="net-box net-unknown" x="12" y="300" width="92" height="40" rx="8"/><text class="net-name" x="58" y="326" text-anchor="middle">web1</text><text class="net-addr" x="58" y="358" text-anchor="middle">10.9.1.11</text><text class="net-addr" x="58" y="376" text-anchor="middle">10.9.1.100</text><rect class="net-box" x="160" y="300" width="92" height="40" rx="8"/><text class="net-name" x="206" y="326" text-anchor="middle">web2</text><text class="net-addr" x="206" y="358" text-anchor="middle">10.9.1.12</text><rect class="net-box" x="308" y="300" width="92" height="40" rx="8"/><text class="net-name" x="354" y="326" text-anchor="middle">web3</text><text class="net-addr" x="354" y="358" text-anchor="middle">10.9.1.13</text><text class="net-label" x="206" y="404" text-anchor="middle">web1 has no power</text></svg>
+</figure>
+<p>web1 has lost its power, and nobody can repair it today. Let the visitors ask once, and remember how many of them get a page. You need this in step 4.</p>
+<p>Now let web2 take the address over. The address alone is not enough here. The router still knows web1's hardware address, and this router keeps what it has learned for an hour or more. So web2 has to tell it.</p>
+<p>A host can send an ARP message that nobody asked for. It says: this address is at my hardware address now. It is called a <em>gratuitous</em> ARP. Every host in the network that has an entry for this address changes it. The course has not shown the command, so here it is:</p>
+<pre class="code-block code-form">arping -U -c COUNT -I INTERFACE ADDRESS</pre>
+<p><code>-U</code> means unsolicited: nobody asked for it. <code>-c</code> says how many messages to send, and <code>-I</code> on which interface. ADDRESS is the one that has moved. No answer comes back, so <em>Received 0 response(s)</em> is right.</p>
+<p><strong>Done when:</strong> all twelve visitors get the page of web2, and the router has learned this from web2. Change nothing on the router.</p>
+<details class="step-more"><summary>Hint 1</summary><p>web2 needs the address before it can announce it. Without it, arping says <em>Cannot assign requested address</em>.</p></details><details class="step-more"><summary>Hint 2</summary><p>On the router, this shows which hardware addresses it has on the side of the servers (<a href="../../lessons/2-3/">lesson 2.3</a>):</p>
+<pre class="code-block">ip neigh show dev eth0</pre>
+<p>On web2, <em>ip link</em> shows web2's. Compare the two before and after the announcement.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Let the visitors ask, and count the pages.</li><li>Give web2 the address of the service.</li><li>Look at the entry for this address on the router. Whose hardware address is it?</li><li>Announce the address from web2.</li><li>Look at the entry again, and let the visitors ask.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="3">
+<h2 class="step-title" id="step-3">All three at once</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The router and the servers have AS numbers now</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 390" role="img" aria-label="The twelve visitors, 10.9.9.11 to 10.9.9.22, are behind the router. On its other side, at 10.9.1.1, are web1 at 10.9.1.11, web2 at 10.9.1.12 and web3 at 10.9.1.13. The router is AS 65001, and each server is AS 65050."><line class="net-wire" x1="206" y1="102" x2="206" y2="172"/><line class="net-wire" x1="206" y1="212" x2="58" y2="300"/><line class="net-wire" x1="206" y1="212" x2="206" y2="300"/><line class="net-wire" x1="206" y1="212" x2="354" y2="300"/><rect class="net-box" x="150" y="28" width="112" height="40" rx="8"/><text class="net-name" x="206" y="54" text-anchor="middle">visitors</text><text class="net-addr" x="206" y="86" text-anchor="middle">10.9.9.11 to 10.9.9.22</text><rect class="net-box" x="160" y="172" width="92" height="40" rx="8"/><text class="net-name" x="206" y="198" text-anchor="middle">router</text><text class="net-addr" x="264" y="190" text-anchor="start">10.9.1.1</text><text class="net-addr" x="264" y="208" text-anchor="start">AS 65001</text><rect class="net-box" x="12" y="300" width="92" height="40" rx="8"/><text class="net-name" x="58" y="326" text-anchor="middle">web1</text><text class="net-addr" x="58" y="358" text-anchor="middle">10.9.1.11</text><text class="net-label" x="58" y="376" text-anchor="middle">AS 65050</text><rect class="net-box" x="160" y="300" width="92" height="40" rx="8"/><text class="net-name" x="206" y="326" text-anchor="middle">web2</text><text class="net-addr" x="206" y="358" text-anchor="middle">10.9.1.12</text><text class="net-label" x="206" y="376" text-anchor="middle">AS 65050</text><rect class="net-box" x="308" y="300" width="92" height="40" rx="8"/><text class="net-name" x="354" y="326" text-anchor="middle">web3</text><text class="net-addr" x="354" y="358" text-anchor="middle">10.9.1.13</text><text class="net-label" x="354" y="376" text-anchor="middle">AS 65050</text></svg>
+</figure>
+<p>web1 is repaired. An address that was typed is lost when a host starts again, so web1 has only its own.</p>
+<p>Now two servers have nothing to do. Let all three work: each of them announces 10.9.1.100 to the router with BGP. The files for BIRD are ready on every host. On the servers, BIRD does not run yet. It announces each address that it finds on <code>lo</code>, as in <a href="../../lessons/29-1/">lesson 29.1</a>. On the router it runs, and waits for the three servers.</p>
+<p><strong>Done when:</strong> the router has a way to 10.9.1.100 through each of the three servers, and every visitor gets a page. All the ways come from BIRD.</p>
+<details class="step-more"><summary>Hint 1</summary><p>Each server needs two things: the address where BIRD looks for it, and BIRD itself.</p></details><details class="step-more"><summary>Hint 2</summary><p>For a single address, the prefix is /32.</p></details><details class="step-more"><summary>Hint 3</summary><p>All three sessions are up, and the router still has one way only? <a href="../../lessons/27-2/">Lesson 27.2</a> has a file that decides this.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>On each server, put the address of the service on <code>lo</code>.</li><li>Start BIRD on each server.</li><li>On the router, look at the sessions, and then at the routes.</li><li>Let the router use all the ways that are equally good.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="4">
+<h2 class="step-title" id="step-4">One stops: compare</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">Each server announces the address of the service</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 390" role="img" aria-label="The twelve visitors, 10.9.9.11 to 10.9.9.22, are behind the router. On its other side, at 10.9.1.1, are web1 at 10.9.1.11, web2 at 10.9.1.12 and web3 at 10.9.1.13. Each server also has 10.9.1.100."><line class="net-wire" x1="206" y1="102" x2="206" y2="172"/><line class="net-wire" x1="206" y1="212" x2="58" y2="300"/><line class="net-wire" x1="206" y1="212" x2="206" y2="300"/><line class="net-wire" x1="206" y1="212" x2="354" y2="300"/><rect class="net-box" x="150" y="28" width="112" height="40" rx="8"/><text class="net-name" x="206" y="54" text-anchor="middle">visitors</text><text class="net-addr" x="206" y="86" text-anchor="middle">10.9.9.11 to 10.9.9.22</text><rect class="net-box" x="160" y="172" width="92" height="40" rx="8"/><text class="net-name" x="206" y="198" text-anchor="middle">router</text><text class="net-addr" x="264" y="190" text-anchor="start">10.9.1.1</text><text class="net-addr" x="264" y="208" text-anchor="start">AS 65001</text><rect class="net-box" x="12" y="300" width="92" height="40" rx="8"/><text class="net-name" x="58" y="326" text-anchor="middle">web1</text><text class="net-addr" x="58" y="358" text-anchor="middle">10.9.1.11</text><text class="net-addr" x="58" y="376" text-anchor="middle">10.9.1.100</text><rect class="net-box" x="160" y="300" width="92" height="40" rx="8"/><text class="net-name" x="206" y="326" text-anchor="middle">web2</text><text class="net-addr" x="206" y="358" text-anchor="middle">10.9.1.12</text><text class="net-addr" x="206" y="376" text-anchor="middle">10.9.1.100</text><rect class="net-box" x="308" y="300" width="92" height="40" rx="8"/><text class="net-name" x="354" y="326" text-anchor="middle">web3</text><text class="net-addr" x="354" y="358" text-anchor="middle">10.9.1.13</text><text class="net-addr" x="354" y="376" text-anchor="middle">10.9.1.100</text></svg>
+</figure>
+<p>Now one server stops without a word, as web1 did in step 2. The router notices it only when it has heard nothing for 30 seconds. That is the hold time of <a href="../../lessons/21-2/">lesson 21.2</a>.</p><ol><li>Let the visitors ask, and choose a server that is in the list.</li><li>On this server, turn <code>eth0</code> off.</li><li>Within the 30 seconds, let the visitors ask again. How many get no page?</li><li>Count to thirty, and let them ask once more.</li></ol><p>If you were too late in part 3, turn <code>eth0</code> on again, count to forty, and try again.</p>
+<p>Leave this server off, and choose <strong>Check</strong>. Then compare this with step 2, in the question.</p>
+<p><strong>Done when:</strong> one server is off, the router uses the two others, and the question is answered.</p>
+<details class="step-more"><summary>Hint 1</summary><p><a href="../../lessons/1-4/">Lesson 1.4</a> has the command that turns an interface off.</p></details><details class="step-more"><summary>Hint 2</summary><p>A visitor whose server has stopped gets a line with <em>Failed to connect</em> in place of a page. Compare the number of these lines with the number of visitors.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Do the four parts above, and write the numbers down.</li><li>In step 2, how many servers had the address? And how many visitors went to this server?</li><li>Here, which visitors went to the server that you turned off?</li><li>Leave this server off, choose <strong>Check</strong>, and answer the question.</li></ol></details>
+<section class="project-question" data-question aria-labelledby="question-4">
+<h3 id="question-4">One server stops without a word. Before anybody or anything reacts, which visitors get no page?</h3>
+<form>
+<fieldset class="lesson-choices" aria-labelledby="question-4">
+<label class="lesson-choice"><input type="radio" name="choice-4" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>All of them, in step 2 and also in this step</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-4" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>All of them in step 2, and only some of them in this step</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-4" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Only some of them, in step 2 and also in this step</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-4" value="D" autocomplete="off"><span class="lesson-letter">D</span><span>None of them, because another server answers</span></label>
+</fieldset>
+<button type="submit">Check the answer</button>
+</form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+</div>
+</li>
+<li class="step" data-step="5">
+<h2 class="step-title" id="step-5">A whole company behind one address</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The company asks from one address</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 390" role="img" aria-label="The twelve visitors, 10.9.9.11 to 10.9.9.22, and a company, 10.9.9.50, are behind the router. On its other side, at 10.9.1.1, are web1 at 10.9.1.11, web2 at 10.9.1.12 and web3 at 10.9.1.13. Each server also has 10.9.1.100."><line class="net-wire" x1="206" y1="102" x2="206" y2="172"/><line class="net-wire" x1="206" y1="212" x2="58" y2="300"/><line class="net-wire" x1="206" y1="212" x2="206" y2="300"/><line class="net-wire" x1="206" y1="212" x2="354" y2="300"/><rect class="net-box" x="150" y="28" width="112" height="40" rx="8"/><text class="net-name" x="206" y="54" text-anchor="middle">visitors</text><text class="net-addr" x="206" y="86" text-anchor="middle">10.9.9.11 to 10.9.9.22</text><text class="net-addr" x="206" y="20" text-anchor="middle">the company: 10.9.9.50</text><rect class="net-box" x="160" y="172" width="92" height="40" rx="8"/><text class="net-name" x="206" y="198" text-anchor="middle">router</text><text class="net-addr" x="264" y="190" text-anchor="start">10.9.1.1</text><text class="net-addr" x="264" y="208" text-anchor="start">AS 65001</text><rect class="net-box" x="12" y="300" width="92" height="40" rx="8"/><text class="net-name" x="58" y="326" text-anchor="middle">web1</text><text class="net-addr" x="58" y="358" text-anchor="middle">10.9.1.11</text><text class="net-addr" x="58" y="376" text-anchor="middle">10.9.1.100</text><rect class="net-box" x="160" y="300" width="92" height="40" rx="8"/><text class="net-name" x="206" y="326" text-anchor="middle">web2</text><text class="net-addr" x="206" y="358" text-anchor="middle">10.9.1.12</text><text class="net-addr" x="206" y="376" text-anchor="middle">10.9.1.100</text><rect class="net-box" x="308" y="300" width="92" height="40" rx="8"/><text class="net-name" x="354" y="326" text-anchor="middle">web3</text><text class="net-addr" x="354" y="358" text-anchor="middle">10.9.1.13</text><text class="net-addr" x="354" y="376" text-anchor="middle">10.9.1.100</text></svg>
+</figure>
+<p>All three servers work again. Now a big company uses the service. Its people share one address, 10.9.9.50, as in <a href="../../lessons/9-1/">chapter 9</a>. This file asks for sixteen pages, each with a new connection:</p>
+<pre class="code-block">curl -K /etc/company</pre>
+<p>All sixteen come from the same server, while the two others wait. The router chooses the server by the two addresses in the packet (<a href="../../lessons/27-2/">lesson 27.2</a>), and these are the same for the whole company. But each connection has a port of its own.</p>
+<p>Make the router look at the ports too. This is a setting of its kernel. The course has not named it. It is in the manual page about these settings, which is very long, and <code>multipath</code> is a good word to search for:</p>
+<pre class="code-block">man ip-sysctl</pre>
+<p><strong>Done when:</strong> the company gets pages from more than one server, and everything else is as it was.</p>
+<details class="step-more"><summary>Hint 1</summary><p>On this page, the settings that begin with <code>net.ipv4</code> stand without these words. <a href="../../lessons/5-4/">Lesson 5.4</a> shows how to change such a setting.</p></details><details class="step-more"><summary>Hint 2</summary><p>Ports belong to layer 4 (<a href="../../lessons/16-2/">lesson 16.2</a>).</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Let the company ask, and see which server it gets.</li><li>In the manual page, find the setting that says how the router picks one of several ways. Read what its values mean.</li><li>Change it on the router.</li><li>Let the company ask again.</li></ol></details>
+</div>
+</li>
+</ol>
+<section class="project-bench" data-bench aria-labelledby="bench-title">
+<h3 id="bench-title">The hosts</h3>
+<div class="term" id="term-project" data-terminal="project"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Project done.</strong> You moved one address from server to server with ARP, gave it to three servers with BGP, and saw what each way costs when a server stops.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this project again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-sysctl","note":"The settings of the kernel for the network. Step 5 asks you to find one of them."},{"page":"sysctl.8","note":"Shows and changes a setting of the kernel."},{"page":"ip-address.8","note":"Adds and takes away addresses."},{"page":"ip-neighbour.8","note":"Shows which hardware address goes with an IP address."},{"page":"ip-link.8","note":"Shows the interfaces, and turns them on or off."},{"page":"ip-route.8","note":"Shows the routes of a host."},{"page":"bird.8","note":"BIRD, and birdc, which talks to it while it runs."},{"page":"curl.1","anchor":"K","note":"curl -K takes its options and addresses from a file."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this project</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

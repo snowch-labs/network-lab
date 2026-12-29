@@ -585,6 +585,13 @@ checks:
       [ -z "$(ip route show proto boot)$(ip route show proto static)$(ip neigh show nud permanent)" ]
     timeout: 20
     expect: {status: 0}
+  router-asks-again:
+    description: the router forgets the hardware address for 10.9.1.100, so that it asks who has it now. In step 1 it runs first, because the address may have been on another server before
+    host: router
+    run: >-
+      ip neigh flush to 10.9.1.100 dev eth0; true
+    timeout: 20
+    expect: {status: 0}
   router-heard-it:
     description: the router heard who has 10.9.1.100 now from the server itself, and did not have to ask everybody (somebody had taken its entry away)
     host: router
@@ -600,10 +607,10 @@ checks:
     timeout: 20
     expect: {status: 0}
   router-has-three-ways:
-    description: BIRD gave the router a way to 10.9.1.100 through each server. Waits up to 12 seconds for sessions that start
+    description: BIRD gave the router a way to 10.9.1.100 through each server. Waits up to 12 seconds for sessions that start, and not at all while the file says that one way is enough
     host: router
     run: >-
-      for i in $(seq 24); do [ $(ip route show 10.9.1.100 proto bird | grep -cE 'nexthop via 10[.]9[.]1[.]1[123] ') = 3 ] && exit 0; pgrep -x bird >/dev/null || exit 1; sleep 0.5; done; exit 1
+      grep -q '^ *merge paths off' /etc/bird/ways.conf && exit 1; for i in $(seq 24); do [ $(ip route show 10.9.1.100 proto bird | grep -cE 'nexthop via 10[.]9[.]1[.]1[123] ') = 3 ] && exit 0; pgrep -x bird >/dev/null || exit 1; sleep 0.5; done; exit 1
     timeout: 30
     expect: {status: 0}
   router-has-three-sessions:
