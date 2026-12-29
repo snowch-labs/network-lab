@@ -680,7 +680,9 @@ Tried in the guest: tcc compiles a small program in about a second, and gcc is t
 
 Tried in the guest: EVPN with BIRD 2.20.1, for chapter 28. FRR needs 15 to 16 MB for each router, and does not fit.
 
-Project (optional): **Keep a small data centre running.** Planned, as `site/projects/small-data-centre`. It uses what chapters 27 to 29 taught.
+Project (optional): **Keep a small data centre running.** **Online**, from [projects/small-data-centre.md](projects/small-data-centre.md). It uses what chapters 27 to 29 taught, in five steps on one network of a web shop:
+a new leaf, whose AS number the learner chooses · one network in both racks, with VXLAN and EVPN · a strong server and a weak one, with weights in one route, which only the manual shows · a spine taken out of use before a repair ·
+that spine comes back with old files, and the other one fails. No chapter relies on it.
 
 Practice (optional): **Find the fault, in a data centre.** Planned, as `site/practice/find-the-fault-data-centre`. The same idea, in a small fabric.
 
