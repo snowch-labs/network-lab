@@ -171,7 +171,7 @@ export default {
       bad: ['pc-opens-www', 'pc-gets-the-list', 'ns-opens-www'],
       clue: 'The list of r2 has two rules for port 80. The first one that fits decides, and it drops.',
       slips: [[['!r2-accepts-www', '!pc-opens-www'], 'No rule of r2 accepts port 80 now, and the plan has one. Add it, or choose <strong>Reset network</strong>. Only the rule that drops was wrong.'],
-        [['r2-accepts-www-late', '!pc-opens-www'], 'r2 has a rule that accepts port 80. But another rule stands above it, and the first one that fits decides.']],
+        [['r2-accepts-www-late', '!pc-opens-www'], 'You have added a rule that accepts port 80. But another rule stands above it, and the first one that fits decides.']],
       find: ['The pc gets a reply to a ping to 10.7.3.80, so the way is good. The page ends with <em>Connection timed out</em>: somebody drops only this.', '<em>nft list ruleset</em> on r2 has a rule at the top that drops port 80.'],
       mend: [['r2', 'nft -a list ruleset'], ['r2', 'nft delete rule ip shield transit handle NUMBER']]},
     {key: 'no-answers', layer: 'firewall', lesson: ['10.3', 'An office that lets nobody in'],
