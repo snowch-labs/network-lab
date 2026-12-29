@@ -10,7 +10,8 @@ const set = (host, name, what) => [host, `ip link set ${name} ${what}`], again =
 const bad = key => data.faults.find(fault => fault.key === key).bad;
 const off = name => new RegExp(`${name}@if\\d+: <BROADCAST,MULTICAST> `), at = (address, name = "eth0") => new RegExp(`${name}[^]*inet ${address.replace(/\./g, "\\.")} `);
 
-const {look, sections: faults} = sectionsOf(data, {"pump-has-40": true, "camera-has-30": true, "disk-has-126": true, "pc-has-25": true, "scales-have-20": true, "scales-have-30": false}, {
+const {look, sections: faults} = sectionsOf(data, {"pump-has-40": true, "pump-has-4": false, "pump-other-prefix": false, "camera-has-30": true, "camera-has-130": false, "camera-other-prefix": false, "disk-has-126": true, "disk-has-127": false, "disk-other-prefix": false,
+  "pc-has-25": true, "pc-has-26": false, "scales-have-20": true, "scales-have-30": false, "scales-other-prefix": false, "first-cable-1": true, "first-cable-2": true}, {
   "scales-off": {
     shows: [ping("pc", SCALES, HOST), ping("pc", CAMERA), ping("scales", PC, NET), ["scales", "ip link", off("eth0")]],
     // The port in the place of the interface, off and on again. Then the port alone, off.
@@ -18,44 +19,49 @@ const {look, sections: faults} = sectionsOf(data, {"pump-has-40": true, "camera-
     other: [set("scales", "dev eth0", "up"), ["pc", `ip neigh del ${SCALES} dev eth0`]],
   },
   "barn-cut": {
+    came: {"first-cable-1": false},
     shows: [ping("pc", DISK), ping("pc", CAMERA, HOST), ping("camera", SCALES), ping("camera", PUMP), ["switch-1", "bridge link", off("eth2")],
       // What the page says about this lab: the other end of the cable does not notice.
       ["switch-2", "bridge link", /eth0@if\d+: <BROADCAST,MULTICAST,UP,LOWER_UP> /]],
     // The spare cable in the place of the first one: everybody is reached, and the port is still off.
-    wrong: [{run: [set("switch-1", "eth3", "up"), set("switch-2", "eth1", "up")], fails: ["switch-1-link"], slip: 0}, {run: [set("switch-2", "eth0", "down"), set("switch-2", "eth0", "up")], fails: bad("barn-cut")}],
+    wrong: [{run: [set("switch-1", "eth3", "up"), set("switch-2", "eth1", "up")], hints: {"first-cable-1": false}, fails: ["switch-1-link"], slip: 0},
+      // The right mend, and the port of the guest room off: no hint may speak about the first cable.
+      {run: [set("switch-1", "eth2", "up"), set("switch-1", "eth4", "down")], fails: ["switch-1-link"]}, {run: [set("switch-2", "eth0", "down"), set("switch-2", "eth0", "up")], hints: {"first-cable-1": false}, fails: bad("barn-cut")}],
     other: [set("switch-1", "eth3", "down"), set("switch-1", "dev eth2", "up")],
   },
   "pump-moved": {
-    came: {"pump-has-40": false},
+    came: {"pump-has-40": false, "pump-has-4": true},
     shows: [ping("pc", PUMP, HOST), ["pump", "ip addr", at("10.6.8.4/25")]],
-    wrong: [{run: [add("pump", "10.6.8.40/25")], fails: ["pump-address"], slip: 0}, {run: [add("pump", "10.6.8.40")], hints: {"pump-has-40": false}, fails: ["pump-address"]},
-      {run: [del("pump", "10.6.8.4/25")], hints: {"pump-has-40": false}, fails: ["pump-address", "pc-reaches-pump", "pump-reaches-pc"]}],
+    wrong: [{run: [add("pump", "10.6.8.40/25")], hints: {"pump-has-4": true}, fails: ["pump-address"], slip: 1}, {run: [add("pump", "10.6.8.40")], hints: {"pump-has-40": false, "pump-has-4": true, "pump-other-prefix": true}, fails: ["pump-address"], slip: 0},
+      {run: [del("pump", "10.6.8.4/25")], hints: {"pump-has-40": false}, slip: 2, fails: ["pump-address", "pc-reaches-pump", "pump-reaches-pc"]}],
     other: [del("pump", "10.6.8.4/25"), add("pump", "10.6.8.40/25")],
   },
   "camera-outside": {
-    came: {"camera-has-30": false},
+    came: {"camera-has-30": false, "camera-has-130": true},
     shows: [ping("pc", CAMERA, HOST), ping("camera", PC, NET), ["camera", "ip addr", at("10.6.8.130/25")]],
-    wrong: [{run: [add("camera", "10.6.8.30/25")], fails: ["camera-address"], slip: 0}, {run: [["camera", "ip addr flush dev eth0"], add("camera", "10.6.8.130/24")], hints: {"camera-has-30": false}, fails: bad("camera-outside")}],
+    wrong: [{run: [add("camera", "10.6.8.30/25")], hints: {"camera-has-130": true}, fails: ["camera-address"], slip: 1}, {run: [["camera", "ip addr flush dev eth0"], add("camera", "10.6.8.130/24")], hints: {"camera-has-30": false}, slip: 2, fails: bad("camera-outside")}],
     other: [["camera", "ip addr flush dev eth0"], add("camera", "10.6.8.30/25")],
   },
   "disk-last": {
-    came: {"disk-has-126": false},
+    came: {"disk-has-126": false, "disk-has-127": true},
     shows: [ping("pc", DISK, HOST), ping("pc", "10.6.8.127", "Do you want to ping broadcast?"), ["disk", "ip addr", at("10.6.8.127/25")]],
-    wrong: [{run: [add("disk", "10.6.8.126/25")], fails: ["disk-address"], slip: 0}, {run: [del("disk", "10.6.8.127/25"), add("disk", "10.6.8.125/25")], hints: {"disk-has-126": false}, fails: bad("disk-last")}],
+    wrong: [{run: [add("disk", "10.6.8.126/25")], hints: {"disk-has-127": true}, fails: ["disk-address"], slip: 1}, {run: [del("disk", "10.6.8.127/25"), add("disk", "10.6.8.125/25")], hints: {"disk-has-126": false}, slip: 2, fails: bad("disk-last")}],
     other: [del("disk", "10.6.8.127/25"), add("disk", "10.6.8.126/25")],
   },
   "pc-prefix": {
-    came: {"pc-has-25": false},
+    came: {"pc-has-25": false, "pc-has-26": true},
     shows: [ping("pc", DISK, NET), ping("camera", DISK), ping("pc", CAMERA), ["pc", "ip addr", at("10.6.8.10/26")]],
-    wrong: [{run: [add("pc", "10.6.8.10/25")], fails: ["pc-address"], slip: 0},
+    wrong: [{run: [add("pc", "10.6.8.10/25")], hints: {"pc-has-26": true}, fails: ["pc-address"], slip: 0},
+      {run: [del("pc", "10.6.8.10/26"), add("pc", "10.6.8.10")], hints: {"pc-has-25": false}, fails: ["pc-reaches-disk", "pc-reaches-camera", "pc-reaches-scales", "pc-reaches-pump", "pump-reaches-pc", "pc-address"], slip: 1},
       // The disk comes to the pc: an address that is local for the pc, too.
-      {run: [add("disk", "10.6.8.60/25")], hints: {"pc-has-25": false}, fails: ["pc-reaches-disk", "pc-address", "disk-address"]}],
+      {run: [add("disk", "10.6.8.60/25")], hints: {"pc-has-25": false, "pc-has-26": true}, fails: ["pc-reaches-disk", "pc-address", "disk-address"]}],
     other: [del("pc", "10.6.8.10/26"), add("pc", "10.6.8.10/25")],
   },
   "scales-twin": {
     came: {"scales-have-20": false, "scales-have-30": true},
     shows: [ping("pc", SCALES, HOST), ping("pc", CAMERA), ["scales", "ip addr", at("10.6.8.30/25")]],
     wrong: [{run: [add("scales", "10.6.8.20/25")], hints: {"scales-have-30": true}, fails: ["scales-address"], slip: 0},
+      {run: [["scales", "ip addr flush dev eth0"], add("scales", "10.6.8.21/25"), add("scales", "10.6.8.20/25")], fails: ["scales-address"], slip: 2},
       // The address goes from the wrong host.
       {run: [del("camera", "10.6.8.30/25")], hints: {"scales-have-20": false, "scales-have-30": true, "camera-has-30": false}, fails: [...bad("scales-twin"), "camera-reaches-disk", "camera-address"]}],
     other: [del("scales", "10.6.8.30/25"), add("scales", "10.6.8.20/25")],
@@ -85,15 +91,18 @@ const {look, sections: faults} = sectionsOf(data, {"pump-has-40": true, "camera-
     wrong: [{run: [ping("pump", PC), ping("pc", PUMP)], fails: bad("pump-not-asked")}, {run: [["switch-1", "bridge link set dev eth0 bcast_flood off"]], fails: [...bad("pump-not-asked"), "pump-reaches-pc", "switch-1-settings"]}],
     other: [set("switch-2", "eth4", "nomaster"), set("switch-2", "eth4", "master farm")],
   },
+  // In a loop, what gets through between the pc and the disk is chance: they are on one switch.
   "spare-on": {
-    shows: [["pc", `ping -c 10 -i 0.4 -W 2 ${CAMERA}`, /10 packets transmitted, [0-5] received/], ["pc", "timeout 9 tcpdump -n -c 12 arp", /(who-has 10\.6\.8\.\d+ )[^]*\1[^]*\1/], ["switch-1", "bridge link", /eth3@if\d+: <BROADCAST,MULTICAST,UP,LOWER_UP> /]],
+    either: ["pc-reaches-disk"],
+    shows: [["pc", `ping -c 10 -i 0.4 -W 2 ${CAMERA}`, /10 packets transmitted, [01] received/], ["pc", "timeout 9 tcpdump -n -c 20 arp", /(who-has 10\.6\.8\.\d+ tell 10\.6\.8\.\d+,)[^]*\1[^]*\1/], ["switch-1", "bridge link", /eth3@if\d+: <BROADCAST,MULTICAST,UP,LOWER_UP> /]],
     // The wrong one of the two cables is off now. The farm works, over the spare one.
-    wrong: [{run: [set("switch-1", "eth2", "down")], fails: ["switch-1-link"], slip: 0}, {run: [set("switch-2", "eth0", "down")], fails: ["switch-2-link"], slip: 1}],
+    wrong: [{run: [set("switch-1", "eth2", "down")], hints: {"first-cable-1": false}, fails: ["switch-1-link"], slip: 0}, {run: [set("switch-2", "eth0", "down")], hints: {"first-cable-2": false}, fails: ["switch-2-link"], slip: 1},
+      // No broadcasts on the spare port of one switch: the questions still go round, the other way. Then the port in the guests’ switch.
+      {run: [["switch-2", "bridge link set dev eth1 bcast_flood off"]], fails: [...bad("spare-on"), "switch-2-settings"], either: ["pc-reaches-disk", ...data.lanes[0]]},
+      {run: [set("switch-1", "eth3", "master guests")], fails: ["switch-1-ports"]}],
     other: [["switch-2", "ip link set farm type bridge stp_state 1"]],
   },
 });
-// In a loop, what gets through between the pc and the disk is chance: they are on one switch.
-faults["spare-on"].splice(2, 2, ...look(bad("spare-on"), {}, ["pc-reaches-disk"]));
 export const before = [["lab-up practice-one-network", "LAB-UP practice-one-network"], ...look()];
 export const sections = {
   ...faults,

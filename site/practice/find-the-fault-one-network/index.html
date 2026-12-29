@@ -7,14 +7,14 @@
 <title>Practice: Find the fault, in one network · Part 1 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=80760d2aadee">
-<link rel="stylesheet" href="../../shell/app-status.css?v=80760d2aadee">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=80760d2aadee">
-<link rel="stylesheet" href="../../network-lab.css?v=80760d2aadee">
-<script src="../../theme.js?v=80760d2aadee"></script>
-<script src="../../lessons/machine/libv86.js?v=80760d2aadee"></script>
-<script type="module" src="page.mjs?v=80760d2aadee"></script>
-<script type="module" src="../../app.mjs?v=80760d2aadee"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=bf626c7d7a3a">
+<link rel="stylesheet" href="../../shell/app-status.css?v=bf626c7d7a3a">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=bf626c7d7a3a">
+<link rel="stylesheet" href="../../network-lab.css?v=bf626c7d7a3a">
+<script src="../../theme.js?v=bf626c7d7a3a"></script>
+<script src="../../lessons/machine/libv86.js?v=bf626c7d7a3a"></script>
+<script type="module" src="page.mjs?v=bf626c7d7a3a"></script>
+<script type="module" src="../../app.mjs?v=bf626c7d7a3a"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 1: One network</span></p>
@@ -55,22 +55,22 @@
 <details class="practice-part" open><summary><h2>How to look for a fault</h2></summary>
 <p>Do not try commands at random. Ask small questions, and let each answer make the place smaller.</p>
 <ol class="practice-order">
-<li><strong>See it for yourself.</strong> The sentence at the top names a host that has trouble. Ping from there to the host that it needs.</li>
+<li><strong>See it for yourself.</strong> The sentence at the top says what does not work. Which two hosts have to reach each other for it? Ping from the one to the other.</li>
 <li><strong>Who else has the trouble?</strong> Ping the other hosts too, and ping from another host.
 <ul class="practice-plan">
 <li>Nobody reaches one host: look at this host, and at its port on the switch.</li>
 <li>Only one host does not reach it, and others do: look at these two hosts, first the one and then the other.</li>
 <li>Nobody in the house reaches anybody in the barn: look at what they share, the two switches and their cables.</li>
-<li>Pings get lost now and then, and tcpdump shows the same question many times a second: look for a loop.</li>
+<li>Pings get lost now and then, and tcpdump shows the same questions many times a second: look for a loop.</li>
 </ul></li>
 <li><strong>Read what ping says.</strong>
 <ul class="practice-plan">
 <li><em>Destination Host Unreachable</em>: the host asked who has the address, and nobody answered (<a href="../../lessons/1-4/">lesson 1.4</a>).</li>
 <li><em>Network is unreachable</em>: the host sent nothing. The address is not local for it, or its own interface is off (<a href="../../lessons/3-1/">lesson 3.1</a>).</li>
-<li>No message, and <em>0 received</em>: the packet left, and no reply came back. Its hardware address can be wrong, at either end (<a href="../../lessons/2-4/">lesson 2.4</a>).</li>
+<li>No message, and <em>0 received</em>: the packet left, and no reply came back. Ping waits about ten seconds before it says so. Its hardware address can be wrong, at either end (<a href="../../lessons/2-4/">lesson 2.4</a>).</li>
 </ul></li>
 <li><strong>Compare with the plan.</strong> Go through the order of checking below, first on the host or the switch that you suspect. Look, and change nothing yet.</li>
-<li><strong>Change one thing, the one that is wrong.</strong> Then ping again. If it does not help, put it back.</li>
+<li><strong>Change one thing, the one that is wrong.</strong> Then ping again. Hosts and switches remember for a while where the others are. So when the ping still fails, wait ten seconds, and ping once more. If that does not help, put back what you changed.</li>
 <li><strong>Choose Check.</strong> It tests every host, and it also finds what you have broken on the way.</li>
 </ol>
 <details class="step-more"><summary>An example, with a fault that is not on this page</summary>
@@ -88,7 +88,8 @@
 ip link
 ip addr
 ip neigh
-tcpdump -n -c 5 arp</pre>
+tcpdump -n -c 20 arp
+tcpdump -e -n -c 2 icmp</pre>
 <p>To look, on a switch:</p>
 <pre class="code-block practice-code">bridge link
 bridge -d link
@@ -110,7 +111,7 @@ ip link set SWITCH type bridge stp_state 1</pre>
 <ol class="practice-order">
 <li><label><input type="checkbox" data-note="link"> <strong>Link.</strong></label> Is the interface of each host on, and each port of the switches (<a href="../../lessons/1-4/">lesson 1.4</a>)? In this lab, an interface does not notice when the other end of its cable is off. So look at both ends.</li>
 <li><label><input type="checkbox" data-note="address"> <strong>Address.</strong></label> Does each host have the address of the plan (<a href="../../lessons/1-2/">lesson 1.2</a>), with the same prefix (<a href="../../lessons/3-1/">lesson 3.1</a>)? Is the address inside the network (<a href="../../lessons/3-2/">lesson 3.2</a>), and is it one for a host (<a href="../../lessons/3-3/">lesson 3.3</a>)? Does another host have it too (<a href="../../lessons/2-5/">lesson 2.5</a>)?</li>
-<li><label><input type="checkbox" data-note="hardware"> <strong>Hardware address.</strong></label> Did somebody type an entry in the list of a host (<a href="../../lessons/2-3/">lesson 2.3</a>)? It ends in <code>PERMANENT</code>. Look at both ends of a ping: the one that asks, and the one that replies (<a href="../../lessons/2-4/">lesson 2.4</a>).</li>
+<li><label><input type="checkbox" data-note="hardware"> <strong>Hardware address.</strong></label> Did somebody type an entry in the list of a host, so write it there by hand (<a href="../../lessons/2-3/">lesson 2.3</a>)? It ends in <code>PERMANENT</code>. Look at both ends of a ping: the one that asks, and the one that replies (<a href="../../lessons/2-4/">lesson 2.4</a>).</li>
 <li><label><input type="checkbox" data-note="switch"> <strong>Switch.</strong></label> Is each port in the right switch (<a href="../../lessons/4-1/">lesson 4.1</a>)? Does each port pass on broadcasts (<a href="../../lessons/4-3/">lesson 4.3</a>)? Do two cables make a loop (<a href="../../lessons/4-4/">lesson 4.4</a>)?</li>
 </ol>
 <p>A host learns the hardware address of another one also when that one asks. So a ping can work for a while after the other host has pinged back. Check lets each host forget what it has learned, and ask again.</p>

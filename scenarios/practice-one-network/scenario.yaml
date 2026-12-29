@@ -199,7 +199,7 @@ hosts:
           for p in eth0 eth1 eth2 eth3 eth4; do tc qdisc del dev $p root 2>/dev/null; ip link set $p down; ip -4 addr flush dev $p; ip link set $p mtu 1500; done
           for p in eth2 eth3; do tc qdisc replace dev $p root handle 1: prio && tc qdisc replace dev $p parent 1:2 netem delay 100ms limit 3 || exit 1; done
           ip link add farm type bridge forward_delay 200 max_age 600 mcast_snooping 0 ageing_time 1000; ip link set farm up
-          ip link set eth3 master farm; for p in eth0 eth1 eth2; do ip link set $p master farm up || exit 1; done
+          for p in eth0 eth1 eth2; do ip link set $p master farm up || exit 1; done; ip link set eth3 master farm
           ip link add guests type bridge mcast_snooping 0; ip link set guests up; ip link set eth4 master guests up
       /etc/lab/compare:
         content: |
@@ -207,9 +207,11 @@ hosts:
           see() { [ -z "$only" ] && [ $1 != ports ] && [ $1 != settings ] || [ "$only" = "$1" ]; }; only=$1
           if see link; then for i in lo eth0 eth1 eth2 eth4 farm guests; do ip -o link show up dev $i | grep -q . || { echo link; break; }; done; fi
           if see address; then [ -z "$(ip -o -4 addr show scope global)" ] || echo address; fi
-          if see ports; then for w in eth0:farm eth1:farm eth2:farm eth4:guests; do ip -o link show dev ${w%:*} | grep -q " master ${w#*:} " || { echo ports; break; }; done; fi
-          # A port that sends everything on: broadcasts, frames for hosts that the switch does not know, and frames for every other port.
-          if see settings; then for p in eth0 eth1 eth2; do
+          if see ports; then for w in eth0:farm eth1:farm eth2:farm eth4:guests; do ip -o link show dev ${w%:*} | grep -q " master ${w#*:} " || { echo ports; break; }; done; ip -o link show dev eth3 | grep master | grep -v " master farm " | sed 's/.*/ports/'; fi
+          # A port that sends everything on: broadcasts, frames for hosts that the switch does not know, and frames for every other port. A
+          # port that is in no switch has no settings. The spare port may be in none.
+          if see settings; then for p in eth0 eth1 eth2 eth3; do
+            ip -o link show dev $p | grep -q " master " || continue
             set -- $(bridge -d link show dev $p | grep -oE '(bcast_flood|mcast_flood|learning|flood|isolated|locked|neigh_suppress) (on|off)' | sort | xargs)
             [ "$*" = "bcast_flood on flood on isolated off learning on locked off mcast_flood on neigh_suppress off" ] || { echo settings; break; }
           done; fi
@@ -229,16 +231,18 @@ hosts:
           for p in eth0 eth1 eth2 eth3 eth4; do tc qdisc del dev $p root 2>/dev/null; ip link set $p down; ip -4 addr flush dev $p; ip link set $p mtu 1500; done
           for p in eth0 eth1; do tc qdisc replace dev $p root handle 1: prio && tc qdisc replace dev $p parent 1:2 netem delay 100ms limit 3 || exit 1; done
           ip link add farm type bridge forward_delay 200 max_age 600 mcast_snooping 0 ageing_time 1000; ip link set farm up
-          ip link set eth1 master farm; for p in eth0 eth2 eth3 eth4; do ip link set $p master farm up || exit 1; done
+          for p in eth0 eth2 eth3 eth4; do ip link set $p master farm up || exit 1; done; ip link set eth1 master farm
       /etc/lab/compare:
         content: |
           # Says what of this switch is not as the plan says, one word for each. With a word, only that. ports and settings have to be asked for.
           see() { [ -z "$only" ] && [ $1 != ports ] && [ $1 != settings ] || [ "$only" = "$1" ]; }; only=$1
           if see link; then for i in lo eth0 eth2 eth3 eth4 farm; do ip -o link show up dev $i | grep -q . || { echo link; break; }; done; fi
           if see address; then [ -z "$(ip -o -4 addr show scope global)" ] || echo address; fi
-          if see ports; then for w in eth0:farm eth2:farm eth3:farm eth4:farm; do ip -o link show dev ${w%:*} | grep -q " master ${w#*:} " || { echo ports; break; }; done; fi
-          # A port that sends everything on: broadcasts, frames for hosts that the switch does not know, and frames for every other port.
-          if see settings; then for p in eth0 eth2 eth3 eth4; do
+          if see ports; then for w in eth0:farm eth2:farm eth3:farm eth4:farm; do ip -o link show dev ${w%:*} | grep -q " master ${w#*:} " || { echo ports; break; }; done; ip -o link show dev eth1 | grep master | grep -v " master farm " | sed 's/.*/ports/'; fi
+          # A port that sends everything on: broadcasts, frames for hosts that the switch does not know, and frames for every other port. A
+          # port that is in no switch has no settings. The spare port may be in none.
+          if see settings; then for p in eth0 eth2 eth3 eth4 eth1; do
+            ip -o link show dev $p | grep -q " master " || continue
             set -- $(bridge -d link show dev $p | grep -oE '(bcast_flood|mcast_flood|learning|flood|isolated|locked|neigh_suppress) (on|off)' | sort | xargs)
             [ "$*" = "bcast_flood on flood on isolated off learning on locked off mcast_flood on neigh_suppress off" ] || { echo settings; break; }
           done; fi
@@ -378,8 +382,8 @@ faults:
       - {host: camera, run: "ip neigh flush dev eth0"}
       - {host: scales, run: "ip neigh flush dev eth0"}
       - {host: pump, run: "ip neigh flush dev eth0"}
-      - {host: pc, run: "ping -c 1 -W 1 10.6.8.99 >/dev/null; true"}
-      - {host: camera, run: "ping -c 1 -W 1 10.6.8.98 >/dev/null; true"}
+      - {host: pc, run: "ping -c 1 -W 1 10.6.8.30 >/dev/null; true"}
+      - {host: camera, run: "ping -c 1 -W 1 10.6.8.126 >/dev/null; true"}
     revert:
       - {host: switch-2, run: "ip link set eth1 down"}
       - {host: switch-1, run: "ip link set eth3 down"}
@@ -624,14 +628,14 @@ checks:
     expect: {stdout: ""}
   no-loop:
     description: >-
-      no question goes round through the two cables between the switches. Asks one, and counts those that come in from the spare cable. Tries
+      no question goes round through the two cables between the switches. Asks one, and counts those that come in from each cable. Tries
       again for a while, because STP needs some seconds to close a port
     host: switch-1
     run: |-
       ip -o link show up dev eth3 | grep -q " master farm " || { echo quiet; exit; }
       for i in 1 2 3 4; do
-        arping -D -q -c 1 -w 1 -I farm 10.6.8.99 >/dev/null 2>&1
-        timeout 4 tcpdump -n -i eth3 -Q in -c 12 arp >/dev/null 2>&1 || { echo quiet; exit; }
+        arping -D -q -c 1 -w 1 -I farm 10.6.8.30 >/dev/null 2>&1
+        [ -n "$(for p in eth2 eth3; do timeout 4 tcpdump -n -i $p -Q in -c 12 arp >/dev/null 2>&1 && echo $p & done; wait)" ] || { echo quiet; exit; }
         sleep 2
       done
       echo loop
@@ -656,6 +660,72 @@ checks:
     run: |-
       ip -o -4 addr show dev eth0 | tr -s ' '
     expect: {contains: "inet 10.6.8.126/25 "}
+  pump-has-4:
+    description: pump has 10.6.8.4/25, perhaps beside others
+    host: pump
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.4/25 "}
+  camera-has-130:
+    description: camera has 10.6.8.130/25, perhaps beside others
+    host: camera
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.130/25 "}
+  disk-has-127:
+    description: disk has 10.6.8.127/25, perhaps beside others
+    host: disk
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.127/25 "}
+  pc-has-26:
+    description: pc has 10.6.8.10/26, perhaps beside others
+    host: pc
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.10/26 "}
+  pc-other-prefix:
+    description: pc has its address with another prefix than that of the plan
+    host: pc
+    run: |-
+      ip -o -4 addr show dev eth0 | grep -o 'inet 10.6.8.10/[0-9]*' | grep -v '/25$'
+    expect: {contains: "inet"}
+  disk-other-prefix:
+    description: disk has its address with another prefix than that of the plan
+    host: disk
+    run: |-
+      ip -o -4 addr show dev eth0 | grep -o 'inet 10.6.8.126/[0-9]*' | grep -v '/25$'
+    expect: {contains: "inet"}
+  camera-other-prefix:
+    description: camera has its address with another prefix than that of the plan
+    host: camera
+    run: |-
+      ip -o -4 addr show dev eth0 | grep -o 'inet 10.6.8.30/[0-9]*' | grep -v '/25$'
+    expect: {contains: "inet"}
+  scales-other-prefix:
+    description: scales has its address with another prefix than that of the plan
+    host: scales
+    run: |-
+      ip -o -4 addr show dev eth0 | grep -o 'inet 10.6.8.20/[0-9]*' | grep -v '/25$'
+    expect: {contains: "inet"}
+  pump-other-prefix:
+    description: pump has its address with another prefix than that of the plan
+    host: pump
+    run: |-
+      ip -o -4 addr show dev eth0 | grep -o 'inet 10.6.8.40/[0-9]*' | grep -v '/25$'
+    expect: {contains: "inet"}
+  first-cable-1:
+    description: the port of the first cable is on at switch-1
+    host: switch-1
+    run: |-
+      ip -o link show up dev eth2
+    expect: {contains: "eth2"}
+  first-cable-2:
+    description: the port of the first cable is on at switch-2
+    host: switch-2
+    run: |-
+      ip -o link show up dev eth0
+    expect: {contains: "eth0"}
   pc-has-25:
     description: pc has 10.6.8.10/25, perhaps beside others
     host: pc

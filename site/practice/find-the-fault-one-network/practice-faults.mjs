@@ -3,6 +3,13 @@
 // What each field means stands in the page of Part 2: ../find-the-fault/practice-faults.mjs. place is what the page calls the network.
 import { machine } from '../../lessons/machine/machine.mjs';
 
+// The same three hints for each host that has another address than the plan: the right one with another prefix, one too many, and none.
+const moved = (host, Host, address, right, wrong) => [
+  [[`${host}-other-prefix`], `${Host} has ${address}, but not with <code>/25</code>, or not only. Without a number after the slash, Linux takes <code>/32</code>. Take the address with the other prefix away, and see that ${address} is there with <code>/25</code>.`],
+  [[right, `!${host}-address`], `${Host} has ${address}/25 now. But it still has another address beside it. Take that one away.`],
+  [[`!${right}`, `!${wrong}`], `The address that came with the fault is gone. But ${Host[0].toLowerCase()}${Host.slice(1)} does not have ${address}/25 yet.`],
+];
+
 export default {
   id: 'practice-1',
   scenario: 'practice-one-network',
@@ -15,7 +22,8 @@ export default {
   names: {pc: 'the pc', disk: 'the disk', camera: 'the camera', scales: 'the scales', pump: 'the pump'},
   // One lane, in this order: a host also learns from a question that it gets, so what the pc asks comes after what the pump asks.
   lanes: [['camera-reaches-disk', 'scales-reach-disk', 'pump-reaches-pc', 'disk-reaches-camera', 'disk-reaches-scales', 'pc-reaches-disk', 'pc-reaches-camera', 'pc-reaches-scales', 'pc-reaches-pump']],
-  hintChecks: ['pump-has-40', 'camera-has-30', 'disk-has-126', 'pc-has-25', 'scales-have-20', 'scales-have-30'],
+  hintChecks: ['pump-has-40', 'pump-has-4', 'pump-other-prefix', 'camera-has-30', 'camera-has-130', 'camera-other-prefix', 'disk-has-126', 'disk-has-127', 'disk-other-prefix', 'pc-has-25', 'pc-has-26',
+    'scales-have-20', 'scales-have-30', 'scales-other-prefix', 'first-cable-1', 'first-cable-2'],
   works: {
     'camera-reaches-disk': 'The camera asks for the disk, 10.6.8.126, and does not get every reply.',
     'scales-reach-disk': 'The scales ask for the disk, 10.6.8.126, and do not get every reply.',
@@ -63,7 +71,7 @@ export default {
   ],
   faults: [
     {key: 'scales-off', layer: 'link', lesson: ['1.4', 'A link that is down'],
-      say: 'I put a bag on the scales in the barn, and the pc shows no weight. The camera and the pump work.',
+      say: 'I put a bag on the scales in the barn, and the pc shows no weight. The pump works.',
       name: 'The interface of the scales was off',
       bad: ['scales-reach-disk', 'disk-reaches-scales', 'pc-reaches-scales', 'scales-link'],
       clue: 'On the scales, <code>eth0</code> has no <code>UP</code> between <code>&lt;</code> and <code>&gt;</code>. Which command turns an interface on?',
@@ -75,7 +83,7 @@ export default {
       name: 'The port of switch-1 for the cable to the barn was off',
       bad: ['camera-reaches-disk', 'scales-reach-disk', 'pump-reaches-pc', 'disk-reaches-camera', 'disk-reaches-scales', 'pc-reaches-camera', 'pc-reaches-scales', 'pc-reaches-pump', 'switch-1-link'],
       clue: 'On switch-1, <code>eth2</code> has no <code>UP</code> between <code>&lt;</code> and <code>&gt;</code>. It is the port of the cable to the barn. Turn it on.',
-      slips: [[['pc-reaches-camera', '!switch-1-link'], 'The barn works again, over the spare cable. But the first cable is still off, and the plan has it on. Turn off the spare cable again, and mend the first one.']],
+      slips: [[['pc-reaches-camera', '!first-cable-1'], 'The barn works again, over the spare cable. But the first cable is still off, and the plan has it on. Turn off the spare cable again, and mend the first one.']],
       find: ['The pc reaches the disk, and nobody in the barn. In the barn, the camera reaches the scales and the pump.', 'So all hosts are well, and the fault is in what they share: the cable between the switches.', '<em>bridge link</em> on switch-1 shows <code>eth2</code> without <code>UP</code>. This port was turned off.'],
       mend: [['switch-1', 'ip link set eth2 up']]},
     {key: 'pump-moved', layer: 'address', lesson: ['1.2', 'Ask for a reply with ping'],
@@ -83,7 +91,7 @@ export default {
       name: 'The pump had another address',
       bad: ['pc-reaches-pump', 'pump-address'],
       clue: 'The pump has 10.6.8.4, and the plan says 10.6.8.40. Give it the right address, and take the other one away.',
-      slips: [[['pump-has-40', '!pump-address'], 'The pump has 10.6.8.40/25 now. But it still has another address beside it. Take that one away.']],
+      slips: moved('pump', 'The pump', '10.6.8.40', 'pump-has-40', 'pump-has-4'),
       find: ['A ping from the pc to the pump says <em>Destination Host Unreachable</em>: nobody answers for 10.6.8.40.', 'The pump’s <code>eth0</code> is on, so look at its address: <em>ip addr</em> shows 10.6.8.4. The last digit is missing.'],
       mend: [['pump', 'ip addr add 10.6.8.40/25 dev eth0'], ['pump', 'ip addr del 10.6.8.4/25 dev eth0']]},
     {key: 'camera-outside', layer: 'address', lesson: ['3.2', 'Smaller subnets'],
@@ -91,7 +99,7 @@ export default {
       name: 'The camera had an address outside the network',
       bad: ['camera-reaches-disk', 'disk-reaches-camera', 'pc-reaches-camera', 'camera-address'],
       clue: 'The camera has 10.6.8.130, and the network ends at 10.6.8.127. The plan says 10.6.8.30. Give the camera this address, and take the other one away.',
-      slips: [[['camera-has-30', '!camera-address'], 'The camera has 10.6.8.30/25 now. But it still has another address beside it. Take that one away.']],
+      slips: moved('camera', 'The camera', '10.6.8.30', 'camera-has-30', 'camera-has-130'),
       find: ['A ping from the pc to the camera says <em>Destination Host Unreachable</em>. From the camera to the pc, it says <em>Network is unreachable</em>: for the camera, the pc is not local.', '<em>ip addr</em> on the camera shows 10.6.8.130/25. A <code>/25</code> has 128 addresses, so this network ends at 10.6.8.127, and the camera is in the next one.'],
       mend: [['camera', 'ip addr add 10.6.8.30/25 dev eth0'], ['camera', 'ip addr del 10.6.8.130/25 dev eth0']]},
     {key: 'disk-last', layer: 'address', lesson: ['3.3', 'Network and broadcast addresses'],
@@ -99,7 +107,7 @@ export default {
       name: 'The disk had the last address of the network',
       bad: ['camera-reaches-disk', 'scales-reach-disk', 'pc-reaches-disk', 'disk-address'],
       clue: 'The disk has 10.6.8.127. That is the last address of the network, and it is not for a host. The plan says 10.6.8.126. Give the disk this address, and take the other one away.',
-      slips: [[['disk-has-126', '!disk-address'], 'The disk has 10.6.8.126/25 now. But it still has another address beside it. Take that one away.']],
+      slips: moved('disk', 'The disk', '10.6.8.126', 'disk-has-126', 'disk-has-127'),
       find: ['A ping from the pc to the disk says <em>Destination Host Unreachable</em>: nobody answers for 10.6.8.126.', 'The disk’s <code>eth0</code> is on, and <em>ip addr</em> shows 10.6.8.127. It is the last one of the 128 addresses of the network, which means every host. So no host can have it for itself.'],
       mend: [['disk', 'ip addr add 10.6.8.126/25 dev eth0'], ['disk', 'ip addr del 10.6.8.127/25 dev eth0']]},
     {key: 'pc-prefix', layer: 'address', lesson: ['3.1', 'The prefix says who is local'],
@@ -107,15 +115,19 @@ export default {
       name: 'The pc had the prefix /26',
       bad: ['pc-reaches-disk', 'pc-address'],
       clue: 'The pc has <code>/26</code>. So its network ends at 10.6.8.63 for it, and the disk with 10.6.8.126 is not local. Give the pc its address with <code>/25</code>, and take the one with <code>/26</code> away.',
-      slips: [[['pc-has-25', '!pc-address'], 'The pc has 10.6.8.10/25 now. But it still has another address beside it, or the same one with another prefix. Take that one away.']],
+      slips: [[['pc-has-25', '!pc-address'], 'The pc has 10.6.8.10/25 now. But it still has another address beside it, or the same one with another prefix. Take that one away.'],
+        [['!pc-has-25', '!pc-has-26'], 'The address with <code>/26</code> is gone. But the pc does not have 10.6.8.10/25 yet. Without a number after the slash, Linux takes <code>/32</code>.']],
       find: ['A ping from the pc to the disk says <em>Network is unreachable</em>. So the pc sends nothing: for the pc, the disk is not local. The camera reaches the disk.', '<em>ip addr</em> on the pc shows <code>/26</code>. That makes a network of 64 addresses, which ends at 10.6.8.63. The camera, the scales and the pump are inside, and the disk is not.'],
       mend: [['pc', 'ip addr add 10.6.8.10/25 dev eth0'], ['pc', 'ip addr del 10.6.8.10/26 dev eth0']]},
     {key: 'scales-twin', layer: 'address', lesson: ['2.5', 'Two hosts with one address'],
-      say: 'I put a bag on the scales in the barn, and the pc shows no weight. The camera and the pump work.',
+      say: 'I put a bag on the scales in the barn, and the pc shows no weight. The pump works.',
       name: 'The scales had the camera’s address',
       bad: ['disk-reaches-scales', 'pc-reaches-scales', 'scales-address'],
       clue: 'The scales have 10.6.8.30. That is the camera’s address, so two hosts have it now, and nobody has 10.6.8.20. Give the scales their own address, and take the camera’s away.',
-      slips: [[['scales-have-20', 'scales-have-30'], 'The scales have their own address now. But they still have the camera’s, too, so both answer for 10.6.8.30. Take it away from the scales.']],
+      slips: [[['scales-have-20', 'scales-have-30'], 'The scales have their own address now. But they still have the camera’s, too, so both answer for 10.6.8.30. Take it away from the scales.'],
+        [['scales-other-prefix'], 'The scales have 10.6.8.20, but not with <code>/25</code>, or not only. Without a number after the slash, Linux takes <code>/32</code>. Take the address with the other prefix away, and see that 10.6.8.20 is there with <code>/25</code>.'],
+        [['scales-have-20', '!scales-address'], 'The scales have 10.6.8.20/25 now. But they still have another address beside it. Take that one away.'],
+        [['!scales-have-20', '!scales-have-30'], 'The camera’s address is gone from the scales. But the scales do not have 10.6.8.20/25 yet.']],
       find: ['A ping from the pc to the scales says <em>Destination Host Unreachable</em>: nobody answers for 10.6.8.20.', 'The scales’ <code>eth0</code> is on, and <em>ip addr</em> shows 10.6.8.30. The plan gives this address to the camera. So two hosts answer for it, and a reply from 10.6.8.30 can come from the wrong one.'],
       mend: [['scales', 'ip addr add 10.6.8.20/25 dev eth0'], ['scales', 'ip addr del 10.6.8.30/25 dev eth0']]},
     {key: 'pc-old-entry', layer: 'hardware', lesson: ['2.3', 'ARP asks who has an address'],
@@ -155,9 +167,9 @@ export default {
       name: 'The spare cable was on, and made a loop',
       bad: ['camera-reaches-disk', 'scales-reach-disk', 'pump-reaches-pc', 'disk-reaches-camera', 'disk-reaches-scales', 'pc-reaches-camera', 'pc-reaches-scales', 'pc-reaches-pump', 'no-loop'],
       clue: 'Both cables between the switches are on, so each question goes round in a circle. The plan has the spare cable off. Turn off one of its ports: <code>eth3</code> on switch-1, or <code>eth1</code> on switch-2.',
-      slips: [[['no-loop', '!switch-1-link'], 'The loop is gone. But a port of switch-1 is off that the plan has on. When the first cable is off, the farm uses the spare one. Turn off the spare cable first, and then turn the first one on again.', 'link'],
-        [['no-loop', '!switch-2-link'], 'The loop is gone. But a port of switch-2 is off that the plan has on. When the first cable is off, the farm uses the spare one. Turn off the spare cable first, and then turn the first one on again.', 'link']],
-      find: ['The pc reaches nobody in the barn, and even some pings to the disk get lost. So the fault is in what they all share: the switches and their cables.', '<em>tcpdump -n -c 5 arp</em> on the pc shows the same question again and again, many times a second. A broadcast goes round in a loop.', '<em>bridge link</em> on switch-1 shows <code>eth3</code> with <code>UP</code>. That is the port of the spare cable, and the plan has it off.'],
+      slips: [[['no-loop', '!first-cable-1'], 'The loop is gone. But the first cable is off at switch-1, so the farm uses the spare one. Turn off the spare cable first, and then turn the first one on again.', 'link'],
+        [['no-loop', '!first-cable-2'], 'The loop is gone. But the first cable is off at switch-2, so the farm uses the spare one. Turn off the spare cable first, and then turn the first one on again.', 'link']],
+      find: ['The pc reaches nobody in the barn, and even a ping to the disk can get lost. So the fault is in what they all share: the switches and their cables.', '<em>tcpdump -n -c 20 arp</em> on the pc shows the same questions again and again, many times a second. A broadcast goes round in a loop.', '<em>bridge link</em> on switch-1 shows <code>eth3</code> with <code>UP</code>. That is the port of the spare cable, and the plan has it off.'],
       mend: [['switch-1', 'ip link set eth3 down']]},
   ],
 };
