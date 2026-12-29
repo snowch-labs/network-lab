@@ -7,14 +7,14 @@
 <title>16.2 One request, four layers · Chapter 16 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=7116183f2657">
-<link rel="stylesheet" href="../../shell/app-status.css?v=7116183f2657">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=7116183f2657">
-<link rel="stylesheet" href="../../network-lab.css?v=7116183f2657">
-<script src="../../theme.js?v=7116183f2657"></script>
-<script src="../machine/libv86.js?v=7116183f2657"></script>
-<script type="module" src="lesson.mjs?v=7116183f2657"></script>
-<script type="module" src="../../app.mjs?v=7116183f2657"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css">
+<link rel="stylesheet" href="../../shell/app-status.css">
+<link rel="stylesheet" href="../../shell/course-offline.css">
+<link rel="stylesheet" href="../../network-lab.css">
+<script src="../../theme.js"></script>
+<script src="../machine/libv86.js"></script>
+<script type="module" src="lesson.mjs"></script>
+<script type="module" src="../../app.mjs"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Lesson 2 of 7</span></p>
@@ -73,7 +73,7 @@
 <div class="lesson-explain" data-explain>
 <p>This is the output of one run:</p><pre class="output output-fixed">08:55:41.395600 fe:16:c6:44:e6:b7 &gt; 32:cd:5b:33:5a:19, ethertype IPv4 (0x0800), length 131: 10.0.1.10.40486 &gt; 10.0.2.80.80: Flags [P.], seq 1953759013:1953759090, ack 2246779729, win 64240, length 77: HTTP: GET / HTTP/1.1</pre><p>The first <em>length</em> is that of the frame, and the second is that of the text. The line shows all four layers, from the outside to the inside. tcpdump prints a few more lines around it, on how it listens and how many packets it saw.</p>
 <p><strong>It goes on from the envelope of 2.2.</strong> There, an IP packet was the letter in the envelope of a frame. Now there is a letter in the letter in the letter. Each <strong>layer</strong> puts what it gets from the one above into an envelope of its own, with a header on it:</p>
-<div class="table-box"><table>
+<div class="table-box table-tight"><table>
 <thead><tr><th>Layer</th><th>What it adds</th><th>Who it is for</th><th>In this line</th></tr></thead>
 <tbody>
 <tr><td>7, HTTP</td><td>The text, 77 bytes</td><td>A site, by its name</td><td><em>GET / HTTP/1.1</em></td></tr>

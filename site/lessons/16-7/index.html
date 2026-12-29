@@ -7,14 +7,14 @@
 <title>16.7 The visitor is sent on · Chapter 16 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=29f11f2c6a68">
-<link rel="stylesheet" href="../../shell/app-status.css?v=29f11f2c6a68">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=29f11f2c6a68">
-<link rel="stylesheet" href="../../network-lab.css?v=29f11f2c6a68">
-<script src="../../theme.js?v=29f11f2c6a68"></script>
-<script src="../machine/libv86.js?v=29f11f2c6a68"></script>
-<script type="module" src="lesson.mjs?v=29f11f2c6a68"></script>
-<script type="module" src="../../app.mjs?v=29f11f2c6a68"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css">
+<link rel="stylesheet" href="../../shell/app-status.css">
+<link rel="stylesheet" href="../../shell/course-offline.css">
+<link rel="stylesheet" href="../../network-lab.css">
+<script src="../../theme.js"></script>
+<script src="../machine/libv86.js"></script>
+<script type="module" src="lesson.mjs"></script>
+<script type="module" src="../../app.mjs"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Lesson 7 of 7</span></p>
@@ -89,7 +89,7 @@
 </ul>
 <h3>Where you meet this again</h3>
 <p>You recognise it like this: <strong>the first connection works, and then the client fails at an address that nobody typed.</strong> Many services give their clients another address to go to. You need not know them now. Each has a setting for the address that it gives out:</p>
-<div class="table-box"><table>
+<div class="table-box table-tight"><table>
 <thead><tr><th>Service, and what it tells the client</th><th>Setting</th></tr></thead>
 <tbody>
 <tr><td><strong>Kafka:</strong> the address of every broker</td><td><code>advertised.<wbr>listeners</code></td></tr>

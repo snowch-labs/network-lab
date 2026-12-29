@@ -7,14 +7,14 @@
 <title>16.4 When the check fails · Chapter 16 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=0fb7ceea1c69">
-<link rel="stylesheet" href="../../shell/app-status.css?v=0fb7ceea1c69">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=0fb7ceea1c69">
-<link rel="stylesheet" href="../../network-lab.css?v=0fb7ceea1c69">
-<script src="../../theme.js?v=0fb7ceea1c69"></script>
-<script src="../machine/libv86.js?v=0fb7ceea1c69"></script>
-<script type="module" src="lesson.mjs?v=0fb7ceea1c69"></script>
-<script type="module" src="../../app.mjs?v=0fb7ceea1c69"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css">
+<link rel="stylesheet" href="../../shell/app-status.css">
+<link rel="stylesheet" href="../../shell/course-offline.css">
+<link rel="stylesheet" href="../../network-lab.css">
+<script src="../../theme.js"></script>
+<script src="../machine/libv86.js"></script>
+<script type="module" src="lesson.mjs"></script>
+<script type="module" src="../../app.mjs"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Lesson 4 of 7</span></p>
@@ -73,7 +73,7 @@
 <div class="lesson-explain" data-explain>
 <p>This is the output of one run:</p><pre class="output output-fixed">curl: (60) SSL: no alternative certificate subject name matches target host name 'museum.test'</pre><p>Below its error, curl prints a few lines on where to read more. They are the same each time, so the course leaves them out.</p>
 <p><strong>curl tests three things, and its error says which one failed.</strong> <em>Subject alternative names</em> are the names in a certificate. So this error says: none of them is museum.test.</p>
-<div class="table-box"><table>
+<div class="table-box table-tight"><table>
 <thead><tr><th>Question</th><th>Error of curl</th><th>Where to mend it</th></tr></thead>
 <tbody>
 <tr><td>Has somebody that I trust signed it?</td><td><em>self-signed certificate</em>, or <em>unable to get local issuer certificate</em></td><td>The server sends the wrong certificate, or not the whole chain. Or a CA is missing on your list</td></tr>
