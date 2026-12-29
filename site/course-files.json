@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "40ece0e32fb11dc31885ab7e8dd429fc43a3d7638672db32f16fadb9858c2540",
+ "id": "1ff34efdf02caa56057dac4866a06ea762750960f10c4e797366031fd883ee6e",
  "runtime": null,
- "bytes": 51987818,
+ "bytes": 52106516,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -105,6 +105,11 @@
    "sha256": "5ca0260ce12e66ed62f7f55f03adc2c3818ec97eac842dac0d9b6cdddbcdc603"
   },
   {
+   "path": "chapters/tcp-loss/index.html",
+   "bytes": 4319,
+   "sha256": "34e4c90941da5b35f8feb04f78cfbdceb6700c57c1e168578fc5e57d381865e9"
+  },
+  {
    "path": "chapters/tunnels/index.html",
    "bytes": 4669,
    "sha256": "51f8968faa9a1b0535dab345d5f5330a5de5ab34bb4910107e22da4c1f8d2e63"
@@ -117,7 +122,7 @@
   {
    "path": "course.json",
    "bytes": 43,
-   "sha256": "e4354dd6f5f5cf2b3b6de196b2d7c8257643706c05294863f0eedae3f498f659"
+   "sha256": "51a333455b4953a2d6e7097b136d23938254c61115c687347e481b0303662e86"
   },
   {
    "path": "home.mjs",
@@ -136,8 +141,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 23296,
-   "sha256": "8517f64b798b60db98e49ea369aadbec99945c67862a1b6fe36773a7be27f760"
+   "bytes": 23769,
+   "sha256": "2790393221aad65de353524eec6ff8b4c0d02d07fd0751b2e6a4c0f0299a315f"
   },
   {
    "path": "lab.mjs",
@@ -438,6 +443,46 @@
    "path": "lessons/13-task/lesson.mjs",
    "bytes": 6054,
    "sha256": "b27514cf837fe01cd29cd3d5a1edf8f173ad1dc67d20d0f7650ffa52a19d299b"
+  },
+  {
+   "path": "lessons/14-1/index.html",
+   "bytes": 16947,
+   "sha256": "9342ba1acb1eb942422524866ba1b1dacd7340476f4d6e81cb14b2e6fd9217c7"
+  },
+  {
+   "path": "lessons/14-1/lesson.mjs",
+   "bytes": 2563,
+   "sha256": "20156b57098a231c5617c7c7a34d571c14930e72281d1a22a52a0b8357b2e70d"
+  },
+  {
+   "path": "lessons/14-2/index.html",
+   "bytes": 17752,
+   "sha256": "5846d1a8da828570801cc853d674859e460adef97d4c5b44451e86e9a2822069"
+  },
+  {
+   "path": "lessons/14-2/lesson.mjs",
+   "bytes": 2247,
+   "sha256": "25c1a7cf8136af09f311c7438d9da5fa50e3bbd307a314f6daca87a331469b61"
+  },
+  {
+   "path": "lessons/14-3/index.html",
+   "bytes": 16712,
+   "sha256": "4a0f78564f3eb0b8b748531350b0e8cc759817f178ea932488245bf846e7a16e"
+  },
+  {
+   "path": "lessons/14-3/lesson.mjs",
+   "bytes": 2302,
+   "sha256": "dab16543ff97152f60d619e58b72655b9578a43cd8256b2ae84ca6b4aed4df02"
+  },
+  {
+   "path": "lessons/14-task/index.html",
+   "bytes": 8813,
+   "sha256": "7ff1c225bbbbed9a45f939fa5a27432aeaeeb625a04b40bd61e90dfa55d6894a"
+  },
+  {
+   "path": "lessons/14-task/lesson.mjs",
+   "bytes": 4272,
+   "sha256": "16aba6c6e8e4623ff51eab8bf80adb4d1a8744047da2cebfb1391f63a0ee1022"
   },
   {
    "path": "lessons/17-1/index.html",
@@ -2318,6 +2363,41 @@
    "path": "networks/long-way-round.tar.gz",
    "bytes": 6436,
    "sha256": "06e99255cd4eac92caf892fb6137d1f622996305eea05fb2721f76deb75b3e38"
+  },
+  {
+   "path": "networks/loss-both-ends.tar.gz",
+   "bytes": 4805,
+   "sha256": "bd5c18f53e01be577c2cc31cb3834836ef0f406af91806181e5e141d1c813e92"
+  },
+  {
+   "path": "networks/loss-cable-out.tar.gz",
+   "bytes": 4938,
+   "sha256": "2f7dc838d2d1a853bc2c733e78957b29a4beea761db461ee2cf0c2cb2bd1e835"
+  },
+  {
+   "path": "networks/loss-on-the-way.tar.gz",
+   "bytes": 6747,
+   "sha256": "12a427c8c37bbeac925854397f10adae7dc805f9214e91bd699e0e52f1b5013c"
+  },
+  {
+   "path": "networks/loss-one-of-six.tar.gz",
+   "bytes": 5674,
+   "sha256": "11c2e438dd8c253c948eb01521e3fb68a9246b7bfa868d59d97043bfacc9f1b3"
+  },
+  {
+   "path": "networks/loss-radio-hour.tar.gz",
+   "bytes": 6325,
+   "sha256": "0c841547ec95e1f229b3914e7668364b0b562dd13836c716f40d3132197b2d62"
+  },
+  {
+   "path": "networks/loss-three-cables.tar.gz",
+   "bytes": 7265,
+   "sha256": "f233ba32829e5611f8a8a188a5d28e0b227772c0372537f13f85cf9329140f7d"
+  },
+  {
+   "path": "networks/loss-three-lines.tar.gz",
+   "bytes": 6638,
+   "sha256": "86c9d8f7ddb0b73db300dda2494158d8b82a7d7830a0d312c2307d0bfb94d7d6"
   },
   {
    "path": "networks/mtu-firewall.tar.gz",

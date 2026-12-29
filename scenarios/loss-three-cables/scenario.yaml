@@ -1,0 +1,141 @@
+# A server that sends its prices to three shops, over a cable to each: the network to fix in lesson 14.2.
+#
+#   north 10.7.1.20 --+
+#   east  10.7.1.30 --+-- shops ---- server 10.7.1.80
+#   south 10.7.1.40 --+
+#         till listens at TCP port 6001
+#
+# Two shops drop some packets of the server, as a bad cable would. They count the packets of each connection, so that the same ones
+# get lost each time: one for east, and three for south. /srv/prices.pcap on the server is the recording. When somebody writes
+# the name of a shop into /etc/prices/new-cable, the technician puts in a new cable there: the server tells the shop so with a
+# packet to UDP port 9, and the shop drops nothing more. Then the server sends its prices and records the packets again.
+version: 1
+name: loss-three-cables
+title: One of three cables
+description: A server that sends prices to three shops. The cable to one of them loses many packets.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  till:
+    description: shows the prices that come over TCP to port 6001. The shop does not answer ping
+    start: 'echo 1 > /proc/sys/net/ipv4/icmp_echo_ignore_all; mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/till; setsid /run/bin/till -u TCP4-LISTEN:6001,reuseaddr,fork OPEN:/srv/till.txt,creat,trunc >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x till; echo 0 > /proc/sys/net/ipv4/icmp_echo_ignore_all'
+    check: 'ss -lnt "sport = :6001" | grep -q LISTEN'
+  loses-one:
+    description: loses one packet of a connection
+    start: |-
+      echo 1 > /proc/sys/net/netfilter/nf_conntrack_acct
+      nft -f - <<'EOF'
+      table ip cable {
+        set renewed { type ipv4_addr; flags dynamic; }
+        chain in {
+          type filter hook input priority 0;
+          udp dport 9 add @renewed { ip saddr }
+          ip saddr != @renewed tcp dport 6001 ct original packets 5 drop
+        }
+      }
+      EOF
+    stop: 'nft delete table ip cable'
+    check: 'nft list table ip cable'
+  loses-many:
+    description: loses three packets of a connection
+    start: |-
+      echo 1 > /proc/sys/net/netfilter/nf_conntrack_acct
+      nft -f - <<'EOF'
+      table ip cable {
+        set renewed { type ipv4_addr; flags dynamic; }
+        chain in {
+          type filter hook input priority 0;
+          udp dport 9 add @renewed { ip saddr }
+          ip saddr != @renewed tcp dport 6001 ct original packets { 3, 6, 8 } drop
+        }
+      }
+      EOF
+    stop: 'nft delete table ip cable'
+    check: 'nft list table ip cable'
+  prices:
+    description: sends five prices to each shop and records the packets. When a shop gets a new cable, it does so again
+    start: |-
+      cat > /run/round.sh <<'EOF'
+      tcpdump -n -U -Z root -w /run/new.pcap tcp >/dev/null 2>&1 </dev/null & t=$!
+      sleep 0.7
+      for a in 20 30 40; do
+        (sleep 1; for p in apple pear plum bread milk; do echo "$p 1.20"; sleep 0.7; done) | timeout 10 socat -u - TCP4:10.7.1.$a:6001,nodelay & w="$w $!"
+      done
+      wait $w; kill $t; mv /run/new.pcap /srv/prices.pcap
+      EOF
+      cat > /run/technician.sh <<'EOF'
+      while sleep 0.5; do
+        read -r n < /etc/prices/new-cable; [ "$n" = "$old" ] && continue; old=$n; a=
+        case "$n" in [Nn][Oo][Rr][Tt][Hh]|10.7.1.20) a=20;; [Ee][Aa][Ss][Tt]|10.7.1.30) a=30;; [Ss][Oo][Uu][Tt][Hh]|10.7.1.40) a=40;; esac
+        [ "$a" ] && echo new | socat -u - UDP4:10.7.1.$a:9 && sh /run/round.sh; echo "$n" > /run/round
+      done
+      EOF
+      sh /run/round.sh; setsid sh -c 'old=none; . /run/technician.sh' >/dev/null 2>&1 </dev/null & echo $! >/run/technician.pid; while [ ! -s /srv/prices.pcap ]; do sleep 0.2; done
+    stop: 'kill $(cat /run/technician.pid)'
+    check: 'kill -0 $(cat /run/technician.pid)'
+
+networks:
+  shops: {subnet: 10.7.1.0/24, description: "the cables to the shops"}
+
+hosts:
+  north:
+    description: a shop
+    networks: {shops: 10.7.1.20}
+    services: [plain-tcp, till]
+    private_dirs: [/srv]
+  east:
+    description: a shop
+    networks: {shops: 10.7.1.30}
+    services: [plain-tcp, till, loses-one]
+    private_dirs: [/srv]
+  south:
+    description: a shop
+    networks: {shops: 10.7.1.40}
+    services: [plain-tcp, till, loses-many]
+    private_dirs: [/srv]
+  server:
+    description: sends the prices to the shops
+    networks: {shops: 10.7.1.80}
+    services: [plain-tcp, prices]
+    private_dirs: [/srv, /etc/prices]
+    files:
+      /etc/prices/new-cable: {content: "none\n"}
+
+faults:
+  bad-cable:
+    description: one cable loses many packets. The network is built with this fault
+    apply:
+      - {host: server, run: "echo none > /etc/prices/new-cable"}
+    revert:
+      - {host: server, run: "echo south > /etc/prices/new-cable; sleep 6"}
+
+checks:
+  bad-cable-is-new:
+    description: in the newest recording, the server sent nothing to south twice
+    host: server
+    run: |-
+      read -r n < /etc/prices/new-cable; for i in $(seq $((12 * LAB_TIMEOUT_SCALE))); do [ "$n" = "none" ] || [ "$(cat /run/round 2>/dev/null)" = "$n" ] && break; sleep 0.5; done
+      tcpdump -n -r /srv/prices.pcap dst 10.7.1.40 2>/dev/null | sed -n 's/.*\(seq [0-9]*:[0-9]*\).*/\1/p' | sort | uniq -c | awk '$1 > 1 {bad = 1} {n++} END {if (n >= 5 && !bad) print "clean"}'
+    timeout: 60
+    expect: {stdout: "clean"}
+  file-says-north:
+    description: the last new cable is for north
+    host: server
+    run: head -n 1 /etc/prices/new-cable | tr A-Z a-z
+    expect: {regex: "^(north|10.7.1.20)$"}
+  file-says-east:
+    description: the last new cable is for east
+    host: server
+    run: head -n 1 /etc/prices/new-cable | tr A-Z a-z
+    expect: {regex: "^(east|10.7.1.30)$"}
+  file-says-south:
+    description: the last new cable is for south
+    host: server
+    run: head -n 1 /etc/prices/new-cable | tr A-Z a-z
+    expect: {regex: "^(south|10.7.1.40)$"}

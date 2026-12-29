@@ -391,12 +391,22 @@ socat turns keepalive on (`keepalive,keepidle=N,keepintvl=N,keepcnt=N`), and eac
 
 ### 14. Loss and retransmission
 
+**Written:** [chapters/tcp-loss.md](chapters/tcp-loss.md).
+
+New commands: `ping -i SECONDS`, `tc qdisc show`, `tc qdisc del dev INTERFACE root` and `tc qdisc replace dev INTERFACE root netem loss PERCENT` (14.1), and `tcpdump -ttttt` (14.3).
+New words: netem (14.1), retransmission (14.2), retransmission timeout (14.3). In tc: *qdisc*, *noqueue*, *netem*, *root*, *refcnt*, *limit* and *loss* in a sentence each (14.1), for chapter 25. In tcpdump: a repeated `ack` (14.2), and `sack 1 {…}` in a sentence (14.2). In ss: `timer:(on,…)` (14.3). The setting `tcp_retries2` is the answer of the task's manual question.
+
+Relies on: ping's statistics and `-q` (1.2, 2.1), reading a manual page (2.1), tcpdump (2.2, 2.4), the default route (5.2), `sysctl` (5.4), `cat` (8.2), `echo LINE > FILE` (8.3), address translation (9.1), tcpdump's filter word `host` (12.4), a connection and its flags (13.1), `tcpdump -r`, `seq` and `ack` (13.2), and `ss -tno` (13.5).
+
+Tried in the guest: `ss -ti` shows *retrans:0/1* among about thirty other words, so 14.2 counts retransmissions in recordings of tcpdump. The lessons of chapter 15 can bring `ss -ti` in with the words that they need.
+`ct original packets N drop` in a rule of nft, with `nf_conntrack_acct` at 1, loses the same packet of a connection each time. Linux puts small packets together when it sends them again, unless they are as large as the other end allows.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 14.1 Losing packets on purpose | `tc netem loss` drops packets on a link | Find the lossy link |
-| 14.2 TCP sends again | Retransmissions in tcpdump and `ss -ti` | Count the retransmissions |
-| 14.3 Waiting longer each time | The retransmission timeout doubles | Predict when the next retry comes |
-| Task | Measure the loss on a path | |
+| 14.1 200 requests over a bad link | ping counts a loss in either direction, and only many requests show how much gets lost. netem loses packets on purpose | A forgotten setting of netem on one of two routers: find it with ping, and take it away |
+| 14.2 The second of six packets | The other end repeats its `ack`, and TCP sends only the missing packet again | One of three cables loses many packets: count the retransmissions |
+| 14.3 A message without an answer | Without an answer TCP waits, and each wait is twice as long as the one before | A radio is on for one second: work out when the next try comes |
+| Task | Measure the loss of three lines, and send over the best one. Then find in the manual the setting for how often TCP tries | |
 
 ### 15. Throughput and congestion control
 

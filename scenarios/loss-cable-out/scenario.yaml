@@ -1,0 +1,49 @@
+# One message that never gets an answer: the example of lesson 14.3.
+#
+#   pc ---- lan ---- station
+#   10.0.1.10        10.0.1.80      log listens at TCP port 5001
+#
+# The connection opens. Then the station gets nothing more from it, as if a cable had been pulled out behind it, and the pc sends
+# one message of six bytes. /srv/pc.pcap on the pc is the recording. The pc goes on trying for a quarter of an hour.
+version: 1
+name: loss-cable-out
+title: No answer
+description: A pc whose message gets no answer, because the cable is out.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  log:
+    description: listens at TCP port 5001. After the connection is open, the station drops every packet that comes for it
+    start: |-
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/log; setsid /run/bin/log -u TCP4-LISTEN:5001,reuseaddr,fork OPEN:/srv/log.txt,creat,trunc >/dev/null 2>&1 </dev/null &
+      nft add table ip cable && nft add chain ip cable out '{ type filter hook input priority 0; }' && nft add rule ip cable out 'tcp dport 5001 tcp flags & psh != 0 drop'
+    stop: 'pkill -x log; nft delete table ip cable'
+    check: 'ss -lnt "sport = :5001" | grep -q LISTEN'
+  message:
+    description: sends one message, keeps the connection open, and records the packets
+    start: |-
+      setsid tcpdump -n -U -Z root -w /srv/pc.pcap tcp >/dev/null 2>&1 </dev/null & sleep 1
+      setsid sh -c "(echo hello; exec sleep 1000000) | socat -u - TCP4:10.0.1.80:5001,nodelay" >/dev/null 2>&1 </dev/null & echo $! >/run/message.pid
+      sleep 4
+    stop: 'kill $(cat /run/message.pid); pkill tcpdump'
+    check: 'kill -0 $(cat /run/message.pid)'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the pc and the station"}
+
+hosts:
+  station:
+    description: does not hear the pc
+    networks: {lan: 10.0.1.80}
+    services: [plain-tcp, log]
+    private_dirs: [/srv]
+  pc:
+    description: sends the message
+    networks: {lan: 10.0.1.10}
+    services: [plain-tcp, message]
+    private_dirs: [/srv]

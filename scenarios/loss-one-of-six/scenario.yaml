@@ -1,0 +1,67 @@
+# Six packets over one connection, and the second one is lost: the example of lesson 14.2.
+#
+#   pc ---- lan ---- r1 ---- shore ---- station      log listens at TCP port 5001
+#   10.0.1.10   10.0.1.1  10.0.2.1     10.0.2.80
+#
+# r1 counts the packets of the pc in each connection, and drops the fourth: the second one with text. It goes through when it
+# comes again, because then it is a later one. So this happens the same way each time. The station takes at most 100 bytes in one
+# packet (advmss), so that TCP cannot put several of the six into one when it sends again. Its answers take 150 ms, so that all six
+# are on their way before the first answer comes. /srv/pc.pcap on the pc and
+# /srv/station.pcap on the station are the recordings.
+version: 1
+name: loss-one-of-six
+title: The second of six packets
+description: A pc that sends six packets to a station, through a router that loses the second one.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  log:
+    description: writes what comes over TCP to port 5001 into /srv/log.txt, and records the packets
+    start: |-
+      ip route replace 10.0.1.0/24 via 10.0.2.1 advmss 100; tc qdisc replace dev eth0 root netem delay 150ms; setsid tcpdump -n -U -Z root -w /srv/station.pcap tcp >/dev/null 2>&1 </dev/null &
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/log; setsid /run/bin/log -u TCP4-LISTEN:5001,reuseaddr,fork OPEN:/srv/log.txt,creat,trunc >/dev/null 2>&1 </dev/null &
+    stop: 'pkill -x log; pkill tcpdump'
+    check: 'ss -lnt "sport = :5001" | grep -q LISTEN'
+  one-lost:
+    description: drops the fourth packet of the pc in each connection
+    start: "echo 1 > /proc/sys/net/netfilter/nf_conntrack_acct; nft add table ip line && nft add chain ip line lose '{ type filter hook forward priority 0; }' && nft add rule ip line lose tcp dport 5001 ct original packets 4 drop"
+    stop: 'nft delete table ip line'
+    check: 'nft list table ip line'
+  report:
+    description: sends six pieces of 100 bytes over one connection, keeps it open, and records the packets
+    start: |-
+      setsid tcpdump -n -U -Z root -w /srv/pc.pcap tcp >/dev/null 2>&1 </dev/null & sleep 1
+      setsid sh -c "(cat /srv/report.txt; exec sleep 1000000) | socat -u -b 100 - TCP4:10.0.2.80:5001,nodelay" >/dev/null 2>&1 </dev/null & echo $! >/run/report.pid
+      sleep 1
+    stop: 'kill $(cat /run/report.pid); pkill tcpdump'
+    check: 'kill -0 $(cat /run/report.pid)'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the pc"}
+  shore: {subnet: 10.0.2.0/24, description: "the network of the station"}
+
+hosts:
+  station:
+    description: writes down what the pc sends
+    networks: {shore: 10.0.2.80}
+    gateway: 10.0.2.1
+    services: [plain-tcp, log]
+    private_dirs: [/srv]
+  r1:
+    description: loses one packet
+    networks: {lan: 10.0.1.1, shore: 10.0.2.1}
+    forwarding: true
+    services: [plain-tcp, one-lost]
+  pc:
+    description: sends the six packets
+    networks: {lan: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [plain-tcp, report]
+    private_dirs: [/srv]
+    files:
+      /srv/report.txt: {content: "packet 1, line 1 of 4...\npacket 1, line 2 of 4...\npacket 1, line 3 of 4...\npacket 1, line 4 of 4...\npacket 2, line 1 of 4...\npacket 2, line 2 of 4...\npacket 2, line 3 of 4...\npacket 2, line 4 of 4...\npacket 3, line 1 of 4...\npacket 3, line 2 of 4...\npacket 3, line 3 of 4...\npacket 3, line 4 of 4...\npacket 4, line 1 of 4...\npacket 4, line 2 of 4...\npacket 4, line 3 of 4...\npacket 4, line 4 of 4...\npacket 5, line 1 of 4...\npacket 5, line 2 of 4...\npacket 5, line 3 of 4...\npacket 5, line 4 of 4...\npacket 6, line 1 of 4...\npacket 6, line 2 of 4...\npacket 6, line 3 of 4...\npacket 6, line 4 of 4...\n"}

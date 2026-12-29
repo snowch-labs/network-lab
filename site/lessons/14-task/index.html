@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task: Three lines for one office · Chapter 14 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=c58c1368d6c0">
+<link rel="stylesheet" href="../../shell/app-status.css?v=c58c1368d6c0">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=c58c1368d6c0">
+<link rel="stylesheet" href="../../network-lab.css?v=c58c1368d6c0">
+<script src="../../theme.js?v=c58c1368d6c0"></script>
+<script src="../machine/libv86.js?v=c58c1368d6c0"></script>
+<script type="module" src="lesson.mjs?v=c58c1368d6c0"></script>
+<script type="module" src="../../app.mjs?v=c58c1368d6c0"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tcp-loss/">Chapter 14: Loss and retransmission</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tcp-loss-task">
+<h1 aria-describedby="lesson-place">Task Three lines for one office</h1>
+<div class="intro">
+<p>An office has three lines to its provider. Since this morning everything is slow. The people say that packets get lost.</p><p>No line is perfect: each of the three loses some packets. r1 is your router, and it sends everything over line-a. The router r2 at the other end belongs to the provider, and you have no terminal there.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The office, its three lines, and the server. On each line r1 has the address that ends in 1.</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 190" role="img" aria-label="The pc has 10.7.1.10 in the office, and r1 has 10.7.1.1 there. Three lines lead from r1 to r2. On line-a r2 has 10.7.2.2, on line-b 10.7.3.2, and on line-c 10.7.4.2. r1 has the address that ends in 1 on each. Behind r2 stands the server, at 10.7.8.80."><line class="net-wire" x1="92" y1="88" x2="140" y2="88"/><line class="net-wire" x1="200" y1="38" x2="360" y2="38"/><line class="net-wire" x1="200" y1="88" x2="360" y2="88"/><line class="net-wire" x1="200" y1="138" x2="360" y2="138"/><line class="net-wire" x1="420" y1="88" x2="468" y2="88"/><rect class="net-box" x="12" y="68" width="80" height="40" rx="8"/><text class="net-name" x="52" y="94" text-anchor="middle">pc</text><text class="net-addr" x="52" y="132" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="140" y="14" width="60" height="148" rx="8"/><text class="net-name" x="170" y="94" text-anchor="middle">r1</text><text class="net-addr" x="170" y="186" text-anchor="middle">10.7.1.1</text><rect class="net-box" x="360" y="14" width="60" height="148" rx="8"/><text class="net-name" x="390" y="94" text-anchor="middle">r2</text><rect class="net-box" x="468" y="68" width="80" height="40" rx="8"/><text class="net-name" x="508" y="94" text-anchor="middle">server</text><text class="net-addr" x="508" y="132" text-anchor="middle">10.7.8.80</text><text class="net-label" x="280" y="30" text-anchor="middle">line-a</text><text class="net-addr" x="352" y="56" text-anchor="end">10.7.2.2</text><text class="net-label" x="280" y="80" text-anchor="middle">line-b</text><text class="net-addr" x="352" y="106" text-anchor="end">10.7.3.2</text><text class="net-label" x="280" y="130" text-anchor="middle">line-c</text><text class="net-addr" x="352" y="156" text-anchor="end">10.7.4.2</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: choose the line</h2>
+<ul data-fix-goal>
+<li>Measure the loss of each line. r2 answers ping on all three: at 10.7.2.2, 10.7.3.2 and 10.7.4.2.</li>
+<li>Send enough packets. Numbers that come from a few packets are mostly luck.</li>
+<li>Then let r1 send what goes to the internet over the line that loses least. r1 has one default route, and it decides.</li>
+</ul>
+<p><strong>Done when:</strong> the packets of the office go over the best of the three lines.</p>
+<p>If you want to begin again, choose <strong>Reset network</strong>.</p>
+<h3>Where to look</h3>
+<ul>
+<li>Loss, and ping with many requests: <a href="../14-1/">14.1 200 requests over a bad link</a></li>
+<li>The default route: <a href="../5-2/">5.2 The default gateway</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Choose the line">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find a setting in the manual</h2>
+<p>TCP does not try for ever. How often Linux sends the same bytes again before it gives up an open connection is a setting of the kernel.</p><p><strong>What is the setting called?</strong> Type its name as the manual writes it.</p><p>The answer is in the manual page for TCP. The settings are in the part <em>/proc interfaces</em>, in the order of the alphabet:</p><pre class="code-block code-form">man tcp</pre>
+<form class="term-form"><label for="question-word">The setting</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 14 done.</strong> You can measure how much a line loses, and you know how TCP mends it.</p><a class="button primary" href="../../chapters/tcp-loss/">Back to Chapter 14</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"options","note":"What -q, -c and -i do."},{"page":"ip-route.8","anchor":"synopsis","note":"How to replace a route."},{"page":"tcp.7","anchor":"proc-interfaces","note":"The settings of the kernel for TCP."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../14-3/">14.3 A message without an answer</a><a rel="next" href="../../chapters/tcp-loss/">Chapter 14 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
