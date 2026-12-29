@@ -1,0 +1,270 @@
+# A switch between two routers that breaks, and routers that speak BFD: the example of lesson 21.3.
+#
+#   pc ------ r1 ---switch--- r2 ------ server
+#   10.0.1.10  \                /  10.0.2.10
+#               +----- r3 -----+
+#
+# The same network as fail-silent-link, with BFD between r1 and r2: a packet every 200 ms, and three missing ones are too many.
+# Tried under v86 at a quarter of the speed: 200 ms stays up, 100 ms does not.
+version: 1
+name: fail-bfd
+title: Five packets a second
+description: A switch between two routers breaks while the pc pings. The routers speak BFD.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bird:
+    description: >-
+      speaks BGP. Its settings are in /etc/bird/bird.conf, and the lines about each neighbour in a short file of their own
+      with the name of this neighbour, such as /etc/bird/r2.conf, which the learner reads and changes. It tries again
+      after two seconds, so that nobody has to wait. With the settings, a router answers every ping that it cannot pass
+      on, and answers traceroute from the address where the packet came in
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0 net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  answers-each-trace:
+    description: this host answers every packet of a traceroute, also when two come soon after each other
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0'
+    stop: 'sysctl -qw net.ipv4.icmp_ratelimit=1000'
+    check: 'sysctl -n net.ipv4.icmp_ratelimit | grep -qx 0'
+  plugged-in:
+    description: >-
+      a router whose eth1 leads to the switch. Every cable is a network of its own in this file, so eth1 gets its real
+      address here
+    vars:
+      address: {default: 10.0.12.1/24}
+    start: 'ip addr flush dev eth1 && ip addr add {{address}} dev eth1'
+    stop: 'ip addr flush dev eth1'
+    check: 'ip addr show dev eth1 | grep -q "inet {{address}} "'
+  switch:
+    description: makes this host a switch - a bridge that joins its two interfaces, which lose their addresses
+    start: |-
+      ip link show dev br0 >/dev/null 2>&1 || ip link add br0 type bridge forward_delay 200 mcast_snooping 0
+      ip link set br0 up
+      for p in eth0 eth1; do ip addr flush dev $p && ip link set $p master br0 || exit 1; done
+    stop: 'ip link del br0'
+    check: |-
+      for p in eth0 eth1; do bridge link show dev $p | grep -q "master br0 state forwarding" || exit 1; done
+  breaks:
+    description: >-
+      three seconds after the pc begins to ping ten times a second or faster, the switch stops passing packets on for 25
+      seconds, and then it works again. A few single pings, or a ping once a second, start nothing. The page runs one
+      command at a time, so this program makes the failure. The interfaces of the routers stay up
+    start: 'setsid sh /etc/lab/breaks >/dev/null 2>&1 </dev/null & echo $! >/run/breaks.pid'
+    stop: 'kill -- -$(cat /run/breaks.pid)'
+    check: 'pgrep -x tcpdump'
+  ready:
+    description: the network is ready when the packets take the short way, there and back, and the second way is known as well
+    start: 'true'
+    stop: 'true'
+    check: >-
+      ping -c 1 -W 1 10.0.2.10 >/dev/null && traceroute -n -q 1 -w 1 10.0.2.10 | tr -s '\n ' ' '
+      | grep -q ' 2 10.0.12.2 .* 3 10.0.2.10 '
+  ready-server:
+    description: the network is ready when each router has both ways to the network of the other one
+    start: 'true'
+    stop: 'true'
+    check: >-
+      traceroute -n -q 1 -w 1 10.0.1.10 | tr -s '\n ' ' ' | grep -q ' 2 10.0.12.1 .* 3 10.0.1.10 '
+  two-ways:
+    description: this router is ready when it has the short way and the long way
+    vars:
+      network: {default: 10.0.2.0/24}
+    start: 'true'
+    stop: 'true'
+    check: '[ $(birdc show route for {{network}} | grep -c unicast) = 2 ]'
+  bfd-up:
+    description: this router is ready when it hears its neighbour over BFD
+    start: 'true'
+    stop: 'true'
+    check: 'birdc show bfd sessions | grep -q " Up "'
+
+networks:
+  lan1: {subnet: 10.0.1.0/24, description: "the network of the pc, in AS 65001"}
+  lan2: {subnet: 10.0.2.0/24, description: "the network of the server, in AS 65002"}
+  cable-1: {subnet: 10.255.0.0/30, description: "from r1 to eth0 of the switch"}
+  cable-2: {subnet: 10.255.1.0/30, description: "from r2 to eth1 of the switch"}
+  link13: {subnet: 10.0.13.0/24, description: "link between r1 and r3"}
+  link23: {subnet: 10.0.23.0/24, description: "link between r2 and r3"}
+
+hosts:
+  r3:
+    description: the router of AS 65003, on the long way
+    networks: {link13: 10.0.13.3, link23: 10.0.23.3}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r1.conf.
+          router id 3.3.3.3;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r1.conf";
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r2.conf";
+          }
+      /etc/bird/r1.conf:
+        content: |
+          local as 65003;
+          neighbor 10.0.13.1 as 65001;
+          ipv4 { import all; export all; };
+          hold time 9;
+      /etc/bird/r2.conf:
+        content: |
+          local as 65003;
+          neighbor 10.0.23.2 as 65002;
+          ipv4 { import all; export all; };
+          hold time 9;
+  switch:
+    description: joins r1 and r2, and breaks when the pc pings
+    networks: {cable-1: 10.255.0.2, cable-2: 10.255.1.2}
+    services: [switch, breaks]
+    files:
+      /etc/lab/breaks:
+        content: |
+          #!/bin/sh
+          # t is the time of a ping in milliseconds. Pings with less than half a second between them are one row, and the failure comes when
+          # a row is 3 seconds long. A line that waited while the failure went on is too old to count.
+          first=0 last=0 from=0
+          tcpdump --immediate-mode -l -n -tt -i eth0 "icmp[0] = 8" 2>/dev/null | while read -r t rest; do
+            t=${t%???}; t=${t%.*}${t#*.}
+            [ "$t" -gt "$from" ] || continue
+            [ $((t - last)) -lt 500 ] || first=$t
+            last=$t
+            [ $((t - first)) -ge 3000 ] || continue
+            ip link set br0 down
+            sleep 25
+            ip link set br0 up
+            first=0 last=0 from=$(date +%s%3N)
+          done
+  r2:
+    description: the router of AS 65002, and the gateway of the server
+    networks: {lan2: 10.0.2.1, cable-2: 10.255.1.1, link23: 10.0.23.2}
+    forwarding: true
+    services: [{name: plugged-in, vars: {address: 10.0.12.2/24}}, bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r1.conf.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bfd {
+            include "/etc/bird/bfd.conf";
+          }
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r1.conf";
+          }
+          protocol bgp r3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r3.conf";
+          }
+      /etc/bird/bfd.conf:
+        content: |
+          interface "eth1" { interval 200 ms; multiplier 3; };
+      /etc/bird/r1.conf:
+        content: |
+          local as 65002;
+          neighbor 10.0.12.1 as 65001;
+          ipv4 { import all; export all; };
+          hold time 9;
+          bfd on;
+      /etc/bird/r3.conf:
+        content: |
+          local as 65002;
+          neighbor 10.0.23.3 as 65003;
+          ipv4 { import all; export all; };
+          hold time 9;
+  r1:
+    description: the router of AS 65001, and the gateway of the pc
+    networks: {lan1: 10.0.1.1, cable-1: 10.255.0.1, link13: 10.0.13.1}
+    forwarding: true
+    services: [{name: plugged-in, vars: {address: 10.0.12.1/24}}, bird, {name: two-ways, vars: {network: 10.0.2.0/24}}, bfd-up]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r2.conf.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bfd {
+            include "/etc/bird/bfd.conf";
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r2.conf";
+          }
+          protocol bgp r3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r3.conf";
+          }
+      /etc/bird/bfd.conf:
+        content: |
+          interface "eth1" { interval 200 ms; multiplier 3; };
+      /etc/bird/r2.conf:
+        content: |
+          local as 65001;
+          neighbor 10.0.12.2 as 65002;
+          ipv4 { import all; export all; };
+          hold time 9;
+          bfd on;
+      /etc/bird/r3.conf:
+        content: |
+          local as 65001;
+          neighbor 10.0.13.3 as 65003;
+          ipv4 { import all; export all; };
+          hold time 9;
+  server:
+    description: is behind r2
+    networks: {lan2: 10.0.2.10}
+    gateway: 10.0.2.1
+    services: [answers-each-trace, ready-server]
+  pc:
+    description: is behind r1
+    networks: {lan1: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [answers-each-trace, ready]
+
+checks:
+  pings-lost:
+    description: of 150 pings, 1 to 29 get no reply
+    host: pc
+    run: 'n=$(ping -q -i 0.1 -c 150 10.0.2.10 | sed -n "s/.* \([0-9]*\) received.*/\1/p"); l=$((150 - n)); echo $l; [ $l -ge 1 ] && [ $l -le 29 ]'
+    timeout: 60
+    expect: {status: 0}

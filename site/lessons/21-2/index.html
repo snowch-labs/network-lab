@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>21.2 Both ends of the link stay up · Chapter 21 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=7be105978301">
+<link rel="stylesheet" href="../../shell/app-status.css?v=7be105978301">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=7be105978301">
+<link rel="stylesheet" href="../../network-lab.css?v=7be105978301">
+<script src="../../theme.js?v=7be105978301"></script>
+<script src="../machine/libv86.js?v=7be105978301"></script>
+<script type="module" src="lesson.mjs?v=7be105978301"></script>
+<script type="module" src="../../app.mjs?v=7be105978301"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/convergence/">Chapter 21: Failure and convergence</a> <span>Lesson 2 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="convergence-2">
+<h1 aria-describedby="lesson-place">21.2 Both ends of the link stay up</h1>
+<div class="intro">
+<p>The network is the one of 21.1, but there is a <strong>switch</strong> between r1 and r2 now. The way through r3 is ready, as before.</p><p>The pc sends 150 pings, ten in a second. Three seconds after the first one, the switch breaks: it passes nothing on any more. But it does not lose its power. So eth1 of r1 and eth1 of r2 stay up all the time.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The same network with a switch in the short way</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 350" role="img" aria-label="The pc, at 10.0.1.10, is behind r1, and the server, at 10.0.2.10, is behind r2. There are two ways between r1 and r2. The short one goes from 10.0.12.1 on eth1 of r1 through a switch to 10.0.12.2 on eth1 of r2. The long one goes through r3, which has 10.0.13.3 towards r1 and 10.0.23.3 towards r2."><line class="net-wire" x1="58" y1="94" x2="58" y2="126"/><line class="net-wire" x1="354" y1="94" x2="354" y2="126"/><line class="net-wire" x1="104" y1="146" x2="160" y2="146"/><line class="net-wire" x1="252" y1="146" x2="308" y2="146"/><line class="net-wire" x1="104" y1="160" x2="162" y2="262"/><line class="net-wire" x1="250" y1="262" x2="308" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.10</text><rect class="net-box" x="12" y="126" width="92" height="40" rx="8"/><text class="net-name" x="58" y="152" text-anchor="middle">r1</text><rect class="net-box" x="308" y="126" width="92" height="40" rx="8"/><text class="net-name" x="354" y="152" text-anchor="middle">r2</text><rect class="net-box" x="160" y="250" width="92" height="40" rx="8"/><text class="net-name" x="206" y="276" text-anchor="middle">r3</text><rect class="net-box" x="160" y="126" width="92" height="40" rx="8"/><text class="net-name" x="206" y="152" text-anchor="middle">switch</text><text class="net-addr" x="50" y="190" text-anchor="middle">10.0.12.1</text><text class="net-addr" x="362" y="190" text-anchor="middle">10.0.12.2</text><text class="net-addr" x="206" y="314" text-anchor="middle">10.0.13.3</text><text class="net-addr" x="206" y="334" text-anchor="middle">10.0.23.3</text><text class="net-label" x="108" y="138" text-anchor="start">eth1</text><text class="net-label" x="304" y="138" text-anchor="end">eth1</text><text class="net-label" x="126" y="182" text-anchor="start">eth2</text><text class="net-label" x="286" y="182" text-anchor="end">eth2</text></svg>
+<pre class="net-command code-form"><span class="net-on">on the pc:</span> ping -q -i 0.1 -c 150 10.0.2.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">How many of the 150 pings get no reply?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>Fewer than 10</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>About 80</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>About 120, all after the switch breaks</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits up to nine seconds before it gives the other one up.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits up to nine seconds before it gives the other one up.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The interfaces stay up, but the routers do notice: each one hears nothing more from the other. After nine seconds without a message it gives the other one up, and changes to the way through r3.</template>
+<template data-feedback=""><strong>The answer is B.</strong> No interface goes off, so nothing tells the routers at once. Each one only hears nothing more from the other, and waits up to nine seconds before it gives the other one up.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture. It takes fifteen seconds, and prints its result at the end.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">OUTPUT-21.2</pre><p>Each lost ping stands for 0.1 seconds. So this failure took LOSS-21.2 seconds, and the one in 21.1 took a fraction of a second.</p><p><strong>How the routers noticed.</strong> Two routers with a BGP session send each other a short message every few seconds, even when there is no news: a <em>keepalive</em>. Each router has a clock that runs down, and every message sets it back to the start. This time is the <strong>hold time</strong>. When the clock runs out, the router ends the session, and all routes from this neighbour are gone.</p><p>On r1, the hold time is the fourth line of the file about r2:</p><pre class="code-block code-form">cat /etc/bird/r2.conf</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="The file">local as 65001;
+neighbor 10.0.12.2 as 65002;
+ipv4 { import all; export all; };
+hold time 9;</pre><p>A keepalive goes out about three times in each hold time, so here every three seconds. When the switch broke, the last one was up to three seconds old. So the clock ran out six to nine seconds later.</p><p>OSPF does the same with other names: the <em>hello</em> and the <em>dead time</em> of 17.2.</p><p><strong>After the failure,</strong> r1 says why the session ended:</p><pre class="code-block code-form">birdc show protocols r2</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="The file">PROTO-21.2</pre><p>The word after the time can also be <em>Active</em> or <em>Idle</em>, because r1 tries again and again.</p><p><strong>Two rules about the hold time.</strong> The shortest one that BGP allows is 3 seconds. And when two neighbours have different ones, both use the shorter one.</p><h3>Watch for</h3><p>Nine seconds is short. Without this line in the file, BIRD waits four minutes, and many routers wait for one and a half or three minutes.</p>
+<p class="takeaway"><strong>Remember:</strong> when a link looks fine and nothing gets through, only a clock notices, and packets are lost until it runs out.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. In this lab the switch works again 25 seconds after it broke. So count to forty before you ping again. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>Ping again from the pc, and look at the session on r1 right after that:<pre class="code-block code-form">ping -q -i 0.1 -c 150 10.0.2.10</pre><pre class="code-block code-form">birdc show protocols r2</pre></li>
+<li>Do it again right away on r1. What does Linux say about eth1 while the switch is broken?<pre class="code-block code-form">ip addr show eth1</pre></li>
+<li>Count to forty. On r1, is the session back?<pre class="code-block code-form">birdc show protocols r2</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 350" role="img" aria-label="The pc, at 10.7.1.10, is behind r1, and the server, at 10.7.2.10, is behind r2. There are two ways between r1 and r2. The short one goes from 10.7.12.1 on eth1 of r1 through a switch to 10.7.12.2 on eth1 of r2. The long one goes through r3, which has 10.7.13.3 towards r1 and 10.7.23.3 towards r2."><line class="net-wire" x1="58" y1="94" x2="58" y2="126"/><line class="net-wire" x1="354" y1="94" x2="354" y2="126"/><line class="net-wire" x1="104" y1="146" x2="160" y2="146"/><line class="net-wire" x1="252" y1="146" x2="308" y2="146"/><line class="net-wire" x1="104" y1="160" x2="162" y2="262"/><line class="net-wire" x1="250" y1="262" x2="308" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.10</text><rect class="net-box" x="12" y="126" width="92" height="40" rx="8"/><text class="net-name" x="58" y="152" text-anchor="middle">r1</text><rect class="net-box" x="308" y="126" width="92" height="40" rx="8"/><text class="net-name" x="354" y="152" text-anchor="middle">r2</text><rect class="net-box" x="160" y="250" width="92" height="40" rx="8"/><text class="net-name" x="206" y="276" text-anchor="middle">r3</text><rect class="net-box" x="160" y="126" width="92" height="40" rx="8"/><text class="net-name" x="206" y="152" text-anchor="middle">switch</text><text class="net-addr" x="50" y="190" text-anchor="middle">10.7.12.1</text><text class="net-addr" x="362" y="190" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="206" y="314" text-anchor="middle">10.7.13.3</text><text class="net-addr" x="206" y="334" text-anchor="middle">10.7.23.3</text><text class="net-label" x="108" y="138" text-anchor="start">eth1</text><text class="net-label" x="304" y="138" text-anchor="end">eth1</text><text class="net-label" x="126" y="182" text-anchor="start">eth2</text><text class="net-label" x="286" y="182" text-anchor="end">eth2</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The switch between r1 and r2 is old. Last week it broke for a minute, and in all this time the pc got no reply from the server. The way through r3 was there, but r1 and r2 did not use it. Until the new switch comes, they should notice sooner.</p><p><strong>Should work:</strong> r1 and r2 give each other up after nine seconds without a message, or sooner.</p>
+<ol class="step-how">
+<li>On r1 and on r2, read the file about the other one:<pre class="code-block code-form">cat /etc/bird/r2.conf</pre><pre class="code-block code-form">cat /etc/bird/r1.conf</pre></li>
+<li>Change the time that is too long, and let BIRD read the file again. NAME is the neighbour:<pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/NAME.conf</pre><pre class="code-block code-form">birdc configure</pre><p>BIRD ends the session, and starts it again with the new time. Count to five.</p></li>
+<li>Test it. The switch breaks in this network too, three seconds after the pc begins to ping like this:<pre class="code-block code-form">ping -q -i 0.1 -c 150 10.7.2.10</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>. If the switch has just broken, the check waits until it works again.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 21.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/convergence/">Back to Chapter 21</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"i","note":"ping -i 0.1 sends ten pings in a second, and -q prints only the summary."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../21-1/">21.1 The link goes off while the pc pings</a><a rel="next" href="../21-3/">21.3 Five packets a second</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

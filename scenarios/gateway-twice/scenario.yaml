@@ -1,0 +1,179 @@
+# Two routers that both hold the address of the gateway: the network to fix of lesson 21.4.
+#
+#                          +-- r1 --+
+#   pc 10.7.1.10 -- office -+        +- internet -- server 10.7.2.10
+#                          +-- r2 --+
+#
+# r1 has 10.7.1.2, and r2 has 10.7.1.3. The gateway of the pc is 10.7.1.1, which one of the two routers holds.
+#
+# The fault two-groups gives r2 another virtual router ID than r1 has. So neither listens to the other.
+version: 1
+name: gateway-twice
+title: One address too many
+description: Two routers should share the address of the gateway, and both hold it at the same time.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  keepalived:
+    description: >-
+      speaks VRRP. Its settings are in /etc/keepalived/keepalived.conf, which the learner reads and changes. IPv6 is off,
+      so that tcpdump shows only what the lesson is about
+    private_dirs: [/etc/keepalived]
+    start: 'sysctl -qw net.ipv6.conf.all.disable_ipv6=1; keepalived'
+    stop: 'pkill keepalived'
+    check: 'pgrep -x keepalived >/dev/null'
+  share-address:
+    description: >-
+      the router puts its own address into the packets that go out, as in chapter 9. So the server answers the router that
+      sent the packet, and needs no route to the office
+    start: "nft add table ip nat && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }' && nft add rule ip nat postrouting oifname eth1 masquerade"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+  ready:
+    description: the network is ready when the pc reaches the server, and only r1 holds the shared address
+    start: 'true'
+    stop: 'true'
+    check: >-
+      ping -c 1 -W 1 10.7.2.10 >/dev/null && [ "$(timeout 3 tcpdump -n -i eth0 'ip proto 112' 2>/dev/null
+      | sed -n 's/.* IP \(.*\) > 224.*/\1/p' | sort -u)" = 10.7.1.2 ]
+  waits:
+    description: this router is ready when it does not hold the shared address
+    start: 'true'
+    stop: 'true'
+    check: 'ip -4 addr show eth0 | grep -q "inet 10.7.1.1/" && exit 1; exit 0'
+  holds:
+    description: this router is ready when it holds the shared address
+    start: 'true'
+    stop: 'true'
+    check: 'ip -4 addr show eth0 | grep -q "inet 10.7.1.1/"'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the pc and both routers"}
+  internet: {subnet: 10.7.2.0/24, description: "stands for the internet"}
+
+hosts:
+  r1:
+    description: a gateway of the office
+    networks: {office: 10.7.1.2, internet: 10.7.2.2}
+    forwarding: true
+    services: [share-address, keepalived, holds]
+    files:
+      /etc/keepalived/keepalived.conf:
+        content: |
+          vrrp_instance office {
+            interface eth0
+            virtual_router_id 5
+            priority 200
+            advert_int 1
+            virtual_ipaddress {
+              10.7.1.1/24
+            }
+          }
+  r2:
+    description: a gateway of the office
+    networks: {office: 10.7.1.3, internet: 10.7.2.3}
+    forwarding: true
+    services: [share-address, keepalived, waits]
+    files:
+      /etc/keepalived/keepalived.conf:
+        content: |
+          vrrp_instance office {
+            interface eth0
+            virtual_router_id 5
+            priority 100
+            advert_int 1
+            virtual_ipaddress {
+              10.7.1.1/24
+            }
+          }
+  server:
+    description: is on the internet
+    networks: {internet: 10.7.2.10}
+  pc:
+    description: has one gateway, the shared address
+    networks: {office: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [ready]
+
+faults:
+  two-groups:
+    description: r2 has the virtual router ID 15, and r1 has 5, so both hold 10.7.1.1
+    apply:
+      - {host: r2, run: "sed -i 's/virtual_router_id 5/virtual_router_id 15/' /etc/keepalived/keepalived.conf && pkill keepalived && while pgrep -x keepalived >/dev/null; do sleep 0.1; done; keepalived"}
+      - {host: r2, run: "for i in $(seq 100); do ip -4 addr show eth0 | grep -q 'inet 10.7.1.1/' && exit 0; sleep 0.2; done; exit 1"}
+    revert:
+      - {host: r2, run: "sed -i 's/virtual_router_id 15/virtual_router_id 5/' /etc/keepalived/keepalived.conf && pkill keepalived && while pgrep -x keepalived >/dev/null; do sleep 0.1; done; keepalived"}
+
+checks:
+  one-router-has-the-address:
+    description: r2 does not hold the shared address
+    host: r2
+    run: 'for i in $(seq 20); do ip -4 addr show eth0 | grep -q "inet 10.7.1.1/" || exit 0; sleep 0.5; done; exit 1'
+    timeout: 30
+    expect: {status: 0}
+  r1-has-the-address:
+    description: r1 holds the shared address
+    host: r1
+    run: 'for i in $(seq 12); do ip -4 addr show eth0 | grep -q "inet 10.7.1.1/" && exit 0; sleep 0.5; done; exit 1'
+    timeout: 30
+    expect: {status: 0}
+  one-group:
+    description: the pc hears one group, and only r1 speaks for it
+    host: pc
+    run: '[ "$(timeout 4 tcpdump -n -i eth0 ''ip proto 112'' 2>/dev/null | sed -n ''s/.* IP \(.*\) > 224.*/\1/p'' | sort -u)" = 10.7.1.2 ]'
+    timeout: 30
+    expect: {status: 0}
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: 'for i in $(seq 10); do ping -c 1 -W 1 10.7.2.10 >/dev/null && exit 0; sleep 0.5; done; exit 1'
+    timeout: 30
+    expect: {status: 0}
+  r1-keeps-its-priority:
+    description: the priority of r1 is as planned
+    host: r1
+    run: 'grep -Eq ''^ *priority 200$'' /etc/keepalived/keepalived.conf'
+    timeout: 20
+    expect: {status: 0}
+  r2-keeps-its-priority:
+    description: the priority of r2 is as planned
+    host: r2
+    run: 'grep -Eq ''^ *priority 100$'' /etc/keepalived/keepalived.conf'
+    timeout: 20
+    expect: {status: 0}
+  r1-file-has-5:
+    description: the file on r1 has the number 5
+    host: r1
+    run: 'grep -Eq ''^ *virtual_router_id 5$'' /etc/keepalived/keepalived.conf'
+    timeout: 20
+    expect: {status: 0}
+  r1-file-has-15:
+    description: the file on r1 has the number 15
+    host: r1
+    run: 'grep -Eq ''^ *virtual_router_id 15$'' /etc/keepalived/keepalived.conf'
+    timeout: 20
+    expect: {status: 0}
+  r2-file-has-5:
+    description: the file on r2 has the number 5
+    host: r2
+    run: 'grep -Eq ''^ *virtual_router_id 5$'' /etc/keepalived/keepalived.conf'
+    timeout: 20
+    expect: {status: 0}
+  r2-file-has-15:
+    description: the file on r2 has the number 15
+    host: r2
+    run: 'grep -Eq ''^ *virtual_router_id 15$'' /etc/keepalived/keepalived.conf'
+    timeout: 20
+    expect: {status: 0}
+  r1-runs-keepalived:
+    description: keepalived runs on r1
+    host: r1
+    run: 'pgrep -x keepalived'
+    timeout: 20
+    expect: {status: 0}
+  r2-runs-keepalived:
+    description: keepalived runs on r2
+    host: r2
+    run: 'pgrep -x keepalived'
+    timeout: 20
+    expect: {status: 0}

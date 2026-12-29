@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task Back within a second · Chapter 21 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=6b23d413f349">
+<link rel="stylesheet" href="../../shell/app-status.css?v=6b23d413f349">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=6b23d413f349">
+<link rel="stylesheet" href="../../network-lab.css?v=6b23d413f349">
+<script src="../../theme.js?v=6b23d413f349"></script>
+<script src="../machine/libv86.js?v=6b23d413f349"></script>
+<script type="module" src="lesson.mjs?v=6b23d413f349"></script>
+<script type="module" src="../../app.mjs?v=6b23d413f349"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/convergence/">Chapter 21: Failure and convergence</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="convergence-task">
+<h1 aria-describedby="lesson-place">Task Back within a second</h1>
+<div class="intro">
+<p>The switch between r1 and r2 is old. Everybody agreed on a plan: when it breaks, the way through r3 takes over, and the pc has its replies again within a second. Then the switch broke, and the pc got no reply until somebody had put in another switch.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network, as it was planned</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 370" role="img" aria-label="The pc, at 10.7.1.10, is behind r1, and the server, at 10.7.2.10, is behind r2. There are two ways between r1 and r2. The short one goes from 10.7.12.1 on eth1 of r1 through a switch to 10.7.12.2 on eth1 of r2. The long one goes through r3, which has 10.7.13.3 towards r1 and 10.7.23.3 towards r2. r1 is AS 65010, r2 is AS 65020, and r3 is AS 65030."><line class="net-wire" x1="58" y1="94" x2="58" y2="126"/><line class="net-wire" x1="354" y1="94" x2="354" y2="126"/><line class="net-wire" x1="104" y1="146" x2="160" y2="146"/><line class="net-wire" x1="252" y1="146" x2="308" y2="146"/><line class="net-wire" x1="104" y1="160" x2="162" y2="262"/><line class="net-wire" x1="250" y1="262" x2="308" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.10</text><rect class="net-box" x="12" y="126" width="92" height="40" rx="8"/><text class="net-name" x="58" y="152" text-anchor="middle">r1</text><rect class="net-box" x="308" y="126" width="92" height="40" rx="8"/><text class="net-name" x="354" y="152" text-anchor="middle">r2</text><rect class="net-box" x="160" y="250" width="92" height="40" rx="8"/><text class="net-name" x="206" y="276" text-anchor="middle">r3</text><rect class="net-box" x="160" y="126" width="92" height="40" rx="8"/><text class="net-name" x="206" y="152" text-anchor="middle">switch</text><text class="net-addr" x="50" y="190" text-anchor="middle">10.7.12.1</text><text class="net-addr" x="362" y="190" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="206" y="314" text-anchor="middle">10.7.13.3</text><text class="net-addr" x="206" y="334" text-anchor="middle">10.7.23.3</text><text class="net-addr" x="50" y="210" text-anchor="middle">AS 65010</text><text class="net-addr" x="362" y="210" text-anchor="middle">AS 65020</text><text class="net-addr" x="206" y="354" text-anchor="middle">AS 65030</text><text class="net-label" x="108" y="138" text-anchor="start">eth1</text><text class="net-label" x="304" y="138" text-anchor="end">eth1</text><text class="net-label" x="126" y="182" text-anchor="start">eth2</text><text class="net-label" x="286" y="182" text-anchor="end">eth2</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: make the network ready for a failure</h2>
+<p data-fix-goal>This is the plan. Something is wrong on each of the three routers:</p><ul>
+<li>The AS numbers and the addresses are those in the picture. Each router has a session with both of the others.</li>
+<li>r1 and r2 watch each other with BFD. A packet goes out every 200 milliseconds, and three missing ones are too many.</li>
+<li>Nobody types a route. All of them come from BIRD.</li>
+</ul>
+<p><strong>Done when:</strong> r1 and r2 each know two ways to the network at the other side, and hear each other over BFD with the times of the plan. No route is typed.</p><p>To test it, ping from the pc. In this network too, the switch breaks three seconds after pings like these begin, and works again 25 seconds later:</p><pre class="code-block code-form">ping -q -i 0.1 -c 150 10.7.2.10</pre><p>When all is right, fewer than ten pings are lost. In a slow browser it can be a few more. Then count to forty before you go on, so that the switch works again.</p>
+<h3>Where to look</h3>
+<ul>
+<li>Routes that somebody typed: <a href="../21-1/">21.1 The link goes off while the pc pings</a></li>
+<li>BFD and its files: <a href="../21-3/">21.3 Five packets a second</a></li>
+<li>Sessions and their messages: <a href="../18-1/">18.1 Three firms at one exchange</a></li>
+</ul>
+<p>If you want to begin again, choose <strong>Reset network</strong>.</p>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Make the network ready for a failure">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find an option in the manual</h2>
+<p>The next time the switch breaks, you want to watch it live. But ping prints a line only when a reply comes. While the replies are missing, it says nothing at all.</p><p><strong>Which option makes ping say that a reply is still missing, each time before it sends the next ping?</strong> Type it as the manual writes it.</p><p>The answer is in the manual page of ping, under <code>OPTIONS</code>:</p><pre class="code-block code-form">man ping</pre>
+<form class="term-form"><label for="question-word">The option</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the option</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 21 done.</strong> You have made a network that goes on within a second when a part of it breaks, and you can measure how long a failure takes.</p><a class="button primary" href="../../chapters/convergence/">Back to Chapter 21</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"options","note":"The option that part 2 asks for stands in this section."},{"page":"ip-route.8","anchor":"description","note":"ip route shows the routes of this host, and ip route del deletes one."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../21-4/">21.4 One gateway address, two routers</a><a rel="next" href="../../chapters/convergence/">Chapter 21 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
