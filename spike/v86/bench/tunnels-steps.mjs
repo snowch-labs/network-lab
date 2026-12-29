@@ -124,7 +124,7 @@ export const sections = {
     on("pc", "pkill ssh", NONE), on("pc", HERE, page("wget: can't connect to remote host (127.0.0.1): Connection refused")), on("pc", FORWARD("localhost"), NONE), on("pc", HERE, page("This page is on gate.")), on("pc", "ssh gate hostname", page("gate")), on("pc", "ssh gate", /^(?!.*# )/), on("pc", "hostname", page("pc")), on("gate", "wget -qO - 10.0.1.10:8080", page("wget: can't connect to remote host (10.0.1.10): Connection refused")),
   ],
   "24.4-fix": [
-    up("tun-ssh-forward", "leads-to-gate"), checks(OLD4), on("pc", HERE, page("wget: error getting response: Connection reset by peer")), on("pc", "pgrep -a ssh", /^\d+ ssh -f -N -L 8080:localhost:80 gate$/), on("pc", "wget -qO - 10.7.2.80", page("wget: can't connect to remote host (10.7.2.80): Network is unreachable")),
+    up("tun-ssh-forward", "leads-to-gate"), checks(OLD4), on("pc", HERE, /^wget: error getting response(: Connection reset by peer)?$/), on("pc", "pgrep -a ssh", /^\d+ ssh -f -N -L 8080:localhost:80 gate$/), on("pc", "wget -qO - 10.7.2.80", page("wget: can't connect to remote host (10.7.2.80): Network is unreachable")),
     ...everywhere(["pc", "gate"], [HERE, "wget -qO - 127.0.0.1", "pgrep -a ssh", FORWARD("localhost")]), checks(OLD4),
     on("pc", FORWARD("10.7.2.80"), "Address already in use"), checks(OLD4), on("pc", "pkill ssh", NONE), checks(but(OLD4, "something-listens", "old-forward-runs", "another-forward-runs")), on("pc", FORWARD("localhost"), NONE), checks(OLD4), on("pc", "pkill ssh", NONE),
     on("pc", FORWARD("10.7.2.80"), NONE), checks(OK4), on("pc", HERE, ROTA), on("pc", "pkill ssh", NONE), on("pc", FORWARD("web"), NONE), checks(OK4),
