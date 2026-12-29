@@ -690,7 +690,7 @@ Why this fix step is not the example: with the example's commands, r1 would take
 4. **r3 passes the packets on in the example,** and in the fix step r5 does not. The first shows that a hijack can go unnoticed, and the second is what most of them look like.
 5. **The rule is there, and names an unused network.** The learner's work is to find out which neighbour, and which network. To write a whole rule on a phone would add only typing.
 6. **The filter stands on r1,** which is not the best place: r3 should refuse it for everybody. But r1 is the router that the learner runs, and the page says so at the end.
-7. **RPKI in two sentences.** The guest's BIRD can do it, but only with a server that has the signatures. An example with one would be a lesson of its own.
+7. **RPKI in two sentences.** BIRD can compare routes with a list of who may announce what. An example with it would be a lesson of its own.
 
 ---
 
@@ -843,6 +843,7 @@ The course has these pages already. The page of BIRD says nothing about filters,
 - **No new program and no new module.**
 - **BIRD's own file** `/etc/bird/bird.conf` is in each scenario, as in chapter 19, and no lesson shows it. The false networks of 20.1 and 20.3 are in it, as `protocol static`. BIRD announces them, and does not give them to Linux on the router that announces them.
 - **r5 and the r2 of 20.1 refuse the true route,** so they have no way to the server, and say *Destination Net Unreachable*. With the true route, r3 and r5 would send a packet back and forth.
+- **The hosts at the ends answer every packet of a trace.** Linux limits such answers, and a trace right after another one could show a `*` for them. So every host has `net.ipv4.icmp_ratelimit` set to 0, as in chapter 19.
 - **r4 refuses its own network from outside** in 20.3. Without this, r4 itself would believe in the half, and send the server's packets away.
 - **Linux limits how often a router says that it has no route,** and traceroute then prints `*` for r5. So the fix steps of 20.1 and 20.3 use ping.
 
@@ -873,7 +874,6 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 
 ## What I left out
 
-- **Making a path longer on purpose,** by putting one's own number into it more than once. It is how a network asks others to use another way in.
-- **RPKI in the lab.** It needs a server that has the signatures.
-- **Communities,** the marks that a network can put on a route for others. The plan of Part 4 does not have them.
+- **Making a path longer on purpose,** by putting one's own number into it more than once. It is how a network asks others to use another way in. Issue #80.
+- **RPKI in the lab,** and **communities,** the marks that a network can put on a route for others. The plan of Part 4 does not have them. Issue #81.
 - **Filters with a name,** and lists of networks in one rule.

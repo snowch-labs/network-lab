@@ -22,6 +22,11 @@ services:
     start: 'sysctl -qw net.ipv4.icmp_ratelimit=0 net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
     stop: 'pkill bird'
     check: 'birdc show status | grep -q "up and running"'
+  answers:
+    description: this host answers every packet of a trace. Linux normally limits such answers, and a second trace would show stars
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0'
+    stop: 'true'
+    check: '[ "$(sysctl -n net.ipv4.icmp_ratelimit)" = 0 ]'
   ready-r1:
     description: the network is ready when this router has every route that it will have
     start: 'true'
@@ -200,11 +205,12 @@ hosts:
     description: is behind r4
     networks: {lan4: 10.7.4.10}
     gateway: 10.7.4.1
+    services: [answers]
   pc:
     description: is behind r1
     networks: {lan1: 10.7.1.10}
     gateway: 10.7.1.1
-    services: [ready]
+    services: [answers, ready]
 
 faults:
   takes-everything:

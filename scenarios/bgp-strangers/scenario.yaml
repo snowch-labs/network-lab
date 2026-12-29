@@ -26,6 +26,11 @@ services:
     start: 'sysctl -qw net.ipv4.icmp_ratelimit=0 net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
     stop: 'pkill bird'
     check: 'birdc show status | grep -q "up and running"'
+  answers:
+    description: this host answers every packet of a trace. Linux normally limits such answers, and a second trace would show stars
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0'
+    stop: 'true'
+    check: '[ "$(sysctl -n net.ipv4.icmp_ratelimit)" = 0 ]'
   ready-user:
     description: the network is ready when the packets of the user take the way that they will take
     start: 'true'
@@ -198,16 +203,17 @@ hosts:
     description: is behind r3
     networks: {lan3: 10.7.3.10}
     gateway: 10.7.3.1
+    services: [answers]
   user:
     description: is a customer of the provider with r2
     networks: {lan2: 10.7.2.10}
     gateway: 10.7.2.1
-    services: [ready-user]
+    services: [answers, ready-user]
   pc:
     description: is in the firm
     networks: {lan1: 10.7.1.10}
     gateway: 10.7.1.1
-    services: [ready]
+    services: [answers, ready]
 
 faults:
   leak:
