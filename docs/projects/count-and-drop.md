@@ -516,6 +516,8 @@ Done: "**Project done.** You counted what came in, and found out what nobody ask
 12. **The example of the verifier's list leaves the instructions out.** One of them has the number 69, which is a port that the learner looks for later.
 13. **Headers of a fixed length.** The programs take the IPv4 header as 20 bytes long, as those of chapter 31 do. A learner who uses `ip->ihl` first works out the place of the UDP header, and then compares that place with the end. The verifier
     does not take a place that is worked out a second time after the comparison.
+14. **What runs beside the learner is small.** The device was a loop in the shell first, with a new process for each packet, and the visitors asked every second. That kept 20% of a fast guest busy. On a computer at a sixth of the speed, Check of step 4 then took more than five minutes.
+    Now the device is a program that sleeps (`old-device.c`, 14 KB), the visitors ask every five seconds or so, and all of it together takes 5%.
 
 ## Manuals panel for this project
 
@@ -530,7 +532,7 @@ The course has all these pages already. No note names a port, or the word that s
 
 ## In the guest
 
-The page puts two files into the running machine: `site/bpf-tools/` of chapters 30 and 31, for bpftool, and `site/bpf-cc/` (27 KB) with the compiler and the clock. Both are built in a container
+The page puts two files into the running machine: `site/bpf-tools/` of chapters 30 and 31, for bpftool, and `site/bpf-cc/` (28 KB) with the compiler, the clock and the program of the device. Both are built in a container
 (`spike/v86/guest/build-bpf-cc.sh`), and `tests/site_test.py` compares the archive with the sources. The machine stays as it is, and no other page loads the second file.
 
 `bpf-cc` reads whole numbers, pointers, arrays, structs, unions, bit fields, `if`, loops, maps with `__uint` and `__type`, and seven of the kernel’s helpers. It has the names of the kernel's headers in itself, and passes over an `#include` with `<` and `>`. It does not know `switch`, functions of the learner's own, or global variables, and its message says so.

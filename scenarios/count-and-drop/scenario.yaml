@@ -9,7 +9,7 @@
 # from step 3 on also to port 69. No program of the server listens there. The page does not name the device or its ports.
 #
 # On the server, /srv has a program with a gap for each of the steps 1 to 3, and rules.sh for step 4. The page shows the same texts in its fields.
-# bpf-cc, clock and bpftool come with the page (site/bpf-cc, site/bpf-tools).
+# bpf-cc, clock, old-device and bpftool come with the page (site/bpf-cc, site/bpf-tools).
 #
 # begin-N is what changes when step N begins, and done-N is what the learner does in it. Nothing changes when step 2 begins. So step 4 begins after done-1,
 # done-2, begin-3, done-3 and begin-4, in this order.
@@ -53,15 +53,15 @@ services:
     stop: 'nft delete table ip nat'
     check: 'nft list table ip nat | grep -q masquerade'
   visits:
-    description: asks for the time and for the page, again and again
+    description: asks for the time and for the page every few seconds. Not more often, because each question starts two processes, and a slow computer needs its time for Check
     start: |-
-      setsid sh -c 'while :; do echo time | nc -u -W 1 -w 2 10.7.1.80 123; curl -s -m 2 10.7.1.80; sleep 1; done' >/dev/null 2>&1 </dev/null & echo $! >/run/visits.pid
+      setsid sh -c 'while :; do echo time | nc -u -W 1 -w 2 10.7.1.80 123; curl -s -m 2 10.7.1.80; sleep 4; done' >/dev/null 2>&1 </dev/null & echo $! >/run/visits.pid
     stop: 'kill -- -$(cat /run/visits.pid)'
     check: 'kill -0 $(cat /run/visits.pid)'
   old-habit:
     description: sends four short packets a second to UDP port 161 of the server, where nobody listens
     start: |-
-      setsid sh -c 'while :; do echo status; sleep 0.25; done | socat -u - UDP4-SENDTO:10.7.1.80:161' >/dev/null 2>&1 </dev/null & echo $! >/run/habit.pid
+      setsid old-device 10.7.1.80 161 status >/dev/null 2>&1 </dev/null & echo $! >/run/habit.pid
     stop: 'kill -- -$(cat /run/habit.pid)'
     check: 'kill -0 $(cat /run/habit.pid)'
 
@@ -297,7 +297,7 @@ faults:
     apply:
       - host: device
         run: |-
-          setsid sh -c 'while :; do echo start; sleep 0.25; done | socat -u - UDP4-SENDTO:10.7.1.80:69' >/dev/null 2>&1 </dev/null & echo $! >/run/new-habit.pid
+          setsid old-device 10.7.1.80 69 start >/dev/null 2>&1 </dev/null & echo $! >/run/new-habit.pid
     revert:
       - {host: device, run: "kill -- -$(cat /run/new-habit.pid)"}
   done-3:

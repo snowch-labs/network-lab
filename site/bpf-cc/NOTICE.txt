@@ -1,5 +1,5 @@
-bpf-cc.tar.gz has two programs: bpf-cc, a small compiler that makes BPF programs from a small part of C, and clock, which
-tells the time over UDP. The page of the project "Count unwanted traffic, then drop it" puts them into the emulated machine.
+bpf-cc.tar.gz has three programs: bpf-cc, a small compiler that makes BPF programs from a small part of C, clock, which
+tells the time over UDP, and old-device, which sends four short messages a second. The page of the project "Count unwanted traffic, then drop it" puts them into the emulated machine.
 
 They are this course's own work, under the MIT licence (LICENSE.txt in this folder). Their source is in spike/v86/guest/bpf-cc/ in
 https://github.com/snowch-labs/network-lab

@@ -114,7 +114,7 @@ if packed != pinned or written != {name: digest for name, digest in pinned.items
 pinned = {name: sha for sha, name in (line.split() for line in (ROOT / "spike/v86/guest/bpf-cc/build.sha256").read_text().splitlines())}
 with tarfile.open(SITE / "bpf-cc/bpf-cc.tar.gz") as archive:
     made = {pathlib.PurePath(item.name).name: archive.extractfile(item).read() for item in archive}
-made |= {name: (ROOT / "spike/v86/guest/bpf-cc" / name).read_bytes() for name in ("bpf-cc.c", "headers.h", "clock.c")}
+made |= {name: (ROOT / "spike/v86/guest/bpf-cc" / name).read_bytes() for name in ("bpf-cc.c", "headers.h", "clock.c", "old-device.c")}
 if {name: hashlib.sha256(data).hexdigest() for name, data in made.items()} != pinned:
     fail.append("site/bpf-cc/ was not built from spike/v86/guest/bpf-cc/: run build-bpf-cc.sh")
 if not (SITE / "bpf-cc/NOTICE.txt").exists() or (SITE / "bpf-cc/LICENSE.txt").read_bytes() != (SITE / "LICENSE.txt").read_bytes():
