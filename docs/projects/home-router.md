@@ -498,7 +498,7 @@ command below, takes the checks and the hints from the page's own `project-steps
 node bench/first-network.mjs --steps ./home-router-steps.mjs
 ```
 
-It has 28 sections with 103 Checks, and each gave the expected answer. The answer that the page shows after three wrong Checks passes in every step.
+It has 29 sections with 107 Checks, and each gave the expected answer. The answer that the page shows after three wrong Checks passes in every step.
 
 - **Step 1** Accepted: the four commands in another order, the setting through its file, `0.0.0.0/0` in place of *default*. Refused: an address on the wrong side, `/16`, two addresses, the neighbour as the gateway, no forwarding.
 - **Step 2** Accepted: the printer by its hardware address or by its name, with or without a name and a time without end; two files in place of one; lines that name the router as gateway and server; the printer asking first. Refused: an address typed on either
