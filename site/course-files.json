@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "6a25d6b4c1ba7da8d8e1c868dba31c68322926090da9a9ce6829cc037df59dba",
+ "id": "381753f93146c3ed3d65d6b18e9daceb769797f93f10bdc0f34a403b9a4da8e4",
  "runtime": null,
- "bytes": 45763543,
+ "bytes": 45719654,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -18,6 +18,11 @@
    "path": "chapter.mjs",
    "bytes": 708,
    "sha256": "63e1b7cb6ba797ca74a70c1045ae4c18227e4dd6515751321569a2937da162de"
+  },
+  {
+   "path": "chapters/bgp-sessions/index.html",
+   "bytes": 4378,
+   "sha256": "bcc7189b41596dad5ffd50a02db923e1e9d84cc4d0e6598c9e8302983a145d5b"
   },
   {
    "path": "chapters/dhcp-dns/index.html",
@@ -111,8 +116,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 18845,
-   "sha256": "419f60079fa9fdab68dbc986b9d8b4588b13c8e7b83cf53f634e26d562d9b3fb"
+   "bytes": 18797,
+   "sha256": "2e358f816140306aa32ef64456989d24f2f604cc1322c736ba9a4bfa7d08271d"
   },
   {
    "path": "lab.mjs",
@@ -225,54 +230,44 @@
    "sha256": "a34daf8cbdfa0b3e4611473369437d1ff75f0243bc7059b75cdcf8d43421ea7a"
   },
   {
-   "path": "lessons/17-1/index.html",
-   "bytes": 16713,
-   "sha256": "3688027f9ff3b7e486e87021ceca8fae84f5b319acacb1750dda80b240e08a74"
+   "path": "lessons/18-1/index.html",
+   "bytes": 17899,
+   "sha256": "890441a5561a485338d1ca2a39ddb1e55822fd198199f04a0983d0e2be93e301"
   },
   {
-   "path": "lessons/17-1/lesson.mjs",
-   "bytes": 2385,
-   "sha256": "f43de8d55b53a8dea2798908024328d570790ef9eb58d4af048f076b5476078e"
+   "path": "lessons/18-1/lesson.mjs",
+   "bytes": 3208,
+   "sha256": "68201b501ce3e8b3e7386147241d75a3fb22877f8c2e077513cc4538b41fe560"
   },
   {
-   "path": "lessons/17-2/index.html",
-   "bytes": 20638,
-   "sha256": "9b5e413995f86d60388411f8691af2e02369beda4eabd575cd26d0ef60b24f5c"
+   "path": "lessons/18-2/index.html",
+   "bytes": 17579,
+   "sha256": "8a21e5e07108f357e37cb1544b6ba7edc89b792ecd9c432fbfcf25325e034ad0"
   },
   {
-   "path": "lessons/17-2/lesson.mjs",
-   "bytes": 2991,
-   "sha256": "7cc6d5e658bfa4e5cf621c76027fb6f0d818cc9e105d5a30d9c9c52bb0e505d0"
+   "path": "lessons/18-2/lesson.mjs",
+   "bytes": 3476,
+   "sha256": "5ecd9a6e8a404bbac599d31b0835cf2ce7e2a885b613d5c1f628a8ddf7f97106"
   },
   {
-   "path": "lessons/17-3/index.html",
-   "bytes": 18173,
-   "sha256": "6ca7400adeb82e2947f580699b3dd4af7f5996f833e0b421ad71c9c1f47d3561"
+   "path": "lessons/18-3/index.html",
+   "bytes": 18873,
+   "sha256": "dd09fb4fbd838abbd768752bbdff02c19e2f40c2e352d6933907b8192d469568"
   },
   {
-   "path": "lessons/17-3/lesson.mjs",
-   "bytes": 3900,
-   "sha256": "114aceeef78fc38535e2ba3cfd9d745d6656043843d08a0a79192b8cf385ef64"
+   "path": "lessons/18-3/lesson.mjs",
+   "bytes": 3520,
+   "sha256": "72b6d61bd141a7a3a88d404ab5e5e174c625fe61ff506e16d6c0203465717c1a"
   },
   {
-   "path": "lessons/17-4/index.html",
-   "bytes": 18043,
-   "sha256": "c5a5089d7e8945dc300ce56e639649f5b50e10645f6a4d919bf9c514d2a741d7"
+   "path": "lessons/18-task/index.html",
+   "bytes": 9248,
+   "sha256": "0031809c590c09280ff0a9e502e07d2d48cc41fb29b977bba8acae1480436deb"
   },
   {
-   "path": "lessons/17-4/lesson.mjs",
-   "bytes": 4097,
-   "sha256": "37dd42040f597ffb7aa2c40c8f40ceb98bf74b9bf6506658a275aa03eefc0ed1"
-  },
-  {
-   "path": "lessons/17-task/index.html",
-   "bytes": 9705,
-   "sha256": "64ad4c2798a9c3313aa70864c97fbccf9cc5612828a4e9691f8cafae0679c7d7"
-  },
-  {
-   "path": "lessons/17-task/lesson.mjs",
-   "bytes": 6683,
-   "sha256": "d117d4091cf019e012e5d794be5c310ac43b1e977c15e903e365b1290995bb0c"
+   "path": "lessons/18-task/lesson.mjs",
+   "bytes": 7296,
+   "sha256": "a47d6ab72ece89542eb54df07026d7d6aae7bf4a95b8b7d441236fee853fcc41"
   },
   {
    "path": "lessons/2-1/index.html",
@@ -1573,6 +1568,41 @@
    "path": "network-lab.css",
    "bytes": 13023,
    "sha256": "e59b519b00aee9ae1bc067a4cbb6a5f2650b5a89a2eb2863cf3f736f3b207297"
+  },
+  {
+   "path": "networks/bgp-active.tar.gz",
+   "bytes": 6392,
+   "sha256": "de127740464700bb7b827a42e1a6c8b8f6c11ddb287fd4087aed1ef5213d4864"
+  },
+  {
+   "path": "networks/bgp-no-way-back.tar.gz",
+   "bytes": 7256,
+   "sha256": "b733666c59491e7271aba26d2622b6d5bf79d0cf037b95147c68e9fb4ab54840"
+  },
+  {
+   "path": "networks/bgp-one-side.tar.gz",
+   "bytes": 6338,
+   "sha256": "07def9bd783141e89cb0d8b95be2a92311daa34468830ba6a4689215643dbdb8"
+  },
+  {
+   "path": "networks/bgp-task.tar.gz",
+   "bytes": 7704,
+   "sha256": "b72fe9512afc9915899b770516d86430649a1a883dd88f0514cc20f43d4f5b0c"
+  },
+  {
+   "path": "networks/bgp-three-firms.tar.gz",
+   "bytes": 6037,
+   "sha256": "0d2aa871ecf5857e9f182359fc1d78409c64ca36dee5c3a5801abc649f358538"
+  },
+  {
+   "path": "networks/bgp-wrong-address.tar.gz",
+   "bytes": 7140,
+   "sha256": "587f2938ffe11360644f01b30dfe3d62b6d8e0f8ed9fb3e148ad8b4d8be3b5fa"
+  },
+  {
+   "path": "networks/bgp-wrong-number.tar.gz",
+   "bytes": 7046,
+   "sha256": "bace231460ddd1d122ed7127ecc800d155a397081a48d92e6f1534c5c038db56"
   },
   {
    "path": "networks/dhcp-dns-task.tar.gz",

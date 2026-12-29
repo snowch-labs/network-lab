@@ -1,0 +1,124 @@
+# Two networks with a session, and only r1 announces its network: the example of lesson 18.3.
+#
+#   pc ---- lan1 ---- r1 ---- link ---- r2 ---- lan2 ---- server
+#   10.0.1.10    .1   10.0.12.1   10.0.12.2   .1    10.0.2.10
+#                 AS 65001         AS 65002
+version: 1
+name: bgp-one-side
+title: One router announces
+description: Two routers with a BGP session. r2 announces nothing.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bird:
+    description: >-
+      speaks BGP. Its settings are in /etc/bird/bird.conf, and the lines about the neighbour in a short file of their own,
+      /etc/bird/bgp.conf, which the learner reads and changes. BIRD announces the network of eth0. It tries again after
+      two seconds, so that nobody has to wait. With the setting, a router answers every ping that it cannot pass on
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  ready:
+    description: the network is ready when r2 has told Linux the route that r1 announced
+    start: 'true'
+    stop: 'true'
+    check: 'ping -c 1 -W 1 10.0.12.2'
+
+networks:
+  lan1: {subnet: 10.0.1.0/24, description: "the network of the pc, in AS 65001"}
+  link: {subnet: 10.0.12.0/24, description: "link between the two routers"}
+  lan2: {subnet: 10.0.2.0/24, description: "the network of the server, in AS 65002"}
+
+hosts:
+  r1:
+    description: the router of AS 65001
+    networks: {lan1: 10.0.1.1, link: 10.0.12.1}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its neighbour are in bgp.conf.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/bgp.conf";
+          }
+      /etc/bird/bgp.conf:
+        content: |
+          local as 65001;
+          neighbor 10.0.12.2 as 65002;
+          ipv4 { import all; export all; };
+  r2:
+    description: the router of AS 65002
+    networks: {lan2: 10.0.2.1, link: 10.0.12.2}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its neighbour are in bgp.conf.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/bgp.conf";
+          }
+      /etc/bird/bgp.conf:
+        content: |
+          local as 65002;
+          neighbor 10.0.12.1 as 65001;
+          ipv4 { import all; export none; };
+  server:
+    description: is behind r2
+    networks: {lan2: 10.0.2.10}
+    gateway: 10.0.2.1
+  pc:
+    description: is behind r1
+    networks: {lan1: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [ready]
+
+checks:
+  session-is-up:
+    description: the two routers have a session
+    host: r1
+    run: true || exit 1; for i in $(seq 24); do birdc show protocols r2 | grep -q Established && exit 0; sleep 0.5; done; exit 1
+    timeout: 50
+    expect: {status: 0}
+  r2-knows-lan1:
+    description: r2 has the route to the network of the pc
+    host: r2
+    run: for i in $(seq 6); do ip route show 10.0.1.0/24 | grep -q '^10.0.1.0/24 via 10.0.12.1 dev eth1 proto bird' && exit 0; sleep 0.5; done; exit 1
+    timeout: 30
+    expect: {status: 0}
+  r1-knows-nothing:
+    description: r1 has no route to the network of the server
+    host: r1
+    run: '[ -z "$(ip route show 10.0.2.0/24)" ]'
+    timeout: 20
+    expect: {status: 0}

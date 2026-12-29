@@ -510,12 +510,22 @@ A router replies to a ping to a group only with `net.ipv4.icmp_echo_ignore_broad
 
 ### 18. BGP sessions
 
+New commands: `birdc show protocols` (18.1), `birdc show route export NAME` and `birdc show route protocol NAME` (18.3). New words: autonomous system, AS number, BGP, session, peer and the state *Established* (18.1), the states *Idle*, *Connect*, *Active*, *OpenSent* and *OpenConfirm* (18.2),
+to announce a network (18.3). In the file for BIRD: `local as` and `neighbor` (18.1), `ipv4`, `import`, `export`, `all` and `none` (18.3). The messages are in the document. The option `-p` of bird is the answer of the task's manual question.
+**Online**, from [chapters/bgp-sessions.md](chapters/bgp-sessions.md).
+
+Relies on: ping (1.2), turning an interface on and off (1.3), the manual (2.1), `ip route` (5.1), a route through a router (5.2), a route back (5.5), *Destination Net Unreachable* (6.1, 7.1), `cat`, `sed -i` and `pkill` (8.2), a program that waits at a port (12.2), and BIRD, `birdc configure`,
+`proto bird` and BIRD's list of routes (17.1 to 17.3). Nothing of chapters 13 to 16: 18.1 says in a sentence what TCP does for a session.
+
+Tried in the guest: the lines about the neighbour are in a small file, `/etc/bird/bgp.conf`, which BIRD's own file takes in. With short times, a session is up within about six seconds after `birdc configure`. BIRD says *Reconfiguration in progress* when a number or an address has changed, and *Reconfigured* when only
+`import` or `export` has. A session that BIRD has started with old settings can stay up after the file has changed, so a check has to ask BIRD as well as the file. A router names the wrong AS number only in its log. Linux limits how often a router sends *Destination Net Unreachable*, so these networks turn the limit off.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 18.1 Two networks agree to talk | A session between neighbours with their AS numbers | The neighbour's AS number is wrong |
-| 18.2 Reading session states | Idle, Connect, Active, Established | A session that stays in Active: the address is wrong |
-| 18.3 Announcing a network | A session can be up with no routes | Nothing is exported |
-| Task | Peer two networks and exchange one route each | |
+| 18.1 Three firms at one exchange | A session needs both routers to name each other, with address and AS number. Routers do not find each other as with OSPF | One router expects another AS number than its neighbour has |
+| 18.2 The session is Active | Idle, Connect, Active, Established: only the last one brings routes | A router looks for its neighbour at an address that nobody has |
+| 18.3 Only one router announces | A session brings only what each side announces, and the packets go the other way | The router of the pc announces nothing, so the replies have no way back |
+| Task | Join a firm and its provider: fill in the form on one router, and find the wrong number on the other. Then find in the manual the option of bird that only reads the file | |
 
 ### 19. BGP routes and paths
 

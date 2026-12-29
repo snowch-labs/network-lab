@@ -1,0 +1,214 @@
+# A firm and its provider: the task of chapter 18. The fault not-joined-yet puts an empty form in the place of the file of r1, stops BIRD there,
+# and gives r2 the AS number of another customer.
+#
+#   pc ---- lan1 ---- r1 ---- link ---- r2 ---- lan2 ---- server
+#   10.7.1.10    .1   10.7.12.1   10.7.12.2   .1    10.7.2.10
+#                 AS 65010         AS 65020
+version: 1
+name: bgp-task
+title: Join two networks
+description: A firm's router and its provider's router, with one link between them.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bird:
+    description: >-
+      speaks BGP. Its settings are in /etc/bird/bird.conf, and the lines about the neighbour in a short file of their own,
+      /etc/bird/bgp.conf, which the learner reads and changes. BIRD announces the network of eth0. It tries again after
+      two seconds, so that nobody has to wait. With the setting, a router answers every ping that it cannot pass on
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  ready:
+    description: the network is ready when both routers have told each other their networks
+    start: 'true'
+    stop: 'true'
+    check: 'ping -c 1 -W 1 10.7.2.10'
+
+networks:
+  lan1: {subnet: 10.7.1.0/24, description: "the network of the pc, in AS 65010"}
+  link: {subnet: 10.7.12.0/24, description: "link between the two routers"}
+  lan2: {subnet: 10.7.2.0/24, description: "the network of the server, in AS 65020"}
+
+hosts:
+  r1:
+    description: the router of AS 65010
+    networks: {lan1: 10.7.1.1, link: 10.7.12.1}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its neighbour are in bgp.conf.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/bgp.conf";
+          }
+      /etc/bird/bgp.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.12.2 as 65020;
+          ipv4 { import all; export all; };
+  r2:
+    description: the router of AS 65020
+    networks: {lan2: 10.7.2.1, link: 10.7.12.2}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its neighbour are in bgp.conf.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/bgp.conf";
+          }
+      /etc/bird/bgp.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.12.1 as 65010;
+          ipv4 { import all; export all; };
+  server:
+    description: is behind r2
+    networks: {lan2: 10.7.2.10}
+    gateway: 10.7.2.1
+  pc:
+    description: is behind r1
+    networks: {lan1: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [ready]
+
+faults:
+  not-joined-yet:
+    description: the file of r1 is an empty form, BIRD does not run on r1, and r2 expects another number
+    apply:
+      - {host: r1, run: "pkill bird; printf '%s\\n' 'local as MY-AS;' 'neighbor THEIR-ADDRESS as THEIR-AS;' 'ipv4 { import all; export none; };' > /etc/bird/bgp.conf"}
+      - {host: r2, run: "sed -i s/65010/65001/ /etc/bird/bgp.conf && birdc configure"}
+      - {host: r2, run: "for i in $(seq 100); do [ -z \"$(ip route show 10.7.1.0/24)\" ] && exit 0; sleep 0.2; done; exit 1"}
+    revert:
+      - {host: r1, run: "printf '%s\\n' 'local as 65010;' 'neighbor 10.7.12.2 as 65020;' 'ipv4 { import all; export all; };' > /etc/bird/bgp.conf; bird"}
+      - {host: r2, run: "sed -i s/65001/65010/ /etc/bird/bgp.conf && birdc configure"}
+
+checks:
+  session-is-up:
+    description: r1 has a session with r2. Nothing to wait for before the file of r1 is right and BIRD runs
+    host: r1
+    run: 'pgrep -x bird >/dev/null && grep -q ''local as 65010;'' /etc/bird/bgp.conf && grep -q ''neighbor 10[.]7[.]12[.]2 as 65020;'' /etc/bird/bgp.conf || exit 1; for i in $(seq 24); do birdc show protocols r2 | grep -q Established && birdc show protocols all r2 | grep -qE ''Neighbor address: *10[.]7[.]12[.]2([^0-9]|$)'' && exit 0; sleep 0.5; done; exit 1'
+    timeout: 50
+    expect: {status: 0}
+  r1-has-the-route:
+    description: r1 has the route to the network of the server from r2
+    host: r1
+    run: for i in $(seq 6); do ip route show 10.7.2.0/24 | grep -q '^10.7.2.0/24 via 10.7.12.2 dev eth1 proto bird' && exit 0; sleep 0.5; done; exit 1
+    timeout: 30
+    expect: {status: 0}
+  r2-has-the-route:
+    description: r2 has the route to the network of the pc from r1
+    host: r2
+    run: for i in $(seq 6); do ip route show 10.7.1.0/24 | grep -q '^10.7.1.0/24 via 10.7.12.1 dev eth1 proto bird' && exit 0; sleep 0.5; done; exit 1
+    timeout: 30
+    expect: {status: 0}
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: for i in $(seq 3); do ping -c 1 -W 1 10.7.2.10 && exit 0; sleep 0.5; done; exit 1
+    timeout: 30
+    expect: {status: 0}
+  r1-is-as-planned:
+    description: the first two lines on r1 are those of the plan
+    host: r1
+    run: grep -q 'local as 65010;' /etc/bird/bgp.conf && grep -q 'neighbor 10[.]7[.]12[.]2 as 65020;' /etc/bird/bgp.conf
+    timeout: 20
+    expect: {status: 0}
+  r2-is-as-planned:
+    description: the first two lines on r2 are those of the plan
+    host: r2
+    run: grep -q 'local as 65020;' /etc/bird/bgp.conf && grep -q 'neighbor 10[.]7[.]12[.]1 as 65010;' /etc/bird/bgp.conf
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-r1:
+    description: no route on r1 was typed
+    host: r1
+    run: '[ -z "$(ip route show proto boot)" ]'
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-r2:
+    description: no route on r2 was typed
+    host: r2
+    run: '[ -z "$(ip route show proto boot)" ]'
+    timeout: 20
+    expect: {status: 0}
+  r1-form-is-filled:
+    description: no word of the form is left on r1
+    host: r1
+    run: '[ -z "$(grep -iE ''my-as|their-a'' /etc/bird/bgp.conf)" ]'
+    timeout: 20
+    expect: {status: 0}
+  r1-file-has-no-mistake:
+    description: BIRD can read the file of r1
+    host: r1
+    run: bird -p
+    timeout: 20
+    expect: {status: 0}
+  r1-may-announce:
+    description: the file of r1 lets it announce
+    host: r1
+    run: grep -qE 'import all; export all;' /etc/bird/bgp.conf
+    timeout: 20
+    expect: {status: 0}
+  r2-may-announce:
+    description: the file of r2 lets it announce
+    host: r2
+    run: grep -qE 'import all; export all;' /etc/bird/bgp.conf
+    timeout: 20
+    expect: {status: 0}
+  r2-keeps-its-number:
+    description: r2 has its own number and names the address of r1
+    host: r2
+    run: grep -q 'local as 65020;' /etc/bird/bgp.conf && grep -q 'neighbor 10[.]7[.]12[.]1 as' /etc/bird/bgp.conf
+    timeout: 20
+    expect: {status: 0}
+  r1-uses-its-file:
+    description: BIRD on r1 uses the numbers and the address of the plan
+    host: r1
+    run: 'birdc show protocols all r2 | grep -q ''Neighbor AS: *65020'' && birdc show protocols all r2 | grep -q ''Local AS: *65010'' && birdc show protocols all r2 | grep -qE ''Neighbor address: *10[.]7[.]12[.]2([^0-9]|$)'''
+    timeout: 20
+    expect: {status: 0}
+  r1-runs-bird:
+    description: BIRD runs on r1
+    host: r1
+    run: pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  r2-runs-bird:
+    description: BIRD runs on r2
+    host: r2
+    run: pgrep -x bird
+    timeout: 20
+    expect: {status: 0}

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>18.3 Only one router announces · Chapter 18 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=02c250aec3b4">
+<link rel="stylesheet" href="../../shell/app-status.css?v=02c250aec3b4">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=02c250aec3b4">
+<link rel="stylesheet" href="../../network-lab.css?v=02c250aec3b4">
+<script src="../../theme.js?v=02c250aec3b4"></script>
+<script src="../machine/libv86.js?v=02c250aec3b4"></script>
+<script type="module" src="lesson.mjs?v=02c250aec3b4"></script>
+<script type="module" src="../../app.mjs?v=02c250aec3b4"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/bgp-sessions/">Chapter 18: BGP sessions</a> <span>Lesson 3 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="bgp-sessions-3">
+<h1 aria-describedby="lesson-place">18.3 Only one router announces</h1>
+<div class="intro">
+<p>r1 and r2 have a BGP session, and it is up. r1 <strong>announces</strong> its network to r2: "You can reach 10.0.1.0/24 through me." r2 announces nothing. Nobody has typed a route.</p><p>The server, behind r2, pings the pc. The option <code>-W</code> with 1 waits at most one second for a reply.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">What each router announces</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 264" role="img" aria-label="The pc, r1 and r2 are in a line, and the server is below r2. The pc has 10.0.1.10, and is behind eth0 of r1. r1 is AS 65001, with 10.0.12.1 on eth1, towards r2. r2 is AS 65002, with 10.0.12.2 on eth1, towards r1. The server is behind eth0 of r2, and has 10.0.2.10. r1 announces 10.0.1.0/24. r2 announces nothing."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="156" x2="354" y2="190"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><rect class="net-box" x="308" y="190" width="92" height="40" rx="8"/><text class="net-name" x="354" y="216" text-anchor="middle">server</text><text class="net-addr" x="354" y="254" text-anchor="middle">10.0.2.10</text><text class="net-addr" x="206" y="88" text-anchor="middle">AS 65001</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.12.1</text><text class="net-label" x="206" y="128" text-anchor="middle">announces</text><text class="net-addr" x="354" y="88" text-anchor="middle">AS 65002</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.12.2</text><text class="net-label" x="354" y="128" text-anchor="middle">announces</text><text class="net-label" x="206" y="146" text-anchor="middle">10.0.1.0/24</text><text class="net-label" x="354" y="146" text-anchor="middle">nothing</text><text class="net-label" x="156" y="60" text-anchor="end">eth0</text><text class="net-label" x="256" y="60" text-anchor="start">eth1</text><text class="net-label" x="304" y="34" text-anchor="end">eth1</text><text class="net-label" x="362" y="176" text-anchor="start">eth0</text></svg>
+<pre class="net-command code-form"><span class="net-on">on the server:</span> ping -c 3 -W 1 10.0.1.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does ping print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">3 packets transmitted, 3 received, 0% packet loss</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">From 10.0.2.1 icmp_seq=1 Destination Net Unreachable</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">3 packets transmitted, 0 received, 100% packet loss</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The pings get to the pc, because r1 has announced its network to r2. But r2 has not announced the server's network, so r1 has no route for the replies.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> r2 does have a route to the pc, because r1 has announced this network. What is missing is the way back: r2 has not announced the server's network, so r1 has no route for the replies.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The pings get to the pc, because r1 has announced its network to r2. But r2 has not announced the server's network, so r1 has no route for the replies.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The pings get to the pc, because r1 has announced its network to r2. But r2 has not announced the server's network, so r1 has no route for the replies.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the server, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING 10.0.1.10 (10.0.1.10) 56(84) bytes of data.
+
+--- 10.0.1.10 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2037ms</pre><p><strong>A session is only the line between two routers.</strong> What they say on it is another matter. r1 announces its network, and r2 says nothing. So r2 has a route to the pc, and r1 has none to the server.</p><p><strong>The announcement and the packets go in opposite directions.</strong> r1 announces 10.0.1.0/24 to r2, and then packets for this network come from r2 to r1. Whoever wants to get packets has to announce.</p><p><strong>What a router may announce is in its file.</strong> On r2:</p><pre class="code-block code-form">cat /etc/bird/bgp.conf</pre><pre class="output output-fixed">local as 65002;
+neighbor 10.0.12.1 as 65001;
+ipv4 { import all; export none; };</pre><div class="table-box"><table>
+<thead><tr><th>Words</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>ipv4</code></td><td>The settings between the braces are for IPv4 routes.</td></tr>
+<tr><td><em>import all</em></td><td>Take every route that the neighbour announces.</td></tr>
+<tr><td><em>export none</em></td><td>Announce nothing to the neighbour.</td></tr>
+</tbody>
+</table></div><p>On r1, the last line says <em>export all</em>: announce every route that BIRD has. BIRD on r1 has one of its own, for the network of eth0. In both words, look from BIRD: <em>import</em> is what comes in, and <em>export</em> is what goes out.</p><p><strong>To see what a router announces,</strong> ask it for the routes that it exports. The name at the end is that of the session. On r1:</p><pre class="code-block code-form">birdc show route export r2</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="What birdc prints">BIRD 2.0.12 ready.
+Table master4:
+10.0.1.0/24          unicast [direct1 05:12:39.858] * (240)
+	dev eth0</pre><p><strong>To see what a router has got</strong> from a neighbour, put <code>protocol</code> in place of <code>export</code>. On r2:</p><pre class="code-block code-form">birdc show route protocol r1</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="What birdc prints">BIRD 2.0.12 ready.
+Table master4:
+10.0.1.0/24          unicast [r1 05:12:43.105] * (100) [AS65001i]
+	via 10.0.12.1 on eth1</pre><p>When there is nothing to show, only the greeting comes: <em>BIRD 2.0.12 ready.</em></p><h3>Watch for</h3><p><em>export all</em> is fine while a router has one neighbour. With more, it also passes on what others have announced. Chapter 20 is about saying exactly what goes out.</p>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<div class="table-box"><table>
+<thead><tr><th>Words</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>Table master4</em></td><td>BIRD's own list of routes for IPv4.</td></tr>
+<tr><td><code>unicast</code></td><td>An ordinary route, to a next router or a link.</td></tr>
+<tr><td><code>direct1</code>, and a time</td><td>BIRD has this route from the router's own interface, since this time.</td></tr>
+<tr><td><code>r1</code>, and a time</td><td>BIRD has it from the session with r1, since this time.</td></tr>
+<tr><td><code>*</code></td><td>The best route for this network.</td></tr>
+<tr><td><code>240</code>, <code>100</code></td><td>How much BIRD prefers routes of this kind. The higher number wins when a network has routes of both kinds.</td></tr>
+<tr><td><code>AS65001</code></td><td>The AS that the route comes from. Chapter 19 begins with this.</td></tr>
+<tr><td><code>i</code></td><td>The owner of that AS has put the route into BGP. You can pass over it.</td></tr>
+</tbody>
+</table></div>
+</details>
+<p class="takeaway"><strong>Remember:</strong> a session brings only the routes that somebody announces, and each side announces for itself.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>From the pc, ping the server. Why does the pc get an answer, and from whom?<pre class="code-block code-form">ping -c 3 -W 1 10.0.2.10</pre></li>
+<li>On r2, look at what it announces:<pre class="code-block code-form">birdc show route export r1</pre></li>
+<li>On r2, let it announce its network, and let BIRD read the file:<pre class="code-block code-form">sed -i s/none/all/ /etc/bird/bgp.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+<li>Count to three, and ping the pc from the server again. On r1, which route is new?<pre class="code-block code-form">ip route</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 224" role="img" aria-label="The pc, r1 and r2 are in a line, and the server is below r2. The pc has 10.7.1.10, and is behind eth0 of r1. r1 is AS 65010, with 10.7.12.1 on eth1, towards r2. r2 is AS 65020, with 10.7.12.2 on eth1, towards r1. The server is behind eth0 of r2, and has 10.7.2.10."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="116" x2="354" y2="150"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><rect class="net-box" x="308" y="150" width="92" height="40" rx="8"/><text class="net-name" x="354" y="176" text-anchor="middle">server</text><text class="net-addr" x="354" y="214" text-anchor="middle">10.7.2.10</text><text class="net-addr" x="206" y="88" text-anchor="middle">AS 65010</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.12.1</text><text class="net-addr" x="354" y="88" text-anchor="middle">AS 65020</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.12.2</text><text class="net-label" x="156" y="60" text-anchor="end">eth0</text><text class="net-label" x="256" y="60" text-anchor="start">eth1</text><text class="net-label" x="304" y="34" text-anchor="end">eth1</text><text class="net-label" x="362" y="132" text-anchor="start">eth0</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The pc sends pings to the server, and nothing comes back. On both routers, the session is <em>Established</em>.</p><p><strong>Should work:</strong> each router announces its network to the other, and the pc gets a reply from 10.7.2.10.</p>
+<ol class="step-how">
+<li>On the pc, ping the server:<pre class="code-block code-form">ping -c 3 -W 1 10.7.2.10</pre></li>
+<li>On both routers, look at the routes. Which one does not know the other side's network?<pre class="code-block code-form">ip route</pre></li>
+<li>Which router should have announced this network? Read its file, and mend it:<pre class="code-block code-form">cat /etc/bird/bgp.conf</pre><pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/bgp.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 18.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/bgp-sessions/">Back to Chapter 18</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"c","note":"ping -c 3 sends three pings, and -W 1 waits at most one second for a reply."},{"page":"ip-route.8","anchor":"description","note":"ip route shows the routes of this host."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../18-2/">18.2 The session is Active</a><a rel="next" href="../18-task/">Task A firm and its provider</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
