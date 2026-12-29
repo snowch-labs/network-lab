@@ -91,6 +91,18 @@ export const sections = {
     cmd("web3", `ip addr del ${A}/32 dev lo`, `ip addr add ${A}/24 dev eth0`), check(3, off("router-has-three-ways", "web3-has-it-on-lo", "router-has-three-sessions")),
     cmd("web3", `ip addr del ${A}/24 dev eth0`, `ip addr add ${A}/24 dev lo`), check(3, {...off("router-has-three-ways", "web3-has-it-on-lo", "web3-has-no-network-on-lo", "router-has-three-sessions"), ...either("every-visitor-gets-a-page")}),
   ],
+  "3 the address left on eth0": [
+    // Two states that step 2 accepts: /25 on eth0, and the address of the service before web2's own. BIRD must not take it for its end of the session.
+    sh("done-1", "begin-2"), cmd("web2", `ip addr add ${A}/25 dev eth0`, "arping -U -c 2 -I eth0 10.9.1.100"), check(2, KNOWN), sh("begin-3"),
+    cmd("web1", `ip addr add ${A}/32 dev lo`, "bird"), cmd("web2", `ip addr add ${A}/32 dev lo`, "bird"), cmd("web3", `ip addr add ${A}/32 dev lo`, "bird"),
+    ["on router 'sed -i s/off/on/ /etc/bird/ways.conf; birdc configure'"], check(3),
+    cmd("web2", "pkill bird", `ip addr del ${A}/25 dev eth0`, "ip addr del 10.9.1.12/24 dev eth0", `ip addr add ${A}/24 dev eth0`, "ip addr add 10.9.1.12/24 dev eth0", "sleep 1; bird"),
+    ["on web2 ip addr show dev eth0", /inet 10\.9\.1\.100\/24[^]*inet 10\.9\.1\.12\/24 scope global secondary/], ["sleep 6"], check(3),
+  ],
+  "2 after BGP in step 1": [
+    cmd("web1", `ip addr add ${A}/32 dev lo`, "bird"), cmd("router", "bird"), ["sleep 6; on router ip route", /10\.9\.1\.100 via 10\.9\.1\.11 dev eth0 proto bird/], check(1),
+    sh("begin-2"), [VISITORS, LOST], check(2, off("web2-has-the-address", "web2-sends-every-page")),
+  ],
   "4 one stops": [
     sh(...UP4), check(4, off("router-has-two-ways")),
     ["on web2 ip link set eth0 down"], [COUNT, /curl/], [COUNT], check(4, off("web2-eth0-on")), [COUNT, /^(?![^]*curl)/],
