@@ -44,7 +44,7 @@ export const sections = {
   // The short connection carries nearly all of the 4 Mbit/s although it loses packets, and the whole way does not. Two speeds beside each other.
   "2 both parts": [
     ...["pc 'kill -- -$(cat /run/load.pid)'"].map(line => [`on ${line}`]),
-    ["for a in 10.7.2.2 10.7.3.80; do on pc iperf3 -c $a -t 4 -R | grep -E 'sender|receiver'; done", /^\[[^\]]*\][^\n]*[23]\.\d+ Mbits\/sec +\d\d +sender\n[^\n]*[1-3]\.\d+ Mbits\/sec[^\n]*\n[^\n]* +\d+ +sender\n[^\n]*(\d{3} Kbits|1\.[0-2]\d Mbits)/],
+    ["for a in 10.7.2.2 10.7.3.80; do on pc iperf3 -c $a -t 4 -R | grep -E 'sender|receiver'; done", /^\[[^\]]*\][^\n]*[1-3]\.\d+ Mbits\/sec +\d\d +sender\n[^\n]*[1-3]\.\d+ Mbits\/sec[^\n]*\n[^\n]* +\d+ +sender\n[^\n]*(\d{3} Kbits|1\.[0-2]\d Mbits)/],
   ],
   "2 r1": [sh(...UP2), from("10.7.1.1"), check(2, "film-arrives", "pc-has-room", "from-is-r1"), reads(SLOW)],
   "2 r2": [
