@@ -597,13 +597,6 @@ checks:
       grep -q 'who-has 10[.]9[.]1[.]100 .*tell 10[.]9[.]1[.]100,\|Reply 10[.]9[.]1[.]100 is-at' /run/heard || [ -z "$(grep '> ff:ff:ff:ff:ff:ff' /run/heard)" ]
     timeout: 20
     expect: {status: 0}
-  router-knows-web2:
-    description: used to choose a hint - the router does not have the hardware address that it had at the start of step 2
-    host: router
-    run: >-
-      true
-    timeout: 20
-    expect: {status: 0}
   every-visitor-gets-a-page:
     description: each of the twelve visitors gets a page (prints the first that does not)
     host: visitors
