@@ -1,7 +1,7 @@
 // Run every command that a chapter quotes, and prove its checks: --steps ./FOLDER-steps.mjs for the chapter in
 // docs/chapters/FOLDER.md, or ./small-office-steps.mjs for the project of Part 1. Without --steps, chapter 1.
 // A steps file may also export before: steps that run once, after which every section starts. With tools = true, the guest
-// has the C compiler and strace, as on the pages of chapter 26 (site/programs.mjs), and with tools = "FOLDER" the programs of site/FOLDER/.
+// has the C compiler and strace, as on the pages of chapter 26 (site/programs.mjs); with tools = "bird-evpn", chapter 28's BIRD.
 // Usage: node bench/first-network.mjs [--steps FILE] [SECTION...]   (default: every section, one guest each, in parallel)
 // Needs bench/server.mjs on port 8086. The networks come from scenarios/ as they are now. The guest is the one that
 // was built into web/ (../README.md) or, without web/initrd-min.img, the site's own machine, so that a chapter that
