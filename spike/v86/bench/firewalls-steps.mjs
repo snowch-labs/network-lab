@@ -44,7 +44,7 @@ const OK3 = but(OLD3, "shop-gets-the-prices", "rule-for-answers");
 const OLD4 = {"monitor-reaches-the-server": false, ...all(["monitor-gets-the-page", "staff-page-is-closed", "server-answers-r1", "server-has-its-staff-page", "list-is-there"]), "rule-for-pings": false};
 const OK4 = but(OLD4, "monitor-reaches-the-server", "rule-for-pings");
 const NEED = ["visitor-gets-the-page", "visitor-gets-the-timetable", "visitor-pings-the-server", "admin-pings-the-server", "server-gets-a-page", "admin-gets-the-page", "admin-gets-the-admin-page"];
-const OLD5 = {...all(NEED, false), ...all(["only-the-admin", "nor-the-office", "test-page-is-closed", "port-80-opens-no-door", "stranger-gets-no-page", "stranger-gets-no-reply", "server-reaches-itself", "server-has-its-pages", "list-is-there"]), "rule-for-the-stranger": false};
+const OLD5 = {...all(NEED, false), ...all(["only-the-admin", "nor-the-office", "test-page-is-closed", "port-80-opens-no-door", "no-rule-for-a-sender-port", "stranger-gets-no-page", "stranger-gets-no-reply", "server-reaches-itself", "server-has-its-pages", "list-is-there"]), "rule-for-the-stranger": false};
 const OK5 = all(Object.keys(OLD5));
 const STRANGER = "ip saddr 10.7.3.66 drop", ADMIN = "ip saddr 10.7.1.10 tcp dport 8080 accept", LO = "iifname lo accept", WEB = "tcp dport 80 accept";
 
@@ -125,7 +125,7 @@ export const sections = {
     // Rules that let in more than answers: the port, the supplier, both, everybody, and the state new.
     up("fw-no-answers", "no-answers"), add("shop", `${DOOR} tcp sport 80 accept`), checks(but(OLD3, "shop-gets-the-prices", "port-80-opens-no-door", "no-rule-for-the-supplier")),
     ...reset("shop", DOOR, WEB, "ip saddr 10.7.1.20 accept"), checks(but(OLD3, "shop-gets-the-prices", "supplier-stays-out", "no-rule-for-the-supplier")),
-    ...reset("shop", DOOR, WEB, "ip saddr 10.7.1.20 tcp sport 80 accept"), checks(but(OLD3, "shop-gets-the-prices", "no-rule-for-the-supplier")), add("shop", `${DOOR} ${ANSWERS}`), checks(but(OK3, "no-rule-for-the-supplier")),
+    ...reset("shop", DOOR, WEB, "ip saddr 10.7.1.20 tcp sport 80 accept"), checks(but(OLD3, "shop-gets-the-prices", "no-rule-for-the-supplier")), add("shop", `${DOOR} ${ANSWERS}`), checks(but(OK3, "no-rule-for-the-supplier")), ...reset("shop", DOOR, WEB, "ip saddr 10.7.1.20 tcp sport 80 ct state new,established accept"), checks(but(OK3, "no-rule-for-the-supplier")),
     ...reset("shop", DOOR, WEB, "ct state new,established,related accept"), checks(but(OK3, "customer-stays-out", "supplier-stays-out", "port-80-opens-no-door")),
   ],
   "10.3-last": [
@@ -184,7 +184,7 @@ export const sections = {
     up("fw-task", "only-begun"), ...reset("server", IN, LO, STRANGER, ECHO, WEB, ADMIN), checks(but(OK5, "server-gets-a-page", "visitor-gets-the-timetable")),
     ...reset("server", IN, LO, ANSWERS, STRANGER, WEB, ADMIN), checks(but(OK5, "visitor-pings-the-server", "admin-pings-the-server")), ...reset("server", IN, ANSWERS, STRANGER, ECHO, WEB, ADMIN), checks(but(OK5, "server-reaches-itself")),
     // Whoever sends from port 80, and pings from the visitor only.
-    ...reset("server", IN, LO, STRANGER, "ip protocol icmp accept", WEB, ADMIN, "tcp sport 80 accept"), checks(but(OK5, "port-80-opens-no-door")), ...reset("server", IN, LO, ANSWERS, STRANGER, `ip saddr 10.7.3.50 ${ECHO}`, WEB, ADMIN), checks(but(OK5, "admin-pings-the-server")),
+    ...reset("server", IN, LO, STRANGER, "ip protocol icmp accept", WEB, ADMIN, "tcp sport 80 accept"), checks(but(OK5, "port-80-opens-no-door", "no-rule-for-a-sender-port")), ...reset("server", IN, LO, STRANGER, ECHO, WEB, ADMIN, "ip saddr 10.7.3.50 tcp sport 80 accept", ANSWERS), checks(but(OK5, "no-rule-for-a-sender-port")), ...reset("server", IN, LO, ANSWERS, STRANGER, `ip saddr 10.7.3.50 ${ECHO}`, WEB, ADMIN), checks(but(OK5, "admin-pings-the-server")),
     // Every ICMP message in place of pings and related does as well.
     ...reset("server", IN, LO, "ct state established accept", STRANGER, "ip protocol icmp accept", WEB, ADMIN), checks(OK5),
   ],

@@ -117,7 +117,7 @@ checks:
   no-rule-for-the-supplier:
     description: no rule lets in what comes from the supplier or from a port, whatever its state
     host: shop
-    run: nft list chain ip door entry | grep accept | grep -E "10\.7\.1\.20|sport" | grep -vE "ct |tcp dport 80 |icmp|protocol 1 "
+    run: nft list chain ip door entry | grep accept | grep -E "10\.7\.1\.20|sport" | grep -vE "ct (state (!= new|(established|related)(,(established|related))*)|direction reply) |tcp dport 80 |icmp|protocol 1 "
     expect: {status: 1}
   rule-for-answers:
     description: a rule in the list accepts answers

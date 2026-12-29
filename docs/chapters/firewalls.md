@@ -914,7 +914,7 @@ The terminal starts on the server. The task has two parts.
 | Check | Must |
 |---|---|
 | `visitor-gets-the-page`, `visitor-gets-the-timetable`, `visitor-pings-the-server`, `admin-pings-the-server`, `server-gets-a-page`, `admin-gets-the-page`, `admin-gets-the-admin-page` | pass |
-| `only-the-admin`, `nor-the-office`, `test-page-is-closed`, `port-80-opens-no-door`, `stranger-gets-no-page`, `stranger-gets-no-reply` | pass: they do at first, because the server lets nobody in |
+| `only-the-admin`, `nor-the-office`, `test-page-is-closed`, `port-80-opens-no-door`, `no-rule-for-a-sender-port`, `stranger-gets-no-page`, `stranger-gets-no-reply` | pass: they do at first, because the server lets nobody in |
 | `server-reaches-itself`, `server-has-its-pages`, `list-is-there` | pass (they were right) |
 | `rule-for-the-stranger` | not needed to pass; it only chooses a hint |
 
@@ -924,12 +924,12 @@ Hints:
 |---|---|
 | `server-has-its-pages` fails | The program with the page for the admin does not run on the server any more. Choose **Reset network**, and change only the list. |
 | `list-is-there` fails | The list *incoming* does not drop the rest any more. Choose **Reset network**, and add rules to the list that is there. |
-| `server-reaches-itself` fails | The server does not reach itself any more. The rule `iifname lo accept` did that. Put it back, and at the top, so that no rule above it drops something. |
+| `server-reaches-itself` fails | The server does not reach itself any more. The rule `iifname lo accept` let it. Put it back, at the top, so that no rule above it drops something. |
 | `stranger-gets-no-page` or `stranger-gets-no-reply` fails, `rule-for-the-stranger` passes | The stranger still gets something. A rule for this address is there, but another one above it lets the packets in. Take the rule for the stranger away, and insert it at the top. |
 | `stranger-gets-no-page` or `stranger-gets-no-reply` fails | The stranger gets something from the server. Add a rule that drops everything from 10.7.3.66, and put it above the ones that let everybody in. |
 | `test-page-is-closed` fails | The admin gets the test page at port 8000 too. A rule accepts more than the task says. Look for one without a port, or with too many. |
 | `only-the-admin` or `nor-the-office` fails | Not only the admin gets the page at port 8080. The rule for it has to name the admin's address as well as the port. |
-| `port-80-opens-no-door` fails | Whoever sends from port 80 gets the page at port 8080 or the test page, and a sender can choose that port. Take the rule with *sport* away, and use one for the state, as in 10.3. |
+| `port-80-opens-no-door` or `no-rule-for-a-sender-port` fails | A rule lets in what comes from a port of the sender, whoever has begun, and a sender can choose that port. So the page at port 8080 and the test page are open too. Take the rule with *sport* away, and use one for the state, as in 10.3. |
 | `visitor-gets-the-page` or `admin-gets-the-page` fails | Not everybody gets the page at port 80 yet. Which rule lets everybody in at one port? If you have it, look for one above it that drops too much. |
 | `visitor-pings-the-server` or `admin-pings-the-server` fails | The page is open to everybody now. But not everybody gets a reply to a ping. The rule for pings is in 10.4, under *What happened*. |
 | `admin-gets-the-admin-page` fails | The admin does not get the page at port 8080 yet. Add a rule with the admin's address and this port. If you have it, look for one above it that drops too much. |
@@ -1025,7 +1025,7 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./firewalls-steps.mjs
 ```
 
-Each of its 358 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+Each of its 371 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
 one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines. Numbers after *id*, handles in the networks to fix, and times change from run to run.
 
 **The example is not the answer (issue #20).** For 10.1 to 10.4, the steps file runs the example's commands and the Try it commands on
@@ -1038,7 +1038,7 @@ every host of the network to fix, and then the checks. The network was still bro
 - **10.3** The three packets on r1, the page with the rule, and still no reply for web's ping. Accepted: `established,related`, `established` alone, `!= new`, and `ct direction reply`. Refused: a rule for port 80 of the sender, for the supplier's address, or for both, also with the right rule beside it; the state together with port 80; the state `new` in the rule; a rule for ICMP only; port 80 lost; the table deleted.
 - **10.4** web does not reach itself at 127.0.0.1, nor at its own address, and with the rule for lo it does both. In the network to fix, the server's tcpdump shows nothing in seven seconds, and r1's shows the pings coming in through eth0 only. Accepted: the rule for pings, also only from the monitor, and one for all ICMP. Refused: the same rule on the server; `echo-reply`; a rule for pings from eth1; everything
   from the monitor or from eth0; port 80 lost; the table deleted; the server's list emptied.
-- **Task** Accepted: the five rules; the stranger's rule inserted at the top; `established` with a rule for all ICMP. Refused: `established` without `related`, where the timetable does not come and everything else works; the stranger's rule at the end; port 8080 for everybody or for the office; everything from the admin; everything; no rule for answers, for pings, or for lo; pings from the visitor only; whatever comes from port 80.
+- **Task** Accepted: the five rules; the stranger's rule inserted at the top; `established` with a rule for all ICMP. Refused: `established` without `related`, where the timetable does not come and everything else works; the stranger's rule at the end; port 8080 for everybody or for the office; everything from the admin; everything; no rule for answers, for pings, or for lo; pings from the visitor only; whatever comes from port 80; what comes from the visitor's port 80, also with the right rule beside it.
   `nft -c` and `nft --check` name line 8 of the file and change no rule, and print nothing when it is mended.
 
 **Memory.** With the largest network of the chapter up (the task, with six hosts), `free` shows 27 of 95 MB available.
