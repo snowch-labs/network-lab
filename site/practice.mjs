@@ -213,7 +213,9 @@ export function mountPractice(data) {
       // Only the way the rules are written differs: what do they do?
       if (wrong.length && wrong.every(name => !(name in layer.plan))) {
         all = await lookAtAll(broken());
-        if (all && (works.every(name => all[name]) || own && [...bad, ...data.closed].every(name => all[name]))) wrong = [];
+        // They are good when everything works. When something does not, another layer has to be the reason.
+        const other = all && Object.keys(plan).some(name => !(name in layer.plan) && !all[name]);
+        if (all && (works.every(name => all[name]) || other && own && [...bad, ...data.closed].every(name => all[name]))) wrong = [];
       }
       if (!wrong.length) {
         text = layer.good;
@@ -315,11 +317,12 @@ export function mountPractice(data) {
     });
   }
 
+  // Hint's own ticks are about the network that runs, so the browser does not keep them.
   function note(key, on, byHint = false) {
-    if (!byHint) ticked.delete(key);
-    else if (!record.notes.includes(key)) ticked.add(key);
-    record.notes = [...record.notes.filter(other => other !== key), ...on ? [key] : []];
     article.querySelector(`[data-note="${key}"]`).checked = on;
+    if (byHint && !record.notes.includes(key)) return ticked.add(key);
+    ticked.delete(key);
+    record.notes = [...record.notes.filter(other => other !== key), ...on ? [key] : []];
     save();
   }
   for (const input of article.querySelectorAll('[data-note]')) input.addEventListener('change', () => note(input.dataset.note, input.checked));

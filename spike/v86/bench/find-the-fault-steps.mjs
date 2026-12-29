@@ -7,13 +7,14 @@ const ping = (host, to, want = OK) => [host, `ping -c 1 ${to}`, want];
 const page = (host, want = "Welcome to the bike shop.", at = "www.bikes.test") => [host, `timeout 20 wget -qO - ${at}`, want];
 const RULES = "nft -a list ruleset", number = pattern => ["r2", RULES, `sed -n 's/.*${pattern}.* handle //p'`];
 const OFFICE = ["pc-opens-www", "pc-gets-the-list"], SHOP = ["till-opens-www", "till-reaches-the-office"];
+const LONG = ["pc-reaches-web", "till-reaches-the-pc"];
 const trace = want => ["pc", "traceroute -n -q 1 -w 2 -m 6 10.7.3.80", want];
 
 const {look, sections: faults} = sectionsOf(data, {"r2-accepts-www-late": false, "r2-rules": true, "web-rules": true, "r2-accepts-www": true, "pc-file-has-ns": true, "file-has-www": true, "file-has-the-old-address": false, "ns-answers": true, "pc-has-a-default": true}, {
   "printer-off": {
     shows: [ping("pc", "10.7.1.30", HOST), ["printer", "ip link", /eth0@if\d+: <BROADCAST,MULTICAST> /]],
     // The learner turns the pc's interface off and on: its default route is gone.
-    wrong: [{run: [["pc", "ip link set eth0 down"], ["pc", "ip link set eth0 up"]], hints: {"pc-has-a-default": false}, fails: ["pc-prints", "printer-link", "pc-route", ...OFFICE]}],
+    wrong: [{run: [["pc", "ip link set eth0 down"], ["pc", "ip link set eth0 up"]], hints: {"pc-has-a-default": false}, fails: ["pc-prints", "printer-link", "pc-route", ...OFFICE, ...LONG]}],
     other: [["pc", "ip neigh flush dev eth0"], ["printer", "ip link set dev eth0 up"], ["printer", "ip addr replace 10.7.1.30/24 dev eth0"]],
   },
   "shop-off": {
@@ -30,7 +31,7 @@ const {look, sections: faults} = sectionsOf(data, {"r2-accepts-www-late": false,
   },
   "pc-prefix": {
     shows: [["pc", "ping -c 1 10.7.3.80", new RegExp(`From 10\\.7\\.1\\.10 icmp_seq=1 ${HOST}`)], ["pc", "ip addr", /inet 10\.7\.1\.10\/16/], page("till")],
-    wrong: [{run: [["pc", "ip addr del 10.7.1.10/16 dev eth0"], ["pc", "ip addr add 10.7.1.10/24 dev eth0"]], hints: {"pc-has-a-default": false}, fails: ["pc-route", ...OFFICE], slip: 0},
+    wrong: [{run: [["pc", "ip addr del 10.7.1.10/16 dev eth0"], ["pc", "ip addr add 10.7.1.10/24 dev eth0"]], hints: {"pc-has-a-default": false}, fails: ["pc-route", ...OFFICE, ...LONG], slip: 0},
       {run: [["pc", "ip route add 10.7.3.0/24 via 10.7.1.1"]], fails: ["pc-address"], slip: 1}],
     other: [["pc", "ip addr del 10.7.1.10/16 dev eth0"], ["pc", "ip addr add 10.7.1.10/24 dev eth0"], ["pc", "ip route add default via 10.7.1.1"]],
   },
@@ -54,13 +55,13 @@ const {look, sections: faults} = sectionsOf(data, {"r2-accepts-www-late": false,
   "old-route": {
     shows: [ping("pc", "10.7.3.20"), ping("pc", "10.7.3.80", "Time to live exceeded"), ["r2", "ip route", /^10\.7\.3\.80 via 10\.7\.2\.1 dev eth0/m], page("till")],
     // A route on the other router does not end the loop.
-    wrong: [{run: [["r1", "ip route add 10.7.3.80 via 10.7.2.2"]], fails: [...OFFICE, "ns-opens-www", "r2-route"]},
-      {run: [["r2", "ip route del 10.7.3.0/24"]], fails: [...OFFICE, "ns-opens-www", ...SHOP, "r2-route"]}],
+    wrong: [{run: [["r1", "ip route add 10.7.3.80 via 10.7.2.2"]], fails: [...OFFICE, "ns-opens-www", "pc-reaches-web", "r2-route"]},
+      {run: [["r2", "ip route del 10.7.3.0/24"]], fails: [...OFFICE, "ns-opens-www", ...SHOP, ...LONG, "r2-route"]}],
     other: [["r2", "ip route replace 10.7.3.80 dev eth1"]],
   },
   "r1-keeps": {
     shows: [ping("pc", "10.7.1.1"), ping("pc", "10.7.2.1"), ping("pc", "10.7.2.2", LOST), ping("r1", "10.7.3.80"), ["r1", "sysctl net.ipv4.ip_forward", "net.ipv4.ip_forward = 0"]],
-    wrong: [{run: [["pc", "sysctl -w net.ipv4.ip_forward=1"]], fails: [...OFFICE, "ns-opens-www", ...SHOP, "r1-forwarding"]}],
+    wrong: [{run: [["pc", "sysctl -w net.ipv4.ip_forward=1"]], fails: [...OFFICE, "ns-opens-www", ...SHOP, ...LONG, "r1-forwarding"]}],
     other: [["r1", "sysctl -w net.ipv4.conf.all.forwarding=1"]],
   },
   "early-drop": {
@@ -80,8 +81,8 @@ const {look, sections: faults} = sectionsOf(data, {"r2-accepts-www-late": false,
     shows: [ping("till", "10.7.1.53", LOST), ping("ns", "10.7.3.20"), ["r2", RULES, /^(?![^]*established)/]],
     wrong: [{run: [["r2", "nft add rule ip shield transit iifname eth0 accept"]], hints: {"r2-rules": false}, fails: ["staff-page-is-closed", "ns-gets-no-staff-page", "r2-lets-answers-in"], slip: 0},
       // The two mends that lesson 10.3 refuses.
-      {run: [["r2", "nft add rule ip shield transit ip saddr 10.7.1.53 accept"]], hints: {"r2-rules": false}, fails: ["till-reaches-the-office", "ns-gets-no-staff-page", "r2-lets-answers-in"], slip: 1},
-      {run: [["r2", "nft add rule ip shield transit udp sport 53 accept"]], hints: {"r2-rules": false}, fails: ["till-reaches-the-office", "r2-lets-answers-in"], slip: 2}],
+      {run: [["r2", "nft add rule ip shield transit ip saddr 10.7.1.53 accept"]], hints: {"r2-rules": false}, fails: ["till-reaches-the-pc", "ns-gets-no-staff-page", "r2-lets-answers-in"], slip: 1},
+      {run: [["r2", "nft add rule ip shield transit udp sport 53 accept"]], hints: {"r2-rules": false}, fails: ["till-reaches-the-office", "till-reaches-the-pc", "r2-lets-answers-in"], slip: 2}],
     other: [["r2", "nft add rule ip shield transit ct state != new accept"]],
   },
   "web-is-deaf": {
@@ -95,6 +96,8 @@ const {look, sections: faults} = sectionsOf(data, {"r2-accepts-www-late": false,
     wrong: [{run: [["ns", "sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf"]], hints: {"file-has-www": true, "file-has-the-old-address": false}, fails: [...OFFICE, "till-opens-www", "ns-knows-www"], slip: 0},
       {run: [["ns", "sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf"], ["ns", "pkill dnsmasq"]], hints: {"ns-answers": false}, fails: [...OFFICE, "till-opens-www", "ns-knows-www"], slip: 1},
       {run: [["ns", "sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf"], ["ns", "sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf"]], hints: {"file-has-www": false}, fails: [...OFFICE, "till-opens-www", "ns-knows-www"], slip: 3},
+      // Two lines for one name: ns gives both addresses, and which one is tried is chance.
+      {run: [["ns", "echo host-record=www.bikes.test,10.7.3.80 >> /etc/dnsmasq.d/names.conf"], ["ns", "pkill dnsmasq; sleep 1; dnsmasq"]], hints: {"file-has-the-old-address": true}, fails: ["ns-knows-www"], either: [...OFFICE, "till-opens-www"], slip: 2},
       {run: [["pc", "echo 10.7.3.80 www.bikes.test >> /etc/hosts"], ["till", "echo 10.7.3.80 www.bikes.test >> /etc/hosts"]], hints: {"file-has-www": false, "file-has-the-old-address": true}, fails: ["ns-knows-www"], slip: 4}],
     other: [["ns", "sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf"], ["ns", "pkill dnsmasq; sleep 1; dnsmasq"]],
   },

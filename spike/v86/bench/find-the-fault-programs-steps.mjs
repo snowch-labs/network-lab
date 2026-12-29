@@ -6,28 +6,29 @@ const OK = "1 received, 0% packet loss", LOST = /1 packets transmitted, 0 receiv
 const SHOP = "Welcome to the bike shop.", RENTAL = "Rent a bike for a day: 12.00";
 const ping = (host, to, want = OK) => [host, `ping -c 1 ${to}`, want], page = (url, want) => ["pc", `timeout 30 curl ${url} 2>&1`, want];
 const HTTP = ["pc-opens-www", "pc-opens-rental"], PAGES = [...HTTP, "pc-opens-https"], ARRIVE = ["sales-arrive", "door-arrives"], WEB = ["web-gives-www", "web-gives-rental", "web-has-certificate"];
+const FAR = ["till-reaches-the-store", "till-finds-names"];
 const till = want => ["till", "timeout 20 nc -v -w 3 10.7.1.60 6002 </dev/null 2>&1", want], stock = want => ["store", "ss -ltnp", want], RULES = "nft -a list ruleset";
 const NAMES = "/etc/dnsmasq.d/names.conf", SITES = "/etc/nginx/conf.d/sites.conf", again = ["ns", "pkill dnsmasq; sleep 1; dnsmasq"], settle = ["web", "sleep 2"];
 
 const {look, sections: faults} = sectionsOf(data, Object.fromEntries(data.hintChecks.map(name => [name, true])), {
   "office-off": {
     shows: [ping("pc", "10.7.1.1", HOST), ping("pc", "10.7.1.60"), ["r1", "ip link", /eth0@if\d+: <BROADCAST,MULTICAST> /]],
-    wrong: [{run: [["r1", "ip link set eth1 down"], ["r1", "ip link set eth1 up"], ["r1", "ip link set eth0 up"]], fails: ["sales-arrive", ...PAGES, "r1-route"]}],
+    wrong: [{run: [["r1", "ip link set eth1 down"], ["r1", "ip link set eth1 up"], ["r1", "ip link set eth0 up"]], fails: ["sales-arrive", ...PAGES, ...FAR, "r1-route"]}],
     other: [["r1", "ip link set dev eth0 up"], ["r1", "ip addr replace 10.7.1.1/24 dev eth0"]],
   },
   "store-old-entry": {
     shows: [ping("store", "10.7.1.1", LOST), ping("store", "10.7.1.10"), ["store", "ip neigh", /10\.7\.1\.1 dev eth0 lladdr 5a:10:c4:3e:07:b1 PERMANENT/], ["store", "timeout 20 tcpdump -n -c 1 tcp port 6002 2>/dev/null", /10\.7\.3\.20\.\d+ > 10\.7\.1\.60\.6002: Flags \[S\]/]],
-    wrong: [{run: [["store", "ip route replace default via 10.7.1.53"]], fails: ["sales-arrive", "store-route"]}],
+    wrong: [{run: [["store", "ip route replace default via 10.7.1.53"]], fails: ["sales-arrive", "till-reaches-the-store", "store-route"]}],
     other: [["store", "ip link set eth0 down"], ["store", "ip link set eth0 up"], ["store", "ip route add default via 10.7.1.1"]],
   },
   "r1-lost-route": {
     shows: [["pc", "ping -c 1 10.7.3.80", new RegExp(`From 10\\.7\\.1\\.1 icmp_seq=1 ${NET}`)], ["r1", "ip route", /^(?![^]*10\.7\.3\.)/]],
-    wrong: [{run: [["r1", "ip route add 10.7.3.80 via 10.7.2.2"]], fails: ["sales-arrive", "r1-route"], slip: 0}],
+    wrong: [{run: [["r1", "ip route add 10.7.3.80 via 10.7.2.2"]], fails: ["sales-arrive", ...FAR, "r1-route"], slip: 0}],
     other: [["r1", "ip route add default via 10.7.2.2"]],
   },
   "r2-keeps": {
     shows: [ping("pc", "10.7.2.2"), ping("pc", "10.7.3.1"), ping("pc", "10.7.3.80", LOST), ["r2", "sysctl net.ipv4.ip_forward", "net.ipv4.ip_forward = 0"]],
-    wrong: [{run: [["r1", "sysctl -w net.ipv4.ip_forward=1"]], fails: [...ARRIVE, ...PAGES, "r2-forwarding"]}],
+    wrong: [{run: [["r1", "sysctl -w net.ipv4.ip_forward=1"]], fails: [...ARRIVE, ...PAGES, ...FAR, "r2-forwarding"]}],
     other: [["r2", "sysctl -w net.ipv4.conf.all.forwarding=1"]],
   },
   "sales-rule": {
@@ -45,7 +46,7 @@ const {look, sections: faults} = sectionsOf(data, Object.fromEntries(data.hintCh
   "no-record": {
     shows: [page("http://rental.bikes.test", "Could not resolve host"), ["pc", "dig rental.bikes.test", "status: NXDOMAIN"], ["ns", `cat ${NAMES}`, /^(?![^]*rental)/]],
     wrong: [{run: [["ns", `echo host-record=rental.bikes.test,10.7.3.80 >> ${NAMES}`]], fails: ["pc-opens-rental", "ns-knows-rental"], slip: 0},
-      {run: [["ns", `echo host-record=rental.bikes.test,10.7.3.80 >> ${NAMES}`], ["ns", "pkill dnsmasq"]], hints: {"ns-runs": false}, fails: [...PAGES, "ns-listens", "ns-answers-itself"], slip: 1}],
+      {run: [["ns", `echo host-record=rental.bikes.test,10.7.3.80 >> ${NAMES}`], ["ns", "pkill dnsmasq"]], hints: {"ns-runs": false}, fails: [...PAGES, "till-finds-names", "ns-listens", "ns-answers-itself"], slip: 1}],
     other: [["ns", `echo address=/rental.bikes.test/10.7.3.80 >> ${NAMES}`], again],
   },
   "web-stopped": {
@@ -55,7 +56,7 @@ const {look, sections: faults} = sectionsOf(data, Object.fromEntries(data.hintCh
   },
   "names-for-itself": {
     shows: [page("http://www.bikes.test", "Could not resolve host"), ["pc", "dig www.bikes.test", "connection refused"], ["ns", "dig +short www.bikes.test", "10.7.3.80"], ["ns", "ss -lunp", /^(?=[^]*127\.0\.0\.1:53 [^\n]*"dnsmasq")(?![^]*10\.7\.1\.53:53 )/]],
-    wrong: [{run: [["ns", `sed -i s/127.0.0.1/127.0.0.1,10.7.1.53/ ${NAMES}`]], fails: [...PAGES, "ns-listens"], slip: 0},
+    wrong: [{run: [["ns", `sed -i s/127.0.0.1/127.0.0.1,10.7.1.53/ ${NAMES}`]], fails: [...PAGES, "till-finds-names", "ns-listens"], slip: 0},
       {run: [["ns", `sed -i s/127.0.0.1/10.7.1.53/ ${NAMES}`], again], fails: ["ns-answers-itself"], slip: 2}],
     other: [["ns", `echo listen-address=10.7.1.53 >> ${NAMES}`], again],
   },
