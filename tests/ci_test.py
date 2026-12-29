@@ -16,7 +16,7 @@ CASES = [
       'spike/v86/bench/tcp-steps.mjs', ci.LIST], {'chapter13', 'networks', 'lesson', 'chapter1'}),
     (['site/lessons/5-4/index.html'], {'chapter5', 'lesson', 'networks', 'chapter1'}),
     (['site/projects/small-office/index.html'], {'small-office', 'chapter1'}),
-    (['site/practice/find-the-fault/faults.mjs', 'tests/find-the-fault-browser.cjs', 'docs/writing-a-project.md'], {'find-the-fault', 'chapter1'}),
+    (['site/practice/find-the-fault/practice-faults.mjs', 'tests/find-the-fault-browser.cjs', 'docs/writing-a-project.md'], {'find-the-fault', 'chapter1'}),
     # The home page's list, or the plan that it comes from, never goes online unread.
     ([ci.LIST, 'pages.sha256'], {'lesson'}),
     (['plan.json'], {'lesson'}),
