@@ -23,7 +23,7 @@
 //             printed, the element into (a selector) shows it, and the element label, which says
 //             "one run" for the output that the page came with, says "your run"
 // A task may also take:
-//   question  a one-word answer that the page checks, as a second part of the task (see mountQuestion).
+//   question  a one-word answer that the page checks, as a second part of the task (see askQuestion).
 //             The task is done when both parts are.
 // A network is [scenario, label, fault]. checks must all pass; hintChecks only choose a
 // hint. hint(ok, wrong) gives the hint for the result of the checks, {name: true or false}, and
@@ -137,35 +137,66 @@ export function mountAgain(id, question) {
   return again;
 }
 
-// The task's second part: a word to type, with a reply chosen by what was typed, and the
-// answer after three wrong tries. {accept, replies: [[pattern, html]], other, answer, right}.
-// The reply does not depend on capitals, unless keepCase is true.
-function mountQuestion(record, save, question, changed) {
-  const box = $('[data-question]'), input = box.querySelector('input'), reply = box.querySelector('[data-question-feedback]');
-  let wrong = 0;
+// A question that the page checks: a word to type, or a choice (radio inputs), in a [data-question] with a form and a
+// [data-question-feedback]. The reply is chosen by what was typed, or by the value of the choice, and the answer is there after
+// three wrong tries: {accept, replies: [[pattern, html]], other, answer, right}. The reply does not depend on capitals, unless keepCase is
+// true. A form can have several choices, each with a name of its own: they count as one answer, their values in the order of the page with
+// a space between them. misses() is how many answers were wrong before; missed() counts one more, and right() follows a right one.
+export function askQuestion(box, question, {misses, missed, right}) {
+  const form = box.querySelector('form'), reply = box.querySelector('[data-question-feedback]');
+  const radios = [...form.querySelectorAll('input[type=radio]')], input = form.querySelector('input:not([type=radio])');
+  const choices = [...new Set(radios.map(radio => radio.name))].map(name => radios.filter(radio => radio.name === name));
+  const fold = text => question.keepCase ? text : text.toLowerCase();
+  // The radio of each choice that together make the right answer.
+  const rightOnes = (left = choices, taken = []) => left.length ? left[0].map(radio => rightOnes(left.slice(1), [...taken, radio])).find(Boolean)
+    : question.accept.test(fold(taken.map(radio => radio.value).join(' '))) ? taken : undefined;
   function say(good, html) {
     reply.hidden = false;
     reply.classList.toggle('is-wrong', !good);
     reply.innerHTML = html;
   }
-  box.querySelector('form').addEventListener('submit', event => {
+  const enough = () => misses() >= TRIES ? `<details class="lesson-try"><summary>Show the answer</summary>${question.answer}</details>` : '';
+  form.addEventListener('submit', event => {
     event.preventDefault();
-    const plain = input.value.trim().replace(/\s+/g, ' '), typed = question.keepCase ? plain : plain.toLowerCase();
+    const picked = choices.map(group => group.find(radio => radio.checked)?.value);
+    if (picked.includes(undefined)) return say(false, choices.length > 1 ? 'Choose one answer to each question first.' : 'Choose an answer first.');
+    const typed = fold((radios.length ? picked.join(' ') : input.value).trim().replace(/\s+/g, ' '));
     if (!typed) return;
-    if (question.accept.test(typed)) {
+    if (question.accept.test(typed)) return right();
+    missed();
+    const found = question.replies.find(([pattern]) => pattern.test(typed));
+    say(false, (found ? found[1] : question.other) + enough());
+  });
+  return {
+    box, reply, say,
+    // The answer that three wrong tries have earned, after a reload.
+    offer() { if (enough()) say(true, enough()); },
+    // on: the question is answered. A choice then shows the right one, also on a later visit.
+    lock(on) {
+      for (const part of form.querySelectorAll('input, button')) part.disabled = on;
+      if (on && radios.length) for (const radio of rightOnes() ?? []) radio.checked = true;
+    },
+  };
+}
+
+// The task's second part.
+function mountQuestion(record, save, question, changed) {
+  let wrong = 0;
+  const asked = askQuestion($('[data-question]'), question, {
+    misses: () => wrong,
+    missed() {
+      wrong++;
+      changed();
+    },
+    right() {
       record.answered = true;
       record.done = Boolean(record.fixed);
       save();
-      say(true, question.right);
-    } else {
-      wrong++;
-      const found = question.replies.find(([pattern]) => pattern.test(typed));
-      say(false, (found ? found[1] : question.other) +
-        (wrong >= TRIES ? `<details class="lesson-try"><summary>Show the answer</summary>${question.answer}</details>` : ''));
-    }
-    changed();
+      asked.say(true, question.right);
+      changed();
+    },
   });
-  if (record.answered) say(true, question.right);
+  if (record.answered) asked.say(true, question.right);
 }
 
 export function mountTask({id, name, machine, fix, question}) {
