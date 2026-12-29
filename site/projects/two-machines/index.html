@@ -7,14 +7,14 @@
 <title>Project: containers on two machines · Part 8 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=86e7b264d4cd">
-<link rel="stylesheet" href="../../shell/app-status.css?v=86e7b264d4cd">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=86e7b264d4cd">
-<link rel="stylesheet" href="../../network-lab.css?v=86e7b264d4cd">
-<script src="../../theme.js?v=86e7b264d4cd"></script>
-<script src="../../lessons/machine/libv86.js?v=86e7b264d4cd"></script>
-<script type="module" src="project-steps.mjs?v=86e7b264d4cd"></script>
-<script type="module" src="../../app.mjs?v=86e7b264d4cd"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a36750286979">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a36750286979">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=a36750286979">
+<link rel="stylesheet" href="../../network-lab.css?v=a36750286979">
+<script src="../../theme.js?v=a36750286979"></script>
+<script src="../../lessons/machine/libv86.js?v=a36750286979"></script>
+<script type="module" src="project-steps.mjs?v=a36750286979"></script>
+<script type="module" src="../../app.mjs?v=a36750286979"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 8: Rebuild real systems</span></p>
@@ -37,7 +37,7 @@
 <svg class="net-picture net-3" viewBox="0 0 372 260" role="img" aria-label="Two machines on one link: node1, 192.168.10.1, and node2, 192.168.10.2. On node1 is the bridge br0, 10.244.1.1, with web, 10.244.1.10. On node2 is the bridge br0, 10.244.2.1, with shop, 10.244.2.10. db on node1 gets 10.244.1.20, and has no cable. mail on node2 gets 10.244.2.20, and its cable is in br0."><line class="net-wire" x1="176" y1="40" x2="196" y2="40"/><rect class="net-switch" x="8" y="8" width="168" height="244" rx="14"/><text class="net-name" x="92" y="32" text-anchor="middle">node1</text><text class="net-addr" x="92" y="54" text-anchor="middle">192.168.10.1</text><line class="net-wire" x1="30" y1="102" x2="30" y2="154"/><line class="net-wire" x1="30" y1="154" x2="42" y2="154"/><rect class="net-box" x="18" y="72" width="148" height="32" rx="8"/><text class="net-addr" x="92" y="93" text-anchor="middle">br0 10.244.1.1</text><rect class="net-box" x="42" y="128" width="124" height="52" rx="8"/><text class="net-name" x="104" y="150" text-anchor="middle">web</text><text class="net-addr" x="104" y="170" text-anchor="middle">10.244.1.10</text><rect class="net-box net-unknown" x="42" y="191" width="124" height="52" rx="8"/><text class="net-name" x="104" y="213" text-anchor="middle">db</text><text class="net-addr" x="104" y="233" text-anchor="middle">10.244.1.20</text><rect class="net-switch" x="196" y="8" width="168" height="244" rx="14"/><text class="net-name" x="280" y="32" text-anchor="middle">node2</text><text class="net-addr" x="280" y="54" text-anchor="middle">192.168.10.2</text><line class="net-wire" x1="218" y1="102" x2="218" y2="218"/><line class="net-wire" x1="218" y1="154" x2="230" y2="154"/><line class="net-wire" x1="218" y1="217" x2="230" y2="217"/><rect class="net-box" x="206" y="72" width="148" height="32" rx="8"/><text class="net-addr" x="280" y="93" text-anchor="middle">br0 10.244.2.1</text><rect class="net-box" x="230" y="128" width="124" height="52" rx="8"/><text class="net-name" x="292" y="150" text-anchor="middle">shop</text><text class="net-addr" x="292" y="170" text-anchor="middle">10.244.2.10</text><rect class="net-box net-unknown" x="230" y="191" width="124" height="52" rx="8"/><text class="net-name" x="292" y="213" text-anchor="middle">mail</text><text class="net-addr" x="292" y="233" text-anchor="middle">10.244.2.20</text></svg>
 </figure>
 <p>node1 and node2 are two machines on one link. Each has a switch of its own, the bridge <code>br0</code>, and a network for its containers. The containers are namespaces, as in <a href="../../chapters/namespaces/">chapter 22</a>.</p>
-<p>web and shop are ready. db and mail are not. db has only its loopback. mail has a cable to the bridge, and nobody has set up its interface. Join both to the bridge of their machine. Each gets one address, and no other:</p>
+<p>web and shop are ready. db and mail are not. db has only its loopback. mail has a cable to the bridge, and nobody has set up its interface. Finish both, so that each is on the network of its machine. Each gets one address, and no other:</p>
 <div class="table-box"><table><thead><tr><th scope="col">Container</th><th scope="col">On</th><th scope="col">Address</th></tr></thead><tbody><tr><td>db</td><td>node1</td><td>10.244.1.20/24</td></tr><tr><td>mail</td><td>node2</td><td>10.244.2.20/24</td></tr></tbody></table></div>
 <p>They also need a way out of their own network. web and shop have one: look at how these two are joined.</p>
 <p><strong>Done when:</strong> the two containers of each machine reach each other. db and mail have the addresses of the table, and a default route as web and shop have.</p>

@@ -52,6 +52,12 @@ export const sections = {
     one("ip -n db route add default dev eth0"), check(1, "db does not have the one default route"),
     one("ip -n db route replace default via 10.244.1.1"), check(1, "mail does not have just the address of the table"), ping("db", "node1", "10.244.1.10"),
   ],
+  "1 copied": [
+    // The address of web, copied, and db has already spoken with it. Then the right one, and Check at once.
+    one("ip link add to-db type veth peer name eth0 netns db", "ip link set to-db master br0 up", "ip -n db addr add 10.244.1.10/24 dev eth0", "ip -n db link set eth0 up"),
+    ping("db", "node1", "10.244.1.1", ""), check(1, "db has an address that belongs to web or to br0"),
+    one("ip -n db addr del 10.244.1.10/24 dev eth0", "ip -n db addr add 10.244.1.20/24 dev eth0", "ip -n db route add default via 10.244.1.1"), answer(1)[1], check(1),
+  ],
   "1 answer": [...answer(1), check(1), ping("db", "node1", "10.244.1.10"), ping("shop", "node2", "10.244.2.20"),
     one("ip addr del 10.244.1.1/24 dev br0"), check(1, "Something on node1 that was right at the start has changed")],
   "1 another way": [
@@ -120,6 +126,7 @@ export const sections = {
     one("bridge fdb add 02:00:00:00:00:02 dev vxlan1 dst 10.244.0.2"), check(4, "sends its frames to the wrong place"), ["on node1 bridge fdb add 02:00:00:00:00:02 dev vxlan1 dst 192.168.10.2", /./], check(4, "sends its frames to the wrong place"), one("bridge fdb del 02:00:00:00:00:02 dev vxlan1 dst 10.244.0.2"),
     ["on node1 bridge fdb add 02:00:00:00:00:02 dev vxlan1", /./], check(4, "node1 knows its neighbour now"),
     one("bridge fdb add 02:00:00:00:00:01 dev vxlan1 dst 192.168.10.2"), check(4, "node1 knows its neighbour now"), one("bridge fdb del 02:00:00:00:00:01 dev vxlan1 dst 192.168.10.2"),
+    one("bridge fdb add 02:00:00:00:00:02 dev vxlan1 dst 192.168.10.2 port 8472"), check(4, "so no other port stands in the line"), one("bridge fdb del 02:00:00:00:00:02 dev vxlan1 dst 192.168.10.2 port 8472"),
     // One entry for every address that is not in the table.
     one("bridge fdb append 00:00:00:00:00:00 dev vxlan1 dst 192.168.10.2"), two("bridge fdb append 00:00:00:00:00:00 dev vxlan1 dst 192.168.10.1"), ping("web", "node1", "10.244.2.10"), check(4, "sends every frame that it does not know to one address"),
     // Other right ways to write the entry: replace, static, dynamic, with via.
