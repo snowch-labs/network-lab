@@ -1,4 +1,4 @@
-// A practice page at the end of a part: one network that the learner knows, broken by one of several faults, with the hosts
+// A practice page at the end of a part: one network that the learner sees with its plan, broken by one of several faults, with the hosts
 // in this tab (lab.mjs). The page says what does not work, and not where to look. A fault stays until the learner asks for
 // another one, also after a reload.
 //

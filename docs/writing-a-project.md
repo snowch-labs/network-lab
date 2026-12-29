@@ -87,7 +87,7 @@ A project that only asks for commands is a list to type. Let the learner decide 
 
 **Fields for files.** `mountProject({..., files: mountFiles})`, with `mountFiles` from `site/file-field.mjs`. A field is a `lesson-code` box with `data-file` and `data-host`, as in lesson 26.1, inside
 `step-body` of the step that it belongs to. It is out of sight until the learner has come to the step, and can only be read when they have left it. Each step has files of its own, and the scenario
-has all of them from the start, with the text that the page has: a `begin-N` changes none of them. The host needs their folder in `private_dirs`.
+has all of them from the start, or gets the file of step N in `begin-N`, with exactly the text that the page has. `ls` and `cat` show a file that is there too early, so one that gives an answer away comes with its step. The host needs their folder in `private_dirs`.
 
 **More programs, or a kernel module.** `machine: {...machine, tools: programs('nft-modules', 'two parts of nftables')}`, with `programs` from `site/programs.mjs`, and
 `export const tools = "nft-modules";` in the steps file, or a list such as `["bpf-tools", "nft-modules"]`. A module needs no new machine: `site/nft-modules/` has two, and its build script is the model for others. A service of the
@@ -112,7 +112,7 @@ One network that the learner sees with its whole plan, broken by one of several 
 | `site/practice/FOLDER/practice-faults.mjs` | All data: the comments at the top of the one in `find-the-fault` and of `site/practice.mjs` say what each part means |
 | `tests/FOLDER-browser.cjs` | One call of `testPractice` in `tests/practice.cjs`, with the port, some wrong mends, `walk`, and `slower: 2` when the network needs long to settle |
 
-**The faults.** From 8 to 14, and each is one that a lesson of the course up to this part taught: `lesson` names it, with its title. Several faults share one sentence of `say`, which
+**The faults.** From 7 to 14, and each is one that a lesson of the course up to this part taught: `lesson` names it, with its title. Several faults share one sentence of `say`, which
 names no layer, no program and no host that is to blame. A fault is in one place, stays until it is mended there, and can be found with commands that the learner knows, one at a time. What depends
 on chance, or on the speed of the computer, is no fault.
 

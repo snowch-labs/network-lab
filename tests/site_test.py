@@ -139,6 +139,11 @@ for page in sorted([*SITE.glob("projects/*/index.html"), *SITE.glob("practice/*/
     for part in ('<script src="../../lessons/machine/libv86.js', 'href="../../lessons/machine/NOTICE.txt"', 'href="../../lessons/machine/LICENSE-v86.txt"'):
         if part not in page.read_text():
             fail.append(f"{page.relative_to(ROOT)} has no {part}")
+    # The title in the browser's tab names the same part as the page's place line.
+    text = page.read_text()
+    title, place = re.search(r"<title>.* · (Part \d) · Network Lab</title>", text), re.search(r'id="lesson-place">.*<span>(Part \d): ', text)
+    if not title or not place or title[1] != place[1]:
+        fail.append(f"{page.relative_to(ROOT)}: the title and the place line name different parts")
 # A practice page (practice.mjs) names its scenario, and the faults and checks that it writes out are in it.
 for page in sorted(SITE.glob("practice/*/index.html")):
     module = (page.parent / "practice-faults.mjs").read_text()

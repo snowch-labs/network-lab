@@ -8,7 +8,7 @@
 // the page calls the network: 'the office'. The default is 'the network'. With plural: true it can be
 // 'the two machines'. noun is as in lesson-form.mjs. files (optional) is mountFiles of
 // file-field.mjs, for a project with fields in which the learner changes a file of a host. A field stands in the step-body of the step
-// that it belongs to, and each step has files of its own. The scenario has them all from the start, with the text that the page has.
+// that it belongs to, and each step has files of its own. When a step begins, its files are there, with exactly the text that the page has.
 // Each step:
 //   begin     (optional) what changes in the network when the step begins: a fault of the scenario (not for step 1)
 //   start     the faults that build the start of the step from nothing, in order: for a reload and for

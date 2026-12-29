@@ -751,8 +751,8 @@ desktop. That was tried on 2026-12-29, and is not so. The guest's kernel runs BP
 `sock_ops`. It has no BTF of its own, and Debian's other 32-bit kernel has none either. So `bpftrace` (which has no 32-bit package anyway) and programs that ask for the kernel's own types
 stay out, and none of the lessons needs them. Not tried on a real phone yet (issue #64).
 
-Nothing in the guest makes BPF code. The programs are this course's own (`spike/v86/guest/bpf/`), compiled beforehand with clang. They and `bpftool` are one file of
-0.3 MB, which only these chapters' pages load and put into the running machine (`site/bpf-tools/`, built by `spike/v86/guest/build-bpf-tools.sh`).
+Nothing in the machine of the lessons makes BPF code. The programs are this course's own (`spike/v86/guest/bpf/`), compiled beforehand with clang. They and `bpftool` are one file of
+0.3 MB, which only the pages of this part load and put into the running machine (`site/bpf-tools/`, built by `spike/v86/guest/build-bpf-tools.sh`).
 
 Project (optional): **Count unwanted traffic, then drop it.** Planned, as `site/projects/count-and-drop`. It uses what chapters 30 and 31 taught.
 
@@ -827,7 +827,7 @@ Settled when they were written:
   step 2 the router keeps an ARP entry for an hour or more, so that waiting does not mend the network, and the page explains `arping`. `merge paths on` is the learner's to
   remember from 27.2, and only a hint names the lesson. "Compare" is a choice that the page checks: with ARP all the visitors get nothing until another server takes over, and with BGP only those of the server
   that stopped. The last step is `net.ipv4.fib_multipath_hash_policy`, from the manual page `ip-sysctl`.
-- **The home page:** settled on 2026-12-29. `plan.json` has this part with `projects` in place of `chapters`, and the two practice pages, so
+- **The home page:** settled on 2026-12-29. `plan.json` has this part with `projects` in place of `chapters`, and every practice page, so
   the home page shows them, planned or online. In Parts 6 and 7, which are optional as a whole, the rows of the project and of the practice page do not say Optional again.
 
 ---

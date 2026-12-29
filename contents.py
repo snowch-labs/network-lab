@@ -6,8 +6,8 @@ link; its lessons are on the chapter page, which lists every lesson planned for
 the chapter. A lesson that is online is a link there; the others are plain rows,
 marked Planned. Any chapter without a page is plain text, marked Planned. A
 part's optional project is a link to its page in site/projects/, and its optional practice page one to
-site/practice/. Until it has a page it is a plain row: Optional project, or Optional practice, Planned. In a part that is optional as a whole, such a row
-does not say Optional again. A part can have
+site/practice/. Until it has a page it is a plain row: Optional project, or Optional practice, Planned. In a part of chapters that is optional as a whole, such a
+row does not say Optional again. A part can have
 "projects" in place of chapters, and then has one row for each of them. Projects and practice pages count for themselves and not towards
 the course, so they are not in the course's data, and Continue never leads to one. Every part is in the same list, in the same form, so the page shows the
 whole course. The parts with "optional": true stand last, under Optional.
