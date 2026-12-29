@@ -86,7 +86,7 @@ Hints of the layers:
 
 #### The interface of r2 in the shop was off
 
-`shop-off`, link, lesson 1.4. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`, `till-opens-www`, `till-reaches-the-office`, `r2-link`, `r2-route`. All other checks pass.
+`shop-off`, link, lesson 1.4. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`, `till-opens-www`, `till-reaches-the-office`, `r2-link`, `r2-route`, `till-reaches-the-pc`, `pc-reaches-web`. All other checks pass.
 
 > Nobody can open www.bikes.test, neither on the pc nor on the till. The printer works.
 
@@ -115,7 +115,7 @@ Hints of the layers:
 
 #### The pc had the prefix /16
 
-`pc-prefix`, address, lesson 3.4. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `pc-address`, `pc-route`. All other checks pass.
+`pc-prefix`, address, lesson 3.4. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `pc-address`, `pc-route`, `till-reaches-the-pc`, `pc-reaches-web`. All other checks pass.
 
 > On the pc, www.bikes.test does not open. On the till it opens. The printer works.
 
@@ -144,7 +144,7 @@ Hints of the layers:
 
 #### The pc’s default route led to the wrong host
 
-`pc-gateway`, route, lesson 5.2. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `pc-route`. All other checks pass.
+`pc-gateway`, route, lesson 5.2. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `pc-route`, `till-reaches-the-pc`, `pc-reaches-web`. All other checks pass.
 
 > On the pc, www.bikes.test does not open. On the till it opens. The printer works.
 
@@ -159,7 +159,7 @@ Hints of the layers:
 
 #### r2 had no route back to the office
 
-`no-way-back`, route, lesson 5.5. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`, `till-opens-www`, `till-reaches-the-office`, `r2-route`. All other checks pass.
+`no-way-back`, route, lesson 5.5. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`, `till-opens-www`, `till-reaches-the-office`, `r2-route`, `till-reaches-the-pc`, `pc-reaches-web`. All other checks pass.
 
 > Nobody can open www.bikes.test, neither on the pc nor on the till. The printer works.
 
@@ -174,7 +174,7 @@ Hints of the layers:
 
 #### r2 had an old route for web
 
-`old-route`, route, lesson 6.1. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`, `r2-route`. All other checks pass.
+`old-route`, route, lesson 6.1. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`, `r2-route`, `pc-reaches-web`. All other checks pass.
 
 > On the pc, www.bikes.test does not open. On the till it opens. The printer works.
 
@@ -190,7 +190,7 @@ Hints of the layers:
 
 #### r1 did not forward
 
-`r1-keeps`, forwarding, lesson 5.4. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`, `till-opens-www`, `till-reaches-the-office`, `r1-forwarding`. All other checks pass.
+`r1-keeps`, forwarding, lesson 5.4. Fails with it: `pc-opens-www`, `pc-gets-the-list`, `ns-opens-www`, `till-opens-www`, `till-reaches-the-office`, `r1-forwarding`, `till-reaches-the-pc`, `pc-reaches-web`. All other checks pass.
 
 > Nobody can open www.bikes.test, neither on the pc nor on the till. The printer works.
 
@@ -223,7 +223,7 @@ Hints of the layers:
 
 #### r2 dropped the answers to the shop
 
-`no-answers`, firewall, lesson 10.3. Fails with it: `till-opens-www`, `till-reaches-the-office`, `r2-lets-answers-in`. All other checks pass.
+`no-answers`, firewall, lesson 10.3. Fails with it: `till-opens-www`, `till-reaches-the-office`, `r2-lets-answers-in`, `till-reaches-the-pc`. All other checks pass.
 
 > The till cannot open www.bikes.test. The pc can.
 
@@ -268,6 +268,7 @@ Hints of the layers:
 - **Refused:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`. Hint: The file on ns has the right address now. But dnsmasq reads it only when it starts: stop it, and start it again.
 - **Refused:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`; ns: `pkill dnsmasq`. Hint: dnsmasq does not run on ns now. Start it again. If it says that something in its file is wrong, mend that line first.
 - **Refused:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`; ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`. Hint: The file on ns has neither the old address nor 10.7.3.80 for www.bikes.test. Look at it with *cat*, and write the whole line again.
+- **Refused:** ns: `echo host-record=www.bikes.test,10.7.3.80 >> /etc/dnsmasq.d/names.conf`; ns: `pkill dnsmasq; sleep 1; dnsmasq`. Hint: The file on ns has two lines for www.bikes.test now, the wrong one and the right one. Only the right one may stay.
 - **Refused:** pc: `echo 10.7.3.80 www.bikes.test >> /etc/hosts`; till: `echo 10.7.3.80 www.bikes.test >> /etc/hosts`. Hint: The page opens again on both. But ns still gives the wrong address, and the next host that asks will get it.
 
 #### The pc asked r1 for names
@@ -327,7 +328,7 @@ Hints of the layers:
 
 #### The interface of r1 in the office was off
 
-`office-off`, link, lesson 1.4. Fails with it: `sales-arrive`, `door-arrives`, `pc-opens-www`, `pc-opens-https`, `pc-opens-rental`, `r1-link`. All other checks pass.
+`office-off`, link, lesson 1.4. Fails with it: `sales-arrive`, `door-arrives`, `pc-opens-www`, `pc-opens-https`, `pc-opens-rental`, `r1-link`, `till-reaches-the-store`, `till-finds-names`. All other checks pass.
 
 > Nothing from the shop arrives at the store: no sales, and no messages of the door. And no page of our web server opens on the pc.
 
@@ -341,7 +342,7 @@ Hints of the layers:
 
 #### The store had a wrong hardware address for r1
 
-`store-old-entry`, address, lesson 2.3. Fails with it: `sales-arrive`, `store-neighbour`. All other checks pass.
+`store-old-entry`, address, lesson 2.3. Fails with it: `sales-arrive`, `store-neighbour`, `till-reaches-the-store`. All other checks pass.
 
 > The sales of the till do not arrive at the store. The messages of the door do. The pages open on the pc.
 
@@ -356,7 +357,7 @@ Hints of the layers:
 
 #### r1 had no route to the shop
 
-`r1-lost-route`, route, lesson 5.5. Fails with it: `sales-arrive`, `pc-opens-www`, `pc-opens-https`, `pc-opens-rental`, `r1-route`. All other checks pass.
+`r1-lost-route`, route, lesson 5.5. Fails with it: `sales-arrive`, `pc-opens-www`, `pc-opens-https`, `pc-opens-rental`, `r1-route`, `till-reaches-the-store`, `till-finds-names`. All other checks pass.
 
 > The sales of the till do not arrive at the store. The messages of the door do. And no page of our web server opens on the pc.
 
@@ -371,7 +372,7 @@ Hints of the layers:
 
 #### r2 did not forward
 
-`r2-keeps`, forwarding, lesson 5.4. Fails with it: `sales-arrive`, `door-arrives`, `pc-opens-www`, `pc-opens-https`, `pc-opens-rental`, `r2-forwarding`. All other checks pass.
+`r2-keeps`, forwarding, lesson 5.4. Fails with it: `sales-arrive`, `door-arrives`, `pc-opens-www`, `pc-opens-https`, `pc-opens-rental`, `r2-forwarding`, `till-reaches-the-store`, `till-finds-names`. All other checks pass.
 
 > Nothing from the shop arrives at the store: no sales, and no messages of the door. And no page of our web server opens on the pc.
 
@@ -446,7 +447,7 @@ Hints of the layers:
 
 #### dnsmasq on ns listened only at 127.0.0.1
 
-`names-for-itself`, program, lesson 12.2. Fails with it: `pc-opens-www`, `pc-opens-https`, `pc-opens-rental`, `ns-listens`. All other checks pass.
+`names-for-itself`, program, lesson 12.2. Fails with it: `pc-opens-www`, `pc-opens-https`, `pc-opens-rental`, `ns-listens`, `till-finds-names`. All other checks pass.
 
 > On the pc, neither www.bikes.test nor rental.bikes.test opens. The sales arrive at the store.
 

@@ -484,10 +484,22 @@ checks:
     timeout: 60
     expect: {stdout: "For the staff only."}
   till-reaches-the-office:
-    description: the till gets a reply from ns and from the pc
+    description: the till gets a reply from ns
     host: till
     run: |-
-      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.53 >/dev/null && ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.10
+      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.53
+    expect: {regex: "1 (packets )?received"}
+  till-reaches-the-pc:
+    description: the till gets a reply from the pc
+    host: till
+    run: |-
+      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.10
+    expect: {regex: "1 (packets )?received"}
+  pc-reaches-web:
+    description: the pc gets a reply from web
+    host: pc
+    run: |-
+      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.80
     expect: {regex: "1 (packets )?received"}
   ns-opens-www:
     description: ns gets the first page, so the way is open for the whole office

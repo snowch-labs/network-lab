@@ -555,6 +555,18 @@ checks:
       if timeout $((2 * LAB_TIMEOUT_SCALE)) curl -s http://10.7.1.60:8080 | grep -q .; then echo open; else echo closed; fi
     timeout: 60
     expect: {stdout: "closed"}
+  till-reaches-the-store:
+    description: the till gets a reply from the store
+    host: till
+    run: |-
+      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.60
+    expect: {regex: "1 (packets )?received"}
+  till-finds-names:
+    description: the till gets the address of www.bikes.test from ns
+    host: till
+    run: |-
+      dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.53 www.bikes.test
+    expect: {regex: "^[0-9.]+$"}
   web-gets-no-books:
     description: web does not get the books
     host: web
