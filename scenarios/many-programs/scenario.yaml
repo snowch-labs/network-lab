@@ -1,0 +1,361 @@
+# The project "One address, many programs" of the last part (docs/projects/many-programs.md): what a Kubernetes Service does, by hand.
+#
+#   clients ------------- node ------------- web-1  10.7.2.11
+#   10.7.1.11 to .16   10.7.1.1  10.7.2.1    web-2  10.7.2.12
+#                                            web-3  10.7.2.13
+#   10.96.0.10, the address of the service, is on no host.
+#
+# After up.sh all three programs listen at port 80, and the list prerouting on node is empty: this is the start of step 1.
+# begin-N is what changes when step N begins, and done-N is what the learner does in it. Nothing changes when step 2 begins. So step 4
+# begins after done-1, done-2, begin-3, done-3 and begin-4, in this order.
+#
+# node loads two modules of nftables that the machine does not have. The page puts them there (site/nft-modules).
+#
+# The checks: a request from clients goes to the service again and again, and what came back stays in /run/one (40
+# connections of one client) or /run/many (two connections of each of 40 clients). So a check that begins with web-N-gets has to
+# run after the one that asks: one-client-is-answered or every-client-is-answered. With 40, a rule that draws by chance leaves out one of
+# three programs once in three million times.
+version: 1
+name: many-programs
+title: One address, many programs
+description: Clients on one network, three web servers on another, and the machine between them that shares the connections out.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with one page that greets who asks, and says which program this is. It ends the connection after each page
+    private_dirs: [/etc/nginx/conf.d]
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  empty-list:
+    description: >-
+      the two modules of nftables, and the list prerouting in the table nat, with no rule in it. A client that asks for an address without a
+      way is told so every time, not once a second
+    start: >-
+      sysctl -qw net.ipv4.icmp_ratelimit=0;
+      modprobe nf_tables; for m in nft_numgen nft_hash; do [ -e /sys/module/$m ] || insmod /lib/modules/nft/$m.ko || exit 1; done;
+      nft add table ip nat && nft add chain ip nat prerouting '{ type nat hook prerouting priority -100; }'
+    stop: 'nft delete table ip nat'
+    check: 'nft list chain ip nat prerouting'
+  many-clients:
+    description: this host stands for six clients. The checks ask from 10.7.1.128 to 10.7.1.255, which are its addresses too
+    start: >-
+      for n in 12 13 14 15 16; do ip addr add 10.7.1.$n/24 dev eth0 || exit 1; done;
+      ip route add local 10.7.1.128/25 dev lo
+    stop: 'true'
+    check: '[ $(ip -4 -o addr show dev eth0 | wc -l) = 6 ]'
+
+networks:
+  outside: {subnet: 10.7.1.0/24, description: "the network of the clients"}
+  inside: {subnet: 10.7.2.0/24, description: "the network of the three programs"}
+
+hosts:
+  web-1:
+    description: program 1 of 3
+    networks: {inside: 10.7.2.11}
+    gateway: 10.7.2.1
+    services: [website]
+    files:
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            keepalive_timeout 0;
+            return 200 "Hello, $remote_addr. This is web-1.\n";
+          }
+  web-2:
+    description: program 2 of 3
+    networks: {inside: 10.7.2.12}
+    gateway: 10.7.2.1
+    services: [website]
+    files:
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            keepalive_timeout 0;
+            return 200 "Hello, $remote_addr. This is web-2.\n";
+          }
+  web-3:
+    description: program 3 of 3
+    networks: {inside: 10.7.2.13}
+    gateway: 10.7.2.1
+    services: [website]
+    files:
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            keepalive_timeout 0;
+            return 200 "Hello, $remote_addr. This is web-3.\n";
+          }
+  node:
+    description: the machine between the two networks. The learner writes its rules
+    networks: {outside: 10.7.1.1, inside: 10.7.2.1}
+    forwarding: true
+    services: [empty-list]
+  clients:
+    description: stands for six clients
+    networks: {outside: 10.7.1.11}
+    gateway: 10.7.1.1
+    services: [many-clients]
+    files:
+      /srv/nine.sh:
+        content: |
+          # One client opens nine connections, one after the other.
+          curl -sS -m 4 "http://10.96.0.10/[1-9]"
+      /srv/clients.sh:
+        content: |
+          # Six clients open two connections each.
+          for n in 11 12 13 14 15 16; do
+            curl -sS -m 4 --interface 10.7.1.$n "http://10.96.0.10/[1-2]"
+          done
+
+faults:
+  done-1:
+    description: node sends the address of the service to web-1
+    apply:
+      - {host: node, run: "nft flush chain ip nat prerouting && nft add rule ip nat prerouting ip daddr 10.96.0.10 dnat to 10.7.2.11"}
+    revert:
+      - {host: node, run: "nft flush chain ip nat prerouting"}
+  done-2:
+    description: node shares the connections between the three programs
+    apply:
+      - {host: node, run: "nft flush chain ip nat prerouting && nft add rule ip nat prerouting ip daddr 10.96.0.10 dnat to numgen inc mod 3 map { 0 : 10.7.2.11, 1 : 10.7.2.12, 2 : 10.7.2.13 }"}
+    revert:
+      - {host: node, run: "nft flush chain ip nat prerouting && nft add rule ip nat prerouting ip daddr 10.96.0.10 dnat to 10.7.2.11"}
+  begin-3:
+    description: the program of web-2 listens only at 127.0.0.1, so nobody else reaches it
+    apply:
+      - {host: web-2, run: "while pkill nginx; do sleep 0.2; done; sed -i 's/listen .*;/listen 127.0.0.1:80;/' /etc/nginx/conf.d/page.conf && nginx && for i in 1 2 3 4 5 6 7 8 9 10; do ss -lnt 'sport = :80' | grep -q LISTEN && break; sleep 0.5; done"}
+    revert:
+      - {host: web-2, run: "while pkill nginx; do sleep 0.2; done; sed -i 's/listen .*;/listen 80;/' /etc/nginx/conf.d/page.conf && nginx && for i in 1 2 3 4 5 6 7 8 9 10; do ss -lnt 'sport = :80' | grep -q LISTEN && break; sleep 0.5; done"}
+  done-3:
+    description: node shares the connections between web-1 and web-3
+    apply:
+      - {host: node, run: "nft flush chain ip nat prerouting && nft add rule ip nat prerouting ip daddr 10.96.0.10 dnat to numgen inc mod 2 map { 0 : 10.7.2.11, 1 : 10.7.2.13 }"}
+    revert:
+      - {host: node, run: "nft flush chain ip nat prerouting && nft add rule ip nat prerouting ip daddr 10.96.0.10 dnat to numgen inc mod 3 map { 0 : 10.7.2.11, 1 : 10.7.2.12, 2 : 10.7.2.13 }"}
+  begin-4:
+    description: the program of web-2 listens for everybody again
+    apply:
+      - {host: web-2, run: "while pkill nginx; do sleep 0.2; done; sed -i 's/listen .*;/listen 80;/' /etc/nginx/conf.d/page.conf && nginx && for i in 1 2 3 4 5 6 7 8 9 10; do ss -lnt 'sport = :80' | grep -q LISTEN && break; sleep 0.5; done"}
+    revert:
+      - {host: web-2, run: "while pkill nginx; do sleep 0.2; done; sed -i 's/listen .*;/listen 127.0.0.1:80;/' /etc/nginx/conf.d/page.conf && nginx && for i in 1 2 3 4 5 6 7 8 9 10; do ss -lnt 'sport = :80' | grep -q LISTEN && break; sleep 0.5; done"}
+  done-4:
+    description: node picks one of the three programs by the address of the client
+    apply:
+      - {host: node, run: "nft flush chain ip nat prerouting && nft add rule ip nat prerouting ip daddr 10.96.0.10 dnat to jhash ip saddr mod 3 map { 0 : 10.7.2.11, 1 : 10.7.2.12, 2 : 10.7.2.13 }"}
+    revert:
+      - {host: node, run: "nft flush chain ip nat prerouting && nft add rule ip nat prerouting ip daddr 10.96.0.10 dnat to numgen inc mod 2 map { 0 : 10.7.2.11, 1 : 10.7.2.13 }"}
+
+checks:
+  node-has-no-such-address:
+    description: >-
+      node does not have the address of the service on an interface (prints how many times it has it)
+    host: node
+    run: >-
+      ip -4 -o addr | awk 'index($4, "10.96.0.10/") == 1 {n++} END {print n + 0}'
+    expect: {stdout: "0"}
+  web-1-has-no-such-address:
+    description: >-
+      web-1 does not have the address of the service on an interface (prints how many times it has it)
+    host: web-1
+    run: >-
+      ip -4 -o addr | awk 'index($4, "10.96.0.10/") == 1 {n++} END {print n + 0}'
+    expect: {stdout: "0"}
+  web-2-has-no-such-address:
+    description: >-
+      web-2 does not have the address of the service on an interface (prints how many times it has it)
+    host: web-2
+    run: >-
+      ip -4 -o addr | awk 'index($4, "10.96.0.10/") == 1 {n++} END {print n + 0}'
+    expect: {stdout: "0"}
+  web-3-has-no-such-address:
+    description: >-
+      web-3 does not have the address of the service on an interface (prints how many times it has it)
+    host: web-3
+    run: >-
+      ip -4 -o addr | awk 'index($4, "10.96.0.10/") == 1 {n++} END {print n + 0}'
+    expect: {stdout: "0"}
+  clients-has-no-such-address:
+    description: >-
+      clients does not have the address of the service on an interface (prints how many times it has it)
+    host: clients
+    run: >-
+      ip -4 -o addr | awk 'index($4, "10.96.0.10/") == 1 {n++} END {print n + 0}'
+    expect: {stdout: "0"}
+  clients-have-no-rules:
+    description: >-
+      the clients have no rules of their own (prints how many lines of rules there are)
+    host: clients
+    run: >-
+      nft list ruleset | wc -l
+    expect: {stdout: "0"}
+  web-1-answers-itself:
+    description: >-
+      whoever asks web-1 at its own address gets the page of web-1
+    host: clients
+    run: >-
+      curl -s -m $((3 * LAB_TIMEOUT_SCALE)) http://10.7.2.11
+    timeout: 30
+    expect: {contains: "This is web-1."}
+  web-2-answers-itself:
+    description: >-
+      whoever asks web-2 at its own address gets the page of web-2
+    host: clients
+    run: >-
+      curl -s -m $((3 * LAB_TIMEOUT_SCALE)) http://10.7.2.12
+    timeout: 30
+    expect: {contains: "This is web-2."}
+  web-3-answers-itself:
+    description: >-
+      whoever asks web-3 at its own address gets the page of web-3
+    host: clients
+    run: >-
+      curl -s -m $((3 * LAB_TIMEOUT_SCALE)) http://10.7.2.13
+    timeout: 30
+    expect: {contains: "This is web-3."}
+  one-client-is-answered:
+    description: >-
+      one client opens 40 connections to the service, and each gets a page (prints how many did). It stops at the first that fails
+    host: clients
+    run: >-
+      curl -s --fail-early -m $((3 * LAB_TIMEOUT_SCALE)) "http://10.96.0.10/[1-40]" > /run/one; grep -c "^Hello" /run/one
+    timeout: 60
+    expect: {stdout: "40"}
+  web-1-gets-one-client:
+    description: >-
+      web-1 got some of the 40 connections. Run it after one-client-is-answered
+    host: clients
+    run: >-
+      grep -q "This is web-1[.]" /run/one
+    expect: {status: 0}
+  web-2-gets-one-client:
+    description: >-
+      web-2 got some of the 40 connections. Run it after one-client-is-answered
+    host: clients
+    run: >-
+      grep -q "This is web-2[.]" /run/one
+    expect: {status: 0}
+  web-3-gets-one-client:
+    description: >-
+      web-3 got some of the 40 connections. Run it after one-client-is-answered
+    host: clients
+    run: >-
+      grep -q "This is web-3[.]" /run/one
+    expect: {status: 0}
+  only-web-1-is-asked:
+    description: >-
+      no program but web-1 got any of the 40 connections (prints how many went elsewhere). Run it after one-client-is-answered
+    host: clients
+    run: >-
+      grep "^Hello" /run/one | grep -vc "This is web-1[.]"
+    expect: {status: 1, stdout: "0"}
+  web-2-is-left-out:
+    description: >-
+      web-2 got none of the 40 connections (prints how many it got). Run it after one-client-is-answered
+    host: clients
+    run: >-
+      grep -c "This is web-2[.]" /run/one
+    expect: {status: 1, stdout: "0"}
+  web-2-listens-for-all:
+    description: >-
+      used to choose a hint - the program of web-2 listens at an address that others reach
+    host: web-2
+    run: >-
+      ss -lnt "sport = :80" | grep LISTEN | grep -v "127.0.0.1:80"
+    expect: {contains: ":80"}
+  every-client-is-answered:
+    description: >-
+      40 clients open two connections each to the service, and each connection gets a page (prints how many did). It stops at the first that fails
+    host: clients
+    run: >-
+      { echo fail-early; for n in $(seq 140 179); do echo next; echo silent; echo "max-time = $((3 * LAB_TIMEOUT_SCALE))"; echo "interface = 10.7.1.$n"; echo 'url = "http://10.96.0.10/[1-2]"'; done; } > /run/ask; curl -K /run/ask > /run/many; grep -c "^Hello" /run/many
+    timeout: 90
+    expect: {stdout: "80"}
+  each-client-keeps-its-program:
+    description: >-
+      no client got pages from two programs (prints how many did). The two pages of a client stand together. Run it after every-client-is-answered
+    host: clients
+    run: >-
+      awk 'NR % 2 {p = $NF; next} $NF != p {bad++} END {print bad + 0}' /run/many
+    expect: {stdout: "0"}
+  web-1-gets-a-client:
+    description: >-
+      web-1 got at least one of the 40 clients. Run it after every-client-is-answered
+    host: clients
+    run: >-
+      grep -q "This is web-1[.]" /run/many
+    expect: {status: 0}
+  web-2-gets-a-client:
+    description: >-
+      web-2 got at least one of the 40 clients. Run it after every-client-is-answered
+    host: clients
+    run: >-
+      grep -q "This is web-2[.]" /run/many
+    expect: {status: 0}
+  web-3-gets-a-client:
+    description: >-
+      web-3 got at least one of the 40 clients. Run it after every-client-is-answered
+    host: clients
+    run: >-
+      grep -q "This is web-3[.]" /run/many
+    expect: {status: 0}
+  list-is-there:
+    description: >-
+      used to choose a hint - node has the list prerouting in the table nat
+    host: node
+    run: >-
+      nft list chain ip nat prerouting
+    expect: {contains: "hook prerouting"}
+  a-rule-sends-on:
+    description: >-
+      used to choose a hint - a rule on node sends something to another address
+    host: node
+    run: >-
+      nft list chain ip nat prerouting
+    expect: {contains: "dnat"}
+  a-rule-names-the-service:
+    description: >-
+      used to choose a hint - a rule on node is for the address of the service
+    host: node
+    run: >-
+      nft list table ip nat
+    expect: {regex: "daddr .*10[.]96[.]0[.]10"}
+  a-rule-names-web-2:
+    description: >-
+      used to choose a hint - a rule on node still names web-2
+    host: node
+    run: >-
+      nft list table ip nat
+    expect: {contains: "10.7.2.12"}
+  more-than-one-rule:
+    description: >-
+      used to choose a hint - more than one rule in the list prerouting sends packets to another address
+    host: node
+    run: >-
+      nft list chain ip nat prerouting | awk '/dnat/ {n++} END {print (n > 1)}'
+    expect: {stdout: "1"}
+  a-rule-has-a-map:
+    description: >-
+      used to choose a hint - a rule on node chooses the address from a map
+    host: node
+    run: >-
+      nft list chain ip nat prerouting
+    expect: {regex: "dnat .* map "}
+  a-rule-uses-jhash:
+    description: >-
+      used to choose a hint - a rule on node uses jhash
+    host: node
+    run: >-
+      nft list table ip nat
+    expect: {contains: "jhash"}
+  a-rule-uses-symhash:
+    description: >-
+      used to choose a hint - a rule on node uses symhash
+    host: node
+    run: >-
+      nft list table ip nat
+    expect: {contains: "symhash"}

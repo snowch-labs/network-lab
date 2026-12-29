@@ -793,10 +793,9 @@ To settle before they are written:
 
 - **A home router from nothing:** the step for the manual is in `man dnsmasq`. The guest has `dnsmasq`
   since chapter 8, and so has the manual set. No lesson says how to give one host always the same address.
-- **One address, many programs:** the guest has `nft_nat` since chapter 9. The kernel modules
-  `nft_numgen` (shares connections out) and `nft_hash` (keeps a client with one program; `man nft`) come with the page, from `site/nft-modules/`. Put the client on another network than
-  the programs. On the same bridge, the replies go around the translation and every connection fails (tried outside
-  the guest).
+- **One address, many programs:** written, in [projects/many-programs.md](projects/many-programs.md). Its two kernel modules, `nft_numgen` (shares
+  connections out) and `nft_hash` (keeps a client with one program), come with the page, from `site/nft-modules/`, so it needs no new
+  machine. The client is on another network than the programs, or the replies would go around the translation.
 - **Containers on two machines:** six hosts and perhaps a router. Measure the memory and the time to build it on a
   phone. The containers of each machine have their own network, and each step first takes away the routes of the step
   before. Calico itself normally uses no bridge, and the page says so.
