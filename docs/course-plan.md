@@ -5,14 +5,15 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Eight are drafted: chapter 1, "Your first network", in
+the lessons of each chapter. Nine are drafted: chapter 1, "Your first network", in
 [chapters/first-network.md](chapters/first-network.md), chapter 2, "Ethernet and ARP", in
 [chapters/ethernet-arp.md](chapters/ethernet-arp.md), chapter 3, "Addresses and subnets", in
 [chapters/subnets.md](chapters/subnets.md), chapter 4, "Switches and broadcasts", in
 [chapters/switches.md](chapters/switches.md), chapter 5, "Routers and forwarding", in
 [chapters/routers.md](chapters/routers.md), chapter 6, "Routing tables", in
 [chapters/routing-tables.md](chapters/routing-tables.md), chapter 7, "ICMP, TTL and packet size", in
-[chapters/icmp-mtu.md](chapters/icmp-mtu.md), and chapter 8, "DHCP and DNS", in [chapters/dhcp-dns.md](chapters/dhcp-dns.md).
+[chapters/icmp-mtu.md](chapters/icmp-mtu.md), chapter 8, "DHCP and DNS", in [chapters/dhcp-dns.md](chapters/dhcp-dns.md), and chapter 9, "Address
+translation", in [chapters/nat.md](chapters/nat.md).
 
 "Network Lab" is a working title.
 
@@ -64,7 +65,7 @@ says what each one means and which chapter comes back to it, as under the first 
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapters 1 to 8 have the list now; the others get it when they are written.
+before a lesson is written. Chapters 1 to 9 have the list now; the others get it when they are written.
 
 ## What the runtime has to provide
 
@@ -274,12 +275,27 @@ use for the number of routers left to pass. 8.5 says that the two are different.
 
 ### 9. Address translation
 
+New commands: `nft add rule ip nat postrouting oifname … masquerade` and `nft flush chain ip TABLE CHAIN` (9.1), `tcpdump -i any` and `nft add rule ip TABLE CHAIN ip saddr ADDRESS accept`
+(9.2), `wget -qO - ADDRESS`, `nft add rule ip nat prerouting iifname … tcp dport … dnat to …` and `tcpdump -q` (9.3). New words: private address, address translation or NAT, source address and
+destination address (9.1), port forward (9.3). New messages: `Connection refused` and `Connection timed out` of wget (9.3). The word `redirect` of nft is the answer of the task's manual question.
+**Drafted:** [chapters/nat.md](chapters/nat.md).
+
+Relies on: `ip addr` (1.1), ping and its output (1.2), reading a manual page (2.1), tcpdump (2.2, 2.4), `ip route` (5.1), the default gateway and `ip route add` (5.2), a route back (5.5), the message
+`Destination Net Unreachable` (6.1, 7.1), and a firewall with its table, chain and rule, `nft list ruleset` and `nft delete table` (7.4).
+
+Tried in the guest: BusyBox has a web server, `httpd`, and `wget`, so the chapter needs no new program. Debian's BusyBox crashes when `wget` gets the option `-T`. A visitor that gets no answer gives up after three
+seconds with `net.ipv4.tcp_syn_retries` set to 1. A port forward names the interface where visitors come in, or it also catches
+what the office sends to web servers outside.
+
+The learner adds rules to lists that are there, and empties a list. Chapter 10 makes tables and chains, takes one rule away, and teaches the order of rules. `policy drop` has one sentence in 9.2, and that the first
+rule that fits counts has one in a hint of 9.3.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 9.1 Many hosts behind one address | Masquerade rewrites the source address | NAT on the wrong interface |
-| 9.2 What the far end sees | tcpdump on both sides of the NAT router | Predict the source address that the server sees |
-| 9.3 Letting one service in | A port forward rewrites the destination | The port forward points at the wrong host |
-| Task | Give an office internet access and publish one web server | |
+| 9.1 Can the office reach the internet? | Nobody on the internet has a route to a private address. Masquerade puts the router's own address in its place | The rule names the interface on the office's side |
+| 9.2 A server blocks one address | For everybody outside, all hosts behind the router are one address: tcpdump on both sides of it | A server's list of guests has the address that the pc sees on itself, and two routers translate |
+| 9.3 A visitor asks for the office's web page | A port forward rewrites the destination, and leaves the source as it is | The port forward sends visitors to the printer |
+| Task | Give an office internet access and publish one web server. Then find in the manual the word that sends a packet to another port of the router itself | |
 
 ### 10. Firewalls
 
@@ -635,8 +651,8 @@ To settle before they are written:
 
 - **A home router from nothing:** the step for the manual is in `man dnsmasq`. The guest has `dnsmasq`
   since chapter 8, and so has the manual set. No lesson says how to give one host always the same address.
-- **One address, many programs:** the guest has none of the kernel modules `nft_nat`, `nft_numgen` (shares
-  connections out) and `nft_hash` (keeps a client with one program; `man nft`). Put the client on another network than
+- **One address, many programs:** the guest has `nft_nat` since chapter 9, and neither of the kernel modules
+  `nft_numgen` (shares connections out) and `nft_hash` (keeps a client with one program; `man nft`). Put the client on another network than
   the programs. On the same bridge, the replies go around the translation and every connection fails (tried outside
   the guest).
 - **Containers on two machines:** six hosts and perhaps a router. Measure the memory and the time to build it on a
