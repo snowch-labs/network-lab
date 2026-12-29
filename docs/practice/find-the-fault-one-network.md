@@ -130,7 +130,8 @@ changing. The order of checking has four points, each with its lessons:
 - **Its mend:** camera: `ip addr add 10.6.8.30/25 dev eth0`; camera: `ip addr del 10.6.8.130/25 dev eth0`
 - **Another one that passes:** camera: `ip addr flush dev eth0`; camera: `ip addr add 10.6.8.30/25 dev eth0`
 - **Refused:** camera: `ip addr add 10.6.8.30/25 dev eth0`. Hint: The camera has 10.6.8.30/25 now. But it still has another address beside it. Take that one away.
-- **Refused:** camera: `ip addr flush dev eth0`; camera: `ip addr add 10.6.8.130/24 dev eth0`. Hint: The address that came with the fault is gone. But the camera does not have 10.6.8.30/25 yet.
+- **Refused:** camera: `ip addr flush dev eth0`; camera: `ip addr add 10.6.8.130/24 dev eth0`. No hint of its own: the page lists what does not work, and what the learner has changed.
+- **Refused:** camera: `ip addr add 10.6.8.30 dev eth0`. Hint: The camera has 10.6.8.30, but not with `/25`, or not only. Without a number after the slash, Linux takes `/32`. Take the address with the other prefix away, and see that 10.6.8.30 is there with `/25`.
 
 ### The disk had the last address of the network
 
@@ -146,6 +147,7 @@ changing. The order of checking has four points, each with its lessons:
 - **Another one that passes:** disk: `ip addr del 10.6.8.127/25 dev eth0`; disk: `ip addr add 10.6.8.126/25 dev eth0`
 - **Refused:** disk: `ip addr add 10.6.8.126/25 dev eth0`. Hint: The disk has 10.6.8.126/25 now. But it still has another address beside it. Take that one away.
 - **Refused:** disk: `ip addr del 10.6.8.127/25 dev eth0`; disk: `ip addr add 10.6.8.125/25 dev eth0`. Hint: The address that came with the fault is gone. But the disk does not have 10.6.8.126/25 yet.
+- **Refused:** disk: `ip addr add 10.6.8.126 dev eth0`. Hint: The disk has 10.6.8.126, but not with `/25`, or not only. Without a number after the slash, Linux takes `/32`. Take the address with the other prefix away, and see that 10.6.8.126 is there with `/25`.
 
 ### The pc had the prefix /26
 
@@ -177,6 +179,8 @@ changing. The order of checking has four points, each with its lessons:
 - **Another one that passes:** scales: `ip addr del 10.6.8.30/25 dev eth0`; scales: `ip addr add 10.6.8.20/25 dev eth0`
 - **Refused:** scales: `ip addr add 10.6.8.20/25 dev eth0`. Hint: The scales have their own address now. But they still have the camera’s, too, so both answer for 10.6.8.30. Take it away from the scales.
 - **Refused:** scales: `ip addr flush dev eth0`; scales: `ip addr add 10.6.8.21/25 dev eth0`; scales: `ip addr add 10.6.8.20/25 dev eth0`. Hint: The scales have 10.6.8.20/25 now. But they still have another address beside it. Take that one away.
+- **Refused:** scales: `ip addr add 10.6.8.20 dev eth0`. Hint: The scales have 10.6.8.20, but not with `/25`, or not only. Without a number after the slash, Linux takes `/32`. Take the address with the other prefix away, and see that 10.6.8.20 is there with `/25`.
+- **Refused:** scales: `ip addr del 10.6.8.30/25 dev eth0`. Hint: The camera’s address is gone from the scales. But the scales do not have 10.6.8.20/25 yet.
 - **Refused:** camera: `ip addr del 10.6.8.30/25 dev eth0`. No hint of its own: the page lists what does not work, and what the learner has changed.
 
 ### The pc had a wrong hardware address for the camera
@@ -252,8 +256,8 @@ changing. The order of checking has four points, each with its lessons:
   3. *bridge link* on switch-1 shows `eth3` with `UP`. That is the port of the spare cable, and the plan has it off.
 - **Its mend:** switch-1: `ip link set eth3 down`
 - **Another one that passes:** switch-2: `ip link set farm type bridge stp_state 1`
-- **Refused:** switch-1: `ip link set eth2 down`. Hint: The loop is gone. But the first cable is off at switch-1, so the farm uses the spare one. Turn off the spare cable first, and then turn the first one on again.
-- **Refused:** switch-2: `ip link set eth0 down`. Hint: The loop is gone. But the first cable is off at switch-2, so the farm uses the spare one. Turn off the spare cable first, and then turn the first one on again.
+- **Refused:** switch-1: `ip link set eth2 down`. Hint: The loop is gone. But the first cable is off at switch-1, and the plan has it on. Turn off the spare cable first, if it is still on, and then turn the first one on again.
+- **Refused:** switch-2: `ip link set eth0 down`. Hint: The loop is gone. But the first cable is off at switch-2, and the plan has it on. Turn off the spare cable first, if it is still on, and then turn the first one on again.
 - **Refused:** switch-2: `bridge link set dev eth1 bcast_flood off`. No hint of its own: the page lists what does not work, and what the learner has changed.
 - **Refused:** switch-1: `ip link set eth3 master guests`. No hint of its own: the page lists what does not work, and what the learner has changed.
 

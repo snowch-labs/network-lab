@@ -39,13 +39,15 @@ const {look, sections: faults} = sectionsOf(data, {"pump-has-40": true, "pump-ha
   "camera-outside": {
     came: {"camera-has-30": false, "camera-has-130": true},
     shows: [ping("pc", CAMERA, HOST), ping("camera", PC, NET), ["camera", "ip addr", at("10.6.8.130/25")]],
-    wrong: [{run: [add("camera", "10.6.8.30/25")], hints: {"camera-has-130": true}, fails: ["camera-address"], slip: 1}, {run: [["camera", "ip addr flush dev eth0"], add("camera", "10.6.8.130/24")], hints: {"camera-has-30": false}, slip: 2, fails: bad("camera-outside")}],
+    wrong: [{run: [add("camera", "10.6.8.30/25")], hints: {"camera-has-130": true}, fails: ["camera-address"], slip: 1}, {run: [["camera", "ip addr flush dev eth0"], add("camera", "10.6.8.130/24")], hints: {"camera-has-30": false, "camera-has-130": true}, fails: bad("camera-outside")},
+      {run: [add("camera", "10.6.8.30")], hints: {"camera-has-30": false, "camera-has-130": true, "camera-other-prefix": true}, fails: ["camera-address"], slip: 0}],
     other: [["camera", "ip addr flush dev eth0"], add("camera", "10.6.8.30/25")],
   },
   "disk-last": {
     came: {"disk-has-126": false, "disk-has-127": true},
     shows: [ping("pc", DISK, HOST), ping("pc", "10.6.8.127", "Do you want to ping broadcast?"), ["disk", "ip addr", at("10.6.8.127/25")]],
-    wrong: [{run: [add("disk", "10.6.8.126/25")], hints: {"disk-has-127": true}, fails: ["disk-address"], slip: 1}, {run: [del("disk", "10.6.8.127/25"), add("disk", "10.6.8.125/25")], hints: {"disk-has-126": false}, slip: 2, fails: bad("disk-last")}],
+    wrong: [{run: [add("disk", "10.6.8.126/25")], hints: {"disk-has-127": true}, fails: ["disk-address"], slip: 1}, {run: [del("disk", "10.6.8.127/25"), add("disk", "10.6.8.125/25")], hints: {"disk-has-126": false}, slip: 2, fails: bad("disk-last")},
+      {run: [add("disk", "10.6.8.126")], hints: {"disk-has-126": false, "disk-has-127": true, "disk-other-prefix": true}, fails: ["disk-address"], slip: 0}],
     other: [del("disk", "10.6.8.127/25"), add("disk", "10.6.8.126/25")],
   },
   "pc-prefix": {
@@ -62,6 +64,8 @@ const {look, sections: faults} = sectionsOf(data, {"pump-has-40": true, "pump-ha
     shows: [ping("pc", SCALES, HOST), ping("pc", CAMERA), ["scales", "ip addr", at("10.6.8.30/25")]],
     wrong: [{run: [add("scales", "10.6.8.20/25")], hints: {"scales-have-30": true}, fails: ["scales-address"], slip: 0},
       {run: [["scales", "ip addr flush dev eth0"], add("scales", "10.6.8.21/25"), add("scales", "10.6.8.20/25")], fails: ["scales-address"], slip: 2},
+      {run: [add("scales", "10.6.8.20")], hints: {"scales-have-20": false, "scales-have-30": true, "scales-other-prefix": true}, fails: ["scales-address"], slip: 1},
+      {run: [del("scales", "10.6.8.30/25")], hints: {"scales-have-20": false}, fails: [...bad("scales-twin"), "scales-reach-disk"], slip: 3},
       // The address goes from the wrong host.
       {run: [del("camera", "10.6.8.30/25")], hints: {"scales-have-20": false, "scales-have-30": true, "camera-has-30": false}, fails: [...bad("scales-twin"), "camera-reaches-disk", "camera-address"]}],
     other: [del("scales", "10.6.8.30/25"), add("scales", "10.6.8.20/25")],
