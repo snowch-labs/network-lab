@@ -157,6 +157,7 @@ From the user to the server over r3 and r4 only.
 - **Another one that passes:** r2: `sed -i 9s/11/1/ /etc/bird/r3.conf`; r2: `echo '# if net = 10.7.4.0/24 then accept;' >> /etc/bird/r3.conf`; r2: `birdc configure`
 - **Refused:** r2: `sed -i 10s/reject/accept/ /etc/bird/r3.conf`; r2: `birdc configure`. Hint: The filter lets the firm’s network out to r3 now. But it lets more out than this network, and the plan says: nothing else.
 - **Refused:** r3: `ip route add 10.7.1.0/24 via 10.7.23.2`. Hint: The user’s packets to the pc come over the right line again. But r3 has a typed route for that, and r2 still announces nothing. Delete the route, and let r2 announce the firm’s network.
+- **Refused:** r3: `ip route add 10.7.1.0/24 via 10.7.23.2`; r2: `sed -i s/10.7.11.0/10.7.1.0/ /etc/bird/r3.conf`; r2: `birdc configure`. Hint: r2 announces the firm’s network to r3 again. But r3 still has a typed route, and it stays when the network changes. Delete it.
 
 ### r2 announced the network of the server to r3
 
@@ -221,6 +222,7 @@ From the user to the server over r3 and r4 only.
 - **Another one that passes:** r2: `sed -i 2s/5/100/ /etc/bird/ospf.conf`; r2: `pkill bird`; r2: `sleep 1`; r2: `bird`
 - **Refused:** r2: `sed -i 's/cost 5;/cost 50;/' /etc/bird/ospf.conf`; r2: `birdc configure`. Hint: The packets to the pc take the fast line again. But a number on r2 is still not that of the plan: the fast line costs 10, and the slow one 100.
 - **Refused:** r1: `sed -i s/100/1000/ /etc/bird/ospf.conf`; r1: `birdc configure`. No hint of its own: the page lists what does not work, and what the learner has changed.
+- **Refused:** r2: `ip link set eth1 down`; r2: `sed -i s/5/100/ /etc/bird/ospf.conf`; r2: `birdc configure`. No hint of its own: the page lists what does not work, and what the learner has changed.
 
 ### Somebody had typed a route on r2
 
@@ -267,11 +269,11 @@ From the user to the server over r3 and r4 only.
 7. **Two false numbers that fit** bring a session up. They are refused: the plan has the real ones.
 8. **The files have to be read.** A file that is right, and that BIRD has not read, is not a mend, and one that BIRD cannot read would stop it at the next start. This is a part of the layer Ready, and has a hint of its own.
 9. **Check waits first.** `rN-settled` on each router is true as soon as the neighbours, the sessions and the ways of the plan are there. It gives up when nothing has changed for seven seconds. So a Check of a broken network takes some seconds longer, and a right mend is not refused because it is new.
-10. **A fault ends when it shows.** Its script waits until each router has the way, or has lost it.
-11. **`as-planned` starts BIRD again only where it has to:** where a link, an address or a typed route was changed. Else the files are put back, and BIRD reads them. That takes 2 to 5 seconds, and 14 with a new start.
+10. **A fault ends when it shows.** Where that takes time, its script waits until each router has the new way, or has lost the old one.
+11. **`as-planned` starts BIRD again only where it has to:** where a link, an address or a typed route was changed, or BIRD does not run. Else the files are put back, and BIRD reads them. That takes 2 to 5 seconds, and 14 with a new start.
 12. **Two sentences of a person have only one fault,** the leak and BFD. What strangers do in the firm, and what happened yesterday, cannot be said in the words of another fault. The others share theirs.
 13. **Left out:** two networks with one AS number (19.1), because it needs two wrong files, and a mend is in one place here; a gateway of two routers (21.4), because it needs a third router in the firm.
-14. **Different from the tasks and the project of Part 4:** the learner gets no list of what to look at. The leak and the wrong AS number are ideas of 20.2 and 18.1 in another network. The stub line that is missing, the local preference against the cheap line and BFD on one side stand here among things that look the same from outside.
+14. **Different from the tasks and the project of Part 4.** The faults are those of the lessons, and some of them are in the chapter tasks too. New is that only one is there, that the page does not say in which chapter to look, and that four of the six complaints fit two or more faults.
 
 ## Manuals panel
 

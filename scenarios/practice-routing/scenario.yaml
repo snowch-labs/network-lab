@@ -224,8 +224,8 @@ hosts:
           fi
       /etc/lab/fits:
         content: |
-          # fits WANT...: one word for each line that comes in. =A,B: exactly these networks. +A,B: these, and others may be there. -A: +, but no part of A,
-          # the first three numbers of a network.
+          # fits WANT...: one word for each line that comes in. =A,B: exactly these networks. +A,B: these, and others may be there. +A,B!C: the
+          # same, but none that begins with C.
           n=0
           while read -r line; do
             n=$((n + 1)); want=$1; shift
@@ -464,8 +464,8 @@ hosts:
           fi
       /etc/lab/fits:
         content: |
-          # fits WANT...: one word for each line that comes in. =A,B: exactly these networks. +A,B: these, and others may be there. -A: +, but no part of A,
-          # the first three numbers of a network.
+          # fits WANT...: one word for each line that comes in. =A,B: exactly these networks. +A,B: these, and others may be there. +A,B!C: the
+          # same, but none that begins with C.
           n=0
           while read -r line; do
             n=$((n + 1)); want=$1; shift
@@ -726,8 +726,8 @@ hosts:
           fi
       /etc/lab/fits:
         content: |
-          # fits WANT...: one word for each line that comes in. =A,B: exactly these networks. +A,B: these, and others may be there. -A: +, but no part of A,
-          # the first three numbers of a network.
+          # fits WANT...: one word for each line that comes in. =A,B: exactly these networks. +A,B: these, and others may be there. +A,B!C: the
+          # same, but none that begins with C.
           n=0
           while read -r line; do
             n=$((n + 1)); want=$1; shift
@@ -1612,6 +1612,13 @@ checks:
     host: r2
     run: |-
       sh /etc/lab/filters export r3 | sh /etc/lab/fits +10.7.1.0/24
+    timeout: 60
+    expect: {status: 0}
+  r2-tells-r3-as-planned:
+    description: the filter about r3 on r2 lets the network of the firm out, and nothing else
+    host: r2
+    run: |-
+      sh /etc/lab/filters export r3 | sh /etc/lab/fits =10.7.1.0/24
     timeout: 60
     expect: {status: 0}
   r2-numbers-are-equal:

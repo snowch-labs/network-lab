@@ -5,7 +5,7 @@ import { machine } from '../../lessons/machine/machine.mjs';
 const routers = ['r1', 'r2', 'r3', 'r4'], sessions = {r2: 'r3 and r4', r3: 'r2 and r4', r4: 'r2 and r3'};
 const each = (hosts, make) => Object.fromEntries(hosts.map(make));
 const names = {pc: 'the pc', user: 'the user', server: 'the server'};
-// Hints for wrong mends that go with every fault. The files come first: as long as BIRD has not read them, the rest is old.
+// Hints for wrong mends that go with every fault. BIRD has to run and to have read its files first: until then, the rest is old.
 const unread = (router, ...layer) => [[`!${router}-files`, `${router}-runs-bird`], `BIRD on ${router} goes on with its old settings: it has not read its files since the last change, or it cannot read them. Run <em>birdc configure</em> there. When a line is wrong, BIRD prints the file and the number of the line.`, ...layer];
 const stopped = router => [[`!${router}-runs-bird`], `BIRD does not run on ${router} any more. Start it: type <em>bird</em>. When it prints an error, one of its files has a mistake.`];
 
@@ -18,7 +18,7 @@ const data = {
   names,
   first: routers.map(router => router + '-settled'),
   lanes: [['pc-reaches-server', 'pc-to-server', 'pc-to-user'], ['pc-reaches-user', 'server-to-pc'], ['user-reaches-server', 'user-to-pc', 'user-to-server']],
-  hintChecks: [...routers.flatMap(router => [`${router}-files`, `${router}-runs-bird`]), 'fast-line-has-neighbours', 'r2-r3-session', 'r2-tells-r3-its-own', 'r2-numbers-are-equal', 'r2-watches-r4', 'hold-time-is-shorter'],
+  hintChecks: [...routers.flatMap(router => [`${router}-files`, `${router}-runs-bird`]), 'fast-line-has-neighbours', 'r2-r3-session', 'r2-tells-r3-its-own', 'r2-tells-r3-as-planned', 'r2-numbers-are-equal', 'r2-watches-r4', 'hold-time-is-shorter'],
   works: {
     'pc-reaches-server': 'The pc gets no reply from the server, 10.7.4.10.',
     'pc-reaches-user': 'The pc gets no reply from the user, 10.7.3.10.',
@@ -99,8 +99,9 @@ const data = {
       name: 'r2 did not announce the firm’s network to r3',
       bad: ['user-to-pc', 'r2-announced'],
       clue: 'In <code>/etc/bird/r3.conf</code> on r2, the filter for <em>export</em> lets 10.7.11.0/24 out. The firm’s network is 10.7.1.0/24.',
-      slips: [[['r2-tells-r3-its-own', '!r2-announced'], 'The filter lets the firm’s network out to r3 now. But it lets more out than this network, and the plan says: nothing else.'],
-        [['user-to-pc', '!r3-kernel'], 'The user’s packets to the pc come over the right line again. But r3 has a typed route for that, and r2 still announces nothing. Delete the route, and let r2 announce the firm’s network.']],
+      slips: [[['r2-tells-r3-its-own', '!r2-tells-r3-as-planned'], 'The filter lets the firm’s network out to r3 now. But it lets more out than this network, and the plan says: nothing else.'],
+        [['r2-tells-r3-its-own', '!r3-kernel'], 'r2 announces the firm’s network to r3 again. But r3 still has a typed route, and it stays when the network changes. Delete it.'],
+        [['user-to-pc', '!r3-kernel', '!r2-tells-r3-its-own'], 'The user’s packets to the pc come over the right line again. But r3 has a typed route for that, and r2 still announces nothing. Delete the route, and let r2 announce the firm’s network.']],
       find: ['The session between r2 and r3 is <em>Established</em>, so look at what goes over it.', '<em>birdc show route protocol r2</em> on r3 prints no route, and <em>birdc show route export r3</em> on r2 prints none either: r2 announces nothing.', 'The filter for <em>export</em> in the file about r3 names 10.7.11.0/24.'],
       mend: [['r2', 'sed -i s/10.7.11.0/10.7.1.0/ /etc/bird/r3.conf'], ['r2', 'birdc configure']]},
     {key: 'leak', layer: 'announced', lesson: ['20.2', 'A firm between two providers'],
@@ -108,8 +109,8 @@ const data = {
       name: 'r2 announced the network of the server to r3',
       bad: ['user-to-server', 'r2-announced'],
       clue: 'In <code>/etc/bird/r3.conf</code> on r2, line 10 lets 10.7.4.0/24 out. It belongs to r4, and not to the firm. r3 prefers what its customer announces, so it sends the packets here.',
-      slips: [[['!r2-tells-r3-its-own', '!r2-announced'], 'The filter about r3 on r2 does not let the firm’s own network out any more. Only line 10 was wrong. Without a number, <code>sed</code> changes every line that has the word.'],
-        [['user-to-server', '!r2-announced'], 'The user’s packets to the server stay away now. But the filter on r2 still lets more out than the firm’s own network.']],
+      slips: [[['!r2-tells-r3-its-own'], 'The filter about r3 on r2 does not let the firm’s own network out any more. Only line 10 was wrong. Without a number, <code>sed</code> changes every line that has the word.'],
+        [['user-to-server', '!r2-tells-r3-as-planned'], 'The user’s packets to the server stay away now. But the filter on r2 still lets more out than the firm’s own network.']],
       find: ['A trace from the user to the server goes through 10.7.23.2, which is r2. So r3 has heard of this way from r2.', '<em>birdc show route export r3</em> on r2 shows two networks, and one of them is 10.7.4.0/24.', 'A rule in the file about r3 lets it out.'],
       mend: [['r2', 'sed -i 10s/accept/reject/ /etc/bird/r3.conf'], ['r2', 'birdc configure']]},
     {key: 'open-door', layer: 'accepted', lesson: ['20.3', 'Half of a network'],
@@ -133,7 +134,7 @@ const data = {
       name: 'r2 had a low cost for the slow line',
       bad: ['server-to-pc', 'user-to-pc', 'r2-chosen'],
       clue: 'In <code>/etc/bird/ospf.conf</code> on r2, the slow line, <code>eth1</code>, has a cost of 5. The plan says 100. Each router uses its own cost for what it sends, so only the packets to the pc are slow.',
-      slips: [[['server-to-pc', 'user-to-pc', '!r2-chosen'], 'The packets to the pc take the fast line again. But a number on r2 is still not that of the plan: the fast line costs 10, and the slow one 100.']],
+      slips: [[['server-to-pc', 'user-to-pc', 'r2-link', '!r2-chosen'], 'The packets to the pc take the fast line again. But a number on r2 is still not that of the plan: the fast line costs 10, and the slow one 100.']],
       find: ['A trace from the pc shows nothing wrong. But its packets also need a way back.', 'A trace from the server to the pc goes from r2 to 10.7.21.1, over the slow line.', 'r1 and r2 are neighbours on both lines. In the file of r2, the slow line has a cost of 5.'],
       mend: [['r2', 'sed -i s/5/100/ /etc/bird/ospf.conf'], ['r2', 'birdc configure']]},
     {key: 'typed-route', layer: 'kernel', lesson: ['21.1', 'The link goes off while the pc pings'],
