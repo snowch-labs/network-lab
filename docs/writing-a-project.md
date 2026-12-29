@@ -27,7 +27,7 @@ container-network 8197, home-router 8198, many-programs 8200, two-machines 8201,
 
 ## The steps
 
-A project has four to six steps on one network. `place` is what the page calls it, in the singular, such as `'the office'`. Without it the
+A project has four to six steps on one network. `place` is what the page calls it, such as `'the office'`, or `'the two machines'` with `plural: true`. Without it the
 page says "the network". It stands in "Building the office at step 2…", so write it as it is inside a sentence.
 
 **How a step begins.** The scenario has faults in pairs: `begin-N` is what changes when step N begins, and `done-N` is what the learner does
@@ -61,6 +61,7 @@ A question is a word to type or a choice, and has the form of a chapter task's q
 
 `accept` and the patterns see the answer in small letters, so write `/^b$/` for the choice B, unless the question has `keepCase: true`. The page says `right`, and under it the
 `passed` of the step. In a step with a choice, give each wrong choice its own reply.
+Two choices in one form, `name="choice-4a"` and `name="choice-4b"`, count as one answer, their values in the order of the page: `accept: /^b c$/`.
 
 On the page the question is the last thing in `step-body` of its step. It stays out of sight until the learner has come to the step. Its attributes have to
 be written like this, and the names and ids differ from step to step:
