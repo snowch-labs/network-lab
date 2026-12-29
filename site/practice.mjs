@@ -3,18 +3,20 @@
 // another one, also after a reload.
 //
 // mountPractice(data). data is the default export of the page's practice-faults.mjs, which says what stands in it:
-//   {id, scenario, machine, hosts, chips, works, lanes, layers, hintChecks, faults}
+//   {id, scenario, machine, hosts, names, chips, works, lanes, layers, hintChecks, slips, faults}
 //
 // Check runs the checks of data.works (what people can do) and of every layer's plan (how the network is set up). All must
 // pass, so a mend that leaves something out is told so, and any mend that brings the plan back is right. HOST-plan is one
 // check for the first layers of a host. Only when it fails, the page asks for each of them: HOST-link, HOST-address and so on.
-// Hint asks the network itself, one layer after the other: a hint is about the network as it is now.
+// Hint asks the network itself, one layer after the other: a hint is about the network as it is now. Rules that are written in
+// another way than in the plan, and do the same, are good.
 //
 // Another fault does not build the network again. The scenario's fault as-planned puts every host back to the plan, the page
 // runs every check, and then applies the fault. When a check does not pass, it builds the network from nothing.
 //
 // Kept in this browser (progress.mjs): {fault, met, found, total, tries, notes, shown, mended, done}. met: the faults
-// that the page has shown, found: those that the learner mended without the answer. done: every fault was found, once.
+// that the page has shown, found: those that the learner mended without the answer. mended: the fault that the page has now was
+// mended once; the network may have it again. done: every fault was found, once.
 //
 // ?practice-fault=KEY,KEY takes these faults first, in this order. The browser tests use it.
 import { mountTerminal } from './lab.mjs';
@@ -59,10 +61,11 @@ export function mountPractice(data) {
 
   const fault = () => faults.find(({key}) => key === record.fault);
   const whole = [data.scenario, LABEL], broken = () => [data.scenario, LABEL, record.fault];
-  const feedback = $('[data-fix-feedback]'), hints = $('[data-hints]'), box = $('[data-terminal=practice]');
+  const feedback = $('[data-fix-feedback]'), hints = $('[data-hints]'), hintBox = $('[data-hint-box]'), box = $('[data-terminal=practice]');
   const buttons = {check: $('[data-check]'), hint: $('[data-hint]'), reset: $('[data-reset-network]'), answer: $('[data-answer]'), another: $('[data-another]')};
   const again = mountAgain(id, 'Start this practice again? This clears the list of the faults that you have found. Lessons stay as they are.');
-  let busy = '', terminal = null, ready = false;
+  // mendedNow: the network that runs is mended. After Reset network or a reload it has the fault again.
+  let busy = '', terminal = null, ready = false, mendedNow = false;
   // Where the hints are: the layer, and how much was said about it.
   let hinted = {at: 0, depth: 0};
   const lab = mountMachine(data.machine, () => show(), 'hosts');
@@ -79,11 +82,11 @@ export function mountPractice(data) {
     for (const button of Object.values(buttons)) button.disabled = Boolean(busy);
     buttons.check.textContent = busy === 'check' ? 'Checking…' : 'Check';
     buttons.hint.textContent = busy === 'hint' ? 'Looking…' : hinted.at || hinted.depth ? 'Next hint' : 'Hint';
-    buttons.hint.hidden = mended;
-    buttons.answer.hidden = mended || shown;
+    buttons.hint.hidden = mendedNow;
+    buttons.answer.hidden = mendedNow || shown;
     buttons.answer.textContent = tries >= TRIES ? 'Show the answer' : 'Give up, and show the answer';
-    buttons.check.classList.toggle('primary', !mended);
-    buttons.another.classList.toggle('primary', mended);
+    buttons.check.classList.toggle('primary', !mendedNow);
+    buttons.another.classList.toggle('primary', mendedNow);
     box.inert = busy === 'move';
     $('[data-count]').textContent = found.length === total ? `You have found all ${total} faults.` : `${found.length} of ${total} faults found.`;
     $('[data-found]').hidden = !found.length;
@@ -128,50 +131,63 @@ export function mountPractice(data) {
 
   // What stands under Check without a Check: that the fault is mended, or the answer that the learner asked for.
   function tellState() {
-    if (record.mended) {
-      const {name, lesson: from, find} = fault();
-      say('', `<p><strong>It works again, and nothing else is broken.</strong></p><p><strong>The fault:</strong> ${name}. You know it from ${lesson(from)}.</p>` +
-        `<p>A short way to find it:</p>${list(find, 'ol')}` +
-        (record.shown ? '<p>You asked for the answer, so this fault does not count as found. It comes back when you have met the others.</p>' : ''));
-    } else if (record.shown) say('', answer());
+    const {name, lesson: from, find} = fault();
+    if (mendedNow) say('', `<p><strong>It works again, and nothing else is broken.</strong></p><p><strong>The fault:</strong> ${name}. You know it from ${lesson(from)}.</p><p>A short way to find it:</p>${list(find, 'ol')}` +
+      (record.shown && !record.found.includes(record.fault) ? '<p>You asked for the answer, so this fault does not count as found. It comes back when you have met the others.</p>' : ''));
+    else if (record.shown) say('', answer());
+    else if (record.mended) say('', '<p><strong>You have mended this fault already.</strong> The network was built again, and it has the fault again. Take another fault, or mend this one once more.</p>');
     else say('', '');
+  }
+  // The wrong mends that the page knows.
+  const slipOf = ok => [...data.slips, ...fault().slips].find(([when]) => when.every(name => name.startsWith('!') ? ok[name.slice(1)] === false : ok[name]));
+  // A button that was off while the page worked has lost the focus.
+  const refocus = button => { if (document.activeElement === document.body) button.focus({preventScroll: true}); };
+  // Runs one of the learner's requests. busy goes when it ends, also when the machine does not answer.
+  async function during(what, button, work) {
+    busy = what;
+    lab.interrupt();
+    show();
+    try {
+      await work();
+    } catch {
+      lab.forget();
+      say('wrong', NOT_RUN);
+    }
+    busy = '';
+    show();
+    if (!button.hidden) refocus(button);
   }
 
   async function check() {
     if (busy) return;
     if (!lab.booted) return say('wrong', lab.notReady());
-    busy = 'check';
-    lab.interrupt();
-    show();
-    say('', 'Checking… When something does not work, this takes up to half a minute.');
-    const ok = await lookAtAll(broken()), {bad, slips} = fault();
-    busy = '';
-    if (!ok) say('wrong', NOT_RUN);
-    else {
+    await during('check', buttons.check, async () => {
+      say('', 'Checking… When something does not work, this takes up to half a minute.');
+      const ok = await lookAtAll(broken()), {bad} = fault();
+      if (!ok) return say('wrong', NOT_RUN);
       const fails = works.filter(name => !ok[name]), off = Object.keys(plan).filter(name => !ok[name]);
       if (!fails.length && !off.length) {
-        record.mended = true;
+        mendedNow = record.mended = true;
         if (!record.shown) record.found = [...record.found, record.fault];
         save();
         tellState();
-        if (document.activeElement === buttons.check || document.activeElement === document.body) buttons.another.focus({preventScroll: true});
-      } else {
-        record.tries++;
-        save();
-        const slip = slips.find(([when]) => when.every(name => name.startsWith('!') ? !ok[name.slice(1)] : ok[name]));
-        const changed = [...fails, ...off].filter(name => !bad.includes(name)), text = name => data.works[name] ?? plan[name][1];
-        const parts = fails.length ? [`<p><strong>It does not work yet.</strong></p>${list(fails.map(text))}`] : ['<p><strong>It works again, but not everything is as the plan says.</strong></p>'];
-        if (slip) parts.push(`<p>${slip[1]}</p>`);
-        else if (!fails.length) parts.push(list(off.map(text)));
-        // What was right when the fault came, and is not now. What does not work any more stands above already.
-        const undone = changed.filter(name => !fails.includes(name));
-        if (undone.length && (fails.length || slip) && !(slip && slip[0].some(name => undone.includes(name.replace('!', ''))))) parts.push(`<p>This was right before, and is not now:</p>${list(undone.map(text))}`);
-        else if (fails.length && !slip && !changed.length) parts.push('<p>Everything else is as it was. Go on in the order of checking, or choose <strong>Hint</strong>.</p>');
-        if (record.shown) parts.push(answer());
-        say('wrong', parts.join(''));
+        buttons.another.disabled = false;
+        return refocus(buttons.another);
       }
-    }
-    show();
+      mendedNow = false;
+      record.tries++;
+      save();
+      const slip = slipOf(ok), text = name => data.works[name] ?? plan[name][1];
+      const parts = fails.length ? [`<p><strong>It does not work yet.</strong></p>${list(fails.map(text))}`] : ['<p><strong>It works again, but not everything is as the plan says.</strong></p>'];
+      if (slip) parts.push(`<p>${slip[1]}</p>`);
+      else if (!fails.length) parts.push(list(off.map(text)));
+      // What was right when the fault came, and is not now. What does not work any more stands above already.
+      const changed = off.filter(name => !bad.includes(name) && !slip?.[0].includes('!' + name));
+      if (changed.length && (fails.length || slip)) parts.push(`<p>This was right before, and is not now:</p>${list(changed.map(text))}`);
+      else if (!slip && fails.every(name => bad.includes(name)) && fails.length) parts.push('<p>Nothing else is broken. Go on in the order of checking, or choose <strong>Hint</strong>.</p>');
+      if (record.shown) parts.push(answer());
+      say('wrong', parts.join(''));
+    });
   }
 
   // One more hint with each press: the layers in turn while they are good; then, for the first that is not, that it is not,
@@ -179,94 +195,115 @@ export function mountPractice(data) {
   async function hint() {
     if (busy) return;
     if (!lab.booted) return say('wrong', lab.notReady());
-    busy = 'hint';
-    lab.interrupt();
-    show();
-    const layer = layers[hinted.at], checks = {...layer.plan, ...layer.hints}, names = Object.keys(checks);
-    const half = Math.ceil(names.length / 2), ok = layer && await look(broken(), names.slice(0, half), names.slice(half));
-    busy = '';
-    if (!ok) say('wrong', NOT_RUN);
-    else {
-      const {bad, clue} = fault(), wrong = names.filter(name => !ok[name]), first = wrong.find(name => bad.includes(name)) ?? wrong[0];
-      // layer.hints are not in bad, because they do not have to pass.
-      const mine = fault().layer === layer.key && (bad.includes(first) || first in (layer.hints ?? {}));
-      let text;
+    await during('hint', buttons.hint, async () => {
+      const {at, depth} = hinted, layer = layers[at], checks = {...layer.plan, ...layer.hints}, names = Object.keys(checks), half = Math.ceil(names.length / 2);
+      const {bad, clue} = fault(), own = fault().layer === layer.key, seen = await look(broken(), names.slice(0, half), names.slice(half));
+      if (!seen) return say('wrong', NOT_RUN);
+      let wrong = names.filter(name => !seen[name]), all = null, text;
+      // Only the way the rules are written differs: what do they do?
+      if (wrong.length && wrong.every(name => !(name in layer.plan))) {
+        all = await lookAtAll(broken());
+        if (all && (works.every(name => all[name]) || own && bad.every(name => all[name]))) wrong = [];
+      }
       if (!wrong.length) {
-        const last = hinted.at === layers.length - 1;
-        text = `${layer.good}${last ? ' Everything is as the plan says now: choose <strong>Check</strong>.' : ''}`;
-        hinted = last ? {at: 0, depth: 0} : {at: hinted.at + 1, depth: 0};
+        text = layer.good;
         note(layer.key, true);
+        hinted = {at: at + 1, depth: 0};
+        if (at === layers.length - 1) {
+          all ??= await lookAtAll(broken());
+          // The learner can have changed a layer after its hint.
+          const back = all ? layers.findIndex(one => Object.keys(one.plan).some(name => !all[name])) : 0;
+          hinted = {at: Math.max(back, 0), depth: 0};
+          if (back >= 0) {
+            note(layers[back].key, false);
+            text += ` But one of the points before is not good any more. Choose <strong>Hint</strong> to begin there again.`;
+          } else text += works.every(name => all[name]) ? ' Everything is as the plan says now: choose <strong>Check</strong>.' : ' Everything is as the plan says, but something does not work yet: choose <strong>Check</strong> to see what.';
+        }
       } else {
-        const {depth} = hinted;
-        text = depth === 0 ? layer.bad : depth === 1 ? `Look at ${checks[first][0]}.` : mine ? clue : `${checks[first][1]} It was right when this fault came, so something that you did has changed it. Put it back, or choose <strong>Reset network</strong>.`;
-        hinted = {at: hinted.at, depth: Math.min(depth + 1, 2)};
+        const first = wrong.find(name => bad.includes(name)) ?? wrong[0], mine = bad.includes(first) || own && !(first in layer.plan);
+        note(layer.key, false);
+        hinted = {at, depth: Math.min(depth + 1, 2)};
+        if (depth === 0) text = layer.bad;
+        else if (depth === 1) text = `Look at ${checks[first][0]}.`;
+        else {
+          all ??= await lookAtAll(broken());
+          const slip = all && slipOf(all);
+          text = slip ? slip[1] : mine && own ? `This is how it was when the fault came. ${clue}` : mine ? checks[first][1]
+            : `${checks[first][1]} It was right when the fault came, so something that you did has changed it. Put it back, or choose <strong>Reset network</strong>.`;
+        }
       }
       const item = document.createElement('li');
       item.innerHTML = `<strong>${layer.name}:</strong> ${text}`;
-      if (hints.lastElementChild?.innerHTML !== item.innerHTML) hints.append(item);
-      hints.hidden = false;
+      // The same words again stand once, at the end, and are said again.
+      for (const other of [...hints.children]) if (other.innerHTML === item.innerHTML) other.remove();
+      hints.append(item);
+      hintBox.hidden = false;
       item.scrollIntoView({block: 'nearest'});
-    }
-    show();
+    });
   }
+
   function showAnswer() {
-    if (busy || record.tries < TRIES && !confirm('Show the answer? The fault then does not count as found. It comes back later.')) return;
+    if (busy || record.tries < TRIES && !record.found.includes(record.fault) && !confirm('Show the answer? The fault then does not count as found. It comes back later.')) return;
     record.shown = true;
     save();
     tellState();
     show();
     feedback.scrollIntoView({block: 'nearest'});
+    refocus(buttons.check);
   }
 
-  // The page as it is at the start of a fault.
+  // The network has the fault as it came: the hints and their ticks are about one that is gone.
+  function begin() {
+    mendedNow = false;
+    hinted = {at: 0, depth: 0};
+    hints.replaceChildren();
+    hintBox.hidden = true;
+    tellState();
+  }
   function place() {
     $('[data-say]').textContent = fault().say;
     for (const input of article.querySelectorAll('[data-note]')) input.checked = record.notes.includes(input.dataset.note);
-    hints.replaceChildren();
-    hints.hidden = true;
-    hinted = {at: 0, depth: 0};
     terminal = mountTerminal(box, {lab, hosts: data.hosts, network: broken(), chips: data.chips, label: 'Terminal output'});
-    tellState();
+    begin();
     show();
   }
+  const NOT_BUILT = 'The network could not be built. Choose Reset network to try again.';
 
   async function reset() {
     if (!lab.booted || busy) return;
-    busy = 'move';
-    show();
-    lab.interrupt();
-    lab.forget();
-    const built = await lab.useNetwork(broken());
-    terminal.clear(built ? 'The network was built again, with the same fault.' : 'The network could not be built. Choose Reset network to try again.');
-    // The last words were about the network that is gone.
-    tellState();
-    busy = '';
-    show();
+    await during('move', buttons.reset, async () => {
+      lab.forget();
+      const built = await lab.useNetwork(broken());
+      terminal.clear(built ? 'The network was built again, with the same fault.' : NOT_BUILT);
+      for (const {key} of layers) note(key, false);
+      begin();
+    });
   }
 
   async function another() {
     if (busy) return;
     if (!record.mended && !record.shown && !confirm('Take another fault? This one is not mended yet. It comes back later.')) return;
-    busy = 'move';
-    lab.interrupt();
-    const from = broken(), running = lab.isUp(from);
-    take(choose());
-    place();
-    $('#fault-title').focus({preventScroll: true});
-    $('#fault-title').scrollIntoView({block: 'start'});
-    if (running) {
-      await lab.goOn(from, whole, 'as-planned');
-      const ok = await lookAtAll(whole);
-      if (!ok || ![...works, ...Object.keys(plan)].every(name => ok[name])) lab.forget();
-    }
-    if (lab.booted && !(await lab.useNetwork(broken()))) terminal.clear('The network could not be built. Choose Reset network to try again.');
-    busy = '';
-    show();
+    await during('move', buttons.check, async () => {
+      const from = broken(), running = lab.isUp(from);
+      take(choose());
+      place();
+      $('#fault-title').focus({preventScroll: true});
+      $('#fault-title').scrollIntoView({block: 'start'});
+      if (running) {
+        await lab.goOn(from, whole, 'as-planned');
+        const ok = await lookAtAll(whole), {bad} = fault(), sign = bad.find(name => name in plan) ?? bad[0];
+        if (!ok || ![...works, ...Object.keys(plan)].every(name => ok[name])) lab.forget();
+        // One thing that the fault breaks has to be broken now.
+        const now = await look(broken(), [sign]);
+        if (!now || now[sign]) lab.forget();
+      }
+      if (lab.booted && !(await lab.useNetwork(broken()))) terminal.clear(NOT_BUILT);
+    });
   }
 
   function note(key, on) {
     record.notes = [...record.notes.filter(other => other !== key), ...on ? [key] : []];
-    article.querySelector(`[data-note=${key}]`).checked = on;
+    article.querySelector(`[data-note="${key}"]`).checked = on;
     save();
   }
   for (const input of article.querySelectorAll('[data-note]')) input.addEventListener('change', () => note(input.dataset.note, input.checked));

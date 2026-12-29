@@ -33,11 +33,11 @@ const {look, sections: faults} = sectionsOf(data, Object.fromEntries(data.hintCh
   "sales-rule": {
     shows: [["pc", "timeout 10 nc -v -w 2 10.7.1.60 6002 </dev/null 2>&1", "succeeded!"], till(/timed out/), stock(/10?[^\n]*:6002 [^\n]*"stock"/), ["r1", RULES, "udp dport 6002 accept"]],
     wrong: [{run: [["r1", "nft add rule ip shield transit ip saddr 10.7.3.20 accept"]], hints: {"r1-rules": false}, fails: ["books-are-closed"], slip: 0},
-      {run: [["r1", "nft delete table ip shield"]], hints: {"r1-rules": false}, fails: ["books-are-closed", "r1-protects"], slip: 0}],
+      {run: [["r1", "nft delete table ip shield"]], hints: {"r1-rules": false}, fails: ["books-are-closed", "web-gets-no-books", "r1-protects", "r1-lets-answers-in"], slip: 1}],
     other: [["r1", "nft insert rule ip shield transit tcp dport 6002 accept"]],
   },
   "web-refused": {
-    shows: [page("http://www.bikes.test", "Connection refused"), page("https://www.bikes.test", SHOP), ["web", "ss -ltnp", /:80 [^\n]*"nginx"/], ["r1", RULES, /policy drop;[^\n]*\n\s*tcp dport 80 reject/]],
+    shows: [page("http://www.bikes.test", "Connection refused"), page("https://www.bikes.test", SHOP), ["till", "curl http://10.7.3.80", SHOP], ["web", "ss -ltnp", /:80 [^\n]*"nginx"/], ["r1", RULES, /policy drop;[^\n]*\n\s*tcp dport 80 reject/]],
     number: ["r1", RULES, "sed -n 's/.*dport 80 reject.* handle //p'"],
     wrong: [{run: [["web", "nginx -s reload"]], hints: {"r1-rules": false}, fails: HTTP}],
     other: [["r1", "nft insert rule ip shield transit tcp dport 80 accept"]],
@@ -45,7 +45,7 @@ const {look, sections: faults} = sectionsOf(data, Object.fromEntries(data.hintCh
   "no-record": {
     shows: [page("http://rental.bikes.test", "Could not resolve host"), ["pc", "dig rental.bikes.test", "status: NXDOMAIN"], ["ns", `cat ${NAMES}`, /^(?![^]*rental)/]],
     wrong: [{run: [["ns", `echo host-record=rental.bikes.test,10.7.3.80 >> ${NAMES}`]], fails: ["pc-opens-rental", "ns-knows-rental"], slip: 0},
-      {run: [["ns", `echo host-record=rental.bikes.test,10.7.3.80 >> ${NAMES}`], ["ns", "pkill dnsmasq"]], hints: {"ns-runs": false}, fails: [...PAGES, "ns-knows-www", "ns-knows-rental", "ns-listens", "ns-answers-itself"], slip: 1}],
+      {run: [["ns", `echo host-record=rental.bikes.test,10.7.3.80 >> ${NAMES}`], ["ns", "pkill dnsmasq"]], hints: {"ns-runs": false}, fails: [...PAGES, "ns-listens", "ns-answers-itself"], slip: 1}],
     other: [["ns", `echo address=/rental.bikes.test/10.7.3.80 >> ${NAMES}`], again],
   },
   "web-stopped": {
@@ -56,7 +56,7 @@ const {look, sections: faults} = sectionsOf(data, Object.fromEntries(data.hintCh
   "names-for-itself": {
     shows: [page("http://www.bikes.test", "Could not resolve host"), ["pc", "dig www.bikes.test", "connection refused"], ["ns", "dig +short www.bikes.test", "10.7.3.80"], ["ns", "ss -lunp", /^(?=[^]*127\.0\.0\.1:53 [^\n]*"dnsmasq")(?![^]*10\.7\.1\.53:53 )/]],
     wrong: [{run: [["ns", `sed -i s/127.0.0.1/127.0.0.1,10.7.1.53/ ${NAMES}`]], fails: [...PAGES, "ns-listens"], slip: 0},
-      {run: [["ns", `sed -i s/127.0.0.1/10.7.1.53/ ${NAMES}`], again], fails: ["ns-answers-itself", "ns-knows-www", "ns-knows-rental"], slip: 2}],
+      {run: [["ns", `sed -i s/127.0.0.1/10.7.1.53/ ${NAMES}`], again], fails: ["ns-answers-itself"], slip: 2}],
     other: [["ns", `echo listen-address=10.7.1.53 >> ${NAMES}`], again],
   },
   "stock-port": {

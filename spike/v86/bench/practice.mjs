@@ -2,7 +2,8 @@
 // data: one section for each fault, for first-network.mjs --steps. Each begins on the network without a fault, and proves
 //   - the fault: which checks it makes fail, and that all others pass
 //   - what the page says about how to find it (shows: [host, command, what it prints])
-//   - wrong mends ({run: [[host, command]...], fails, passes, hints, slip}): the checks after it, and which hint of the page fits
+//   - wrong mends ({run: [[host, command]...], fails, passes, hints, slip}): the checks after it, and which hint of the page fits (its
+//     place in the slips of the fault, then of the page; none without slip)
 //   - the page's mend, with what stands in the place of NUMBER, and another one: every check passes
 // After each of them the network goes back to the plan, and gets the fault again, as on the page (site/practice.mjs).
 const LAYERS = ["link", "address", "route", "forwarding"];
@@ -23,12 +24,13 @@ export function sectionsOf(data, usually, cases) {
   const fault = key => [`sh /root/scn/${data.scenario}/faults/${key}.apply.sh`, `fault '${key}' applied`];
   const type = ([host, command, want]) => [`: ${host} - ${command.replace(/[^\w ./:=-]/g, " ")}; on ${host} "$(echo ${Buffer.from(command).toString("base64")} | base64 -d)"`, want];
   const sections = {};
-  for (const {key, bad, slips, mend} of data.faults) {
+  for (const {key, bad, slips: own, mend} of data.faults) {
+    const slips = [...own, ...data.slips];
     const {shows, number, wrong, other} = cases[key], back = [fault("as-planned"), fault(key)];
     const list = [fault(key), ...look(bad), ...shows.map(type)];
     for (const {run, fails, hints = {}, slip = -1} of wrong) {
       const seen = {...usually, ...hints}, passes = name => name in seen ? seen[name] : !fails.includes(name);
-      const chosen = slips.findIndex(([when]) => when.every(name => name.startsWith("!") ? !passes(name.slice(1)) : passes(name)));
+      const chosen = slips.indexOf([...data.slips, ...own].find(([when]) => when.every(name => name.startsWith("!") ? !passes(name.slice(1)) : passes(name))));
       if (chosen !== slip) throw new Error(`${key}: the page gives hint ${chosen} and not ${slip} after ${run.at(-1)[1]}`);
       list.push(...run.map(type), ...look(fails, hints), ...back);
     }

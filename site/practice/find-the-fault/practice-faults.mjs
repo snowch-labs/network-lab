@@ -8,7 +8,8 @@
 //         name      what the page calls the fault once it is mended
 //         bad       the checks of works and plan that the fault makes fail; all others pass
 //         clue      the last hint before the answer
-//         slips     [[check, ...], hint]: a hint for a wrong mend, when all these checks pass (a ! before a name: when it fails)
+//         slips     [[check, ...], hint]: a hint for a wrong mend, when all these checks pass (a ! before a name: when it fails).
+//                   The slips above the faults go with every fault
 //         find      a short way to have found it
 //         mend      [host, command...] in turn
 import { machine } from '../../lessons/machine/machine.mjs';
@@ -22,8 +23,8 @@ export default {
   // How the answer names a host. The others keep their name.
   names: {pc: 'the pc', printer: 'the printer', till: 'the till'},
   // Checks of works that run one after the other. The lanes, and the checks of the plan, run side by side.
-  lanes: [['pc-prints', 'pc-opens-www', 'pc-gets-the-list', 'staff-page-is-closed'], ['till-opens-www', 'till-opens-staff', 'till-reaches-the-office']],
-  hintChecks: ['r2-rules', 'web-rules', 'r2-accepts-www-late', 'file-has-www', 'ns-answers', 'pc-has-a-default'],
+  lanes: [['pc-prints', 'pc-opens-www', 'pc-gets-the-list', 'staff-page-is-closed'], ['till-opens-www', 'till-opens-staff', 'till-reaches-the-office'], ['ns-opens-www', 'ns-gets-no-staff-page']],
+  hintChecks: ['r2-rules', 'web-rules', 'r2-accepts-www-late', 'file-has-www', 'file-has-the-old-address', 'ns-answers', 'pc-has-a-default'],
   works: {
     'pc-prints': 'The pc gets no reply from the printer, 10.7.1.30.',
     'pc-opens-www': 'The pc does not get the first page of www.bikes.test.',
@@ -31,6 +32,8 @@ export default {
     'till-opens-www': 'The till does not get the first page of www.bikes.test.',
     'till-opens-staff': 'The till does not get the page for the staff.',
     'till-reaches-the-office': 'The till gets no reply from ns.',
+    'ns-opens-www': 'ns does not get the page at 10.7.3.80.',
+    'ns-gets-no-staff-page': 'ns gets the page for the staff now, and only the shop should get it.',
     'staff-page-is-closed': 'The pc gets the page for the staff now, and only the shop should get it.',
   },
   layers: [
@@ -67,6 +70,7 @@ export default {
     }},
     {key: 'firewall', name: 'Firewall', good: 'The rules are those of the plan.', bad: 'One host has other rules than the plan.', plan: {
       'r2-protects': ['r2', 'r2 no longer drops what its list does not name.'],
+      'r2-lets-answers-in': ['r2', 'r2 has no rule that lets in what belongs to a conversation.'],
       'web-hears-routers': ['web', 'web has a rule that drops packets, and the plan has no rules there.'],
     }, hints: {
       'r2-rules': ['r2', 'The rules of r2 are not those of the plan.'],
@@ -74,9 +78,13 @@ export default {
     }},
     {key: 'name', name: 'Name', good: 'ns gives the right address, and the pc and the till ask ns.', bad: 'Something about the names is not as the plan says.', plan: {
       'ns-knows-www': ['ns', 'ns does not give the address 10.7.3.80 for www.bikes.test.'],
-      'pc-asks-ns': ['the pc', 'The pc does not ask 10.7.1.53 for names.'],
-      'till-asks-ns': ['the till', 'The till does not ask 10.7.1.53 for names.'],
+      'pc-asks-ns': ['the pc', 'The pc does not ask 10.7.1.53 for names, or not only that one.'],
+      'till-asks-ns': ['the till', 'The till does not ask 10.7.1.53 for names, or not only that one.'],
     }},
+  ],
+  // Wrong mends that go with every fault. They come before those of the fault.
+  slips: [
+    [['!r2-protects'], 'The list of r2 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose <strong>Reset network</strong>, and change only the rule that is wrong.'],
   ],
   faults: [
     {key: 'printer-off', layer: 'link', lesson: ['1.4', 'A link that is down'],
@@ -90,7 +98,7 @@ export default {
     {key: 'shop-off', layer: 'link', lesson: ['1.4', 'A link that is down'],
       say: 'Nobody can open www.bikes.test, neither on the pc nor on the till. The printer works.',
       name: 'The interface of r2 in the shop was off',
-      bad: ['pc-opens-www', 'pc-gets-the-list', 'till-opens-www', 'till-reaches-the-office', 'r2-link', 'r2-route'],
+      bad: ['pc-opens-www', 'pc-gets-the-list', 'ns-opens-www', 'till-opens-www', 'till-reaches-the-office', 'r2-link', 'r2-route'],
       clue: 'r2 has two interfaces. The one in the shop, <code>eth1</code>, has no <code>UP</code> in its first line.',
       slips: [],
       find: ['The till does not even reach its own router, 10.7.3.1. The pc reaches r2 at 10.7.2.2, and nothing behind it.', 'So the place is r2, on the side of the shop: <em>ip link</em> there shows <code>eth1</code> without <code>UP</code>.'],
@@ -125,13 +133,13 @@ export default {
       name: 'The pc’s default route led to the wrong host',
       bad: ['pc-opens-www', 'pc-gets-the-list', 'pc-route'],
       clue: 'The default route of the pc leads to 10.7.1.53. That is ns, and ns is not a router.',
-      slips: [[['pc-opens-www', '!pc-route'], 'The pc gets the page again. But packets for other networks still go to the wrong host: look at the line that begins with <code>default</code>.']],
+      slips: [[['pc-opens-www', '!pc-route'], 'The pc gets the page again. But its default route is not that of the plan: packets for all other networks still do not go to 10.7.1.1.']],
       find: ['A trace from the pc to 10.7.3.80 shows no router at all, not even r1.', '<em>ip route</em> on the pc shows a default route via 10.7.1.53, and the plan says 10.7.1.1.'],
       mend: [['pc', 'ip route replace default via 10.7.1.1']]},
     {key: 'no-way-back', layer: 'route', lesson: ['5.5', 'When only one side has a route'],
       say: 'Nobody can open www.bikes.test, neither on the pc nor on the till. The printer works.',
       name: 'r2 had no route back to the office',
-      bad: ['pc-opens-www', 'pc-gets-the-list', 'till-opens-www', 'till-reaches-the-office', 'r2-route'],
+      bad: ['pc-opens-www', 'pc-gets-the-list', 'ns-opens-www', 'till-opens-www', 'till-reaches-the-office', 'r2-route'],
       clue: 'r2 has no route to 10.7.1.0/24. So it can deliver what the office sends, and not the replies.',
       slips: [[['pc-opens-www', '!till-opens-www'], 'The pc gets the page again, and the till does not. r2 needs a route to the whole network of the office, 10.7.1.0/24.']],
       find: ['r1 reaches 10.7.3.80, and the pc does not. The way there is the same, so look at the way back.', 'A ping from the till to ns says <em>Destination Net Unreachable</em>, and the message comes from r2, 10.7.3.1.', '<em>ip route</em> on r2 has no line for 10.7.1.0/24.'],
@@ -139,15 +147,15 @@ export default {
     {key: 'old-route', layer: 'route', lesson: ['6.1', 'When several routes fit'],
       say: 'On the pc, www.bikes.test does not open. On the till it opens. The printer works.',
       name: 'r2 had an old route for web',
-      bad: ['pc-opens-www', 'pc-gets-the-list', 'r2-route'],
-      clue: 'r2 has a route of its own for 10.7.3.80, and it leads back to r1. It is longer than the one for 10.7.3.0/24, so it wins.',
+      bad: ['pc-opens-www', 'pc-gets-the-list', 'ns-opens-www', 'r2-route'],
+      clue: 'r2 has a route of its own for 10.7.3.80, and it leads back to r1. Its prefix is longer than that of 10.7.3.0/24, so it wins.',
       slips: [],
-      find: ['The pc reaches the till, 10.7.3.20, and not web, 10.7.3.80. They are in the same network.', 'A trace from the pc to 10.7.3.80 goes from r1 to r2 and back again: a loop.', '<em>ip route</em> on r2 has a line for 10.7.3.80 alone, via 10.7.2.1.'],
+      find: ['The pc reaches the till, 10.7.3.20, and not web, 10.7.3.80. They are in the same network.', 'The ping to 10.7.3.80 says <em>Time to live exceeded</em>: the packets go round in a loop.', '<em>ip route</em> on r2 has a line for 10.7.3.80 alone, via 10.7.2.1.'],
       mend: [['r2', 'ip route del 10.7.3.80']]},
     {key: 'r1-keeps', layer: 'forwarding', lesson: ['5.4', 'Why can’t r1 reach r4?'],
       say: 'Nobody can open www.bikes.test, neither on the pc nor on the till. The printer works.',
       name: 'r1 did not forward',
-      bad: ['pc-opens-www', 'pc-gets-the-list', 'till-opens-www', 'till-reaches-the-office', 'r1-forwarding'],
+      bad: ['pc-opens-www', 'pc-gets-the-list', 'ns-opens-www', 'till-opens-www', 'till-reaches-the-office', 'r1-forwarding'],
       clue: 'On r1, the setting <code>net.ipv4.ip_forward</code> is 0.',
       slips: [],
       find: ['The pc gets a reply from r1 at both of its addresses, 10.7.1.1 and 10.7.2.1, and from nothing behind it.', 'r1 itself reaches web, so its routes are right.', '<em>sysctl net.ipv4.ip_forward</em> on r1 says 0.'],
@@ -155,7 +163,7 @@ export default {
     {key: 'early-drop', layer: 'firewall', lesson: ['10.2', 'Two rules for one host'],
       say: 'On the pc, www.bikes.test does not open. On the till it opens. The printer works.',
       name: 'A rule on r2 dropped port 80 before another one could accept it',
-      bad: ['pc-opens-www', 'pc-gets-the-list'],
+      bad: ['pc-opens-www', 'pc-gets-the-list', 'ns-opens-www'],
       clue: 'The list of r2 has two rules for port 80. The first one that fits decides, and it drops.',
       slips: [[['r2-accepts-www-late', '!pc-opens-www'], 'r2 has a rule that accepts port 80. But another rule stands above it, and the first one that fits decides.']],
       find: ['The pc gets a reply to a ping to 10.7.3.80, so the way is good. The page ends with <em>Connection timed out</em>: somebody drops only this.', '<em>nft list ruleset</em> on r2 has a rule at the top that drops port 80.'],
@@ -163,11 +171,12 @@ export default {
     {key: 'no-answers', layer: 'firewall', lesson: ['10.3', 'An office that lets nobody in'],
       say: 'The till cannot open www.bikes.test. The pc can.',
       name: 'r2 dropped the answers to the shop',
-      bad: ['till-opens-www', 'till-reaches-the-office'],
+      bad: ['till-opens-www', 'till-reaches-the-office', 'r2-lets-answers-in'],
       clue: 'The till asks ns, and the answer comes back through r2. Compare the list of r2 with the plan: the rule for <em>established,related</em> is missing.',
       slips: [[['till-reaches-the-office', '!staff-page-is-closed'], 'The shop gets its answers again. But your rule lets in much more than answers: the pc gets the page for the staff now. Take your rule away, and let in only what belongs to a conversation that is there.'],
-        [['till-opens-www', '!till-reaches-the-office'], 'The till gets its names again, but no answer to a ping. The rule should let in every answer, whatever the question was.']],
-      find: ['The till gets no reply from ns, 10.7.1.53, and ns has no trouble with anybody else.', 'tcpdump on r2 shows the replies come in at <code>eth0</code>, and none go out at <code>eth1</code>. So r2 drops them.', 'The list of r2 has no rule for answers.'],
+        [['till-reaches-the-office', '!ns-gets-no-staff-page'], 'The till gets its answers from ns again. But your rule lets in everything that ns sends, not only answers: ns gets the page for the staff now. Take your rule away, and let in only what belongs to a conversation that is there.'],
+        [['till-opens-www', '!r2-lets-answers-in'], 'The till gets its names again. But the shop asks others in the office too, and other questions. The rule should let in every answer, whoever it comes from and whatever the question was.']],
+      find: ['The till gets no reply from ns, 10.7.1.53. But a ping from ns to the till works, so packets go through in both directions.', 'So it matters who asks. That is not a route: somebody on the way lets in the questions of the office, and drops the answers to the shop.', 'The list of r2 has no rule for answers.'],
       mend: [['r2', 'nft add rule ip shield transit ct state established,related accept']]},
     {key: 'web-is-deaf', layer: 'firewall', lesson: ['7.4', 'A narrow link behind a firewall'],
       say: 'On the pc, www.bikes.test opens. But the price list, www.bikes.test/prices.txt, never comes.',
@@ -175,7 +184,7 @@ export default {
       bad: ['pc-gets-the-list', 'web-hears-routers'],
       clue: 'The line between the routers is narrow. When a packet of web is too big for it, r2 says so. web has a rule that drops this message.',
       slips: [[['pc-gets-the-list', '!web-hears-routers'], 'The pc gets the price list again. But web still has the rule that drops what routers tell it, and the plan has no rules there.']],
-      find: ['The short page comes, and the long one does not. So the size matters, and the line between the routers has an MTU of 1300.', 'web gets the message <em>Frag needed</em> from r2, and goes on sending packets that are too big.', '<em>nft list ruleset</em> on web has a rule that drops <em>destination-unreachable</em>.'],
+      find: ['The short page comes, and the long one does not. So the size matters, and the line between the routers has an MTU of 1300.', 'A ping of 1400 bytes in one piece, from the till to 10.7.1.10, says <em>Frag needed</em>: r2 sends this message. The same ping from web says nothing, so web does not get to see it.', '<em>nft list ruleset</em> on web has a rule that drops <em>destination-unreachable</em>.'],
       mend: [['web', 'nft delete table ip guard']]},
     {key: 'wrong-record', layer: 'name', lesson: ['8.3', 'Who knows the address of a name?'],
       say: 'Nobody can open www.bikes.test, neither on the pc nor on the till. The printer works.',
@@ -183,10 +192,11 @@ export default {
       bad: ['pc-opens-www', 'pc-gets-the-list', 'till-opens-www', 'ns-knows-www'],
       clue: 'ns says that www.bikes.test has the address 10.7.3.8. The line is in the file <code>/etc/dnsmasq.d/names.conf</code> on ns. Change it, and then stop and start dnsmasq, because it reads the file only when it starts.',
       slips: [[['file-has-www', 'ns-answers', '!ns-knows-www'], 'The file on ns has the right address now. But dnsmasq reads it only when it starts: stop it, and start it again.'],
-        [['!ns-answers'], 'No program answers on ns now. Start dnsmasq again.'],
+        [['!ns-answers'], 'dnsmasq does not run on ns now. Start it again. If it says that something in its file is wrong, mend that line first.'],
+        [['!file-has-www', '!file-has-the-old-address'], 'The line in the file on ns has another address now, and it is not 10.7.3.80 either. Look at it with <em>cat</em>, and write the whole line again.'],
         [['pc-opens-www', 'till-opens-www', '!ns-knows-www'], 'The page opens again on both. But ns still gives the wrong address, and the next host that asks will get it.']],
       find: ['The page opens by its address, 10.7.3.80, and not by its name. So everything up to the name is good.', '<em>dig www.bikes.test</em> on the pc gives 10.7.3.8, and the plan says 10.7.3.80.'],
-      mend: [['ns', 'sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf'], ['ns', 'pkill dnsmasq'], ['ns', 'dnsmasq']]},
+      mend: [['ns', 'echo host-record=www.bikes.test,10.7.3.80 > /etc/dnsmasq.d/names.conf'], ['ns', 'pkill dnsmasq'], ['ns', 'dnsmasq']]},
     {key: 'pc-asks-r1', layer: 'name', lesson: ['8.3', 'Who knows the address of a name?'],
       say: 'On the pc, www.bikes.test does not open. On the till it opens. The printer works.',
       name: 'The pc asked r1 for names',

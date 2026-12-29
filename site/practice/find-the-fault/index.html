@@ -7,14 +7,14 @@
 <title>Practice: Find the fault · Part 2 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=f8adb531351a">
-<link rel="stylesheet" href="../../shell/app-status.css?v=f8adb531351a">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=f8adb531351a">
-<link rel="stylesheet" href="../../network-lab.css?v=f8adb531351a">
-<script src="../../theme.js?v=f8adb531351a"></script>
-<script src="../../lessons/machine/libv86.js?v=f8adb531351a"></script>
-<script type="module" src="page.mjs?v=f8adb531351a"></script>
-<script type="module" src="../../app.mjs?v=f8adb531351a"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=30ec61357e11">
+<link rel="stylesheet" href="../../shell/app-status.css?v=30ec61357e11">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=30ec61357e11">
+<link rel="stylesheet" href="../../network-lab.css?v=30ec61357e11">
+<script src="../../theme.js?v=30ec61357e11"></script>
+<script src="../../lessons/machine/libv86.js?v=30ec61357e11"></script>
+<script type="module" src="page.mjs?v=30ec61357e11"></script>
+<script type="module" src="../../app.mjs?v=30ec61357e11"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 2: Between networks</span></p>
@@ -47,7 +47,7 @@
 <li><strong>till:</strong> 10.7.3.20/24, default route to 10.7.3.1. It asks 10.7.1.53 for names.</li>
 <li><strong>web:</strong> 10.7.3.80/24, default route to 10.7.3.1. It is www.bikes.test, at port 80. Port 8080 has a page for the staff.</li>
 </ul>
-<p>The line between r1 and r2 is narrow: it carries at most 1300 bytes. r2 has a firewall for what goes through it. No other host has rules. These are the rules of r2:</p>
+<p>The line between r1 and r2 is narrow: it carries at most 1300 bytes. r2 has a firewall for what goes through it. They let in no trace, so <em>traceroute</em> from the office shows nothing behind r2. No other host has rules. These are the rules of r2:</p>
 <pre class="code-block">table ip shield {
 	chain transit {
 		type filter hook forward priority filter; policy drop;
@@ -80,7 +80,7 @@
 <h2 id="bench-title">The hosts</h2>
 <div class="term" id="term-practice" data-terminal="practice"><p>The terminal needs JavaScript.</p></div>
 <div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-hint>Hint</button> <button type="button" data-reset-network>Reset network</button> <button type="button" data-another>Another fault</button></div>
-<ol class="practice-hints" data-hints role="log" aria-label="Hints" hidden></ol>
+<div role="log" aria-label="Hints" data-hint-box hidden><ol class="practice-hints" data-hints></ol></div>
 <div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
 <p class="lesson-again"><button type="button" class="lesson-quiet" data-answer>Give up, and show the answer</button></p>
 <p>Reset network builds the network again with the same fault.</p>

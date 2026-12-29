@@ -11,7 +11,7 @@ export default {
   hosts: ['pc', 'store', 'ns', 'r1', 'r2', 'till', 'web'],
   names: {pc: 'the pc', store: 'the store', till: 'the till'},
   chips: ['ip addr', 'ip route', 'ip neigh', 'nft list ruleset', 'ss -ltnp', 'ss -lunp', 'ss -tanp', 'curl http://www.bikes.test'],
-  lanes: [['pc-opens-www', 'pc-opens-https', 'pc-opens-rental', 'pc-opens-books'], ['sales-arrive', 'door-arrives', 'books-are-closed']],
+  lanes: [['pc-opens-www', 'pc-opens-https', 'pc-opens-rental', 'pc-opens-books'], ['sales-arrive', 'door-arrives'], ['books-are-closed', 'web-gets-no-books']],
   hintChecks: ['r1-rules', 'nginx-runs', 'nginx-can-read', 'stock-file-right', 'stock-at-6002', 'names-file-has-rental', 'names-file-has-the-office', 'ns-runs', 'rental-and-nginx-agree', 'sites-name-rental', 'sites-name-www-crt'],
   works: {
     'sales-arrive': 'No new sale of the till comes to the store.',
@@ -20,6 +20,7 @@ export default {
     'pc-opens-https': 'The pc does not get the page https://www.bikes.test.',
     'pc-opens-rental': 'The pc does not get the page of the rental at http://rental.bikes.test.',
     'pc-opens-books': 'The pc does not get the books from the store.',
+    'web-gets-no-books': 'web gets the books of the store now, and only the office should get them.',
     'books-are-closed': 'The till gets the books of the store now, and only the office should get them.',
   },
   layers: [
@@ -57,13 +58,14 @@ export default {
     }},
     {key: 'firewall', name: 'Firewall', good: 'The rules of r1 are those of the plan.', bad: 'One host has other rules than the plan.', plan: {
       'r1-protects': ['r1', 'r1 no longer drops what its list does not name.'],
+      'r1-lets-answers-in': ['r1', 'r1 has no rule that lets in what belongs to a conversation.'],
     }, hints: {
       'r1-rules': ['r1', 'The rules of r1 are not those of the plan.'],
     }},
     {key: 'name', name: 'Name', good: 'ns has the right address for both names, and the pc asks ns.', bad: 'Something about the names is not as the plan says.', plan: {
       'ns-knows-www': ['ns', 'ns does not have the address 10.7.3.80 for www.bikes.test.'],
       'ns-knows-rental': ['ns', 'ns does not have the address 10.7.3.80 for rental.bikes.test.'],
-      'pc-asks-ns': ['the pc', 'The pc does not ask 10.7.1.53 for names.'],
+      'pc-asks-ns': ['the pc', 'The pc does not ask 10.7.1.53 for names, or not only that one.'],
     }},
     {key: 'program', name: 'Program', good: 'Every program is there, listens where the plan says, and answers as it should.', bad: 'One program is not as the plan says.', plan: {
       'ns-listens': ['ns', 'dnsmasq on ns does not listen at 10.7.1.53, port 53.'],
@@ -75,11 +77,15 @@ export default {
       'web-has-certificate': ['web', 'nginx does not send a certificate that the pc can trust.'],
     }},
   ],
+  // Wrong mends that go with every fault. They come before those of the fault.
+  slips: [
+    [['!r1-protects'], 'The list of r1 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose <strong>Reset network</strong>, and change only the rule that is wrong.'],
+  ],
   faults: [
     {key: 'office-off', layer: 'link', lesson: ['1.4', 'A link that is down'],
       say: 'Nothing from the shop arrives at the store: no sales, and no messages of the door. And no page of our web server opens on the pc.',
       name: 'The interface of r1 in the office was off',
-      bad: ['sales-arrive', 'door-arrives', 'pc-opens-www', 'pc-opens-https', 'pc-opens-rental', 'r1-link', 'r1-route'],
+      bad: ['sales-arrive', 'door-arrives', 'pc-opens-www', 'pc-opens-https', 'pc-opens-rental', 'r1-link'],
       clue: 'r1 has two interfaces. The one in the office, <code>eth0</code>, has no <code>UP</code> in its first line.',
       slips: [],
       find: ['The pc does not even reach its own router, 10.7.1.1, and it reaches ns and the store.', '<em>ip link</em> on r1 shows <code>eth0</code> without <code>UP</code>.'],
@@ -120,9 +126,9 @@ export default {
       say: 'On the pc, neither www.bikes.test nor rental.bikes.test opens. The sales arrive at the store.',
       name: 'A rule on r1 refused port 80 in the place of web',
       bad: ['pc-opens-www', 'pc-opens-rental'],
-      clue: 'The list of r1 has a rule at the top with the word <code>reject</code>. It says no before web is asked.',
+      clue: 'The list of r1 has a rule at the top with the word <code>reject</code>. It refuses the packets before they reach web.',
       slips: [],
-      find: ['curl says <em>Connection refused</em>. That looks like a program that is not there, but nginx listens at port 80 on web, and https works.', 'So somebody else says no. tcpdump on web shows that the packets never come there.', '<em>nft list ruleset</em> on r1 has a rule that rejects port 80.'],
+      find: ['curl says <em>Connection refused</em>. That looks like a program that is not there, but nginx listens at port 80 on web, and https works.', 'On the till, in the same network as web, the page opens. So somebody between the pc and web refuses it.', '<em>nft list ruleset</em> on r1 has a rule that rejects port 80.'],
       mend: [['r1', 'nft -a list ruleset'], ['r1', 'nft delete rule ip shield transit handle NUMBER']]},
     {key: 'no-record', layer: 'name', lesson: ['8.3', 'Who knows the address of a name?'],
       say: 'On the pc, rental.bikes.test does not show the page of the rental. The page of the shop, www.bikes.test, opens.',
@@ -182,10 +188,10 @@ export default {
       clue: 'In <code>/etc/nginx/conf.d/sites.conf</code> on web, the site is called rentals.bikes.test. For a name that it does not know, nginx gives its first site. Change the name, and let nginx read its settings again.',
       slips: [[['nginx-can-read', 'sites-name-rental', '!web-gives-rental'], 'The settings name rental.bikes.test now. But nginx reads them only when it is told to: <em>nginx -s reload</em>.'],
         [['!nginx-can-read'], 'nginx cannot read its settings now. <em>nginx -t</em> on web says where the mistake is.']],
-      find: ['The page of the shop comes in the place of the rental. So the name leads to web, and nginx answers.', 'The settings of nginx have rentals.bikes.test, with an s too many, so no site fits the line <em>Host</em>.'],
+      find: ['The page of the shop comes in the place of the rental. So the name leads to web, and nginx answers.', 'The settings of nginx have rentals.bikes.test, with one s too many, so no site fits the line <em>Host</em>.'],
       mend: [['web', 'sed -i s/rentals.bikes/rental.bikes/ /etc/nginx/conf.d/sites.conf'], ['web', 'nginx -s reload']]},
     {key: 'test-certificate', layer: 'program', lesson: ['16.3', 'Is this the bank?'],
-      say: 'On the pc, https://www.bikes.test does not open: the pc does not trust it. Without the s, it opens.',
+      say: 'On the pc, https://www.bikes.test shows a warning in place of the page. With http in place of https, it opens.',
       name: 'nginx sent a certificate that nobody had signed for it',
       bad: ['pc-opens-https', 'web-has-certificate'],
       clue: 'nginx sends <code>test.crt</code>, which has signed itself. In the same folder, <code>/etc/nginx/tls</code>, there is a certificate that the pc trusts. Name it in <code>/etc/nginx/conf.d/sites.conf</code>, and let nginx read its settings again.',

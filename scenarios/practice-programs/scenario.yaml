@@ -107,7 +107,7 @@ hosts:
         content: |
           # stock runs in a loop. When somebody stops it, it starts again after a second, and reads its file.
           kill $(cat /run/stock.pid 2>/dev/null) 2>/dev/null; pkill -x stock; mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/stock
-          mkdir -p /run/reader; ln -sf $(command -v dash) /run/reader/stock
+          : >> /srv/stock.txt; mkdir -p /run/reader; ln -sf $(command -v dash) /run/reader/stock
           setsid sh -c 'while :; do HANG=; [ -e /run/hangs-stock ] && HANG=yes; rm -f /run/hangs-stock; export HANG; /run/bin/stock TCP4-LISTEN:$(sed -n s/^port=//p /etc/stock/stock.conf | head -n 1),reuseaddr,fork EXEC:"/run/reader/stock /etc/lab/reader",nofork; sleep 1; done' >/dev/null 2>&1 </dev/null &
           echo $! > /run/stock.pid
           for i in $(seq 100); do ss -Hltnp | grep -q '"stock"' && break; sleep 0.1; done
@@ -208,7 +208,7 @@ hosts:
           if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 2 ] || echo link; fi
           if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.1.1/24 eth1 10.7.2.1/24" ] || echo address; fi
           way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
-          if see route; then way 10.7.3.80 "via 10.7.2.2" && way 10.7.3.20 "via 10.7.2.2" || echo route; fi
+          if see route; then way 10.7.3.80 "via 10.7.2.2" && way 10.7.3.20 "via 10.7.2.2" && way 10.7.3.99 "via 10.7.2.2" || echo route; fi
           if see forwarding; then read -r a < /proc/sys/net/ipv4/conf/eth0/forwarding; read -r b < /proc/sys/net/ipv4/conf/eth1/forwarding; [ "$a$b" = 11 ] || echo forwarding; fi
       /etc/lab/rules:
         content: |
@@ -254,7 +254,7 @@ hosts:
           if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 2 ] || echo link; fi
           if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.2.2/24 eth1 10.7.3.1/24" ] || echo address; fi
           way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
-          if see route; then way 10.7.1.10 "via 10.7.2.1" && way 10.7.1.60 "via 10.7.2.1" && way 10.7.3.80 "dev eth1" && way 10.7.3.20 "dev eth1" || echo route; fi
+          if see route; then way 10.7.1.10 "via 10.7.2.1" && way 10.7.1.60 "via 10.7.2.1" && way 10.7.1.99 "via 10.7.2.1" && way 10.7.3.80 "dev eth1" && way 10.7.3.20 "dev eth1" && way 10.7.3.99 "dev eth1" || echo route; fi
           if see forwarding; then read -r a < /proc/sys/net/ipv4/conf/eth0/forwarding; read -r b < /proc/sys/net/ipv4/conf/eth1/forwarding; [ "$a$b" = 11 ] || echo forwarding; fi
   till:
     description: the till in the shop. It reports its sales, and whether the door is closed
@@ -323,7 +323,7 @@ hosts:
           ip route add default via 10.7.3.1
           sysctl -qw net.ipv4.conf.all.forwarding=0
           for f in hosts resolv.conf; do cat /run/plan-$f > /etc/$f; done
-          rm -f /etc/nginx/conf.d/*; cat /etc/lab/sites > /etc/nginx/conf.d/sites.conf; printf '# The program rental reads this file when it starts.\nport=8000\n' > /etc/rental/rental.conf
+          rm -f /etc/nginx/conf.d/* /etc/nginx/tls/*.crt; cat /etc/lab/sites > /etc/nginx/conf.d/sites.conf; printf '# The program rental reads this file when it starts.\nport=8000\n' > /etc/rental/rental.conf
           sh /etc/lab/start
       /etc/lab/compare:
         content: |
@@ -506,8 +506,8 @@ checks:
     description: a new sale of the till comes to the store. The till reports every three seconds or so
     host: store
     run: |-
-      for i in 1 2; do
-        : > /srv/stock.txt; for n in $(seq $((3 * LAB_TIMEOUT_SCALE))); do grep -q "till sold" /srv/stock.txt && echo new && exit 0; sleep 1; done
+      t=$(date +%T); for n in $(seq $((6 * LAB_TIMEOUT_SCALE))); do
+        awk -v t="$t" '$1 >= t' /srv/stock.txt | grep -q "till sold" && echo new && exit 0; sleep 1
       done; exit 1
     timeout: 90
     expect: {stdout: "new"}
@@ -515,8 +515,8 @@ checks:
     description: a new message of the door comes to the store
     host: store
     run: |-
-      for i in 1 2; do
-        : > /srv/door.txt; for n in $(seq $((3 * LAB_TIMEOUT_SCALE))); do grep -q ": door" /srv/door.txt && echo new && exit 0; sleep 1; done
+      t=$(date +%T); for n in $(seq $((6 * LAB_TIMEOUT_SCALE))); do
+        awk -v t="$t" '$1 >= t' /srv/door.txt | grep -q ": door" && echo new && exit 0; sleep 1
       done; exit 1
     timeout: 90
     expect: {stdout: "new"}
@@ -551,6 +551,13 @@ checks:
   books-are-closed:
     description: the till does not get the books
     host: till
+    run: |-
+      if timeout $((2 * LAB_TIMEOUT_SCALE)) curl -s http://10.7.1.60:8080 | grep -q .; then echo open; else echo closed; fi
+    timeout: 60
+    expect: {stdout: "closed"}
+  web-gets-no-books:
+    description: web does not get the books
+    host: web
     run: |-
       if timeout $((2 * LAB_TIMEOUT_SCALE)) curl -s http://10.7.1.60:8080 | grep -q .; then echo open; else echo closed; fi
     timeout: 60
@@ -747,23 +754,31 @@ checks:
     host: r1
     run: nft list chain ip shield transit
     expect: {regex: "hook forward .*policy drop"}
+  r1-lets-answers-in:
+    description: a rule on r1 lets in what belongs to a conversation
+    host: r1
+    run: nft list chain ip shield transit
+    expect: {regex: "ct state [^ ]*established.* accept"}
   ns-knows-www:
-    description: ns has the address of www.bikes.test
+    description: ns has the address of www.bikes.test, if dnsmasq runs at all
     host: ns
     run: |-
-      dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @127.0.0.1 www.bikes.test
+      pgrep -x dnsmasq >/dev/null || { echo 10.7.3.80; exit 0; }
+      for a in 127.0.0.1 10.7.1.53; do r=$(dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @$a www.bikes.test); [ "$r" = 10.7.3.80 ] && break; done; echo "$r"
     expect: {stdout: "10.7.3.80"}
   ns-knows-rental:
-    description: ns has the address of rental.bikes.test
+    description: ns has the address of rental.bikes.test, if dnsmasq runs at all
     host: ns
     run: |-
-      dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @127.0.0.1 rental.bikes.test
+      pgrep -x dnsmasq >/dev/null || { echo 10.7.3.80; exit 0; }
+      for a in 127.0.0.1 10.7.1.53; do r=$(dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @$a rental.bikes.test); [ "$r" = 10.7.3.80 ] && break; done; echo "$r"
     expect: {stdout: "10.7.3.80"}
   pc-asks-ns:
     description: the pc asks ns for names
     host: pc
-    run: cat /etc/resolv.conf
-    expect: {regex: "^nameserver 10\\.7\\.1\\.53\\s*$"}
+    run: |-
+      grep ^nameserver /etc/resolv.conf | xargs
+    expect: {stdout: "nameserver 10.7.1.53"}
   ns-listens:
     description: dnsmasq listens where the office and the shop can ask it
     host: ns
@@ -780,7 +795,7 @@ checks:
     description: stock is there, listens at port 6002 and reads what comes, whatever the network does
     host: store
     run: |-
-      echo a test | nc -N -w $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.60 6002; for i in 1 2 3; do grep "a test" /srv/stock.txt && exit 0; sleep 1; done; exit 1
+      echo a test | nc -N -w $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.60 6002; for i in 1 2 3; do grep "a test" /srv/stock.txt && sed -i "/a test/d" /srv/stock.txt && exit 0; sleep 1; done; exit 1
     timeout: 60
     expect: {contains: "a test"}
   door-listens:
