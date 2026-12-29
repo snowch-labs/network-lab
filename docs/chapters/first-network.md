@@ -859,7 +859,7 @@ from the text above:
 
 - **One saved machine for the chapter.** The examples of 1.1 to 1.4 have the same hosts and addresses, so
   every page opens with the network `first-loopback` already up, and the browser downloads it once (about
-  24 MB). 1.3 and 1.4 then take out the cable. The networks to fix are built when they are needed.
+  34 MB since chapter 8). 1.3 and 1.4 then take out the cable. The networks to fix are built when they are needed.
 - **No commands with spaces inside a sentence.** They stand in blocks, as the shared guide asks, so some
   sentences say "this command" where the text above names it.
 - **net1 is drawn as a small box** between the hosts, because 1.4 says that every host's cable goes into it.

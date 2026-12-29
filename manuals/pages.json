@@ -551,6 +551,129 @@
    }
   },
   {
+   "name": "dnsmasq",
+   "section": "8",
+   "binary": "dnsmasq-base",
+   "source": "dnsmasq",
+   "deb_path": "usr/share/man/man8/dnsmasq.8.gz",
+   "upstream": [
+    "man/dnsmasq.8"
+   ],
+   "command": "dnsmasq",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "GPL-2.0-only",
+    "read_from": "debian/copyright, 'Files: *' stanza; upstream COPYING",
+    "note": "The page has no licence header. dnsmasq is offered under GPL version 2 or GPL version 3 (debian/copyright, 'Files: *'); this set passes it on under version 2, whose text upstream ships as COPYING.",
+    "evidence": [
+     [
+      "debian/copyright",
+      "License: GPL-2 or GPL-3"
+     ],
+     [
+      "COPYING",
+      "GNU GENERAL PUBLIC LICENSE"
+     ]
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "name": "dhclient",
+   "section": "8",
+   "binary": "isc-dhcp-client",
+   "source": "isc-dhcp",
+   "deb_path": "usr/share/man/man8/dhclient.8.gz",
+   "upstream": [
+    "client/dhclient.8"
+   ],
+   "command": "dhclient",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "MPL-2.0",
+    "read_from": "the page's own header",
+    "note": "debian/copyright's 'Files: *' stanza says the same.",
+    "evidence": [
+     [
+      "page",
+      "This Source Code Form is subject to the terms of the Mozilla Public"
+     ],
+     [
+      "LICENSE",
+      "Mozilla Public License"
+     ]
+    ]
+   },
+   "copyright": {
+    "header": true
+   }
+  },
+  {
+   "name": "dig",
+   "section": "1",
+   "binary": "bind9-dnsutils",
+   "source": "bind9",
+   "deb_path": "usr/share/man/man1/dig.1.gz",
+   "upstream": [
+    "bin/dig/dig.rst"
+   ],
+   "command": "dig",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "MPL-2.0",
+    "read_from": "the header of the page's source, bin/dig/dig.rst",
+    "note": "The installed page is made from bin/dig/dig.rst and has no licence header of its own; its COPYRIGHT section names Internet Systems Consortium.",
+    "evidence": [
+     [
+      "upstream:bin/dig/dig.rst",
+      "SPDX-License-Identifier: MPL-2.0"
+     ],
+     [
+      "LICENSE",
+      "Mozilla Public License"
+     ]
+    ]
+   },
+   "copyright": {
+    "sections": [
+     "COPYRIGHT"
+    ]
+   }
+  },
+  {
+   "name": "unbound",
+   "section": "8",
+   "binary": "unbound",
+   "source": "unbound",
+   "deb_path": "usr/share/man/man8/unbound.8.gz",
+   "upstream": [
+    "doc/unbound.8.in"
+   ],
+   "command": "unbound",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "BSD-3-Clause",
+    "file": "unbound-LICENSE.txt",
+    "read_from": "the page's own header, which names upstream's LICENSE",
+    "note": "The header says 'See LICENSE for the license'; that file is the BSD 3-Clause licence of NLnet Labs.",
+    "evidence": [
+     [
+      "page",
+      "See LICENSE for the license."
+     ],
+     [
+      "LICENSE",
+      "Redistributions in binary form must reproduce the above copyright notice"
+     ]
+    ]
+   },
+   "copyright": {
+    "header": true
+   }
+  },
+  {
    "name": "sysctl",
    "section": "8",
    "binary": "procps",
@@ -768,6 +891,36 @@
     "sections": [
      "AUTHORS"
     ]
+   }
+  },
+  {
+   "name": "resolv.conf",
+   "section": "5",
+   "binary": "manpages",
+   "source": "manpages",
+   "deb_path": "usr/share/man/man5/resolv.conf.5.gz",
+   "upstream": [
+    "man5/resolv.conf.5"
+   ],
+   "command": null,
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "BSD-4.3TAHOE",
+    "read_from": "the page's own header (%%%LICENSE_START(PERMISSIVE_MISC) block)",
+    "note": "The header permits redistribution and use if it is kept, and asks materials related to it to acknowledge the University of California, Berkeley; the acknowledgement is in NOTICE.md.",
+    "evidence": [
+     [
+      "page",
+      "Redistribution and use in source and binary forms are permitted"
+     ],
+     [
+      "page",
+      "THIS SOFTWARE IS PROVIDED ``AS IS''"
+     ]
+    ]
+   },
+   "copyright": {
+    "header": true
    }
   },
   {
