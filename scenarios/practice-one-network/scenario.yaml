@@ -389,60 +389,61 @@ faults:
       - {host: switch-1, run: "ip link set eth3 down"}
 
 checks:
-  # What works on the farm. Each host first forgets the hardware addresses that it has learned, and asks again. They run one after the
+  # What works on the farm. Each host first forgets the hardware addresses that it has learned, and asks again. It forgets them
+  # after it, too: a host that still knows another one does not ask, and then the other one learns nothing from it. They run one after the
   # other, in this order: a host also learns from a question that it gets, so the pc, which asks for the pump, comes after the pump.
   camera-reaches-disk:
     description: the camera asks who has the address of the disk, and gets a reply from it every time
     host: camera
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126
+    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126; ip neigh flush dev eth0
     timeout: 30
     expect: {contains: "3 received, 0% packet loss"}
   scales-reach-disk:
     description: the scales ask who has the address of the disk, and get a reply from it every time
     host: scales
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126
+    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126; ip neigh flush dev eth0
     timeout: 30
     expect: {contains: "3 received, 0% packet loss"}
   pump-reaches-pc:
     description: the pump asks who has the address of the pc, and gets a reply from it every time
     host: pump
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.10
+    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.10; ip neigh flush dev eth0
     timeout: 30
     expect: {contains: "3 received, 0% packet loss"}
   disk-reaches-camera:
     description: the disk asks who has the address of the camera, and gets a reply from it every time
     host: disk
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.30
+    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.30; ip neigh flush dev eth0
     timeout: 30
     expect: {contains: "3 received, 0% packet loss"}
   disk-reaches-scales:
     description: the disk asks who has the address of the scales, and gets a reply from it every time
     host: disk
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.20
+    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.20; ip neigh flush dev eth0
     timeout: 30
     expect: {contains: "3 received, 0% packet loss"}
   pc-reaches-disk:
     description: the pc asks who has the address of the disk, and gets a reply from it every time
     host: pc
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126
+    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126; ip neigh flush dev eth0
     timeout: 30
     expect: {contains: "3 received, 0% packet loss"}
   pc-reaches-camera:
     description: the pc asks who has the address of the camera, and gets a reply from it every time
     host: pc
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.30
+    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.30; ip neigh flush dev eth0
     timeout: 30
     expect: {contains: "3 received, 0% packet loss"}
   pc-reaches-scales:
     description: the pc asks who has the address of the scales, and gets a reply from it every time
     host: pc
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.20
+    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.20; ip neigh flush dev eth0
     timeout: 30
     expect: {contains: "3 received, 0% packet loss"}
   pc-reaches-pump:
     description: the pc asks who has the address of the pump, and gets a reply from it every time
     host: pc
-    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.40
+    run: ip neigh flush dev eth0; ping -c 3 -i 0.4 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.40; ip neigh flush dev eth0
     timeout: 30
     expect: {contains: "3 received, 0% packet loss"}
   # The plan. HOST-plan is its interfaces and addresses at once; the others are its layers, for the page to say which one it is.

@@ -269,6 +269,7 @@ changing. The order of checking has four points, each with its lessons:
    says this under Link, and asks to look at both ends.
 6. **Every reply in a Check is a new question.** Each host first forgets the hardware addresses that it has learned. Else the fault without broadcasts would be gone for a while after the pump has pinged the pc. For the same reason the checks run one after the
    other, and those of the pc come last. A check asks three times, and each must be answered.
+   Each host forgets again after it. Else the pump would still know the pc after a Check, and send its next ping without a question. The pc, which cannot ask for the pump, would then not learn where the reply goes, and the way to find this fault would not work.
 7. **A typed entry that is right is accepted.** Only one with a wrong hardware address is a fault, as in 2.3. The hosts have fixed hardware addresses, so the check compares, and does not have to guess from a ping.
 8. **Two hosts with one address (2.5) without chance.** The scales have the camera's address in place of their own. That nobody has 10.6.8.20 is the same each time. Who answers for 10.6.8.30 is not, so no text depends on it.
 9. **The cables between the buildings are slow,** 100 ms at each end, as in chapter 4, so that a loop does not fill the processor of a phone. A ping to the other building takes at least 200 ms, and the plan says that this is no fault.
