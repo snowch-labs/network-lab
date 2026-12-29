@@ -4,7 +4,7 @@ The last project of the final part, "Rebuild real systems": five steps on one ne
 Kubernetes, first in its layer 2 mode and then in its BGP mode. The network is the scenario `scenarios/three-servers`, in the
 shared format. Every command and output below was run in a real guest: see "What I verified".
 
-**Relies on:** chapters 2, 6, 18, 21, 27 and 29, and with them on `curl` and layers (16), BIRD and its files (17), and `sysctl` (5.4).
+**Relies on:** chapters 2, 6, 18, 21, 27 and 29, and with them on addresses and interfaces (1), `sysctl` (5.4), one address for many people (9), `curl` and layers (16), and BIRD and its files (17).
 
 ## Summary
 
@@ -25,7 +25,7 @@ The introduction:
 > A web service has one address, and three servers that can answer for it. When a server stops, the visitors should not notice much.
 > In this project you build this twice. First, the address moves from server to server with ARP. Then all three servers have it at the same time, with BGP.
 >
-> MetalLB is a program that does the same for Kubernetes, a system that runs programs on many machines. It has these two ways too: it calls them *layer 2 mode* and *BGP mode*. You need no Kubernetes here, and you do each part by hand.
+> MetalLB is a program that does the same for Kubernetes, a system that runs programs on many machines. It has these two ways too, and calls them *layer 2 mode* and *BGP mode*. You need no Kubernetes here, and you do each part by hand.
 >
 > There are five steps, all on the same network, and the page checks each one. One step has its answer only in the manual. The project is optional.
 >
@@ -38,13 +38,13 @@ The introduction:
 ```text
 visitors ───────── router ─────┬── web1  10.9.1.11
 10.9.9.11 to    10.9.1.1       ├── web2  10.9.1.12
-10.9.9.22       10.9.9.1       └── web3  10.9.1.13
+10.9.9.22                      └── web3  10.9.1.13
 ```
 
 Picture: yes. The learner needs the address of each server. The address of the service stands in the text, because no host has it yet.
 
-> The service has the address 10.9.1.100. It is in the network of the three servers, but no host has it yet. On each server a web server runs, and its page
-> says which server it is.
+> The service has the address 10.9.1.100. It is in the network of the three servers, but no host has it yet. Each of the three hosts runs a web server. Its page
+> says which host sent it.
 >
 > The host visitors stands for twelve computers. This file asks for the page once for each of them, as in lesson 29.1. A visitor waits one second at most, so twelve that get nothing take about twelve seconds:
 >
@@ -115,16 +115,16 @@ Picture: that of step 1, with web1 crossed out, "no power", and 10.9.1.100 besid
 > Now let web2 take the address over. The address alone is not enough here. The router still knows web1's hardware address, and this router keeps
 > what it has learned for an hour or more. So web2 has to tell it.
 >
-> A host can send an ARP message that nobody asked for. It says: this address is at my hardware address now. It is called a *gratuitous* ARP, which means that it was not asked for. Everybody in the network who already has an entry for the address changes it. The course has not shown the command, so here it is:
+> A host can send an ARP message that nobody asked for. It says: this address is at my hardware address now. It is called a *gratuitous* ARP. A host that has an entry for this address changes it. Almost every system does this. The course has not shown the command, so here it is:
 >
 > ```text
 > arping -U -c COUNT -I INTERFACE ADDRESS
 > ```
 >
-> `-U` means unsolicited, which is another word for not asked for. `-c` says how many messages to send. `-I` says on which interface, and ADDRESS is the one that has moved. No answer comes back, so
+> `-U` means unsolicited: nobody asked for it. `-c` says how many messages to send, and `-I` on which interface. ADDRESS is the one that has moved. No answer comes back, so
 > *Received 0 response(s)* is right.
 >
-> **Done when:** all twelve visitors get the page of web2, and the router has learned this from web2. Change nothing on the router.
+> **Done when:** all twelve visitors get the page of web2, and web2 itself has told the router. Change nothing on the router.
 
 Tabs: visitors, router, web2, web3. Chips: `curl -K /etc/visitors`, `ip neigh show dev eth0`.
 
@@ -153,7 +153,7 @@ Closed hints:
 | What was right, without web1 | pass |
 | `web2-has-the-address`, `web3-has-it-not`, `web2-has-no-network-on-lo`, `web2-sends-every-page` | pass |
 | `router-heard-it` | pass: the router heard an announcement, or never had to ask everybody. It fails when somebody took the entry away on the router |
-| `web2-eth0-on` | not needed to pass; they only choose a hint |
+| `web2-eth0-on`, `router-knows-web2` | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check:
 
@@ -164,6 +164,7 @@ Hints after a wrong Check:
 | `web2-has-the-address` fails | web2 does not have 10.9.1.100 yet. Give it the address first, and announce it then. |
 | `web2-eth0-on` fails, or `web2-has-no-network-on-lo` fails | As in step 1, for web2. |
 | `web2-sends-every-page` passes, `router-heard-it` fails | The visitors get the page of web2. But the router did not learn it from web2: it lost its old entry, and had to ask. With a real service there are often routers that you cannot change. Announce the address from web2 now. |
+| `router-knows-web2` passes | The router has web2's hardware address for 10.9.1.100 now, but a visitor still gets no page. Count to ten, and choose **Check** again. If that does not help, choose **Reset network**. |
 | `web2-sends-every-page` fails, first or second wrong Check | web2 has the address, and the visitors do not get its page. Which hardware address does the router have for 10.9.1.100? Compare it with web2's. |
 | `web2-sends-every-page` fails, later wrong Checks | The router still has the hardware address of another server for 10.9.1.100. On web2, announce the address: the command is in the text of this step. The interface is `eth0`. |
 
@@ -188,8 +189,8 @@ Picture: that of step 1, with AS 65001 at the router and AS 65050 at the servers
 
 > web1 is repaired. An address that was typed is lost when a host starts again, so web1 has only its own.
 >
-> Now two servers have nothing to do. Let all three work: each of them announces 10.9.1.100 to the router with BGP. The files for BIRD are ready on every host. On the servers, BIRD does not run yet.
-> It announces each address that it finds on `lo`, as in lesson 29.1. On the router it runs, and waits for the three servers.
+> Now two servers have nothing to do. Let all three work: each of them announces 10.9.1.100 to the router with BGP. The files for BIRD already name the neighbours on every host. On the servers, BIRD does not run yet.
+> When it runs, it announces each address that it finds on `lo`, as in lesson 29.1. On the router it runs, and waits for the three servers.
 >
 > **Done when:** the router has a way to 10.9.1.100 through each of the three servers, and every visitor gets a page. All the ways come from BIRD.
 
@@ -231,8 +232,8 @@ Hints after a wrong Check:
 | `router-runs-bird` fails | BIRD does not run on the router any more. Start it there: `bird`. If that prints *syntax error*, there is a mistake in a file, so choose **Reset network**. |
 | `router-has-three-sessions` fails | Each server has the address, and BIRD runs on it. But the router has not heard from all three yet. Count to ten, and choose **Check** again. If that does not help, choose **Reset network**. |
 | `router-merges` fails, first or second wrong Check | The router knows a way through each of the three servers, but it uses only one of them. BIRD does that when nobody tells it otherwise. |
-| `router-merges` fails, later wrong Checks | On the router, the file `/etc/bird/ways.conf` says *off*. It has to say *on*. |
-| `router-has-three-ways` fails | The file on the router is right now. But BIRD reads a file only when you tell it to. On the router: `birdc configure`. |
+| `router-merges` fails, later wrong Checks | At the start, the file `/etc/bird/ways.conf` on the router said *off*. The word has to be *on*, in small letters. |
+| `router-has-three-ways` fails | The file on the router is right now. But BIRD reads a file only when you tell it to. On the router: `birdc configure`. If you have done that, count to ten, and choose **Check** again. If that does not help, choose **Reset network**. |
 | Any other result | The router has all three ways, but a visitor gets no page. Count to ten, and choose **Check** again. If that does not help, choose **Reset network**. |
 
 Passed: "**Step 3 is done.** This is MetalLB's BGP mode. The router does not ask for 10.9.1.100 with ARP any more: its new route is for this one address, and the longest prefix wins (lesson 6.1)."
@@ -261,14 +262,14 @@ When the step begins, nothing changes that the learner sees.
 
 Picture: that of step 3, with 10.9.1.100 at each server.
 
-> Now one server stops without a word, as web1 did in step 2. The router notices it only when it has heard nothing for 30 seconds (the hold time of lesson 21.2).
+> Now one server stops without a word, as web1 did in step 2. The router notices it only when it has heard nothing for 30 seconds. That is the hold time of lesson 21.2.
 >
 > 1. Let the visitors ask, and choose a server that is in the list.
 > 2. On this server, turn `eth0` off.
-> 3. Within the 30 seconds, let the visitors ask again. How many get no page?
+> 3. Let the visitors ask again at once. How many get no page?
 > 4. Count to thirty, and let them ask once more.
 >
-> If you were too late in part 3, turn `eth0` on again, count to forty, and try again.
+> The last message can be some seconds old, so the router may notice a little sooner. If everybody got a page in part 3, turn `eth0` on again, count to forty, and try again.
 >
 > Leave this server off, and choose **Check**. Then compare this with step 2, in the question.
 >
@@ -293,7 +294,7 @@ Tabs: visitors, router, web1, web2, web3. Chips: `curl -K /etc/visitors`, `ip ro
 
 Closed hints:
 
-> **Hint 1.** Lesson 1.4 has the command that turns an interface off.
+> **Hint 1.** Lesson 2.2 has the command that turns an interface off.
 >
 > **Hint 2.** A visitor whose server has stopped gets a line with *Failed to connect* in place of a page. Compare the number of these lines with the number of visitors.
 >
@@ -316,7 +317,7 @@ Hints after a wrong Check:
 
 | Result | Hint |
 |---|---|
-| Something that was right fails, or `webN-has-it-on-lo` fails | As in step 1, or: webN does not have 10.9.1.100/32 on `lo` any more. Choose **Reset network**. |
+| Something that was right fails, or `webN-has-it-on-lo` fails | As in step 1, or: webN does not have just 10.9.1.100/32 on `lo` any more. It was right. Choose **Reset network**. |
 | `webN-runs-bird` fails for a server | BIRD does not run on webN any more. A server that ends BIRD says goodbye to the router, so no visitor is lost. That is right for a repair that is planned. Here the server has to stop without a word: start BIRD again, and turn `eth0` off. |
 | `router-runs-bird` or `router-merges` fails | BIRD on the router does not run, or uses one way only. It was right. Choose **Reset network**. |
 | All three `eth0` are on | All three servers are on. Turn `eth0` of one of them off, look at what the visitors get, and leave it off. |
@@ -353,7 +354,7 @@ Picture: that of step 4, with the company, 10.9.9.50, beside the visitors.
 >
 > All sixteen come from the same server, while the two others wait. The router chooses the server by the two addresses in the packet (lesson 27.2), and these are the same for the whole company. But each connection has a port of its own.
 >
-> Make the router look at the ports too. This is a setting of its kernel. The course has not named it. It is in the manual page about these settings, which is very long, and `multipath` is a good word to search for:
+> Make the router look at the ports too. This is a setting of its kernel. The course has not named it. The manual page about these settings has it. The page is very long, so search for the word `multipath`:
 >
 > ```sh
 > man ip-sysctl
@@ -365,7 +366,7 @@ Tabs: visitors, router, web1, web2, web3. Chips: `curl -K /etc/company`, `man ip
 
 Closed hints:
 
-> **Hint 1.** The settings that begin with `net.ipv4` stand on this page without these words. Lesson 5.4 shows how to change such a setting.
+> **Hint 1.** On this page, the settings that begin with `net.ipv4` stand without these words. Lesson 5.4 shows how to change such a setting.
 >
 > **Hint 2.** Ports belong to layer 4 (lesson 16.2).
 >
@@ -386,10 +387,13 @@ Hints after a wrong Check:
 
 | Result | Hint |
 |---|---|
-| Something that step 3 asked for fails | As in step 4, or: The router does not have a way through all three servers any more. Count to ten, and choose **Check** again. If that does not help, choose **Reset network**. |
+| Something that was right fails, or `webN-has-it-on-lo` fails | As in step 4. |
+| `webN-eth0-on` fails for a server | The `eth0` of webN is off. Turn it on. |
+| `webN-runs-bird` fails for a server, or `router-runs-bird` fails | BIRD does not run on webN (or: on the router). Start it there: type `bird`. If that prints *syntax error*, choose **Reset network**. |
+| `router-has-three-ways` or `every-visitor-gets-a-page` fails | The router does not have a way through all three servers any more, or a visitor gets no page. Count to ten, and choose **Check** again. If that does not help, choose **Reset network**. |
 | `router-setting-changed` passes | You found the setting, and it is not 0 any more. But the router still sends the whole company to one server. In which layer are the ports? Look at the list of values again. |
 | Any other result, first or second wrong Check | The router still chooses by the addresses only. The setting has *multipath* and *policy* in its name. Change it on the router, because the router chooses. |
-| Any other result, later wrong Checks | The setting is `net.ipv4.fib_multipath_hash_policy`. It is 0 now, which stands for layer 3. |
+| Any other result, later wrong Checks | The setting is `net.ipv4.fib_multipath_hash_policy`. On the router it is 0 now, which stands for layer 3. |
 
 Passed: "**Step 5 is done.** Now the router chooses a server for each connection, and not for each address. All the packets of one connection still go to the same server."
 
@@ -427,12 +431,11 @@ Done: "Project done. You moved one address from server to server with ARP, gave 
 ## The parts of the scenario
 
 `up.sh` builds the five hosts. No host has the address of the service, and BIRD runs nowhere. As in the project of Part 1, `begin-N` is what changes when step N begins, and `done-N` is what
-the learner does in it.
+the learner does in it. Step 4 has no `begin-4`, because nothing changes. Turning `eth0` off takes a host's default route away, so each server puts it back by itself, and the learner can do the experiment more than once.
 
 - **`begin-2`** turns web1's `eth0` off. Before that, the router asks for the address and keeps the answer. After it, tcpdump on the router writes each ARP message about the address into `/run/heard`.
-- **`begin-3`** takes the address from web1, turns its `eth0` on, and starts BIRD on the router.
-- **`begin-4`** changes nothing that the learner sees. Turning `eth0` off takes a server's default route away. From now on each server puts it back by itself, so the learner can do the experiment more than once.
-- **`begin-5`** turns every server on, starts all sessions anew, and waits until the router has three ways.
+- **`begin-3`** takes the address from web1, ends its BIRD if it runs, turns its `eth0` on, and starts BIRD on the router.
+- **`begin-5`** sets the router's setting to 0, in case the learner changed it before, turns every server on, starts all sessions anew, and waits until the router has three ways.
 
 ## Manuals panel for this project
 

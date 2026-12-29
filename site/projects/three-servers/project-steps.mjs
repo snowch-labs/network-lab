@@ -35,7 +35,7 @@ const lostOnLo = ok => {
 };
 
 // What comes before each step: the learner's work on the steps before it, and what changed when each began.
-const TO_2 = ['done-1', 'begin-2'], TO_3 = [...TO_2, 'done-2', 'begin-3'], TO_4 = [...TO_3, 'done-3', 'begin-4'], TO_5 = [...TO_4, 'done-4', 'begin-5'];
+const TO_2 = ['done-1', 'begin-2'], TO_3 = [...TO_2, 'done-2', 'begin-3'], TO_4 = [...TO_3, 'done-3'], TO_5 = [...TO_4, 'done-4', 'begin-5'];
 
 mountProject({
   id: 'rebuild-4-project',
@@ -63,7 +63,7 @@ mountProject({
     {
       begin: 'begin-2', start: TO_2,
       hosts: ['visitors', 'router', 'web2', 'web3'], chips: ['curl -K /etc/visitors', 'ip neigh show dev eth0'],
-      checks: [...right(['web2', 'web3']), 'web2-has-the-address', 'web3-has-it-not', 'web2-has-no-network-on-lo', 'web2-sends-every-page', 'router-heard-it'], hintChecks: ['web2-eth0-on'],
+      checks: [...right(['web2', 'web3']), 'web2-has-the-address', 'web3-has-it-not', 'web2-has-no-network-on-lo', 'web2-sends-every-page', 'router-heard-it'], hintChecks: ['web2-eth0-on', 'router-knows-web2'],
       hint(ok, wrong) {
         const other = changed(ok, ['web2', 'web3']) ?? tooMany(ok, 'web2', ['web3']);
         if (other) return other;
@@ -71,6 +71,7 @@ mountProject({
         if (!ok['web2-eth0-on']) return off('web2');
         if (!ok['web2-has-no-network-on-lo']) return whole('web2');
         if (ok['web2-sends-every-page']) return '<p>The visitors get the page of web2. But the router did not learn it from web2: it lost its old entry, and had to ask. With a real service there are often routers that you cannot change. Announce the address from web2 now.</p>';
+        if (ok['router-knows-web2']) return `<p>The router has web2's hardware address for 10.9.1.100 now, but a visitor still gets no page. ${AGAIN}</p>`;
         return wrong < 3
           ? '<p>web2 has the address, and the visitors do not get its page. Which hardware address does the router have for 10.9.1.100? Compare it with web2\'s.</p>'
           : '<p>The router still has the hardware address of another server for 10.9.1.100. On web2, announce the address: the command is in the text of this step. The interface is <code>eth0</code>.</p>';
@@ -94,15 +95,15 @@ mountProject({
         if (!ok['router-has-three-sessions']) return `<p>Each server has the address, and BIRD runs on it. But the router has not heard from all three yet. ${AGAIN}</p>`;
         if (!ok['router-merges']) return wrong < 3
           ? '<p>The router knows a way through each of the three servers, but it uses only one of them. BIRD does that when nobody tells it otherwise.</p>'
-          : '<p>On the router, the file <code>/etc/bird/ways.conf</code> says <em>off</em>. It has to say <em>on</em>.</p>';
-        if (!ok['router-has-three-ways']) return `<p>The file on the router is right now. But BIRD reads a file only when you tell it to. On the router:</p>${block('birdc configure')}`;
+          : '<p>At the start, the file <code>/etc/bird/ways.conf</code> on the router said <em>off</em>. The word has to be <em>on</em>, in small letters.</p>';
+        if (!ok['router-has-three-ways']) return `<p>The file on the router is right now. But BIRD reads a file only when you tell it to. On the router:</p>${block('birdc configure')}<p>If you have done that, count to ten, and choose <strong>Check</strong> again. If that does not help, choose <strong>Reset network</strong>.</p>`;
         return `<p>The router has all three ways, but a visitor gets no page. ${AGAIN}</p>`;
       },
       passed: `<p><strong>Step 3 is done.</strong> This is MetalLB's BGP mode. The router does not ask for 10.9.1.100 with ARP any more: its new route is for this one address, and the longest prefix wins (${lesson('6-1')}).</p>`,
       answer: `<p>On each of the three servers:</p>${block('ip addr add 10.9.1.100/32 dev lo\nbird')}<p>On the router:</p>${block('sed -i s/off/on/ /etc/bird/ways.conf\nbirdc configure')}`,
     },
     {
-      begin: 'begin-4', start: TO_4,
+      start: TO_4,
       hosts: ALL, chips: ['curl -K /etc/visitors', 'ip route'],
       first: ['router-has-two-ways'], checks: [...right(), ...ON_LO, 'every-visitor-gets-a-page'], hintChecks: BIRD,
       also: ok => ok['router-has-two-ways'] && WEB.filter(host => !ok[`${host}-eth0-on`]).length === 1,
@@ -133,8 +134,10 @@ mountProject({
       hosts: ALL, chips: ['curl -K /etc/company', 'man ip-sysctl'],
       first: ['router-has-three-ways'], also: ok => ok['router-has-three-ways'], checks: [...right(), ...ON_LO, 'every-visitor-gets-a-page', 'company-gets-two-servers'], hintChecks: [...BIRD, 'router-setting-changed'],
       hint(ok, wrong) {
-        const other = changed(ok) ?? lostOnLo(ok);
+        const other = changed(ok) ?? lostOnLo(ok), dark = WEB.find(host => !ok[`${host}-eth0-on`]), idle = [...WEB, 'router'].find(host => !ok[`${host}-runs-bird`]);
         if (other) return other;
+        if (dark) return `<p>The <code>eth0</code> of ${dark} is off. Turn it on.</p>`;
+        if (idle) return `<p>BIRD does not run on ${idle === 'router' ? 'the router' : idle}. Start it there: type <code>bird</code>. If that prints <em>syntax error</em>, choose <strong>Reset network</strong>.</p>`;
         if (!ok['router-has-three-ways'] || !ok['every-visitor-gets-a-page']) return `<p>The router does not have a way through all three servers any more, or a visitor gets no page. ${AGAIN}</p>`;
         if (ok['router-setting-changed']) return '<p>You found the setting, and it is not 0 any more. But the router still sends the whole company to one server. In which layer are the ports? Look at the list of values again.</p>';
         return wrong < 3
