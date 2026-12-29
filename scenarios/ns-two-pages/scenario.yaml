@@ -1,0 +1,73 @@
+# The fix step of lesson 22.1: two namespaces on box, shop and library, each with a web page at 127.0.0.1. The loopback of
+# shop is off.
+# The hosts of this chapter are namespaces that are made on the host box, as a learner makes them. box has a /run of its own,
+# so its namespaces are there and nowhere else. They go with box, also when the learner has made more.
+version: 1
+name: ns-two-pages
+title: Two pages at one address
+description: Two namespaces on one host, each with its own page at 127.0.0.1.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  page:
+    description: makes a namespace whose loopback is on, with a program in it that gives a web page at port 80
+    vars:
+      name: {default: shop}
+    start: 'ip netns add {{name}} && ip -n {{name}} link set lo up && ip netns exec {{name}} httpd -h /srv/{{name}}'
+    stop: 'ip netns pids {{name}} | xargs -r kill; ip netns del {{name}}'
+    check: 'ip netns exec {{name}} ss -lnt "sport = :80" | grep -q LISTEN'
+  # The format has each service once on a host, so the second page is a service of its own.
+  second-page:
+    description: the same for the second namespace
+    vars:
+      name: {default: library}
+    start: 'ip netns add {{name}} && ip -n {{name}} link set lo up && ip netns exec {{name}} httpd -h /srv/{{name}}'
+    stop: 'ip netns pids {{name}} | xargs -r kill; ip netns del {{name}}'
+    check: 'ip netns exec {{name}} ss -lnt "sport = :80" | grep -q LISTEN'
+
+networks:
+  street: {subnet: 10.7.1.0/24, description: "the network of box"}
+
+hosts:
+  box:
+    description: the host that the namespaces shop and library are made on
+    networks: {street: 10.7.1.10}
+    files:
+      /srv/shop/index.html: {content: "Open from 8 to 6.\n"}
+      /srv/library/index.html: {content: "Closed on Mondays.\n"}
+    services: [page, second-page]
+
+faults:
+  shop-loopback-off:
+    description: the namespace shop is made anew with its web server, and nobody turns its loopback on
+    apply:
+      - {host: box, run: "ip netns pids shop | xargs -r kill; ip netns del shop && ip netns add shop && ip netns exec shop httpd -h /srv/shop"}
+    revert:
+      - {host: box, run: "ip -n shop link set lo up"}
+
+checks:
+  shop-gets-its-page:
+    description: in shop, 127.0.0.1 gives the page of the shop
+    host: box
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) ip netns exec shop wget -qO - 127.0.0.1
+    expect: {stdout: "Open from 8 to 6."}
+  library-gets-its-page:
+    description: in library, 127.0.0.1 gives the page of the library, as at first
+    host: box
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) ip netns exec library wget -qO - 127.0.0.1
+    expect: {stdout: "Closed on Mondays."}
+  box-reaches-itself:
+    description: box itself gets a reply from 127.0.0.1, as at first
+    host: box
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 127.0.0.1
+    expect: {regex: "1 (packets )?received"}
+  programs-are-there:
+    description: both namespaces are there, and in each one a program waits at port 80 (prints those that miss it)
+    host: box
+    run: for n in shop library; do ip netns exec $n ss -lnt "sport = :80" 2>/dev/null | grep -q LISTEN || echo $n; done
+    expect: {stdout: ""}
+  shop-loopback-on:
+    description: used to choose a hint - the loopback of shop is on
+    host: box
+    run: ip -n shop link show dev lo
+    expect: {contains: "LOOPBACK,UP"}
