@@ -497,7 +497,8 @@ So 75 000 bytes make a bit less than 3 Mbit/s, because a round trip takes a litt
 - **Step 5** Refused: *time_total*, *time_connect*, a word that curl does not know, and the right word without its signs. Accepted: the right word, also beside another one. No program stays behind after a request.
 - **The start of step 5** built from nothing is the same as after going on.
 
-**Three faults that the runs showed.** The loss was on r2 at first, and spared the packets of the relay: see Decisions. The program that loads the film wrote no number in a slow guest, because the download was over before it had looked twice. And the program that makes the list left a process behind after each request, so that the first byte came later and later, after 7 seconds in the end.
+**Three faults that the runs showed.** The loss was on r2 at first, and spared the packets of the relay: see Decisions. The program that loads the film wrote no number in a slow guest, because the download was over before it had looked twice. And the program that makes the list left a process behind after each request, so that the first byte came later and later, after 7 seconds in the end. Its next form wrote line by line, and at a
+third of the speed the first byte came after 30 seconds. Now the list is a file.
 
 **The manual page.** curl(1) says of `time_starttransfer`: "The time, in seconds, it took from the start until the first byte was just about to be transferred."
 
