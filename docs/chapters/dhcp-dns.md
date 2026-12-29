@@ -103,12 +103,12 @@ bound to 10.0.1.100 -- renewal in 1477 seconds.
 
 > The first lines only name the program, its makers, and the interface with its hardware address. Then come the four messages of **DHCP**, the *Dynamic Host Configuration Protocol*:
 >
-> | Message | Who sends it | What it says |
-> |---|---|---|
-> | DHCPDISCOVER | the pc | Is there anybody who gives addresses? |
-> | DHCPOFFER | the server | You can have 10.0.1.100. |
-> | DHCPREQUEST | the pc | I take 10.0.1.100. |
-> | DHCPACK | the server | It is yours. *ACK* is short for *acknowledge*. |
+> | Message | What it says |
+> |---|---|
+> | DHCPDISCOVER | The pc: is there anybody who gives addresses? |
+> | DHCPOFFER | The server: you can have 10.0.1.100. |
+> | DHCPREQUEST | The pc: I take 10.0.1.100. |
+> | DHCPACK | The server: it is yours. *ACK* is short for *acknowledge*. |
 >
 > The address **255.255.255.255** means every host on this network. The third message goes to everybody as well. There can be several servers, and so each of them
 > hears which offer the pc took.
@@ -1266,6 +1266,17 @@ the server at the top answers, and in 8.5 not that answers are kept. In the task
 
 ---
 
+## The pages
+
+`site/lessons/8-1/` to `8-5/` and `8-task/`, with `site/chapters/dhcp-dns/`. They follow the text above. Every network of the chapter is built in the page; the saved machine starts with chapter 1's.
+In the quoted outputs the pages have one space where dig prints tabs, so that a line fits on a phone.
+In 8.1 the page takes the pc's address and its list of leases away before each run, so that all four messages come every time.
+
+`tests/chapter8-browser.cjs` does each lesson from the guess to the done mark in Chromium, with the real hosts. On each network to fix it first runs commands that only look, and the first Check still fails. It runs each example again after Try it,
+types right and wrong options in the task, and checks that the page does not show the option before the learner has found it.
+
+---
+
 ## New programs in the guest
 
 This is the first chapter that needs programs that the guest did not have. All come from Debian 12, unchanged.
@@ -1281,7 +1292,7 @@ This is the first chapter that needs programs that the guest did not have. All c
 - **Memory.** The guest's files are in its memory. The four programs and the 27 libraries that only they need have 26 MB, so they are in a compressed image of 10 MB, `/sw.img`, which
   the guest mounts when it starts. The kernel can drop pages of it, which it cannot do with the other files.
 - **A library left out.** dig needs libxml2, libxml2 needs ICU, and ICU's data library has 31 MB of tables. Nothing here reads them. In its place the guest has an empty library that the build makes, with the one name that ICU looks for.
-- **Size.** The initramfs grew from 11 to 21 MB. `lab.bin.gz` grows with it; its size stands in the pull request of the pages.
+- **Size.** The initramfs grew from 11 to 21 MB. `lab.bin.gz` grew from 25 to 35 MB.
 - **Settings.** What is the same in every lab stands in `spike/v86/guest/etc/`: dnsmasq does not test an address with a ping first, which takes three seconds, and hands addresses out in order; Unbound has
   small caches and no signatures. Each scenario adds a host's own file.
 - **In the guest.** The file `nsswitch.conf` now says that names come from `/etc/hosts` and then from DNS. `/var/run` is a link to `/run`, as in Debian, so that each host has its own process numbers. The root file system is a ramfs, because a
