@@ -91,7 +91,7 @@
             "opened": 0
         }
     }
-]</pre><h3>Every program has to ask the kernel</h3><p>A program cannot open a connection itself. It asks the kernel, and there <code>see_connects</code> looks on. The kernel runs it twice for a connection: when it begins to open it, and when it is open. You do not have to change the program for this, or stop it, and it does not notice.</p><h3>Read the map</h3><p>Here a key has two parts, the address and the port of the other end. The value has two numbers:</p><div class="table-box"><table>
+]</pre><h3>Every program has to ask the kernel</h3><p>A program cannot open a connection itself. It asks the kernel, and there <code>see_connects</code> looks on. The kernel runs it when it begins to open a connection, and again if the connection opens. You do not have to change the program for this, or stop it, and it does not notice.</p><h3>Read the map</h3><p>Here a key has two parts, the address and the port of the other end. The value has two numbers:</p><div class="table-box"><table>
 <thead><tr><th>In the output</th><th>What it means</th></tr></thead>
 <tbody>
 <tr><td><em>tried</em></td><td>How often the kernel began to open a connection.</td></tr>

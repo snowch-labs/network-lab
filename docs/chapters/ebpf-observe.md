@@ -293,7 +293,7 @@ Hints:
 |---|---|
 | `orders-come` fails | No orders come to the shop any more, and at first they did. Choose **Reset network**, and change only where the program is attached. |
 | `count-for-ingress` and `nothing-for-egress` pass | The program is at the right place now, but the check saw no new order in the map. Wait a few seconds, and choose **Check** again. |
-| `count-for-ingress` passes | The program counts what comes in now. But it is still attached for the packets that go out too. Take it away there: `tc filter del dev eth0 egress` |
+| `count-for-ingress` passes | The program counts what comes in now. But a program is still attached for the packets that go out too. Take it away there: `tc filter del dev eth0 egress` |
 | `other-for-ingress` passes | A program is attached for the packets that come in, but it is not this one. Take it away, and attach `/srv/count.o`: `tc filter del dev eth0 ingress` |
 | `nothing-for-egress` passes | The program is not attached at all now. Attach it again, with the word for the packets that come in. Step 3 of this lesson has the command. |
 | `count-for-egress` fails | For the packets that go out, a program is attached that is not `count`. Take it away, and attach `/srv/count.o` for the packets that come in: `tc filter del dev eth0 egress` |
@@ -402,7 +402,7 @@ Output (verified):
 
 > **Every program has to ask the kernel**
 >
-> A program cannot open a connection itself. It asks the kernel, and there `see_connects` looks on. The kernel runs it twice for a connection: when it begins to open it, and when it is open. You do not have to change the program for this, or stop it, and it does not notice.
+> A program cannot open a connection itself. It asks the kernel, and there `see_connects` looks on. The kernel runs it when it begins to open a connection, and again if the connection opens. You do not have to change the program for this, or stop it, and it does not notice.
 >
 > **Read the map**
 >
@@ -839,11 +839,11 @@ Hints:
 | Result | Hint |
 |---|---|
 | `ns-2-answers` fails | The name server ns-2 gives no answer any more, and at first it did. Choose **Reset network**, and mend only `/etc/resolv.conf` on the shop. |
-| `asks-ns-2-first` passes | The file is right now, but this look-up still took long. Wait a few seconds, and choose **Check** again. |
 | `name-is-in-hosts` passes | The shop has the name in a list of its own now, the file `/etc/hosts`, and does not ask a name server for it. Choose **Reset network**, and mend only `/etc/resolv.conf`. |
+| `asks-ns-2-first` passes | The file is right now, but this look-up still took long. Wait a few seconds, and choose **Check** again. |
 | `asks-ns-1-first` fails | The first name server in the file is neither ns-1 nor ns-2, or its line is not right. It needs the word *nameserver*, a space, and one address. The picture has the addresses. |
 | Any other result, first or second wrong check | Look at *answered* for port 53, and not only at *last_us*. One of the two name servers has 0 there. In which line of the file does it stand? |
-| Any other result, later wrong checks | The shop asks the name servers in the order of the file. ns-1 stands first and answers nothing, so the shop waits each time before it asks ns-2. |
+| Any other result, later wrong checks | The shop asks the name servers in the order of the file. ns-1 stands first and answers nothing, so the shop waits each time. Let ns-2 stand first, or alone. |
 
 Done: "Fixed. Lesson 30.3 is done. The shop asks the name server that answers, and does not wait any more."
 
