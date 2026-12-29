@@ -33,6 +33,8 @@ APART = re.compile(r'(docs|spike|prototype)/|(README\.md|LICENSE|\.gitignore|mer
 LIST, HOME = 'site/index.html <main>', 'lesson'
 # Tests beside tests/chapterN-browser.cjs that open a chapter's pages.
 MORE = {1: ['offline'], 2: ['offline'], 5: ['lesson', 'networks']}
+# What the two tests of the practice pages share.
+PRACTICE = ('find-the-fault', 'find-the-fault-programs')
 # How long the tests take on GitHub's runners, in minutes, for jobs(). A test that is not here counts as USUAL.
 MINUTES = {'chapter1': 6, 'chapter2': 4, 'chapter3': 4, 'chapter4': 7, 'chapter5': 5, 'chapter6': 5, 'chapter7': 6, 'chapter8': 8, 'chapter9': 5, 'chapter10': 10,
            'chapter11': 11, 'chapter12': 6, 'chapter13': 6, 'chapter14': 6, 'chapter15': 8, 'chapter16': 7, 'chapter17': 12, 'chapter18': 6, 'chapter19': 8, 'chapter20': 7,
@@ -83,6 +85,8 @@ def select(changed, tests, folders, uses, pick=0):
         elif match := re.match(r'(?:scenarios/([^/]+)/|site/networks/([^/]+)\.tar\.gz$)', path):
             subjects |= uses.get(match[1] or match[2], set())
             sent = True
+        elif path == 'tests/practice.cjs':
+            subjects |= set(PRACTICE)
         elif match := re.match(r'tests/(.+)-browser\.cjs$', path):
             name = match[1]
             chapter = re.fullmatch(r'chapter(\d+)', name)

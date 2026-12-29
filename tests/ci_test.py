@@ -5,7 +5,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import browser_tests as ci
 
-ALL = ['chapter1', 'chapter2', 'chapter5', 'chapter13', 'lesson', 'networks', 'offline', 'small-office', 'find-the-fault']
+ALL = ['chapter1', 'chapter2', 'chapter5', 'chapter13', 'lesson', 'networks', 'offline', 'small-office', *ci.PRACTICE]
 FOLDERS = {'first-network': 1, 'ethernet-arp': 2, 'routers': 5, 'tcp': 13}
 USES = {'tcp-task': {13}, 'both': {1, 'small-office'}}
 MACHINE = 'site/lessons/machine/lab.bin.gz'
@@ -17,6 +17,7 @@ CASES = [
     (['site/lessons/5-4/index.html'], {'chapter5', 'lesson', 'networks', 'chapter1'}),
     (['site/projects/small-office/index.html'], {'small-office', 'chapter1'}),
     (['site/practice/find-the-fault/practice-faults.mjs', 'tests/find-the-fault-browser.cjs', 'docs/writing-a-project.md'], {'find-the-fault', 'chapter1'}),
+    (['tests/practice.cjs'], {*ci.PRACTICE, 'chapter1'}),
     # The home page's list, or the plan that it comes from, never goes online unread.
     ([ci.LIST, 'pages.sha256'], {'lesson'}),
     (['plan.json'], {'lesson'}),
