@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>17.4 A link fails far away · Chapter 17 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=0c7263d07e65">
+<link rel="stylesheet" href="../../shell/app-status.css?v=0c7263d07e65">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=0c7263d07e65">
+<link rel="stylesheet" href="../../network-lab.css?v=0c7263d07e65">
+<script src="../../theme.js?v=0c7263d07e65"></script>
+<script src="../machine/libv86.js?v=0c7263d07e65"></script>
+<script type="module" src="lesson.mjs?v=0c7263d07e65"></script>
+<script type="module" src="../../app.mjs?v=0c7263d07e65"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ospf/">Chapter 17: OSPF inside one network</a> <span>Lesson 4 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ospf-4">
+<h1 aria-describedby="lesson-place">17.4 A link fails far away</h1>
+<div class="intro">
+<p>These routers speak OSPF. Until a minute ago, r1 sent the packets for the server through r2, because that way costs less.</p><p>Then somebody turned off the link between r2 and r4. The two links of r1 itself still work, and nobody has changed anything on r1. The command traces the way to the server.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two ways to the server, and one link is off</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 342" role="img" aria-label="The pc, at 10.0.1.10, is behind r1, and the server, at 10.0.4.10, is behind r4. From r1 there are two ways to r4. One goes through r2, at 10.0.12.2, and reaches r4 at 10.0.24.4. Its two links cost 10 each. The other one goes through r3, at 10.0.13.3, and reaches r4 at 10.0.34.4. Its two links cost 30 each. The link between r2 and r4 is off."><line class="net-wire" x1="58" y1="94" x2="58" y2="170"/><line class="net-wire" x1="354" y1="94" x2="354" y2="170"/><line class="net-wire" x1="104" y1="178" x2="170" y2="146"/><line class="net-wire" x1="242" y1="146" x2="308" y2="178"/><line class="net-wire" x1="104" y1="204" x2="170" y2="268"/><line class="net-wire" x1="242" y1="268" x2="308" y2="204"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.4.10</text><rect class="net-box" x="12" y="170" width="92" height="40" rx="8"/><text class="net-name" x="58" y="196" text-anchor="middle">r1</text><rect class="net-box" x="308" y="170" width="92" height="40" rx="8"/><text class="net-name" x="354" y="196" text-anchor="middle">r4</text><text class="net-addr" x="354" y="234" text-anchor="middle">10.0.24.4</text><text class="net-addr" x="354" y="254" text-anchor="middle">10.0.34.4</text><rect class="net-box" x="160" y="106" width="92" height="40" rx="8"/><text class="net-name" x="206" y="132" text-anchor="middle">r2</text><text class="net-label" x="206" y="162" text-anchor="middle"></text><rect class="net-box" x="160" y="262" width="92" height="40" rx="8"/><text class="net-name" x="206" y="288" text-anchor="middle">r3</text><text class="net-addr" x="206" y="326" text-anchor="middle">10.0.13.3</text><text class="net-addr" x="206" y="98" text-anchor="middle">10.0.12.2</text><text class="net-label" x="120" y="150" text-anchor="end">cost 10</text><text class="net-label" x="292" y="150" text-anchor="start">cost 10</text><text class="net-label" x="120" y="262" text-anchor="end">cost 30</text><text class="net-label" x="284" y="254" text-anchor="start">cost 30</text><path class="net-cut" d="M266 153L284 171M284 153L266 171"/></svg>
+<pre class="net-command code-form"><span class="net-on">on r1:</span> traceroute -n -q 1 -w 1 10.0.4.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does traceroute print?</span> The times are left out.</p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output"> 1  10.0.12.2
+ 2  *
+ 3  *</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output"> 1  10.0.12.2
+ 2  10.0.12.1
+ 3  10.0.13.3
+ 4  10.0.34.4
+ 5  10.0.4.10</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output"> 1  10.0.13.3
+ 2  10.0.34.4
+ 3  10.0.4.10</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> With typed routes, r1 would go on sending to r2. But r2 has told the other routers that its link is gone, and r1 has worked out a new way, through r3.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The packets do not go to r2 at all. r2 has told the other routers that its link is gone, and r1 has worked out a new way, through r3.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> r2 has told the other routers that its link is gone, and r1 has worked out a new way, through r3.</template>
+<template data-feedback=""><strong>The answer is C.</strong> r2 has told the other routers that its link is gone, and r1 has worked out a new way, through r3.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on r1, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">traceroute to 10.0.4.10 (10.0.4.10), 30 hops max, 60 byte packets
+ 1  10.0.13.3  2.534 ms
+ 2  10.0.34.4  14.701 ms
+ 3  10.0.4.10  2.800 ms</pre><p>Nobody typed anything, and the packets take another way. This is what happened:</p><ol>
+<li>r2 noticed that its link to r4 was gone. In its new description, r4 is not a neighbour any more.</li>
+<li>r2 gave this description to its neighbours, and they passed it on.</li>
+<li>Every router put it into its map, and worked out its ways again. In r1's map, only the way through r3 leads to the server now.</li>
+</ol><p>In this lab, all of that takes a few seconds. When the link comes back, the same happens again, and the cheaper way is used once more.</p><p>A backup route with a higher metric cannot do this. It helps only when the router's own link is off. OSPF brings the news from anywhere in the network.</p><p><strong>How does a router notice?</strong> There are two ways:</p><div class="table-box"><table>
+<thead><tr><th>What happens</th><th>How the router notices</th></tr></thead>
+<tbody>
+<tr><td>Its own end of the link goes off, or the cable is out</td><td>At once: the interface has no signal</td></tr>
+<tr><td>The link looks fine, but nothing comes through</td><td>The hellos stay away. After the <strong>dead time</strong> it gives the neighbour up</td></tr>
+</tbody>
+</table></div><p>The dead time is the number after <code>dead</code> in the file. Chapter 21 is about how fast this can be.</p><p><strong>Both ends of a link need the same times.</strong> Each hello also says which times its sender uses. A router that has other numbers ignores the hello. So the two never become neighbours, although the link works.</p><h3>Watch for</h3><p>While the first way works, nobody notices that the second one does not. So look at the neighbours of every router before you need them.</p>
+<p class="takeaway"><strong>Remember:</strong> with OSPF, routers tell each other when a link fails, and each one finds the next best way.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On r2, look at the neighbours. Who is missing?<pre class="code-block code-form">birdc show ospf neighbors</pre></li>
+<li>On r2, turn the link to r4 on again. Count to ten, and trace the way from r1:<pre class="code-block code-form">ip link set eth1 up</pre><pre class="code-block code-form">traceroute -n -q 1 -w 1 10.0.4.10</pre></li>
+<li>Turn eth1 off on r2 <strong>and</strong> on r3. Count to six, and ping the server from r1. What does r1 say when there is no way left?<pre class="code-block code-form">ip link set eth1 down</pre><pre class="code-block code-form">ping -c 1 10.0.4.10</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 342" role="img" aria-label="The pc, at 10.7.1.10, is behind r1, and the server, at 10.7.4.10, is behind r4. From r1 there are two ways to r4. One goes through r2, at 10.7.12.2, and reaches r4 at 10.7.24.4. Its two links cost 10 each. The other one goes through r3, at 10.7.13.3, and reaches r4 at 10.7.34.4. Its two links cost 30 each. The link between r2 and r4 is off."><line class="net-wire" x1="58" y1="94" x2="58" y2="170"/><line class="net-wire" x1="354" y1="94" x2="354" y2="170"/><line class="net-wire" x1="104" y1="178" x2="170" y2="146"/><line class="net-wire" x1="242" y1="146" x2="308" y2="178"/><line class="net-wire" x1="104" y1="204" x2="170" y2="268"/><line class="net-wire" x1="242" y1="268" x2="308" y2="204"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.4.10</text><rect class="net-box" x="12" y="170" width="92" height="40" rx="8"/><text class="net-name" x="58" y="196" text-anchor="middle">r1</text><rect class="net-box" x="308" y="170" width="92" height="40" rx="8"/><text class="net-name" x="354" y="196" text-anchor="middle">r4</text><text class="net-addr" x="354" y="234" text-anchor="middle">10.7.24.4</text><text class="net-addr" x="354" y="254" text-anchor="middle">10.7.34.4</text><rect class="net-box" x="160" y="106" width="92" height="40" rx="8"/><text class="net-name" x="206" y="132" text-anchor="middle">r2</text><text class="net-label" x="206" y="162" text-anchor="middle"></text><rect class="net-box" x="160" y="262" width="92" height="40" rx="8"/><text class="net-name" x="206" y="288" text-anchor="middle">r3</text><text class="net-addr" x="206" y="326" text-anchor="middle">10.7.13.3</text><text class="net-addr" x="206" y="98" text-anchor="middle">10.7.12.2</text><text class="net-label" x="120" y="150" text-anchor="end">cost 10</text><text class="net-label" x="292" y="150" text-anchor="start">cost 10</text><text class="net-label" x="120" y="262" text-anchor="end">cost 30</text><text class="net-label" x="284" y="254" text-anchor="start">cost 30</text><path class="net-cut" d="M266 153L284 171M284 153L266 171"/></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The link between r2 and r4 is off until tonight, because somebody is working on it. That should be no problem: there is a second way through r3, and its links work. But the pc gets no reply from the server.</p><p>On r1, eth1 leads to r2 and eth2 to r3. On r2 and r3, eth0 leads to r1 and eth1 to r4. On r4, eth0 leads to r2 and eth1 to r3.</p><p><strong>Should work:</strong> the pc gets a reply from 10.7.4.10 while the link between r2 and r4 is off.</p>
+<ol class="step-how">
+<li>On r3 and on r4, look at the neighbours:<pre class="code-block code-form">birdc show ospf neighbors</pre></li>
+<li>On both, read the line for the link between them. What is not the same?<pre class="code-block code-form">cat /etc/bird/ospf.conf</pre></li>
+<li>Make it the same, and let BIRD read the file again:<pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/ospf.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 17.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/ospf/">Back to Chapter 17</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"traceroute.1","anchor":"description","note":"traceroute -n -q 1 -w 1 shows the routers on the way to an address."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."},{"page":"ip-link.8","anchor":"description","note":"ip link set turns an interface on or off."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../17-3/">17.3 Two ways to one server</a><a rel="next" href="../17-task/">Task Five routers from one plan</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

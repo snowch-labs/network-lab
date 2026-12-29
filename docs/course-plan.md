@@ -5,7 +5,7 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Eleven are drafted: chapter 1, "Your first network", in
+the lessons of each chapter. Twelve are drafted: chapter 1, "Your first network", in
 [chapters/first-network.md](chapters/first-network.md), chapter 2, "Ethernet and ARP", in
 [chapters/ethernet-arp.md](chapters/ethernet-arp.md), chapter 3, "Addresses and subnets", in
 [chapters/subnets.md](chapters/subnets.md), chapter 4, "Switches and broadcasts", in
@@ -13,8 +13,8 @@ the lessons of each chapter. Eleven are drafted: chapter 1, "Your first network"
 [chapters/routers.md](chapters/routers.md), chapter 6, "Routing tables", in
 [chapters/routing-tables.md](chapters/routing-tables.md), chapter 7, "ICMP, TTL and packet size", in
 [chapters/icmp-mtu.md](chapters/icmp-mtu.md), chapter 8, "DHCP and DNS", in [chapters/dhcp-dns.md](chapters/dhcp-dns.md), chapter 9, "Address
-translation", in [chapters/nat.md](chapters/nat.md), chapter 10, "Firewalls", in [chapters/firewalls.md](chapters/firewalls.md), and chapter 11, "IPv6", in
-[chapters/ipv6.md](chapters/ipv6.md).
+translation", in [chapters/nat.md](chapters/nat.md), chapter 10, "Firewalls", in [chapters/firewalls.md](chapters/firewalls.md), chapter 11, "IPv6", in
+[chapters/ipv6.md](chapters/ipv6.md), and chapter 17, "OSPF inside one network", in [chapters/ospf.md](chapters/ospf.md).
 
 "Network Lab" is a working title.
 
@@ -66,7 +66,7 @@ says what each one means and which chapter comes back to it, as under the first 
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapters 1 to 11 have the list now; the others get it when they are written.
+before a lesson is written. Chapters 1 to 11 and 17 have the list now; the others get it when they are written.
 
 ## What the runtime has to provide
 
@@ -490,18 +490,24 @@ grown into a design task.
 
 ### 17. OSPF inside one network
 
-17.1 was added on 2026-12-28. Tried in the guest: a router replies to a ping to a group's address only after it
-has joined, and only with `net.ipv4.icmp_echo_ignore_broadcasts` set to 0. Linux ignores such pings by default, so
-the lab must set it. IPv6 uses multicast in place of broadcasts, so 11.3 says what it needs of it in a sentence. The lesson also says that this is
-the `MULTICAST` in the output of `ip addr`, which 1.4 leaves for later.
+New commands: `ip -4 maddr` and `bird` (17.1), `birdc show ospf neighbors`, `birdc configure` and `birdc show ospf state` (17.2), `birdc show route for ADDRESS` (17.3). New words: multicast in full, OSPF and hello (17.1), neighbour of a router, router ID and the map (17.2),
+cost (17.3), dead time (17.4). In the file for BIRD: `interface`, `stub`, `type ptp`, `hello` and `dead` (17.2), `cost` (17.3). New messages: `Reconfigured`, `syntax error` and `Unable to connect to server control socket` (17.2). The option `-r` of birdc is the answer of the task's manual question.
+**Online**, from [chapters/ospf.md](chapters/ospf.md).
+
+Relies on: `ip addr` (1.1), ping and its output (1.2), turning an interface on and off (1.3, 1.4), reading a manual page (2.1), tcpdump (2.2, 2.4), a switch (4.1), `ip route` (5.1), a route through a router (5.2), `traceroute` (5.3), a route back (5.5), `metric` and the backup route (6.2),
+*Destination Net Unreachable* (6.1, 7.1), `cat`, `sed -i` and `pkill` (8.2), `pgrep -a` (8.1), and that a group has an address of its own (11.3). Nothing of chapters 12 to 16.
+
+Tried in the guest: the lines about a router's interfaces are in a small file, `/etc/bird/ospf.conf`, which BIRD's own file takes in. The learner reads two or three lines, and changes one word with `sed -i`. BIRD describes a router anew at most every five seconds, so routes need about seven seconds after a start, and about twelve when a router
+comes back after a stop: the first check of each network waits. When BIRD stops and starts, the old routes can show for a moment and go again. A router answers traceroute from the address where the answer goes out, so with two ways the trace shows an address that is not on the way: the networks set `net.ipv4.icmp_errors_use_inbound_ifaddr` to 1.
+A router replies to a ping to a group only with `net.ipv4.icmp_echo_ignore_broadcasts` set to 0. A changed dead time shows only after the old one has run out, so a check has to read the file as well as the neighbours.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 17.1 One packet for every host that joined | Multicast: a host joins a group, and takes the packets sent to the group's address. OSPF's routers find each other this way | A router has not joined the group, so it misses the messages: let it join |
-| 17.2 Routers share their links | Neighbours, and the routes that OSPF installs | An interface left out of OSPF |
-| 17.3 Shortest paths | Costs decide the path | A cost that sends traffic the long way |
-| 17.4 A link fails | OSPF finds another path | Predict the new path |
-| Task | Run OSPF across five routers | |
+| 17.1 One ping, how many replies? | Multicast: a host joins a group, and takes the packets sent to the group's address. OSPF's routers find each other this way | BIRD does not run on one of four routers, so that router has not joined |
+| 17.2 Three routers, and nobody typed a route | Neighbours, the map that they share, and the routes that each one works out from it | The file of a router names the wrong interface, so a link is left out of OSPF |
+| 17.3 Two ways to one server | The costs of a way are added up, and the lowest sum wins | A cost with a zero too many sends the packets the slow way |
+| 17.4 A link fails far away | The routers tell each other, and each one finds the next best way | The second way was never ready: two routers have different dead times |
+| Task | Bring five routers to what a plan says. Then find in the manual the option of birdc that lets somebody only look | |
 
 ### 18. BGP sessions
 
