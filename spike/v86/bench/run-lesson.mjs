@@ -4,6 +4,7 @@
 //   node bench/run-lesson.mjs FILE...            run each file's lines, each file in its own guest; writes FILE.out
 // Needs: node bench/server.mjs web 8086 &, and the guest and v86 files in web/ (see ../README.md).
 import { createRequire } from "node:module";
+import { namesIn, putNetworks } from "./networks.mjs";
 import fs from "node:fs"; import path from "node:path"; import zlib from "node:zlib";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const STATE = "web/state-booted.gz", args = process.argv.slice(2);
@@ -39,7 +40,8 @@ if (args[0] === "boot") {
   console.log("saved", STATE, fs.statSync(STATE).size);
 } else {
   await Promise.all(args.map(async file => {
-    const { sh } = await guest("&state=state-booted.gz");
+    const { page, sh } = await guest("&state=state-booted.gz");
+    await putNetworks(page, namesIn(fs.readFileSync(file, "utf8")));
     // Written line by line, so a run that is stopped still shows how far it came.
     const outFile = file + ".out"; fs.writeFileSync(outFile, "");
     const say = t => fs.appendFileSync(outFile, t);
