@@ -70,7 +70,7 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 | Part 2 | traceroute, nftables, dnsmasq, isc-dhcp-client (dhclient), unbound and dig |
 | Part 3 | netcat-openbsd, socat, iperf3, curl, openssl, nginx (web server and reverse proxy), tinyproxy (forward proxy) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
-| Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
+| Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, and tcc and strace on the pages of chapter 26 only (`site/c-tools/`) |
 | Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
 | eBPF (optional) | bpftool, a kernel with BTF; desktop only until it is measured on a phone |
 

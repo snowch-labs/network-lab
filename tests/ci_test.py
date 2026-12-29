@@ -25,7 +25,7 @@ CASES = [
     (['docs/writing-a-chapter.md', 'README.md', 'spike/v86/guest/build-min.sh'], set()),
     (['tests/lesson-browser.cjs'], {'lesson', 'chapter1'}),
     # Shared, or not known: everything.
-    *(([path, 'site/lessons/13-1/index.html'], set(ALL)) for path in (MACHINE, 'site/lab.mjs', 'site/network-lab.css', 'site/shell/course-parts.css', 'site/index.html',
+    *(([path, 'site/lessons/13-1/index.html'], set(ALL)) for path in (MACHINE, 'site/lab.mjs', 'site/programs.mjs', 'site/file-field.mjs', 'site/c-tools/c-tools.tar.gz', 'site/network-lab.css', 'site/shell/course-parts.css', 'site/index.html',
       'site/how-it-works/index.html', 'site/manuals/index.html', 'manuals/index.json', 'build.py', 'contents.py', 'networks.mjs', 'browser_tests.py', 'tests/serve.cjs', ci.WORKFLOW, 'shared.sha256', 'new.txt')),
     # A chapter without a browser test does not pass by itself.
     (['site/lessons/7-1/index.html'], set(ALL)),
