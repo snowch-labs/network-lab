@@ -21,7 +21,7 @@ It relies on nothing of chapters 13 to 21 and 23.
 Commands this chapter teaches, in order: `ip link add NAME type gre remote ADDRESS local ADDRESS ttl 64`, `ip tunnel show` and `ip link set NAME type gre remote ADDRESS` (24.1), `wg show`, `wg genkey`, `wg pubkey`, `ip link add NAME type wireguard`, `wg set NAME private-key FILE listen-port PORT` and
 `wg set NAME peer KEY endpoint ADDRESS:PORT allowed-ips NETWORKS` (24.2), `ip link add NAME type vxlan id NUMBER remote ADDRESS dstport 4789 dev INTERFACE` (24.3), `ssh -f -N -o ExitOnForwardFailure=yes -L PORT:TARGET:PORT HOST` and `pkill ssh` (24.4).
 New words: **tunnel** and **GRE** (24.1), **WireGuard**, **private key**, **public key**, **peer**, **handshake**, **allowed IPs** and **VPN** (24.2), **VXLAN** and **VNI** (24.3), **SSH**, **forward** and **localhost** (24.4).
-New messages: `Required key not available` (24.2), `Address already in use`, `Could not request local forwarding.` and `error getting response: Connection reset by peer` (24.4). The answer to the task's manual question is `persistent-keepalive`.
+New messages: `Required key not available` (24.2), `Address already in use`, `Could not request local forwarding.` and `error getting response`, with or without `: Connection reset by peer` (24.4). The answer to the task's manual question is `persistent-keepalive`.
 
 Each lesson's idea in one sentence:
 
@@ -795,7 +795,7 @@ This page is on gate.
 >
 > **It carries connections, not packets.** The tunnels of 24.1 to 24.3 took every packet of a network. This one takes TCP connections to one port, so a ping does not go through it. A program called *sshuttle* does the same for whole networks, and looks like a VPN: it catches the TCP connections of this host, and makes new ones at the far end. A ping does not go through that either.
 >
-> Watch for: when nobody listens at the target, the forward itself still works. wget then connects to port 8080, and the connection ends at once: *error getting response: Connection reset by peer*.
+> Watch for: when nobody listens at the target, the forward itself still works. wget then connects to port 8080, and the connection ends at once: *error getting response: Connection reset by peer*. The second half can be missing.
 >
 > Remember: `ssh -L` listens on this host, and the far host makes the connection to the target.
 
