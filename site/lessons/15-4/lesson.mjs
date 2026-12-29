@@ -10,7 +10,7 @@ mountLesson({
   example: {
     network: ['radio-loses-packets', 'the network of the example'], hosts: ['pc', 'server'], host: 'pc',
     command: 'iperf3 -c 10.0.2.80 -t 4',
-    ran: /iperf Done\./,
+    ran: /\s(?:\d+ Kbits|1\.\d+ Mbits)\/sec +receiver/, wide: true,
     chips: ['iperf3 -c 10.0.2.80 -t 4', 'iperf3 -c 10.0.2.80 -t 4 -C bbr', 'sysctl net.ipv4.tcp_congestion_control'],
   },
   fix: {
@@ -22,7 +22,7 @@ mountLesson({
     hint(ok, wrong) {
       if (ok['shore-has-bbr']) return '<p>The setting is right now, but no new map has come with it yet. Wait a few seconds, and choose <strong>Check</strong> again. If it stays so, choose <strong>Reset network</strong>.</p>';
       if (ok['ship-has-bbr']) return '<p>The ship uses BBR now, but the maps are not faster. The ship only receives them. Which host sends the text, and so has the congestion window?</p>';
-      if (ok['shore-has-cubic'] && wrong < 3) return '<p>The maps still come with CUBIC. Which host sends them? Measure from there with both, and compare the lines with <em>receiver</em>.</p>';
+      if (ok['shore-has-cubic'] && wrong < 3) return '<p>The maps still come with CUBIC. Which host sends them? Measure from there with both, and compare the lines with <em>receiver</em>. In the other direction no text gets lost, so there you see hardly any difference.</p>';
       if (ok['shore-has-cubic']) return '<p>The shore sends the maps, and it still uses CUBIC. Its measurements show that BBR gets several times as much through. Set <em>bbr</em> on the shore.</p>';
       return '<p>The shore uses neither CUBIC nor BBR now. <em>reno</em> is older than both, and slows down after each loss too. Set <em>bbr</em> on the shore.</p>';
     },

@@ -10,7 +10,7 @@ mountLesson({
   example: {
     network: ['delay-two-servers', 'the network of the example'], hosts: ['pc'], host: 'pc',
     command: 'iperf3 -c 10.0.3.80 -t 4',
-    ran: /iperf Done\./,
+    ran: /\s(?:1\.\d+ Mbits|2\.0\d? Mbits|\d{3} Kbits)\/sec +receiver/, wide: true,
     chips: ['iperf3 -c 10.0.3.80 -t 4', 'iperf3 -c 10.0.2.80 -t 4', 'ping -c 3 10.0.3.80', 'iperf3 -c 10.0.3.80 -t 4 -w 100K'],
   },
   fix: {
@@ -28,6 +28,6 @@ mountLesson({
       return '<p>The window is right, but the copy is not running yet. Wait a few seconds, and choose <strong>Check</strong> again. If it stays so, choose <strong>Reset network</strong>.</p>';
     },
     answer: '<p>A round trip takes 0.15 seconds. 5 000 000 × 0.15 ÷ 8 = 93 750 bytes. With 150 000 there is some room to spare. If you have changed the file already, choose <strong>Reset network</strong> first. On the store:</p><pre class="code-block code-form">sed -i s/20000/150000/ /etc/keep/keep.conf\npkill keep</pre>',
-    passed: 'The copy runs about five times as fast, over the same line. On the shop, look at the speed again. With 93750 it is a bit less than 5, because of the headers. On a slow phone it can be lower.',
+    passed: 'The copy runs several times as fast, over the same line. On the shop, look at the speed again. With 93750 it is a bit less than 5, because a round trip takes a little more than 150 ms. On a slow phone it can be lower.',
   },
 });

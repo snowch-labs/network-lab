@@ -78,14 +78,14 @@ faults:
 checks:
   path-is-fast:
     description: >-
-      from the pc to the server go more than 4 Mbit/s. With the forgotten limit it is less than 1, and without it more than 9, so a slow
+      from the pc to the server go more than 2 Mbit/s. With the forgotten limit it is less than 1, and without it more than 9, so a slow
       phone changes nothing. After a test that somebody stopped, iperf3 can be busy for a moment
     host: pc
     run: |-
       for i in $(seq $((2 * LAB_TIMEOUT_SCALE))); do
         n=$(timeout 20 iperf3 -c 10.7.3.80 -t 2 -f k 2>/dev/null | awk '/receiver/ {print int($7)}'); [ -n "$n" ] && break; sleep 1
       done
-      [ "${n:-0}" -gt 4000 ]
+      [ "${n:-0}" -gt 2000 ]
     timeout: 60
     expect: {status: 0}
   hall-has-no-limit:

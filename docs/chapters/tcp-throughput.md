@@ -156,7 +156,7 @@ pc ─── office ─── r1 ─── line ─── r2 ─── hall ─�
 >
 > Linux can hold back what leaves an interface. r1 and r2 use this for the line, because more than 10 Mbit/s would not fit into it. Somebody has tried out something else too, and forgot it.
 >
-> **Should work:** the pc gets more than 8 Mbit/s to the server, or on a slow phone more than 5. The line keeps its limit of 10 Mbit/s in both directions.
+> **Should work:** the pc gets more than 8 Mbit/s to the server. On a slow phone the first run can show only 3. The line keeps its limit of 10 Mbit/s in both directions.
 >
 > 1. On the pc, measure the way to r1, to r2 and to the server: 10.7.1.1, 10.7.2.2 and 10.7.3.80. After which host does it get slow?
 >
@@ -221,7 +221,7 @@ Why this fix step is not the example: in the example the picture gives every spe
 2. **5, 12 and 20** are so far apart that a slow phone does not mix them up. Unshaped, the guest carries some 370 Mbit/s on a computer.
 3. **Three seconds** are enough. Shorter runs show too much of the start, because a connection begins with a burst.
 4. **tc shows a limit that is right and one that is wrong.** Otherwise the learner would take away the first one they see. As little of *tbf* as possible: chapter 25 teaches it.
-5. **The page accepts more than 4 Mbit/s,** measured from the pc. With the fault it is less than 1, and without it more than 9 on a computer. So a slow phone does not fail.
+5. **The page accepts more than 2 Mbit/s,** measured from the pc. With the fault it is less than 1, and without it more than 9 on a computer, and with the browser slowed to a quarter 3 to 8. So a slow phone does not fail.
 
 ---
 
@@ -345,7 +345,7 @@ Output (verified), without the line about the recording:
 >    tcpdump -n -ttttt -r /srv/pc.pcap
 >    ```
 
-For the reviewer: 1 shows bytes under *Send-Q* on the pc, and 2920 under *Recv-Q* on the printer. In 3 the printer sends *win 2920* by itself, or answers the next question with it, and the rest of the text follows. A second run of the example prints the whole recording too.
+For the reviewer: 1 shows bytes under *Send-Q* on the pc, and 2920 under *Recv-Q* on the printer. In 3 the printer sends *win 2920* by itself, or answers the next question with it, and the rest of the text follows. A second run of the example then offers to put the network back.
 
 ### Fix the network and check it (scenario `window-studio`, fault `films-hangs`)
 
@@ -413,7 +413,7 @@ Why this fix step is not the example: in the example you are told which program 
 1. **The title** says who has the trouble, and not what TCP does. The plan's "A receiver that says stop" is the answer.
 2. **The window scale is off here,** as in chapters 13 and 14, so that *win* is a number of bytes and goes down before the eyes of the learner. Every other network of this chapter has it on.
 3. **2920 bytes of room,** so that the whole story has a dozen lines.
-4. **The studio opens a stuck connection again after 25 seconds.** Otherwise its questions would come up to two minutes apart, and tcpdump would show nothing of them.
+4. **The studio opens a stuck connection again after 8 seconds.** Otherwise its questions would come up to two minutes apart, and thirty packets could show nothing of them.
 5. **The program hangs for good.** The learner stops it, as in 13.3. There a program does not close, and here it does not read: ss shows both, in two different columns.
 
 ---
@@ -478,10 +478,10 @@ Output (verified), without the first two lines:
 
 > **One window for each round trip.** The pc may send as much as the window says. Then it has to wait until an answer comes back. A packet and its answer make one **round trip**, and ping prints its time (1.2).
 >
-> | Server | Window | Round trip | Windows per second | The window allows |
-> |---|---|---|---|---|
-> | near | 50 000 bytes | 0.02 s | 50 | 20 Mbit/s |
-> | far | 50 000 bytes | 0.2 s | 5 | 2 Mbit/s |
+> | Server | Round trips per second | The window allows |
+> |---|---|---|
+> | near | 50 | 20 Mbit/s |
+> | far | 5 | 2 Mbit/s |
 >
 > To the near server the window allows 20 Mbit/s, but the line carries only 10. So there the line is the limit. To the far one it is the window, and the line is idle most of the time.
 >
@@ -495,10 +495,10 @@ Output (verified), without the first two lines:
 >
 > | In the line | Meaning |
 > |---|---|
-> | *rtt:207.279/10.988* | The round trip takes 207 ms, and it varies by 11. |
-> | *snd_wnd:48552* | The other end has room for this many bytes. |
-> | *cwnd:68* | How many packets this end lets be on their way. This is a limit too: 15.4. |
-> | *rwnd_limited:544ms(46.3%)* | For so long this end had to wait for room at the other end. It grows with the run. |
+> | *rtt* | *207.279/10.988*: the round trip takes 207 ms, and it varies by 11. |
+> | *snd_wnd* | *48552*: the other end has room for this many bytes. |
+> | *cwnd* | *68*: how many packets this end lets be on their way. This is a limit too: 15.4. |
+> | *rwnd_limited* | *544ms(46.3%)*: for so long this end had to wait for room at the other end. It grows with the run. |
 >
 > A large number in *rwnd_limited* says: the window of the receiver is the limit, and not the line.
 >
@@ -522,8 +522,10 @@ Output (verified), without the first two lines:
 > | *lastsnd*, *lastrcv*, *lastack* | Milliseconds since the last packet went out, brought text, or brought an answer. |
 > | *busy* | For how long this end had something to send. |
 > | *minrtt* | The shortest round trip so far. |
-> | *rcv_space*, *rcv_ssthresh* | Room at this end. |
-> | *bytes_retrans*, *retrans*, *lost*, *sacked*, *dsack_dups*, *reordering*, *reord_seen*, *ssthresh* | These show only after a loss, or when packets came in another order. *retrans:0/4* means: now none, and four since the beginning. |
+> | *rcv_space*, *rcv_ssthresh*, *rcv_rtt* | Room at this end, and the round trip as a receiver measures it. |
+> | *ssthresh* | The window, in packets, at which the first fast growth ended (15.4). |
+> | *sndbuf_limited* | For how long this end had no room of its own for more text. |
+> | *bytes_retrans*, *retrans*, *lost*, *sacked*, *dsack_dups*, *reordering*, *reord_seen* | These show only after a loss, or when packets came in another order. *retrans:0/4* means: now none, and four since the beginning. |
 > | *app_limited*, *ato* | The program had nothing to send for a while, and the time that this end waits before it answers. |
 
 ### Try it (optional)
@@ -616,7 +618,7 @@ Hints:
 | `window-is-large-enough` fails | The number in the file is large enough, but the connection still has the old window. Stop the program with `pkill keep`. It starts again by itself. |
 | Any other result | The window is right, but the copy is not running yet. Wait a few seconds, and choose **Check** again. If it stays so, choose **Reset network**. |
 
-Done: "Lesson 15.3 done. The copy runs about five times as fast, over the same line." Behind it: "On the shop, look at the speed again. With 93750 it is a bit less than 5, because of the headers. On a slow phone it can be lower."
+Done: "Lesson 15.3 done. The copy runs several times as fast, over the same line." Behind it: "On the shop, look at the speed again. With 93750 it is a bit less than 5, because a round trip takes a little more than 150 ms. On a slow phone it can be lower."
 
 Answer (shown after three wrong checks):
 
@@ -706,7 +708,7 @@ Output (verified), without the first two lines:
 >
 > **The rule for this is called congestion control.** Most systems use **CUBIC**. After a loss it makes its window 30 % smaller, and then lets it grow again.
 >
-> **On the radio this goes wrong.** Its packets get lost although the link is nearly empty. CUBIC cannot know that. It gets smaller with each loss, and stays at 6 or 7 packets, about 8 KBytes. With one window for each round trip of 0.1 seconds (15.3), that makes about 0.7 Mbit/s.
+> **On the radio this goes wrong.** Its packets get lost although the link is nearly empty. CUBIC cannot know that. It gets smaller with each loss, and stays at 5 to 8 packets, about 8 KBytes. With one window for each round trip of 0.1 seconds (15.3), that makes about 0.7 Mbit/s.
 >
 > **BBR looks at something else.** It measures how many bytes per second arrive at the other end, and how long the shortest round trip takes. From these it works out how fast to send. A single loss does not make it slower. You choose it with `-C`:
 >
@@ -799,7 +801,7 @@ Hints:
 |---|---|
 | `shore-has-bbr` passes | The setting is right now, but no new map has come with it yet. Wait a few seconds, and choose **Check** again. If it stays so, choose **Reset network**. |
 | `ship-has-bbr` passes | The ship uses BBR now, but the maps are not faster. The ship only receives them. Which host sends the text, and so has the congestion window? |
-| `shore-has-cubic` passes, first or second wrong check | The maps still come with CUBIC. Which host sends them? Measure from there with both, and compare the lines with *receiver*. |
+| `shore-has-cubic` passes, first or second wrong check | The maps still come with CUBIC. Which host sends them? Measure from there with both, and compare the lines with *receiver*. In the other direction no text gets lost, so there you see hardly any difference. |
 | `shore-has-cubic` passes, later wrong checks | The shore sends the maps, and it still uses CUBIC. Its measurements show that BBR gets several times as much through. Set *bbr* on the shore. |
 | Any other result | The shore uses neither CUBIC nor BBR now. *reno* is older than both, and slows down after each loss too. Set *bbr* on the shore. |
 
@@ -891,7 +893,7 @@ Answer (shown after three wrong checks):
 
 **Part 2: find an option in the manual**
 
-> iperf3 sends from the client to the server, so it measures one direction. For the other one you would need a terminal on the store, and an iperf3 that waits on the office.
+> iperf3 sends from the client to the server, so it measures one direction. For the other one you would have to start an iperf3 that waits on the office, and measure from the store.
 >
 > There is an easier way: with one more option, the server sends and the client receives.
 >
@@ -903,21 +905,18 @@ Answer (shown after three wrong checks):
 > man iperf3
 > ```
 
-The learner types the option. The page takes `-R` and `--reverse`, also in quotation marks, both together as in the manual, and in a whole command.
+The learner types the option. The page takes `-R` and `--reverse`, also in quotation marks, both together as in the manual, and in a whole command. The form of the page gives every word in small letters, so `-r` counts too, and the reply says that the letter is a large one.
 
 | Typed | Reply |
 |---|---|
 | `--bidir` | **Not this one.** It measures both directions at the same time. You need the one that only turns the direction around. |
-| `-r` | **Almost.** For iperf3 a small and a large letter are two different options. |
 | `R`, `-reverse`, `reverse`, `--R` | **Almost.** The long name has two dashes in front, and the single letter has one. |
-| `-s`, `--server` | **Not this one.** It starts an iperf3 that waits. You need an option for the client. |
-| `-S` | **Not this one.** It sets a field in the header of the packets. |
-| `-d` | **Not this one.** In an older iperf it had to do with both directions. In iperf3 it prints more about the program itself. |
+| `-s`, `-S`, `--server` | **Not this one.** With a small letter it starts an iperf3 that waits, and with a large one it sets a field in the header of the packets. |
 | Anything else | **Not this one.** In the manual, look at the options for the client. The text of the right one says that the server sends to the client. |
 
 Right:
 
-> **Right: `-R`, or `--reverse`.** Run this on the office:
+> **Right: `-R`, or `--reverse`.** The short one is a large letter. Run this on the office:
 >
 > ```sh
 > iperf3 -c 10.7.4.80 -t 3 -R
@@ -985,6 +984,7 @@ the hosts of the network to fix, and then the checks. The network was still brok
 |---|---|---|
 | 15.1, the whole way | 4.5 to 4.8 | 2.9 to 4.1 |
 | 15.1, only the first link | 18 to 19 | 9 |
+| 15.1, the mended network | 9.1 | 3.0 to 8.0 |
 | 15.3, the near server | 9.1 to 9.5 | 3.5 to 7.8 |
 | 15.3, the far server | 1.7 | 1.6 to 1.7 |
 | 15.3, the far server with `-w 100K` | 3.4 to 3.9 | 3.2 to 3.3 |

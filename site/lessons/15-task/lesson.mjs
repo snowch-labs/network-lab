@@ -6,8 +6,9 @@ import { machine } from '../machine/machine.mjs';
 const plain = typed => typed.replace(/["'`<>\u00ab\u00bb\u2018\u2019\u201c\u201d]/g, '').replace(/[\u2013\u2014]/g, '--').replace(/[\u2010-\u2012\u2212]/g, '-')
   .replace(/^[\w-]*# ?/, '').replace(/[.,;:!?]+\s*$/, '').trim();
 const when = pattern => ({test: typed => pattern.test(plain(typed))});
-// The option counts wherever it stands: in a whole command, or beside its other name, as in the manual.
-const RIGHT = /(?:^|[\s,(])(?:-R|--reverse)(?=$|[\s,)])/i;
+// The option counts wherever it stands: in a whole command, or beside its other name, as in the manual. The form gives
+// what was typed in small letters, so -r counts as -R, and the reply says that it is a large letter.
+const RIGHT = /(?:^|[\s,(/])(?:-r|--reverse)(?=$|[\s,)/])/;
 
 mountTask({
   id: 'tcp-throughput-task',
@@ -32,17 +33,14 @@ mountTask({
     passed: 'The copy uses most of the line. First r2 let only 1 Mbit/s into the cellar. When that was gone, the store had room for only 20 000 bytes in each round trip of 0.1 seconds, and that makes 1.6 Mbit/s.',
   },
   question: {
-    accept: {test: typed => { const text = plain(typed); return RIGHT.test(text) && !/(?:^|\s)-r(?=$|[\s,)])/.test(text) && !/--bidir/.test(text); }},
+    accept: {test: typed => { const text = plain(typed); return RIGHT.test(text) && !/--bidir/.test(text); }},
     replies: [
       [when(/(?:^|\s)(?:--bidir(?:ectional)?|bidir)\b/), '<p><strong>Not this one.</strong> It measures both directions at the same time. You need the one that only turns the direction around.</p>'],
-      [when(/(?:^|\s)-r$/), '<p><strong>Almost.</strong> For iperf3 a small and a large letter are two different options.</p>'],
-      [when(/^-*(?:R|-?[Rr]everse)$/), '<p><strong>Almost.</strong> The long name has two dashes in front, and the single letter has one.</p>'],
-      [when(/(?:^|\s)(?:-s|--server)$/), '<p><strong>Not this one.</strong> It starts an iperf3 that waits. You need an option for the client.</p>'],
-      [when(/(?:^|\s)-S(?:\s|$)/), '<p><strong>Not this one.</strong> It sets a field in the header of the packets.</p>'],
-      [when(/(?:^|\s)-d(?:ual\S*)?$|--dual/), '<p><strong>Not this one.</strong> In an older iperf it had to do with both directions. In iperf3 it prints more about the program itself.</p>'],
+      [when(/^-*(?:r|-?reverse)$/), '<p><strong>Almost.</strong> The long name has two dashes in front, and the single letter has one.</p>'],
+      [when(/(?:^|\s)(?:-s|--server)$/), '<p><strong>Not this one.</strong> With a small letter it starts an iperf3 that waits, and with a large one it sets a field in the header of the packets.</p>'],
     ],
     other: '<p><strong>Not this one.</strong> In the manual, look at the options for the client. The text of the right one says that the server sends to the client.</p>',
     answer: '<p>The option is <code>-R</code>. Its long name is <code>--reverse</code>.</p>',
-    right: '<p><strong>Right: <code>-R</code>, or <code>--reverse</code>.</strong> Run this on the office:</p><pre class="code-block code-form">iperf3 -c 10.7.4.80 -t 3 -R</pre><p>Now the store sends. The line <em>Reverse mode, remote host 10.7.4.80 is sending</em> says so. The way back has no limit here, so the number is larger. How much larger depends on your device.</p>',
+    right: '<p><strong>Right: <code>-R</code>, or <code>--reverse</code>.</strong> The short one is a large letter. Run this on the office:</p><pre class="code-block code-form">iperf3 -c 10.7.4.80 -t 3 -R</pre><p>Now the store sends. The line <em>Reverse mode, remote host 10.7.4.80 is sending</em> says so. The way back has no limit here, so the number is larger. How much larger depends on your device.</p>',
   },
 });

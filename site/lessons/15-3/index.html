@@ -7,14 +7,14 @@
 <title>15.3 A near server and a far one · Chapter 15 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=1e6333103fab">
-<link rel="stylesheet" href="../../shell/app-status.css?v=1e6333103fab">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=1e6333103fab">
-<link rel="stylesheet" href="../../network-lab.css?v=1e6333103fab">
-<script src="../../theme.js?v=1e6333103fab"></script>
-<script src="../machine/libv86.js?v=1e6333103fab"></script>
-<script type="module" src="lesson.mjs?v=1e6333103fab"></script>
-<script type="module" src="../../app.mjs?v=1e6333103fab"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=f284605617f6">
+<link rel="stylesheet" href="../../shell/app-status.css?v=f284605617f6">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=f284605617f6">
+<link rel="stylesheet" href="../../network-lab.css?v=f284605617f6">
+<script src="../../theme.js?v=f284605617f6"></script>
+<script src="../machine/libv86.js?v=f284605617f6"></script>
+<script type="module" src="lesson.mjs?v=f284605617f6"></script>
+<script type="module" src="../../app.mjs?v=f284605617f6"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/tcp-throughput/">Chapter 15: Throughput and congestion control</a> <span>Lesson 3 of 4</span></p>
@@ -70,7 +70,7 @@
 <div class="step-body">
 <div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
-<p>This is the output of one run, without the first two lines:</p><pre class="output output-fixed">[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+<p>This is the output of one run, without the first two lines:</p><pre class="output output-fixed has-output" tabindex="0">[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
 [  5]   0.00-1.00   sec   424 KBytes  3.47 Mbits/sec    0   97.6 KBytes
 [  5]   1.00-2.00   sec   120 KBytes   984 Kbits/sec    0   97.6 KBytes
 [  5]   2.00-3.00   sec   240 KBytes  1.97 Mbits/sec    0   97.6 KBytes
@@ -78,7 +78,7 @@
 - - - - - - - - - - - - - - - - - - - - - - - - -
 [ ID] Interval           Transfer     Bitrate         Retr
 [  5]   0.00-4.01   sec  1.00 MBytes  2.10 Mbits/sec    0             sender
-[  5]   0.00-4.21   sec   889 KBytes  1.73 Mbits/sec                  receiver</pre><h3>One window for each round trip</h3><p>The pc may send as much as the window says. Then it has to wait until an answer comes back. A packet and its answer make one <strong>round trip</strong>, and ping prints its time (1.2).</p><div class="table-box"><table><thead><tr><th scope="col">Server</th><th scope="col">Window</th><th scope="col">Round trip</th><th scope="col">Windows per second</th><th scope="col">The window allows</th></tr></thead><tbody><tr><td>near</td><td>50 000 bytes</td><td>0.02 s</td><td>50</td><td>20 Mbit/s</td></tr><tr><td>far</td><td>50 000 bytes</td><td>0.2 s</td><td>5</td><td>2 Mbit/s</td></tr></tbody></table></div><p>To the near server the window allows 20 Mbit/s, but the line carries only 10. So there the line is the limit. To the far one it is the window, and the line is idle most of the time.</p><h3>The rule</h3><p>speed = window ÷ round-trip time. For the far server that is 50 000 bytes × 8 bits ÷ 0.2 s = 2 000 000 bits per second. iperf3 shows a little less, because the connection has to begin first.</p><h3>Turn the rule around, and you know the window that you need</h3><p>window = speed × round-trip time. To fill 10 Mbit/s over 0.2 seconds takes 2 000 000 bits on their way, and that is 250 000 bytes.</p><h3>A faster line does not help here</h3><p>With 100 Mbit/s the far server would still get 2. Only a larger window or a shorter way helps. This is one reason why large sites have servers in many countries.</p><h3>ss tells you what holds a connection back</h3><p>With the letter <code>i</code>, for <em>information</em>, <em>ss -ti</em> prints a long line about each connection. Four of its words are about this lesson. They come from a run to the far server:</p><div class="table-box"><table><thead><tr><th scope="col">In the line</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><em>rtt:207.279/10.988</em></td><td>The round trip takes 207 ms, and it varies by 11.</td></tr><tr><td><em>snd_wnd:48552</em></td><td>The other end has room for this many bytes.</td></tr><tr><td><em>cwnd:68</em></td><td>How many packets this end lets be on their way. This is a limit too: 15.4.</td></tr><tr><td><em>rwnd_limited:544ms(46.3%)</em></td><td>For so long this end had to wait for room at the other end. It grows with the run.</td></tr></tbody></table></div><p>A large number in <em>rwnd_limited</em> says: the window of the receiver is the limit, and not the line.</p><h3>Watch for</h3><p>Linux makes its window larger by itself when a connection is fast. But a program can choose a fixed one, and then this does not happen.</p>
+[  5]   0.00-4.21   sec   889 KBytes  1.73 Mbits/sec                  receiver</pre><h3>One window for each round trip</h3><p>The pc may send as much as the window says. Then it has to wait until an answer comes back. A packet and its answer make one <strong>round trip</strong>, and ping prints its time (1.2).</p><div class="table-box"><table><thead><tr><th scope="col">Server</th><th scope="col">Round trips per second</th><th scope="col">The window allows</th></tr></thead><tbody><tr><td>near</td><td>50</td><td>20 Mbit/s</td></tr><tr><td>far</td><td>5</td><td>2 Mbit/s</td></tr></tbody></table></div><p>To the near server the window allows 20 Mbit/s, but the line carries only 10. So there the line is the limit. To the far one it is the window, and the line is idle most of the time.</p><h3>The rule</h3><p>speed = window ÷ round-trip time. For the far server that is 50 000 bytes × 8 bits ÷ 0.2 s = 2 000 000 bits per second. iperf3 shows a little less, because the connection has to begin first.</p><h3>Turn the rule around, and you know the window that you need</h3><p>window = speed × round-trip time. To fill 10 Mbit/s over 0.2 seconds takes 2 000 000 bits on their way, and that is 250 000 bytes.</p><h3>A faster line does not help here</h3><p>With 100 Mbit/s the far server would still get 2. Only a larger window or a shorter way helps. This is one reason why large sites have servers in many countries.</p><h3>ss tells you what holds a connection back</h3><p>With the letter <code>i</code>, for <em>information</em>, <em>ss -ti</em> prints a long line about each connection. Four of its words are about this lesson. They come from a run to the far server:</p><div class="table-box"><table><thead><tr><th scope="col">In the line</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><em>rtt</em></td><td><em>207.279/10.988</em>: the round trip takes 207 ms, and it varies by 11.</td></tr><tr><td><em>snd_wnd</em></td><td><em>48552</em>: the other end has room for this many bytes.</td></tr><tr><td><em>cwnd</em></td><td><em>68</em>: how many packets this end lets be on their way. This is a limit too: 15.4.</td></tr><tr><td><em>rwnd_limited</em></td><td><em>544ms(46.3%)</em>: for so long this end had to wait for room at the other end. It grows with the run.</td></tr></tbody></table></div><p>A large number in <em>rwnd_limited</em> says: the window of the receiver is the limit, and not the line.</p><h3>Watch for</h3><p>Linux makes its window larger by itself when a connection is fast. But a program can choose a fixed one, and then this does not happen.</p>
 <p class="takeaway"><strong>Remember:</strong> at most one window goes over in each round trip, so a long way makes a connection slow.</p>
 </div>
 <details class="step-more"><summary>What do the other words of ss -ti mean?</summary>
@@ -95,8 +95,10 @@
 <dt><em>lastsnd</em>, <em>lastrcv</em>, <em>lastack</em></dt><dd>Milliseconds since the last packet went out, brought text, or brought an answer.</dd>
 <dt><em>busy</em></dt><dd>For how long this end had something to send.</dd>
 <dt><em>minrtt</em></dt><dd>The shortest round trip so far.</dd>
-<dt><em>rcv_space</em>, <em>rcv_ssthresh</em></dt><dd>Room at this end.</dd>
-<dt><em>bytes_retrans</em>, <em>retrans</em>, <em>lost</em>, <em>sacked</em>, <em>dsack_dups</em>, <em>reordering</em>, <em>reord_seen</em>, <em>ssthresh</em></dt><dd>These show only after a loss, or when packets came in another order. <em>retrans:0/4</em> means: now none, and four since the beginning.</dd>
+<dt><em>rcv_space</em>, <em>rcv_ssthresh</em>, <em>rcv_rtt</em></dt><dd>Room at this end, and the round trip as a receiver measures it.</dd>
+<dt><em>ssthresh</em></dt><dd>The window, in packets, at which the first fast growth ended (15.4).</dd>
+<dt><em>sndbuf_limited</em></dt><dd>For how long this end had no room of its own for more text.</dd>
+<dt><em>bytes_retrans</em>, <em>retrans</em>, <em>lost</em>, <em>sacked</em>, <em>dsack_dups</em>, <em>reordering</em>, <em>reord_seen</em></dt><dd>These show only after a loss, or when packets came in another order. <em>retrans:0/4</em> means: now none, and four since the beginning.</dd>
 <dt><em>app_limited</em>, <em>ato</em></dt><dd>The program had nothing to send for a while, and the time that this end waits before it answers.</dd>
 </dl>
 </details>

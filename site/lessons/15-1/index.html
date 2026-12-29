@@ -7,14 +7,14 @@
 <title>15.1 Three links to the server · Chapter 15 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=06928156f3b1">
-<link rel="stylesheet" href="../../shell/app-status.css?v=06928156f3b1">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=06928156f3b1">
-<link rel="stylesheet" href="../../network-lab.css?v=06928156f3b1">
-<script src="../../theme.js?v=06928156f3b1"></script>
-<script src="../machine/libv86.js?v=06928156f3b1"></script>
-<script type="module" src="lesson.mjs?v=06928156f3b1"></script>
-<script type="module" src="../../app.mjs?v=06928156f3b1"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=580750844c56">
+<link rel="stylesheet" href="../../shell/app-status.css?v=580750844c56">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=580750844c56">
+<link rel="stylesheet" href="../../network-lab.css?v=580750844c56">
+<script src="../../theme.js?v=580750844c56"></script>
+<script src="../machine/libv86.js?v=580750844c56"></script>
+<script type="module" src="lesson.mjs?v=580750844c56"></script>
+<script type="module" src="../../app.mjs?v=580750844c56"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/tcp-throughput/">Chapter 15: Throughput and congestion control</a> <span>Lesson 1 of 4</span></p>
@@ -70,7 +70,7 @@
 <div class="step-body">
 <div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
-<p>This is the output of one run:</p><pre class="output output-fixed">Connecting to host 10.0.3.80, port 5201
+<p>This is the output of one run:</p><pre class="output output-fixed has-output" tabindex="0">Connecting to host 10.0.3.80, port 5201
 [  5] local 10.0.1.10 port 54070 connected to 10.0.3.80 port 5201
 [ ID] Interval           Transfer     Bitrate         Retr  Cwnd
 [  5]   0.00-1.00   sec   802 KBytes  6.56 Mbits/sec    5   46.7 KBytes
@@ -122,7 +122,7 @@ iperf Done.</pre><h3>The last line counts</h3><p>The line with <em>receiver</em>
 </div>
 <p data-fix-goal><strong>This is another network.</strong> The office pays for a line with 10 Mbit/s. But since last week, copies from the pc to the server crawl. The provider has measured the line, and says that it is fine.</p>
 <p>Linux can hold back what leaves an interface. r1 and r2 use this for the line, because more than 10 Mbit/s would not fit into it. Somebody has tried out something else too, and forgot it.</p>
-<p><strong>Should work:</strong> the pc gets more than 8 Mbit/s to the server, or on a slow phone more than 5. The line keeps its limit of 10 Mbit/s in both directions.</p>
+<p><strong>Should work:</strong> the pc gets more than 8 Mbit/s to the server. On a slow phone the first run can show only 3. The line keeps its limit of 10 Mbit/s in both directions.</p>
 <ol class="step-how">
 <li>On the pc, measure the way to r1, to r2 and to the server: 10.7.1.1, 10.7.2.2 and 10.7.3.80. After which host does it get slow?<pre class="code-block code-form">iperf3 -c ADDRESS -t 3</pre></li>
 <li>Look at the router that sends into the slow part. <em>tbf</em> is the part of Linux that holds packets back, and behind <em>rate</em> stands how much gets through:<pre class="code-block code-form">tc qdisc show</pre><details class="step-more"><summary>What do the other words in the line mean?</summary>

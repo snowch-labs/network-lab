@@ -10,7 +10,7 @@ mountLesson({
   example: {
     network: ['speed-three-links', 'the network of the example'], hosts: ['pc', 'r1', 'r2', 'server'], host: 'pc',
     command: 'iperf3 -c 10.0.3.80 -t 3',
-    ran: /iperf Done\./,
+    ran: /\s[2-5]\.\d+ Mbits\/sec +receiver/, wide: true,
     chips: ['iperf3 -c 10.0.3.80 -t 3', 'iperf3 -c 10.0.2.2 -t 3', 'iperf3 -c 10.0.1.1 -t 3'],
   },
   fix: {

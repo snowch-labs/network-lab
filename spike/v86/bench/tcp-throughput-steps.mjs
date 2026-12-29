@@ -21,8 +21,8 @@ const between = (low, high) => Object.assign(/x/, {test: out => { const m = /([\
 const iperf = (host, address, seconds, low, high, rest = "") => on(host, `iperf3 -c ${address} -t ${seconds}${rest}`, between(low, high));
 const speed = (host, low, high) => on(host, "cat /srv/speed.txt", Object.assign(/x/, {test: out => { const m = /^([\d.]+) Mbit\/s$/.exec(out); return Boolean(m) && +m[1] >= low && +m[1] <= high; }, toString: () => `${low} to ${high} Mbit/s`}));
 // Every word that ss -ti prints is in the list of 15.3.
-const WORDS = "cubic bbr wscale rto rtt mss pmtu rcvmss advmss cwnd ssthresh bytes_sent bytes_retrans bytes_acked bytes_received segs_out segs_in data_segs_out data_segs_in delivered send lastsnd lastrcv lastack pacing_rate delivery_rate busy rwnd_limited unacked retrans lost sacked dsack_dups reordering reord_seen rcv_space rcv_ssthresh notsent minrtt snd_wnd app_limited ato".split(" ");
-const known = Object.assign(/x/, {test: out => { const line = out.split("\n").filter(l => /^\s+cubic/.test(l)); return line.length > 0 && line.every(l => l.trim().split(/\s+/).every(w => WORDS.includes(w.split(":")[0]) || /^[\d.]+[kKMG]?bps$/.test(w))) && /rwnd_limited:/.test(out) && /snd_wnd:/.test(out); }, toString: () => "only words of the list"});
+const WORDS = "cubic bbr wscale rto rtt mss pmtu rcvmss advmss cwnd ssthresh bytes_sent bytes_retrans bytes_acked bytes_received segs_out segs_in data_segs_out data_segs_in delivered send lastsnd lastrcv lastack pacing_rate delivery_rate busy rwnd_limited unacked retrans lost sacked dsack_dups reordering reord_seen rcv_space rcv_ssthresh notsent minrtt snd_wnd app_limited ato rcv_rtt sndbuf_limited".split(" ");
+const known = Object.assign(/x/, {test: out => { const line = out.split("\n").filter(l => /^\s+(?:\w+ )*(?:cubic|bbr) /.test(l)); return line.length > 0 && line.every(l => l.trim().split(/\s+/).every(w => WORDS.includes(w.split(":")[0]) || /^[\d.]+[kKMG]?bps$/.test(w))) && /snd_wnd:/.test(out); }, toString: () => "only words of the list"});
 
 const KEEP = "/etc/keep/keep.conf";
 const OLD1 = {"path-is-fast": false, "hall-has-no-limit": false, "line-keeps-its-speed-out": true, "line-keeps-its-speed-back": true}, OK1 = but(OLD1, "path-is-fast", "hall-has-no-limit");
@@ -55,7 +55,7 @@ export const sections = {
   ],
   "15.2-fix": [
     up("window-studio", "films-hangs"), checks(OLD2), on("studio", "tcpdump -n -c 30 tcp", /10\.7\.2\.80\.6003 > 10\.7\.1\.10\.\d+: Flags \[\.\], ack \d+, win 0, length 0/), on("studio", "tcpdump -n -c 30 tcp", /10\.7\.2\.80\.600[12] > [^\n]*win [1-9]/),
-    on("store", "ss -tanp", /ESTAB +[1-9]\d{3} +0 +10\.7\.2\.80:6003 +10\.7\.1\.10:\d+ +users:\(\("films"/), ...everywhere(["studio", "store"], EXAMPLES), checks(OLD2), wait(25), on("studio", "tcpdump -n -c 40 tcp", /6003 > [^\n]*win 0/), checks(OLD2),
+    on("store", "ss -tanp", /ESTAB +[1-9]\d{3} +0 +10\.7\.2\.80:6003 +10\.7\.1\.10:\d+ +users:\(\("films"/), ...everywhere(["studio", "store"], EXAMPLES), checks(OLD2), ...[1, 2, 3, 4, 5].map(() => on("studio", "tcpdump -n -c 30 tcp", /6003 > [^\n]*win 0/)), checks(OLD2),
     on("store", "pkill films", NONE), checks(OK2), on("store", "cat /srv/films.txt", /piece \d+$/),
     up("window-studio", "films-hangs"), on("store", "pkill music", NONE), checks(but(OLD2, "music-was-left-alone")), up("window-studio", "films-hangs"), on("store", "pkill photos", NONE), checks(but(OLD2, "photos-was-left-alone")),
   ],
@@ -64,8 +64,8 @@ export const sections = {
     on("pc", q("iperf3 -c 10.0.3.80 -t 4 >/dev/null & sleep 2; ss -ti; wait"), known),
   ],
   "15.3-fix": [
-    up("delay-small-window", "small-window"), checks(OLD3), speed("shop", 0.5, 1.1), on("shop", "ss -ti", known), on("shop", "ping -c 4 10.7.2.80", /time=1[5-9]\d(?:\.\d+)? ms/), on("store", `cat ${KEEP}`, exactly("# keep reads this file when it starts.\nwindow=20000")),
-    ...everywhere(["shop", "store"], EXAMPLES), checks(OLD3), on("store", q(`sed -i s/20000/150000/ ${KEEP}`), NONE), checks(but(OLD3, "file-is-large-enough", "file-is-as-at-first")), restart, checks(OK3), wait(5), speed("shop", 3, 8),
+    up("delay-small-window", "small-window"), checks(OLD3), speed("shop", 0.5, 1.1), on("shop", "ss -ti", known), on("shop", "ss -ti", /rwnd_limited:/), on("store", "ss -ti", known), on("shop", "ping -c 4 10.7.2.80", /time=1[5-9]\d(?:\.\d+)? ms/), on("store", `cat ${KEEP}`, exactly("# keep reads this file when it starts.\nwindow=20000")),
+    ...everywhere(["shop", "store"], EXAMPLES), checks(OLD3), on("store", q(`sed -i s/20000/150000/ ${KEEP}`), NONE), checks(but(OLD3, "file-is-large-enough", "file-is-as-at-first")), restart, checks(OK3), wait(5), speed("shop", 3, 8), on("shop", "ss -ti", known), on("store", "ss -ti", known),
     window_(93750), restart, checks(OK3), wait(5), speed("shop", 2.5, 5.2), window_(1000000), restart, checks(OK3),
   ],
   "15.3-more": [
@@ -77,11 +77,11 @@ export const sections = {
   ],
   "15.4-fix": [
     up("radio-ship", "shore-uses-cubic"), checks(OLD4), speed("ship", 0.2, 1), ...everywhere(["ship", "shore"], EXAMPLES), checks(OLD4), congestion("ship", "bbr"), checks(but(OLD4, "ship-has-bbr")),
-    iperf("shore", "10.7.1.10", 4, 0.3, 1.3, " -C cubic"), iperf("shore", "10.7.1.10", 4, 1.8, 7.8, " -C bbr"), congestion("shore", "bbr"), checks(but(OK4, "ship-has-bbr")), wait(8), speed("ship", 1.6, 8), congestion("shore", "reno"), checks({...OLD4, "ship-has-bbr": true, "shore-has-cubic": false}), congestion("ship", "cubic"), congestion("shore", "bbr"), checks(OK4),
+    iperf("ship", "10.7.2.80", 4, 2, 8, " -C cubic"), iperf("shore", "10.7.1.10", 4, 0.3, 1.3, " -C cubic"), iperf("shore", "10.7.1.10", 4, 1.8, 7.8, " -C bbr"), congestion("shore", "bbr"), checks(but(OK4, "ship-has-bbr")), wait(8), speed("ship", 1.6, 8), congestion("shore", "reno"), checks({...OLD4, "ship-has-bbr": true, "shore-has-cubic": false}), congestion("ship", "cubic"), congestion("shore", "bbr"), checks(OK4),
   ],
   "15.task": [
     up("speed-task", "slow-copy"), checks(OLD5), speed("office", 0.1, 1), iperf("office", "10.7.1.1", 3, 7, 20), iperf("office", "10.7.3.2", 3, 3, 8), iperf("office", "10.7.4.80", 3, 0.1, 1), on("r2", "tc qdisc show", /dev eth1 root refcnt 2 rate 1Mbit/), ...everywhere(["office", "r1", "r2", "store"], EXAMPLES), checks(OLD5),
-    on("r2", "tc qdisc del dev eth1 root", NONE), checks(but(OLD5, "cellar-has-no-limit")), wait(3), speed("office", 0.8, 1.7), on("office", "ss -ti", known), iperf("office", "10.7.4.80", 3, 3, 8), on("office", "ping -c 3 10.7.4.80", /time=1\d\d(?:\.\d+)? ms/), on("store", q(`sed -i s/20000/150000/ ${KEEP}`), NONE), restart, checks(OK5), wait(5), speed("office", 3, 8),
+    on("r2", "tc qdisc del dev eth1 root", NONE), checks(but(OLD5, "cellar-has-no-limit")), wait(3), speed("office", 0.8, 1.7), on("office", "ss -ti", known), iperf("office", "10.7.4.80", 3, 3, 8), on("office", "ping -c 3 10.7.4.80", /time=1\d\d(?:\.\d+)? ms/), on("store", q(`sed -i s/20000/150000/ ${KEEP}`), NONE), restart, checks(OK5), wait(5), speed("office", 3, 8), on("office", "ss -ti", known), on("store", "ss -ti", known),
     on("office", "iperf3 -c 10.7.4.80 -t 3 -R", /Reverse mode, remote host 10\.7\.4\.80 is sending[^]*receiver/),
   ],
   "15.task-more": [

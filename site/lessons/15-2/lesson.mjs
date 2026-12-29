@@ -10,7 +10,7 @@ mountLesson({
   example: {
     network: ['window-printer', 'the network of the example'], hosts: ['pc', 'printer'], host: 'pc',
     command: 'tcpdump -n -ttttt -r /srv/pc.pcap',
-    ran: /win 0, length 0[^]*win 64240, length 0[^]*win 0, length 0/,
+    ran: /^(?![^]*Flags \[F)[^]*win 0, length 0[^]*win 64240, length 0[^]*win 0, length 0/, wide: true,
     chips: ['tcpdump -n -ttttt -r /srv/pc.pcap', 'ss -tn', 'ss -tnp', 'echo yes > /srv/paper.txt'],
   },
   fix: {

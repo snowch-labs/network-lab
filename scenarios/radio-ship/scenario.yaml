@@ -33,8 +33,8 @@ services:
     check: 'ss -lnt "sport = :7001" | grep -q LISTEN'
   loads-maps:
     description: loads one map after the other, each over a new connection, and writes the speed of the last one into /srv/speed.txt
-    start: 'echo wait > /srv/speed.txt; setsid sh /etc/lab/load >/dev/null 2>&1 </dev/null & echo $! >/run/load.pid'
-    stop: 'kill $(cat /run/load.pid); pkill socat'
+    start: 'tc qdisc replace dev eth0 root tbf rate 8mbit burst 8k latency 200ms; echo wait > /srv/speed.txt; setsid sh /etc/lab/load >/dev/null 2>&1 </dev/null & echo $! >/run/load.pid'
+    stop: 'kill $(cat /run/load.pid); pkill socat; tc qdisc del dev eth0 root'
     check: 'kill -0 $(cat /run/load.pid)'
   radio:
     description: takes 100 ms to the ship and back, and loses about 3 of 100 packets on the way to the ship

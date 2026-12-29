@@ -7,14 +7,14 @@
 <title>15.2 A printer without paper · Chapter 15 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=001fbbddf8b2">
-<link rel="stylesheet" href="../../shell/app-status.css?v=001fbbddf8b2">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=001fbbddf8b2">
-<link rel="stylesheet" href="../../network-lab.css?v=001fbbddf8b2">
-<script src="../../theme.js?v=001fbbddf8b2"></script>
-<script src="../machine/libv86.js?v=001fbbddf8b2"></script>
-<script type="module" src="lesson.mjs?v=001fbbddf8b2"></script>
-<script type="module" src="../../app.mjs?v=001fbbddf8b2"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=fe1db28c58de">
+<link rel="stylesheet" href="../../shell/app-status.css?v=fe1db28c58de">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=fe1db28c58de">
+<link rel="stylesheet" href="../../network-lab.css?v=fe1db28c58de">
+<script src="../../theme.js?v=fe1db28c58de"></script>
+<script src="../machine/libv86.js?v=fe1db28c58de"></script>
+<script type="module" src="lesson.mjs?v=fe1db28c58de"></script>
+<script type="module" src="../../app.mjs?v=fe1db28c58de"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/tcp-throughput/">Chapter 15: Throughput and congestion control</a> <span>Lesson 2 of 4</span></p>
@@ -70,7 +70,7 @@
 <div class="step-body">
 <div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
-<p>These are the packets of the first seconds. The line above them only says that tcpdump reads a recording (13.2):</p><pre class="output output-fixed"> 00:00:00.000000 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [S], seq 956316458, win 64240, options [mss 1460], length 0
+<p>These are the packets of the first seconds. The line above them only says that tcpdump reads a recording (13.2):</p><pre class="output output-fixed has-output" tabindex="0"> 00:00:00.000000 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [S], seq 956316458, win 64240, options [mss 1460], length 0
  00:00:00.000500 IP 10.0.1.90.9100 &gt; 10.0.1.10.51202: Flags [S.], seq 1150473683, ack 956316459, win 2920, options [mss 1460], length 0
  00:00:00.000800 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [.], ack 1, win 64240, length 0
  00:00:00.012099 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [.], seq 1:1461, ack 1, win 64240, length 1460
@@ -81,7 +81,7 @@
  00:00:00.264900 IP 10.0.1.90.9100 &gt; 10.0.1.10.51202: Flags [.], ack 2921, win 0, length 0
  00:00:00.696000 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [.], ack 1, win 64240, length 0
  00:00:01.559900 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [.], ack 1, win 64240, length 0
- 00:00:01.560300 IP 10.0.1.90.9100 &gt; 10.0.1.10.51202: Flags [.], ack 2921, win 0, length 0</pre><h3>The printer says how much room it has</h3><p>You know the number after <em>win</em> from 13.1. It is the <strong>window</strong>: how many more bytes this end has room for. Look at the packets that come from the printer:</p><div class="table-box"><table><thead><tr><th scope="col">In the line</th><th scope="col">The printer says</th></tr></thead><tbody><tr><td><em>win 2920</em></td><td>I have room for 2920 bytes.</td></tr><tr><td><em>ack 1461, win 1460</em></td><td>I have the first 1460 bytes, and room for 1460 more.</td></tr><tr><td><em>ack 2921, win 0</em></td><td>I have 2920 bytes, and no more room.</td></tr></tbody></table></div><h3>At 0 the sender waits</h3><p>The pc has more text, and it may not send it. Without the window it would send on, and the printer would have to throw the bytes away.</p><h3>Then the pc asks now and then</h3><p>Its packets with <em>length 0</em> are questions: is there room now? Each wait is twice as long as the one before, as in 14.3. The printer answers with <em>win 0</em>, but not every time. When the program reads again, the printer says so by itself, with a new number after <em>win</em>.</p><h3>The network is fine</h3><p>Every packet arrives, and the answers come at once. Still nothing moves. The reason is a program that does not read: it hangs, it waits for a disk, or it has too much to do.</p><h3>You can also see it with ss</h3><p>Bytes that wait in the kernel until the program reads them stand under <em>Recv-Q</em>, at the receiving end. This is the printer:</p><pre class="output output-fixed">State Recv-Q Send-Q Local Address:Port   Peer Address:Port Process
+ 00:00:01.560300 IP 10.0.1.90.9100 &gt; 10.0.1.10.51202: Flags [.], ack 2921, win 0, length 0</pre><h3>The printer says how much room it has</h3><p>You know the number after <em>win</em> from 13.1. It is the <strong>window</strong>: how many more bytes this end has room for. Look at the packets that come from the printer:</p><div class="table-box"><table><thead><tr><th scope="col">In the line</th><th scope="col">The printer says</th></tr></thead><tbody><tr><td><em>win 2920</em></td><td>I have room for 2920 bytes.</td></tr><tr><td><em>ack 1461, win 1460</em></td><td>I have the first 1460 bytes, and room for 1460 more.</td></tr><tr><td><em>ack 2921, win 0</em></td><td>I have 2920 bytes, and no more room.</td></tr></tbody></table></div><h3>At 0 the sender waits</h3><p>The pc has more text, and it may not send it. Without the window it would send on, and the printer would have to throw the bytes away.</p><h3>Then the pc asks now and then</h3><p>Its packets with <em>length 0</em> are questions: is there room now? Each wait is twice as long as the one before, as in 14.3. The printer answers with <em>win 0</em>, but not every time. When the program reads again, the printer says so by itself, with a new number after <em>win</em>.</p><h3>The network is fine</h3><p>Every packet arrives, and the answers come at once. Still nothing moves. The reason is a program that does not read: it hangs, it waits for a disk, or it has too much to do.</p><h3>You can also see it with ss</h3><p>Bytes that wait in the kernel until the program reads them stand under <em>Recv-Q</em>, at the receiving end. This is the printer:</p><pre class="output output-fixed has-output" tabindex="0">State Recv-Q Send-Q Local Address:Port   Peer Address:Port Process
 ESTAB 2920   0          10.0.1.90:9100     10.0.1.10:51202 users:(("paper",pid=37,fd=11))</pre><p>At the sending end, the bytes that have to wait stand under <em>Send-Q</em>.</p><h3>Watch for</h3><p>A short <em>win 0</em> now and then is no fault. The program had something else to do. Look for one that stays.</p>
 <p class="takeaway"><strong>Remember:</strong> the receiver says how much more it has room for, and at 0 the sender waits.</p>
 </div>
