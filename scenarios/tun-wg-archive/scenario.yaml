@@ -1,0 +1,119 @@
+# A town hall and its archive with a WireGuard tunnel that leaves out one network: the network to fix in lesson 24.2.
+#
+#   pc ---- hall ---- r1 ---- line1 ---- isp ---- line2 ---- r2 ---- office ---- server   10.7.2.20
+#   10.7.1.10  10.7.1.1  203.0.113.7  .1   198.51.100.1  .80   |  10.7.2.1
+#                                                             +---- archive --- store    10.7.3.30
+#                                                                10.7.3.1
+# The fault: r1's list for r2 has only 10.7.2.0/24. r1's route to 10.7.3.0/24 is right.
+version: 1
+name: tun-wg-archive
+title: A town hall and its archive
+description: A town hall and a second building with two networks, a router in each, and the provider's router between them.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  # The keys are for this lab only, and everybody can work them out: a private key is the SHA-256 sum of a line of text that
+  # stands here. So nothing in this file is a secret, and the lesson can show the public keys as they are.
+  wireguard:
+    description: >-
+      a WireGuard tunnel to one other router, with a key made from the router's name, and a route for each network behind the other one.
+      port none leaves out where the other router is
+    vars: {me: {default: none}, peer: {default: none}, far: {default: none}, nets: {default: []}}
+    start: |-
+      key() { printf %s "a test key of Network Lab, not a secret, for $1" | sha256sum | cut -c1-64 | xxd -r -p | base64; }
+      mkdir -p /etc/wireguard && (umask 077; key {{me}} > /etc/wireguard/private.key) || exit 1
+      ip link add wg0 type wireguard && wg set wg0 private-key /etc/wireguard/private.key listen-port 51820 || exit 1
+      wg set wg0 peer "$(key {{peer}} | wg pubkey)" allowed-ips "$(echo {{nets}} | tr ' ' ,)" || exit 1
+      [ {{far}} = none ] || wg set wg0 peer "$(key {{peer}} | wg pubkey)" endpoint {{far}}:51820 || exit 1
+      ip link set wg0 up && for n in {{nets}}; do ip route add $n dev wg0 || exit 1; done
+    stop: 'ip link del wg0'
+    check: 'ip route show dev wg0 | grep -q .'
+
+networks:
+  hall: {subnet: 10.7.1.0/24, description: "the town hall"}
+  office: {subnet: 10.7.2.0/24, description: "the office in the second building"}
+  archive: {subnet: 10.7.3.0/24, description: "the archive in the second building"}
+  line1: {subnet: 203.0.113.0/24, description: "the line from the provider to r1"}
+  line2: {subnet: 198.51.100.0/24, description: "the line from the provider to r2"}
+
+hosts:
+  pc:
+    description: a pc in the town hall
+    networks: {hall: 10.7.1.10}
+    gateway: 10.7.1.1
+  r1:
+    description: the router of the town hall
+    networks: {hall: 10.7.1.1, line1: 203.0.113.7}
+    gateway: 203.0.113.1
+    forwarding: true
+    private_dirs: [/etc/wireguard]
+    services: [{name: wireguard, vars: {me: hall, peer: archive, far: 198.51.100.80, nets: [10.7.2.0/24, 10.7.3.0/24]}}]
+  isp:
+    description: the provider's router, which has no route to the buildings
+    networks: {line1: 203.0.113.1, line2: 198.51.100.1}
+    forwarding: true
+  r2:
+    description: the router of the second building
+    networks: {office: 10.7.2.1, archive: 10.7.3.1, line2: 198.51.100.80}
+    gateway: 198.51.100.1
+    forwarding: true
+    private_dirs: [/etc/wireguard]
+    services: [{name: wireguard, vars: {me: archive, peer: hall, far: 203.0.113.7, nets: [10.7.1.0/24]}}]
+  server:
+    description: the server of the office
+    networks: {office: 10.7.2.20}
+    gateway: 10.7.2.1
+  store:
+    description: the server of the archive
+    networks: {archive: 10.7.3.30}
+    gateway: 10.7.3.1
+
+faults:
+  one-network-short:
+    description: r1's list of allowed addresses for r2 leaves out the archive
+    apply:
+      - {host: r1, run: "wg set wg0 peer \"$(wg show wg0 peers)\" allowed-ips 10.7.2.0/24"}
+    revert:
+      - {host: r1, run: "wg set wg0 peer \"$(wg show wg0 peers)\" allowed-ips 10.7.2.0/24,10.7.3.0/24"}
+
+checks:
+  pc-reaches-store:
+    description: the pc gets a reply from the server of the archive
+    host: pc
+    run: ping -c 1 -w $((4 * LAB_TIMEOUT_SCALE)) 10.7.3.30
+    expect: {regex: "[1-9] (packets )?received"}
+  pc-reaches-server:
+    description: the pc gets a reply from the server of the office
+    host: pc
+    run: ping -c 1 -w $((4 * LAB_TIMEOUT_SCALE)) 10.7.2.20
+    expect: {regex: "[1-9] (packets )?received"}
+  only-these-networks:
+    description: r1 takes nothing from r2 but packets of these two networks
+    host: r1
+    run: wg show wg0 allowed-ips | cut -f 2- | tr ' \t' '\n\n' | grep -vxE '10\.7\.[23]\.[0-9]+/(2[4-9]|3[0-2])|10\.7\.2\.0/23|\(none\)' || echo no-other
+    expect: {stdout: "no-other"}
+  provider-knows-no-building:
+    description: isp still has no route to the buildings
+    host: isp
+    run: if ip route | grep -q "10\.7\."; then echo a-route; else echo none; fi
+    expect: {stdout: "none"}
+  r2-is-as-it-was:
+    description: r2 has its tunnel, with the town hall's network allowed
+    host: r2
+    run: wg show wg0 allowed-ips && ip link show wg0 | grep -q ",UP" && ip route get 10.7.1.10 | grep -q "dev wg0"
+    expect: {regex: "10\\.7\\.1\\.0/24$"}
+  r1-has-one-peer:
+    description: r1's tunnel is on and has one peer
+    host: r1
+    run: ip link show wg0 | grep -q ",UP" && wg show wg0 peers | wc -l
+    expect: {stdout: "1"}
+  r1-has-its-routes:
+    description: r1 sends packets for both networks into the tunnel
+    host: r1
+    run: ip route get 10.7.2.20 | grep -q "dev wg0" && ip route get 10.7.3.30 | grep -q "dev wg0" && echo both
+    expect: {stdout: "both"}
+  archive-is-allowed:
+    description: r1's list for r2 has the network of the archive
+    host: r1
+    run: wg show wg0 allowed-ips
+    expect: {regex: "10\\.7\\.3\\.0/24"}

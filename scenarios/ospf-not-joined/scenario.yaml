@@ -1,0 +1,187 @@
+# Four routers on one network, and one of them is not in their group: the network to fix of lesson 17.1.
+#
+#   r1 ----+---- r3
+#   r2 ----+---- r4
+#   pc ----+
+#
+# The fault silent-router stops BIRD on r3, so that r3 has not joined. The routers here choose no speaker among them (priority 0), so that they are in one group only.
+version: 1
+name: ospf-not-joined
+title: A router that is not in the group
+description: Four routers and a pc on one network. One router does not hear what the others say.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bird:
+    description: >-
+      speaks OSPF. Its settings are in /etc/bird/bird.conf, and the lines about the router's interfaces in a short file of
+      their own, /etc/bird/ospf.conf, which the learner reads and changes. With the setting, a router answers traceroute
+      from the address where the packet came in, also when its answer goes back another way
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  answers-groups:
+    description: >-
+      the host replies to pings for a group that it is in. Linux ignores such pings by default. IPv6 is
+      off here, because a new host sends messages of its own with it, and tcpdump should show only the hellos
+    start: 'sysctl -qw net.ipv4.icmp_echo_ignore_broadcasts=0 net.ipv6.conf.all.disable_ipv6=1'
+    stop: 'sysctl -qw net.ipv4.icmp_echo_ignore_broadcasts=1 net.ipv6.conf.all.disable_ipv6=0'
+    check: 'sysctl -n net.ipv4.icmp_echo_ignore_broadcasts | grep -qx 0'
+
+networks:
+  lan: {subnet: 10.7.1.0/24, description: "one network"}
+
+hosts:
+  r1:
+    description: should be in the group
+    networks: {lan: 10.7.1.1}
+    forwarding: true
+    services: [bird, answers-groups]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { priority 0; hello 1; dead 4; };
+  r2:
+    description: should be in the group
+    networks: {lan: 10.7.1.2}
+    forwarding: true
+    services: [bird, answers-groups]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { priority 0; hello 1; dead 4; };
+  r3:
+    description: should be in the group
+    networks: {lan: 10.7.1.3}
+    forwarding: true
+    services: [bird, answers-groups]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 3.3.3.3;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { priority 0; hello 1; dead 4; };
+  r4:
+    description: should be in the group
+    networks: {lan: 10.7.1.4}
+    forwarding: true
+    services: [bird, answers-groups]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 4.4.4.4;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { priority 0; hello 1; dead 4; };
+  pc:
+    description: asks the group
+    networks: {lan: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [answers-groups]
+
+faults:
+  silent-router:
+    description: BIRD does not run on r3, so r3 is not in the group
+    kind: service-stopped
+    host: r3
+    service: bird
+
+checks:
+  r3-hears-the-others:
+    description: r3 has the three other routers in its list
+    host: r3
+    run: "for i in $(seq 8); do [ $(birdc show ospf neighbors | grep -c 10.7.1.) = 3 ] && exit 0; sleep 0.5; done; exit 1"
+    timeout: 20
+    expect: {status: 0}
+  all-routers-reply:
+    description: each of the four routers replies to one ping for the group
+    host: pc
+    run: "ping -c 2 224.0.0.5 | sed -n 's/^64 bytes from \\([^:]*\\): icmp_seq=1 .*/\\1/p' | sort | tr '\\n' ' '"
+    timeout: 20
+    expect: {contains: "10.7.1.1 10.7.1.2 10.7.1.3 10.7.1.4 "}
+  r3-is-in-the-group:
+    description: r3 has joined 224.0.0.5
+    host: r3
+    run: ip -4 maddr show dev eth0
+    timeout: 20
+    expect: {contains: "224.0.0.5"}
+  r3-runs-bird:
+    description: BIRD runs on r3
+    host: r3
+    run: pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  r1-runs-bird:
+    description: BIRD runs on r1
+    host: r1
+    run: pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  r2-runs-bird:
+    description: BIRD runs on r2
+    host: r2
+    run: pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  r4-runs-bird:
+    description: BIRD runs on r4
+    host: r4
+    run: pgrep -x bird
+    timeout: 20
+    expect: {status: 0}

@@ -1,0 +1,131 @@
+# Three routers in a line that run OSPF: the example of lesson 17.2. Nobody has typed a route.
+#
+#   pc ---- lan1 ---- r1 ---- link12 ---- r2 ---- link23 ---- r3 ---- lan3 ---- server
+#   10.0.1.10    .1      .1          .2     .2          .3      .1       10.0.3.10
+version: 1
+name: ospf-far-network
+title: Routes that nobody typed
+description: Three routers in a line learn the routes to each other's networks with OSPF.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bird:
+    description: >-
+      speaks OSPF. Its settings are in /etc/bird/bird.conf, and the lines about the router's interfaces in a short file of
+      their own, /etc/bird/ospf.conf, which the learner reads and changes. With the setting, a router answers traceroute
+      from the address where the packet came in, also when its answer goes back another way
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  routes-are-there:
+    description: the network is ready when the routers have told each other everything, so that the way there and back works
+    start: 'true'
+    stop: 'true'
+    check: 'ping -c 1 -W 1 10.0.3.10'
+
+networks:
+  lan1: {subnet: 10.0.1.0/24, description: "the pc's network"}
+  link12: {subnet: 10.0.12.0/24, description: "link between r1 and r2"}
+  link23: {subnet: 10.0.23.0/24, description: "link between r2 and r3"}
+  lan3: {subnet: 10.0.3.0/24, description: "the server's network"}
+
+hosts:
+  r1:
+    description: the pc's gateway
+    networks: {lan1: 10.0.1.1, link12: 10.0.12.1}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { stub; };
+          interface "eth1" { type ptp; hello 1; dead 4; };
+  r2:
+    description: joins the two links
+    networks: {link12: 10.0.12.2, link23: 10.0.23.2}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { type ptp; hello 1; dead 4; };
+          interface "eth1" { type ptp; hello 1; dead 4; };
+  r3:
+    description: the server's gateway
+    networks: {link23: 10.0.23.3, lan3: 10.0.3.1}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 3.3.3.3;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { type ptp; hello 1; dead 4; };
+          interface "eth1" { stub; };
+  server:
+    description: is behind r3
+    networks: {lan3: 10.0.3.10}
+    gateway: 10.0.3.1
+  pc:
+    description: is behind r1
+    networks: {lan1: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [routes-are-there]
+
+checks:
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.3.10
+    timeout: 30
+    expect: {regex: "1 (packets )?received"}
+  r1-knows-lan3:
+    description: r1 has learned the route to the network of the server
+    host: r1
+    run: ip route
+    timeout: 20
+    expect: {contains: "10.0.3.0/24 via 10.0.12.2 dev eth1 proto bird"}

@@ -1,0 +1,55 @@
+# A connection of which one end knows nothing any more: the example of lesson 13.5.
+#
+#   phone   10.0.1.10 --+-- lan      door listens at TCP port 5001 on the server
+#   server  10.0.1.80 --+
+#
+# The fault: the server loses its power for a moment. It cannot say goodbye, and starts again without its connections. Here a
+# rule drops everything that it sends while the program is killed, so the phone hears as little as in a real power cut.
+version: 1
+name: tcp-power-cut
+title: After a power cut
+description: A phone with an open connection to a server, which loses its power.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  door:
+    description: a program that keeps a connection open for each phone, at port 5001
+    start: "mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/door; setsid /run/bin/door -u TCP4-LISTEN:5001,reuseaddr,fork,linger=0 OPEN:/srv/door.txt,creat,append >/dev/null 2>&1 </dev/null &"
+    stop: 'pkill -x door'
+    check: 'ss -lnt "sport = :5001" | grep -q LISTEN'
+  app:
+    description: opens a connection to the server, and sends what somebody writes into /srv/say.txt
+    start: |-
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/app; setsid sh -c "while :; do if [ -s /srv/say.txt ]; then cat /srv/say.txt; : > /srv/say.txt; fi; sleep 1; done | /run/bin/app - TCP4:10.0.1.80:5001,retry=30" >/dev/null 2>&1 </dev/null & echo $! >/run/app.pid
+    stop: 'kill $(cat /run/app.pid)'
+    check: 'ss -tn "dport = :5001" | grep -q ESTAB'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "one network"}
+
+hosts:
+  server:
+    description: has the program door
+    networks: {lan: 10.0.1.80}
+    services: [plain-tcp, door]
+    private_dirs: [/srv]
+  phone:
+    description: has the app
+    networks: {lan: 10.0.1.10}
+    services: [plain-tcp, app]
+    private_dirs: [/srv]
+    files:
+      /srv/say.txt: {content: ""}
+
+faults:
+  power-cut:
+    description: the server stops without a word, and starts again
+    apply:
+      - {host: server, run: "nft add table ip off && nft add chain ip off out '{ type filter hook output priority 0; policy drop; }' && pkill -9 -x door; sleep 1; nft delete table ip off; setsid /run/bin/door -u TCP4-LISTEN:5001,reuseaddr,fork,linger=0 OPEN:/srv/door.txt,creat,append >/dev/null 2>&1 </dev/null &"}
+    revert:
+      - {host: phone, run: "true"}

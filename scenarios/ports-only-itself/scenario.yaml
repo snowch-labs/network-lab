@@ -1,0 +1,92 @@
+# A name server that only its own host can ask: the network to fix in lesson 12.2.
+#
+#   pc    10.7.1.10 --+
+#   web   10.7.1.80 --+-- office
+#   ns    10.7.1.53 --+
+#
+# The fault: dnsmasq waits only at 127.0.0.1. The host itself asks there too, so this address has to stay.
+version: 1
+name: ports-only-itself
+title: Nobody else can ask
+description: An office with a new name server, a pc and a web server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  dnsmasq:
+    description: answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+  website:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the office"}
+
+hosts:
+  ns:
+    description: the new name server
+    networks: {office: 10.7.1.53}
+    services: [dnsmasq]
+    resolver: 127.0.0.1
+    files:
+      /etc/dnsmasq.d/office.conf:
+        content: |
+          listen-address=127.0.0.1,10.7.1.53
+          bind-interfaces
+          host-record=www.office.test,10.7.1.80
+          local=/office.test/
+  pc:
+    description: asks for names
+    networks: {office: 10.7.1.10}
+    resolver: 10.7.1.53
+  web:
+    description: the web server of the office
+    networks: {office: 10.7.1.80}
+    services: [website]
+    files:
+      /srv/www/index.html: {content: "Welcome to the office.\n"}
+
+faults:
+  only-itself:
+    description: the name server waits only at 127.0.0.1
+    apply:
+      - {host: ns, run: "pkill dnsmasq; sed -i s/^listen-address=.*/listen-address=127.0.0.1/ /etc/dnsmasq.d/office.conf; while pgrep dnsmasq; do sleep 0.2; done; dnsmasq"}
+    revert:
+      - {host: ns, run: "pkill dnsmasq; sed -i s/^listen-address=.*/listen-address=127.0.0.1,10.7.1.53/ /etc/dnsmasq.d/office.conf; while pgrep dnsmasq; do sleep 0.2; done; dnsmasq"}
+
+checks:
+  pc-gets-the-address:
+    description: the pc gets the address of www.office.test
+    host: pc
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.53 www.office.test
+    expect: {stdout: "10.7.1.80"}
+  ns-gets-the-address:
+    description: ns itself still gets the address at 127.0.0.1
+    host: ns
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @127.0.0.1 www.office.test
+    expect: {stdout: "10.7.1.80"}
+  dnsmasq-runs:
+    description: the name server runs on ns
+    host: ns
+    run: pgrep -x dnsmasq
+    expect: {status: 0}
+  file-has-the-name:
+    description: the file still has the address of www.office.test
+    host: ns
+    run: cat /etc/dnsmasq.d/office.conf
+    expect: {regex: "^host-record=www\\.office\\.test,10\\.7\\.1\\.80$"}
+  file-has-the-office:
+    description: the file lets the program wait at the address in the office
+    host: ns
+    run: if ! grep -q '^listen-address=' /etc/dnsmasq.d/office.conf || grep -qE '^listen-address=(.*,)?(10\.7\.1\.53|0\.0\.0\.0)(,|$)' /etc/dnsmasq.d/office.conf; then echo yes; else echo no; fi
+    expect: {stdout: "yes"}
+  file-has-itself:
+    description: the file lets the program wait at 127.0.0.1
+    host: ns
+    run: if ! grep -q '^listen-address=' /etc/dnsmasq.d/office.conf || grep -qE '^listen-address=(.*,)?(127\.0\.0\.1|0\.0\.0\.0)(,|$)' /etc/dnsmasq.d/office.conf; then echo yes; else echo no; fi
+    expect: {stdout: "yes"}

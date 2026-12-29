@@ -1,0 +1,121 @@
+# Messages that vanish between two routers: the network to fix in lesson 12.3.
+#
+#   freezer ---- bakery ---- r1 ---- line ---- r2 ---- office ---- logger
+#   10.7.1.20       10.7.1.1  10.7.2.1  10.7.2.2  10.7.3.1       10.7.3.80
+#
+# logger has two programs: readings waits at UDP port 6001, and setup at 6002, for the office only.
+# The fault: the rule on r2 lets in TCP port 6001, and the messages are UDP.
+version: 1
+name: udp-wrong-rule
+title: No readings in the office
+description: A freezer that reports through two routers with a firewall each.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  readings:
+    description: writes down the readings that come to port 6001
+    start: 'setsid lab-listen readings 0.0.0.0 6001 >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x readings'
+    check: 'ss -lnu "sport = :6001" | grep -q UNCONN'
+  setup:
+    description: changes the settings of the logger, at port 6002
+    start: 'setsid lab-listen setup 0.0.0.0 6002 "Setup: ready." >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x setup'
+    check: 'ss -lnu "sport = :6002" | grep -q UNCONN'
+  firewall:
+    description: lets answers, pings and UDP port 6001 through; drops the rest
+    start: "nft add table ip shield && nft add chain ip shield transit '{ type filter hook forward priority 0; policy drop; }' && nft add rule ip shield transit ct state established,related accept && nft add rule ip shield transit icmp type echo-request accept && nft add rule ip shield transit udp dport 6001 accept"
+    stop: 'nft delete table ip shield'
+    check: 'nft list table ip shield'
+  reports:
+    description: >-
+      sends its temperature every three seconds, because the page runs one command at a time, and tcpdump needs something to show
+    start: 'setsid sh -c "while :; do echo minus 18 | nc -u -w 1 10.7.3.80 6001; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/reports.pid'
+    stop: 'kill $(cat /run/reports.pid)'
+    check: 'kill -0 $(cat /run/reports.pid)'
+
+networks:
+  bakery: {subnet: 10.7.1.0/24, description: "the network of the bakery"}
+  line: {subnet: 10.7.2.0/24, description: "the line between the routers"}
+  office: {subnet: 10.7.3.0/24, description: "the network of the office"}
+
+hosts:
+  freezer:
+    description: sends its temperature
+    networks: {bakery: 10.7.1.20}
+    gateway: 10.7.1.1
+    services: [reports]
+  r1:
+    description: the router of the bakery
+    networks: {bakery: 10.7.1.1, line: 10.7.2.1}
+    forwarding: true
+    gateway: 10.7.2.2
+    services: [firewall]
+  r2:
+    description: the router of the office
+    networks: {line: 10.7.2.2, office: 10.7.3.1}
+    forwarding: true
+    gateway: 10.7.2.1
+    services: [firewall]
+  logger:
+    description: writes down the readings
+    networks: {office: 10.7.3.80}
+    gateway: 10.7.3.1
+    services: [readings, setup]
+    private_dirs: [/srv]
+
+faults:
+  tcp-in-place-of-udp:
+    description: the rule on r2 names TCP port 6001
+    apply:
+      - {host: r2, run: "nft flush chain ip shield transit && nft add rule ip shield transit ct state established,related accept && nft add rule ip shield transit icmp type echo-request accept && nft add rule ip shield transit tcp dport 6001 accept"}
+      - {host: logger, run: "sleep 1; : > /srv/readings.txt"}
+    revert:
+      - {host: r2, run: "nft flush chain ip shield transit && nft add rule ip shield transit ct state established,related accept && nft add rule ip shield transit icmp type echo-request accept && nft add rule ip shield transit udp dport 6001 accept"}
+
+checks:
+  readings-arrive:
+    description: a new reading of the freezer comes to the logger
+    host: logger
+    run: |-
+      t=$(date +%T); for i in $(seq $((5 * LAB_TIMEOUT_SCALE))); do if awk -v t="$t" '$1 >= t' /srv/readings.txt | grep -q "10.7.1.20: minus"; then echo new; exit 0; fi; sleep 1; done; echo nothing new; exit 1
+    timeout: 60
+    expect: {stdout: "new"}
+  setup-is-closed:
+    description: nobody outside the office gets an answer from the program setup
+    host: r1
+    # r1 does not filter what it sends itself, so this asks what the list on r2 lets through
+    run: if echo hello | nc -u -w $LAB_TIMEOUT_SCALE 10.7.3.80 6002 | grep -q .; then echo open; else echo closed; fi
+    timeout: 60
+    expect: {stdout: "closed"}
+  setup-is-closed-to-the-freezer:
+    description: the freezer gets no answer from the program setup
+    host: freezer
+    run: if echo hello | nc -u -w $LAB_TIMEOUT_SCALE 10.7.3.80 6002 | grep -q .; then echo open; else echo closed; fi
+    timeout: 60
+    expect: {stdout: "closed"}
+  logger-has-both-programs:
+    description: both programs wait on the logger
+    host: logger
+    run: ss -Hlunp | grep -c -e ':6001 .*"readings"' -e ':6002 .*"setup"'
+    expect: {stdout: "2"}
+  freezer-reaches-the-logger:
+    description: the freezer gets a reply to its ping
+    host: freezer
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.80
+    expect: {regex: "1 (packets )?received"}
+  r1-is-as-it-was:
+    description: r1 drops what its list does not name, and lets answers and UDP port 6001 through
+    host: r1
+    run: l=$(nft list chain ip shield transit); echo "$l" | grep "policy drop" && echo "$l" | grep "established" && echo "$l" | grep "udp dport 6001 accept"
+    expect: {status: 0}
+  r2-drops-the-rest:
+    description: r2 drops what its list does not name
+    host: r2
+    run: nft list chain ip shield transit
+    expect: {regex: "policy drop"}
+  rule-for-udp:
+    description: a rule on r2 accepts UDP port 6001
+    host: r2
+    run: nft list chain ip shield transit
+    expect: {regex: "udp dport (6001|\\{[^}]*6001[^}]*\\}) .*accept"}
