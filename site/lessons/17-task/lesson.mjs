@@ -4,7 +4,7 @@ import { machine } from '../machine/machine.mjs';
 
 // What was typed, without quotation marks, a prompt or words around it. Only the capitals of the option itself count. A phone can turn a dash into a longer one.
 const plain = typed => typed.replace(/["'`\u00ab\u00bb\u2018\u2019\u201c\u201d]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-')
-  .replace(/[.;:!]$/, '').replace(/^[\w-]*# ?/, '').replace(/^(?:use |with )?(?:the )?(?:option )?/i, '').replace(/ option$/i, '')
+  .replace(/[.,;:!]$/, '').replace(/^[\w-]*# ?/, '').replace(/^(?:use |with )?(?:the )?(?:option )?/i, '').replace(/ option$/i, '')
   .replace(/^(?:sudo )?(?:\S*\/)?(birdc|bird)l?(?= )/i, (all, name) => name.toLowerCase()).trim();
 const when = pattern => ({test: typed => pattern.test(plain(typed))});
 

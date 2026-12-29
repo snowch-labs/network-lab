@@ -71,7 +71,7 @@ export const sections = {
       "\trouter 2.2.2.2", "\t\tdistance 10", "\t\trouter 1.1.1.1 metric 10", "\t\trouter 3.3.3.3 metric 10", "\t\tstubnet 10.0.12.0/24 metric 10", "\t\tstubnet 10.0.23.0/24 metric 10", "",
       "\trouter 3.3.3.3", "\t\tdistance 20", "\t\trouter 2.2.2.2 metric 10", "\t\tstubnet 10.0.23.0/24 metric 10", "\t\tstubnet 10.0.3.0/24 metric 10")),
     // r3 leaves, and comes back.
-    stop("r3"), wait(6), on("r1", "ip route", lines(own("10.0.1.0/24", 0, "10.0.1.1"), own("10.0.12.0/24", 1, "10.0.12.1"), known("10.0.23.0/24", "10.0.12.2", 1))), start("r3"), wait(15), on("r1", "ip route", "10.0.3.0/24 via 10.0.12.2 dev eth1 proto bird metric 32"), ping("pc", "10.0.3.10", reply("10.0.3.10", 61)),
+    stop("r3"), on("r3", "birdc show ospf neighbors", /^Unable to connect to server control socket/), wait(6), on("r1", "ip route", lines(own("10.0.1.0/24", 0, "10.0.1.1"), own("10.0.12.0/24", 1, "10.0.12.1"), known("10.0.23.0/24", "10.0.12.2", 1))), start("r3"), wait(15), on("r1", "ip route", "10.0.3.0/24 via 10.0.12.2 dev eth1 proto bird metric 32"), ping("pc", "10.0.3.10", reply("10.0.3.10", 61)),
   ],
   "17.2-fix": [
     up("ospf-left-out", "wrong-interface"), checks(OLD2), ping("pc", "10.7.3.10", NO_WAY), neighbours("r1", [2, 1, "10.7.12.2"]), neighbours("r2", [1, 0, "10.7.12.1"]), neighbours("r3"), file("r2", ptp(0), ptp(2)),
@@ -82,7 +82,7 @@ export const sections = {
     // Started again in place of birdc configure; then the wrong line changed, and a mistake in the file.
     up("ospf-left-out", "wrong-interface"), change("r2", "eth2", "eth1"), stop("r2"), wait(1), start("r2"), wait(5), checks(OK2),
     change("r2", "eth0", "eth1"), configure("r2"), wait(5), checks(but(OLD2, "r2-names-eth1", "r2-names-eth0")),
-    on("r2", `sed -i s/hello/helo/ ${FILE}`, NONE), on("r2", "birdc configure", lines(READY, "Reading configuration from /etc/bird/bird.conf", "/etc/bird/ospf.conf:1:30 syntax error, unexpected CF_SYM_UNDEFINED")),
+    on("r2", `sed -i s/hello/helo/ ${FILE}`, NONE), on("r2", "birdc configure", lines(READY, "Reading configuration from /etc/bird/bird.conf", "/etc/bird/ospf.conf:1:30 syntax error, unexpected CF_SYM_UNDEFINED")), on("r2", "pgrep -a bird", /^\d+ bird$/), neighbours("r2", [3, 1, "10.7.23.3"]),
   ],
   "17.2-typed": [
     // Routes by hand give the pc its reply, and r2 and r3 are still not neighbours.
@@ -105,6 +105,10 @@ export const sections = {
     // The way is right and a cost is not: 20 for r2's link, as in Try it, and the slow links made dearer.
     up("ospf-dear-link", "wrong-cost"), change("r2", 100, 20), configure("r2"), checks(but(OLD3, "pc-goes-through-r2", "packets-take-the-fast-way")), change("r2", 20, 10), configure("r2"), checks(OK3),
   ],
+  "17.3-restart": [
+    // BIRD started again in place of birdc configure, and Check at once and then again: the way comes back late.
+    up("ospf-dear-link", "wrong-cost"), change("r2", 100, 10), stop("r2"), wait(1), start("r2"), wait(10), checks(OK3),
+  ],
   "17.3-dearer": [
     up("ospf-dear-link", "wrong-cost"), change("r1", 30, 300), configure("r1"), checks(but(OLD3, "pc-goes-through-r2", "packets-take-the-fast-way")),
     change("r2", 100, 10), configure("r2"), wait(5), checks(but(OK3, "costs-are-as-planned")),
@@ -125,6 +129,7 @@ export const sections = {
     on("r3", "tail -n 1 /run/bird.log", /ospf1: Bad HELLO packet from nbr 4\.4\.4\.4 on eth1 - dead interval mismatch \(40\)$/),
     // The commands of Try it turn the link between r2 and r4 on; the network is still not right.
     ...everywhere(["pc", "r1", "r3", "r4", "server"], ["traceroute -n -q 1 -w 1 10.0.4.10", "birdc show ospf neighbors"]), checks(OLD4), on("r2", "ip link set eth1 up", NONE), wait(8), checks(but(OLD4, "pc-reaches-server", "link24-is-off")), on("r2", "ip link set eth1 down", NONE), wait(6), checks(OLD4),
+    on("r3", "ip link set eth1 down", NONE), ping("pc", "10.0.4.10", "0 received"), on("r3", "ip link set eth1 up", NONE), checks(OLD4),
     change("r4", 40, 4), checks(but(OLD4, "r4-has-the-dead-time-of-r3")), configure("r4"), checks(OK4), trace("pc", "10.7.4.10", "10.7.1.1", "10.7.13.3", "10.7.34.4", "10.7.4.10"),
   ],
   "17.4-more": [

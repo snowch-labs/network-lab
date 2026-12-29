@@ -21,7 +21,7 @@ Chapters 12 to 16 are not needed.
 
 Commands this chapter teaches, in order: `ip -4 maddr` and `bird` (17.1), `birdc show ospf neighbors`, `birdc configure` and `birdc show ospf state` (17.2), `birdc show route for ADDRESS` (17.3).
 New words: **group** and **multicast**, taught in full, **OSPF** and **hello** (17.1), **neighbour** of a router, **router ID** and the map (17.2), **cost** (17.3), **dead time** (17.4). In the file for BIRD: `interface`, `stub`, `type ptp`, `hello` and `dead` (17.2), `cost` (17.3).
-New messages: `Reconfigured` and a syntax error of BIRD (17.2), and `dead interval mismatch` in a hint of 17.4. The option of the task's manual question is `-r`.
+New messages: `Reconfigured`, a syntax error of BIRD and `Unable to connect to server control socket` (17.2), and `dead interval mismatch` in a hint of 17.4. The option of the task's manual question is `-r`.
 
 Each lesson's idea in one sentence:
 
@@ -655,7 +655,7 @@ Hints:
 | `nobody-typed-a-route` fails | r1 has a route that somebody typed. The costs should decide. Choose **Reset network**, and change only a cost. |
 | `r2-file-is-right` passes, `r2-uses-its-file` fails | The cost in the file on r2 is right now. But BIRD reads the file only when you tell it to. On r2, run this: `birdc configure`. If you have done that, count to ten and choose **Check** again. If that does not help, choose **Reset network**. |
 | `r2-file-is-right`, `r2-uses-its-file` and `costs-are-as-planned` pass | Every cost is right now. The routers need a moment to work out their ways. Choose **Check** again. If that does not help, choose **Reset network**. |
-| `r2-file-is-right` and `r2-uses-its-file` pass | r2 has the cost of the plan now. But another link has not. If you have changed one, choose **Reset network**, and change only the cost that was wrong. |
+| `r2-file-is-right` and `r2-uses-its-file` pass | r2 has the cost of the plan now. But r1 does not see the planned cost on every link yet. If you have started BIRD again, count to ten and choose **Check** again. If you have changed another cost, choose **Reset network**, and change only the cost that was wrong. |
 | `pc-goes-through-r2` passes | The packets go through r2 now. But not every cost is that of the plan, and the next change could turn the packets round again. Which cost on r2 is not 10? |
 | Any other result, first or second wrong check | Add up the costs of each way, as they stand in the files. On the fast way, r1 sends to r2 out of eth1, and r2 sends to r4 out of eth1. So look at eth1 on r1, and at eth1 on r2. |
 | Any other result, later wrong checks | In the file on r2, eth1 had a cost of 100 at the start, and the plan says 10. After the change, r2 has to read its file again: `birdc configure` |
@@ -1036,7 +1036,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 node bench/first-network.mjs --steps ./ospf-steps.mjs
 ```
 
-Of its 235 steps, 233 say what they expect, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+Of its 249 steps, 247 say what they expect, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
 one of the same commands in the same guest. Times, and the order of the replies to a group, change from run to run.
 
 **The example is not the answer (issue #20).** For 17.1 to 17.4, the steps file runs the example's commands and the Try it commands on
@@ -1044,7 +1044,7 @@ the hosts of the network to fix, and then the checks. The network was still brok
 
 - **17.1** Two replies to one ping, the groups of r1 and of the printer, the hellos on the printer, and four replies from the group of all hosts. Accepted: `bird` on r3. Refused: r3 put into the group by hand, without the program; another router stopped.
 - **17.2** The routes of r1, the neighbours, the map, and the route going and coming back with BIRD on r3. Accepted: the right name and `birdc configure`, or BIRD started again. Refused: the file alone; the other line changed; routes typed by hand. A mistake in the file gives the syntax error, and BIRD goes on.
-- **17.3** The way with the sum of 40, and the straight one with 30 after Try it, while the server still sends through r3 and r2. Two ways with the same sum are both in Linux's list. Accepted: 10. Refused: 20; the slow way made dearer; the file alone.
+- **17.3** The way with the sum of 40, and the straight one with 30 after Try it, while the server still sends through r3 and r2. Two ways with the same sum are both in Linux's list. Accepted: 10, with `birdc configure` or with BIRD started again. Refused: 20; the slow way made dearer; the file alone.
 - **17.4** The way through r3, the way back to r2 when the link is on again, and *Network is unreachable* with both ways off. Accepted: 4 on r4, or 40 at both ends of that link only. Refused: the link turned on; 40 on every link of r3; 40 on r4's link to r2.
 - **Task** Accepted: the four repairs. Refused: each of them left out, one at a time or not loaded. `birdc -r` shows the neighbours, and refuses `configure`.
 
