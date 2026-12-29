@@ -136,8 +136,10 @@ export const sections = {
     sed("phone", "keepalive=no", "keepalive=yes", APP), sed("phone", "idle=60", "idle=3", APP), checks(but(OLD5, "file-says-yes", "file-asks-in-time")), stop("phone", "app"), checks(OK5), on("phone", "ss -tno", /timer:\(keepalive,[\d.]+(?:ms|sec),0\)/), on("phone", "cat /srv/bell.txt", /\d\d:\d\d:\d\d Somebody is at the door\./),
   ],
   "13.5-more": [
-    // Keepalive with the old time and with seven seconds, which is too late; four seconds; and r1 changed in place of the app.
-    up("tcp-forgotten", "silent-app"), settings("yes", 7), stop("phone", "app"), checks(but(OLD5, "file-says-yes", "app-asks")), settings("yes", 60), checks(but(OLD5, "file-says-yes", "app-asks")), settings("yes", 0), checks(but(OLD5, "file-says-yes", "app-asks")), settings("yes", 4), checks(but(OLD5, "file-says-yes", "app-asks", "file-asks-in-time")), stop("phone", "app"), checks(OK5),
+    // Keepalive with seven seconds and with the old time, both too late; no seconds at all; and four. The app starts again each time:
+    // when nobody answers its questions it gives the connection up, and then it would read the file by itself.
+    up("tcp-forgotten", "silent-app"), settings("yes", 7), stop("phone", "app"), checks(but(OLD5, "file-says-yes", "app-asks")), settings("yes", 60), stop("phone", "app"), checks(but(OLD5, "file-says-yes", "app-asks")),
+    settings("yes", 0), stop("phone", "app"), ["LAB_TIMEOUT_SCALE=2 lab-check phone-hears-the-bell file-says-yes file-asks-in-time", "LAB-CHECK phone-hears-the-bell=fail file-says-yes=pass file-asks-in-time=fail"], settings("yes", 4), stop("phone", "app"), checks(OK5),
   ],
   "13.5-r1": [
     up("tcp-forgotten", "silent-app"), on("r1", "sysctl -w net.netfilter.nf_conntrack_tcp_timeout_established=60", / = 60$/), stop("phone", "app"), checks(but(OLD5, "phone-hears-the-bell", "r1-forgets-after-five")),
