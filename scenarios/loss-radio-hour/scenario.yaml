@@ -1,0 +1,110 @@
+# A hut that sends a message to the valley, where the radio is on for one second only: the network to fix in lesson 14.3.
+#
+#   hut ---- radio ---- valley       log listens at TCP port 6001
+#   10.7.1.10           10.7.1.80
+#
+# The valley lets the connection open, and drops every packet with text while its radio is off. /srv/hut.pcap on the hut is the
+# recording of a message that did not get through: the first try and four more. When somebody writes a whole number into
+# /etc/hut/radio-on, the hut sends the message again over a new connection, and tells the valley the number in a packet to UDP
+# port 9 one second before. The valley waits for the message, and so many seconds later its radio goes on, for one second. It cannot
+# do so before the fourth second,
+# because an earlier number would catch one of the tries that the recording shows. /srv/last.pcap is the recording of that.
+version: 1
+name: loss-radio-hour
+title: One second of radio
+description: A hut in the mountains that sends a message to the valley, where the radio is on for one second.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  log:
+    description: writes the message down. The radio is off, and goes on for one second as many seconds after the message as the hut says
+    start: |-
+      nft add table ip radio && nft add chain ip radio off '{ type filter hook input priority 0; }' && nft add rule ip radio off 'tcp dport 6001 tcp flags & psh != 0 drop'
+      cat > /run/radio.sh <<'EOF'
+      read -r n; setsid sh /run/window.sh $n >/dev/null 2>&1 </dev/null &
+      EOF
+      cat > /run/window.sh <<'EOF'
+      [ $1 -ge 4 ] || exit; timeout 10 tcpdump --immediate-mode -Z root -n -c 1 'tcp dst port 6001 and tcp[tcpflags] & tcp-push != 0' >/dev/null 2>&1; sleep $1; nft flush chain ip radio off; sleep 1; nft add rule ip radio off 'tcp dport 6001 tcp flags & psh != 0 drop'
+      EOF
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/log; setsid /run/bin/log -u TCP4-LISTEN:6001,reuseaddr,fork OPEN:/srv/log.txt,creat,trunc >/dev/null 2>&1 </dev/null &
+      setsid socat -u UDP4-RECVFROM:9,fork EXEC:"sh /run/radio.sh" >/dev/null 2>&1 </dev/null &
+    stop: 'pkill socat; pkill -x log; nft delete table ip radio'
+    check: 'ss -lnt "sport = :6001" | grep -q LISTEN'
+  message:
+    description: sends the message, and again over a new connection when there is a new number in /etc/hut/radio-on. It records the packets
+    start: |-
+      cat > /run/send.sh <<'EOF'
+      tcpdump -n -U -Z root -w /run/new.pcap tcp >/dev/null 2>&1 </dev/null & t=$!
+      sleep 0.7
+      [ "$1" ] && echo $1 | socat -u - UDP4:10.7.1.80:9 && sleep 1
+      (echo "All is well."; exec sleep 100) | socat -u - TCP4:10.7.1.80:6001,nodelay,linger=0 & s=$!
+      sleep $2; kill $t
+      EOF
+      cat > /run/wait.sh <<'EOF'
+      old=
+      while sleep 0.5; do
+        n=$(sed 's/[^0-9].*//' /etc/hut/radio-on | head -n 1); [ "$n" = "$old" ] && continue; old=$n
+        [ "$n" ] && [ "$n" -le 20 ] || continue
+        pkill -x socat; sh /run/send.sh "$n" $((n + 2)); mv /run/new.pcap /srv/last.pcap; echo $n > /run/round
+      done
+      EOF
+      setsid sh -c 'sh /run/send.sh "" 4.8; mv /run/new.pcap /srv/hut.pcap; . /run/wait.sh' >/dev/null 2>&1 </dev/null & echo $! >/run/message.pid
+      while [ ! -s /srv/hut.pcap ]; do sleep 0.2; done
+    stop: 'kill $(cat /run/message.pid); pkill socat'
+    check: 'kill -0 $(cat /run/message.pid)'
+
+networks:
+  radio: {subnet: 10.7.1.0/24, description: "the radio link between the hut and the valley"}
+
+hosts:
+  valley:
+    description: writes down the message from the hut
+    networks: {radio: 10.7.1.80}
+    services: [plain-tcp, log]
+    private_dirs: [/srv]
+  hut:
+    description: sends the message
+    networks: {radio: 10.7.1.10}
+    services: [plain-tcp, message]
+    private_dirs: [/srv, /etc/hut]
+    files:
+      /etc/hut/radio-on: {content: "never\n"}
+
+faults:
+  radio-off:
+    description: the radio of the valley is off when the message comes. The network is built with this fault
+    apply:
+      - {host: hut, run: "echo never > /etc/hut/radio-on"}
+    revert:
+      - {host: hut, run: "echo 6 > /etc/hut/radio-on; sleep 10"}
+
+checks:
+  message-arrives:
+    description: the message has come to the valley
+    host: hut
+    run: |-
+      n=$(sed 's/[^0-9].*//' /etc/hut/radio-on | head -n 1); [ -n "$n" ] && [ "$n" -le 20 ] || exit 1
+      for i in $(seq $((28 * LAB_TIMEOUT_SCALE))); do [ "$(cat /run/round 2>/dev/null)" = "$n" ] && break; sleep 0.5; done
+      tcpdump -n -r /srv/last.pcap src 10.7.1.80 2>/dev/null | grep -q 'ack 14,' && echo arrived
+    timeout: 60
+    expect: {stdout: "arrived"}
+  file-has-a-number:
+    description: the file has a whole number up to 20
+    host: hut
+    run: n=$(sed 's/[^0-9].*//' /etc/hut/radio-on | head -n 1); [ -n "$n" ] && [ "$n" -le 20 ]
+    expect: {status: 0}
+  too-late:
+    description: the radio goes on after the next try
+    host: hut
+    run: n=$(sed 's/[^0-9].*//' /etc/hut/radio-on | head -n 1); [ -n "$n" ] && [ "$n" -gt 6 ]
+    expect: {status: 0}
+  too-early:
+    description: the radio goes on and off before the next try
+    host: hut
+    run: n=$(sed 's/[^0-9].*//' /etc/hut/radio-on | head -n 1); [ -n "$n" ] && [ "$n" -lt 6 ]
+    expect: {status: 0}

@@ -1,0 +1,94 @@
+# Requests from the pc get lost on the way to the server and back: the network to fix in lesson 14.1.
+#
+#   pc ---- office ---- r1 ---- line ---- r2 ---- hall ---- server
+#   10.7.1.10    10.7.1.1  10.7.2.1  10.7.2.2  10.7.3.1     10.7.3.80
+#                       |
+#                  test  10.7.9.1 ---- bench 10.7.9.10
+#
+# Somebody tried netem on r2 and forgot it: r2 loses a quarter of what it sends to r1. On r1 there is netem too, but only for the
+# test bench, and there it belongs.
+version: 1
+name: loss-on-the-way
+title: Packets get lost on the way
+description: A pc and a server with two routers between them, one of which loses packets on purpose.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv4-only:
+    description: this lab is about IPv4, so IPv6 is off
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv6/conf/all/disable_ipv6'
+  test-line:
+    description: loses packets on the way to the test bench. This is meant to be so
+    start: 'tc qdisc replace dev eth2 root netem loss 40%'
+    stop: 'tc qdisc del dev eth2 root'
+    check: 'tc qdisc show dev eth2 | grep -q netem'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the network of the pc"}
+  line: {subnet: 10.7.2.0/24, description: "the line between the routers"}
+  hall: {subnet: 10.7.3.0/24, description: "the network of the server"}
+  test: {subnet: 10.7.9.0/24, description: "the network of the test bench"}
+
+hosts:
+  server:
+    description: answers the pc
+    networks: {hall: 10.7.3.80}
+    gateway: 10.7.3.1
+    services: [ipv4-only]
+  bench:
+    description: a device that is tested with a bad line
+    networks: {test: 10.7.9.10}
+    gateway: 10.7.9.1
+    services: [ipv4-only]
+  r2:
+    description: the router of the hall
+    networks: {hall: 10.7.3.1, line: 10.7.2.2}
+    gateway: 10.7.2.1
+    forwarding: true
+    services: [ipv4-only]
+  r1:
+    description: the router of the office
+    networks: {office: 10.7.1.1, line: 10.7.2.1, test: 10.7.9.1}
+    forwarding: true
+    routes:
+      - {to: 10.7.3.0/24, via: 10.7.2.2}
+    services: [ipv4-only, test-line]
+  pc:
+    description: works with the server
+    networks: {office: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [ipv4-only]
+
+faults:
+  forgotten-test:
+    description: r2 loses a quarter of what it sends to r1. The routers keep each other's hardware address, because a lost ARP question would stop ping
+    apply:
+      - {host: r1, run: "ping -c 1 -W 5 10.7.2.2 >/dev/null && ip neigh change 10.7.2.2 dev eth1 nud permanent"}
+      - {host: r2, run: "ping -c 1 -W 5 10.7.2.1 >/dev/null && ip neigh change 10.7.2.1 dev eth1 nud permanent && tc qdisc replace dev eth1 root netem loss 25%"}
+    revert:
+      - {host: r2, run: "tc qdisc del dev eth1 root"}
+
+checks:
+  nothing-gets-lost:
+    description: the server answers every one of 60 requests of the pc
+    host: pc
+    run: ping -q -c 60 -i 0.02 -W 2 10.7.3.80
+    timeout: 60
+    expect: {regex: " 0% packet loss"}
+  r2-is-clean:
+    description: r2 loses nothing on purpose
+    host: r2
+    run: "if tc qdisc show | grep -q loss; then exit 1; fi"
+    expect: {status: 0}
+  r1-is-clean:
+    description: r1 loses nothing on the way to the pc and to r2
+    host: r1
+    run: "if (tc qdisc show dev eth0; tc qdisc show dev eth1) | grep -q loss; then exit 1; fi"
+    expect: {status: 0}
+  test-line-still-loses:
+    description: the line to the test bench loses packets, as it should
+    host: r1
+    run: tc qdisc show dev eth2
+    expect: {regex: "netem.* loss 40%"}

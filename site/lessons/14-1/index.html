@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>14.1 200 requests over a bad link · Chapter 14 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=861716527b6e">
+<link rel="stylesheet" href="../../shell/app-status.css?v=861716527b6e">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=861716527b6e">
+<link rel="stylesheet" href="../../network-lab.css?v=861716527b6e">
+<script src="../../theme.js?v=861716527b6e"></script>
+<script src="../machine/libv86.js?v=861716527b6e"></script>
+<script type="module" src="lesson.mjs?v=861716527b6e"></script>
+<script type="module" src="../../app.mjs?v=861716527b6e"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tcp-loss/">Chapter 14: Loss and retransmission</a> <span>Lesson 1 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tcp-loss-1">
+<h1 aria-describedby="lesson-place">14.1 200 requests over a bad link</h1>
+<div class="intro">
+<p>The link between the pc and the server is bad: each end loses half of the packets that it sends. Chance decides which ones.</p><p>The pc sends 200 requests. With <em>-i 0.02</em>, ping does not wait a whole second between two of them, but only 0.02 seconds. With <code>-q</code>, it prints only the statistics.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The link between the pc and the server</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 98" role="img" aria-label="Two hosts on one link. The pc has 10.0.1.10, and the server has 10.0.1.80."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">link</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.80</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> ping -q -c 200 -i 0.02 10.0.1.80</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">About how much packet loss does ping print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>About 50 %</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>About 75 %</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>About 100 %</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> About half of the requests reach the server. Then half of the replies get lost too. So about a quarter comes back, and ping counts the rest as lost.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> About half of the requests reach the server. Then half of the replies get lost too. So about a quarter comes back.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The halves do not add up like that. About half of the requests reach the server, and half of those replies come back. That is a quarter.</template>
+<template data-feedback=""><strong>The answer is B.</strong> About half of the requests reach the server. Then half of the replies get lost too. So about a quarter comes back.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture. It takes about five seconds.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING 10.0.1.80 (10.0.1.80) 56(84) bytes of data.
+
+--- 10.0.1.80 ping statistics ---
+200 packets transmitted, 54 received, 73% packet loss, time 4805ms
+rtt min/avg/max/mdev = 0.500/0.684/3.600/0.414 ms</pre><h3>Your numbers differ from these, and from run to run</h3><p>Each packet is lost or not by chance. With 200 requests, the loss is nearly always between 65 % and 85 %.</p><h3>ping counts the way there and the way back</h3><p>A request that gets lost and a reply that gets lost look the same to it: no reply. So ping says <em>that</em> packets get lost, and not in which direction.</p><h3>How does a host lose packets on purpose?</h3><p>Linux has a part called <strong>netem</strong>, short for <em>network emulator</em>. It makes a good link behave like a bad one, so that people can try out their programs. This command shows it, on the pc:</p><pre class="code-block code-form">tc qdisc show dev eth0</pre><pre class="output output-fixed">qdisc netem 8001: root refcnt 2 limit 1000 loss 50%</pre><p>netem works on the packets that <strong>leave</strong> an interface. So whoever looks for it has to look at both ends of a link.</p><h3>Few requests say little</h3><p>Suppose that a link loses 10 % of the packets. When you send five requests, all five come back more than half of the time, and the link looks good. Send 200, and you see the loss.</p><h3>Where does loss come from in real life?</h3><p>From a weak radio signal, a damaged cable or plug, and routers that get more packets than they can pass on. Chapter 15 comes back to the last one.</p><h3>Watch for</h3><p>Some loss does not stop a network. Pages still load, only slowly. So people say <em>the internet is slow today</em>, and not <em>packets get lost</em>.</p>
+<p class="takeaway"><strong>Remember:</strong> ping counts a loss in either direction, and only many requests show how much gets lost.</p>
+</div>
+<details class="step-more"><summary>What do the words in the line of tc mean?</summary>
+<dl class="flag-list">
+<dt><code>tc</code></dt><dd>The command. Its name is short for <em>traffic control</em>. Chapter 25 is about it.</dd>
+<dt><code>qdisc</code></dt><dd>What the kernel does with the packets that wait to leave an interface.</dd>
+<dt><code>netem</code></dt><dd>Here netem does it. On an interface without anything special stands <em>noqueue</em>: the packets leave at once.</dd>
+<dt><code>8001:</code></dt><dd>The number of this entry.</dd>
+<dt><code>root</code></dt><dd>It is for all packets of the interface.</dd>
+<dt><em>refcnt 2</em></dt><dd>A count that the kernel keeps for itself.</dd>
+<dt><em>limit 1000</em></dt><dd>At most 1000 packets can wait here.</dd>
+<dt><em>loss 50%</em></dt><dd>How many packets netem loses.</dd>
+</dl>
+<p>Without <em>dev</em> and a name, tc shows every interface, and <em>dev eth0</em> then stands in the line.</p></details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the server, take netem away:<pre class="code-block code-form">tc qdisc del dev eth0 root</pre><p>A second time, tc prints <em>Cannot delete qdisc with handle of zero</em>. That means that nothing is there to take away.</p></li>
+<li>Now only the pc loses packets. On the pc, ask again. How much gets lost?<pre class="code-block code-form">ping -q -c 200 -i 0.02 10.0.1.80</pre></li>
+<li>On the pc, let netem lose only 10 %. Then send five requests, a few times. How often do you see the loss?<pre class="code-block code-form">tc qdisc replace dev eth0 root netem loss 10%</pre><pre class="code-block code-form">ping -q -c 5 -i 0.02 10.0.1.80</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 214" role="img" aria-label="Four in a line. The pc has 10.7.1.10 in the office. r1 has 10.7.1.1 there, 10.7.2.1 on the line, and 10.7.9.1 on the network test. r2 has 10.7.2.2 on the line, and 10.7.3.1 in the hall. The server has 10.7.3.80 in the hall. The test bench, called bench, has 10.7.9.10 on the network test."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><line class="net-wire" x1="206" y1="134" x2="206" y2="164"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><text class="net-addr" x="206" y="128" text-anchor="middle">10.7.9.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">server</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.7.3.80</text><rect class="net-box" x="160" y="164" width="92" height="40" rx="8"/><text class="net-name" x="206" y="190" text-anchor="middle">bench</text><text class="net-addr" x="262" y="189" text-anchor="start">10.7.9.10</text><text class="net-label" x="132" y="34" text-anchor="middle">office</text><text class="net-label" x="280" y="34" text-anchor="middle">line</text><text class="net-label" x="428" y="34" text-anchor="middle">hall</text><text class="net-label" x="196" y="154" text-anchor="end">test</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The pc works with the server in the hall, and since yesterday everything is slow. Yesterday somebody tried netem on the routers, and forgot to take one setting away.</p>
+<p>r1 has a setting of netem that has to stay: the line to the test bench loses packets on purpose.</p>
+<p><strong>Should work:</strong> no packet gets lost between the pc and the server. The line to the test bench still loses packets.</p>
+<ol class="step-how">
+<li>On the pc, ask one host after the other on the way to the server: 10.7.1.1, 10.7.2.2 and 10.7.3.80. From which one on do packets get lost?<pre class="code-block code-form">ping -q -c 200 -i 0.02 ADDRESS</pre></li>
+<li>The loss begins on the link just before this address. Look at both of its ends:<pre class="code-block code-form">tc qdisc show</pre></li>
+<li>Take the forgotten setting away. If tc prints <em>Cannot delete qdisc with handle of zero</em>, nothing was set there:<pre class="code-block code-form">tc qdisc del dev INTERFACE root</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 14.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/tcp-loss/">Back to Chapter 14</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"options","note":"What -q, -c and -i do."},{"page":"tc.8","anchor":"synopsis","note":"The command that shows and changes what happens to packets that leave an interface."},{"page":"tc-netem.8","anchor":"loss-random","note":"netem, and how it loses packets."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/tcp-loss/">Chapter 14 lessons</a><a rel="next" href="../14-2/">14.2 The second of six packets</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
