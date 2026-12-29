@@ -29,7 +29,7 @@ const trace = (address, ...hops) => until('pc', `traceroute -n -q 1 -w 1 ${addre
 const MANY = '(?:[4-9]\\d|1[01]\\d)', FEW = '1[1-4]\\d';
 const LESSONS = {
   '21-1': {id: 'convergence-1', wrongGuess: 'A', right: 'B', run: /\n500 packets transmitted, 4[5-9]\d received/, rest: 40, again: true,
-    tryIt: [pings('0.02', 500, '10.0.2.10', '4[5-9]\\d'), session('r1', 'r2', / start +[\d:.]+ +Idle +Error: Neighbor lost/), trace('10.0.2.10', '10.0.1.1', '10.0.13.3', '10.0.23.2', '10.0.2.10'), works('r1', 'r2'), trace('10.0.2.10', '10.0.1.1', '10.0.12.2', '10.0.2.10'), pings('0.1', 100, '10.0.2.10', '9\\d')],
+    tryIt: [pings('0.02', 500, '10.0.2.10', '4[5-9]\\d'), session('r1', 'r2', / start +[\d:.]+ +Idle +Error: Neighbor lost/), trace('10.0.2.10', '10.0.1.1', '10.0.13.3', '10.0.23.2', '10.0.2.10'), works('r1', 'r2'), trace('10.0.2.10', '10.0.1.1', '10.0.12.2', '10.0.2.10'), pings('0.1', 100, '10.0.2.10', '(?:9\\d|100)')],
     look: [['pc', 'ping -c 3 -W 1 10.7.2.10', /\n3 packets transmitted, 0 received, 100% packet loss/], ['r1', 'ip route', /\n10\.7\.2\.0\/24 via 10\.7\.13\.3 dev eth2 proto bird metric 32/], ['r2', 'ip route', /\n10\.7\.1\.0\/24 via 10\.7\.12\.1 dev eth1 *\n10\.7\.1\.0\/24 via 10\.7\.23\.3 dev eth2 proto bird metric 32/]],
     untouched: /Which route does r2 take for 10\.7\.1\.0\/24/, wrong: [['r1', 'ip link set eth1 up', NONE], works('r1', 'r2')], wrongHint: /it has to stay off until tonight/,
     fix: [['r1', 'ip link set eth1 down', NONE], ['r2', 'ip route del 10.7.1.0/24 via 10.7.12.1', NONE], until('pc', 'ping -c 3 -W 1 10.7.2.10', / 0% packet loss/)]},

@@ -30,7 +30,7 @@ mountTask({
       return '<p>All files are as planned now. But BIRD reads a file only when you tell it to. On each router whose file you changed, run this:</p><pre class="code-block code-form">birdc configure</pre><p>Then count to ten, and choose <strong>Check</strong> again. If that does not help, choose <strong>Reset network</strong>.</p>';
     },
     answer: '<p>On r3, the AS number of r2 is wrong:</p><pre class="code-block code-form">sed -i s/65002/65020/ /etc/bird/r2.conf</pre><pre class="code-block code-form">birdc configure</pre><p>On r2, there is a typed route, and BFD is too slow:</p><pre class="code-block code-form">ip route del 10.7.1.0/24 via 10.7.12.1</pre><pre class="code-block code-form">sed -i s/2000/200/ /etc/bird/bfd.conf</pre><pre class="code-block code-form">birdc configure</pre><p>On r1, BFD is off for the session with r2:</p><pre class="code-block code-form">sed -i s/off/on/ /etc/bird/r2.conf</pre><pre class="code-block code-form">birdc configure</pre><p>If you have changed something else before, choose <strong>Reset network</strong> first.</p>',
-    passed: 'Part 1 is done. When the switch breaks, the way through r3 takes over within a second.',
+    passed: 'When the switch breaks, the way through r3 takes over within a second.',
   },
   question: {
     // The option alone, or in a whole command.

@@ -90,9 +90,9 @@ IP address                Interface  State      Since         Interval  Timeout
 <thead><tr><th>Words</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><em>interval 200 ms</em></td><td>Send a packet every 200 milliseconds, which is 0.2 seconds.</td></tr>
-<tr><td><em>multiplier 3</em></td><td>Three missing packets in a row are too many. So the timeout is 0.6 seconds. BIRD sends each packet a little early, by chance, so it can also be less.</td></tr>
+<tr><td><em>multiplier 3</em></td><td>Three missing packets in a row are too many. So the timeout is 0.6 seconds.</td></tr>
 </tbody>
-</table></div><p>The file about r2 has a new last line, <em>bfd on;</em>. With it, the BGP session asks BFD to watch this neighbour. r2 has the same line in its file about r1.</p><p><strong>After the failure,</strong> r1 has another message for its session with r2 than in 21.2. It is <em>Error: BFD session down</em>.</p><h3>Watch for</h3><p>Shorter is not always better. With 50 milliseconds, the timeout is 0.15 seconds. A busy router can be late by so much, and then its neighbour gives up a link that is fine.</p>
+</table></div><p>The timeout counts from the last packet that came. That was up to 0.2 seconds before the switch broke. So the routers noticed 0.4 to 0.6 seconds after it broke, and in the run above 4 pings were lost.</p><p>The file about r2 has a new last line, <em>bfd on;</em>. With it, the BGP session asks BFD to watch this neighbour. r2 has the same line in its file about r1.</p><p><strong>After the failure,</strong> r1 has another message for its session with r2 than in 21.2. It is <em>Error: BFD session down</em>.</p><h3>Watch for</h3><p>Shorter is not always better. With 50 milliseconds, the timeout is 0.15 seconds. A busy router can be late by so much, and then its neighbour gives up a link that is fine.</p>
 <p class="takeaway"><strong>Remember:</strong> BFD sends many small packets a second, so two routers notice in less than a second that a link is silent.</p>
 </div>
 <details class="lesson-try" open>

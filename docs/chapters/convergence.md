@@ -92,7 +92,7 @@ PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
 rtt min/avg/max/mdev = 1.299/2.385/22.800/1.811 ms
 ```
 
-> The numbers in your output are a little different. Each lost ping stands for 0.02 seconds. Take the number of *received* pings away from 500, and multiply by 0.02. In the run above, 8 pings are missing, and that is 0.16 seconds without a connection.
+> The numbers in your output are a little different. Each lost ping stands for 0.02 seconds. Take the number of *received* pings away from 500, and multiply by 0.02. In the run above, 8 pings are missing. That is 0.16 seconds, so about 0.2 seconds without a connection.
 >
 > On a slow computer, two more words can stand in the output. *+1 errors* means that a router sent an error message in place of a reply. *pipe 2* means that two pings were on the way at the same time.
 >
@@ -100,7 +100,7 @@ rtt min/avg/max/mdev = 1.299/2.385/22.800/1.811 ms
 >
 > 1. r1's end of the link went off first. Linux on r1 told BIRD so. BIRD ended the session with r2, and threw away every route that it had from r2.
 > 2. For the network of the server, BIRD on r1 had a second route all the time: the one from r3. It gave this one to Linux. From now on, the pings got to the server again.
-> 3. For 0.2 seconds more, r2's end was up. r2 had not noticed anything, and sent the replies over the dead link. They were lost.
+> 3. For about 0.2 seconds more, r2's end was up. r2 had not noticed anything, and sent the replies over the dead link. They were lost.
 > 4. Then r2's end went off, and r2 changed over in the same way.
 >
 > So for a short time the two routers did not agree. The time until all routers have ways again that fit together is called **convergence**. When it is over, the network has *converged*.
@@ -533,7 +533,9 @@ rtt min/avg/max/mdev = 1.150/3.349/21.000/3.539 ms
 > | Words | Meaning |
 > |---|---|
 > | `interval 200 ms` | Send a packet every 200 milliseconds, which is 0.2 seconds. |
-> | `multiplier 3` | Three missing packets in a row are too many. So the timeout is 0.6 seconds. BIRD sends each packet a little early, by chance, so it can also be less. |
+> | `multiplier 3` | Three missing packets in a row are too many. So the timeout is 0.6 seconds. |
+>
+> The timeout counts from the last packet that came. That was up to 0.2 seconds before the switch broke. So the routers noticed 0.4 to 0.6 seconds after it broke, and in the run above 4 pings were lost.
 >
 > The file about r2 has a new last line, *bfd on;*. With it, the BGP session asks BFD to watch this neighbour. r2 has the same line in its file about r1.
 >
@@ -980,7 +982,7 @@ Hints:
 | `r2-has-the-planned-interval` fails | The times of BFD on r2 are not those of the plan. Read its file for BFD, and compare. |
 | Any other result | All files are as planned now. But BIRD reads a file only when you tell it to. On each router whose file you changed, run this: `birdc configure`. Then count to ten, and choose **Check** again. If that does not help, choose **Reset network**. |
 
-Passed: "Right. Part 1 is done. When the switch breaks, the way through r3 takes over within a second."
+Passed: "Right. When the switch breaks, the way through r3 takes over within a second."
 
 Answer (shown after three wrong checks):
 
@@ -1082,7 +1084,7 @@ node bench/first-network.mjs --steps ./convergence-steps.mjs 21.1 21.1-fix 21.1-
 ```
 
 - **Every section of the steps file gave what it expects,** three at a time: 18 sections. They have the outputs, each fix, wrong answers that a hint names, other right answers, and the commands of each example on the network to fix, which do not mend it.
-- **How many pings are lost,** in guests at full speed with two others beside them: 9 and 11 of 500 in 21.1; 61, 67 and 73 of 150 in 21.2, and 72 and 89 in an earlier run; 4 and 5 of 150 in 21.3; 30 and 34 of 100 in 21.4. With 90 seconds, all pings after the third second were lost.
+- **How many pings are lost,** in guests at full speed with two others beside them: 8, 9 and 11 of 500 in 21.1; 61, 67 and 73 of 150 in 21.2, and 72 and 89 in an earlier run; 4 and 5 of 150 in 21.3; 30 and 34 of 100 in 21.4. With 90 seconds, all pings after the third second were lost.
 - **At a quarter of the speed** (Chromium's own CPU throttling, rate 4): 10 and 11 of 500 in 21.1, before the two ends went off one after the other; 79, 69 and 82 of 150 in 21.2; 5, 6 and 5 of 150 in 21.3.
 - **The shortest interval of BFD.** At a quarter of the speed, with birdc and traceroute running beside it, sessions with 200 and with 300 milliseconds stayed up from start to end. With 100 and with 50 milliseconds they went down and came up again.
 - **Two neighbours use the shorter hold time:** with 9 on one side and 90 on the other, BIRD says 9 on both.
