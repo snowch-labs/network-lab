@@ -116,9 +116,14 @@ export const removeOldCopy = () => globalThis.caches?.delete(OLD_CACHE).catch(()
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 // Whether the course's caches have the file: the saved copy, or the files kept from visits.
+// A copy of the lessons counts only once it is complete (course-copy.mjs marks it so):
+// the worker never reads one that a save left half done.
+const MARK = new URL('__saved__', ROOT).href;
 async function stored(url) {
   for (const name of await caches.keys()) {
-    if (name.startsWith(PREFIX) && name !== OLD_CACHE && await caches.match(url, {cacheName: name})) return true;
+    if (!name.startsWith(PREFIX) || name === OLD_CACHE) continue;
+    if (name.startsWith(PREFIX + 'lessons-') && !await caches.match(MARK, {cacheName: name})) continue;
+    if (await caches.match(url, {cacheName: name})) return true;
   }
   return false;
 }
