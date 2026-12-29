@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "5f5216b0a007ea0c82050d9dab7e9cc468a87318276a69d8d01568339a2fddd3",
+ "id": "fcb942d63e34809b357f697ecc166daf0280400a0ca916a53d3ae50fc2d2a298",
  "runtime": null,
- "bytes": 58024242,
+ "bytes": 58091327,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -266,8 +266,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 30706,
-   "sha256": "36161d6879dd09da83d93f5cbd00ffb3863699b6ebbfeca42f3a7f585f9f0a95"
+   "bytes": 30754,
+   "sha256": "2decdf2ca6fd4bffb3cc7de5de52e91ebc8050a49f9567cc9eae9db52b027a2c"
   },
   {
    "path": "lab.mjs",
@@ -4065,6 +4065,11 @@
    "sha256": "00058b6d36803c7bc3e15d1b62d6ea89db64773a1e0335309489c369e317b2e1"
   },
   {
+   "path": "networks/two-machines.tar.gz",
+   "bytes": 14059,
+   "sha256": "ddefcfeedd21c347fbe953824ba1f9926ba44f3c7127c2792388cf92ca570faf"
+  },
+  {
    "path": "networks/two-routers.tar.gz",
    "bytes": 6282,
    "sha256": "8a78dc07418ba754dab78e856322d281839f02f6307c9218ba0f412d99192f8e"
@@ -4198,6 +4203,16 @@
    "path": "projects/small-office/project-steps.mjs",
    "bytes": 13684,
    "sha256": "14cb108d4804310f532abd457454fe3731c1acf4925af7ff88b961b0fce404da"
+  },
+  {
+   "path": "projects/two-machines/index.html",
+   "bytes": 32924,
+   "sha256": "89b410b3e4d4cceda1bdeff1ea28c53ee641c54d8f62502bc0ca00052dcc36c2"
+  },
+  {
+   "path": "projects/two-machines/project-steps.mjs",
+   "bytes": 20054,
+   "sha256": "f3db1af23a738ae4d61e1cbdacddc54c50b7efba3d1959ad0b7d87cea73853e4"
   },
   {
    "path": "shell/LICENSE.txt",
