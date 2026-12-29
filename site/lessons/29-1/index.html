@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>29.1 Twelve visitors and three servers · Chapter 29 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=172651fb5b52">
+<link rel="stylesheet" href="../../shell/app-status.css?v=172651fb5b52">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=172651fb5b52">
+<link rel="stylesheet" href="../../network-lab.css?v=172651fb5b52">
+<script src="../../theme.js?v=172651fb5b52"></script>
+<script src="../machine/libv86.js?v=172651fb5b52"></script>
+<script type="module" src="lesson.mjs?v=172651fb5b52"></script>
+<script type="module" src="../../app.mjs?v=172651fb5b52"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/load-balancing/">Chapter 29: Anycast and load balancing</a> <span>Lesson 1 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="load-balancing-1">
+<h1 aria-describedby="lesson-place">29.1 Twelve visitors and three servers</h1>
+<div class="intro">
+<p>Three web servers stand in one rack, behind leaf1. Each has an address of its own. All three also have the address 10.0.50.1, and each of them announces it to leaf1 with BGP. leaf1 uses all equally good ways, as in 27.2.</p><p>The host visitors stands for twelve computers, with the addresses 10.0.9.11 to 10.0.9.22. The file <code>/etc/visitors</code> tells curl what to do: each of the twelve asks for the page at 10.0.50.1, one after the other. With <code>-K</code>, curl takes its orders from a file. Each server puts its own name on its page.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Three servers, and one address that all of them have</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 416" role="img" aria-label="The twelve visitors, 10.0.9.11 to 10.0.9.22, are behind leaf1, which is AS 65001. In the rack behind leaf1 are web1 at 10.0.1.11, web2 at 10.0.1.12, web3 at 10.0.1.13. Each server has a second address: 10.0.50.1."><line class="net-wire" x1="206" y1="102" x2="206" y2="172"/><line class="net-wire" x1="206" y1="212" x2="58" y2="300"/><line class="net-wire" x1="206" y1="212" x2="206" y2="300"/><line class="net-wire" x1="206" y1="212" x2="354" y2="300"/><rect class="net-box" x="150" y="28" width="112" height="40" rx="8"/><text class="net-name" x="206" y="54" text-anchor="middle">visitors</text><text class="net-addr" x="206" y="86" text-anchor="middle">10.0.9.11 to 10.0.9.22</text><rect class="net-box" x="160" y="172" width="92" height="40" rx="8"/><text class="net-name" x="206" y="198" text-anchor="middle">leaf1</text><text class="net-addr" x="264" y="197" text-anchor="start">AS 65001</text><rect class="net-box" x="12" y="300" width="92" height="40" rx="8"/><text class="net-name" x="58" y="326" text-anchor="middle">web1</text><text class="net-addr" x="58" y="358" text-anchor="middle">10.0.1.11</text><text class="net-addr" x="58" y="376" text-anchor="middle">10.0.50.1</text><rect class="net-box" x="160" y="300" width="92" height="40" rx="8"/><text class="net-name" x="206" y="326" text-anchor="middle">web2</text><text class="net-addr" x="206" y="358" text-anchor="middle">10.0.1.12</text><text class="net-addr" x="206" y="376" text-anchor="middle">10.0.50.1</text><rect class="net-box" x="308" y="300" width="92" height="40" rx="8"/><text class="net-name" x="354" y="326" text-anchor="middle">web3</text><text class="net-addr" x="354" y="358" text-anchor="middle">10.0.1.13</text><text class="net-addr" x="354" y="376" text-anchor="middle">10.0.50.1</text><text class="net-label" x="206" y="404" text-anchor="middle">Each server has a second address</text></svg>
+<pre class="net-command code-form"><span class="net-on">on visitors:</span> curl -K /etc/visitors</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">Which servers send the twelve pages?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>One server sends all twelve</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>The three take turns: web1, web2, web3, web1, and so on</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>More than one of them, in no regular order</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> leaf1 has a way to this address through each server, and all the ways are equally good. For each visitor it picks one of them, by the two addresses in the packet.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> leaf1 does not count the visitors. It picks a server for each of them by the two addresses in the packet, and that gives no regular order.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> leaf1 has an equally good way through each server. For each visitor it picks one of them, by the two addresses in the packet.</template>
+<template data-feedback=""><strong>The answer is C.</strong> leaf1 has an equally good way through each server. For each visitor it picks one of them, by the two addresses in the packet.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on visitors, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">Hello, 10.0.9.11. This is web2.
+Hello, 10.0.9.12. This is web3.
+Hello, 10.0.9.13. This is web3.
+Hello, 10.0.9.14. This is web1.
+Hello, 10.0.9.15. This is web1.
+Hello, 10.0.9.16. This is web1.
+Hello, 10.0.9.17. This is web2.
+Hello, 10.0.9.18. This is web2.
+Hello, 10.0.9.19. This is web2.
+Hello, 10.0.9.20. This is web3.
+Hello, 10.0.9.21. This is web3.
+Hello, 10.0.9.22. This is web2.</pre><p>Your output can have other servers on the same lines. With only twelve visitors, the shares can be very unequal. With many thousands, each server gets about a third.</p><p><strong>To leaf1, three servers with one address look like three ways to one host.</strong> On leaf1:</p><pre class="code-block code-form">ip route</pre><pre class="output output-fixed">10.0.50.1 proto bird metric 32
+	nexthop via 10.0.1.11 dev eth0 weight 1
+	nexthop via 10.0.1.12 dev eth0 weight 1
+	nexthop via 10.0.1.13 dev eth0 weight 1</pre><p>The page leaves out the lines for leaf1's own networks. For a single address, Linux leaves out the /32. This is the list of 27.2, with a server at the end of each way in place of a spine. The receiver is always 10.0.50.1, so here the address of the visitor decides. The same visitor gets the same server again, as long as the list stays as it is.</p><p>An address that several hosts have, and that each of them announces, is called an <strong>anycast</strong> address. A packet to it gets to one of them.</p><p><strong>Why is this not the fault of 2.5?</strong> There, two hosts on one link had the same address, and both answered when ARP asked for it. Here nobody asks for 10.0.50.1 with ARP. leaf1 has a route for it, and sends the packet to 10.0.1.11, 10.0.1.12 or 10.0.1.13, which are three different addresses.</p><p><strong>Where the shared address is.</strong> It belongs to the server itself, and to none of its links. So it stands on <code>lo</code>, beside 127.0.0.1. On web1:</p><pre class="code-block code-form">ip addr show dev lo</pre><pre class="output output-fixed">1: lo: &lt;LOOPBACK,UP,LOWER_UP&gt; mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet 10.0.50.1/32 scope global lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever</pre><p>With <code>/32</code>, all 32 bits are fixed, so this network has one address only.</p><p><strong>The server speaks BGP itself.</strong> BIRD runs on it, as on a router. It announces the address that it finds on <code>lo</code>, and leaves out 127.0.0.1, which never leaves a host. On web1:</p><pre class="code-block code-form">cat /etc/bird/leaf1.conf</pre><pre class="output output-fixed">local as 65050;
+neighbor 10.0.1.1 as 65001;
+ipv4 { import none; export all; };</pre><p>The three servers share one AS number. They take no routes, because they send everything to leaf1, their gateway.</p><p><strong>Two kinds of load balancer.</strong> What shares the work out between servers is called a <strong>load balancer</strong>. The proxy in 16.5 was one for layer 7: it took each connection, read the request, and made a connection of its own to a server. leaf1 reads only the addresses, which are layer 3. It passes the packets on as they are, and knows nothing about pages. So it is fast, and the server sees the address of the visitor.</p><h3>Watch for</h3><p>Each server also needs an address of its own. BGP uses it for the session, and you need it to reach this one server.</p>
+<p class="takeaway"><strong>Remember:</strong> several servers can have one address when each of them announces it, and the router shares the visitors out between them.</p>
+</div>
+<details class="step-more"><summary>What do the lines in /etc/visitors mean?</summary>
+<dl class="flag-list">
+<dt>interface</dt><dd>The address of the visitor who asks. curl sends from this address.</dd>
+<dt>url</dt><dd>What this visitor asks for.</dd>
+<dt>next</dt><dd>Here the lines for the next visitor begin.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On visitors, let the twelve ask again. Does anyone get another server?<pre class="code-block code-form">curl -K /etc/visitors</pre></li>
+<li>On web1, look at the list of its requests. Whose addresses are in it?<pre class="code-block code-form">cat /var/log/nginx/access.log</pre></li>
+<li>On web3, stop BIRD. Count to three, and let the visitors ask again. Who serves those of web3 now?<pre class="code-block code-form">pkill bird</pre><pre class="code-block code-form">curl -K /etc/visitors</pre></li>
+<li>On web3, start BIRD again:<pre class="code-block code-form">bird</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 416" role="img" aria-label="The twelve visitors, 10.7.9.11 to 10.7.9.22, are behind leaf1, which is AS 65010. In the rack behind leaf1 are web1 at 10.7.1.11, web2 at 10.7.1.12, web3 at 10.7.1.13. By the plan, each server has a second address: 10.7.50.1/32."><line class="net-wire" x1="206" y1="102" x2="206" y2="172"/><line class="net-wire" x1="206" y1="212" x2="58" y2="300"/><line class="net-wire" x1="206" y1="212" x2="206" y2="300"/><line class="net-wire" x1="206" y1="212" x2="354" y2="300"/><rect class="net-box" x="150" y="28" width="112" height="40" rx="8"/><text class="net-name" x="206" y="54" text-anchor="middle">visitors</text><text class="net-addr" x="206" y="86" text-anchor="middle">10.7.9.11 to 10.7.9.22</text><rect class="net-box" x="160" y="172" width="92" height="40" rx="8"/><text class="net-name" x="206" y="198" text-anchor="middle">leaf1</text><text class="net-addr" x="264" y="197" text-anchor="start">AS 65010</text><rect class="net-box" x="12" y="300" width="92" height="40" rx="8"/><text class="net-name" x="58" y="326" text-anchor="middle">web1</text><text class="net-addr" x="58" y="358" text-anchor="middle">10.7.1.11</text><text class="net-addr" x="58" y="376" text-anchor="middle">10.7.50.1/32</text><rect class="net-box" x="160" y="300" width="92" height="40" rx="8"/><text class="net-name" x="206" y="326" text-anchor="middle">web2</text><text class="net-addr" x="206" y="358" text-anchor="middle">10.7.1.12</text><text class="net-addr" x="206" y="376" text-anchor="middle">10.7.50.1/32</text><rect class="net-box" x="308" y="300" width="92" height="40" rx="8"/><text class="net-name" x="354" y="326" text-anchor="middle">web3</text><text class="net-addr" x="354" y="358" text-anchor="middle">10.7.1.13</text><text class="net-addr" x="354" y="376" text-anchor="middle">10.7.50.1/32</text><text class="net-label" x="206" y="404" text-anchor="middle">By the plan, each server has a second address</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> web3 is new in this rack. Its web server runs, and so does BIRD. But not one visitor has come to web3 yet.</p><p><strong>Should work:</strong> leaf1 has a way to 10.7.50.1 through each of the three servers.</p>
+<ol class="step-how">
+<li>On leaf1, look at the sessions. Then see which servers announce the shared address:<pre class="code-block code-form">birdc show protocols</pre><pre class="code-block code-form">birdc show route for 10.7.50.1</pre></li>
+<li>BIRD on a server announces what it finds on <code>lo</code>. Compare web3 with another server:<pre class="code-block code-form">ip addr show dev lo</pre></li>
+<li>Mend web3:<pre class="code-block code-form">ip addr add ADDRESS/PREFIX dev INTERFACE</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 29.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/load-balancing/">Back to Chapter 29</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"curl.1","anchor":"K","note":"curl -K takes its options and addresses from a file."},{"page":"ip-address.8","anchor":"description","note":"ip addr shows, adds and takes away the addresses of a host."},{"page":"ip-route.8","anchor":"description","note":"ip route shows the routes of a host."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/load-balancing/">Chapter 29 lessons</a><a rel="next" href="../29-2/">29.2 One address in two cities</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The switches, routers and servers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each of them is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

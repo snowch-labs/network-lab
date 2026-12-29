@@ -1,0 +1,262 @@
+# The example of lesson 29.2. No fault.
+#
+#   visitors ---- r1 (Oslo) ------------- r2 (Rome) ---- pc
+#   10.0.9.11     |  AS 65001                |  AS 65002   10.0.8.10
+#   to .22       web1 10.0.1.11          web2 10.0.2.12
+#
+# Both servers have 10.0.50.1/24 on lo, and announce 10.0.50.0/24.
+version: 1
+name: svc-two-cities
+title: One address in two cities
+description: A server in Oslo and a server in Rome share an address. Two networks with an AS number each.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bird:
+    description: >-
+      speaks BGP. Its settings are in /etc/bird/bird.conf, and the lines about each neighbour in a short file with the name of this
+      neighbour, such as /etc/bird/web1.conf. On a router, /etc/bird/ways.conf says that equally good ways are all used. A server
+      announces the network of each address on its lo. It tries again after two seconds, so that nobody has to wait
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0 net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  website:
+    description: nginx, with one page that greets who asks, and says which server this is
+    private_dirs: [/etc/nginx/conf.d]
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  service-address:
+    description: this server has the address that all the servers share, on lo
+    start: 'ip addr add 10.0.50.1/24 dev lo'
+    stop: 'ip addr del 10.0.50.1/24 dev lo'
+    check: 'ip -4 -o addr show dev lo | grep -q "inet 10.0.50.1/24 "'
+  twelve:
+    description: this host has the addresses of twelve visitors
+    start: 'for i in $(seq 12 22); do ip addr add 10.0.9.$i/24 dev eth0; done'
+    stop: 'true'
+    check: '[ $(ip -4 -o addr show dev eth0 | wc -l) = 12 ]'
+  ready:
+    description: the network is ready when this router knows the way to every server
+    start: 'true'
+    stop: 'true'
+    check: '[ $(birdc show route for 10.0.50.1 | grep -c "unicast .*AS65050i") = 2 ]'
+
+networks:
+  oslo: {subnet: 10.0.1.0/24, description: "the servers in Oslo"}
+  rome: {subnet: 10.0.2.0/24, description: "the server in Rome"}
+  romans: {subnet: 10.0.8.0/24, description: "a visitor in Rome"}
+  users: {subnet: 10.0.9.0/24, description: "the visitors in Oslo"}
+  link12: {subnet: 10.0.12.0/24, description: "link between r1 and r2"}
+
+hosts:
+  web1:
+    description: a server in Oslo
+    networks: {oslo: 10.0.1.11}
+    gateway: 10.0.1.1
+    services: [service-address, website, bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this server. The lines about a neighbour are in a file with its name, such as r1.conf.
+          router id 10.0.0.101;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "lo";
+          }
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r1.conf";
+          }
+      /etc/bird/r1.conf:
+        content: |
+          local as 65050;
+          neighbor 10.0.1.1 as 65001;
+          ipv4 { import none; export all; };
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            return 200 "Hello, $remote_addr. This is web1, in Oslo.\n";
+          }
+  web2:
+    description: a server in Rome
+    networks: {rome: 10.0.2.12}
+    gateway: 10.0.2.1
+    services: [service-address, website, bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this server. The lines about a neighbour are in a file with its name, such as r2.conf.
+          router id 10.0.0.102;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "lo";
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r2.conf";
+          }
+      /etc/bird/r2.conf:
+        content: |
+          local as 65050;
+          neighbor 10.0.2.1 as 65002;
+          ipv4 { import none; export all; };
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            return 200 "Hello, $remote_addr. This is web2, in Rome.\n";
+          }
+  pc:
+    description: a visitor in Rome
+    networks: {romans: 10.0.8.10}
+    gateway: 10.0.8.1
+  r2:
+    description: the router in Rome
+    networks: {rome: 10.0.2.1, link12: 10.0.12.2, romans: 10.0.8.1}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as web2.conf.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth2";
+          }
+          protocol kernel {
+            include "/etc/bird/ways.conf";
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp web2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/web2.conf";
+          }
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r1.conf";
+          }
+      /etc/bird/ways.conf:
+        content: |
+          merge paths on;
+      /etc/bird/web2.conf:
+        content: |
+          local as 65002;
+          neighbor 10.0.2.12 as 65050;
+          ipv4 { import all; export none; };
+      /etc/bird/r1.conf:
+        content: |
+          local as 65002;
+          neighbor 10.0.12.1 as 65001;
+          ipv4 { import all; export all; };
+  r1:
+    description: the router in Oslo
+    networks: {oslo: 10.0.1.1, link12: 10.0.12.1, users: 10.0.9.1}
+    forwarding: true
+    services: [bird, ready]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as web1.conf.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth2";
+          }
+          protocol kernel {
+            include "/etc/bird/ways.conf";
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp web1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/web1.conf";
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r2.conf";
+          }
+      /etc/bird/ways.conf:
+        content: |
+          merge paths on;
+      /etc/bird/web1.conf:
+        content: |
+          local as 65001;
+          neighbor 10.0.1.11 as 65050;
+          ipv4 { import all; export none; };
+      /etc/bird/r2.conf:
+        content: |
+          local as 65001;
+          neighbor 10.0.12.2 as 65002;
+          ipv4 { import all; export all; };
+  visitors:
+    description: stands for the twelve visitors in Oslo
+    networks: {users: 10.0.9.11}
+    gateway: 10.0.9.1
+    services: [twelve]
+    files:
+      /etc/visitors:
+        content: |
+          interface = 10.0.9.11
+          url = http://10.0.50.1
+          next
+          interface = 10.0.9.12
+          url = http://10.0.50.1
+          next
+          interface = 10.0.9.13
+          url = http://10.0.50.1
+          next
+          interface = 10.0.9.14
+          url = http://10.0.50.1
+          next
+          interface = 10.0.9.15
+          url = http://10.0.50.1
+          next
+          interface = 10.0.9.16
+          url = http://10.0.50.1
+          next
+          interface = 10.0.9.17
+          url = http://10.0.50.1
+          next
+          interface = 10.0.9.18
+          url = http://10.0.50.1
+          next
+          interface = 10.0.9.19
+          url = http://10.0.50.1
+          next
+          interface = 10.0.9.20
+          url = http://10.0.50.1
+          next
+          interface = 10.0.9.21
+          url = http://10.0.50.1
+          next
+          interface = 10.0.9.22
+          url = http://10.0.50.1

@@ -1,0 +1,381 @@
+# The fix step of lesson 29.2: the server in Rome announces half of the network, 10.7.50.0/25, so everybody goes there.
+#
+#   visitors ---- r1 (Oslo) ------------- r2 (Rome) ---- pc
+#   10.7.9.11     |  AS 65010                |  AS 65020   10.7.8.10
+#   to .22       web1 10.7.1.11          web2 10.7.2.12
+#
+# Both servers have 10.7.50.1/24 on lo, and announce 10.7.50.0/24.
+version: 1
+name: svc-far-city
+title: Oslo asks, and Rome answers
+description: A server in Oslo and a server in Rome share an address. Two networks with an AS number each.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bird:
+    description: >-
+      speaks BGP. Its settings are in /etc/bird/bird.conf, and the lines about each neighbour in a short file with the name of this
+      neighbour, such as /etc/bird/web1.conf. On a router, /etc/bird/ways.conf says that equally good ways are all used. A server
+      announces the network of each address on its lo. It tries again after two seconds, so that nobody has to wait
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0 net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  website:
+    description: nginx, with one page that greets who asks, and says which server this is
+    private_dirs: [/etc/nginx/conf.d]
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  service-address:
+    description: this server has the address that all the servers share, on lo
+    start: 'ip addr add 10.7.50.1/24 dev lo'
+    stop: 'ip addr del 10.7.50.1/24 dev lo'
+    check: 'ip -4 -o addr show dev lo | grep -q "inet 10.7.50.1/24 "'
+  twelve:
+    description: this host has the addresses of twelve visitors
+    start: 'for i in $(seq 12 22); do ip addr add 10.7.9.$i/24 dev eth0; done'
+    stop: 'true'
+    check: '[ $(ip -4 -o addr show dev eth0 | wc -l) = 12 ]'
+  ready:
+    description: the network is ready when this router knows the way to every server
+    start: 'true'
+    stop: 'true'
+    check: '[ $(birdc show route for 10.7.50.1 | grep -c "unicast .*AS65060i") = 2 ]'
+
+networks:
+  oslo: {subnet: 10.7.1.0/24, description: "the servers in Oslo"}
+  rome: {subnet: 10.7.2.0/24, description: "the server in Rome"}
+  romans: {subnet: 10.7.8.0/24, description: "a visitor in Rome"}
+  users: {subnet: 10.7.9.0/24, description: "the visitors in Oslo"}
+  link12: {subnet: 10.7.12.0/24, description: "link between r1 and r2"}
+
+hosts:
+  web1:
+    description: a server in Oslo
+    networks: {oslo: 10.7.1.11}
+    gateway: 10.7.1.1
+    services: [service-address, website, bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this server. The lines about a neighbour are in a file with its name, such as r1.conf.
+          router id 10.0.0.101;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "lo";
+          }
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r1.conf";
+          }
+      /etc/bird/r1.conf:
+        content: |
+          local as 65060;
+          neighbor 10.7.1.1 as 65010;
+          ipv4 { import none; export all; };
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            return 200 "Hello, $remote_addr. This is web1, in Oslo.\n";
+          }
+  web2:
+    description: a server in Rome
+    networks: {rome: 10.7.2.12}
+    gateway: 10.7.2.1
+    services: [service-address, website, bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this server. The lines about a neighbour are in a file with its name, such as r2.conf.
+          router id 10.0.0.102;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "lo";
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r2.conf";
+          }
+      /etc/bird/r2.conf:
+        content: |
+          local as 65060;
+          neighbor 10.7.2.1 as 65020;
+          ipv4 { import none; export all; };
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            return 200 "Hello, $remote_addr. This is web2, in Rome.\n";
+          }
+  pc:
+    description: a visitor in Rome
+    networks: {romans: 10.7.8.10}
+    gateway: 10.7.8.1
+  r2:
+    description: the router in Rome
+    networks: {rome: 10.7.2.1, link12: 10.7.12.2, romans: 10.7.8.1}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as web2.conf.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth2";
+          }
+          protocol kernel {
+            include "/etc/bird/ways.conf";
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp web2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/web2.conf";
+          }
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r1.conf";
+          }
+      /etc/bird/ways.conf:
+        content: |
+          merge paths on;
+      /etc/bird/web2.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.2.12 as 65060;
+          ipv4 { import all; export none; };
+      /etc/bird/r1.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.12.1 as 65010;
+          ipv4 { import all; export all; };
+  r1:
+    description: the router in Oslo
+    networks: {oslo: 10.7.1.1, link12: 10.7.12.1, users: 10.7.9.1}
+    forwarding: true
+    services: [bird, ready]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as web1.conf.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth2";
+          }
+          protocol kernel {
+            include "/etc/bird/ways.conf";
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp web1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/web1.conf";
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r2.conf";
+          }
+      /etc/bird/ways.conf:
+        content: |
+          merge paths on;
+      /etc/bird/web1.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.1.11 as 65060;
+          ipv4 { import all; export none; };
+      /etc/bird/r2.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.12.2 as 65020;
+          ipv4 { import all; export all; };
+  visitors:
+    description: stands for the twelve visitors in Oslo
+    networks: {users: 10.7.9.11}
+    gateway: 10.7.9.1
+    services: [twelve]
+    files:
+      /etc/visitors:
+        content: |
+          interface = 10.7.9.11
+          url = http://10.7.50.1
+          next
+          interface = 10.7.9.12
+          url = http://10.7.50.1
+          next
+          interface = 10.7.9.13
+          url = http://10.7.50.1
+          next
+          interface = 10.7.9.14
+          url = http://10.7.50.1
+          next
+          interface = 10.7.9.15
+          url = http://10.7.50.1
+          next
+          interface = 10.7.9.16
+          url = http://10.7.50.1
+          next
+          interface = 10.7.9.17
+          url = http://10.7.50.1
+          next
+          interface = 10.7.9.18
+          url = http://10.7.50.1
+          next
+          interface = 10.7.9.19
+          url = http://10.7.50.1
+          next
+          interface = 10.7.9.20
+          url = http://10.7.50.1
+          next
+          interface = 10.7.9.21
+          url = http://10.7.50.1
+          next
+          interface = 10.7.9.22
+          url = http://10.7.50.1
+
+faults:
+  other-prefix:
+    description: the shared address on web2 has /25
+    apply:
+      - {host: web2, run: 'ip addr del 10.7.50.1/24 dev lo; ip addr add 10.7.50.1/25 dev lo'}
+      - {host: r1, run: 'for i in $(seq 100); do ip route show 10.7.50.0/25 | grep -q "via 10[.]7[.]12[.]2 " && exit 0; sleep 0.2; done; exit 1'}
+    revert:
+      - {host: web2, run: 'ip addr del 10.7.50.1/25 dev lo; ip addr add 10.7.50.1/24 dev lo'}
+
+checks:
+  oslo-answers-oslo:
+    description: the twelve visitors in Oslo all get the page of web1. Waits up to three seconds
+    host: visitors
+    run: 'for i in $(seq 4); do [ "$(timeout $((2 * LAB_TIMEOUT_SCALE)) curl -s -K /etc/visitors | grep -c "This is web1, in Oslo")" = 12 ] && exit 0; sleep 0.5; done; exit 1'
+    timeout: 90
+    expect: {status: 0}
+  rome-answers-rome:
+    description: the pc in Rome gets the page of web2
+    host: pc
+    run: 'timeout $((2 * LAB_TIMEOUT_SCALE)) curl -s http://10.7.50.1'
+    timeout: 60
+    expect: {contains: "This is web2, in Rome"}
+  r1-still-knows-the-way-to-rome:
+    description: r1 has the whole network of the service from r2
+    host: r1
+    run: 'for i in $(seq 6); do birdc show route protocol r2 | grep -q "^10[.]7[.]50[.]0/24" && exit 0; sleep 0.5; done; exit 1'
+    timeout: 30
+    expect: {status: 0}
+  web1-has-the-planned-address:
+    description: web1 has the shared address on lo, with /24, and no other
+    host: web1
+    run: '[ "$(ip -4 -o addr show dev lo | grep -v "inet 127[.]" | grep -o "inet [0-9./]*")" = "inet 10.7.50.1/24" ] && [ -z "$(ip -4 -o addr show dev eth0 | grep "inet 10[.]7[.]50[.]1/")" ]'
+    timeout: 20
+    expect: {status: 0}
+  web2-has-the-planned-address:
+    description: web2 has the shared address on lo, with /24, and no other
+    host: web2
+    run: '[ "$(ip -4 -o addr show dev lo | grep -v "inet 127[.]" | grep -o "inet [0-9./]*")" = "inet 10.7.50.1/24" ] && [ -z "$(ip -4 -o addr show dev eth0 | grep "inet 10[.]7[.]50[.]1/")" ]'
+    timeout: 20
+    expect: {status: 0}
+  web2-has-the-half:
+    description: web2 has the shared address on lo with /25
+    host: web2
+    run: 'ip -4 -o addr show dev lo | grep -q "inet 10[.]7[.]50[.]1/25 "'
+    timeout: 20
+    expect: {status: 0}
+  web2-has-the-whole:
+    description: web2 has the shared address on lo with /24
+    host: web2
+    run: 'ip -4 -o addr show dev lo | grep -q "inet 10[.]7[.]50[.]1/24 "'
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-r1:
+    description: no route on r1 was typed
+    host: r1
+    run: '[ -z "$(ip route show proto boot)" ]'
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-r2:
+    description: no route on r2 was typed
+    host: r2
+    run: '[ -z "$(ip route show proto boot)" ]'
+    timeout: 20
+    expect: {status: 0}
+  r1-has-no-service-address:
+    description: r1 does not have the address of the servers
+    host: r1
+    run: '[ -z "$(ip -4 -o addr show | grep "inet 10[.]7[.]50[.]1/")" ]'
+    timeout: 20
+    expect: {status: 0}
+  r2-has-no-service-address:
+    description: r2 does not have the address of the servers
+    host: r2
+    run: '[ -z "$(ip -4 -o addr show | grep "inet 10[.]7[.]50[.]1/")" ]'
+    timeout: 20
+    expect: {status: 0}
+  visitors-have-no-service-address:
+    description: visitors does not have the address of the servers
+    host: visitors
+    run: '[ -z "$(ip -4 -o addr show | grep "inet 10[.]7[.]50[.]1/")" ]'
+    timeout: 20
+    expect: {status: 0}
+  web1-page-runs:
+    description: the web server runs on web1
+    host: web1
+    run: 'ss -Hlnt "sport = :80" | grep -q LISTEN'
+    timeout: 20
+    expect: {status: 0}
+  web2-page-runs:
+    description: the web server runs on web2
+    host: web2
+    run: 'ss -Hlnt "sport = :80" | grep -q LISTEN'
+    timeout: 20
+    expect: {status: 0}
+  r1-runs-bird:
+    description: BIRD runs on r1
+    host: r1
+    run: 'pgrep -x bird'
+    timeout: 20
+    expect: {status: 0}
+  r2-runs-bird:
+    description: BIRD runs on r2
+    host: r2
+    run: 'pgrep -x bird'
+    timeout: 20
+    expect: {status: 0}
+  web1-runs-bird:
+    description: BIRD runs on web1
+    host: web1
+    run: 'pgrep -x bird'
+    timeout: 20
+    expect: {status: 0}
+  web2-runs-bird:
+    description: BIRD runs on web2
+    host: web2
+    run: 'pgrep -x bird'
+    timeout: 20
+    expect: {status: 0}

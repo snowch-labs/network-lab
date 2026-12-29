@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "1238b404511f8116cc38a1991c875f426cddb2eb4ebc34925f8cbd8e9e6a6ef2",
+ "id": "8b47c26d214d0283b26c41d877d18d41e6a80ef9182bb85f03b696b5529029be",
  "runtime": null,
- "bytes": 46023072,
+ "bytes": 53259392,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -77,7 +77,22 @@
   {
    "path": "chapters/icmp-mtu/index.html",
    "bytes": 4744,
-   "sha256": "fdb9a605a80225b70d682e8bdb2596422ed426ae8e90b9af4c82f75bee05eb3b"
+   "sha256": "8b16bb18d96a1cd6426f7f5b2667f41c092cfe87e6f15932df8fdb4b945edb17"
+  },
+  {
+   "path": "chapters/ipv6/index.html",
+   "bytes": 5589,
+   "sha256": "9561bf073b26a3500497992e8dc03ab1e61a85e9340530687766182c2bdb5bd2"
+  },
+  {
+   "path": "chapters/load-balancing/index.html",
+   "bytes": 4541,
+   "sha256": "c05936e5a0b6595c085f73f3733aefc7532617f6b34104d59c2e3dc183bf6ead"
+  },
+  {
+   "path": "chapters/namespaces/index.html",
+   "bytes": 4733,
+   "sha256": "18bf2a6e25da31ea9ad910d60dc6a4c35da1d246bcca43e23cda04b8accc364c"
   },
   {
    "path": "chapters/nat/index.html",
@@ -117,7 +132,7 @@
   {
    "path": "course.json",
    "bytes": 43,
-   "sha256": "56a48016eef6641ca31e3f3925288d150a829fa0992df15d192cd686d3923420"
+   "sha256": "51a333455b4953a2d6e7097b136d23938254c61115c687347e481b0303662e86"
   },
   {
    "path": "home.mjs",
@@ -136,8 +151,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 19809,
-   "sha256": "ebe9157f1ff48f98e90b0d4271f81db9cf553a6dd40209432b5330cd2bf9684b"
+   "bytes": 23808,
+   "sha256": "396bdb7777124ffc07fe9e70176a74d89cbe8f49fb60ceafcedb3b474b07faec"
   },
   {
    "path": "lab.mjs",
@@ -800,6 +815,46 @@
    "sha256": "31f4f3b140a3b2ec27ad258a81cece529fa218c0805e306dadb3bf8d6bbf4112"
   },
   {
+   "path": "lessons/29-1/index.html",
+   "bytes": 19267,
+   "sha256": "05514427e44b113bdbc52aa5e57b6acc21addee87c6b00d2ad42adc8daf59497"
+  },
+  {
+   "path": "lessons/29-1/lesson.mjs",
+   "bytes": 4482,
+   "sha256": "7163a7d8dd34f962883a47e9eba533a64bb449de4cbd8acf798a3a9b1214d877"
+  },
+  {
+   "path": "lessons/29-2/index.html",
+   "bytes": 18846,
+   "sha256": "b1687e560c1062d1ae16666d2542efc5d03b4778bdb650a5c18b242d46274ec1"
+  },
+  {
+   "path": "lessons/29-2/lesson.mjs",
+   "bytes": 4515,
+   "sha256": "326040fe86487beafb7b673a196258de39afb2677461d000829036f2cb7dc382"
+  },
+  {
+   "path": "lessons/29-3/index.html",
+   "bytes": 17598,
+   "sha256": "c8cbcabece60e0e956f60b5a0aa4ec1b758a6916ac6c1d9677c427970b10c992"
+  },
+  {
+   "path": "lessons/29-3/lesson.mjs",
+   "bytes": 4432,
+   "sha256": "3affa1bb2d28017bf09e168d2271c0f767859b5a612bdbbc053772c0863377e4"
+  },
+  {
+   "path": "lessons/29-task/index.html",
+   "bytes": 9984,
+   "sha256": "fef6f6869d006200a7d90191c41f219efc6f719d86efa4e5882293f64744e272"
+  },
+  {
+   "path": "lessons/29-task/lesson.mjs",
+   "bytes": 8730,
+   "sha256": "d3f195192af5249fbf4ee5700b6f8f62312279a6cd1b5fb81ea5314378678feb"
+  },
+  {
    "path": "lessons/3-1/index.html",
    "bytes": 14636,
    "sha256": "3aeff556d1afb0d6e3b81e7a8cf82c397555dbc508cfe9536a46b20ad5cc0bc0"
@@ -1226,8 +1281,8 @@
   },
   {
    "path": "manuals/index.html",
-   "bytes": 6915,
-   "sha256": "8a5679d30f497586b9d216c50ec2ff1adc47637b55bb1d0f9b5037f04e1bd78f"
+   "bytes": 8074,
+   "sha256": "18c06b739e0251e5a561a36fd89ff2da02f79cf9f268754c5c3895eeaf0c9c80"
   },
   {
    "path": "manuals/index.json",
@@ -2838,6 +2893,41 @@
    "path": "networks/subnets-wrong-half.tar.gz",
    "bytes": 5913,
    "sha256": "da5e9c32aac31cd513353a0ff38c7e70e3502c7d5b3b1d15118d260c991b98fb"
+  },
+  {
+   "path": "networks/svc-far-city.tar.gz",
+   "bytes": 9500,
+   "sha256": "9ae115f11207302d3898687d460702255a1305748824be4033b773d71d3bf1df"
+  },
+  {
+   "path": "networks/svc-idle-server.tar.gz",
+   "bytes": 8998,
+   "sha256": "80c896465cbe679619a29ebefaccfd39f83ddfc10f3e894ae34aaae8d3116370"
+  },
+  {
+   "path": "networks/svc-page-off.tar.gz",
+   "bytes": 7167,
+   "sha256": "64e0590a216f06409595664ca0c85637445bc1cff512c1b0ce02151107c77291"
+  },
+  {
+   "path": "networks/svc-task.tar.gz",
+   "bytes": 10433,
+   "sha256": "f4f52de7212f8f4fb12edb4560af0ca0db0328f069a2192a89c102b41625635a"
+  },
+  {
+   "path": "networks/svc-three-servers.tar.gz",
+   "bytes": 7038,
+   "sha256": "59f4e008ec00a8f0d2db82f0c677f7b377737e0523dad3d753f57f9e4b35e835"
+  },
+  {
+   "path": "networks/svc-two-cities.tar.gz",
+   "bytes": 7525,
+   "sha256": "3cb5448fe70d11027e9e601ffd4b9e2dd9cb719a61d5cca6e4bce6131bd7a08f"
+  },
+  {
+   "path": "networks/svc-wrong-question.tar.gz",
+   "bytes": 8855,
+   "sha256": "02ccd84bdf27d8ec0c225d2050886bcd8987649207db636aa3843ded5f8da3c3"
   },
   {
    "path": "networks/switch-cable-loop.tar.gz",
