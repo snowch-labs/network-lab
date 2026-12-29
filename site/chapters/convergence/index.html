@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 21: Failure and convergence · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=7e68ed89e46f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=7e68ed89e46f">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=7e68ed89e46f">
+<link rel="stylesheet" href="../../network-lab.css?v=7e68ed89e46f">
+<script src="../../theme.js?v=7e68ed89e46f"></script>
+<script type="module" src="../../app.mjs?v=7e68ed89e46f"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 21: Failure and convergence</h1>
+<p class="lead">Break a network while packets are on the way, and measure how long it takes until they get through again.</p>
+<p>All four lessons and the chapter task are online.</p>
+<ol class="lessons">
+<li data-lesson="convergence-1"><a href="../../lessons/21-1/"><span class="tick" aria-hidden="true"></span><span class="n">21.1</span> <span class="what"><span class="name">The link goes off while the pc pings</span> <span class="objective">Count the pings that get lost when a link goes off and a second way is ready.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="convergence-2"><a href="../../lessons/21-2/"><span class="tick" aria-hidden="true"></span><span class="n">21.2</span> <span class="what"><span class="name">Both ends of the link stay up</span> <span class="objective">Let a switch between two routers break, and count the lost pings.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="convergence-3"><a href="../../lessons/21-3/"><span class="tick" aria-hidden="true"></span><span class="n">21.3</span> <span class="what"><span class="name">Five packets a second</span> <span class="objective">Break the same switch again, on a network whose routers send each other five small packets a second.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="convergence-4"><a href="../../lessons/21-4/"><span class="tick" aria-hidden="true"></span><span class="n">21.4</span> <span class="what"><span class="name">One gateway address, two routers</span> <span class="objective">Switch off the router that has the address of the gateway, and count the lost pings.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="convergence-task"><a href="../../lessons/21-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Back within a second</span> <span class="objective">Make a network ready for the day when its switch breaks, and find an option in the manual.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

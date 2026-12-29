@@ -535,16 +535,23 @@ Linux limits how often a router says that it has no route, so traceroute prints 
 
 ### 21. Failure and convergence
 
-21.4 was added on 2026-12-28. The routers find each other by multicast (17.1). The program for VRRP is
-keepalived, in the guest since the machine of chapter 24.
+New commands: `ping -i SECONDS` and `birdc show protocols NAME` (21.1), `birdc show bfd sessions` (21.3), `keepalived` (21.4). New words: convergence (21.1), hold time and *keepalive* of BGP (21.2), BFD (21.3), VRRP and virtual router ID (21.4). In the files for BIRD: `hold time` (21.2), `bfd on`, `interval` and `multiplier` (21.3).
+In the file for keepalived: `vrrp_instance`, `interface`, `virtual_router_id`, `priority`, `advert_int` and `virtual_ipaddress` (21.4). New messages: *BGP Error: Hold timer expired* (21.2) and *Error: BFD session down* (21.3). The option `-O` of ping is the answer of the task's manual question.
+**Online**, from [chapters/convergence.md](chapters/convergence.md).
+
+Relies on: ping and its summary (1.2), interfaces (1.3, 1.4), `ping -q` and the manual (2.1), tcpdump and `ip neigh` (2.2, 2.3), a switch (4.1), `ip route` (5.1), `traceroute` (5.3), a route back (5.5), `ip route del` (6.1), `metric` (6.2), `cat`, `sed -i` and `pkill` (8.2), address translation (9.1), multicast and BIRD (17.1, 17.2),
+hello and dead time (17.4), BGP sessions and their messages (18.1, 18.2), and a file for each neighbour and the second way (19.1, 19.2). Nothing of chapters 12 to 16 and 20.
+
+Tried in the guest: BFD with 200 milliseconds stays up in a browser at a quarter of its speed, and with 100 it does not. BIRD works out the routes of OSPF only once a second, so these networks use BGP. A program of the scenario breaks the network three seconds after fast pings begin, and mends it after 25 seconds, because the terminal runs one command at a time.
+Lost pings with a fixed time between them measure a failure on a slow phone too. Debian's keepalived needs 28 MB of libraries: the guest has one that `build-min.sh` builds from Debian's source, and it needs only libc.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 21.1 Cutting a link | Measured: under a second when the link goes down | Predict the path afterwards |
-| 21.2 A silent failure | Hold timers: the link stays up but nothing passes | Shorten the timers |
-| 21.3 Faster detection | BFD | Turn BFD on |
-| 21.4 A second gateway takes over | Hosts have one gateway address. Two routers can share it: one holds it, and the other takes it over when the first one fails (VRRP) | The two routers have different VRRP numbers (virtual router ID), so neither knows of the other, and both hold the address at once: give them the same number |
-| Task | Make a network recover from a link failure within one second | |
+| 21.1 The link goes off while the pc pings | A router that sees its own link go off changes to its next best way in a fraction of a second | A typed route over the dead link wins over BIRD's route |
+| 21.2 Both ends of the link stay up | A switch between the routers breaks without a sign: only the hold time notices | The routers wait 90 seconds: shorten the time |
+| 21.3 Five packets a second | BFD: three missing packets in a row, and BGP ends the session at once | BFD is on at one of the two routers only |
+| 21.4 One gateway address, two routers | Hosts have one gateway address. With VRRP one router holds it, and the other takes it over when it hears nothing more from the first one | The two routers have different virtual router IDs, so both hold the address at once: give them the same number |
+| Task | Make a network ready for the day when its switch breaks, so that the pc has its replies again within a second. Then find in the manual the option of ping that reports a missing reply | |
 
 ---
 

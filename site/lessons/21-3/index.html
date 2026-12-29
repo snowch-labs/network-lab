@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>21.3 Five packets a second · Chapter 21 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=78ffadbf7695">
+<link rel="stylesheet" href="../../shell/app-status.css?v=78ffadbf7695">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=78ffadbf7695">
+<link rel="stylesheet" href="../../network-lab.css?v=78ffadbf7695">
+<script src="../../theme.js?v=78ffadbf7695"></script>
+<script src="../machine/libv86.js?v=78ffadbf7695"></script>
+<script type="module" src="lesson.mjs?v=78ffadbf7695"></script>
+<script type="module" src="../../app.mjs?v=78ffadbf7695"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/convergence/">Chapter 21: Failure and convergence</a> <span>Lesson 3 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="convergence-3">
+<h1 aria-describedby="lesson-place">21.3 Five packets a second</h1>
+<div class="intro">
+<p>This is the network of 21.2, with the same switch between r1 and r2. BGP has the same hold time of nine seconds.</p><p>But r1 and r2 also speak <strong>BFD</strong> now. With it, they do only one thing: each sends the other one a tiny packet, five times a second, to say that it is still there.</p><p>The pc sends 150 pings, ten in a second. Three seconds after the first one, the switch breaks again. The interfaces stay up.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The same network, and BFD between r1 and r2</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 350" role="img" aria-label="The pc, at 10.0.1.10, is behind r1, and the server, at 10.0.2.10, is behind r2. There are two ways between r1 and r2. The short one goes from 10.0.12.1 on eth1 of r1 through a switch to 10.0.12.2 on eth1 of r2. The long one goes through r3, which has 10.0.13.3 towards r1 and 10.0.23.3 towards r2. r1 and r2 speak BFD over the short way."><line class="net-wire" x1="58" y1="94" x2="58" y2="126"/><line class="net-wire" x1="354" y1="94" x2="354" y2="126"/><line class="net-wire" x1="104" y1="146" x2="160" y2="146"/><line class="net-wire" x1="252" y1="146" x2="308" y2="146"/><line class="net-wire" x1="104" y1="160" x2="162" y2="262"/><line class="net-wire" x1="250" y1="262" x2="308" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.10</text><rect class="net-box" x="12" y="126" width="92" height="40" rx="8"/><text class="net-name" x="58" y="152" text-anchor="middle">r1</text><rect class="net-box" x="308" y="126" width="92" height="40" rx="8"/><text class="net-name" x="354" y="152" text-anchor="middle">r2</text><rect class="net-box" x="160" y="250" width="92" height="40" rx="8"/><text class="net-name" x="206" y="276" text-anchor="middle">r3</text><rect class="net-box" x="160" y="126" width="92" height="40" rx="8"/><text class="net-name" x="206" y="152" text-anchor="middle">switch</text><text class="net-addr" x="50" y="190" text-anchor="middle">10.0.12.1</text><text class="net-addr" x="362" y="190" text-anchor="middle">10.0.12.2</text><text class="net-addr" x="206" y="314" text-anchor="middle">10.0.13.3</text><text class="net-addr" x="206" y="334" text-anchor="middle">10.0.23.3</text><text class="net-label" x="108" y="138" text-anchor="start">eth1</text><text class="net-label" x="304" y="138" text-anchor="end">eth1</text><text class="net-label" x="126" y="182" text-anchor="start">eth2</text><text class="net-label" x="286" y="182" text-anchor="end">eth2</text><text class="net-label" x="206" y="116" text-anchor="middle">BFD</text></svg>
+<pre class="net-command code-form"><span class="net-on">on the pc:</span> ping -q -i 0.1 -c 150 10.0.2.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">How many of the 150 pings get no reply?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>None of them</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Some, but fewer than 30</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Between 40 and 100, as in 21.2</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> BFD is quick, but it cannot know at once. It waits until three packets in a row are missing, and in this time pings are lost too.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> When three packets in a row are missing, BFD tells BGP, and BGP ends the session at once. It does not wait for the hold time.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> BGP does not wait for its hold time here. When three packets in a row are missing, BFD tells BGP, and BGP ends the session at once.</template>
+<template data-feedback=""><strong>The answer is B.</strong> When three packets in a row are missing, BFD tells BGP, and BGP ends the session at once. It does not wait for the hold time.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture. It takes fifteen seconds, and prints its result at the end.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
+
+--- 10.0.2.10 ping statistics ---
+150 packets transmitted, 146 received, 2.66667% packet loss, time 15175ms
+rtt min/avg/max/mdev = 1.150/3.349/21.000/3.539 ms</pre><p>This time 4 pings are missing, so the failure took about 0.4 seconds. The switch is the same, and the hold time too.</p><p><strong>BFD is short for</strong> <em>bidirectional forwarding detection</em>: it finds out whether packets get through in both directions. It knows no routes. It only tells the program that asked for it, here BGP: this neighbour is gone.</p><p><strong>To see it,</strong> ask BIRD on r1:</p><pre class="code-block code-form">birdc show bfd sessions</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="What birdc prints">BIRD 2.0.12 ready.
+bfd1:
+IP address                Interface  State      Since         Interval  Timeout
+10.0.12.2                 eth1       Up         09:33:45.001    0.200    0.600</pre><p>The table is wide, so on a phone the terminal breaks its lines. The values still come in the order of the columns.</p><div class="table-box"><table>
+<thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>IP address</em>, <code>Interface</code></td><td>The neighbour, and where it is.</td></tr>
+<tr><td><code>State</code></td><td><em>Up</em>: each one hears the other. <em>Down</em>: it hears nothing. <em>Init</em>: it hears the other one, and is not sure yet that the other one hears it too.</td></tr>
+<tr><td><code>Since</code></td><td>The time of the last change.</td></tr>
+<tr><td><code>Interval</code></td><td>The time between two packets, in seconds.</td></tr>
+<tr><td><code>Timeout</code></td><td>After this time without a packet, the neighbour is gone.</td></tr>
+</tbody>
+</table></div><p>While a session is <em>Down</em>, a router sends only one packet a second, and the timeout is 0.000. That is normal, and nobody has to change it. In the second line, <em>bfd1</em> is BIRD's name for its BFD part.</p><p><strong>Two files make this work.</strong> The times are in a file for BFD, on both routers:</p><pre class="code-block code-form">cat /etc/bird/bfd.conf</pre><pre class="output output-fixed">interface "eth1" { interval 200 ms; multiplier 3; };</pre><div class="table-box"><table>
+<thead><tr><th>Words</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>interval 200 ms</em></td><td>Send a packet every 200 milliseconds, which is 0.2 seconds.</td></tr>
+<tr><td><em>multiplier 3</em></td><td>Three missing packets in a row are too many. So the timeout is 0.6 seconds.</td></tr>
+</tbody>
+</table></div><p>The timeout counts from the last packet that came. That was up to 0.2 seconds before the switch broke. So the routers noticed 0.4 to 0.6 seconds after it broke, and in the run above 4 pings were lost.</p><p>The file about r2 has a new last line, <em>bfd on;</em>. With it, the BGP session asks BFD to watch this neighbour. r2 has the same line in its file about r1.</p><p><strong>After the failure,</strong> r1 has another message for its session with r2 than in 21.2. It is <em>Error: BFD session down</em>.</p><h3>Watch for</h3><p>Shorter is not always better. With 50 milliseconds, the timeout is 0.15 seconds. A busy router can be late by so much, and then its neighbour gives up a link that is fine.</p>
+<p class="takeaway"><strong>Remember:</strong> BFD sends many small packets a second, so two routers notice in less than a second that a link is silent.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. In this lab the switch works again 25 seconds after it broke. So count to forty before you ping again. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On r1, watch four packets of BFD. The word <code>udp</code> leaves out packets of other kinds. Compare their times:<pre class="code-block code-form">tcpdump -n -i eth1 -c 4 udp</pre><p><em>BFDv1, Control</em> is the name of these packets, and <em>State Up</em> says that the sender hears the other one. You can pass over the rest.</p></li>
+<li>Ping from the pc again. Within ten seconds after that, look at both on r1:<pre class="code-block code-form">ping -q -i 0.1 -c 150 10.0.2.10</pre><pre class="code-block code-form">birdc show bfd sessions</pre><pre class="code-block code-form">birdc show protocols r2</pre></li>
+<li>Count to forty. On r1, is BFD <em>Up</em> again?<pre class="code-block code-form">birdc show bfd sessions</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 350" role="img" aria-label="The pc, at 10.7.1.10, is behind r1, and the server, at 10.7.2.10, is behind r2. There are two ways between r1 and r2. The short one goes from 10.7.12.1 on eth1 of r1 through a switch to 10.7.12.2 on eth1 of r2. The long one goes through r3, which has 10.7.13.3 towards r1 and 10.7.23.3 towards r2. r1 and r2 speak BFD over the short way."><line class="net-wire" x1="58" y1="94" x2="58" y2="126"/><line class="net-wire" x1="354" y1="94" x2="354" y2="126"/><line class="net-wire" x1="104" y1="146" x2="160" y2="146"/><line class="net-wire" x1="252" y1="146" x2="308" y2="146"/><line class="net-wire" x1="104" y1="160" x2="162" y2="262"/><line class="net-wire" x1="250" y1="262" x2="308" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.10</text><rect class="net-box" x="12" y="126" width="92" height="40" rx="8"/><text class="net-name" x="58" y="152" text-anchor="middle">r1</text><rect class="net-box" x="308" y="126" width="92" height="40" rx="8"/><text class="net-name" x="354" y="152" text-anchor="middle">r2</text><rect class="net-box" x="160" y="250" width="92" height="40" rx="8"/><text class="net-name" x="206" y="276" text-anchor="middle">r3</text><rect class="net-box" x="160" y="126" width="92" height="40" rx="8"/><text class="net-name" x="206" y="152" text-anchor="middle">switch</text><text class="net-addr" x="50" y="190" text-anchor="middle">10.7.12.1</text><text class="net-addr" x="362" y="190" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="206" y="314" text-anchor="middle">10.7.13.3</text><text class="net-addr" x="206" y="334" text-anchor="middle">10.7.23.3</text><text class="net-label" x="108" y="138" text-anchor="start">eth1</text><text class="net-label" x="304" y="138" text-anchor="end">eth1</text><text class="net-label" x="126" y="182" text-anchor="start">eth2</text><text class="net-label" x="286" y="182" text-anchor="end">eth2</text><text class="net-label" x="206" y="116" text-anchor="middle">BFD</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> Since yesterday, BFD should watch the way between r1 and r2. BIRD has the settings for it on both routers. But today the switch broke again, and it took several seconds until the pc got replies again.</p><p><strong>Should work:</strong> r1 and r2 hear each other over BFD, and notice within a second when the switch breaks. All times stay as they are.</p>
+<ol class="step-how">
+<li>On both routers, look at BFD. Who hears whom?<pre class="code-block code-form">birdc show bfd sessions</pre></li>
+<li>On both, read the file about the other one, and compare the two:<pre class="code-block code-form">cat /etc/bird/r2.conf</pre><pre class="code-block code-form">cat /etc/bird/r1.conf</pre></li>
+<li>Change the word that is wrong, and let BIRD read the file again. NAME is the neighbour:<pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/NAME.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+<li>Count to five, and test it. The switch breaks in this network too:<pre class="code-block code-form">ping -q -i 0.1 -c 150 10.7.2.10</pre><p>The switch works again 25 seconds after it broke. Until then, both routers say <em>Down</em>.</p></li>
+</ol>
+<p>Then choose <strong>Check</strong>. If the switch has just broken, the check waits until it works again.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 21.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/convergence/">Back to Chapter 21</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"i","note":"ping -i 0.1 sends ten pings in a second, and -q prints only the summary."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."},{"page":"tcpdump.8","anchor":"description","note":"tcpdump shows the packets that pass an interface."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../21-2/">21.2 Both ends of the link stay up</a><a rel="next" href="../21-4/">21.4 One gateway address, two routers</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
