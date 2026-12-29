@@ -15,7 +15,6 @@ export default {
   scenario: 'practice-inside-linux',
   machine,
   hosts: ['box', 'switch', 'desk', 'guest', 'r1', 'r2', 'workshop'],
-  hostLayers: ['namespace', 'port', 'vlan', 'address', 'tunnel', 'queue'],
   first: ['settled-r1', 'settled'],
   chips: ['ip netns exec orders ip addr', 'ip netns exec web ip addr', 'bridge link', 'bridge vlan', 'ip addr', 'ip route', 'wg show', 'tc qdisc show', 'wget -qO - 10.30.10.50', 'wget -qO - 10.30.20.80',
     `wg set wg0 peer ${R1} allowed-ips `, `wg set wg0 peer ${R2} allowed-ips `],
@@ -31,7 +30,6 @@ export default {
     'workshop-gets-the-prices': 'The workshop does not get the whole price list, 10.30.20.80/prices.txt.',
     'orders-answers-soon': 'The desk gets no reply from 10.30.10.50, or it has to wait long for each one.',
   },
-  closed: [],
   layers: [
     {key: 'namespace', name: 'Namespace', first: false, good: 'Each container has its own end of a cable, its web server, and a loopback that is on.', bad: 'In one namespace, something is missing that the plan has there.', plan: {
       'box-namespace': ['box', 'One of the namespaces orders and web on box has not what the plan says: one end of a cable, a web server at port 80, and a loopback that is on.'],
@@ -72,7 +70,6 @@ export default {
       'workshop-queue': ['the pc in the workshop', 'On the workshop’s pc, tc has a setting, and the plan has none there.'],
     }},
   ],
-  slips: [],
   faults: [
     {key: 'end-in-web', layer: 'namespace', lesson: ['22.2', 'A cable with two ends'],
       say: ORDERS_AWAY,
