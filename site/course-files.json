@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "e7a4be854fd76d6b66ecf29bbd05a73b71c2d12d7abcc440ecebb78188cddb87",
+ "id": "a2857467ac4f3cea8c828b993e342239ccfe723610b3e7aa4c7fad28e10a59d4",
  "runtime": null,
- "bytes": 45585777,
+ "bytes": 45743153,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -45,6 +45,11 @@
    "sha256": "f52b797caeebbaedeef6f73ff47147a20f50814f8b0f319c0eb48a519cd224de"
   },
   {
+   "path": "chapters/ipv6/index.html",
+   "bytes": 5589,
+   "sha256": "582f4191bf74a2762b7423b81f1bc25813d90ff663f84895f6e36d731f98d629"
+  },
+  {
    "path": "chapters/nat/index.html",
    "bytes": 4356,
    "sha256": "9ffd012d247501818e2ca3bbfb29879cf822441cb05464828486c508f78bb0ee"
@@ -72,7 +77,7 @@
   {
    "path": "course.json",
    "bytes": 43,
-   "sha256": "f1ca697b50a87ff0900bacf8062e0e0cd8c0a9d235b16a302b823e520f709ad6"
+   "sha256": "37b54e7effdcc7cb9b46f289d3643bd3b809224e50c23a3764245aff6dcec960"
   },
   {
    "path": "home.mjs",
@@ -91,8 +96,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 18310,
-   "sha256": "001d421a650a66549b3c524a94d64bc24207d2e380e181213ad55b4a682a198e"
+   "bytes": 19039,
+   "sha256": "52acc8393ad9f56bc569348a7c318aac5db456a66bb96e04ed470cc28828b04e"
   },
   {
    "path": "lab.mjs",
@@ -203,6 +208,86 @@
    "path": "lessons/10-task/lesson.mjs",
    "bytes": 8361,
    "sha256": "a34daf8cbdfa0b3e4611473369437d1ff75f0243bc7059b75cdcf8d43421ea7a"
+  },
+  {
+   "path": "lessons/11-1/index.html",
+   "bytes": 15381,
+   "sha256": "081a3cc0e5441950da14f4f5f20d2b16d872c4283b27c2c33ccb71dd738370eb"
+  },
+  {
+   "path": "lessons/11-1/lesson.mjs",
+   "bytes": 3369,
+   "sha256": "189fdb09ee7f6a611ddeb1641c7a4975da8b1f106c6d0877322f828a35255eb1"
+  },
+  {
+   "path": "lessons/11-2/index.html",
+   "bytes": 15207,
+   "sha256": "130698934dc2cc49d0508494713699ef2fd67b7d4b8cc911c4588ceccbdc14c7"
+  },
+  {
+   "path": "lessons/11-2/lesson.mjs",
+   "bytes": 2469,
+   "sha256": "f428741742ea325901f80dc4d6a88f1a4fd44ec91040e1c010a3388101e016ba"
+  },
+  {
+   "path": "lessons/11-3/index.html",
+   "bytes": 15854,
+   "sha256": "ffd312bf07b2f8644cc1f00fa1eff62406a371ff4961c3e6590b15467e075955"
+  },
+  {
+   "path": "lessons/11-3/lesson.mjs",
+   "bytes": 2965,
+   "sha256": "091b3682a7034e88e709c698ee502b73bc8e06fd207cb73cbda1028c98fb5183"
+  },
+  {
+   "path": "lessons/11-4/index.html",
+   "bytes": 16399,
+   "sha256": "565adb25765fb68b6f41c95aa6a745c67afe1547d1fd27f390774f7d5b165368"
+  },
+  {
+   "path": "lessons/11-4/lesson.mjs",
+   "bytes": 2615,
+   "sha256": "31ab170715340e8a39e913555d2777db71a69f0b9280041b035ed83c9a42d965"
+  },
+  {
+   "path": "lessons/11-5/index.html",
+   "bytes": 16671,
+   "sha256": "f797968e6032a48ff4551f7319aac518558cc08baa79e5c7cee4694d03d51f95"
+  },
+  {
+   "path": "lessons/11-5/lesson.mjs",
+   "bytes": 4039,
+   "sha256": "c746ac9da2209d973227dae0a2f5bfc8671033ed3fd129aaf2a8ee232710bb90"
+  },
+  {
+   "path": "lessons/11-6/index.html",
+   "bytes": 15584,
+   "sha256": "b95d5ff92fe2b2d14e98588e4971e385b1c3de37b1616cc5abd17cbeb2b2c3f9"
+  },
+  {
+   "path": "lessons/11-6/lesson.mjs",
+   "bytes": 3658,
+   "sha256": "403436c8a4b27dd7f008b3f12de2db9b02272afc09030ceb765603c33dbdcf7e"
+  },
+  {
+   "path": "lessons/11-7/index.html",
+   "bytes": 16768,
+   "sha256": "2ffa7166a9081488282737d75f6f23d37a0f0441b9e06800ffe2932f96a4bf19"
+  },
+  {
+   "path": "lessons/11-7/lesson.mjs",
+   "bytes": 3785,
+   "sha256": "9806b65c7aeb416d09dcb9b54ec374b8c1de2b0eaf198480ac63108dbcebbf38"
+  },
+  {
+   "path": "lessons/11-task/index.html",
+   "bytes": 9491,
+   "sha256": "c2afb11feb37a0f9950a268c298cce01ac6c412d7f72bd717e7a7a84d6631799"
+  },
+  {
+   "path": "lessons/11-task/lesson.mjs",
+   "bytes": 6799,
+   "sha256": "950653adb4617b7f22725531a64110ca4d6456dd451f458f659efeb9c3865857"
   },
   {
    "path": "lessons/2-1/index.html",
@@ -1536,8 +1621,8 @@
   },
   {
    "path": "networks/fw-no-ping.tar.gz",
-   "bytes": 6852,
-   "sha256": "7c3e2025ad3567212eb97609e6172d1ece091cdb4daa477659a15f02cca83271"
+   "bytes": 6856,
+   "sha256": "431f48e1e6c919f23702f48a27b017e9ba1e2b5b8a4b8ade45e55c3ec471e6e0"
   },
   {
    "path": "networks/fw-office-out.tar.gz",

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>11.3 The first packet to a server · Chapter 11 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=7166c8b9470b">
+<link rel="stylesheet" href="../../shell/app-status.css?v=7166c8b9470b">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=7166c8b9470b">
+<link rel="stylesheet" href="../../network-lab.css?v=7166c8b9470b">
+<script src="../../theme.js?v=7166c8b9470b"></script>
+<script src="../machine/libv86.js?v=7166c8b9470b"></script>
+<script type="module" src="lesson.mjs?v=7166c8b9470b"></script>
+<script type="module" src="../../app.mjs?v=7166c8b9470b"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ipv6/">Chapter 11: IPv6</a> <span>Lesson 3 of 7</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ipv6-3">
+<h1 aria-describedby="lesson-place">11.3 The first packet to a server</h1>
+<div class="intro">
+<p>The pc pings the server every few seconds. Before each ping, it forgets everything that it knows about the server. So every ping is like the first one.</p>
+<p>On the pc, tcpdump shows four packets.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">A pc and a server on one network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 98" role="img" aria-label="A pc with 2001:db8:0:1::10 and a server with 2001:db8:0:1::20 on one network."><line class="net-wire" x1="104" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-label" x="206" y="34" text-anchor="middle">lan</text><text class="net-addr" x="12" y="88" text-anchor="start">2001:db8:0:1::10</text><text class="net-addr" x="400" y="88" text-anchor="end">2001:db8:0:1::20</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> tcpdump -n -c 4</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does the pc send first?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">ARP, Request who-has 2001:db8:0:1::20 tell 2001:db8:0:1::10</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">IP6 2001:db8:0:1::10 &gt; ff02::1:ff00:20: ICMP6, neighbor solicitation, who has 2001:db8:0:1::20</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">IP6 2001:db8:0:1::10 &gt; 2001:db8:0:1::20: ICMP6, echo request</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The pc does ask for the hardware address, but ARP knows only IPv4. IPv6 has a message of its own for this question.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The pc needs the server's hardware address first. ARP knows only IPv4, so IPv6 has a message of its own for this question.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The pc has to know the server's hardware address before it can send a ping. The IPv6 address does not tell: this one was chosen by hand. So the pc asks first.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The pc needs the server's hardware address first. ARP knows only IPv4, so IPv6 has a message of its own for this question.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">IP6 2001:db8:0:1::10 &gt; ff02::1:ff00:20: ICMP6, neighbor solicitation, who has 2001:db8:0:1::20, length 32
+IP6 2001:db8:0:1::20 &gt; 2001:db8:0:1::10: ICMP6, neighbor advertisement, tgt is 2001:db8:0:1::20, length 32
+IP6 2001:db8:0:1::10 &gt; 2001:db8:0:1::20: ICMP6, echo request, id 46, seq 1, length 64
+IP6 2001:db8:0:1::20 &gt; 2001:db8:0:1::10: ICMP6, echo reply, id 46, seq 1, length 64</pre><p><em>IP6</em> means IPv6, and <em>ICMP6</em> is its ICMP. The first two lines do the work of ARP:</p>
+<div class="table-box"><table>
+<thead><tr><th>Line</th><th>What it says</th></tr></thead>
+<tbody>
+<tr><td>neighbor solicitation</td><td>The pc: who has 2001:db8:0:1::20? A <em>solicitation</em> is a request.</td></tr>
+<tr><td>neighbor advertisement</td><td>The server: I have it, and here is my hardware address. The word <em>tgt</em> is short for <em>target</em>, the address that was asked for.</td></tr>
+</tbody>
+</table></div>
+<p>This is called <strong>neighbour discovery</strong>. The last two lines are the ping, as you know it.</p>
+<h3>To whom does the pc send its question?</h3>
+<p>ARP asks everybody on the network. IPv6 has no broadcasts. The question goes to the address <em>ff02::1:ff00:20</em>, which belongs to a group. Hosts join such a group, and only its members read what comes for it. This is called <strong>multicast</strong>.</p>
+<p>The group's address ends in the last digits of the address that the pc looks for, here <em>00:20</em>. The server has joined it because of its own address. So the server reads the question, and nearly all others can leave it alone.</p>
+<h3>The answer is kept</h3>
+<p>The command <em>ip neigh</em> shows the neighbours that a host knows, for IPv4 and IPv6. With <code>-6</code> it shows only IPv6:</p>
+<pre class="code-block code-form">ip -6 neigh</pre>
+<pre class="output output-fixed">2001:db8:0:1::20 dev eth0 lladdr 02:00:0a:00:01:20 REACHABLE</pre>
+<p>When nobody answers, the word at the end of the line is <em>FAILED</em>.</p>
+<h3>What does a switch do with it?</h3>
+<p>Most switches send a frame for a group out of every port, like a broadcast. Whoever is not in the group ignores it. A switch with Linux has a setting for this at each port. It is called <code>mcast_flood</code>, where <em>mcast</em> is short for multicast.</p>
+<h3>Watch for</h3>
+<p>When a network loses multicast, IPv4 goes on working, and IPv6 does not. That looks strange, because it is the same cable.</p>
+<p class="takeaway"><strong>Remember:</strong> IPv6 asks for a hardware address with a message to a small group, not to everybody.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, look at the neighbours that it knows:
+<pre class="code-block code-form">ip -6 neigh</pre></li>
+<li>With <code>-e</code>, tcpdump also shows the hardware addresses. To which one does the question go? One that begins with 33:33 is for a group, and it ends as the group's address does.
+<pre class="code-block code-form">tcpdump -n -e -c 1</pre></li>
+<li>From the server, ping an address that no host has. Then look at the server's neighbours.
+<pre class="code-block code-form">ping -c 1 2001:db8:0:1::77</pre>
+<pre class="code-block code-form">ip -6 neigh</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 262" role="img" aria-label="Three hosts at a switch. The laptop, with 10.7.1.11 and 2001:db8:7:1::11, is at eth0. The pc, with 10.7.1.10 and 2001:db8:7:1::10, is at eth1. The printer, with 10.7.1.20 and 2001:db8:7:1::20, is at eth2."><line class="net-wire" x1="104" y1="44" x2="172" y2="96"/><line class="net-wire" x1="104" y1="192" x2="172" y2="136"/><line class="net-wire" x1="252" y1="116" x2="308" y2="116"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">laptop</text><rect class="net-box" x="12" y="172" width="92" height="40" rx="8"/><text class="net-name" x="58" y="198" text-anchor="middle">pc</text><rect class="net-box" x="160" y="96" width="92" height="40" rx="8"/><text class="net-name" x="206" y="122" text-anchor="middle">switch</text><rect class="net-box" x="308" y="96" width="92" height="40" rx="8"/><text class="net-name" x="354" y="122" text-anchor="middle">printer</text><text class="net-label" x="150" y="66" text-anchor="start">eth0</text><text class="net-label" x="150" y="180" text-anchor="start">eth1</text><text class="net-label" x="256" y="134" text-anchor="start">eth2</text><text class="net-addr" x="12" y="82" text-anchor="start">10.7.1.11</text><text class="net-addr" x="12" y="102" text-anchor="start">2001:db8:7:1::11</text><text class="net-addr" x="12" y="232" text-anchor="start">10.7.1.10</text><text class="net-addr" x="12" y="252" text-anchor="start">2001:db8:7:1::10</text><text class="net-addr" x="400" y="160" text-anchor="end">10.7.1.20</text><text class="net-addr" x="400" y="180" text-anchor="end">2001:db8:7:1::20</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The pc and the laptop print with IPv4. With IPv6 they do not find the printer. Between themselves, IPv6 works.</p>
+<p><strong>Should work:</strong> the pc and the laptop get a reply from 2001:db8:7:1::20. Nobody writes a hardware address into a list by hand.</p>
+<ol class="step-how">
+<li>On the pc, ping the printer with IPv6. Then look at the pc's neighbours:
+<pre class="code-block code-form">ping -c 1 2001:db8:7:1::20</pre>
+<pre class="code-block code-form">ip -6 neigh</pre></li>
+<li>On the switch, look at the settings of its ports. Which one is not the same everywhere?
+<pre class="code-block code-form">bridge -d link</pre></li>
+<li>Turn it on:
+<pre class="code-block code-form">bridge link set dev INTERFACE SETTING on</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 11.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/ipv6/">Back to Chapter 11</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tcpdump.8","anchor":"c","note":"tcpdump -n -c 4 stops after four packets."},{"page":"ip-neighbour.8","anchor":"description","note":"ip neigh shows the neighbours that this host knows."},{"page":"bridge.8","anchor":"d","note":"bridge -d link shows the ports of a switch with their settings."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../11-2/">11.2 Hosts that nobody gave an address</a><a rel="next" href="../11-4/">11.4 To another network</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
