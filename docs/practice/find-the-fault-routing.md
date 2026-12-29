@@ -281,4 +281,40 @@ bird(8), ip-link(8), ip-route(8), ping(8) and traceroute(1). No note says what i
 
 ## What I verified
 
-@@VERIFIED@@
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), on the site's own machine, with this scenario. In `spike/v86`:
+
+```sh
+node bench/first-network.mjs --steps ./find-the-fault-routing-steps.mjs
+```
+
+It has 241 expectations, and each of them held. For every fault they prove that
+
+- the fault makes the listed checks fail, and all others pass;
+- the commands of the short way to find it print what the page says;
+- each refused mend above gives the listed result, and the page has the hint above for it. No such hint fits before the learner has changed anything;
+- the page's mend and another one pass every check.
+
+They also prove that `as-planned` brings every host back after a learner has changed much, and that a build with a fault gives the same as the fault on a network that runs.
+
+- **The page:** `tests/find-the-fault-routing-browser.cjs` finds every fault once, half of them at 390 px light and half at 1200 px dark, with wrong mends, every hint, the answer, Reset network, a reload and the end. All 120 checks passed, also with the browser's
+  processor at a third of its speed and the browser test of chapter 21 beside it. At full speed it takes about 9 minutes, and slowed down like this it took 37.
+- **Memory:** with the whole network up, `free` shows 23 of 95 MB available.
+- **Time:** a build takes 18 seconds at full speed. A fault shows after at most 5 seconds.
+
+What the guest and the reviews taught:
+
+- In the new text of `sed`, a dot is a dot. The first answers wrote `hello.1` into the file, and BIRD refused it.
+- A hint about a filter has to ask the filter, and not the way of the packets: a typed route brings the packets back too.
+- A layer that looks at a file is good as soon as the file is right. So Hint says once more at Ready that BIRD has not read it.
+
+**The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above.
+
+**Not verified**
+
+- Nothing was run on a real phone. No learner has tried the page.
+- No line falls silent on this page. That r2 and r4 notice in time is read from the times that BIRD uses, and chapter 21 measured what such times do.
+
+## What I left out
+
+- **A line that falls silent for the learner to test,** as in chapter 21, for the fault `one-sided`.
+- **Two networks with one AS number,** and **a gateway of two routers:** see decision 13.
