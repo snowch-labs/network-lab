@@ -9,7 +9,7 @@ const TWO = ["web2", "web3"];
 // The checks of a step, as in site/projects/three-servers/project-steps.mjs: those that must pass, those that only choose a hint, and those that
 // run first, because they wait until the routes have settled.
 const STEPS = {
-  1: [[...RIGHT, "web1-has-the-address", "web2-has-it-not", "web3-has-it-not", "web1-has-no-network-on-lo", "web1-sends-every-page"], ["web1-eth0-on"]],
+  1: [[...RIGHT, "web1-has-the-address", "web2-has-it-not", "web3-has-it-not", "web1-has-no-network-on-lo", "web1-sends-every-page"], ["web1-eth0-on"], ["router-asks-again"]],
   2: [[...each("has-its-own", TWO), ...each("page-runs", TWO), ...ROUTER, "web2-has-the-address", "web3-has-it-not", "web2-has-no-network-on-lo", "web2-sends-every-page", "router-heard-it"], ["web2-eth0-on"]],
   3: [[...RIGHT, ...each("has-it-on-lo"), ...each("has-no-network-on-lo"), "every-visitor-gets-a-page"], [...each("eth0-on"), ...each("runs-bird"), "router-runs-bird", "router-has-three-sessions", "router-merges"], ["router-has-three-ways"]],
   4: [[...RIGHT, ...each("has-it-on-lo"), ...each("has-no-network-on-lo"), "every-visitor-gets-a-page"], [...each("eth0-on"), ...each("runs-bird"), "router-runs-bird", "router-merges"], ["router-has-two-ways"]],
@@ -39,7 +39,7 @@ export const sections = {
     // A second server has it too; only the wrong one has it.
     cmd("web2", `ip addr add ${A}/24 dev eth0`), check(1, {...NONE, ...off("web2-has-it-not")}),
     cmd("web1", `ip addr add ${A}/24 dev eth0`), check(1, {...off("web2-has-it-not"), ...either("web1-sends-every-page")}),
-    cmd("web2", `ip addr del ${A}/24 dev eth0`), cmd("router", "ip neigh flush dev eth0"), check(1), [VISITORS, pages("web1")],
+    cmd("web2", `ip addr del ${A}/24 dev eth0`), check(1), [VISITORS, pages("web1")],
     ["on router ip neigh", new RegExp(`${A.replaceAll(".", "\\.")} dev eth0 lladdr`)],
     // The other right ways: /32 on eth0, and /32 on lo. With /24 on lo, web1 would answer for the whole network.
     cmd("web1", `ip addr del ${A}/24 dev eth0`, `ip addr add ${A}/32 dev eth0`), check(1),
@@ -79,19 +79,35 @@ export const sections = {
     ["on router sed -i s/off/on/ /etc/bird/ways.conf"], check(3, off("router-has-three-ways")),
     ["on router birdc configure", "Reconfigur"], check(3), ["on router ip route", /10\.9\.1\.100 proto bird metric 32 *\n(\s+nexthop via 10\.9\.1\.1[123] dev eth0 weight 1 *\n?){3}/],
     [COUNT],
-    // The address on eth0 only; a whole network on lo.
+  ],
+  "3 the address in another place": [
+    // The files in another order: the router first, then the servers. Then the address on eth0 only, and a whole network on lo.
+    sh(...UP3), ["on router 'echo merge paths limit 3\\; > /etc/bird/ways.conf; cat /etc/bird/ways.conf; birdc configure'", /merge paths limit 3;[^]*Reconfigur/],
+    // web2 keeps the address on eth0 beside the one on lo.
+    cmd("web1", "bird", `ip addr add ${A}/32 dev lo`), cmd("web2", "bird", `ip addr add ${A}/32 dev lo`), cmd("web3", "bird", `ip addr add ${A}/32 dev lo`), check(3),
     cmd("web3", `ip addr del ${A}/32 dev lo`, `ip addr add ${A}/24 dev eth0`), check(3, off("router-has-three-ways", "web3-has-it-on-lo", "router-has-three-sessions")),
     cmd("web3", `ip addr del ${A}/24 dev eth0`, `ip addr add ${A}/24 dev lo`), check(3, {...off("router-has-three-ways", "web3-has-it-on-lo", "web3-has-no-network-on-lo", "router-has-three-sessions"), ...either("every-visitor-gets-a-page")}),
   ],
   "4 one stops": [
     sh(...UP4), check(4, off("router-has-two-ways")),
     ["on web2 ip link set eth0 down"], [COUNT, /curl/], [COUNT], check(4, off("web2-eth0-on")), [COUNT, /^(?![^]*curl)/],
+  ],
+  "4 back, and other stops": [
+    sh(...UP4), ["on web2 ip link set eth0 down; sleep 2"],
     // Back again: the server gets its way out by itself.
-    ["on web2 ip link set eth0 up; sleep 5; on web2 ip route", /default via 10\.9\.1\.1/], ["sleep 30; on router ip route"], check(3, either()),
+    ["on web2 ip link set eth0 up; sleep 5; on web2 ip route", /default via 10\.9\.1\.1/], ["sleep 32; on router ip route"], check(3),
     // A stop that BIRD announces loses nobody.
     ["on web3 pkill bird; sleep 2; " + COUNT, /^(?![^]*curl)/], check(4, {...off("router-has-two-ways", "web3-runs-bird")}),
     ["on web3 bird"], ["on web1 ip link set eth0 down; on web3 ip link set eth0 down"], check(4, off("router-has-two-ways", "every-visitor-gets-a-page", "web1-eth0-on", "web3-eth0-on")),
     sh("begin-5"), check(5, off("company-gets-two-servers")),
+  ],
+  "both ways to begin": [
+    // Going on from step to step, with the answers of the page, and building the start of a step from nothing give the same network.
+    ["cat > /tmp/state <<'E'\nfor h in web1 web2 web3 router visitors; do echo == $h; on $h \"ip -4 -o addr show | awk '{print \\$2, \\$4}' | sort; ip -o link show dev eth0 | grep -o ',UP'; ip route; pgrep -c bird; sysctl net.ipv4.fib_multipath_hash_policy net.ipv4.neigh.eth0.base_reachable_time_ms; cat /etc/bird/ways.conf 2>/dev/null\"; done\nE\ntrue"],
+    cmd("web1", `ip addr add ${A}/24 dev eth0`), sh("begin-2"), ["sh /tmp/state > /tmp/2a"], cmd("web2", `ip addr add ${A}/24 dev eth0`, "arping -U -c 3 -I eth0 10.9.1.100"),
+    sh("begin-3"), ["sh /tmp/state > /tmp/3a"], cmd("web1", `ip addr add ${A}/32 dev lo`, "bird"), cmd("web2", `ip addr del ${A}/24 dev eth0`, `ip addr add ${A}/32 dev lo`, "bird"), cmd("web3", `ip addr add ${A}/32 dev lo`, "bird"),
+    ["on router 'sed -i s/off/on/ /etc/bird/ways.conf; birdc configure'"], check(3), sh("begin-4"), ["sh /tmp/state > /tmp/4a"], ["on web1 ip link set eth0 down"], check(4, off("web1-eth0-on")), sh("begin-5"), ["sh /tmp/state > /tmp/5a"],
+    ...[[2, UP2], [3, UP3], [4, UP4], [5, UP5]].flatMap(([n, faults]) => [[`lab-up three-servers ${faults.join(" ")}`, "LAB-UP three-servers"], [`sh /tmp/state > /tmp/${n}b; wc -l < /tmp/${n}b; diff /tmp/${n}a /tmp/${n}b && echo same`, /same$/]]),
   ],
   "5 the ports": [
     sh(...UP5), check(5, off("company-gets-two-servers")), [COMPANY, /^1$/],

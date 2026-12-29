@@ -13,7 +13,7 @@ shared format. Every command and output below was run in a real guest: see "What
 | 1. One server gets the address | Gives web1 the address that the visitors ask for | 1.3, 2.3, 2.5 | No host has it |
 | 2. Another server takes over | Gives the address to web2, sees that this is not enough, and announces it | 2.3, 21.4, and the page | web1 has no power, and the router keeps web1's hardware address |
 | 3. All three at once | Lets every server announce the address with BGP, and lets the router use all three ways | 18, 27.2, 29.1 | The address is on one server, BIRD runs on none, and the router uses one way only |
-| 4. One stops: compare | Turns one server off, looks at who gets a page, and says how the two ways differ | 21.2, 27.3 | Nothing. The page asks two questions |
+| 4. One stops: compare | Turns one server off, looks at who gets a page, and answers a question about the two ways | 21.2, 27.3 | Nothing is broken. The learner breaks it |
 | 5. A whole company behind one address | Makes the router choose by the ports too | 16.2, 27.2, and the manual | The router looks only at the two addresses |
 
 How to read this document: quoted text (`>`) is what the learner reads. In the tables and the "Done when" lines a command stands
@@ -74,6 +74,7 @@ Closed hints:
 |---|---|
 | `webN-has-its-own`, `webN-page-runs` for each server, `router-has-it-not`, `visitors-have-it-not`, `nobody-typed-on-the-router` | pass (they were right). Below, this is "what was right" |
 | `web1-has-the-address`, `web2-has-it-not`, `web3-has-it-not`, `web1-has-no-network-on-lo`, `web1-sends-every-page` | pass |
+| `router-asks-again` | not needed to pass. It runs first: the router forgets the hardware address for 10.9.1.100, because the address may have been on another server before |
 | `web1-eth0-on` | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check. "What was right" comes first in every step:
@@ -164,7 +165,7 @@ Hints after a wrong Check:
 | `web2-eth0-on` fails, or `web2-has-no-network-on-lo` fails | As in step 1, for web2. |
 | `web2-sends-every-page` passes, `router-heard-it` fails | The visitors get the page of web2. But the router did not learn it from web2: it lost its old entry, and had to ask. With a real service there are often routers that you cannot change. Announce the address from web2 now. |
 | `web2-sends-every-page` fails, first or second wrong Check | web2 has the address, and the visitors do not get its page. Which hardware address does the router have for 10.9.1.100? Compare it with web2's. |
-| `web2-sends-every-page` fails, later wrong Checks | The router still sends everything for 10.9.1.100 to web1. On web2, announce the address: the command is in the text of this step. The interface is `eth0`. |
+| `web2-sends-every-page` fails, later wrong Checks | The router still has the hardware address of another server for 10.9.1.100. On web2, announce the address: the command is in the text of this step. The interface is `eth0`. |
 
 Passed: "**Step 2 is done.** MetalLB does this by itself: when a machine stops, another one takes the address, and sends such messages. In lesson 21.4, VRRP did the same for a gateway."
 
@@ -269,16 +270,24 @@ Picture: that of step 3, with 10.9.1.100 at each server.
 >
 > If you were too late in part 3, turn `eth0` on again, count to forty, and try again.
 >
-> Then compare this with step 2. Answer both questions for the time **before** anybody or anything reacts: in step 2 before web2 took over, and here before the router notices.
+> Leave this server off, and choose **Check**. Then compare this with step 2, in the question.
 >
-> **Done when:** both answers are right, and one server is still off.
+> **Done when:** one server is off, the router uses the two others, and the question is answered.
 
-The two questions stand above Check, with the same three choices:
+This step has both parts of a project's step: a Check, and a question under it. The learner can do them in any order.
 
-| Question | Choices | Right |
+**The question: One server stops without a word. Before anybody or anything reacts, which visitors get no page?**
+
+| Choice | Shown as | Reply |
 |---|---|---|
-| One server has the address, and it stops (step 2). Which visitors get no page? | None of them · Only some of them · All of them | All of them |
-| Three servers have the address, and one of them stops (this step). Which visitors get no page? | None of them · Only some of them · All of them | Only some of them |
+| A | All of them, in step 2 and also in this step | **Not this one.** In step 2, all the visitors went to one server. Here the router shares them out between three, and two of these still work. |
+| B (right) | All of them in step 2, and only some of them in this step | **Right.** With ARP, one server has all the visitors. With BGP, only those of the server that stopped get nothing. |
+| C | Only some of them, in step 2 and also in this step | **Not this one.** That is right for this step. But in step 2 only one server had the address. How many visitors went to it? |
+| D | None of them, because another server answers | **Not this one.** Somebody has to notice first. Until then, the router still sends packets to the server that is off. Let the visitors ask again, right after you turn it off. |
+
+Answer, after three wrong tries:
+
+> All of them in step 2, and only some of them in this step. In step 2, one server had all the visitors. Here each of the three has a part of them.
 
 Tabs: visitors, router, web1, web2, web3. Chips: `curl -K /etc/visitors`, `ip route`.
 
@@ -293,14 +302,14 @@ Closed hints:
 > 1. Do the four parts above, and write the numbers down.
 > 2. In step 2, how many servers had the address? And how many visitors went to this server?
 > 3. Here, which visitors went to the server that you turned off?
-> 4. Leave this server off, and answer the questions.
+> 4. Leave this server off, choose **Check**, and answer the question.
 
 | Check | Must |
 |---|---|
 | What was right, and `webN-has-it-on-lo` and `webN-has-no-network-on-lo` for each server | pass |
 | `router-has-two-ways` | pass. It runs first. When exactly one server does not reply, it waits until the router has taken it out, up to 45 seconds |
 | `webN-eth0-on` | exactly one of the three has to fail |
-| `every-visitor-gets-a-page`, and the two questions | pass |
+| `every-visitor-gets-a-page` | pass |
 | `webN-runs-bird`, `router-runs-bird`, `router-merges` | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check:
@@ -313,19 +322,16 @@ Hints after a wrong Check:
 | All three `eth0` are on | All three servers are on. Turn `eth0` of one of them off, look at what the visitors get, and leave it off. |
 | More than one `eth0` is off | More than one server is off. Turn `eth0` on again on all but one. |
 | `router-has-two-ways` or `every-visitor-gets-a-page` fails | One server is off, but the router does not use exactly the two others yet. Count to forty, and choose **Check** again. If that does not help, choose **Reset network**. |
-| A question has no answer | One server is off, and the router uses the two others. Now answer both questions. |
-| The first answer is wrong | Look at step 2 again. In that step one server had the address, and every visitor went to it. |
-| The second answer is wrong | Look at step 4 again. The router shares the visitors out between three servers. Who loses a page when one of them stops, and who does not? |
 
 Passed:
 
-> **Step 4 is done.** With ARP, one server has all the visitors, so all of them wait until another one takes over. With BGP, only the visitors of one server wait, until the router notices.
+> **Step 4 is done.** With ARP, all the visitors wait until another server takes over. With BGP, only those of one server wait, until the router notices.
 >
 > BGP has a price too. When the list of ways gets shorter, the router chooses again, also for visitors whose server is healthy. Some of them get another server, and it knows nothing of their open connections. So these break. MetalLB's own documentation warns of this.
 
 Answer:
 
-> With ARP: all of them. With BGP: only some of them. The network also needs one server that is off. On web3:
+> On one server, such as web3:
 >
 > ```sh
 > ip link set eth0 down
@@ -398,3 +404,47 @@ Answer:
 Done: "Project done. You moved one address from server to server with ARP, gave it to three servers with BGP, and saw what each way costs when a server stops."
 
 ---
+
+## Decisions
+
+1. **One address from beginning to end.** 10.9.1.100 is in the network of the servers, because ARP can only move an address inside one network. With BGP the same address gets a
+   route of its own, with /32, which is longer than the /24 of the network. So nothing about the service changes for the visitors, and step 3 can say why ARP is out of the game.
+   A real MetalLB often has other addresses for BGP.
+2. **The router keeps an ARP entry for an hour or more** in step 2, and the page says so. With Linux' usual times, a router that sends to a dead server asks again after about half a minute. Then a learner who only waits
+   would pass, and the announcement would look useless.
+3. **The router has to hear it from the server.** Taking the entry away on the router gives the visitors their page too. The step refuses it, because with a real service the router is often not yours. For this
+   the router writes down the ARP messages about the address.
+4. **The page gives `arping`,** and neither the interface nor the address. No lesson has it, and the guest has no manual page for it.
+5. **`merge paths` is not on the page.** 27.2 teaches it, and hint 3 names the lesson. The learner has to see that one way is missing, and remember why.
+6. **The comparison is a choice.** Which server a visitor gets changes with every new machine, so the page asks for no number of its own. "All" and "only some" are true on every machine, because
+   the learner stops a server that is in the list.
+7. **The learner turns `eth0` off,** and does not end BIRD. When BIRD ends, it tells the router, and nobody loses a page. A hint says so. The hold time is 30 seconds and not 9 as in chapter 29, so that there is time to change
+   the tab and ask, also on a phone.
+8. **MetalLB's own words** are from its documentation, the pages about layer 2 mode and BGP mode, read on 2026-12-29: that one machine gets all the traffic, that it sends gratuitous ARP when another takes over, and that a change of the
+   list breaks open connections.
+9. **The question about the setting** is step 5 itself. The outcome counts and not the value: 3 with fields that include the ports is right too.
+
+## The parts of the scenario
+
+`up.sh` builds the five hosts. No host has the address of the service, and BIRD runs nowhere. As in the project of Part 1, `begin-N` is what changes when step N begins, and `done-N` is what
+the learner does in it.
+
+- **`begin-2`** turns web1's `eth0` off. Before that, the router asks for the address and keeps the answer. After it, tcpdump on the router writes each ARP message about the address into `/run/heard`.
+- **`begin-3`** takes the address from web1, turns its `eth0` on, and starts BIRD on the router.
+- **`begin-4`** changes nothing that the learner sees. Turning `eth0` off takes a server's default route away. From now on each server puts it back by itself, so the learner can do the experiment more than once.
+- **`begin-5`** turns every server on, starts all sessions anew, and waits until the router has three ways.
+
+## Manuals panel for this project
+
+| Page | Note |
+|---|---|
+| `ip-sysctl` | The settings of the kernel for the network. Step 5 asks you to find one of them. |
+| `sysctl(8)` | Shows and changes a setting of the kernel. |
+| `ip-address(8)` | Adds and takes away addresses. |
+| `ip-neighbour(8)` | Shows which hardware address goes with an IP address. |
+| `ip-link(8)` | Shows the interfaces, and turns them on or off. |
+| `ip-route(8)` | Shows the routes of a host. |
+| `bird(8)` | BIRD, and birdc, which talks to it while it runs. |
+| `curl(1)` | curl -K takes its options and addresses from a file. |
+
+The course has all these pages already.
