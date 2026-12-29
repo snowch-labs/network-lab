@@ -994,7 +994,7 @@ In the course's guest (Debian 12, kernel 6.1.0-59-686, 32-bit, 128 MB, under v86
 node bench/first-network.mjs --steps ./ebpf-observe-steps.mjs
 ```
 
-@RESULT@
+On 2026-12-29 all 156 compared steps in 11 sections came out as expected, on the machine of `claude/chapters-batch-1` (chapters 11 to 24), which has the same kernel. An earlier version of the steps ran on the machine of chapters 1 to 10. The numbers of programs and maps, the times, and the order of the entries in a map change from run to run.
 
 **eBPF in the 32-bit guest.** The kernel has `bpf()`, the classifier at an interface (`cls_bpf`, `sch_ingress`), XDP on a veth interface, kprobes, tracepoints and `sock_ops`. The steps file covers the classifier and `sock_ops`. The others were tried by hand on 2026-12-29, with programs that are not in the repository: one of each kind loaded and ran, and an XDP program dropped the packets of one address. It has no BTF of its own (`CONFIG_DEBUG_INFO_BTF` is off), and neither has Debian's other 32-bit kernel, 686-pae. So a program cannot ask for the kernel's own types. The types of the program itself are in its file, and bpftool takes the names of a map's fields from there. The programs are interpreted, and not turned into machine code.
 
