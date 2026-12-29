@@ -911,7 +911,7 @@ On 2026-12-29 all 197 compared steps in 12 sections came out as expected, on the
 | XDP in the driver | 3.3 to 4.1 s |
 | XDP generic | 2.2 to 2.6 s |
 
-The receiver's work is only part of this time: the sender runs on the same processor. That generic XDP came out fastest here is one more sign that these numbers stand for this lab only. The figure of 24 million packets comes from the abstract of T. Høiland-Jørgensen and others, *The eXpress Data Path: Fast Programmable Packet Processing in the Operating System Kernel*, CoNEXT 2018. The paper itself could not be opened from the session that wrote this chapter. The figure is from a search result that quotes the abstract.
+The receiver's work is only part of this time: the sender runs on the same processor. That generic XDP came out fastest here is one more sign that these numbers stand for this lab only. The figure of 24 million packets comes from the abstract of T. Høiland-Jørgensen and others, *The eXpress Data Path: Fast Programmable Packet Processing in the Operating System Kernel*, CoNEXT 2018. The paper itself could not be opened from the session that wrote this chapter. The figure is from a search result that quotes the abstract (issue #95).
 
 **The example is not the answer (issue #20).** For 31.1 to 31.3, the steps file runs the example's commands and the Try it commands on
 the hosts of the network to fix, and then the checks. The network was still broken each time. In 31.1, Try it has the command that attaches the program at eth0, and that is half of the fix: the program is then at both interfaces, with a hint of its own. When it was loaded on the desk as well, the desk drops the answers of the library itself, and a hint speaks of that.
