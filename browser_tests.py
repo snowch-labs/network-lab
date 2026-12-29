@@ -38,7 +38,7 @@ MINUTES = {'chapter1': 7, 'chapter2': 4, 'chapter3': 3, 'chapter4': 7, 'chapter5
            'chapter10': 11, 'chapter11': 8, 'chapter12': 6, 'chapter13': 6, 'chapter14': 4, 'chapter16': 11, 'chapter17': 12, 'chapter18': 8,
            'chapter19': 6, 'chapter20': 6, 'chapter21': 16, 'chapter22': 4, 'chapter23': 5, 'chapter24': 6, 'chapter25': 6, 'chapter26': 7,
            'chapter27': 5, 'chapter29': 6, 'lesson': 2, 'networks': 1, 'offline': 1, 'small-office': 7}
-USUAL, LONG, JOBS = 7, 12, 6
+USUAL, LONG, JOBS = 7, 12, 8
 
 
 def git(*args):
