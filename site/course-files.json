@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "099b4cf5afe9a976a2bed60ef51ea2884475bf941463d25c892c5c00cb2dfd36",
+ "id": "efec8c5d614ffc04ce5ae1c3dfdf0a94c2d2a8df32f158a53794452a1de873e0",
  "runtime": null,
- "bytes": 54870973,
+ "bytes": 47442689,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -50,6 +50,21 @@
    "sha256": "23c5bcb709fe5094b6f6a45124dc1ecab1b54e4eda796b1978444ab4e3b9b91b"
   },
   {
+   "path": "bpf-tools/LICENCES.txt",
+   "bytes": 58269,
+   "sha256": "e891063390350299f3361fc0ed35123ef3fd8ed7889dd1544aca6a2233186500"
+  },
+  {
+   "path": "bpf-tools/NOTICE.txt",
+   "bytes": 1097,
+   "sha256": "1dec25cdf6bf2d7bc019f55b601f3da68752f2c732a86e2d5e014e0599044368"
+  },
+  {
+   "path": "bpf-tools/bpf-tools.tar.gz",
+   "bytes": 280190,
+   "sha256": "13f788c6ec472c358000da9a9bd3b85ad0fb3517b8661538b8be2a704952556a"
+  },
+  {
    "path": "c-tools/LICENCES.txt",
    "bytes": 189245,
    "sha256": "f075f57bd504b940f68c5a3a2f5df6afaa426c7e7e975545d35dc989f7431ee2"
@@ -83,6 +98,11 @@
    "path": "chapters/dhcp-dns/index.html",
    "bytes": 5023,
    "sha256": "128690527bbbaf2e3388b216d151dfc096b7ffbe4393851039cd6958b00bd6a3"
+  },
+  {
+   "path": "chapters/ebpf-observe/index.html",
+   "bytes": 4397,
+   "sha256": "e36eff7ff34c6d11d1abcec979c455bdf1399af3563d087567c9fd9f7ad86099"
   },
   {
    "path": "chapters/ethernet-arp/index.html",
@@ -181,8 +201,8 @@
   },
   {
    "path": "course.json",
-   "bytes": 42,
-   "sha256": "46d4d831a42c8e4f5ebe556882f197b0681d4b52ef61ee7dcd64399bb0342a6d"
+   "bytes": 43,
+   "sha256": "2fa155a84e9473f71c844c5f8d2f6840d546de112ddf6b1fb0261cfb90778174"
   },
   {
    "path": "file-field.mjs",
@@ -206,8 +226,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 24785,
-   "sha256": "094b0668d33fb4bbd96fa49a8b7a4371895191c381081a544267f7219bc07e67"
+   "bytes": 19375,
+   "sha256": "d67718a28ebb64e6581bca58494c13ba0c2d432d172ea700d983bc65179d0f0f"
   },
   {
    "path": "lab.mjs",
@@ -1140,6 +1160,46 @@
    "sha256": "82c1b8bcba858d6906aefd69ce3785ac8948106c206bbf7a9ff7d402a192c374"
   },
   {
+   "path": "lessons/30-1/index.html",
+   "bytes": 19324,
+   "sha256": "5ab05aecc8c5aaff0831a14c96eb138cd00548dae418ce07420213bc25daa8d1"
+  },
+  {
+   "path": "lessons/30-1/lesson.mjs",
+   "bytes": 3790,
+   "sha256": "923e6e287e59dd59e1c80e5bc9d106c842e51312f054116e566d32bbc69f0218"
+  },
+  {
+   "path": "lessons/30-2/index.html",
+   "bytes": 20817,
+   "sha256": "aa2f7d561e28a3ce36d22290a810ab3e3f6ebc88e8b75e6e42a2ed9611214351"
+  },
+  {
+   "path": "lessons/30-2/lesson.mjs",
+   "bytes": 3324,
+   "sha256": "68dde0c77f92b06ac6e347d334d6dac09588d5692e637a7af15d7dc0a41786a3"
+  },
+  {
+   "path": "lessons/30-3/index.html",
+   "bytes": 18284,
+   "sha256": "abbafdfb61ca073c680e17370dd2ff69c220a2cd54b64b8ba24dbb87abd9357b"
+  },
+  {
+   "path": "lessons/30-3/lesson.mjs",
+   "bytes": 3122,
+   "sha256": "1b8af2d0ba7ca18c585cd73a3ba4dd8ddaddf74697682ffeb9d68b1811d8487a"
+  },
+  {
+   "path": "lessons/30-task/index.html",
+   "bytes": 8558,
+   "sha256": "b4fc0822a541755de0d998e28ce3be50a2ef49a77e33ab92981b84e2e4e884b7"
+  },
+  {
+   "path": "lessons/30-task/lesson.mjs",
+   "bytes": 5234,
+   "sha256": "632a97ffb58982fac79b9d9f2ec9d68c3fc371f8f8dce35a1666bfc960fd6734"
+  },
+  {
    "path": "lessons/4-1/index.html",
    "bytes": 15815,
    "sha256": "c61290ff75391a14f0730b6d67f8a1ae2521d48fe9a94710c0c3402ab81ac105"
@@ -1506,23 +1566,23 @@
   },
   {
    "path": "manuals/LICENCES.md",
-   "bytes": 22914,
-   "sha256": "088a52ec34327a839f9a969f0144277afec858cc86ccf600313b1613b585de05"
+   "bytes": 20830,
+   "sha256": "fd9b0352b9bf004534f4570c1ef866e7dedca6dea45c0310a51a0999054979cf"
   },
   {
    "path": "manuals/NOTICE.md",
-   "bytes": 18128,
-   "sha256": "b8dd9304b473c4a10ee6e8e780833f5847ef7cc332490d90766042997a16e153"
+   "bytes": 15865,
+   "sha256": "8c2aaca16b76f799ecbba9f306bcbbdf43fb0c9d128d526ac8a89238b3bac050"
   },
   {
    "path": "manuals/index.html",
-   "bytes": 7372,
-   "sha256": "da04478755fb8290e0970d09f050096e1a65d7cdf6dbc473f185b0902e525cd2"
+   "bytes": 7422,
+   "sha256": "3fcf53dce9f655c6db943607bb35773b556d917bc75c66838b1fb5293f15a851"
   },
   {
    "path": "manuals/index.json",
-   "bytes": 308946,
-   "sha256": "3abc6c74c95a25877f8b1769d22c23f99714afb31fd03afc188b2b15420fb14b"
+   "bytes": 234655,
+   "sha256": "77bdc088ade23ff8acab0902fdf80bb63949f7af4b20148a950d8e3082a5fd10"
   },
   {
    "path": "manuals/licences/BSD-4-Clause-Shortened-libpcap.txt",
@@ -1735,6 +1795,21 @@
    "sha256": "d6d7146787a4bf818dbf374650b4fcecd21096f9886087ceadc0c826ed13fcdd"
   },
   {
+   "path": "manuals/pages/bpftool-cgroup.8.html",
+   "bytes": 12739,
+   "sha256": "bb91af2276b2b48cab9492146a060bda3624dcc42a8a4c820f33893faa8816ef"
+  },
+  {
+   "path": "manuals/pages/bpftool-map.8.html",
+   "bytes": 18778,
+   "sha256": "619f1bdace7c417b11b1b66f9febef12b5625fb0d4893703c5ecbf8091f96264"
+  },
+  {
+   "path": "manuals/pages/bpftool-prog.8.html",
+   "bytes": 23627,
+   "sha256": "c51c31f523f89563cd455c2b850fa4dbbf7c69d380896f3bb48d7b12dfec253e"
+  },
+  {
    "path": "manuals/pages/bridge.8.html",
    "bytes": 54386,
    "sha256": "ff0702b24b4b1fd8093541f2a2dec39d111de1027693fec67011e902b2214b79"
@@ -1930,6 +2005,11 @@
    "sha256": "cd00fe8c61fa9108e85e9d55b42d6d12e8cd1a2e38f7ebce7d52bb165de7fce9"
   },
   {
+   "path": "manuals/pages/tc-bpf.8.html",
+   "bytes": 38714,
+   "sha256": "fff52da9b1bedb8897eb59d5185e2913a7131fa5ba2b2dd295b92f4758c80f3a"
+  },
+  {
    "path": "manuals/pages/tc-netem.8.html",
    "bytes": 14498,
    "sha256": "fcde2fd85e4908d5b6830ee8ea2cea16bf7de758606884c9e4a428c32cb5e521"
@@ -1941,8 +2021,8 @@
   },
   {
    "path": "manuals/pages/tc.8.html",
-   "bytes": 36717,
-   "sha256": "7dbda7435595ebead3898b3b9926f8b90a4fe08d365045bd3f43f8c794ad4776"
+   "bytes": 36795,
+   "sha256": "58bfa6569c5537e92dd337f4ffbb851c35ca749203829b32b324ddbda97d93e4"
   },
   {
    "path": "manuals/pages/tcp.7.html",
@@ -1991,8 +2071,8 @@
   },
   {
    "path": "manuals/search.json",
-   "bytes": 624496,
-   "sha256": "61251db487f85649d8b7d977db916986476e5b0b4126a6dd87f3de01c78a1b37"
+   "bytes": 464973,
+   "sha256": "54dd049ea21ad951f74f91d67c1983dc90fc46d446a0d0651bc7232f6f7746c3"
   },
   {
    "path": "manuals/source/bind9-9.18.49-1~deb12u3/installed/usr/share/man/man1/dig.1",
@@ -2090,6 +2170,11 @@
    "sha256": "053519179b350021b665b1cfcdf251f3ab577e05acafc02148a28128f6f67574"
   },
   {
+   "path": "manuals/source/iproute2-6.1.0-3/installed/usr/share/man/man8/tc-bpf.8",
+   "bytes": 29124,
+   "sha256": "d6eb7fe35620580f5a5433b739636363f0443b07ee17a7789b0e70f9017c8c66"
+  },
+  {
    "path": "manuals/source/iproute2-6.1.0-3/installed/usr/share/man/man8/tc-netem.8",
    "bytes": 8585,
    "sha256": "7e1e89f3aa7e5ec04160cd9fd2dab0b7ffb157a9394ddee550f089897bc965e4"
@@ -2178,6 +2263,41 @@
    "path": "manuals/source/linux-6.1.195-1/Documentation/networking/ip-sysctl.rst",
    "bytes": 106903,
    "sha256": "3492dda4b5b527b576243bdafca91058b1dc7230e342cd5c52fd655a52e680de"
+  },
+  {
+   "path": "manuals/source/linux-6.1.195-1/installed/usr/share/man/man8/bpftool-cgroup.8",
+   "bytes": 8842,
+   "sha256": "048b212c44d564d1aeee49f160e142460629147294a8823998c086ade0dfa8fd"
+  },
+  {
+   "path": "manuals/source/linux-6.1.195-1/installed/usr/share/man/man8/bpftool-map.8",
+   "bytes": 13612,
+   "sha256": "eb6c2ac2548ff99eda9bafe879778b6649a1c8997bcbc52a8331de7cc0e68817"
+  },
+  {
+   "path": "manuals/source/linux-6.1.195-1/installed/usr/share/man/man8/bpftool-prog.8",
+   "bytes": 17911,
+   "sha256": "c924b447fa5f117c15db56453d4e7c1c1a7ba706b4f9f9293f899162450837b9"
+  },
+  {
+   "path": "manuals/source/linux-6.1.195-1/upstream/tools/bpf/bpftool/Documentation/bpftool-cgroup.rst",
+   "bytes": 6178,
+   "sha256": "6232db73ea2d5a29286c913bce98411d04674f0e58c97d59629b3ad0e0238b56"
+  },
+  {
+   "path": "manuals/source/linux-6.1.195-1/upstream/tools/bpf/bpftool/Documentation/bpftool-map.rst",
+   "bytes": 10047,
+   "sha256": "d4b35e14d92d936033cc3476dd5c50ff16277bf846153c8f0a57978ad98e4e0e"
+  },
+  {
+   "path": "manuals/source/linux-6.1.195-1/upstream/tools/bpf/bpftool/Documentation/bpftool-prog.rst",
+   "bytes": 14391,
+   "sha256": "9a32948c9a5a953ac2274fb3c19e77d5ca62ce319b9940ad346c12e4eb55bf2a"
+  },
+  {
+   "path": "manuals/source/linux-6.1.195-1/upstream/tools/bpf/bpftool/Documentation/common_options.rst",
+   "bytes": 1289,
+   "sha256": "0a976eea7285388bb9449b8fca436b74bd3b4889cb3a30904a0dbdb58269e417"
   },
   {
    "path": "manuals/source/manpages-6.03-2/installed/usr/share/man/man5/resolv.conf.5",
@@ -2533,6 +2653,41 @@
    "path": "networks/bgp-wrong-number.tar.gz",
    "bytes": 7046,
    "sha256": "bace231460ddd1d122ed7127ecc800d155a397081a48d92e6f1534c5c038db56"
+  },
+  {
+   "path": "networks/bpf-far-cafe.tar.gz",
+   "bytes": 5234,
+   "sha256": "e93a24b3f9b9238a7b974f66108cd93289c24a16ba3d52142df1c93167a1c5ba"
+  },
+  {
+   "path": "networks/bpf-front-door.tar.gz",
+   "bytes": 4684,
+   "sha256": "2f6b734c520aeb221b7e343859ff8f1505f8c881fbb4005c483a2053cbaefe81"
+  },
+  {
+   "path": "networks/bpf-no-numbers.tar.gz",
+   "bytes": 6079,
+   "sha256": "41d9f11d1c0e63e238ec99b8863f0424d7538c5e3d99c3dc0b6f656adfadfb45"
+  },
+  {
+   "path": "networks/bpf-quiet-shop.tar.gz",
+   "bytes": 7055,
+   "sha256": "2a66f431eb9dd01563e33a435967fa113a88b7c3770ef20f9de9b38d7d06360c"
+  },
+  {
+   "path": "networks/bpf-slow-names.tar.gz",
+   "bytes": 6812,
+   "sha256": "e8de93b092a5fa5a5043f48f930b0944504983a981d09600e7fdd8c2e94c8ac6"
+  },
+  {
+   "path": "networks/bpf-two-orders.tar.gz",
+   "bytes": 5051,
+   "sha256": "df675dd9feeedcc249af829216e77398b1255c633a963bb35aa1f372a8ad4f81"
+  },
+  {
+   "path": "networks/bpf-wrong-way.tar.gz",
+   "bytes": 6066,
+   "sha256": "4af7e6d1f4f51bad8059054e4c15239f764e3913ea61d8ec18855780e26a383e"
   },
   {
    "path": "networks/c-closed-kitchen.tar.gz",

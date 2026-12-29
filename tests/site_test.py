@@ -2,7 +2,7 @@
 
 Run after `python3 -B build.py preflight`, with the shared checkout in .work/shared.
 """
-import json, pathlib, re, subprocess, sys
+import hashlib, json, pathlib, re, subprocess, sys, tarfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -100,6 +100,15 @@ if f"  ../../networks/{start}.tar.gz\n" not in (SITE / "lessons/machine/files.sh
 size = (SITE / "lessons/machine/lab.bin.gz").stat().st_size
 if f"bytes: {size}," not in (SITE / "lessons/machine/machine.mjs").read_text():
     fail.append(f"lessons/machine/machine.mjs does not give the size of lab.bin.gz, {size}")
+# The BPF programs are compiled beforehand. Each object in the archive was made from the source beside it, which is the one
+# in spike/v86/guest/bpf/: the build writes the digests of both, and a changed source needs a new build.
+sources = ROOT / "spike/v86/guest/bpf"
+pinned = {name: digest for digest, name in (row.split() for row in (sources / "programs.sha256").read_text().splitlines() if not row.startswith("#"))}
+with tarfile.open(SITE / "bpf-tools/bpf-tools.tar.gz") as archive:
+    packed = {member.name.removeprefix("srv/"): hashlib.sha256(archive.extractfile(member).read()).hexdigest() for member in archive if member.name.startswith("srv/")}
+written = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sources.glob("*.c")}
+if packed != pinned or written != {name: digest for name, digest in pinned.items() if name.endswith(".c")} or {name[:-2] for name in pinned if name.endswith(".o")} != {name[:-2] for name in written}:
+    fail.append("site/bpf-tools/ was not built from spike/v86/guest/bpf/: run build-bpf-tools.sh")
 # Every network, fault and check that a lesson on lesson-form.mjs names is in the scenarios.
 # The network to fix is the last one that the lesson names, and the checks are its checks.
 for page in sorted(SITE.glob("lessons/*/lesson.mjs")):

@@ -72,7 +72,7 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
 | Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, and tcc and strace on the pages of chapter 26 only (`site/c-tools/`) |
 | Data-centre networks (optional) | ECMP in the kernel; for chapter 28 only, BIRD 2.20.1, which its pages load themselves (not a package of Debian 12: see chapter 28) |
-| eBPF (optional) | bpftool, a kernel with BTF; desktop only until it is measured on a phone |
+| eBPF (optional) | bpftool and the course's own BPF programs, on the pages of these chapters only |
 
 Each lab opens from a snapshot taken after its network is built, so a phone does not wait for
 `up.sh` (measured on a Galaxy S22 Ultra: 7 s to a ready six-router lab from a snapshot, against
@@ -720,12 +720,34 @@ In 16.5, a proxy shares requests out and ends each connection. Here a router sha
 
 ## eBPF and fast paths (optional)
 
-Needs a 64-bit guest with BTF; desktop only until measured on a phone.
+Runs in the course's own 32-bit guest, on the same pages as every other chapter. The plan first said that this part needs a 64-bit guest with BTF, on a
+desktop. That was tried on 2026-12-29, and is not so. The guest's kernel runs BPF programs at an interface, XDP on a veth interface, kprobes, tracepoints and
+`sock_ops`. It has no BTF of its own, and Debian's other 32-bit kernel has none either. So `bpftrace` (which has no 32-bit package anyway) and programs that ask for the kernel's own types
+stay out, and none of the lessons needs them. Not tried on a real phone yet (issue #64).
 
-| Chapter | Lessons |
-|---|---|
-| 30. Watching the network with eBPF | Count packets per protocol · Trace TCP connections · Measure latency in the kernel |
-| 31. Dropping packets early with XDP | Load an XDP program · Drop by address · Compare with nftables |
+Nothing in the guest makes BPF code. The programs are this course's own (`spike/v86/guest/bpf/`), compiled beforehand with clang. They and `bpftool` are one file of
+0.3 MB, which only these chapters' pages load and put into the running machine (`site/bpf-tools/`, built by `spike/v86/guest/build-bpf-tools.sh`).
+
+### 30. Watching the network with eBPF
+
+The text is in [chapters/ebpf-observe.md](chapters/ebpf-observe.md). Relies on chapters 1 to 13: above all 7.1 (ICMP), 8.2 and 8.3 (changing a file, name servers), 12.1 to 12.4 (ports, *port unreachable*) and 13.1 (connections).
+New commands: `bpftool map dump`, `tc filter show`, `tc filter add … bpf da obj FILE`, `tc filter del` (30.1), `bpftool prog load`, `bpftool cgroup attach`, `bpftool cgroup show`, `bpftool prog show` (30.2), `man bpftool-prog` (task).
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 30.1 A counter at the door | The kernel runs a small program for each packet that passes its hook, in one direction, and a map keeps the numbers | The program is attached for the packets that go out, so a closed shop counts its own answers and no orders |
+| 30.2 Two orders from one pc | A program at a cgroup sees each connection that the kernel begins, also one that fails. Loading it and attaching it are two steps | The program is loaded, and not attached |
+| 30.3 A ping of 100 milliseconds | The time between a question and its answer, measured at the server, is the server's own part. The rest is the way | The host asks two name servers, and the first one answers nothing |
+| Task | Three programs, of which one fails in silence: attach a program that shows which, and mend it. Then find in the manual the option that shows what the verifier says | |
+
+### 31. Dropping packets early with XDP
+
+| Lessons |
+|---|
+| Load an XDP program · Drop by address · Compare with nftables |
+
+Tried by hand in the guest on 2026-12-29: `ip link set dev eth0 xdpgeneric obj FILE sec xdp` loads a program, and `xdpgeneric off` takes it away. A program with a map of addresses dropped the pings of one host, and counted them. An
+address goes into the map with `bpftool map update name MAP key 10 0 1 10 value 0 0 0 0 0 0 0 0`. The difference to nftables in speed was not measured yet.
 
 ## Rebuild real systems (optional)
 
@@ -789,8 +811,8 @@ Why: the course must work on a phone. The spike measured v86 on a Galaxy S22 Ult
 lab ready in 7 s from a snapshot, about 500 MB of browser memory. The shared docs record v64 at about
 1.6 to 1.9 GB of browser memory for a 512 MiB guest, never measured on a phone.
 
-What it costs: the optional eBPF part needs a 64-bit kernel with BTF, so it stays desktop-only and
-may need another guest. The shared runtime does not serve this guest; the course builds it from
+What it costs: the guest's kernel has no BTF, so programs that need the kernel's own types cannot be taught. The optional
+eBPF part does without them. The shared runtime does not serve this guest; the course builds it from
 `spike/v86/guest`. The shared guide itself is unchanged.
 
 ## Decisions for the owner

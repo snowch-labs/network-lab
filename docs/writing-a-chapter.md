@@ -71,11 +71,13 @@ something about the work itself, add it here in the same pull request.
 - The page's terminal has one line and no editor. A learner changes a file with `sed -i s/OLD/NEW/ FILE` (8.2) or `echo LINE > FILE` (8.3), without quotation marks, which are hard to type on a phone.
   The file has to be in a folder of `private_dirs`: `sed -i` cannot replace a file that is mounted by itself.
 - **Programs for one chapter only** need no new machine: the page can put a file of the site into the running machine, as chapter 26 does with its C compiler (`site/programs.mjs`, `tools` in `lab.mjs`; the file and its licences are in a folder of `site/`).
-  A steps file that exports `tools = true` has them too, and one that exports `tools = "FOLDER"` has those of another folder.
+  A steps file that exports `tools = true` has them too, and one that exports `tools = "FOLDER"` has those of another folder, such as `bpf-tools` with bpftool and the BPF programs of chapters 30 and 31.
   Chapter 28's BIRD 2.20.1 is the one program that is not a package of Debian 12, because Debian 12's BIRD has no EVPN, and FRR, which has it, does not fit into the guest. It is built from Debian's own source package, and the site has the source beside it. A page can have a field for a file of a host (`site/file-field.mjs`, `files` in `lesson-form.mjs`).
 - **A program that listens for UDP:** `lab-listen NAME ADDRESS PORT [ANSWER [WORD]]` in a service of the scenario (`spike/v86/guest/lesson/lab-listen`, and `scenarios/ports-*`). It writes what it gets into `/srv/NAME.txt`, so the host needs `/srv` in its
   `private_dirs`. A loop in a service runs in a shell of its own: write `\$` for the variables in it.
 - **The services of a scenario start host by host.** One that waits for the routes of others has to be on the host that starts last.
+- **A BPF program** needs a source in `spike/v86/guest/bpf/` and a new `site/bpf-tools/` (`spike/v86/guest/build-bpf-tools.sh`). A host of a scenario needs the service `bpf-ready`, as in `scenarios/bpf-*`. A program at a cgroup stays when its
+  network goes away, so that service takes off older ones. All hosts share one kernel, so `bpftool` shows the maps of every host.
 - A steps file can export `before`, and the bench then builds a network once for all its sections.
 - **IPv6 in a scenario:** the shared format knows IPv4 only, and a service's variables take no colon. Give the host a file `/etc/lab/ipv6` and the service `ipv6`, as in `scenarios/ip6-*`: one line for each
   address, route or hardware address, and one for forwarding.
