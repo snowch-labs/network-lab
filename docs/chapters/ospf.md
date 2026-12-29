@@ -1027,7 +1027,42 @@ The course has these pages already. There is no page for `ip maddr` among them: 
 
 ---
 
+## What I verified
+
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), with the scenarios compiled by
+`course-and-lab-shared/platform/scenario`. This runs every command below and compares the result:
+
+```sh
+node bench/first-network.mjs --steps ./ospf-steps.mjs
+```
+
+Of its 236 steps, 234 say what they expect, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+one of the same commands in the same guest. Times, and the order of the replies to a group, change from run to run.
+
+**The example is not the answer (issue #20).** For 17.1 to 17.4, the steps file runs the example's commands and the Try it commands on
+the hosts of the network to fix, and then the checks. The network was still broken each time.
+
+- **17.1** Two replies to one ping, the groups of r1 and of the printer, the hellos on the printer, and four replies from the group of all hosts. Accepted: `bird` on r3. Refused: r3 put into the group by hand, without the program; another router stopped.
+- **17.2** The routes of r1, the neighbours, the map, and the route going and coming back with BIRD on r3. Accepted: the right name and `birdc configure`, or BIRD started again. Refused: the file alone; the other line changed; routes typed by hand. A mistake in the file gives the syntax error, and BIRD goes on.
+- **17.3** The way with the sum of 40, and the straight one with 30 after Try it, while the server still sends through r3 and r2. Two ways with the same sum are both in Linux's list. Accepted: 10. Refused: 20; the slow way made dearer; the file alone.
+- **17.4** The way through r3, the way back to r2 when the link is on again, and *Network is unreachable* with both ways off. Accepted: 4 on r4, or 40 at both ends of that link only. Refused: the link turned on; 40 on every link of r3; 40 on r4's link to r2.
+- **Task** Accepted: the four repairs. Refused: each of them left out, one at a time or not loaded. `birdc -r` shows the neighbours, and refuses `configure`.
+
+**Memory.** With the task's network up, with BIRD on four routers, `free` shows 24 of 95 MB available.
+
+**The manual page.** The page of BIRD says of `-r`: "Run birdc in restricted mode: only the `show ...' commands are allowed."
+
+**The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above.
+
+**Not verified**
+
+- The links to manpages.debian.org: this session's network does not allow that host.
+- That many routers use 10 and 40 seconds is common knowledge and BIRD's own default, and not a measurement.
+- Nothing was run on a real phone. No learner has tried the text.
+
+---
+
 ## What I left out
 
-- The page for `ip maddr` is not in the course's manual set. An issue has it.
+- The page for `ip maddr` is not in the course's manual set (#75).
 - IPv6 and OSPF: BIRD can do both, and the lessons say nothing about it.
