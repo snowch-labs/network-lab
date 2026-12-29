@@ -39,7 +39,7 @@ function mountSettings(actions) {
   dialog.setAttribute('aria-labelledby', 'app-status-title');
   // The part that saves the course comes after the first paragraph (mountCourseOffline, below).
   dialog.innerHTML = `<div class="status-heading"><h2 id="app-status-title">Settings</h2><button type="button" data-status-close>Close</button></div>
-<p id="course-status">Your progress is kept in this browser. A lesson downloads its hosts, about 25 MB, when it opens. All lessons share one download.</p>
+<p id="course-status">Your progress is kept in this browser. A lesson downloads its hosts, about 24 MB, when it opens. All lessons share one download.</p>
 <p data-manuals-offline>Manuals keeps the manual pages in this browser the first time it opens with a connection. After that it works without one.</p>`;
   document.body.append(dialog);
   const close = dialog.querySelector('[data-status-close]'), manuals = dialog.querySelector('[data-manuals-offline]');
