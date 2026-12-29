@@ -20,7 +20,7 @@ const ip = (from, to, rest) => `IP ${from} > ${to}: ${rest}`;
 // The packets of one connection between a (with a port of its own) and b.
 const talk = (a, b) => ({there: rest => ip(a + ".PORT", b, `Flags ${rest}`), back: rest => ip(b, a + ".PORT", `Flags ${rest}`)});
 const OPEN = c => [c.there("[S], seq N, win 64240, options [mss 1460], length 0"), c.back("[S.], seq N, ack N, win 64240, options [mss 1460], length 0"), c.there("[.], ack 1, win 64240, length 0")];
-const listens = (at, program) => new RegExp(`LISTEN +0 +0 +${esc(at)} +0\\.0\\.0\\.0:\\*${program ? ` +users:\\(\\("${program}",pid=\\d+,fd=\\d+\\)\\)` : ""}`);
+const listens = (at, program) => new RegExp(`LISTEN +0 +\\d+ +${esc(at)} +0\\.0\\.0\\.0:\\*${program ? ` +users:\\(\\("${program}",pid=\\d+,fd=\\d+\\)\\)` : ""}`);
 const state = (word, from, to, rest = "") => new RegExp(`(?:^|\\n)${word} +0 +0 +${esc(from).replace("PORT", "\\d+")} +${esc(to).replace("PORT", "\\d+")}${rest}`);
 const sed = (host, from, to, f) => on(host, `sed -i s/${from}/${to}/ ${f}`, NONE), stop = (host, program) => on(host, `pkill ${program}`, NONE);
 const nft = (host, rule) => on(host, `nft ${rule}`, NONE);
@@ -124,7 +124,7 @@ export const sections = {
     nft("r2", `flush chain ${ST}`), checks(but(OK4, "r2-refuses-the-staff-page", "staff-page-is-refused", "answers-pass-r2")), nft("r2", `add rule ${ST} tcp dport 80 drop`), checks(but(OLD4, "r2-refuses-the-staff-page", "staff-page-is-refused", "answers-pass-r2", "r2-drops")), nft("r1", `flush chain ${ST}`), stop("web", "httpd"), checks(but(OLD4, "web-has-both-pages", "r1-is-as-it-was", "answers-pass-r2", "r2-drops")),
   ],
   "13.5": [
-    ["stty cols 80", NONE], up("tcp-power-cut", "power-cut"), on("phone", "ss -tan", state("ESTAB", "10.0.1.10:PORT", "10.0.1.80:5001")), on("server", "ss -tan", /^State[^\n]*\nLISTEN +0 +0 +0\.0\.0\.0:5001 +0\.0\.0\.0:\* *$/), on("server", "nft list ruleset", NONE),
+    ["stty cols 80", NONE], up("tcp-power-cut", "power-cut"), on("phone", "ss -tan", state("ESTAB", "10.0.1.10:PORT", "10.0.1.80:5001")), on("server", "ss -tan", /^State[^\n]*\nLISTEN +0 +\d+ +0\.0\.0\.0:5001 +0\.0\.0\.0:\* *$/), on("server", "nft list ruleset", NONE),
     [`(sleep 1; on phone 'echo hello > /srv/say.txt') & on phone timeout 15 tcpdump -n -c 2 tcp`, lines(ip("10.0.1.10.PORT", "10.0.1.80.5001", "Flags [P.], seq N").replace(/N$/, "") + "FIRST")].map((x, i) => i ? /IP 10\.0\.1\.10\.\d+ > 10\.0\.1\.80\.5001: Flags \[P\.\], seq \d+:\d+, ack \d+, win 64240, length 6\n[^\n]*IP 10\.0\.1\.80\.5001 > 10\.0\.1\.10\.\d+: Flags \[R\], seq \d+, win 0, length 0/ : x),
     wait(1), on("phone", "ss -tan", /^State[^\n]*$/),
     // Without the power cut, the server gets what the phone says.
