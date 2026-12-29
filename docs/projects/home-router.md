@@ -33,6 +33,8 @@ The introduction:
 > The page remembers your step. The network itself lives in this tab only. When you come back later, the page builds the house again as it is at the start of
 > your step.
 
+LINES in a hint table stands for: "An older line can still be in the file too. Look at all of them: `cat /etc/dnsmasq.d/home.conf` To begin again, write the first line with one `>`, and the others with two."
+
 How to read this document: quoted text (`>`) is what the learner reads. On the page, a command with arguments gets a block of its own. Hints are tried
 from the top, and the first one that fits is shown.
 
@@ -52,7 +54,7 @@ laptop    printer
  www.news.test       198.51.100.80
 ```
 
-Picture: yes. It shows which interface is on which side. The router's own addresses stand in it from step 2 on.
+Picture: yes. It shows which interface is on which side. The router's own addresses do not stand in it.
 
 > The router has two interfaces. `eth0` is for the house, and `eth1` is the line to the provider. Neither has an address yet. The provider has sent
 > this letter:
@@ -79,7 +81,7 @@ Closed hints:
 >
 > **Hint 2.** The router knows only the two networks that it is on. For all others it needs a default route (lesson 5.2).
 >
-> **Hint 3.** A new Linux host keeps packets that are not for itself. One setting changes that (lesson 5.4).
+> **Hint 3.** A new Linux host drops packets that are not for itself. One setting changes that (lesson 5.4).
 >
 > **Outline**
 >
@@ -100,7 +102,7 @@ Closed hints:
 | `outside-address` fails | `eth1` does not have the address from the provider's letter yet, with its prefix. |
 | `no-other-address` fails | Both addresses are there, and another one as well. Find it, and take it away: `ip addr` |
 | `default-route` fails | The router has its two addresses. But what is for the rest of the world does not go to the provider's router yet. The letter has the address of that router. |
-| `forwards` fails | The router has its addresses and its default route. But it keeps packets that are for others, in place of passing them on. Lesson 5.4 has the setting. |
+| `forwards` fails | The router has its addresses and its default route. But it drops packets that are for others, in place of passing them on. Lesson 5.4 has the setting. |
 | Any other result | The addresses, the route and the setting are right, but the router gets no reply from the internet. Something else changed: choose **Reset network**, and do this step again. |
 
 Passed: "**Step 1 is done.** The router stands with one foot in the house, and with the other on the internet."
@@ -118,7 +120,7 @@ sysctl -w net.ipv4.ip_forward=1
 
 ## Step 2: Give the house its addresses
 
-Picture: as in step 1, with the router's two addresses and the printer's.
+Picture: as in step 1, with the router's outside address and the printer's. The router's address in the house stands in it from step 3 on, because step 1 asks for it.
 
 > Nobody wants to type an address on every phone and laptop. The router should hand them out, with *dnsmasq*, the program of chapter 8. It is there, but it has
 > no settings yet. They go into a new file:
@@ -177,17 +179,18 @@ Closed hints:
 | `printer-always-gets-it` | pass: a small program asks in the printer's place, gives the address back, and asks again. Both times it gets 192.168.8.20. The printer itself stays as it is |
 | `range-is-right` | pass: every range in the settings is the one of the text. So a second range of one address, for the printer, is not the way |
 | `names-settled` | runs first, and waits until a dnsmasq that was just started answers |
-| `dnsmasq-runs`, `has-a-range`, `settings-name-the-20`, `laptop-has-an-address`, `printer-has-an-address`, `printer-has-a-lease` | not needed to pass; they only choose a hint |
+| `dnsmasq-runs`, `has-a-range`, `settings-name-the-20`, `laptop-has-the-20`, `laptop-has-an-address`, `printer-has-an-address`, `printer-has-a-lease` | not needed to pass; they only choose a hint |
 
 | Result | Hint |
 |---|---|
 | `router-is-set-up` fails | The router no longer has just its two addresses, its default route and forwarding from step 1. They were right. Put them back, or choose **Reset network**. |
 | `has-a-range` fails | The router's settings have no range of addresses yet. The line for it is in lesson 8.2. Look at what your file has now: `cat /etc/dnsmasq.d/home.conf` |
-| `range-is-right` fails | The range in the router's settings does not go from 192.168.8.100 to 192.168.8.199. The order is: the first address, a comma, the last address. |
-| `dnsmasq-runs` fails | dnsmasq does not run on the router. Start it there: `dnsmasq` If it prints an error, it names the line of the file that it cannot read. |
-| `laptop-has-a-lease` fails, `laptop-has-an-address` passes | The laptop has an address, but not one from this range that the router gave it. Take this address away, and ask the router for one. |
+| `range-is-right` fails | The range in the router's settings does not go from 192.168.8.100 to 192.168.8.199. The order is: the first address, a comma, the last address. LINES |
+| `dnsmasq-runs` fails | dnsmasq does not run on the router. Start it there: `dnsmasq` If it prints an error, it names the line of the file where it stopped. LINES |
+| `laptop-has-the-20` and `settings-name-the-20` pass | The laptop has the address of the printer. Whose hardware address is in your line? It has to be the printer's. Mend the line, and start dnsmasq again. Then, on the laptop: `dhclient -r eth0` and `dhclient -v eth0` |
+| `laptop-has-a-lease` fails, `laptop-has-an-address` passes | The laptop has an address, but the router did not give it one from this range. If you typed the address, take it away. If the router gave it, dnsmasq had other settings then. Start it again: `pkill dnsmasq` and `dnsmasq` Then, on the laptop: `dhclient -r eth0` and `dhclient -v eth0` |
 | `laptop-has-a-lease` fails | The settings have the right range, and the laptop has no address yet. Ask for one there: `dhclient -v eth0` If nobody answers: did you change the file while dnsmasq was running? It reads the file only when it starts. |
-| `laptop-uses-the-router` fails | The laptop has its address, but not the router as its gateway and its server for names. Without a line about them, dnsmasq names itself for both. If your file has such lines, take them away, and start dnsmasq again. Then, on the laptop: `dhclient -r eth0` and `dhclient -v eth0` |
+| `laptop-uses-the-router` fails | The laptop has its address, but not the router as its gateway and its server for names. Without a line about them, dnsmasq names itself for both. If your file has such lines, write it again without them, the first line with one `>`, and start dnsmasq again. Then, on the laptop: `dhclient -r eth0` and `dhclient -v eth0` |
 | `printer-has-its-lease` fails, `printer-has-a-lease` and `settings-name-the-20` pass | The settings name 192.168.8.20 now, but the printer has another address. Perhaps it still has what it got before. Start dnsmasq again, and then, on the printer: `dhclient -r eth0` and `dhclient -v eth0` If it gets another address again, compare your line with the hardware address of the printer. |
 | `printer-has-its-lease` fails, `printer-has-a-lease` passes | The laptop is ready. The printer has an address from the router too, but not 192.168.8.20. The router needs one more setting, for this one host. Look for it in the manual: `man dnsmasq` |
 | `printer-has-its-lease` fails, `printer-has-an-address` passes | The laptop is ready. The printer has an address that somebody typed there. After the next start it is gone. Take it away: the printer has to get its address from the router, as the laptop does. |
@@ -258,19 +261,20 @@ Closed hints:
 | Those of step 2 | pass |
 | `names-the-printer`, `names-the-news` | pass |
 | `names-all-others` | pass: the laptop asks the router for a name that is new each time, and only the provider's server knows it |
-| `dnsmasq-runs`, `has-a-range`, `settings-name-the-printer`, `settings-name-the-provider` | not needed to pass; they only choose a hint |
+| `dnsmasq-runs`, `has-a-range`, `printer-has-two-addresses`, `settings-name-the-printer`, `settings-name-the-provider` | not needed to pass; they only choose a hint |
 
 | Result | Hint |
 |---|---|
 | `router-is-set-up` or `dnsmasq-runs` fails | As in step 2. |
 | `has-a-range` fails | The range of step 2 is gone from the router's settings. With one `>`, *echo* puts its line in place of the whole file. Write the lines of step 2 again, or choose **Reset network**. |
 | Another check of step 2 fails | The laptop or the printer no longer gets from the router what step 2 says. The lines of step 2 were right: put them back, start dnsmasq again, and ask again on both hosts. Or choose **Reset network**. |
+| `printer-has-two-addresses` passes | The router gives two addresses for *printer.home.test*, because two lines in its settings have this name. LINES Then start dnsmasq again. |
 | `names-the-printer` fails, `settings-name-the-printer` passes | The settings have the printer's name now, but the router does not give it. The program can still have the old settings, because it reads them only when it starts. On the router, stop it, and start it again: `pkill dnsmasq` and `dnsmasq` |
 | `names-the-printer` fails | The router does not give the address 192.168.8.20 for *printer.home.test* yet. One line in its settings gives a name its address. You have seen such a line in the task of chapter 8. |
 | `names-all-others` fails, `settings-name-the-provider` passes | The settings name the provider's server now, but the router does not ask it. The program can still have the old settings, … as above. |
 | `names-all-others` fails, `names-the-news` passes | The router gives the address of *www.news.test*, but not those of other names on the internet. The provider's server has them all. Let the router ask it for every name that it does not know itself. |
 | `names-all-others` fails | The router knows the printer's name. But it does not get answers about names on the internet: its settings do not name the provider's server yet. The address is in the letter of step 1. |
-| Any other result | The router gets answers from the provider's server. But for *www.news.test* it gives a wrong address, because its own settings have a line for this name. Take that line away, and start dnsmasq again. |
+| Any other result | The router gets answers from the provider's server. But for *www.news.test* it gives a wrong address, because its own settings have a line for this name. LINES Leave this line out, and start dnsmasq again. |
 
 Passed: "**Step 3 is done.** The house asks only the router, for names inside and outside. The router keeps the answers for a while, so the next question is faster."
 
@@ -283,7 +287,7 @@ pkill dnsmasq
 dnsmasq
 ```
 
-If your file has other lines for these names, take them away first.
+If your file has other lines for these names, write it again without them first, with the two lines of step 2.
 
 ---
 
@@ -298,7 +302,7 @@ If your file has other lines for these names, take them away first.
 > The provider gave you one address, for the whole house. Its router does not know the network 192.168.8.0/24, and you cannot change it. Whatever you do, you do it on your own
 > router. It has a table *nat* with the empty list *postrouting*.
 >
-> **Done when:** the laptop and the printer both get the page of *www.news.test*. Packets that go into the house keep the address of their sender.
+> **Done when:** the laptop and the printer both get the page of *www.news.test*, and replies to a ping from every host outside. Packets that go into the house keep the address of their sender.
 
 Tabs: router, laptop, printer.
 
@@ -318,6 +322,7 @@ Closed hints:
 |---|---|
 | Those of step 3 | pass |
 | `laptop-gets-the-news`, `printer-gets-the-news` | pass |
+| `laptop-pings-out` | pass: a ping to the web server and one to the provider's router. So a rule for one port or one address is not enough |
 | `only-outside-changed` | pass: no rule changes the sender of packets that go into the house |
 | `dnsmasq-runs`, `has-a-range`, `rule-for-outside` | not needed to pass; they only choose a hint |
 
@@ -325,7 +330,8 @@ Closed hints:
 |---|---|
 | A check of step 1 or 2 fails | As in step 3. |
 | A check of names fails | The router no longer answers all names, as it did after step 3. The settings of step 3 were right: put them back, and start dnsmasq again. Or choose **Reset network**. |
-| `only-outside-changed` fails | A rule changes the sender of packets that go into the house too. Empty the list, and add a rule only for what leaves on the provider's side: `nft flush chain ip nat postrouting` |
+| `only-outside-changed` fails | A rule does not say on which side the packets leave. Packets that go into the house have to keep their sender. Empty the list, and add a rule for what leaves on the provider's side: `nft flush chain ip nat postrouting` |
+| Both get the page (`laptop-pings-out` fails) | The page comes, but not every host outside replies to a ping of the laptop. The rule names something more than the side on which the packets leave. Empty the list, and add a rule that fits all of them: `nft flush chain ip nat postrouting` |
 | `laptop-gets-the-news` passes | The laptop gets the page, but the printer does not. A rule for one host helps only this host. The rule has to fit everything that leaves on the provider's side. |
 | `rule-for-outside` passes | A rule for what leaves through `eth1` is there, but the page does not come. The rule can name something more that does not fit, or something else changed: choose **Reset network**, and add only this rule. |
 | Any other result | The laptop's packets get to the web server. But they carry an address of the house, and nobody out there has a route to it. So the answers are lost. Lesson 9.1 shows what the router can do about it. |
@@ -393,7 +399,9 @@ Closed hints:
 |---|---|
 | Those of step 4 | pass. `printer-always-gets-it` asks for an address through the new rules, and `names-all-others` makes the router ask the provider |
 | `laptop-gets-the-settings`, `router-reaches-itself` | pass: the router's page, from the laptop and at 127.0.0.1 |
-| `laptop-hears-of-errors` | pass: the message of the provider's router that traceroute needs |
+| `router-reaches-web` | pass: the router itself gets replies too |
+| `laptop-hears-of-errors`, `router-hears-of-errors` | pass: the message of the provider's router that traceroute needs |
+| `no-rule-for-a-sender-port` | pass: no rule lets in a port of a sender outside, whatever the state |
 | `outside-reaches-the-router` | pass: the neighbour gets no page, no name, by UDP and by TCP, and no reply to a ping |
 | `outside-reaches-the-house` | pass: the neighbour gets nothing from the printer, neither its page nor its port for print jobs, 631, nor a reply |
 | `a-port-opens-no-door` | pass: the neighbour gets nothing when it sends from port 53 or 80, and for names from an address that is new each time |
@@ -404,20 +412,22 @@ Closed hints:
 |---|---|
 | `router-is-set-up` or `dnsmasq-runs` fails | As in step 2. |
 | `lists-are-there` fails | The table *guard* has lost one of its two lists. To take rules away, empty the list, and leave it there. Now choose **Reset network**. |
-| `router-reaches-itself` fails | The router does not reach itself any more, at 127.0.0.1. A rule in *incoming* drops what comes in through `lo` too. Only what comes from outside should be dropped. To begin again with this list: `nft flush chain ip guard incoming` |
-| `laptop-gets-the-settings`, `printer-always-gets-it` or `names-the-printer` fails | The house does not get everything from the router any more: its page, addresses and names. A rule in *incoming* also drops what comes from the house. Which interface is the outside? To begin again with this list: `nft flush chain ip guard incoming` |
+| `has-a-range` fails | As in step 3. |
+| `router-reaches-itself` fails | The router does not reach itself any more, at 127.0.0.1. A rule in *incoming* drops what comes in through `lo` too. Only what comes from outside should be dropped. To begin again with this list: `nft flush chain ip guard incoming` If the list is empty and this still fails, something else changed: choose **Reset network**. |
+| `laptop-gets-the-settings`, `printer-always-gets-it` or `names-the-printer` fails | The house does not get everything from the router any more: its page, addresses and names. A rule in *incoming* also drops what comes from the house. Which interface is the outside? To begin again with this list: `nft flush chain ip guard incoming` If the list is empty and this still fails, something else changed: choose **Reset network**. |
 | Another check of step 2 fails | As in step 3. |
-| A check of names fails | The house reaches the router. But the router gets no answer when it asks the provider's server for a name. Its own questions need replies too, and these meet the list *incoming*. Which rule lets replies in, and does it stand above the one that drops? |
+| A check of names, or `router-reaches-web`, fails | The house reaches the router. But the router itself does not get every answer from outside, for a name that it asks for, or for a ping. Its own questions need replies too, and these meet the list *incoming*. Which rule lets replies in, and does it stand above the one that drops? |
 | `only-outside-changed` fails | A rule for address translation changes packets that go into the house now. That was right after step 4: choose **Reset network**. |
-| `laptop-gets-the-news` or `printer-gets-the-news` fails, `rule-for-outside` passes | The router gets its own answers. But the house does not get the page of *www.news.test*: the list *passing* drops something that it needs. Which rule lets replies in, and does it stand above the one that drops? |
+| `laptop-gets-the-news`, `printer-gets-the-news` or `laptop-pings-out` fails, `rule-for-outside` passes | The router gets its own answers. But the house does not get every page and every reply to a ping: the list *passing* drops something that it needs. Which rule lets replies in, and does it stand above the one that drops? And does a rule drop what comes from the house, too? |
 | `laptop-gets-the-news` or `printer-gets-the-news` fails | The rule for address translation from step 4 is gone, so the house gets no page. Put it back, or choose **Reset network**. |
 | `laptop-hears-of-errors` fails | Replies come in. But the messages of other routers about the house's own packets do not, and *traceroute* on the laptop needs them. Which state do they have? The table is in lesson 10.3. |
+| `router-hears-of-errors` fails | The house gets everything. But the messages of other routers about the router's own packets are dropped in *incoming*. Which state do they have? The table is in lesson 10.3. |
 | Router and printer both answer, first or second wrong Check | The house works. But the neighbour still gets answers, from the router and from the printer. Packets to the router itself meet one list, and packets that it passes on meet the other one. Which is which? Look at the word after *hook*. |
 | Router and printer both answer, later wrong Checks | The house works, but the neighbour still gets in. Each of the two lists needs two rules, in this order: accept the replies that come in through `eth1`, and then drop the rest that comes in through `eth1`. |
 | `outside-reaches-the-router` fails | The neighbour gets nothing from the printer any more. But the router itself still answers something: a page, a name or a ping. The list for packets to the router is *incoming*. A rule for one port leaves all the others open. |
-| `outside-reaches-the-house` fails | The router itself is closed. But the neighbour still gets something from the printer: a page or a reply to a ping. What the router passes on meets the list *passing*. A rule for one port leaves all the others open. |
+| `outside-reaches-the-house` fails | The router itself is closed. But the neighbour still gets something from the printer: a page, a reply to a ping, or its port 631 for print jobs. What the router passes on meets the list *passing*. A rule for one port leaves all the others open. |
 | `nor-does-the-provider` fails | The neighbour gets nothing any more, but the provider's own router still does. A rule for one address keeps out only this one. Drop what comes in through `eth1`, from whatever address. |
-| Any other result (`a-port-opens-no-door` fails) | The neighbour still gets in when it sends from port 53 or 80, or from another address. A sender can choose both. A rule for the state lets in replies, and nothing else. So accept only by the state, and drop the rest that comes in through `eth1`. |
+| Any other result (`a-port-opens-no-door` or `no-rule-for-a-sender-port` fails) | Somebody outside still gets in who sends from a port that a rule names, such as 53 or 80, or from another address than that of the neighbour. A sender can choose both. A rule for the state lets in replies, and nothing else. So accept only by the state, and drop the rest that comes in through `eth1`. |
 
 Passed: "**Step 5 is done.** The house gets what it asks for, and nobody outside gets in."
 
@@ -446,7 +456,9 @@ Done:
 
 ## Decisions
 
-1. **The lines of dnsmasq are typed in the terminal,** with `echo LINE >> FILE`. The other way was the field of chapter 26. TRIED
+1. **The lines of dnsmasq are typed in the terminal,** with `echo LINE >> FILE`. The other way was the field of chapter 26, and both were tried on the
+   screen of a phone. The field is better to type in: the four lines have 145 characters there and 277 in the terminal, and the terminal's input shows 16 of them at a time. The terminal stayed all the same. It is where the learner types
+   everything else, also the rules of step 5, which are longer, and what is in the file is never something else than what is on the screen. A field in a project would have to follow one file through three steps, a reload and Reset network, and `site/project.mjs` has none. That is left for an issue.
 2. **The laptop's range and the printer's address do not overlap.** So the printer cannot get 192.168.8.20 by chance.
 3. **`server=` stands on the page.** No lesson shows this line, and the project has one setting from the manual, not two. The learner still decides which server it is. The labs' dnsmasq does not read
    `/etc/resolv.conf` for this (`no-resolv` in its settings), so the line of 8.3 would not work on the router.
