@@ -168,11 +168,11 @@ shared format is unchanged. A loop is safe when its cables are slow: 0.1 seconds
 Project (optional): **Connect two branch offices.** Two offices, each with its own network and
 router, joined over a link: routes both ways, NAT to an "internet" host, and one firewall rule.
 
-Practice (optional): **Find the fault.** A lesson says roughly where to look, and a real problem does not. The
+Practice (optional): **Find the fault.** **Online**, from [practice/find-the-fault.md](practice/find-the-fault.md). A lesson says roughly where to look, and a real problem does not. The
 page breaks a network that the learner knows, with one of several faults chosen at random, and says only what
 does not work. The learner checks in a fixed order: link, address, route, forwarding, firewall, name. Every
 fault is one that a lesson of Parts 1 and 2 taught. Reset brings the same fault back, and Another fault gives a
-new one.
+new one. One network of seven hosts, 14 faults, and hints that look at the network as it is.
 
 ### 5. Routers and forwarding
 
@@ -342,7 +342,7 @@ with a wrong address announces a wrong network. A pc on two networks sends a pin
 Project (optional): **Find out why a download is slow.** A client, a server and three links, one
 of which has loss and one a long delay: measure, find both, and explain the speed you get.
 
-Practice (optional): **Find the fault, with programs.** The same as at the end of Part 2, with one more
+Practice (optional): **Find the fault, with programs.** **Online**, from [practice/find-the-fault.md](practice/find-the-fault.md). The same as at the end of Part 2, with one more
 step at the end: is the program there, does it listen, and does it read what arrives?
 
 ### 12. Ports and UDP
