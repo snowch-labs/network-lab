@@ -97,7 +97,7 @@ UNCONN 0      0          10.0.1.53:53        0.0.0.0:*</pre><p>The first address
 <dl class="flag-list">
 <dt><code>UNCONN</code></dt><dd>Not connected: the program takes messages from everybody. With TCP the word is <em>LISTEN</em>. Chapter 13 has the other states.</dd>
 <dt><code>Recv-Q</code></dt><dd>Bytes that have arrived, and that the program has not read yet.</dd>
-<dt><code>Send-Q</code></dt><dd>For UDP, bytes that the program has sent, and that still wait on this host.</dd>
+<dt><code>Send-Q</code></dt><dd>For UDP, bytes that the program has sent, and that still wait on this host. For a TCP program that listens, this is another number: how many new connections may wait until the program takes them.</dd>
 <dt>Peer Address:Port</dt><dd>The other side. <em>0.0.0.0:*</em> means any address and any port.</dd>
 <dt><code>Process</code></dt><dd>The program, when you ask for it with <code>p</code>. Otherwise this column is empty.</dd>
 <dt>users:(("dnsmasq",pid=24,fd=4))</dt><dd>The name of the program, its number on this host, and the number that the program itself uses for this port.</dd>

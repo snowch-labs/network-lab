@@ -328,7 +328,7 @@ Output (verified):
 > |---|---|
 > | `UNCONN` | Not connected: the program takes messages from everybody. With TCP the word is *LISTEN*. Chapter 13 has the other states. |
 > | `Recv-Q` | Bytes that have arrived, and that the program has not read yet. |
-> | `Send-Q` | For UDP, bytes that the program has sent, and that still wait on this host. |
+> | `Send-Q` | For UDP, bytes that the program has sent, and that still wait on this host. For a TCP program that listens, this is another number: how many new connections may wait until the program takes them. |
 > | `Peer Address:Port` | The other side. `0.0.0.0:*` means any address and any port. |
 > | `Process` | The program, when you ask for it with `p`. Otherwise this column is empty. |
 > | `users:(("dnsmasq",pid=24,fd=4))` | The name of the program, its number on this host, and the number that the program itself uses for this port. |
@@ -359,7 +359,7 @@ Output (verified):
 >    wget -qO - 127.0.0.1
 >    ```
 
-For the reviewer: 1 prints *10.0.1.80*. 2 names *dnsmasq*. In 3, a web server listens at `*:80`, and wget prints *This is ns.*
+For the reviewer: 1 prints *10.0.1.80*. 2 names *dnsmasq*. In 3, a web server listens at `*:80`, and wget prints *This is ns.* The column *Send-Q* has a number there, such as 9 or 32: the closed list says what it is.
 
 ### Fix the network and check it (scenario `ports-only-itself`, fault `only-itself`)
 

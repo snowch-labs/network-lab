@@ -69,7 +69,7 @@ export const sections = {
   "12.2": [
     ["stty cols 80", NONE], up("ports-one-address"), on("ns", "ss -lun", table(HEAD, waits("10.0.1.53:53"))), on("ns", "dig +short @127.0.0.1 www.shop.test", refused("127.0.0.1")),
     on("pc", "dig +short @10.0.1.53 www.shop.test", exactly("10.0.1.80")), on("ns", "dig +short @10.0.1.53 www.shop.test", exactly("10.0.1.80")), on("ns", "ss -lunp", table(HEAD, waits("10.0.1.53:53", "dnsmasq"))),
-    on("ns", "ss -ltn", /LISTEN +0 +0 +10\.0\.1\.53:53 +0\.0\.0\.0:\* *\nLISTEN +0 +0 +\*:80 +\*:\* *$/), on("pc", "wget -qO - 10.0.1.53", exactly("This is ns.")), on("ns", "wget -qO - 127.0.0.1", exactly("This is ns.")),
+    on("ns", "ss -ltn", /LISTEN +0 +\d+ +10\.0\.1\.53:53 +0\.0\.0\.0:\* *\nLISTEN +0 +\d+ +\*:80 +\*:\* *$/), on("pc", "wget -qO - 10.0.1.53", exactly("This is ns.")), on("ns", "wget -qO - 127.0.0.1", exactly("This is ns.")),
     // The message that dig calls "connection refused".
     [`(sleep 2; on pc dig +short +tries=1 @10.0.1.53 -p 5353 www.shop.test >/dev/null) & on ns timeout 15 tcpdump -n -c 1 icmp`, "IP 10.0.1.53 > 10.0.1.10: ICMP 10.0.1.53 udp port 5353 unreachable, length"],
   ],
