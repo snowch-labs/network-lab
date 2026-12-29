@@ -4,10 +4,18 @@
 //
 // mountPractice(data). data is the default export of the page's practice-faults.mjs, which says what stands in it:
 //   {id, scenario, machine, hosts, names, chips, works, closed, lanes, layers, hintChecks, slips, faults}
+// and, when a page needs them:
+//   place       what the page calls the network, inside a sentence. Without it: the network of the firm
+//   hostLayers  the keys of the layers whose checks HOST-KEY a host's one check HOST-plan covers. Without it: HOST_LAYERS
+//   first       checks that wait until the network has settled, such as OSPF and BGP. They run one after the other before all others of a
+//               Check, and before those of a Hint, but not for a layer with first: false. They decide nothing. A slip may ask for them
+//   rebuild     true: Another fault builds the network from nothing, for a page where as-planned could not take back what a learner
+//               makes, such as namespaces and programs in the kernel. The scenario then needs no as-planned
+//   machine     may have tools (programs.mjs)
 //
 // Check runs the checks of data.works (what people can do) and of every layer's plan (how the network is set up). All must
 // pass, so a mend that leaves something out is told so, and any mend that brings the plan back is right. HOST-plan is one
-// check for the first layers of a host. Only when it fails, the page asks for each of them: HOST-link, HOST-address and so on.
+// check for the first layers of a host (hostLayers). Only when it fails, the page asks for each of them: HOST-link, HOST-address and so on.
 // Hint asks the network itself, one layer after the other: a hint is about the network as it is now. Rules that are written in
 // another way than in the plan, and do the same, are good.
 //
@@ -25,7 +33,8 @@ import { read, write } from './progress.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = selector => article.querySelector(selector);
-const LABEL = 'the network of the firm';
+// The layers that HOST-plan covers on a page that does not name its own.
+export const HOST_LAYERS = ['link', 'address', 'route', 'forwarding'];
 const lesson = ([number, title]) => `<a href="../../lessons/${number.replace('.', '-')}/">lesson ${number}, ${title}</a>`;
 // The same at the end of a sentence: a title that asks has its mark already.
 const lessonEnds = one => lesson(one) + (one[1].endsWith('?') ? '' : '.');
@@ -33,7 +42,7 @@ const list = (items, tag = 'ul') => `<${tag}>${items.map(item => `<li>${item}</l
 const esc = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 export function mountPractice(data) {
-  const {id, faults, layers} = data, total = faults.length, keys = faults.map(fault => fault.key);
+  const {id, faults, layers, place: label = 'the network of the firm', hostLayers = HOST_LAYERS, first = [], closed = [], hintChecks = [], slips = []} = data, total = faults.length, keys = faults.map(fault => fault.key);
   const known = names => Array.isArray(names) ? [...new Set(names)].filter(name => keys.includes(name)) : [];
   const kept = read(id) ?? {};
   const record = {fault: keys.includes(kept.fault) ? kept.fault : null, met: known(kept.met), found: known(kept.found), total, tries: kept.tries || 0,
@@ -62,7 +71,7 @@ export function mountPractice(data) {
   if (!record.fault || wanted.length && !wanted.includes(record.fault)) take(choose());
 
   const fault = () => faults.find(({key}) => key === record.fault);
-  const whole = [data.scenario, LABEL], broken = () => [data.scenario, LABEL, record.fault];
+  const whole = [data.scenario, label], broken = () => [data.scenario, label, record.fault];
   const feedback = $('[data-fix-feedback]'), hints = $('[data-hints]'), hintBox = $('[data-hint-box]'), box = $('[data-terminal=practice]');
   const buttons = {check: $('[data-check]'), hint: $('[data-hint]'), reset: $('[data-reset-network]'), answer: $('[data-answer]'), another: $('[data-another]')};
   const again = mountAgain(id, 'Start this practice again? This clears the list of the faults that you have found. Lessons stay as they are.');
@@ -100,33 +109,34 @@ export function mountPractice(data) {
   }
 
   // Runs checks side by side, one lane for each list: most of a check that fails is waiting. {name: true or false}, or null when
-  // they did not run.
-  async function look(network, ...lanes) {
+  // they did not run. before: the checks that wait for the network, one after the other.
+  async function look(network, lanes, before = []) {
     const names = lanes.flat();
     if (!(await lab.useNetwork(network))) return null;
-    const {text} = await lab.shell(`( ${lanes.filter(lane => lane.length).map(lane => `LAB_TIMEOUT_SCALE=2 lab-check ${lane.join(' ')}`).join(' & ')} & wait )`);
+    const {text} = await lab.shell(`${before.length ? `LAB_TIMEOUT_SCALE=2 lab-check ${before.join(' ')}; ` : ''}( ${lanes.filter(lane => lane.length).map(lane => `LAB_TIMEOUT_SCALE=2 lab-check ${lane.join(' ')}`).join(' & ')} & wait )`);
     const ok = Object.fromEntries([...text.matchAll(/LAB-CHECK (.+)/g)].flatMap(match => match[1].trim().split(/\s+/)).map(pair => pair.split('=')).map(([key, value]) => [key, value === 'pass']));
     return names.every(name => name in ok) ? ok : null;
   }
   const works = Object.keys(data.works), plan = Object.assign({}, ...layers.map(layer => layer.plan));
   // The host of a check for one of the first layers, such as r1 for r1-route.
-  const hostOf = name => layers.some(layer => name.endsWith('-' + layer.key)) && data.hosts.find(host => layers.some(layer => name === `${host}-${layer.key}`));
-  const rest = Object.keys(plan).filter(name => !hostOf(name));
+  const hostOf = name => data.hosts.find(host => hostLayers.some(layer => name === `${host}-${layer}`));
+  const rest = Object.keys(plan).filter(name => !hostOf(name)), planned = data.hosts.filter(host => Object.keys(plan).some(name => hostOf(name) === host));
   async function lookAtAll(network) {
-    const ok = await look(network, ...data.lanes, [...data.hosts.map(host => host + '-plan'), ...rest]);
+    const ok = await look(network, [...data.lanes, [...planned.map(host => host + '-plan'), ...rest]], first);
     if (!ok) return null;
     // Side by side, a check can run out of time on a slow computer. So what fails gets a second look, one after the other, unless
     // it is just what the fault breaks.
     const {bad} = fault(), failed = [...works, ...rest].filter(name => !ok[name]), usual = [...works, ...rest].filter(name => bad.includes(name));
     if (failed.length && !(network.length > 2 && failed.join() === usual.join())) {
-      const second = await look(network, failed);
+      const second = await look(network, [failed]);
       if (!second) return null;
       Object.assign(ok, second);
     }
     const names = Object.keys(plan).filter(hostOf), wrong = names.filter(name => !ok[hostOf(name) + '-plan']);
     for (const name of names) ok[name] = true;
     if (!wrong.length && [...works, ...rest].every(name => ok[name])) return ok;
-    const more = await look(network, [...wrong, ...data.hintChecks]);
+    if (!wrong.length && !hintChecks.length) return ok;
+    const more = await look(network, [[...wrong, ...hintChecks]]);
     return more && Object.assign(ok, more);
   }
   const NOT_RUN = 'The check did not run. Choose <strong>Reset network</strong>, and try again.';
@@ -151,7 +161,7 @@ export function mountPractice(data) {
     else say('', '');
   }
   // The wrong mends that the page knows. Hint asks only for those of its layer.
-  const slipOf = (ok, layer) => [...data.slips, ...fault().slips].find(([when, , of = fault().layer]) => (!layer || of === layer) && when.every(name => name.startsWith('!') ? ok[name.slice(1)] === false : ok[name]));
+  const slipOf = (ok, layer) => [...slips, ...fault().slips].find(([when, , of = fault().layer]) => (!layer || of === layer) && when.every(name => name.startsWith('!') ? ok[name.slice(1)] === false : ok[name]));
   // A button that was off while the page worked has lost the focus.
   const refocus = button => { if (document.activeElement === document.body) button.focus({preventScroll: true}); };
   // Runs one of the learner's requests. busy goes when it ends, also when the machine does not answer.
@@ -215,7 +225,7 @@ export function mountPractice(data) {
     hintBox.hidden = false;
     await during('hint', buttons.hint, async () => {
       const {at, depth} = hinted, layer = layers[at], checks = {...layer.plan, ...layer.hints}, names = Object.keys(checks), half = Math.ceil(names.length / 2);
-      const {bad, clue} = fault(), own = fault().layer === layer.key, seen = await look(broken(), names.slice(0, half), names.slice(half));
+      const {bad, clue} = fault(), own = fault().layer === layer.key, seen = await look(broken(), [names.slice(0, half), names.slice(half)], layer.first === false ? [] : first);
       if (!seen) return say('wrong', NOT_RUN);
       let wrong = names.filter(name => !seen[name]), all = null, text;
       // Only the way the rules are written differs: what do they do?
@@ -223,7 +233,7 @@ export function mountPractice(data) {
         all = await lookAtAll(broken());
         // They are good when everything works. When something does not, another layer has to be the reason.
         const other = all && Object.keys(plan).some(name => !(name in layer.plan) && !all[name]);
-        if (all && (works.every(name => all[name]) || other && own && [...bad, ...data.closed].every(name => all[name]))) wrong = [];
+        if (all && (works.every(name => all[name]) || other && own && [...bad, ...closed].every(name => all[name]))) wrong = [];
       }
       if (!wrong.length) {
         text = layer.good;
@@ -240,17 +250,17 @@ export function mountPractice(data) {
           } else text += works.every(name => all[name]) ? ' Everything is as the plan says now: choose <strong>Check</strong>.' : ' Everything is as the plan says, but something does not work yet: choose <strong>Check</strong> to see what.';
         }
       } else {
-        const first = wrong.find(name => bad.includes(name)) ?? wrong[0], mine = bad.includes(first) || own && !(first in layer.plan);
+        const one = wrong.find(name => bad.includes(name)) ?? wrong[0], mine = bad.includes(one) || own && !(one in layer.plan);
         note(layer.key, false);
         hinted = {at, depth: Math.min(depth + 1, 2)};
         if (depth === 0) text = layer.bad;
-        else if (depth === 1) text = `Look at ${checks[first][0]}.`;
+        else if (depth === 1) text = `Look at ${checks[one][0]}.`;
         else {
           all ??= await lookAtAll(broken());
           // A mend that lets in more than it should.
-          const slip = all && slipOf(all, layer.key), open = all && own && bad.every(name => all[name]) && data.closed.find(name => !all[name]);
-          text = slip ? slip[1] : open ? `${data.works[open]} So a rule lets in too much.` : mine && own ? `This is how it was when the fault came. ${clue}` : mine ? checks[first][1]
-            : `${checks[first][1]} It was right when the fault came, so something that you did has changed it. Put it back, or choose <strong>Reset network</strong>.`;
+          const slip = all && slipOf(all, layer.key), open = all && own && bad.every(name => all[name]) && closed.find(name => !all[name]);
+          text = slip ? slip[1] : open ? `${data.works[open]} So a rule lets in too much.` : mine && own ? `This is how it was when the fault came. ${clue}` : mine ? checks[one][1]
+            : `${checks[one][1]} It was right when the fault came, so something that you did has changed it. Put it back, or choose <strong>Reset network</strong>.`;
         }
       }
       const item = document.createElement('li');
@@ -314,12 +324,13 @@ export function mountPractice(data) {
       say('', 'Preparing another fault… This can take a minute or two.');
       $('#fault-title').focus({preventScroll: true});
       $('#fault-title').scrollIntoView({block: 'start'});
-      if (running) {
+      if (running && data.rebuild) lab.forget();
+      else if (running) {
         await lab.goOn(from, whole, 'as-planned');
         const ok = await lookAtAll(whole), {bad} = fault(), sign = fault().sign ?? bad.find(name => name in plan) ?? bad[0];
         if (!ok || ![...works, ...Object.keys(plan)].every(name => ok[name])) lab.forget();
         // One thing that the fault breaks has to be broken now.
-        const now = await look(broken(), [sign]);
+        const now = await look(broken(), [[sign]]);
         if (!now || now[sign]) lab.forget();
       }
       if (lab.booted && !(await lab.useNetwork(broken()))) terminal.clear(NOT_BUILT);

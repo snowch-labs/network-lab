@@ -2,7 +2,7 @@
 
 Run after `python3 -B build.py preflight`, with the shared checkout in .work/shared.
 """
-import hashlib, json, pathlib, re, subprocess, sys, tarfile
+import hashlib, html, json, pathlib, re, subprocess, sys, tarfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -148,6 +148,23 @@ for page in sorted(SITE.glob("practice/*/index.html")):
     for key in [*re.findall(r"\bfault: '([a-z0-9-]+)'", module), *re.findall(r"'([a-z0-9-]+)'", " ".join(re.findall(r"(?:checks|hintChecks): \[([^\]]*)\]", module)))]:
         if not any(re.search(rf"^  {key}:$", text, re.M) for text in known):
             fail.append(f"{page.relative_to(ROOT)} names {key}, which none of its scenarios has")
+    # The faults of the page are in its scenario, each has a lesson that exists under this title, and the page says how many there are.
+    found = re.findall(r"^    \{key: '([a-z0-9-]+)', layer: '[a-z]+', lesson: \['(\d+)\.(\d+)', '((?:[^'\\]|\\.)*)'\]", module, re.M)
+    scenario = re.search(r"^  scenario: '([a-z0-9-]+)',$", module, re.M)
+    faults = (ROOT / "scenarios" / scenario[1] / "scenario.yaml").read_text().split("\nfaults:\n")[1].split("\nchecks:\n")[0] if scenario else ""
+    if len(found) < 4 or len(found) != len(re.findall(r"^      say: ", module, re.M)):
+        fail.append(f"{page.relative_to(ROOT)}: a practice page has at least four faults, each written as in find-the-fault")
+    for key in [*(key for key, *_ in found), *([] if re.search(r"^  rebuild: true,$", module, re.M) else ["as-planned"])]:
+        if not re.search(rf"^  {key}:$", faults, re.M):
+            fail.append(f"{page.relative_to(ROOT)} names the fault {key}, which its scenario does not have")
+    for key, chapter, lesson, title in found:
+        path = SITE / f"lessons/{chapter}-{lesson}/index.html"
+        heading = re.search(r"<h1[^>]*>(.*?)</h1>", path.read_text(), re.S) if path.exists() else None
+        plain = lambda text: html.unescape(re.sub(r"<[^>]+>", "", text)).replace("\\", "").replace("’", "'").strip()
+        if not heading or plain(heading[1]) != plain(f"{chapter}.{lesson} {title}"):
+            fail.append(f"{page.relative_to(ROOT)}: {key} names lesson {chapter}.{lesson}, {title}, which has another title")
+    if (says := re.findall(r"\b(\d+) faults\b", page.read_text())) != [str(len(found))] * len(says) or not says:
+        fail.append(f"{page.relative_to(ROOT)} says {says} faults, and has {len(found)}")
 # Each step of a project begins with a fault that its scenario has, or with no change, and
 # the start of the step is what comes before it: the work on every earlier step, and what each step began with.
 for page in sorted(SITE.glob("projects/*/index.html")):

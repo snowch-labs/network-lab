@@ -48,12 +48,13 @@ export function mount(main) {
       row.classList.toggle('is-done', rows.filter(row => row.done).length === chapter.total);
       row.querySelector('[data-state]').textContent = progress(rows, chapter.planned, chapter.total);
     }
-    // An optional project or practice page counts for itself, and not towards the course.
+    // An optional project or practice page counts for itself, and not towards the course. In a part that is optional as a whole (data-plain) its row does not say so again.
     for (const row of main.querySelectorAll('[data-project], [data-practice]')) {
       const kept = read(row.dataset.project ?? row.dataset.practice), stage = kept?.stage ?? 0, found = Array.isArray(kept?.found) ? kept.found.length : 0;
       row.classList.toggle('is-done', kept?.done === true);
-      row.querySelector('[data-state]').textContent = kept?.done === true ? 'Done' : stage ? `${stage} ${stage === 1 ? 'step' : 'steps'} done` :
-        found ? kept.total ? `${found} of ${kept.total} found` : `${found} found` : 'Optional';
+      const state = row.querySelector('[data-state]');
+      state.textContent = kept?.done === true ? 'Done' : stage ? `${stage} ${stage === 1 ? 'step' : 'steps'} done` :
+        found ? kept.total ? `${found} of ${kept.total} found` : `${found} found` : state.hasAttribute('data-plain') ? '' : 'Optional';
     }
     const total = lessons.length;
     parts.meter.hidden = state === 'start';

@@ -1,4 +1,4 @@
-// What the tests of the two practice pages share: find-the-fault-browser.cjs and find-the-fault-programs-browser.cjs.
+// What the tests of the practice pages share, such as find-the-fault-browser.cjs.
 //
 //   node tests/find-the-fault-browser.cjs .work/web [390-light 1200-dark ...]
 //
@@ -17,9 +17,10 @@ const [root = '.work/web', ...wanted] = process.argv.slice(2), runs = wanted.len
 const SHOTS = process.env.SHOTS || '.work/shots', SLOW = +process.env.SLOW || 1, MINUTE = 60_000 * Math.max(1, SLOW);
 
 // walk: the fault after whose mend the test asks for every hint.
+// The page's place, layers and number of faults come from its data. At least four faults, so that each width has two.
 // wrong: {FAULT: {run: [[host, command]...], says}}: a wrong mend for some faults. number: which line has the handle in the place of NUMBER.
 exports.testPractice = async ({folder, port, wrong, number, walk}) => {
-  const data = (await import(pathToFileURL(path.resolve(__dirname, `../site/practice/${folder}/practice-faults.mjs`)))).default;
+  const data = (await import(pathToFileURL(path.resolve(__dirname, `../site/practice/${folder}/practice-faults.mjs`)))).default, {place = 'the network of the firm'} = data;
   const BASE = `http://127.0.0.1:${port}/network-lab/`, PAGE = `${BASE}practice/${folder}/`, KEY = `network-lab:lesson:${data.id}`, TERM = '#term-practice', total = data.faults.length;
 
   async function practice(browser, label, log) {
@@ -33,7 +34,7 @@ exports.testPractice = async ({folder, port, wrong, number, walk}) => {
     const text = selector => page.locator(selector).first().textContent(), record = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), KEY);
     const shot = part => page.screenshot({path: path.join(SHOTS, `${label}-${folder}-${part}.png`), fullPage: true});
     // The network is up, and the page waits for the learner.
-    const running = () => page.waitForFunction(() => document.querySelector('[data-machine-text]').textContent === 'The hosts are running: the network of the firm.' && !document.querySelector('[data-check]').disabled, null, {timeout: 6 * MINUTE});
+    const running = () => page.waitForFunction(place => document.querySelector('[data-machine-text]').textContent === `The hosts are running: ${place}.` && !document.querySelector('[data-check]').disabled, place, {timeout: 6 * MINUTE});
     async function run(host, command) {
       await page.click(`${TERM} .term-tabs button[data-host=${host}]`);
       const line = `${host}# ${command}\n`, before = (await text(`${TERM} .term-out`)).split(line).length;
@@ -100,7 +101,7 @@ exports.testPractice = async ({folder, port, wrong, number, walk}) => {
         const own = data.layers[at];
         check(await hint() === `${own.name}: ${own.bad}`, `then that the ${own.key} is not`);
         const second = await hint();
-        check(/^\w+: Look at [\w ]+\.$/.test(second), `then where: ${second}`);
+        check(second.startsWith(`${own.name}: Look at `) && /: Look at [\w -]+\.$/.test(second), `then where: ${second}`);
         await hint();
         check((await page.locator('[data-hints] li').last().innerHTML()).includes(clue), 'then what is wrong there');
         check(await page.locator('[data-note]:checked').count() === at, 'the layers that are good have a tick');
