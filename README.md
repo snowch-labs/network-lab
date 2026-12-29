@@ -21,8 +21,8 @@ chapters are online. Nothing here has to be changed when a chapter goes online.
   lesson and the chapter task in full, checked in a real guest.
 - [`docs/projects/small-office.md`](docs/projects/small-office.md): the optional project of Part 1, "Wire up a small
   office", in five steps, checked in a real guest. Online.
-- [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by
-  `manuals/build.sh` and checked by `manuals/check.py`. The site's **Manuals** control, its page
+- [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built and checked by
+  shared's `platform/manuals` at the pinned shared commit (`manual_set.py`). The site's **Manuals** control, its page
   [`manuals/`](https://snowch-labs.github.io/network-lab/manuals/) and `man PAGE` in a lesson's terminal
   show each page whole, with its licence; they work offline once opened (`site/manuals.mjs`), as the whole course does once saved (below).
 - [`site/`](site/): the course site, published byte for byte. It uses the shared app shell
@@ -82,12 +82,12 @@ build downloads nothing; `networks.mjs` installs the shared compiler's two packa
 set -eu
 mkdir -p .work
 git clone --no-checkout https://github.com/snowch-labs/course-and-lab-shared.git .work/shared
-git -C .work/shared checkout --detach 7d5628ea73d6bf43537918123d883511ecd403a8
+git -C .work/shared checkout --detach d419d568e0ddbcd54f7ecd9050f1516f56595b20
 python3 -B build.py preflight
 python3 -B tests/site_test.py
 python3 -B tests/ci_test.py
 node networks.mjs --check
-python3 -B manuals/check.py
+python3 -B manual_set.py check
 python3 -B build.py
 node .work/shared/platform/shell/scripts/course-style.mjs --own network-lab.css .work/web/network-lab
 sha256sum --check pages.sha256

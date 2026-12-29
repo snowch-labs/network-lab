@@ -21,11 +21,12 @@ import subprocess
 import sys
 
 SHARED = Path('.work/shared')
-REV = '7d5628ea73d6bf43537918123d883511ecd403a8'
+REV = 'd419d568e0ddbcd54f7ecd9050f1516f56595b20'
 SITE = Path('.work/web/network-lab')
 COURSE = Path('site')
-# The manual set that manuals/build.sh made and manuals/check.py checks. The site has it
-# at manuals/, where its pages' links to ../licences/ and ../source/ still lead.
+# The manual set that shared's platform/manuals builds and checks (manual_set.py). The site has
+# it at manuals/, where its pages' links to ../licences/ and ../source/ still lead. Its inputs
+# (pages.json, packages.lock) and checksums.json stay in the repository.
 MANUALS = Path('manuals')
 MANUAL_SET = ('pages', 'licences', 'source', 'index.json', 'search.json', 'NOTICE.md', 'LICENCES.md')
 # The shared app shell is copied unchanged into site/shell/ beside a course notice

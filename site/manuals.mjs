@@ -2,7 +2,7 @@
 // every page, on a page of its own (manuals/?page=ip-route.8#via), and from `man`
 // in a lesson's terminal (lab.mjs).
 //
-// The pages are the manual set in manuals/ (built by manuals/build.sh): HTML
+// The pages are the manual set in manuals/ (built by shared's platform/manuals: manual_set.py): HTML
 // fragments of Debian 12's manual pages, each ending with its licence notice. The
 // reader shows a page whole and unchanged. It adds a list of the page's sections,
 // a search in the page, a search of every page (manuals/search.json), links

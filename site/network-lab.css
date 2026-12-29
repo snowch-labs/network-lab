@@ -135,6 +135,9 @@
 .man-page :is(.td-top){vertical-align:top}
 .man-page .td-center{text-align:center}
 .man-page .tbl-box td{border:1px solid var(--line)}
+/* tbl's rules between rows and between columns (the shared tool's tr-rule and td-rule), as the shared reader draws them. */
+.man-page .tbl tr.tr-rule td{border-bottom:1px solid var(--line)}
+.man-page .tbl td.td-rule{border-right:1px solid var(--line)}
 .man-page .tbl{margin:.2rem 0}
 .man-page :is(.head,.foot){width:100%;font-size:var(--small);color:var(--muted)}
 .man-page :is(.head,.foot) td,.man-page .tbl:not(.tbl-box) td{border:0}
