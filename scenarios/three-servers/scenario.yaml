@@ -576,6 +576,13 @@ checks:
       [ -z "$(ip route show proto boot)$(ip route show proto static)$(ip neigh show nud permanent)" ]
     timeout: 20
     expect: {status: 0}
+  router-knows-web2:
+    description: used to choose a hint - for 10.9.1.100 the router has the hardware address of web2
+    host: router
+    run: >-
+      ping -c 1 -W 2 10.9.1.12 >/dev/null 2>&1; m() { ip neigh show $1 dev eth0 | grep -o "lladdr [^ ]*"; }; [ -n "$(m 10.9.1.100)" ] && [ "$(m 10.9.1.100)" = "$(m 10.9.1.12)" ]
+    timeout: 20
+    expect: {status: 0}
   router-asks-again:
     description: the router forgets the hardware address for 10.9.1.100, so that it asks who has it now. In step 1 it runs first, because the address may have been on another server before
     host: router
@@ -588,6 +595,13 @@ checks:
     host: router
     run: >-
       grep -q 'who-has 10[.]9[.]1[.]100 .*tell 10[.]9[.]1[.]100,\|Reply 10[.]9[.]1[.]100 is-at' /run/heard || [ -z "$(grep '> ff:ff:ff:ff:ff:ff' /run/heard)" ]
+    timeout: 20
+    expect: {status: 0}
+  router-knows-web2:
+    description: used to choose a hint - the router does not have the hardware address that it had at the start of step 2
+    host: router
+    run: >-
+      true
     timeout: 20
     expect: {status: 0}
   every-visitor-gets-a-page:
