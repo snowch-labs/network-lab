@@ -135,7 +135,11 @@ export const sections = {
     sh(...AT5), ["on node1 cat /etc/bird/bgp.conf", "local as 64512;\nneighbor THEIR-ADDRESS as 64512;\nipv4 { import all; export none; };"], ["on node1 bird", "syntax error"], check(5, "The file on node1 does not name the other machine yet"),
     one(`${SETTINGS}1/${FILE}`), check(5, "The file on node1 does not name"), one(`sed -i s/10.1/10.2/${FILE}`), two(`${SETTINGS}1/${FILE}`), check(5, "BIRD does not run on node1"),
     one("bird"), check(5, "BIRD does not run on node2"), two("bird"), check(5, "What does the last line of the file on node2"),
-    ["on node1 birdc show protocols", /node2 +BGP +--- +up +\S+ +Established/], two(`sed -i s/none/all/${FILE}`), check(5, "BIRD reads its file again only when you tell it to"),
+    ["on node1 birdc show protocols", /node2 +BGP +--- +up +\S+ +Established/],
+  ],
+  "5 the news": [
+    sh(...AT5), one(`${SETTINGS}2/${FILE}`, "bird"), two(`${SETTINGS}1/${FILE}`, "bird"), check(5, "What does the last line of the file on node2"),
+    two(`sed -i s/none/all/${FILE}`), check(5, "BIRD reads its file again only when you tell it to"),
     ["on node2 birdc configure", /Reconfigur/], two(`sed -i 's/import all/import none/'${FILE}`), ["on node2 birdc configure", /Reconfigur/], check(5, "What does the last line of the file on node1"),
     one(`sed -i s/none/all/${FILE}`), ["on node1 birdc configure", /Reconfigur/], check(5, "the last line of the file on node2 does not let BIRD take the news"), one(`sed -i 's/export all/export none/'${FILE}`), ["on node1 birdc configure", /Reconfigur/],
     two(`sed -i 's/import none/import all/'${FILE}`), ["on node2 birdc configure", /Reconfigur/], check(5, "What does the last line of the file on node1"),
