@@ -279,7 +279,7 @@ Picture: that of step 3, with the window file of the pc, of r1 and of r2.
 >
 > A window can have at most 100 000 bytes. The next download takes the new number.
 >
-> **Done when:** no window holds the film below 3 Mbit/s any more, and you have answered the question below. On a slow phone `/srv/speed.txt` can show less, and the page does not check the speed.
+> **Done when:** no window holds the film below 3 Mbit/s any more, and you have answered the question below. With the right window `/srv/speed.txt` shows a little less than 3, and on a slow phone less than that. The page does not check the speed.
 
 Tabs: pc, r1, r2.
 
@@ -465,3 +465,45 @@ lab-up slow-download done-1 done-2 done-3 begin-4
 | `curl` | Loads a page, and can measure how long each part took. | `man curl` | [curl(1)](https://manpages.debian.org/bookworm/curl/curl.1.en.html) |
 
 The course has all these pages already.
+
+---
+
+## What I verified
+
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), on the machine that the site has. This runs every command below and compares the result:
+
+```sh
+node bench/first-network.mjs --steps ./slow-download-steps.mjs
+```
+
+**The numbers.** "Alone" is one guest, or the two pages of the browser test. "Crowded" is four guests side by side on four processors, which makes each of them slow.
+
+| Measured | Alone | Crowded |
+|---|---|---|
+| The film from the server itself, step 1 | 0.6 to 0.7 Mbit/s | 0.5 to 0.6 |
+| Over the relay on r1 | not measured alone | 0.5 to 0.6 |
+| Over the relay on r2, step 2 | 1.5 to 1.8 | 0.9 to 1.5 |
+| The same after the move, step 4 | 0.7 to 0.9 | 0.6 |
+| With a window of 75 000 bytes on r2 | 2.7 to 2.9 | 2.7 |
+| iperf3 from r2 to the pc, over the link with the loss | 3.7, with 41 packets sent again | 1.8, with 20 or more |
+| The list: first byte, and all of it | 3.6 to 4.0 s, and 5 s | 3.7 s, and 6 to 7 s |
+
+So 75 000 bytes make a bit less than 3 Mbit/s, because a round trip takes a little more than 200 ms, as in 15.3. The first number after a change can be lower. A round trip from the pc to r2 takes 1.6 to 2.5 ms on average while the film loads, and up to 31.
+
+- **Step 1** 200 requests lost none to r1, and 7 (3.5 %) to r2 and to the server, in every run. Refused: *link-3* for both; the two names exchanged; *link-1*; other words. Accepted: *Link 2* and *3*.
+- **Step 2** Refused: the server itself, r1 at both of its addresses, a name in place of an address, a smaller window on the pc. Accepted: r2 at both of its addresses.
+- **Step 3** Refused: 2, 4, 5, 1.6, 1.3, 0.1, 800000, *0.8 MB/s* and a word. Accepted: 0.8 with a point or a comma, *.8*, and with *Mbit/s*, *Mbps* or *Mb/s*.
+- **Step 4** Refused: more room on the pc and on r1 alone; 50 000 on r2; a word; the right number with the film from the server, with too little room on the pc, or with the program on the pc stopped. Accepted: 75 000 and 1 000 000 on r2 (the relay takes 100 000), also with more room on the others, and as a second line of the file.
+- **Step 5** Refused: *time_total*, *time_connect*, a word that curl does not know, and the right word without its signs. Accepted: the right word, also beside another one. No program stays behind after a request.
+- **The start of step 5** built from nothing is the same as after going on.
+
+**Two faults that the runs showed.** The loss was on r2 at first, and spared the packets of the relay: see Decisions. And the program that makes the list left a process behind after each request, so that the first byte came later and later, after 7 seconds in the end.
+
+**The manual page.** curl(1) says of `time_starttransfer`: "The time, in seconds, it took from the start until the first byte was just about to be transferred."
+
+**The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above.
+
+**Not verified**
+
+- The links to manpages.debian.org: this session's network does not allow that host.
+- Nothing was run on a real phone. No learner has tried the text.

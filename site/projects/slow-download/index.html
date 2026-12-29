@@ -108,7 +108,7 @@ echo NAME &gt; /etc/report/delay</pre>
 <p>Only one of them holds the download back. Find out which one, and give it a window that is large enough for 3 Mbit/s. The provider lets you work on r1 and r2 for this:</p>
 <pre class="code-block code-form">echo NUMBER &gt; FILE</pre>
 <p>A window can have at most 100 000 bytes. The next download takes the new number.</p>
-<p><strong>Done when:</strong> no window holds the film below 3 Mbit/s any more, and you have answered the question below. On a slow phone <code>/srv/speed.txt</code> can show less, and the page does not check the speed.</p>
+<p><strong>Done when:</strong> no window holds the film below 3 Mbit/s any more, and you have answered the question below. With the right window <code>/srv/speed.txt</code> shows a little less than 3, and on a slow phone less than that. The page does not check the speed.</p>
 <details class="step-more"><summary>Hint 1</summary><p>The film goes over two connections. How long is a round trip on each of them? How much can 20 000 bytes do there?</p></details>
 <details class="step-more"><summary>Hint 2</summary><p>The window belongs to the host that receives. Which host receives what comes over the long link?</p></details>
 <details class="step-more"><summary>Hint 3</summary><p>Window = speed × round-trip time (<a href="../../lessons/15-3/">lesson 15.3</a>). The window is in bytes.</p></details>
