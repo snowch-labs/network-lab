@@ -430,7 +430,8 @@ The other sections go in pairs too: four guests with these checks starve each ot
   a map with ranges of addresses; and with masquerade on node, where every program greets node.
 - **The build** of step 4 from nothing, with its five faults, gives the same results of the checks as going there step by step.
 
-`tests/many-programs-browser.cjs` does all four steps in Chromium at 390 px light and 1200 px dark, with the rules typed as the page shows them.
+`tests/many-programs-browser.cjs` does all four steps in Chromium at 390 px light and 1200 px dark, with the rules typed as the page shows them. It also passes with the browser's processor at a third of its
+speed (`SLOW=3`), beside the two browsers of the small office's test.
 
 **Kubernetes.** Read in the sources of its documentation (*Virtual IPs and Service Proxies*, *Service*, *Pod Lifecycle*) and in kube-proxy's own code for nftables (`pkg/proxy/nftables/proxier.go`), on 2026-12-29: ClusterIP and
 endpoints; a program chosen at random, with `numgen random mod N map`; the readiness probe that takes a pod out; and session affinity, which is off by default and lasts 10800 seconds.
