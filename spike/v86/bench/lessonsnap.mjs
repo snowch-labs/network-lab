@@ -2,6 +2,7 @@
 // lesson-example (r2-not-forwarding) and lesson-fix (r1-to-r4 with fault r3-not-forwarding).
 import { createRequire } from "node:module";
 import fs from "node:fs";
+import { putNetworks } from "./networks.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined }); const page = await browser.newPage();
 await page.goto("http://localhost:8086/dev-index.html?mem=128");
@@ -28,6 +29,7 @@ async function save(file) {
   console.log("saved", file, fs.statSync(file).size);
   await page.evaluate(() => window.lab.send("stty echo")); await page.waitForTimeout(1500);
 }
+await putNetworks(page, ["r2-not-forwarding", "r1-to-r4"]);
 await sh("dmesg -n 1; t0=$(date +%s%N); lab-up r2-not-forwarding; echo ms=$(( ($(date +%s%N) - t0) / 1000000 ))");
 await sh("on r1 ping -c 3 10.0.23.2");
 await sh("on r2 sysctl net.ipv4.ip_forward");

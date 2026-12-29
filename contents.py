@@ -19,8 +19,11 @@ chapter's lessons:
     python3 -B contents.py          # rewrite <main> in site/index.html, and the lists below
     python3 -B contents.py --check  # fail if any of them is out of date
 
+Which chapters are online comes from the pages that are there, so nothing here changes
+when a chapter goes online, in any order.
+
 It also writes two lists that must not drift from their sources: the titles of a
-chapter page's lessons, from the chapter's text in docs/chapters/ (CHAPTER_TEXTS),
+chapter page's lessons, from the chapter's text, docs/chapters/FOLDER.md,
 and the plain list of manual pages on site/manuals/index.html, from
 manuals/index.json, which a learner without scripts sees.
 
@@ -46,7 +49,6 @@ PLAN = Path(__file__).parent/'plan.json'
 HEADING = 'Learn how networks work by building them'
 LEAD = ('Each lab is a small network of real Linux routers, running in your browser, on a phone too. '
         'You type real commands, find out why a packet does not arrive, and mend it.')
-STATUS = 'The course is being written. Chapters 1 to 10, 12 and 13 are online so far; the rest is planned.'
 # The question of a new learner, and the page that answers it (site/how-it-works/).
 HOW = ('how-it-works/', 'How can I run a whole network in a browser tab?')
 FACTS = ('Real Linux routers', 'Nothing to install', 'No sign-up', 'Works on a phone', 'Works offline once saved')
@@ -151,6 +153,26 @@ def chapters(site=SITE, plan=None):
     return found
 
 
+def ranges(numbers):
+    """1, 2, 3, 5, 7, 8 as "1 to 3, 5, 7 and 8"."""
+    runs = []
+    for number in sorted(numbers):
+        if runs and runs[-1][-1] == number - 1:
+            runs[-1].append(number)
+        else:
+            runs.append([number])
+    words = [word for run in runs for word in ([f'{run[0]} to {run[-1]}'] if len(run) > 2 else map(str, run))]
+    return ' and '.join(filter(None, [', '.join(words[:-1]), words[-1]]))
+
+
+def status(found, plan):
+    """What the home page says of the course so far."""
+    if len(found) == sum(len(part['chapters']) for part in plan):
+        return 'Every chapter is online.'
+    one = len(found) == 1
+    return f'The course is being written. Chapter{"" if one else "s"} {ranges(chapter["number"] for chapter in found)} {"is" if one else "are"} online so far; the rest is planned.'
+
+
 def online(chapter):
     """What a chapter's row says before the learner has done any of it: nothing when
     every lesson and the task are online, else how many of its lessons are online."""
@@ -226,7 +248,7 @@ def main_html(found, plan=None):
     out = [START, f'<h1>{escape(HEADING)}</h1>', f'<p class="lead">{escape(LEAD)}</p>',
            f'<p class="how-link"><a href="{HOW[0]}">{escape(HOW[1])}</a></p>',
            '<ul class="home-facts">' + ''.join(f'<li>{escape(fact)}</li>' for fact in FACTS) + '</ul>',
-           f'<p>{escape(STATUS)}</p>',
+           f'<p>{escape(status(found, plan))}</p>',
            # home.mjs changes this card for a returning learner. Without scripts it starts the course.
            '<section class="home-next" aria-labelledby="home-next-label">',
            '<div>',
@@ -247,13 +269,12 @@ def main_html(found, plan=None):
 # order, then "## Chapter N task: Title". So a title on the page cannot drift from the
 # text. The line under each title is the page's own (it says what the lesson asks
 # without giving the answer away), and every lesson must have one.
-CHAPTER_TEXTS = {'first-network': 'docs/chapters/first-network.md', 'ethernet-arp': 'docs/chapters/ethernet-arp.md', 'subnets': 'docs/chapters/subnets.md', 'switches': 'docs/chapters/switches.md', 'routers': 'docs/chapters/routers.md', 'routing-tables': 'docs/chapters/routing-tables.md', 'icmp-mtu': 'docs/chapters/icmp-mtu.md', 'dhcp-dns': 'docs/chapters/dhcp-dns.md', 'nat': 'docs/chapters/nat.md', 'firewalls': 'docs/chapters/firewalls.md', 'ports-udp': 'docs/chapters/ports-udp.md', 'tcp-connections': 'docs/chapters/tcp-connections.md'}
 LESSONS_START, LESSONS_END = '<ol class="lessons">', '</ol>'
 
 
 def chapter_lessons(folder, number, root=Path(__file__).parent):
     """[(number, title)] for a chapter, from its text: its lessons, then its task."""
-    path = CHAPTER_TEXTS[folder]
+    path = f'docs/chapters/{folder}.md'
     text = (root/path).read_text()
     rows = [(n, title.strip()) for n, title in re.findall(rf'^## ({number}\.\d+) (.+)$', text, re.M)]
     task = re.search(rf'^## Chapter {number} task: (.+)$', text, re.M)
@@ -305,8 +326,9 @@ def wanted_files():
     plan = read_plan()
     numbers = {chapter['folder']: chapter['number'] for part in plan for chapter in part['chapters']}
     out = {}
-    for folder in CHAPTER_TEXTS:
-        page = SITE/'chapters'/folder/'index.html'
+    for page in sorted((SITE/'chapters').glob('*/index.html')):
+        folder = page.parent.name
+        require(folder in numbers, f'Chapter {folder} is not in plan.json')
         out[page] = render_chapter(page.read_text(), folder, numbers[folder])
     out[MANUALS_PAGE] = render_manuals(MANUALS_PAGE.read_text())
     return out

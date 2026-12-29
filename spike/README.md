@@ -70,18 +70,21 @@ Raw numbers: `v86/bench/result-phone-s22-ultra.json` and `v86/bench/result-phone
 - `v86/guest/lab/` holds the lab scripts: `bgp-ring.sh` (N routers in a ring, eBGP), `fail-link.sh`, `mem.sh`.
 - `v86/web/dev-index.html` is the test page (`?mem=128`, `?img=disk`, `?state=<snapshot>`). `phone-index.html` is the page used for the phone test: it resumes a booted machine, loading the snapshot and BIOS as base64 JSON. `lab-prebuilt-index.html` resumes a snapshot of the running 6-router lab and checks that all 12 BGP sessions are up.
 - `v86/bench/` holds the static server with Range support and the Playwright drivers (`drive.mjs` runs cold boot, snapshot, lab and restore, then writes `result-*.json`; `make-lab-snapshot.mjs` saves a snapshot of the built lab; `phonetest.mjs` and `phonetest2.mjs` drive the two phone pages with phone emulation).
-  `first-network.mjs` runs every command that chapter 1 quotes, one guest per lesson, and compares the results (name sections to run only those, such as `1.2-ex 1.2-fix`). With `--steps ./ethernet-arp-steps.mjs` it runs chapter 2's.
+  `first-network.mjs` runs every command that a chapter quotes, one guest per lesson, and compares the results: `--steps ./FOLDER-steps.mjs`
+  names the chapter, and names of sections run only those, such as `1.2-ex 1.2-fix`. Without a built guest in `v86/web/` it runs the site's own machine.
 - `qemu-wasm/` holds the comparison: `REPORT.md`, the agent's `HANDOFF.md`, and its build and benchmark scripts.
 
 `v86/bench/run-lesson.mjs` runs a file of guest commands and records what each prints; it checked the commands that chapter 5 quotes. Its header says how to start it.
 
 ## Rebuilding the v86 image
 
+Only for a new program, kernel module or change of `init-min` or `guest/`. The networks are not in the image: each bench script
+compiles what it needs from `../scenarios/` and puts it into the guest (`v86/bench/networks.mjs`), as a lesson's page does.
+
 Needs Docker with 32-bit (linux/386) images, and HTTPS access to deb.debian.org.
 
 ```sh
 cd v86
-guest/scenarios.sh   # compiles every network in ../../scenarios/ into guest/scn/, which the guest gets as /root/scn
 ./run386.sh -v $PWD/guest:/src debian:bookworm sh /src/build-min.sh   # writes out/bzImage, out/initrd-min.img, out/packages.txt
 # fetch v86 itself (BSD-2-Clause): npm pack v86, plus bios/seabios.bin and bios/vgabios.bin from github.com/copy/v86
 # then put libv86.js, v86.wasm, the BIOS files, bzImage and initrd-min.img in web/ and run:

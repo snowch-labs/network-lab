@@ -1,9 +1,8 @@
 # Build a minimal initramfs-only lab guest: busybox + real networking tools + only the network modules.
-# Run it as the README says: spike/v86/guest/scenarios.sh first, then this script in a debian:bookworm
+# The networks are not in it: they are files of the site (networks.mjs). Run it as the README says, in a debian:bookworm
 # (linux/386) container with this folder at /src. It writes /out/initrd-min.img, /out/bzImage and
 # /out/packages.txt (commit that as spike/v86/guest/packages.txt, from the same build as the image).
 set -e
-[ -f /src/scn/r1-to-r4/up.sh ] || { echo "no compiled scenarios in /src/scn: run spike/v86/guest/scenarios.sh first" >&2; exit 1; }
 # DEBIAN_SNAPSHOT=YYYYMMDDTHHMMSSZ installs from snapshot.debian.org as the archive was at that time,
 # so that a build can be repeated. Without it the build uses deb.debian.org as it is today.
 if [ -n "${DEBIAN_SNAPSHOT:-}" ]; then
@@ -107,7 +106,7 @@ cp /lib/modules/$K/modules.order /lib/modules/$K/modules.builtin* $R/lib/modules
 depmod -b $R $K
 cp /src/init-min $R/init; chmod +x $R/init
 mkdir -p $R/root/lab; cp /src/lab/*.sh $R/root/lab/; chmod +x $R/root/lab/*.sh
-mkdir -p $R/root/scn $R/etc/netns; cp -r /src/scn/. $R/root/scn/
+mkdir -p $R/root/scn $R/etc/netns   # a page or a bench puts its networks into /root/scn
 cp /src/lesson/on /src/lesson/lab-up /src/lesson/lab-check /src/lesson/lab-listen $R/bin/; chmod +x $R/bin/on $R/bin/lab-up $R/bin/lab-check $R/bin/lab-listen
 sed -i 's#^\#!/bin/sh#\#!/bin/sh#' $R/root/lab/*.sh
 du -sh $R; du -sh $R/lib/modules $R/lib $R/bin

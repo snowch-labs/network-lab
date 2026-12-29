@@ -58,8 +58,12 @@ export function mount(main) {
     parts.meter.hidden = state === 'start';
     parts.meter.style.setProperty('--part', Math.round(100 * count / total) + '%');
     const online = total === 1 ? 'the 1 lesson online' : `the ${total} lessons online`;
+    // The chapters come online in any order, so the next lesson can be some chapters further on.
+    const previous = chapters[chapters.indexOf(lessons[next]?.chapter) - 1], from = previous?.number + 1, to = lessons[next]?.chapter.number - 1;
+    const gap = state === 'continue' && lessons[next].id === lessons[next].chapter.lessons[0].id && from <= to
+      ? ` · ${from === to ? `chapter ${from} is` : `chapters ${from} to ${to} are`} still planned` : '';
     parts.progress.textContent = state === 'start' ? 'Your progress is kept in this browser.' :
-      `${count} of ${online} done · your progress is kept in this browser`;
+      `${count} of ${online} done · your progress is kept in this browser${gap}`;
     if (state === 'finished') {
       // Every lesson that is online is done: the card says so and leads to the chapter.
       const last = lessons.at(-1).chapter;
