@@ -1,0 +1,93 @@
+# A name with an IPv4 and an IPv6 address: the example of lesson 11.6.
+#
+#   pc ------|---- net1 ---- r1 ---- net2 ---- web, www.shop.test
+#   server --|               .1  .1            10.0.2.80
+#   10.0.1.10, .2            ::1 ::1           2001:db8:0:2::80
+#   2001:db8:0:1::10
+version: 1
+name: ip6-two-addresses
+title: One name, two addresses
+description: A pc, the server that it asks for names, a router, and a web server with an IPv4 and an IPv6 address.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv6:
+    description: >-
+      sets up IPv6 from /etc/lab/ipv6, because the scenario format knows IPv4 only. Each line of the file is one setting -
+      mac INTERFACE ADDRESS, address INTERFACE ADDRESS/PREFIX, route NETWORK GATEWAY, or forwarding. A host does not first
+      ask whether another one has the same address, so a new address works at once. Turning an interface off and on for a
+      new hardware address takes away the routes, so the IPv4 gateway is put back
+    start: |-
+      cd /proc/sys/net/ipv6/conf; for i in all eth*; do echo 0 > $i/accept_dad; echo 0 > $i/router_solicitations; done
+      while read -r what where value; do
+        case $what in
+          mac) g=$(ip -4 route show default); ip link set $where down; ip link set $where address $value; ip link set $where up; [ -z "$g" ] || ip route replace $g;;
+          address) ip addr add $value dev $where;;
+          route) ip -6 route add $where via $value;;
+          forwarding) echo 1 > /proc/sys/net/ipv6/conf/all/forwarding;;
+        esac || exit 1
+      done < /etc/lab/ipv6
+    stop: 'ip -6 addr flush scope global'
+    check: 'for a in $(sed -n "s/^address [^ ]* //p" /etc/lab/ipv6); do ip addr show | grep -qF " $a " || exit 1; done'
+  dnsmasq:
+    description: answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "the pc's network, 2001:db8:0:1::/64"}
+  net2: {subnet: 10.0.2.0/24, description: "the web server's network, 2001:db8:0:2::/64"}
+
+hosts:
+  server:
+    description: answers questions about names
+    networks: {net1: 10.0.1.2}
+    gateway: 10.0.1.1
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/office.conf:
+        content: |
+          host-record=www.shop.test,10.0.2.80,2001:db8:0:2::80,300
+          local=/shop.test/
+  r1:
+    description: joins the two networks
+    networks: {net1: 10.0.1.1, net2: 10.0.2.1}
+    forwarding: true
+    services: [ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          forwarding
+          address eth0 2001:db8:0:1::1/64
+          address eth1 2001:db8:0:2::1/64
+  web:
+    description: the host that www.shop.test is the name of
+    networks: {net2: 10.0.2.80}
+    gateway: 10.0.2.1
+    services: [ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          address eth0 2001:db8:0:2::80/64
+          route default 2001:db8:0:2::1
+  pc:
+    description: has an IPv4 and an IPv6 address
+    networks: {net1: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [ipv6]
+    resolver: 10.0.1.2
+    files:
+      /etc/lab/ipv6:
+        content: |
+          address eth0 2001:db8:0:1::10/64
+          route default 2001:db8:0:1::1
+
+checks:
+  pc-reaches-www:
+    description: the pc gets a reply from the name
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) www.shop.test
+    timeout: 30
+    expect: {regex: "1 (packets )?received"}

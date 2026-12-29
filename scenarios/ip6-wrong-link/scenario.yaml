@@ -1,0 +1,104 @@
+# The fix step of lesson 11.2: the pc keeps the address of a store in a file, with the wrong interface.
+#
+#   camera ---- office ---- eth0 pc eth1 ---- storage ---- store
+#   fe80::aff:fe07:130                                     fe80::aff:fe07:280
+version: 1
+name: ip6-wrong-link
+title: A backup that finds nobody
+description: A pc on two networks, a camera on one, and a store for copies on the other. A file on the pc has the address of the store.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv6:
+    description: >-
+      sets up IPv6 from /etc/lab/ipv6, because the scenario format knows IPv4 only. Each line of the file is one setting -
+      mac INTERFACE ADDRESS, address INTERFACE ADDRESS/PREFIX, route NETWORK GATEWAY, or forwarding. A host does not first
+      ask whether another one has the same address, so a new address works at once. Turning an interface off and on for a
+      new hardware address takes away the routes, so the IPv4 gateway is put back
+    start: |-
+      cd /proc/sys/net/ipv6/conf; for i in all eth*; do echo 0 > $i/accept_dad; echo 0 > $i/router_solicitations; done
+      while read -r what where value; do
+        case $what in
+          mac) g=$(ip -4 route show default); ip link set $where down; ip link set $where address $value; ip link set $where up; [ -z "$g" ] || ip route replace $g;;
+          address) ip addr add $value dev $where;;
+          route) ip -6 route add $where via $value;;
+          forwarding) echo 1 > /proc/sys/net/ipv6/conf/all/forwarding;;
+        esac || exit 1
+      done < /etc/lab/ipv6
+    stop: 'ip -6 addr flush scope global'
+    check: 'for a in $(sed -n "s/^address [^ ]* //p" /etc/lab/ipv6); do ip addr show | grep -qF " $a " || exit 1; done'
+  no-ipv4:
+    description: the host has no IPv4 address, so that its lists show only IPv6
+    start: 'ip -4 addr flush scope global'
+    stop: 'true'
+    check: '! ip -4 addr show scope global | grep -q inet'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the pc and the camera"}
+  storage: {subnet: 10.7.2.0/24, description: "the pc and the store"}
+
+hosts:
+  pc:
+    description: copies its files to the store every night
+    networks: {office: 10.7.1.10, storage: 10.7.2.10}
+    services: [no-ipv4, ipv6]
+    private_dirs: [/etc/backup]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          mac eth0 02:00:0a:07:01:10
+          mac eth1 02:00:0a:07:02:10
+      /etc/backup/target: {content: "fe80::aff:fe07:280%eth1\n"}
+  camera:
+    description: on the first network
+    networks: {office: 10.7.1.30}
+    services: [no-ipv4, ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          mac eth0 02:00:0a:07:01:30
+  store:
+    description: keeps the copies
+    networks: {storage: 10.7.2.80}
+    services: [no-ipv4, ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          mac eth0 02:00:0a:07:02:80
+
+faults:
+  other-link:
+    description: the file names eth0, where the store is not
+    apply:
+      - {host: pc, run: "echo fe80::aff:fe07:280%eth0 > /etc/backup/target"}
+    revert:
+      - {host: pc, run: "echo fe80::aff:fe07:280%eth1 > /etc/backup/target"}
+
+checks:
+  file-leads-to-the-store:
+    description: the store replies at the address in the file
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) "$(cat /etc/backup/target)"
+    timeout: 30
+    expect: {regex: "bytes from fe80::aff:fe07:280%"}
+  file-has-one-line:
+    description: the file has one line, and nothing beside the address
+    host: pc
+    run: grep -c . /etc/backup/target; wc -w < /etc/backup/target
+    expect: {stdout: "1\n1"}
+  file-names-the-store:
+    description: used to choose a hint - the address in the file is that of the store
+    host: pc
+    run: cat /etc/backup/target
+    expect: {regex: "^fe80:(:|0:0:0:0:)0*aff:fe07:0*280(%|$)"}
+  file-names-an-interface:
+    description: used to choose a hint - an interface stands after the address
+    host: pc
+    run: cat /etc/backup/target
+    expect: {regex: "%eth[01]$"}
+  pc-reaches-store:
+    description: the pc gets a reply from the store through eth1
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) fe80::aff:fe07:280%eth1
+    timeout: 30
+    expect: {regex: "1 (packets )?received"}

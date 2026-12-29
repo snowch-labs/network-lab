@@ -69,6 +69,8 @@ something about the work itself, add it here in the same pull request.
   `private_dirs`. A loop in a service runs in a shell of its own: write `\$` for the variables in it.
 - To try a scenario without a build, compile it and append it to `initrd-min.img` as a second cpio archive: Linux unpacks both. A steps
   file can export `before`, and the bench then builds a network once for all its sections.
+- **IPv6 in a scenario:** the shared format knows IPv4 only, and a service's variables take no colon. Give the host a file `/etc/lab/ipv6` and the service `ipv6`, as in `scenarios/ip6-*`: one line for each
+  address, route or hardware address, and one for forwarding.
 - `lab.bin.gz` is 35 MB since chapter 8. Commit it once in a chapter, at the end. The site stays under 60 MB.
 - `lab.bin.gz`, `files.sha256`, the size in `machine.mjs`, the build time in `NOTICE.txt`, `packages.txt` and `LICENCES-guest.txt` come from one build of the
   newest main, with every scenario in it.

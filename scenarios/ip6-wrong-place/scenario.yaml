@@ -1,0 +1,101 @@
+# The fix step of lesson 11.1: somebody shortened the server's address in the wrong way.
+#
+#   pc ---- lan ---- server
+#   2001:db8:7:1::10  on its label: 2001:0db8:0007:0001:0000:0000:0003:0080
+version: 1
+name: ip6-wrong-place
+title: A server with a label
+description: A pc and a server. The server's address is on its label.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv6:
+    description: >-
+      sets up IPv6 from /etc/lab/ipv6, because the scenario format knows IPv4 only. Each line of the file is one setting -
+      mac INTERFACE ADDRESS, address INTERFACE ADDRESS/PREFIX, route NETWORK GATEWAY, or forwarding. A host does not first
+      ask whether another one has the same address, so a new address works at once. Turning an interface off and on for a
+      new hardware address takes away the routes, so the IPv4 gateway is put back
+    start: |-
+      cd /proc/sys/net/ipv6/conf; for i in all eth*; do echo 0 > $i/accept_dad; echo 0 > $i/router_solicitations; done
+      while read -r what where value; do
+        case $what in
+          mac) g=$(ip -4 route show default); ip link set $where down; ip link set $where address $value; ip link set $where up; [ -z "$g" ] || ip route replace $g;;
+          address) ip addr add $value dev $where;;
+          route) ip -6 route add $where via $value;;
+          forwarding) echo 1 > /proc/sys/net/ipv6/conf/all/forwarding;;
+        esac || exit 1
+      done < /etc/lab/ipv6
+    stop: 'ip -6 addr flush scope global'
+    check: 'for a in $(sed -n "s/^address [^ ]* //p" /etc/lab/ipv6); do ip addr show | grep -qF " $a " || exit 1; done'
+  no-ipv4:
+    description: the host has no IPv4 address, so that its lists show only IPv6
+    start: 'ip -4 addr flush scope global'
+    stop: 'true'
+    check: '! ip -4 addr show scope global | grep -q inet'
+
+networks:
+  lan: {subnet: 10.7.1.0/24, description: "the network of both, 2001:db8:7:1::/64"}
+
+hosts:
+  pc:
+    description: wants to reach the server at the address on the label
+    networks: {lan: 10.7.1.10}
+    services: [no-ipv4, ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          address eth0 2001:db8:7:1::10/64
+  server:
+    description: has a label with its address
+    networks: {lan: 10.7.1.80}
+    services: [no-ipv4, ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          address eth0 2001:db8:7:1::3:80/64
+
+faults:
+  wrong-place:
+    description: the server has 2001:db8:7:1:3::80, with the double colon in another place than the label needs
+    apply:
+      - {host: server, run: "ip addr del 2001:db8:7:1::3:80/64 dev eth0 && ip addr add 2001:db8:7:1:3::80/64 dev eth0"}
+    revert:
+      - {host: server, run: "ip -6 addr flush dev eth0 scope global; ip addr add 2001:db8:7:1::3:80/64 dev eth0"}
+
+checks:
+  pc-reaches-server:
+    description: the pc gets a reply from the address on the label
+    host: pc
+    run: ip -6 neigh flush dev eth0; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 2001:db8:7:1::3:80
+    timeout: 30
+    expect: {regex: "1 (packets )?received"}
+  server-has-the-address:
+    description: the server has the address on the label, with any prefix
+    host: server
+    run: ip -6 addr show dev eth0
+    expect: {contains: "inet6 2001:db8:7:1::3:80/"}
+  prefix-is-64:
+    description: the server has the address on the label with the prefix of the network
+    host: server
+    run: ip -6 addr show dev eth0
+    expect: {contains: "inet6 2001:db8:7:1::3:80/64 "}
+  server-has-one-address:
+    description: the server has no second address beside the one that it makes itself
+    host: server
+    run: ip -6 -o addr show scope global | wc -l
+    expect: {stdout: "1"}
+  wrong-address-gone:
+    description: used to choose a hint - the server does not have 2001:db8:7:1:3::80 any more
+    host: server
+    run: '! ip -6 addr show | grep -q "inet6 2001:db8:7:1:3::80/"'
+    expect: {status: 0}
+  pc-has-its-address:
+    description: the pc still has its address, and no other
+    host: pc
+    run: ip -6 -o addr show scope global | awk '{print $4}'
+    expect: {stdout: "2001:db8:7:1::10/64"}
+  server-is-on:
+    description: the eth0 of the server is on
+    host: server
+    run: ip link show dev eth0
+    expect: {regex: "<.*,UP[,>]"}
