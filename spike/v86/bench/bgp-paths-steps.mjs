@@ -9,6 +9,7 @@ const checks = want => {                     // {check: pass or not} in the orde
 };
 const all = (names, result = true) => Object.fromEntries(names.map(n => [n, result]));
 const but = (state, ...names) => ({...state, ...Object.fromEntries(names.map(n => [n, !state[n]]))});   // the same, with these the other way round
+const without = (state, ...names) => Object.fromEntries(Object.entries(state).filter(([n]) => !names.includes(n)));
 const everywhere = (hosts, commands) => [[`for h in ${hosts.join(" ")}; do (${commands.map(c => `on $h 'timeout -s INT 6 ${c}'`).join("; ")}) >/dev/null 2>&1 & done; wait; echo tried`, "tried"]];
 const esc = s => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 const NONE = /^$/;
@@ -107,8 +108,9 @@ export const sections = {
     trace("pc", "10.7.3.10", ...LONG), trace("server", "10.7.1.10", "10.7.3.1", "10.7.34.4", "10.7.45.5", "10.7.15.1"), ["free -m | head -2"], on("pc", "traceroute -A -n -q 1 -w 1 10.7.3.10", "whois.radb.net/nicname: Servname not supported"),
   ],
   "task-wrong-router": [
-    // The number changed on routers that only pass the news on.
-    up("bgp-paths-task", "not-ready"), change("r4", "r5", "none", "all"), change("r4", "r5", 100, 200), restart("r4"), wait(5), checks(but(OLD4, "r4-may-announce", "r4-is-unchanged")),
+    // The number changed on routers that only pass the news on. With 200 on r4, r5 has the route from r4 or not, depending on who
+    // announces first, so this check is left out there.
+    up("bgp-paths-task", "not-ready"), change("r4", "r5", "none", "all"), change("r4", "r5", 100, 200), restart("r4"), wait(5), checks(without(but(OLD4, "r4-may-announce", "r4-is-unchanged"), "r5-knows-it-from-r4")),
     change("r4", "r5", 200, 100), restart("r4"), change("r5", "r1", 100, 200), restart("r5"), wait(5), checks(but(OLD4, "r4-may-announce", "r5-knows-it-from-r4", "r5-is-unchanged")),
   ],
   "task-other-way": [

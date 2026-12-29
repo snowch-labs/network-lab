@@ -843,6 +843,6 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 
 ## What I left out
 
-- **Making a path longer on purpose,** by putting one's own number into it more than once. It is how a network asks others to use another way in. In BIRD it needs a filter (chapter 20).
+- **Making a path longer on purpose,** by putting one's own number into it more than once. It is how a network asks others to use another way in. In BIRD it needs a filter (chapter 20). Issue #80.
 - **The other rules of BGP,** between the length of the path and the router ID. Nothing in these networks sets them.
 - **BGP between the routers of one network.** The plan of Part 4 does not have it. 19.3 says what a local preference does on one router.
