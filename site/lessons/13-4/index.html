@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>13.4 Reject in place of drop · Chapter 13 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=92be6c4190ef">
+<link rel="stylesheet" href="../../shell/app-status.css?v=92be6c4190ef">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=92be6c4190ef">
+<link rel="stylesheet" href="../../network-lab.css?v=92be6c4190ef">
+<script src="../../theme.js?v=92be6c4190ef"></script>
+<script src="../machine/libv86.js?v=92be6c4190ef"></script>
+<script type="module" src="lesson.mjs?v=92be6c4190ef"></script>
+<script type="module" src="../../app.mjs?v=92be6c4190ef"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tcp-connections/">Chapter 13: TCP connections</a> <span>Lesson 4 of 5</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tcp-connections-4">
+<h1 aria-describedby="lesson-place">13.4 Reject in place of drop</h1>
+<div class="intro">
+<p>web has a page, and its program listens at port 80. r1 has a firewall. Its list for packets that it passes on has one rule:</p><pre class="output output-fixed">tcp dport 80 reject</pre><p>You know <em>accept</em> and <em>drop</em>. <em>reject</em> does not let the packet through either. The pc asks for the page.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The pc, a router with a firewall, and a web server</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Three in a line. The pc has 10.0.1.10 on lan-a. r1 has 10.0.1.1 there, and 10.0.2.1 on lan-b. web has 10.0.2.80 on lan-b, and a page at port 80."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.80</text><text class="net-label" x="354" y="108" text-anchor="middle">page: 80</text><text class="net-label" x="132" y="34" text-anchor="middle">lan-a</text><text class="net-label" x="280" y="34" text-anchor="middle">lan-b</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> wget -qO - 10.0.2.80</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does the pc see?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">wget: can't connect to remote host (10.0.2.80): Connection timed out</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">wget: can't connect to remote host (10.0.2.80): Connection refused</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">wget: can't connect to remote host (10.0.2.80): No route to host</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> That is what <em>drop</em> does: nobody answers. <em>reject</em> stops the packet too, but r1 tells the sender. So wget knows soon.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> <em>reject</em> stops the packet, and r1 tells the sender. For wget this looks as if nobody listened on web.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> r1 has a route to web, and says something else: that this port cannot be reached. wget calls that <em>refused</em>.</template>
+<template data-feedback=""><strong>The answer is B.</strong> <em>reject</em> stops the packet, and r1 tells the sender. For wget this looks as if nobody listened on web.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is what wget printed:</p><pre class="output output-fixed">wget: can't connect to remote host (10.0.2.80): Connection refused</pre><h3>Refused, although the program listens</h3><p>So <em>Connection refused</em> does not say who refused. The packets do. This is what tcpdump on the pc shows:</p><pre class="output output-fixed">IP 10.0.1.10.48112 &gt; 10.0.2.80.80: Flags [S], seq 557487802, win 64240, options [mss 1460], length 0
+IP 10.0.1.1 &gt; 10.0.1.10: ICMP 10.0.2.80 tcp port 80 unreachable, length 52</pre><p>You may see both packets twice. The first answer can come before the pc is ready for it, and then the pc asks once more, a second later.</p><p>The answer comes from 10.0.1.1, and that is r1. It is the ICMP message that you know from UDP (12.2).</p><h3>Three ways to fail, and who is behind each:</h3><div class="table-box"><table>
+<thead><tr><th>The answer to <em>[S]</em></th><th>wget says</th><th>Who did it</th></tr></thead>
+<tbody>
+<tr><td><em>[R.]</em> from the host itself</td><td>refused</td><td>The host: nobody listens at this port</td></tr>
+<tr><td>ICMP <em>port … unreachable</em></td><td>refused</td><td>A firewall with <em>reject</em>. The address of the sender says on which host</td></tr>
+<tr><td>No answer at all</td><td>timed out</td><td>A firewall with <em>drop</em>, or packets that get lost on the way, there or back</td></tr>
+</tbody>
+</table></div><h3>When to use which?</h3><p>For your own people, <em>reject</em> is kinder: their programs know soon, and do not wait long. <em>drop</em> tells a stranger less, but it does not hide much. Whoever looks for a fault has a harder time with it.</p><h3>As the last rule of a list</h3><p>The policy of a list can be <em>accept</em> or <em>drop</em>, and not <em>reject</em>. So a list that should reject the rest has a rule at its end with this one word:</p><pre class="output output-fixed">reject</pre><p>It fits every packet. A rule below it is never read (10.2).</p><h3>Watch for</h3><p>A rule can also end with <em>reject with tcp reset</em>. Then the firewall sends a <em>[R.]</em> in the name of the host, and in the packets the two cases look the same. When in doubt, look on the host itself with ss.</p>
+<p class="takeaway"><strong>Remember:</strong> <em>drop</em> says nothing and <em>reject</em> says no, and the packets tell you who said it.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On r1, use <em>drop</em> in place of <em>reject</em>. Then ask again from the pc. How long does it take?<pre class="code-block code-form">nft flush chain ip guard passing</pre><pre class="code-block code-form">nft add rule ip guard passing tcp dport 80 drop</pre></li>
+<li>Take the firewall out of the way, and stop the program on web. Then ask again from the pc. Who refuses now?<p>On r1:</p><pre class="code-block code-form">nft flush chain ip guard passing</pre><p>On web:</p><pre class="code-block code-form">pkill httpd</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 276" role="img" aria-label="Four in a line. The reader has 10.7.1.10 in the hall. r1 has 10.7.1.1 there, and 10.7.2.1 on the line to r2. r2 has 10.7.2.2 there, and 10.7.3.1 in the archive. web has 10.7.3.80 in the archive, and pages at the ports 80 and 8080."><line class="net-wire" x1="104" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><line class="net-wire" x1="104" y1="180" x2="308" y2="180"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">reader</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r1</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">r2</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.7.2.2</text><text class="net-addr" x="354" y="244" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">web</text><text class="net-addr" x="58" y="224" text-anchor="middle">10.7.3.80</text><text class="net-label" x="58" y="244" text-anchor="middle">pages: 80, 8080</text><text class="net-label" x="206" y="34" text-anchor="middle">hall</text><text class="net-label" x="346" y="142" text-anchor="end">line</text><text class="net-label" x="206" y="170" text-anchor="middle">archive</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A library and its archive, each with a router and a firewall. The page of the archive is at port 80 of web. The reader gets <em>Connection refused</em>. The people of the library say that it is web, and those of the archive say that it is the library.</p>
+<p>web has a second page at port 8080. It is only for the archive.</p>
+<p><strong>Should work:</strong> the reader gets the page at port 80. Port 8080 is still refused.</p>
+<ol class="step-how">
+<li>The reader's pc asks for the page every few seconds. On the reader, see who says no:<pre class="code-block code-form">tcpdump -n -c 4 tcp or icmp</pre></li>
+<li>On the host that says no, look at the list:<pre class="code-block code-form">nft list ruleset</pre></li>
+<li>Add the missing rule at a place where it is read:<pre class="code-block code-form">nft insert rule ip TABLE CHAIN RULE</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 13.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/tcp-connections/">Back to Chapter 13</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"nft.8","anchor":"rules","note":"nft insert rule puts a rule at the top of a list."},{"page":"tcpdump.8","anchor":"expression","note":"A filter, such as tcp or icmp."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../13-3/">13.3 After the order</a><a rel="next" href="../13-5/">13.5 After a power cut</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

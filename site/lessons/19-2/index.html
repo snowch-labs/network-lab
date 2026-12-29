@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>19.2 A ring of five networks · Chapter 19 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=dec2d40ae311">
+<link rel="stylesheet" href="../../shell/app-status.css?v=dec2d40ae311">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=dec2d40ae311">
+<link rel="stylesheet" href="../../network-lab.css?v=dec2d40ae311">
+<script src="../../theme.js?v=dec2d40ae311"></script>
+<script src="../machine/libv86.js?v=dec2d40ae311"></script>
+<script type="module" src="lesson.mjs?v=dec2d40ae311"></script>
+<script type="module" src="../../app.mjs?v=dec2d40ae311"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/bgp-paths/">Chapter 19: BGP routes and paths</a> <span>Lesson 2 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="bgp-paths-2">
+<h1 aria-describedby="lesson-place">19.2 A ring of five networks</h1>
+<div class="intro">
+<p>Five networks form a ring, and every router has a BGP session with both of its neighbours. So the packets from the pc to the server can go two ways: through r2 and r3, or through r5.</p><p>The two links of r5 are slow. Each of them adds 20 milliseconds to the time of a reply. The other links need almost no time. The command sends three packets for each line.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">A ring of five networks</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 424" role="img" aria-label="Five routers in a ring. The pc, at 10.0.1.10, is behind r1, and the server, at 10.0.4.10, is behind r4. One way from r1 to r4 goes through r2, at 10.0.12.2, and r3. The other way goes through r5, at 10.0.15.5, and both links of r5 are slow. r1 is AS 65001, r2 is AS 65002, r3 is AS 65003, r4 is AS 65004, and r5 is AS 65005."><line class="net-wire" x1="58" y1="94" x2="58" y2="190"/><line class="net-wire" x1="354" y1="94" x2="354" y2="190"/><line class="net-wire" x1="104" y1="196" x2="160" y2="160"/><line class="net-wire" x1="252" y1="160" x2="308" y2="196"/><line class="net-wire" x1="58" y1="264" x2="58" y2="320"/><line class="net-wire" x1="104" y1="340" x2="308" y2="340"/><line class="net-wire" x1="354" y1="264" x2="354" y2="320"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.4.10</text><rect class="net-box" x="12" y="190" width="92" height="40" rx="8"/><text class="net-name" x="58" y="216" text-anchor="middle">r1</text><text class="net-addr" x="58" y="254" text-anchor="middle">AS 65001</text><rect class="net-box" x="308" y="190" width="92" height="40" rx="8"/><text class="net-name" x="354" y="216" text-anchor="middle">r4</text><text class="net-addr" x="354" y="254" text-anchor="middle">AS 65004</text><rect class="net-box" x="160" y="130" width="92" height="40" rx="8"/><text class="net-name" x="206" y="156" text-anchor="middle">r5</text><text class="net-addr" x="206" y="122" text-anchor="middle">10.0.15.5</text><text class="net-addr" x="206" y="102" text-anchor="middle">AS 65005</text><rect class="net-box" x="12" y="320" width="92" height="40" rx="8"/><text class="net-name" x="58" y="346" text-anchor="middle">r2</text><text class="net-addr" x="58" y="384" text-anchor="middle">AS 65002</text><text class="net-addr" x="58" y="404" text-anchor="middle">10.0.12.2</text><rect class="net-box" x="308" y="320" width="92" height="40" rx="8"/><text class="net-name" x="354" y="346" text-anchor="middle">r3</text><text class="net-addr" x="354" y="384" text-anchor="middle">AS 65003</text><text class="net-label" x="126" y="170" text-anchor="end">slow</text><text class="net-label" x="286" y="170" text-anchor="start">slow</text></svg>
+<pre class="net-command code-form"><span class="net-on">on the pc:</span> traceroute -n -w 1 10.0.4.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Line 1 is r1. Which router is on line 2?</span> (The times are left out.)</p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">2  10.0.12.2</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">2  10.0.15.5</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">2  10.0.15.5  10.0.12.2  10.0.15.5</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> BGP does not know how fast a link is. It compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> BGP compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins, even though its links are slow.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> BGP normally takes only one way. It compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins.</template>
+<template data-feedback=""><strong>The answer is B.</strong> BGP compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins, even though its links are slow.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">traceroute to 10.0.4.10 (10.0.4.10), 30 hops max, 60 byte packets
+ 1  10.0.1.1  1.001 ms  0.500 ms  0.499 ms
+ 2  10.0.15.5  21.100 ms  24.083 ms  22.925 ms
+ 3  10.0.45.4  42.761 ms  46.051 ms  45.100 ms
+ 4  10.0.4.10  48.701 ms  47.700 ms  54.100 ms</pre><p>r1 knows both ways. Ask it:</p><pre class="code-block code-form">birdc show route for 10.0.4.10 all</pre><pre class="output output-fixed">BIRD 2.0.12 ready.
+Table master4:
+10.0.4.0/24          unicast [r5 05:12:56.680] * (100) [AS65004i]
+	via 10.0.15.5 on eth2
+	Type: BGP univ
+	BGP.origin: IGP
+	BGP.as_path: 65005 65004
+	BGP.next_hop: 10.0.15.5
+	BGP.local_pref: 100
+                     unicast [r2 05:12:56.578] (100) [AS65004i]
+	via 10.0.12.2 on eth1
+	Type: BGP univ
+	BGP.origin: IGP
+	BGP.as_path: 65002 65003 65004
+	BGP.next_hop: 10.0.12.2
+	BGP.local_pref: 100</pre><p>The best way comes first, and has the <code>*</code>. The second one is for the same network, so BIRD does not print the network again. Compare the two lines with the path: two numbers against three.</p><p><strong>Why BGP does not take the fast way.</strong> About the way, r1 gets only a list of numbers. It says which networks are on it. It does not say how fast they are, how long their links are, or how full. OSPF is different: there, one owner gives each link a cost (17.3). Between owners, nobody can set the costs for the others.</p><p><strong>The other way is not lost.</strong> r1 keeps it. When the best way goes, r1 takes the next one.</p><p><strong>A router announces only the way that it uses itself.</strong> r1 has two ways to the server, but tells its neighbours about one.</p><h3>Watch for</h3><p>When two paths have the same length, BIRD here still takes only one of them. When nothing else decides, it is the way through the neighbour with the lower router ID.</p>
+<p class="takeaway"><strong>Remember:</strong> as long as nobody says otherwise, the way with the fewest networks wins, and not the fastest one.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the server, trace the way back. Do the replies take the slow links too?<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.0.1.10</pre></li>
+<li>On r5, stop BIRD:<pre class="code-block code-form">pkill bird</pre></li>
+<li>Count to three. Which way do the packets of the pc take now, and how long do they need?<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.0.4.10</pre></li>
+<li>On r5, start BIRD again. Count to ten, and trace from the pc once more.<pre class="code-block code-form">bird</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 400" role="img" aria-label="Five routers in a ring. The pc, at 10.7.1.10, is behind r1, and the server, at 10.7.3.10, is behind r3. One way from r1 to r3 goes through r2. The other way goes through r5 and r4. r1 is AS 65010, r2 is AS 65020, r3 is AS 65030, r4 is AS 65040, and r5 is AS 65050."><line class="net-wire" x1="58" y1="94" x2="58" y2="190"/><line class="net-wire" x1="354" y1="94" x2="354" y2="190"/><line class="net-wire" x1="104" y1="196" x2="160" y2="160"/><line class="net-wire" x1="252" y1="160" x2="308" y2="196"/><line class="net-wire" x1="58" y1="264" x2="58" y2="320"/><line class="net-wire" x1="104" y1="340" x2="308" y2="340"/><line class="net-wire" x1="354" y1="264" x2="354" y2="320"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.3.10</text><rect class="net-box" x="12" y="190" width="92" height="40" rx="8"/><text class="net-name" x="58" y="216" text-anchor="middle">r1</text><text class="net-addr" x="58" y="254" text-anchor="middle">AS 65010</text><rect class="net-box" x="308" y="190" width="92" height="40" rx="8"/><text class="net-name" x="354" y="216" text-anchor="middle">r3</text><text class="net-addr" x="354" y="254" text-anchor="middle">AS 65030</text><rect class="net-box" x="160" y="130" width="92" height="40" rx="8"/><text class="net-name" x="206" y="156" text-anchor="middle">r2</text><text class="net-addr" x="206" y="122" text-anchor="middle">AS 65020</text><rect class="net-box" x="12" y="320" width="92" height="40" rx="8"/><text class="net-name" x="58" y="346" text-anchor="middle">r5</text><text class="net-addr" x="58" y="384" text-anchor="middle">AS 65050</text><rect class="net-box" x="308" y="320" width="92" height="40" rx="8"/><text class="net-name" x="354" y="346" text-anchor="middle">r4</text><text class="net-addr" x="354" y="384" text-anchor="middle">AS 65040</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> In this ring, the server is behind r3. Count the networks on both ways round. The pc reaches the server, but its packets take the long way. All sessions are <em>Established</em>.</p><p><strong>Should work:</strong> the packets take the short way, there and back. r1 still knows the long one, in case the short one fails.</p>
+<ol class="step-how">
+<li>On the pc, trace the way:<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.7.3.10</pre></li>
+<li>On r1, look at the ways that it knows. Which one is missing? Ask the router on the missing way the same question:<pre class="code-block code-form">birdc show route for 10.7.3.10 all</pre></li>
+<li>Two routers next to each other should pass this news on. What does one announce, and what has the other one got? NAME is the neighbour:<pre class="code-block code-form">birdc show route export NAME</pre><pre class="code-block code-form">birdc show route protocol NAME</pre></li>
+<li>Mend the file of the router that does not do its part:<pre class="code-block code-form">cat /etc/bird/NAME.conf</pre><pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/NAME.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 19.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/bgp-paths/">Back to Chapter 19</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"traceroute.1","anchor":"w","note":"traceroute -n -w 1 shows the routers on the way, and waits at most a second for each reply. With -q 1 it sends one packet for each line."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../19-1/">19.1 News from a far network</a><a rel="next" href="../19-3/">19.3 A number for each neighbour</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

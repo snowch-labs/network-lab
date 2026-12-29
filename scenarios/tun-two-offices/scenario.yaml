@@ -1,0 +1,68 @@
+# Two offices and a provider between them, with a GRE tunnel: the example of lesson 24.1.
+#
+#   pc ---- north ---- r1 ---- line1 ---- isp ---- line2 ---- r2 ---- south ---- server
+#   10.0.1.10    10.0.1.1  203.0.113.2  .1   198.51.100.1  .2     10.0.2.1      10.0.2.20
+#
+# isp has no route to either office. The pc pings the server every two seconds by itself.
+version: 1
+name: tun-two-offices
+title: Two offices and a provider
+description: Two offices with private addresses, a router in each, and the provider's router between them.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  keeps-pinging:
+    description: >-
+      the pc pings the server every two seconds, because the page runs one command at a time, and tcpdump on another
+      host needs something to show
+    start: 'setsid ping -i 2 10.0.2.20 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+  tunnel:
+    description: >-
+      a GRE tunnel to the other router, and a route through it. IPv6 is off on it, or tcpdump would also show the questions for a
+      router that Linux sends into a new tunnel, which no lesson explains
+    vars: {remote: {default: none}, local: {default: none}, net: {default: none}}
+    start: 'ip link add tun1 type gre remote {{remote}} local {{local}} ttl 64 && echo 1 > /proc/sys/net/ipv6/conf/tun1/disable_ipv6 && ip link set tun1 up && ip route add {{net}} dev tun1'
+    stop: 'ip link del tun1'
+    check: 'ip route show dev tun1 | grep -q .'
+
+networks:
+  north: {subnet: 10.0.1.0/24, description: "the office in the north"}
+  south: {subnet: 10.0.2.0/24, description: "the office in the south"}
+  line1: {subnet: 203.0.113.0/24, description: "the line from the provider to r1"}
+  line2: {subnet: 198.51.100.0/24, description: "the line from the provider to r2"}
+
+hosts:
+  pc:
+    description: a pc in the north
+    networks: {north: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [keeps-pinging]
+  r1:
+    description: the router of the office in the north
+    networks: {north: 10.0.1.1, line1: 203.0.113.2}
+    gateway: 203.0.113.1
+    forwarding: true
+    services: [{name: tunnel, vars: {remote: 198.51.100.2, local: 203.0.113.2, net: 10.0.2.0/24}}]
+  isp:
+    description: the provider's router, which has no route to the offices
+    networks: {line1: 203.0.113.1, line2: 198.51.100.1}
+    forwarding: true
+  r2:
+    description: the router of the office in the south
+    networks: {south: 10.0.2.1, line2: 198.51.100.2}
+    gateway: 198.51.100.1
+    forwarding: true
+    services: [{name: tunnel, vars: {remote: 203.0.113.2, local: 198.51.100.2, net: 10.0.1.0/24}}]
+  server:
+    description: a server in the south
+    networks: {south: 10.0.2.20}
+    gateway: 10.0.2.1
+
+checks:
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.2.20
+    expect: {regex: "1 (packets )?received"}

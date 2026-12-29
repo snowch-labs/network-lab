@@ -1,0 +1,18 @@
+#!/bin/sh
+# lab-listen NAME ADDRESS PORT [ANSWER [WORD]]: a program of a lab, called NAME, that waits for UDP messages (chapter 12).
+# It writes each message into /srv/NAME.txt with the time and the sender, and sends ANSWER back if there is one. With
+# WORD, it gives ANSWER to that word only, and tells everybody else that it does not know the word.
+# socat does the work. It runs under the name NAME, so that ss -p shows this name, as for a real program.
+if [ "$1" = --got ]; then                       # one message: socat runs this with the message as input
+  eval "from=\$$(echo "$LAB_NAME" | tr a-z A-Z)_PEERADDR"   # socat names its variables after itself
+  f=/srv/$LAB_NAME.txt; read -r m
+  echo "$(date +%T) $from: $m" >> "$f"
+  [ "$(wc -l < "$f")" -gt 30 ] && tail -n 10 "$f" > "$f.new" && mv "$f.new" "$f"
+  if [ -n "$LAB_WORD" ] && [ "$m" != "$LAB_WORD" ]; then echo "I do not know this word."
+  elif [ -n "$LAB_ANSWER" ]; then echo "$LAB_ANSWER"; fi
+  exit 0
+fi
+export LAB_NAME=$1 LAB_ANSWER=$4 LAB_WORD=$5
+mkdir -p /run/bin /srv; [ -e "/srv/$1.txt" ] || : > "/srv/$1.txt"
+ln -sf "$(command -v socat)" "/run/bin/$1"
+exec "/run/bin/$1" "UDP4-RECVFROM:$3,bind=$2,fork" "EXEC:lab-listen --got"

@@ -1,0 +1,142 @@
+# A result that has to come to the ward: the task of chapter 13.
+#
+#   desk ---- ward ---- r1 ---- cellar ---- lab
+#   10.7.1.10    10.7.1.1  10.7.2.1      10.7.2.80
+#
+# results should listen at TCP port 6077 on lab, and samples listens at 6044, which is only for the cellar. The faults of the task:
+# a rule on r1 drops port 6077, and results listens at 6070. lab records the connections of the desk to port 6077 in /srv/desk.pcap.
+# The checks use sender's ports from 7000 to 7999, and these are not recorded.
+version: 1
+name: tcp-task
+title: Get the result to the ward
+description: A desk on a ward, a router with a firewall, and the laboratory in the cellar.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+  results:
+    description: >-
+      gives the result for the word blood, at the port in its file. When somebody stops it, it starts again, and reads its file
+    start: |-
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/results; setsid sh -c "while :; do /run/bin/results TCP4-LISTEN:\$(sed -n s/^port=//p /etc/results/results.conf),reuseaddr,fork EXEC:'sh /etc/lab/results'; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/results.pid
+    stop: 'kill $(cat /run/results.pid); pkill -x results'
+    check: 'ss -lntp | grep -q results'
+  samples:
+    description: a program for the cellar only, at port 6044
+    start: "mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/samples; setsid /run/bin/samples TCP4-LISTEN:6044,reuseaddr,fork EXEC:'echo ready' >/dev/null 2>&1 </dev/null &"
+    stop: 'pkill -x samples'
+    check: 'ss -lnt "sport = :6044" | grep -q LISTEN'
+  recorder:
+    description: records what comes and goes between the desk and port 6077
+    start: 'setsid tcpdump -n -U -Z root -w /srv/desk.pcap host 10.7.1.10 and tcp port 6077 and not portrange 7000-7999 >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill tcpdump'
+    check: '[ -e /srv/desk.pcap ]'
+  firewall:
+    description: lets answers, pings and port 6077 through, and rejects the rest
+    start: "nft add table ip shield && nft add chain ip shield transit '{ type filter hook forward priority 0; }' && nft add rule ip shield transit ct state established,related accept && nft add rule ip shield transit icmp type echo-request accept && nft add rule ip shield transit tcp dport 6077 accept && nft add rule ip shield transit reject"
+    stop: 'nft delete table ip shield'
+    check: 'nft list table ip shield'
+
+networks:
+  ward: {subnet: 10.7.1.0/24, description: "the ward of a hospital"}
+  cellar: {subnet: 10.7.2.0/24, description: "the network of the laboratory"}
+
+hosts:
+  desk:
+    description: the pc on the ward
+    networks: {ward: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [plain-tcp, gives-up-soon]
+  r1:
+    description: the router between the ward and the cellar
+    networks: {ward: 10.7.1.1, cellar: 10.7.2.1}
+    forwarding: true
+    services: [plain-tcp, firewall]
+  lab:
+    description: the computer of the laboratory
+    networks: {cellar: 10.7.2.80}
+    gateway: 10.7.2.1
+    services: [plain-tcp, results, samples, recorder]
+    private_dirs: [/srv, /etc/results]
+    files:
+      /etc/results/results.conf: {content: "# The program results reads this file when it starts.\nport=6077\n"}
+      /etc/lab/results:
+        content: |
+          read -r m; echo "$(date +%T) $RESULTS_PEERADDR: $m" >> /srv/results.txt
+          if [ "$m" = blood ]; then echo "Blood: all is well."; else echo "I do not know this word."; fi
+          cat >/dev/null
+
+faults:
+  no-result:
+    description: a rule at the top of r1's list drops port 6077, and results listens at another port
+    apply:
+      - {host: r1, run: "nft insert rule ip shield transit tcp dport 6077 drop"}
+      - {host: lab, run: "sed -i s/6077/6070/ /etc/results/results.conf; pkill -x results; sleep 1.5; rm -f /srv/results.txt"}
+    revert:
+      - {host: r1, run: "nft delete rule ip shield transit handle $(nft -a list chain ip shield transit | sed -n 's/.*dport 6077 drop.*handle //p')"}
+      - {host: lab, run: "sed -i s/6070/6077/ /etc/results/results.conf; pkill -x results"}
+
+checks:
+  results-listens:
+    description: the program results listens at some port. After somebody has stopped it, it needs a moment to start again
+    host: lab
+    run: for i in $(seq $((3 * LAB_TIMEOUT_SCALE))); do ss -Hltnp | grep '"results"' && break; sleep 1; done
+    timeout: 60
+    expect: {contains: "results"}
+  desk-gets-through:
+    description: a connection from the desk to port 6077 opens, and the program results answers
+    host: desk
+    run: echo test | nc -N -p $((7000 + $(date +%s) % 1000)) -w $((2 * LAB_TIMEOUT_SCALE)) 10.7.2.80 6077
+    timeout: 60
+    expect: {stdout: "I do not know this word."}
+  desk-has-the-result:
+    description: the word blood has come from the desk
+    host: lab
+    run: cat /srv/results.txt
+    expect: {regex: " 10\\.7\\.1\\.10: blood$"}
+  samples-is-closed:
+    description: the desk is refused by r1 when it tries the program samples
+    host: desk
+    run: nc -v -w $((2 * LAB_TIMEOUT_SCALE)) 10.7.2.80 6044 </dev/null 2>&1
+    timeout: 60
+    expect: {contains: "Connection refused", status: 1}
+  samples-listens:
+    description: the program samples still runs
+    host: lab
+    run: ss -Hltnp
+    expect: {regex: ":6044 .*\"samples\""}
+  r1-is-right-below:
+    description: r1 lets answers and port 6077 through, and rejects the rest
+    host: r1
+    run: nft list chain ip shield transit | awk '/^[\t ]*reject/ {r=1} !r && /established.* accept/ {e=1} !r && /tcp dport 6077 .*accept/ {p=1} END {exit !(r && e && p)}'
+    expect: {status: 0}
+  r1-drops-the-port:
+    description: the first rule on r1 that names port 6077 drops
+    host: r1
+    run: nft list chain ip shield transit | grep -m 1 6077
+    expect: {contains: "drop"}
+  results-has-the-port:
+    description: the program results listens at port 6077
+    host: lab
+    run: ss -Hltnp
+    expect: {regex: ":6077 .*\"results\""}
+  file-has-the-port:
+    description: the file of the program results has port 6077
+    host: lab
+    run: cat /etc/results/results.conf
+    expect: {regex: "^port=6077\\s*$"}
+  came-from-elsewhere:
+    description: the word blood has come from a host that is not the desk
+    host: lab
+    run: grep -v " 10\.7\.1\.10:" /srv/results.txt
+    expect: {contains: ": blood"}

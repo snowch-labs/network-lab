@@ -17,5 +17,9 @@ sysctl -qw net.ipv4.conf.all.promote_secondaries=1 net.ipv4.conf.default.promote
 # messages of its own into the hosts' networks, and a switch among the hosts learns where they come from.
 # New hosts do not inherit it, so they have IPv6 as before.
 sysctl -qw net.ipv6.conf.default.disable_ipv6=1
+# Without this, the module of the GRE tunnels gives every host three interfaces that nobody asked for: gre0, gretap0 and
+# erspan0 (chapter 24).
+sysctl -qw net.core.fb_tunnels_only_for_init_net=2
+export WG_COLOR_MODE=never   # wg prints colours otherwise
 echo "LAB-READY"
 while true; do cd /root; HOME=/root setsid -c bash -l </dev/ttyS0 >/dev/ttyS0 2>&1; done

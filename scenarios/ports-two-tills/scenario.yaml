@@ -1,0 +1,67 @@
+# Two tills and a server with a lot to do: the example of lesson 12.4.
+#
+#   till-1  10.0.1.10 --+
+#   till-2  10.0.1.20 --+-- shop      sales waits at UDP port 5001, and answers
+#   server  10.0.1.80 --+
+version: 1
+name: ports-two-tills
+title: Two tills on one line
+description: Two tills that send their sales to a server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  only-ipv4:
+    description: this lab is about IPv4, and tcpdump should show nothing else
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv6/conf/eth0/disable_ipv6'
+  sales:
+    description: writes down the sales that come to port 5001, and answers
+    start: 'setsid lab-listen sales 0.0.0.0 5001 "ok" >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x sales'
+    check: 'ss -lnu "sport = :5001" | grep -q UNCONN'
+  sells-bread:
+    description: >-
+      sends a sale every three seconds
+    start: 'setsid sh -c "while :; do echo bread 3.20 | nc -u -w 1 10.0.1.80 5001; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/sells-bread.pid'
+    stop: 'kill $(cat /run/sells-bread.pid)'
+    check: 'kill -0 $(cat /run/sells-bread.pid)'
+  sells-milk:
+    description: >-
+      sends a sale every three seconds
+    start: 'setsid sh -c "while :; do echo milk 1.10 | nc -u -w 1 10.0.1.80 5001; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/sells-milk.pid'
+    stop: 'kill $(cat /run/sells-milk.pid)'
+    check: 'kill -0 $(cat /run/sells-milk.pid)'
+  pings:
+    description: >-
+      asks the server every second whether it is there
+    start: 'setsid sh -c "while :; do ping -c 1 -W 1 10.0.1.80; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+
+networks:
+  shop: {subnet: 10.0.1.0/24, description: "the network of the shop"}
+
+hosts:
+  server:
+    description: gets the sales
+    networks: {shop: 10.0.1.80}
+    services: [only-ipv4, sales]
+    private_dirs: [/srv]
+  till-1:
+    description: sells bread
+    networks: {shop: 10.0.1.10}
+    services: [only-ipv4, sells-bread, pings]
+  till-2:
+    description: sells milk
+    networks: {shop: 10.0.1.20}
+    services: [only-ipv4, sells-milk, pings]
+
+checks:
+  server-gets-sales:
+    description: a new sale of till-1 comes to the server
+    host: server
+    run: |-
+      t=$(date +%T); for i in $(seq $((5 * LAB_TIMEOUT_SCALE))); do if awk -v t="$t" '$1 >= t' /srv/sales.txt | grep -q "10.0.1.10: bread"; then echo new; exit 0; fi; sleep 1; done; echo nothing new; exit 1
+    timeout: 60
+    expect: {stdout: "new"}

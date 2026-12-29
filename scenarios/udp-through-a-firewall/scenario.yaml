@@ -1,0 +1,49 @@
+# A message that a router drops: the example of lesson 12.3.
+#
+#   shop ---- street ---- r1 ---- station ---- guard      alarm waits at UDP port 5001, and does not answer
+#   10.0.1.10      10.0.1.1  10.0.2.1          10.0.2.80
+version: 1
+name: udp-through-a-firewall
+title: A message through a firewall
+description: A shop, a router with a firewall, and a guard's host with a program that waits for alarms.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  firewall:
+    description: drops what goes to UDP port 5001
+    start: "nft add table ip guard && nft add chain ip guard passing '{ type filter hook forward priority 0; policy accept; }' && nft add rule ip guard passing udp dport 5001 drop"
+    stop: 'nft delete table ip guard'
+    check: 'nft list table ip guard'
+  alarm:
+    description: writes down the alarms that come to port 5001, and does not answer
+    start: 'setsid lab-listen alarm 0.0.0.0 5001 >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x alarm'
+    check: 'ss -lnu "sport = :5001" | grep -q UNCONN'
+
+networks:
+  street: {subnet: 10.0.1.0/24, description: "the network of the shop"}
+  station: {subnet: 10.0.2.0/24, description: "the network of the guard"}
+
+hosts:
+  shop:
+    description: sends the alarm
+    networks: {street: 10.0.1.10}
+    gateway: 10.0.1.1
+  r1:
+    description: a router with a firewall
+    networks: {street: 10.0.1.1, station: 10.0.2.1}
+    forwarding: true
+    services: [firewall]
+  guard:
+    description: the host that should get the alarm
+    networks: {station: 10.0.2.80}
+    gateway: 10.0.2.1
+    services: [alarm]
+    private_dirs: [/srv]
+
+checks:
+  shop-reaches-guard:
+    description: the shop gets a reply to its ping
+    host: shop
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.2.80
+    expect: {regex: "1 (packets )?received"}
