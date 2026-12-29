@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "8c11721c592b8d11a98eceefc7ba06836eeab26b2acd7248f5c0f5368d94d2a9",
+ "id": "1aeddf751e379aed764be4f0a0c5d3b4281b46faa3417a6d6506767065bca57a",
  "runtime": null,
- "bytes": 58649115,
+ "bytes": 58705260,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -266,8 +266,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 32292,
-   "sha256": "2f28a320dc586903efed96314d98f13a7b73e14f72eca9d85cfb03668e35a2bb"
+   "bytes": 32370,
+   "sha256": "dcb988e1aa27483609ce9ed5c838892e7d5513cf06c802241dcca0e5485d38ad"
   },
   {
    "path": "lab.mjs",
@@ -3690,6 +3690,11 @@
    "sha256": "e2d449079af0f00258dde9f1368b4906e61a9950683f71b47ac2f00029690de4"
   },
   {
+   "path": "networks/practice-inside-linux.tar.gz",
+   "bytes": 18419,
+   "sha256": "fa77f8ce11c20d28c224193385dd8cfd09ce6a41ad70fbd6ce3e29a04b4bb367"
+  },
+  {
    "path": "networks/practice-office.tar.gz",
    "bytes": 16763,
    "sha256": "ca9c18b6eacfa924152f2c09e9b12e45201cfc5a27f9ea0eefba5b3f1464c387"
@@ -4228,6 +4233,21 @@
    "path": "practice.mjs",
    "bytes": 21956,
    "sha256": "54664e65554a7fe40d392c35a9e84c78431b95beeee54246b7f31faef2b8464d"
+  },
+  {
+   "path": "practice/find-the-fault-inside-linux/index.html",
+   "bytes": 17444,
+   "sha256": "b023bc7d0ad6c91da7c7cdf1d8db6d9b903c54186b6ea48a5c99179651abf5d1"
+  },
+  {
+   "path": "practice/find-the-fault-inside-linux/page.mjs",
+   "bytes": 229,
+   "sha256": "30cb08fd426cc86452cfb3b726ecd0618049ca32b76d359b5ef8b74cf3618906"
+  },
+  {
+   "path": "practice/find-the-fault-inside-linux/practice-faults.mjs",
+   "bytes": 19975,
+   "sha256": "4396c6a1b1e2d7dc03f50e44dd60a4991de126eab84430bdcc7830c74fa1bfad"
   },
   {
    "path": "practice/find-the-fault-programs/index.html",
