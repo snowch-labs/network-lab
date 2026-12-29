@@ -92,7 +92,7 @@ route target (rt, 65000, 10);</pre><p>The first line is the number of the tunnel
 <dt>imet</dt><dd><em>Inclusive multicast Ethernet tag</em>, the name of this entry in the standard.</dd>
 <dt>10.255.0.2:10</dt><dd>Who announces this, and for which network. So when two leaves announce one host, there are two entries.</dd>
 <dt>0</dt><dd>A number for VLANs inside the network. It is not used here.</dd>
-<dt>*</dt><dd>After a hardware address: the IP address of the host could stand here, and is not given. After the brackets: the best way, as in 17.3.</dd>
+<dt><code>*</code></dt><dd>After a hardware address: the IP address of the host could stand here, and is not given. After the brackets: the best way, as in 17.3.</dd>
 <dt>(100/?)</dt><dd>The 100 is how much BIRD prefers BGP to other sources (18.3). After the slash stands how far it is to the leaf, which BIRD does not know here.</dd>
 <dt>mpls 10</dt><dd>The number of the network once more. The field is older than VXLAN, and has its name from another kind of tunnel.</dd>
 <dt>unicast, [spine1 …], (100), [AS65002i]</dt><dd>As in 18.3: an ordinary route, from the session with spine1, how much BIRD prefers BGP, and the AS that it comes from.</dd>
