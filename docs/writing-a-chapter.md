@@ -32,7 +32,7 @@ something about the work itself, add it here in the same pull request.
 - **Follow the plan's rows.** Where the guest or the teaching shows that a row does not work, choose the nearest thing that teaches the same
   idea, and write it under "Decisions" in the document. Do not stop to ask.
 - **A new package** is one that Debian 12 has under a free licence that allows passing it on. Follow the shared licensing checklist, and keep
-  `packages.txt`, `NOTICE.txt` and the manual set (`manuals/build.sh`, `manuals/check.py`) in step. If the rights to something are not
+  `packages.txt`, `NOTICE.txt` and the manual set (`manuals/pages.json`, built with `manual_set.py build`) in step. If the rights to something are not
   clear, choose another program. Chapter 28 has the one exception: see "Programs for one chapter only" below.
 - **What is not decided here:** a change of the shared repository, of the shared scenario format or of the shared shell. Find a way
   inside this repository. If there is none, leave that part out, say so in the document, and open an issue.
@@ -119,7 +119,7 @@ tested site without testing it again.
 
 A pull request is ready when:
 
-- `build.py` preflight, build and verify, `node networks.mjs --check`, `tests/site_test.py`, `manuals/check.py` and the course-style check pass;
+- `build.py` preflight, build and verify, `node networks.mjs --check`, `tests/site_test.py`, `manual_set.py check` and the course-style check pass;
 - the steps file and the chapter's browser test pass, and you have looked at the screenshots;
 - a separate reviewer agent, which did not write the chapter, has read it and approves after its findings are mended;
 - CI is green at its head.
