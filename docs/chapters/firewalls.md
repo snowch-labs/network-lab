@@ -968,11 +968,12 @@ Answer (shown after three wrong checks):
 > man nft
 > ```
 
-The learner types the option. The page takes `-c` and `--check`, also in quotation marks, both together, and in a whole command.
+The learner types the option. The page takes `-c` and `--check`, also in quotation marks, with a long dash, both together, and in a whole command that would only check.
 
 | Typed | Reply |
 |---|---|
 | `c` or `check` without dashes | Almost. An option begins with a dash, or with two when it is a whole word. |
+| `-c` or `--check` among other words, not a command | Almost. The right option is in there. Type it alone. |
 | `-f`, `--file` | Not this one. It reads the file, and puts the rules in place. Look for an option that changes nothing. |
 | `-o`, `--optimize` | Not this one. It makes a list of rules shorter. Look for the option just above it. |
 | `-a`, `-n`, `-s`, `-j`, `-t` | Not this one. It changes how nft prints the rules. Look at the options for what nft reads. |

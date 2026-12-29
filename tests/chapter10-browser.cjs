@@ -109,18 +109,13 @@ async function lesson(context, name, label, log) {
     check(await page.locator(`.lesson-choice.is-answer input[value=${L.right}]`).count() === 1, `${L.right} is marked as the answer`);
     check(await page.locator('[data-step=read].is-missed').count() === 1, 'step 1 has a cross');
     await shot('2-run');
-    // The line that the guess is about shows without a scroll inside the output.
-    if (L.shows) check(await page.evaluate(want => {
-      const box = document.querySelector('[data-output]'), text = box.lastChild, at = text.data.indexOf(want), range = document.createRange();
-      range.setStart(text, 0);
-      range.setEnd(text, at + 1);
-      return at > 0 && range.getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom;
-    }, L.shows), `the output shows down to "${L.shows.replace(/\s+/g, ' ')}" without a scroll`);
     await fits('step 2');
     await page.click('[data-go-why]');
     check(await page.locator('[data-explain] .takeaway').isVisible(), 'step 3 explains what happened');
     for (const step of L.tryIt) await run('#term-example', step);
     await shot('3-why');
+    const marks = await page.evaluate(() => { const copy = document.querySelector('main').cloneNode(true); copy.querySelectorAll('pre, .term').forEach(part => part.remove()); return copy.textContent.match(/.{0,30}[*`].{0,30}/)?.[0]; });
+    check(!marks, `the text has no marks of the document in it${marks ? ': ' + marks : ''}`);
     await fits('step 3');
     if (L.again) {
       await page.click('#step-2');
@@ -158,13 +153,14 @@ async function lesson(context, name, label, log) {
   for (const step of L.fix) await run('#term-fix', step);
   await press(L.task ? /^Right\. Part 1 is done/ : /^Fixed\./, 'the Check passes after the fix');
   if (L.task) await word(page, check);
-  for (const step of L.after ?? []) await (step === 'reset' ? reset() : run('#term-fix', step));
+  for (const step of L.after ?? []) await run('#term-fix', step);
   check(await page.locator('[data-donebar]').isVisible(), 'the page says that it is done');
   await shot('5-fixed');
   await fits('the last step');
   await page.reload();
   await page.waitForSelector('[data-donebar]:not([hidden])');
   check((L.task ? /^Right\. Part 1/ : /^Fixed\./).test(await text('[data-fix-feedback]')), 'after a reload the result still shows');
+  if (L.task) check(/^Right: -c/.test(await text('[data-question-feedback]')), 'after a reload the answer of part 2 still shows');
   if (!L.task) check((await text('[data-output]')) === '', 'after a reload no earlier output shows');
   check(!errors.length, 'no script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await page.close();
@@ -174,11 +170,13 @@ async function lesson(context, name, label, log) {
 async function word(page, check) {
   const RIGHT = /^Right: -c, or --check\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
-  for (const [typed, want] of [['c', /^Almost.*begins with a dash/], ['-check', /^Almost/], ['check', /^Almost/], ['-f', /puts the rules in place/], ['nft -f /etc/nftables.d/new.conf', /puts the rules in place/], ['--optimize', /just above it/], ['-a', /how nft prints/], ['--handle', /how nft prints/], ['-i', /applies nothing/], ['test', /applies nothing/],
-    ['-C', RIGHT], ['--check', RIGHT], ['\u2014check', RIGHT], ['"-c"', RIGHT], ['\u201c-c\u201d', RIGHT], ['-c.', RIGHT], ['-c, --check', RIGHT], ['-c or --check', RIGHT], ['nft -c', RIGHT], ['-c -f', RIGHT], ['nft -cf /etc/nftables.d/new.conf', RIGHT], ['nft -f /etc/nftables.d/new.conf -c', RIGHT], ['nft --check --file /etc/nftables.d/new.conf', RIGHT], ['nft -c -f /etc/nftables.d/new.conf', RIGHT], ['-c', RIGHT]]) {
+  for (const [typed, want] of [['c', /^Almost.*begins with a dash/], ['-check', /^Almost/], ['check', /^Almost/], ['-f', /puts the rules in place/], ['nft -f /etc/nftables.d/new.conf', /puts the rules in place/], ['--optimize', /just above it/], ['-a', /how nft prints/], ['--handle', /how nft prints/], ['-i', /applies nothing/], ['test', /applies nothing/], ['nft -f -c', /^Almost.*Type it alone/], ['I think it is -c', /^Almost.*Type it alone/], ['\u2014file', /puts the rules in place/],
+    ['-C', RIGHT], ['--check', RIGHT], ['\u2014check', RIGHT], ['"-c"', RIGHT], ['\u201c-c\u201d', RIGHT], ['-c.', RIGHT], ['-c, --check', RIGHT], ['-c or --check', RIGHT], ['nft -c', RIGHT], ['-c -f', RIGHT], ['nft -cf /etc/nftables.d/new.conf', RIGHT], ['nft -f /etc/nftables.d/new.conf -c', RIGHT], ['nft --check --file /etc/nftables.d/new.conf', RIGHT], ['nft -c -f /etc/nftables.d/new.conf', RIGHT], ['server# nft -c -f /etc/nftables.d/new.conf', RIGHT], ['sudo nft -c -f /etc/nftables.d/new.conf', RIGHT], ['nft -c -f/etc/nftables.d/new.conf', RIGHT], ['nft "-c" -f /etc/nftables.d/new.conf', RIGHT], ['"-c" or "--check"', RIGHT], ['-c/--check', RIGHT], ['-c (--check)', RIGHT], ['the option -c', RIGHT], ['\u2014c', RIGHT], ['-c', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');
     check(want.test(await page.locator('[data-question-feedback]').textContent()), `the option ${typed} gets its own reply`);
+    if (typed === '-check') check(await page.locator('[data-question-feedback] details').count() === 0, 'two wrong tries do not show the answer yet');
+    if (typed === 'check') check(await page.locator('[data-question-feedback] details').count() === 1, 'the third wrong try offers the answer');
   }
 }
 

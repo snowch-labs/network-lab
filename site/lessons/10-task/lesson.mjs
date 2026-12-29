@@ -5,6 +5,31 @@ import { machine } from '../machine/machine.mjs';
 const block = (...commands) => commands.map(command => `<pre class="code-block code-form">${command}</pre>`).join('');
 const RESET = 'choose <strong>Reset network</strong>';
 
+// What was typed, without quotation marks, a prompt or words around it. A phone can turn two dashes into a long one.
+const plain = typed => typed.replace(/["'`\u2018\u2019\u201c\u201d]/g, '').replace(/[\u2010-\u2015\u2212](?=[a-z]{2})/g, '--').replace(/[\u2010-\u2015\u2212]/g, '-')
+  .replace(/\.$/, '').replace(/^[\w-]*# ?/, '').replace(/^(?:use |with )?(?:the )?(?:option )?/, '').trim();
+// Whether nft, run with these words, would only check. -f takes the rest of its word, or the next word, as the name of a file.
+function checks(words) {
+  let found = false;
+  for (let i = 0; i < words.length; i++) {
+    if (words[i] === '--check') found = true;
+    else if (words[i] === '--file') i++;
+    else if (/^-[a-z]/.test(words[i])) {
+      const letters = words[i].slice(1).split('f')[0];
+      if (letters.includes('c')) found = true;
+      if (words[i] === `-${letters}f`) i++;
+    }
+  }
+  return found;
+}
+function right(typed) {
+  const text = plain(typed), command = text.match(/^(?:sudo )?(?:\S*\/)?nft (.+)$/);
+  if (/^(?:-c|--check)(?:(?: or | and |, ?(?:or )?| ?\/ ?| )\(?(?:-c|--check)\)?)?$/.test(text)) return true;
+  if (command) return checks(command[1].split(' '));
+  return text !== '-check' && /^(?:(?:-[a-z]+|--[a-z]+)(?: |$)|\S*\/\S* ?)+$/.test(text) && checks(text.split(' '));
+}
+const when = pattern => ({test: typed => pattern.test(plain(typed))});
+
 mountTask({
   id: 'firewalls-task',
   name: 'The chapter 10 task',
@@ -37,13 +62,14 @@ mountTask({
     passed: 'The server lets in what it should, and nothing else.',
   },
   question: {
-    // The option alone, both forms of it, or a whole command. A phone can turn two dashes into a long one.
-    accept: /^["'`\u2018\u2019\u201c\u201d]?(?:nft )?(?:(?:-f|--file)[ =]\S+ )?(?:[-\u2013]c|(?:--|[\u2013\u2014])check|-cf)(?:,? (?:or )?(?:-c|--check))?(?: (?:-f|--file)(?:[ =]\S+)?| \/\S+)?["'`\u2018\u2019\u201c\u201d]?\.?["'`\u2018\u2019\u201c\u201d]?$/,
+    // The option alone, both forms of it, or a whole command.
+    accept: {test: right},
     replies: [
-      [/^["'`\u2018\u2019\u201c\u201d]?-?(?:c|check)["'`\u2018\u2019\u201c\u201d]?\.?$/, '<p><strong>Almost.</strong> An option begins with a dash, or with two when it is a whole word.</p>'],
-      [/(?:^|\s)["'`\u2018\u2019\u201c\u201d]?(?:-f|--file)\b/, '<p><strong>Not this one.</strong> It reads the file, and puts the rules in place. Look for an option that changes nothing.</p>'],
-      [/(?:^|\s)["'`\u2018\u2019\u201c\u201d]?(?:-o|--optimize)\b/, '<p><strong>Not this one.</strong> It makes a list of rules shorter. Look for the option just above it.</p>'],
-      [/(?:^|\s)["'`\u2018\u2019\u201c\u201d]?(?:-[anstj]|--(?:handle|numeric|stateless|terse|json))\b/, '<p><strong>Not this one.</strong> It changes how nft prints the rules. Look at the options for what nft reads.</p>'],
+      [when(/^-?(?:c|check)$/), '<p><strong>Almost.</strong> An option begins with a dash, or with two when it is a whole word.</p>'],
+      [when(/(?:^|[\s(\/])(?:-c|--check)(?=$|[\s),.\/])/), '<p><strong>Almost.</strong> The right option is in there. Type it alone.</p>'],
+      [when(/(?:^|\s)(?:-f|--file\b)/), '<p><strong>Not this one.</strong> It reads the file, and puts the rules in place. Look for an option that changes nothing.</p>'],
+      [when(/(?:^|\s)(?:-o|--optimize)\b/), '<p><strong>Not this one.</strong> It makes a list of rules shorter. Look for the option just above it.</p>'],
+      [when(/(?:^|\s)(?:-[anstj]|--(?:handle|numeric|stateless|terse|json))\b/), '<p><strong>Not this one.</strong> It changes how nft prints the rules. Look at the options for what nft reads.</p>'],
     ],
     other: '<p><strong>Not this one.</strong> In the section <code>OPTIONS</code>, one group is about what nft does with the rules that it reads. Look there for an option that applies nothing.</p>',
     answer: '<p>The option is <code>-c</code>, or <code>--check</code> in full.</p>',
