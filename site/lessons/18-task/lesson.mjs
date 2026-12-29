@@ -4,7 +4,7 @@ import { machine } from '../machine/machine.mjs';
 
 // What was typed, without quotation marks, a prompt or words around it. A phone can turn a dash into a longer one.
 const plain = typed => typed.replace(/["'`\u00ab\u00bb\u2018\u2019\u201c\u201d]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-')
-  .replace(/[.;:!]$/, '').replace(/^[\w-]*# ?/, '').replace(/^(?:use |with )?(?:the )?(?:option )?/, '').trim();
+  .replace(/[.;:!]$/, '').replace(/^[\w-]*# ?/, '').replace(/^(?:use |with )?(?:the )?(?:option )?/i, '').replace(/ option$/i, '').trim();
 const when = pattern => ({test: typed => pattern.test(plain(typed))});
 
 mountTask({
@@ -38,9 +38,10 @@ mountTask({
   question: {
     // The option alone, or in a whole command.
     keepCase: true,
-    accept: when(/^(?:(?:[Ss]udo )?(?:\S*\/)?[Bb]ird )?(?:-c \S+ )?-p(?: -c \S+)?$/),
+    accept: when(/^(?:(?:[Ss]udo )?(?:\S*\/)?[Bb][Ii][Rr][Dd] )?(?:-c \S+ )?-p(?: -c \S+)?$/),
     replies: [
       [when(/^(?:bird )?p$/i), '<p><strong>Almost.</strong> An option begins with a dash.</p>'],
+      [when(/(?:^| )- ?p(?: |$)/), '<p><strong>Almost.</strong> The option is in there. Type only the option, as the manual writes it.</p>'],
       [when(/^(?:birdc? )?-P\b/), '<p><strong>Not this one.</strong> Capitals matter here: this option writes a number into a file, and BIRD starts.</p>'],
       [when(/^(?:birdc? )?-c\b/), '<p><strong>Not this one.</strong> It says which file BIRD reads. But BIRD then starts. Look for the option that does not start it.</p>'],
       [when(/^(?:birdc? )?-[dDf]\b/), '<p><strong>Not this one.</strong> It is about where BIRD writes its messages, or whether it stays in the foreground. BIRD starts all the same.</p>'],

@@ -168,8 +168,8 @@ async function lesson(context, name, label, log) {
 async function word(page, check) {
   const RIGHT = /^Right: -p\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
-  for (const [typed, want] of [['p', /^Almost.*begins with a dash/], ['-c', /which file BIRD reads/], ['-r', /talks to a BIRD that runs already/], ['bird p', /^Almost/], ['bird -d', /BIRD starts all the same/], ['-f', /BIRD starts all the same/], ['parse', /Type the option itself/], ['--parse', /Type the option itself/], ['-g', /and then ends/], ['--help', /and then ends/], ['-P', /Capitals matter/], ['birdc -v', /Look in the first list/], ['test', /the first list is for bird/],
-    ['\u2013p', RIGHT], ['"-p"', RIGHT], ['-p.', RIGHT], ['the option -p', RIGHT], ['bird -p', RIGHT], ['sudo bird -p', RIGHT], ['r1# bird -p -c /etc/bird/bird.conf', RIGHT], ['bird -c new.conf -p', RIGHT], ['-p', RIGHT]]) {
+  for (const [typed, want] of [['p', /^Almost.*begins with a dash/], ['-c', /which file BIRD reads/], ['-r', /talks to a BIRD that runs already/], ['bird p', /^Almost/], ['bird -d', /BIRD starts all the same/], ['-f', /BIRD starts all the same/], ['parse', /Type the option itself/], ['--parse', /Type the option itself/], ['-g', /and then ends/], ['--help', /and then ends/], ['-P', /Capitals matter/], ['birdc -v', /Look in the first list/], ['test', /the first list is for bird/], ['birdc -p', /The option is in there/], ['- p', /The option is in there/], ['bird -f -p', /The option is in there/],
+    ['\u2013p', RIGHT], ['"-p"', RIGHT], ['-p.', RIGHT], ['The option -p', RIGHT], ['the -p option', RIGHT], ['BIRD -p', RIGHT], ['bird -p', RIGHT], ['sudo bird -p', RIGHT], ['r1# bird -p -c /etc/bird/bird.conf', RIGHT], ['bird -c new.conf -p', RIGHT], ['-p', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');
     check(want.test(await page.locator('[data-question-feedback]').textContent()), `the option ${typed} gets its own reply`);

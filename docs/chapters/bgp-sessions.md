@@ -774,6 +774,7 @@ The learner types the option. The page takes `-p`, also in quotation marks and i
 | Typed | Reply |
 |---|---|
 | `p`, `bird p` | Almost. An option begins with a dash. |
+| `birdc -p`, `- p`, `-f -p`, `bird -p FILE` | Almost. The option is in there. Type only the option, as the manual writes it. |
 | `-P` | Not this one. Capitals matter here: this option writes a number into a file, and BIRD starts. |
 | `-c` | Not this one. It says which file BIRD reads. But BIRD then starts. Look for the option that does not start it. |
 | `-d`, `-D`, `-f` | Not this one. It is about where BIRD writes its messages, or whether it stays in the foreground. BIRD starts all the same. |
