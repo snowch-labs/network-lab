@@ -78,6 +78,11 @@ async function project(browser, label, log) {
     await run('server', OFF);
     await run('server', load(name), /sec xdp\n$/);
   }
+  // The field of a step shows the file as the server has it.
+  async function same(step) {
+    const field = page.locator(`[data-step="${step}"] textarea`), file = await page.locator(`[data-step="${step}"] [data-file]`).getAttribute('data-file');
+    check(await run('server', `cat ${file}`) === `server# cat ${file}\n${await field.inputValue()}`, `the field of step ${step} shows ${file} as it is on the server`);
+  }
   async function next(step) {
     check(await page.locator(`[data-step="${step}"].is-done`).count() === 1, `step ${step} has a tick`);
     check(JSON.parse(await page.evaluate(key => localStorage.getItem(key), KEY)).stage === step, `the browser keeps that step ${step} is done`);
@@ -87,6 +92,7 @@ async function project(browser, label, log) {
     check(await page.locator(`[data-step="${step + 1}"] ${TERM}`).isVisible() && await page.locator(`[data-step="${step + 1}"] textarea`).isVisible(), `the terminal and the file stand in step ${step + 1}`);
     await running(step + 1);
     await fits(`step ${step + 1}`);
+    await same(step + 1);
     await shot(`${step + 1}-start`);
   }
 
@@ -95,6 +101,7 @@ async function project(browser, label, log) {
   check(!errors.length, `the page starts without script errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await running(1);
   await fits('step 1');
+  await same(1);
   await shot('1-start');
   const told = await page.evaluate(() => {
     const hidden = [...document.querySelectorAll('main [data-file]')].filter(box => !box.offsetParent).length, copy = document.querySelector('main').cloneNode(true);

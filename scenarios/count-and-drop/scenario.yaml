@@ -8,7 +8,8 @@
 # leaves the town, so the visitors and the device look like one sender. The device is harmless: it sends four short packets a second to UDP port 161, and
 # from step 3 on also to port 69. No program of the server listens there. The page does not name the device or its ports.
 #
-# On the server, /srv has a program with a gap for each of the steps 1 to 3, and rules.sh for step 4. The page shows the same texts in its fields.
+# On the server, /srv has a program with a gap for each of the steps 1 and 2. list.c comes with begin-3, and rules.sh with begin-4, because both have answers of earlier
+# steps in them. The page shows the same texts in its fields.
 # bpf-cc, clock, old-device and bpftool come with the page (site/bpf-cc, site/bpf-tools).
 #
 # begin-N is what changes when step N begins, and done-N is what the learner does in it. Nothing changes when step 2 begins. So step 4 begins after done-1,
@@ -195,58 +196,6 @@ hosts:
 
             return XDP_PASS;
           }
-      /srv/list.c:
-        content: |
-          #include "packet.h"
-
-          struct {
-            __uint(type, BPF_MAP_TYPE_HASH);
-            __uint(max_entries, 256);
-            __type(key, __u32);
-            __type(value, __u32);
-          } closed SEC(".maps");
-
-          SEC("xdp")
-          int list(struct xdp_md *packet)
-          {
-            void *start =
-              (void *)(long)packet->data;
-            void *end =
-              (void *)(long)packet->data_end;
-            struct ethhdr *eth = start;
-            struct iphdr *ip =
-              (void *)(eth + 1);
-            struct udphdr *udp =
-              (void *)(ip + 1);
-            __u32 port, *n;
-
-            if ((void *)(udp + 1) > end)
-              return XDP_PASS;
-            if (eth->h_proto !=
-                bpf_htons(ETH_P_IP))
-              return XDP_PASS;
-            if (ip->protocol != IPPROTO_UDP)
-              return XDP_PASS;
-
-            port = bpf_ntohs(udp->dest);
-            n = bpf_map_lookup_elem(
-                  &closed, &port);
-
-            /* Your lines: count the packet
-               and drop it, or not? */
-
-            return XDP_PASS;
-          }
-      /srv/rules.sh:
-        content: |
-          # Closes each port of the list.
-          for port in 161 69
-          do
-            bpftool map update \
-              name closed \
-              key $port 0 0 0 \
-              value 0 0 0 0
-          done
   router:
     description: the router of the town
     networks: {line: 10.7.1.1, town: 10.7.3.1}
@@ -293,11 +242,55 @@ faults:
     revert:
       - {host: server, run: "ip link set dev eth0 xdp off"}
   begin-3:
-    description: the device begins to send to UDP port 69 as well
+    description: the device begins to send to UDP port 69 as well, and the server gets the file of step 3, with the text that the page has
     apply:
       - host: device
         run: |-
           setsid old-device 10.7.1.80 69 start >/dev/null 2>&1 </dev/null & echo $! >/run/new-habit.pid
+      - host: server
+        run: |-
+          cat > /srv/list.c <<'END'
+          #include "packet.h"
+
+          struct {
+            __uint(type, BPF_MAP_TYPE_HASH);
+            __uint(max_entries, 256);
+            __type(key, __u32);
+            __type(value, __u32);
+          } closed SEC(".maps");
+
+          SEC("xdp")
+          int list(struct xdp_md *packet)
+          {
+            void *start =
+              (void *)(long)packet->data;
+            void *end =
+              (void *)(long)packet->data_end;
+            struct ethhdr *eth = start;
+            struct iphdr *ip =
+              (void *)(eth + 1);
+            struct udphdr *udp =
+              (void *)(ip + 1);
+            __u32 port, *n;
+
+            if ((void *)(udp + 1) > end)
+              return XDP_PASS;
+            if (eth->h_proto !=
+                bpf_htons(ETH_P_IP))
+              return XDP_PASS;
+            if (ip->protocol != IPPROTO_UDP)
+              return XDP_PASS;
+
+            port = bpf_ntohs(udp->dest);
+            n = bpf_map_lookup_elem(
+                  &closed, &port);
+
+            /* Your lines: count the packet
+               and drop it, or not? */
+
+            return XDP_PASS;
+          }
+          END
     revert:
       - {host: device, run: "kill -- -$(cat /run/new-habit.pid)"}
   done-3:
@@ -306,14 +299,25 @@ faults:
       - host: server
         run: >-
           sed -i 's|/[*] Your lines: count the packet|if (n) {|; s|and drop it, or not? [*]/|*n += 1; return XDP_DROP; }|' /srv/list.c
-          && bpf-cc -o /srv/list.o /srv/list.c && ip link set dev eth0 xdp off && ip link set dev eth0 xdp obj /srv/list.o sec xdp && sh /srv/rules.sh
+          && bpf-cc -o /srv/list.o /srv/list.c && ip link set dev eth0 xdp off && ip link set dev eth0 xdp obj /srv/list.o sec xdp
+          && for port in 161 69; do bpftool map update name closed key $port 0 0 0 value 0 0 0 0; done
     revert:
       - {host: server, run: "ip link set dev eth0 xdp off"}
   begin-4:
-    description: the server runs rules.sh again and again
+    description: the server gets rules.sh, with the text that the page has, and runs it again and again
     apply:
       - host: server
         run: |-
+          cat > /srv/rules.sh <<'END'
+          # Closes each port of the list.
+          for port in 161 69
+          do
+            bpftool map update \
+              name closed \
+              key $port 0 0 0 \
+              value 0 0 0 0
+          done
+          END
           setsid sh -c 'while :; do sh /srv/rules.sh; sleep 5; done' >/dev/null 2>&1 </dev/null & echo $! >/run/rules.pid
     revert:
       - {host: server, run: "kill -- -$(cat /run/rules.pid)"}

@@ -300,7 +300,7 @@ Why this is not the task of chapter 31 again: there the program is ready, and st
 
 ## Step 3: Change the rule while the program runs
 
-When the step begins, the device also sends to UDP port 69. Program and rule stay as the learner left them. The page does not say which port it is.
+When the step begins, the device also sends to UDP port 69, and the server gets `/srv/list.c`. Program and rule stay as the learner left them. The page does not say which port it is.
 
 Picture: that of step 1.
 
@@ -418,7 +418,7 @@ Why this is not lesson 31.2 again: there the program is ready, and the map has a
 
 ## Step 4: Keep the numbers
 
-When the step begins, the server starts to run `/srv/rules.sh` every five seconds. The program and its map stay as the learner left them.
+When the step begins, the server gets `/srv/rules.sh`, and starts to run it every five seconds. The program and its map stay as the learner left them.
 
 Picture: that of step 1.
 
@@ -509,10 +509,10 @@ Done: "**Project done.** You counted what came in, and found out what nobody ask
 6. **What XDP is for.** A drop in nft or in `tc` is refused in step 2: tcpdump still sees the packets, and the hint says why.
 7. **The device is harmless.** It sends four short packets a second to each port. It is not on the page, and no tab leads to it. The page says nothing about how to send unwanted traffic, and step 2 says what such a defence cannot do.
 8. **`bpf-cc` puts every variable on the stack,** so the list of the verifier is longer than with clang. The page shows its end only, and says that the lines with a number are not needed.
-9. **The clock is a program of its own** (`clock.c`, 13 KB). With socat, which starts a process for each question, about one of 50 answers was lost when five visitors asked at once, and here a learner counts them.
+9. **The clock is a program of its own** (`clock.c`, 14 KB). With socat, which starts a process for each question, about one of 50 answers was lost when five visitors asked at once, and here a learner counts them.
 10. **`*n += 1`, and not `__sync_fetch_and_add`.** The first can lose a count when several processors run the program at the same time. The guest has one, and the short form is easier to read. Check takes both.
-11. **All four files are on the server from the start,** because the fields of the page need it. A learner who looks into `/srv/rules.sh` or `/srv/list.c` during step 1 finds the ports, and the line that is missing.
-    The page shows each field only when the learner has come to its step.
+11. **The files of steps 3 and 4 come when their step begins,** with the text that the page has. `list.c` has the line that is missing in step 1, and `rules.sh` both ports, and a learner looks around in `/srv`. When a learner has made a file with one of these names, it is replaced. The page shows each field only
+    when the learner has come to its step.
 12. **The example of the verifier's list leaves the instructions out.** One of them has the number 69, which is a port that the learner looks for later.
 13. **Headers of a fixed length.** The programs take the IPv4 header as 20 bytes long, as those of chapter 31 do. A learner who uses `ip->ihl` first works out the place of the UDP header, and then compares that place with the end. The verifier
     does not take a place that is worked out a second time after the comparison.
@@ -540,7 +540,7 @@ The page puts two files into the running machine: `site/bpf-tools/` of chapters 
 ## What I verified
 
 In the course's own machine (Debian 12, kernel 6.1.0-59-686, 32-bit, 128 MB, under v86 in headless Chromium), with `site/bpf-tools/` and `site/bpf-cc/` put in as the page does it. This runs
-one section, and without a name all sixteen, with 263 expectations. Each of them held:
+one section, and without a name all sixteen, with 265 expectations. Each of them held:
 
 ```sh
 node bench/first-network.mjs --steps ./count-and-drop-steps.mjs "2 drop"

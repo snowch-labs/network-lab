@@ -31,7 +31,7 @@ const off = (...names) => to(false, names), on = (...names) => to(true, names), 
 const edit = (name, ...changes) => {
   const js = changes.map(([a, b]) => [Buffer.from(a).toString("base64"), Buffer.from(b).toString("base64")]);
   // awk replaces the first place, over the ends of lines too.
-  return [`on server 'cp /run/first/${name} /srv/${name}'` + js.map(([a, b]) =>
+  return [`on server '[ -e /run/first/${name} ] || cp /srv/${name} /run/first/; cp /run/first/${name} /srv/${name}'` + js.map(([a, b]) =>
     ` && on server 'a=$(echo ${a} | base64 -d); b=$(echo ${b} | base64 -d); A="$a" B="$b" awk "BEGIN {RS = sprintf(\\"%c\\", 1); ORS = \\"\\"} {i = index(\\$0, ENVIRON[\\"A\\"]); if (!i) {print \\"NOT FOUND\\" > \\"/dev/stderr\\"; exit 1} print substr(\\$0, 1, i - 1) ENVIRON[\\"B\\"] substr(\\$0, i + length(ENVIRON[\\"A\\"]))}" /srv/${name} > /run/new && cat /run/new > /srv/${name}'`).join(""), /^$/];
 };
 const make = name => [`on server bpf-cc -o /srv/${name}.o /srv/${name}.c`, /^$/];
@@ -48,11 +48,12 @@ const IS = "if (ip->protocol == IPPROTO_UDP &&\n      udp->dest == bpf_htons(161
 const RIGHT3 = "if (n) {\n    *n += 1;\n    return XDP_DROP;\n  }", REFUSED = /BPF program load failed: Permission denied/;
 const add = (port, more = "") => [`on server bpftool map update name closed key ${port} 0 0 0 value 0 0 0 0${more}`, /^$/];
 
-// The files as the scenario has them, because done-N changes them.
-export const before = [[`lab-up ${S}`, `LAB-UP ${S}`], ["on server 'mkdir /run/first && cp /srv/*.c /srv/rules.sh /run/first/'", /^$/]];
+// The first files as the scenario has them, because done-N changes them. list.c and rules.sh come with begin-3 and begin-4, and edit keeps them.
+// Neither they nor their answers are on the server before.
+export const before = [[`lab-up ${S}`, `LAB-UP ${S}`], ["on server 'mkdir /run/first && cp /srv/*.c /run/first/'", /^$/]];
 export const sections = {
   "1 count": [
-    VISIT, check(1, {...off(UDP, TCP), ...on("count-compiles", "count-is-taken")}),
+    ["on server ls /srv", /^count\.c\ndrop\.c\npacket\.h$/], ["on server 'grep -lE \"ntohs|161|69\" /srv/*'", /^$/], VISIT, check(1, {...off(UDP, TCP), ...on("count-compiles", "count-is-taken")}),
     // As it is: everything in one entry.
     make("count"), load("count"), check(1, {...off(UDP, TCP), ...on(ONE, PORTS), ...LOADED("count")}),
     ...use("count", [L1, "port = bpf_ntohs(udp->dest);"]), check(1, {...on(PORTS), ...LOADED("count")}),
