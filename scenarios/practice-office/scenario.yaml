@@ -1,0 +1,781 @@
+# The firm of the page "Find the fault": an office and a shop, joined by two routers.
+#
+#   pc       10.7.1.10 --+                                               +-- till  10.7.3.20
+#   printer  10.7.1.30 --+-- office -- r1 ==== line, MTU 1300 ==== r2 -- shop
+#   ns       10.7.1.53 --+   10.7.1.1  10.7.2.1            10.7.2.2  10.7.3.1  +-- web   10.7.3.80
+#
+# ns answers questions about names. web has two pages: port 80 for everybody, port 8080 for the staff in the shop. r2 has a
+# firewall for what goes through it. Without a fault everything works, and everything is as the page's plan says.
+#
+# Each fault of the page is one fault here (docs/practice/find-the-fault.md). as-planned is not one of them: it puts every
+# host back to the plan, whatever a learner has changed, so that the page can go on with another fault in seconds. The page
+# runs the checks after it, and builds the network anew when one of them does not pass.
+version: 1
+name: practice-office
+title: An office and a shop
+description: Two networks of a firm that sells bikes, joined by two routers, with a printer, a name server and a web server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  as-planned:
+    description: sets up what the format does not (/etc/lab/start), and keeps the rules of the plan for the checks
+    start: 'sh /etc/lab/start'
+    stop: 'true'
+    check: '[ -e /run/plan-rules ]'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the office"}
+  line: {subnet: 10.7.2.0/24, description: "the narrow line between the routers, MTU 1300"}
+  shop: {subnet: 10.7.3.0/24, description: "the shop"}
+
+hosts:
+  pc:
+    description: the pc in the office
+    networks: {office: 10.7.1.10}
+    gateway: 10.7.1.1
+    resolver: 10.7.1.53
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. No message about a
+          # shorter way. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          for f in hosts resolv.conf; do [ -e /run/plan-$f ] || cat /etc/$f > /run/plan-$f; done
+          nft list ruleset > /run/plan-rules
+      /etc/lab/plan:
+        content: |
+          # Puts pc back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          tc qdisc del dev eth0 root 2>/dev/null; ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add 10.7.1.10/24 dev eth0
+          ip route add default via 10.7.1.1
+          sysctl -qw net.ipv4.conf.all.forwarding=0
+          for f in hosts resolv.conf; do cat /run/plan-$f > /etc/$f; done
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 1 ] || echo link; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.1.10/24" ] || echo address; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.3.80 "via 10.7.1.1" && way 192.0.2.1 "via 10.7.1.1" || echo route; fi
+  printer:
+    description: the printer in the office. It prints for the office only, so it has no gateway
+    networks: {office: 10.7.1.30}
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. No message about a
+          # shorter way. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          for f in hosts resolv.conf; do [ -e /run/plan-$f ] || cat /etc/$f > /run/plan-$f; done
+          nft list ruleset > /run/plan-rules
+      /etc/lab/plan:
+        content: |
+          # Puts printer back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          tc qdisc del dev eth0 root 2>/dev/null; ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add 10.7.1.30/24 dev eth0
+          sysctl -qw net.ipv4.conf.all.forwarding=0
+          for f in hosts resolv.conf; do cat /run/plan-$f > /etc/$f; done
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 1 ] || echo link; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.1.30/24" ] || echo address; fi
+  ns:
+    description: the name server of the firm
+    networks: {office: 10.7.1.53}
+    gateway: 10.7.1.1
+    private_dirs: [/etc/dnsmasq.d]
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. No message about a
+          # shorter way. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          for f in hosts resolv.conf; do [ -e /run/plan-$f ] || cat /etc/$f > /run/plan-$f; done
+          sh /etc/lab/names
+          nft list ruleset > /run/plan-rules
+      /etc/lab/plan:
+        content: |
+          # Puts ns back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          tc qdisc del dev eth0 root 2>/dev/null; ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add 10.7.1.53/24 dev eth0
+          ip route add default via 10.7.1.1
+          sysctl -qw net.ipv4.conf.all.forwarding=0
+          for f in hosts resolv.conf; do cat /run/plan-$f > /etc/$f; done
+          rm -f /etc/dnsmasq.d/*; echo local=/bikes.test/ > /etc/dnsmasq.d/firm.conf; echo host-record=www.bikes.test,10.7.3.80 > /etc/dnsmasq.d/names.conf
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 1 ] || echo link; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.1.53/24" ] || echo address; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.3.80 "via 10.7.1.1" && way 192.0.2.1 "via 10.7.1.1" || echo route; fi
+      /etc/lab/names:
+        content: |
+          pkill -x dnsmasq; while pgrep -x dnsmasq >/dev/null; do sleep 0.1; done; dnsmasq
+      /etc/dnsmasq.d/firm.conf:
+        content: |
+          local=/bikes.test/
+      /etc/dnsmasq.d/names.conf:
+        content: |
+          host-record=www.bikes.test,10.7.3.80
+  r1:
+    description: the router of the office
+    networks: {office: 10.7.1.1, line: 10.7.2.1}
+    forwarding: true
+    routes: [{to: 10.7.3.0/24, via: 10.7.2.2}]
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. No message about a
+          # shorter way. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          for f in hosts resolv.conf; do [ -e /run/plan-$f ] || cat /etc/$f > /run/plan-$f; done
+          ip link set eth1 mtu 1300
+          nft list ruleset > /run/plan-rules
+      /etc/lab/plan:
+        content: |
+          # Puts r1 back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          tc qdisc del dev eth0 root 2>/dev/null; ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add 10.7.1.1/24 dev eth0
+          tc qdisc del dev eth1 root 2>/dev/null; ip link set eth1 down; ip -4 addr flush dev eth1; ip link set eth1 mtu 1300 up; ip addr add 10.7.2.1/24 dev eth1
+          ip route add 10.7.3.0/24 via 10.7.2.2
+          sysctl -qw net.ipv4.conf.all.forwarding=1
+          for f in hosts resolv.conf; do cat /run/plan-$f > /etc/$f; done
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 2 ] || echo link; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.1.1/24 eth1 10.7.2.1/24" ] || echo address; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.3.80 "via 10.7.2.2" && way 10.7.3.20 "via 10.7.2.2" && way 10.7.3.99 "via 10.7.2.2" || echo route; fi
+          if see forwarding; then read -r a < /proc/sys/net/ipv4/conf/eth0/forwarding; read -r b < /proc/sys/net/ipv4/conf/eth1/forwarding; [ "$a$b" = 11 ] || echo forwarding; fi
+  r2:
+    description: the router of the shop, with a firewall for what goes through it
+    networks: {line: 10.7.2.2, shop: 10.7.3.1}
+    forwarding: true
+    routes: [{to: 10.7.1.0/24, via: 10.7.2.1}]
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. No message about a
+          # shorter way. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          for f in hosts resolv.conf; do [ -e /run/plan-$f ] || cat /etc/$f > /run/plan-$f; done
+          sh /etc/lab/rules
+          ip link set eth0 mtu 1300
+          nft list ruleset > /run/plan-rules
+      /etc/lab/plan:
+        content: |
+          # Puts r2 back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          tc qdisc del dev eth0 root 2>/dev/null; ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1300 up; ip addr add 10.7.2.2/24 dev eth0
+          tc qdisc del dev eth1 root 2>/dev/null; ip link set eth1 down; ip -4 addr flush dev eth1; ip link set eth1 mtu 1500 up; ip addr add 10.7.3.1/24 dev eth1
+          ip route add 10.7.1.0/24 via 10.7.2.1
+          sysctl -qw net.ipv4.conf.all.forwarding=1
+          for f in hosts resolv.conf; do cat /run/plan-$f > /etc/$f; done
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 2 ] || echo link; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.2.2/24 eth1 10.7.3.1/24" ] || echo address; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.1.10 "via 10.7.2.1" && way 10.7.1.53 "via 10.7.2.1" && way 10.7.1.99 "via 10.7.2.1" && way 10.7.3.80 "dev eth1" && way 10.7.3.20 "dev eth1" && way 10.7.3.99 "dev eth1" || echo route; fi
+          if see forwarding; then read -r a < /proc/sys/net/ipv4/conf/eth0/forwarding; read -r b < /proc/sys/net/ipv4/conf/eth1/forwarding; [ "$a$b" = 11 ] || echo forwarding; fi
+      /etc/lab/rules:
+        content: |
+          nft flush ruleset
+          nft add table ip shield
+          nft add chain ip shield transit '{ type filter hook forward priority 0; policy drop; }'
+          nft add rule ip shield transit ct state established,related accept
+          nft add rule ip shield transit iifname eth1 accept
+          nft add rule ip shield transit icmp type echo-request accept
+          nft add rule ip shield transit tcp dport 80 accept
+  till:
+    description: the till in the shop
+    networks: {shop: 10.7.3.20}
+    gateway: 10.7.3.1
+    resolver: 10.7.1.53
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. No message about a
+          # shorter way. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          for f in hosts resolv.conf; do [ -e /run/plan-$f ] || cat /etc/$f > /run/plan-$f; done
+          nft list ruleset > /run/plan-rules
+      /etc/lab/plan:
+        content: |
+          # Puts till back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          tc qdisc del dev eth0 root 2>/dev/null; ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add 10.7.3.20/24 dev eth0
+          ip route add default via 10.7.3.1
+          sysctl -qw net.ipv4.conf.all.forwarding=0
+          for f in hosts resolv.conf; do cat /run/plan-$f > /etc/$f; done
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 1 ] || echo link; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.3.20/24" ] || echo address; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.1.53 "via 10.7.3.1" && way 192.0.2.1 "via 10.7.3.1" || echo route; fi
+  web:
+    description: the web server of the firm. Port 80 is for everybody, port 8080 for the staff in the shop
+    networks: {shop: 10.7.3.80}
+    gateway: 10.7.3.1
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. No message about a
+          # shorter way. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          for f in hosts resolv.conf; do [ -e /run/plan-$f ] || cat /etc/$f > /run/plan-$f; done
+          pgrep -f "httpd -h /srv/www" >/dev/null || httpd -h /srv/www; pgrep -f "httpd -h /srv/staff" >/dev/null || httpd -h /srv/staff -p 8080
+          nft list ruleset > /run/plan-rules
+      /etc/lab/plan:
+        content: |
+          # Puts web back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          tc qdisc del dev eth0 root 2>/dev/null; ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add 10.7.3.80/24 dev eth0
+          ip route add default via 10.7.3.1
+          sysctl -qw net.ipv4.conf.all.forwarding=0
+          for f in hosts resolv.conf; do cat /run/plan-$f > /etc/$f; done
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then set -- $(ip -o link show up | grep -c "eth[0-9]*@"); [ "$1" = 1 ] || echo link; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.7.3.80/24" ] || echo address; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in "$1 $2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.1.10 "via 10.7.3.1" && way 192.0.2.1 "via 10.7.3.1" || echo route; fi
+      /srv/www/index.html:
+        content: |
+          Welcome to the bike shop.
+      /srv/www/prices.txt:
+        content: |
+          Price list, spring
+          city bike S    390.00  three gears, a lamp and a bell
+          city bike M    410.00  three gears, a lamp and a bell
+          city bike L    430.00  three gears, a lamp and a bell
+          road bike S    890.00  light frame, thin tyres, no lamp
+          road bike M    910.00  light frame, thin tyres, no lamp
+          road bike L    930.00  light frame, thin tyres, no lamp
+          child bike S   190.00  one gear, a strong frame and a bell
+          child bike M   210.00  one gear, a strong frame and a bell
+          child bike L   230.00  one gear, a strong frame and a bell
+          cargo bike S  1590.00  a big box in front, for two children
+          cargo bike M  1610.00  a big box in front, for two children
+          cargo bike L  1630.00  a big box in front, for two children
+          folding bike S 490.00  fits under a seat in the train
+          folding bike M 510.00  fits under a seat in the train
+          folding bike L 530.00  fits under a seat in the train
+          tandem S      1190.00  for two, with very good brakes
+          tandem M      1210.00  for two, with very good brakes
+          tandem L      1230.00  for two, with very good brakes
+          spare part 001  6.50  for city, road and cargo bikes of every size
+          spare part 002  7.50  for city, road and cargo bikes of every size
+          spare part 003  8.50  for city, road and cargo bikes of every size
+          spare part 004  9.50  for city, road and cargo bikes of every size
+          spare part 005  10.50  for city, road and cargo bikes of every size
+          spare part 006  11.50  for city, road and cargo bikes of every size
+          spare part 007  12.50  for city, road and cargo bikes of every size
+          spare part 008  13.50  for city, road and cargo bikes of every size
+          spare part 009  14.50  for city, road and cargo bikes of every size
+          spare part 010  15.50  for city, road and cargo bikes of every size
+          spare part 011  16.50  for city, road and cargo bikes of every size
+          spare part 012  17.50  for city, road and cargo bikes of every size
+          spare part 013  18.50  for city, road and cargo bikes of every size
+          spare part 014  19.50  for city, road and cargo bikes of every size
+          spare part 015  20.50  for city, road and cargo bikes of every size
+          spare part 016  21.50  for city, road and cargo bikes of every size
+          spare part 017  5.50  for city, road and cargo bikes of every size
+          spare part 018  6.50  for city, road and cargo bikes of every size
+          spare part 019  7.50  for city, road and cargo bikes of every size
+          spare part 020  8.50  for city, road and cargo bikes of every size
+          spare part 021  9.50  for city, road and cargo bikes of every size
+          spare part 022  10.50  for city, road and cargo bikes of every size
+          spare part 023  11.50  for city, road and cargo bikes of every size
+          spare part 024  12.50  for city, road and cargo bikes of every size
+          spare part 025  13.50  for city, road and cargo bikes of every size
+          This is the last line.
+      /srv/staff/index.html:
+        content: |
+          For the staff only.
+
+faults:
+  as-planned:
+    description: not a fault of the page. Every host is put back to the plan
+    apply:
+      - {host: pc, run: "sh /etc/lab/plan"}
+      - {host: printer, run: "sh /etc/lab/plan"}
+      - {host: ns, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/plan"}
+      - {host: r2, run: "sh /etc/lab/plan"}
+      - {host: till, run: "sh /etc/lab/plan"}
+      - {host: web, run: "sh /etc/lab/plan"}
+    revert:
+      - {host: pc, run: "true"}
+  printer-off:
+    description: the printer's eth0 is off
+    apply:
+      - {host: printer, run: "ip link set eth0 down"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: printer, run: "ip link set eth0 up"}
+  shop-off:
+    description: the interface of r2 in the shop is off
+    apply:
+      - {host: r2, run: "ip link set eth1 down"}
+      - {host: till, run: "ip neigh flush dev eth0"}
+      - {host: web, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: r2, run: "ip link set eth1 up"}
+  printer-moved:
+    description: the printer has another address than the plan
+    apply:
+      - {host: printer, run: "ip addr add 10.7.1.130/24 dev eth0 && ip addr del 10.7.1.30/24 dev eth0"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: printer, run: "ip addr add 10.7.1.30/24 dev eth0 && ip addr del 10.7.1.130/24 dev eth0"}
+  pc-prefix:
+    description: the pc has the prefix /16, so it takes the shop for local
+    apply:
+      - {host: pc, run: "ip addr add 10.7.1.10/16 dev eth0 && ip addr del 10.7.1.10/24 dev eth0"}
+    revert:
+      - {host: pc, run: "ip addr add 10.7.1.10/24 dev eth0 && ip addr del 10.7.1.10/16 dev eth0"}
+  pc-old-entry:
+    description: the pc has a typed ARP entry for the printer, with the hardware address of a printer that is gone
+    apply:
+      - {host: pc, run: "ip neigh replace 10.7.1.30 lladdr 5a:10:c4:3e:07:b1 dev eth0 nud permanent"}
+    revert:
+      - {host: pc, run: "ip neigh del 10.7.1.30 dev eth0"}
+  pc-gateway:
+    description: the default route of the pc leads to ns
+    apply:
+      - {host: pc, run: "ip route replace default via 10.7.1.53"}
+    revert:
+      - {host: pc, run: "ip route replace default via 10.7.1.1"}
+  no-way-back:
+    description: r2 has no route to the office
+    apply:
+      - {host: r2, run: "ip route del 10.7.1.0/24"}
+    revert:
+      - {host: r2, run: "ip route replace 10.7.1.0/24 via 10.7.2.1"}
+  old-route:
+    description: r2 has a longer route for web, back to r1, so packets go round
+    apply:
+      - {host: r2, run: "ip route add 10.7.3.80 via 10.7.2.1"}
+    revert:
+      - {host: r2, run: "ip route del 10.7.3.80 via 10.7.2.1"}
+  r1-keeps:
+    description: r1 does not forward
+    apply:
+      - {host: r1, run: "sysctl -qw net.ipv4.ip_forward=0"}
+    revert:
+      - {host: r1, run: "sysctl -qw net.ipv4.ip_forward=1"}
+  early-drop:
+    description: a rule on r2 drops port 80, above the one that accepts it
+    apply:
+      - {host: r2, run: "nft insert rule ip shield transit tcp dport 80 drop"}
+    revert:
+      - {host: r2, run: "sh /etc/lab/rules"}
+  no-answers:
+    description: r2 has no rule for the answers to what the shop asks for
+    apply:
+      - {host: r2, run: "nft delete rule ip shield transit handle $(nft -a list chain ip shield transit | sed -n 's/.*established.* handle //p')"}
+    revert:
+      - {host: r2, run: "sh /etc/lab/rules"}
+  web-is-deaf:
+    description: web drops the ICMP message that says that a packet is too big for the line
+    apply:
+      - {host: web, run: "nft add table ip guard && nft add chain ip guard incoming '{ type filter hook input priority 0; }' && nft add rule ip guard incoming icmp type destination-unreachable drop"}
+      # What web has learned about the size goes with the route.
+      - {host: web, run: "ip route del default && ip route add default via 10.7.3.1"}
+    revert:
+      - {host: web, run: "nft delete table ip guard"}
+  wrong-record:
+    description: ns gives an address for www.bikes.test that no host has
+    apply:
+      - {host: ns, run: "sed -i s/10.7.3.80/10.7.3.8/ /etc/dnsmasq.d/names.conf; sh /etc/lab/names"}
+    revert:
+      - {host: ns, run: "sed -i s/10.7.3.8$/10.7.3.80/ /etc/dnsmasq.d/names.conf; sh /etc/lab/names"}
+  pc-asks-r1:
+    description: the pc asks r1 for names, and r1 has no name server
+    apply:
+      - {host: pc, run: "echo nameserver 10.7.1.1 > /etc/resolv.conf"}
+    revert:
+      - {host: pc, run: "echo nameserver 10.7.1.53 > /etc/resolv.conf"}
+
+checks:
+  # What works for the people in the firm.
+  pc-prints:
+    description: the printer answers the pc
+    host: pc
+    run: |-
+      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.30
+    expect: {regex: "1 (packets )?received"}
+  pc-opens-www:
+    description: the pc gets the first page by its name. The first try may come before everything has settled
+    host: pc
+    run: |-
+      for i in 1 2; do timeout $((5 * LAB_TIMEOUT_SCALE)) wget -qO - www.bikes.test && break; done
+    timeout: 60
+    expect: {contains: "Welcome to the bike shop."}
+  pc-gets-the-list:
+    description: the pc gets the long price list to its end
+    host: pc
+    run: |-
+      timeout $((5 * LAB_TIMEOUT_SCALE)) wget -qO - www.bikes.test/prices.txt
+    timeout: 60
+    expect: {contains: "This is the last line."}
+  staff-page-is-closed:
+    description: the pc does not get the page for the staff
+    host: pc
+    run: |-
+      if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.3.80:8080 | grep -q .; then echo open; else echo closed; fi
+    timeout: 60
+    expect: {stdout: "closed"}
+  till-opens-www:
+    description: the till gets the first page by its name
+    host: till
+    run: |-
+      timeout $((5 * LAB_TIMEOUT_SCALE)) wget -qO - www.bikes.test
+    timeout: 60
+    expect: {stdout: "Welcome to the bike shop."}
+  till-opens-staff:
+    description: the till gets the page for the staff
+    host: till
+    run: |-
+      timeout $((5 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.3.80:8080
+    timeout: 60
+    expect: {stdout: "For the staff only."}
+  till-reaches-the-office:
+    description: the till gets a reply from ns
+    host: till
+    run: |-
+      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.53
+    expect: {regex: "1 (packets )?received"}
+  till-reaches-the-pc:
+    description: the till gets a reply from the pc
+    host: till
+    run: |-
+      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.10
+    expect: {regex: "1 (packets )?received"}
+  pc-reaches-web:
+    description: the pc gets a reply from web
+    host: pc
+    run: |-
+      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.80
+    expect: {regex: "1 (packets )?received"}
+  ns-opens-www:
+    description: ns gets the first page, so the way is open for the whole office
+    host: ns
+    run: |-
+      timeout $((5 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.3.80
+    timeout: 60
+    expect: {stdout: "Welcome to the bike shop."}
+  ns-gets-no-staff-page:
+    description: ns does not get the page for the staff
+    host: ns
+    run: |-
+      if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.3.80:8080 | grep -q .; then echo open; else echo closed; fi
+    timeout: 60
+    expect: {stdout: "closed"}
+  # The plan. HOST-plan is all of a host at once; the others are its layers, for the page to say which one it is.
+  pc-plan:
+    description: the interfaces, addresses, ways and forwarding of pc are those of the plan
+    host: pc
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  pc-link:
+    description: layer link of pc. Every interface is on
+    host: pc
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  pc-address:
+    description: layer address of pc. The addresses of the plan with their prefix, and no other
+    host: pc
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  pc-route:
+    description: layer route of pc. Packets go the way that the plan says, whatever routes make them do so
+    host: pc
+    run: sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  printer-plan:
+    description: the interfaces, addresses, ways and forwarding of printer are those of the plan
+    host: printer
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  printer-link:
+    description: layer link of printer. Every interface is on
+    host: printer
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  printer-address:
+    description: layer address of printer. The addresses of the plan with their prefix, and no other
+    host: printer
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  ns-plan:
+    description: the interfaces, addresses, ways and forwarding of ns are those of the plan
+    host: ns
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  ns-link:
+    description: layer link of ns. Every interface is on
+    host: ns
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  ns-address:
+    description: layer address of ns. The addresses of the plan with their prefix, and no other
+    host: ns
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  ns-route:
+    description: layer route of ns. Packets go the way that the plan says, whatever routes make them do so
+    host: ns
+    run: sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  r1-plan:
+    description: the interfaces, addresses, ways and forwarding of r1 are those of the plan
+    host: r1
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  r1-link:
+    description: layer link of r1. Every interface is on
+    host: r1
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  r1-address:
+    description: layer address of r1. The addresses of the plan with their prefix, and no other
+    host: r1
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  r1-route:
+    description: layer route of r1. Packets go the way that the plan says, whatever routes make them do so
+    host: r1
+    run: sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  r1-forwarding:
+    description: layer forwarding of r1. Passes on what comes in at both interfaces
+    host: r1
+    run: sh /etc/lab/compare forwarding
+    timeout: 30
+    expect: {stdout: ""}
+  r2-plan:
+    description: the interfaces, addresses, ways and forwarding of r2 are those of the plan
+    host: r2
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  r2-link:
+    description: layer link of r2. Every interface is on
+    host: r2
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  r2-address:
+    description: layer address of r2. The addresses of the plan with their prefix, and no other
+    host: r2
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  r2-route:
+    description: layer route of r2. Packets go the way that the plan says, whatever routes make them do so
+    host: r2
+    run: sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  r2-forwarding:
+    description: layer forwarding of r2. Passes on what comes in at both interfaces
+    host: r2
+    run: sh /etc/lab/compare forwarding
+    timeout: 30
+    expect: {stdout: ""}
+  till-plan:
+    description: the interfaces, addresses, ways and forwarding of till are those of the plan
+    host: till
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  till-link:
+    description: layer link of till. Every interface is on
+    host: till
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  till-address:
+    description: layer address of till. The addresses of the plan with their prefix, and no other
+    host: till
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  till-route:
+    description: layer route of till. Packets go the way that the plan says, whatever routes make them do so
+    host: till
+    run: sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  web-plan:
+    description: the interfaces, addresses, ways and forwarding of web are those of the plan
+    host: web
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  web-link:
+    description: layer link of web. Every interface is on
+    host: web
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  web-address:
+    description: layer address of web. The addresses of the plan with their prefix, and no other
+    host: web
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  web-route:
+    description: layer route of web. Packets go the way that the plan says, whatever routes make them do so
+    host: web
+    run: sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  pc-neighbour:
+    description: nobody has typed a wrong hardware address of the printer on the pc
+    host: pc
+    run: |-
+      if ip neigh show 10.7.1.30 | grep -q PERMANENT && ! ping -c 1 -W $LAB_TIMEOUT_SCALE 10.7.1.30 >/dev/null; then echo wrong; else echo right; fi
+    expect: {stdout: "right"}
+  r2-protects:
+    description: r2 drops what its list does not name
+    host: r2
+    run: nft list chain ip shield transit
+    expect: {regex: "hook forward .*policy drop"}
+  r2-lets-answers-in:
+    description: a rule on r2 lets in what belongs to a conversation
+    host: r2
+    run: nft list chain ip shield transit
+    expect: {regex: "ct (state (!= new|.*established.*)|direction reply) accept"}
+  web-hears-routers:
+    description: web drops nothing that a router tells it
+    host: web
+    run: |-
+      if nft list ruleset | grep -qE "drop|reject"; then echo drops; else echo hears; fi
+    expect: {stdout: "hears"}
+  ns-knows-www:
+    description: ns gives the address of www.bikes.test
+    host: ns
+    run: |-
+      dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.53 www.bikes.test
+    expect: {stdout: "10.7.3.80"}
+  pc-asks-ns:
+    description: pc asks ns for names, and nobody else
+    host: pc
+    run: |-
+      grep ^nameserver /etc/resolv.conf | xargs
+    expect: {stdout: "nameserver 10.7.1.53"}
+  till-asks-ns:
+    description: till asks ns for names, and nobody else
+    host: till
+    run: |-
+      grep ^nameserver /etc/resolv.conf | xargs
+    expect: {stdout: "nameserver 10.7.1.53"}
+  # These only choose a hint.
+  r2-rules:
+    description: the rules of r2 are those of the plan
+    host: r2
+    run: |-
+      nft list ruleset | cmp -s - /run/plan-rules
+    expect: {status: 0}
+  web-rules:
+    description: the rules of web are those of the plan
+    host: web
+    run: |-
+      nft list ruleset | cmp -s - /run/plan-rules
+    expect: {status: 0}
+  r2-accepts-www-late:
+    description: two rules accept port 80, and a rule above both of them drops it
+    host: r2
+    run: |-
+      nft list chain ip shield transit | grep 'dport 80 ' | sed 's/ *$//;s/.* //' | xargs
+    expect: {regex: "^drop accept accept"}
+  r2-accepts-www:
+    description: a rule of r2 accepts port 80
+    host: r2
+    run: nft list chain ip shield transit
+    expect: {regex: "dport (80|\\{.*[ ,]80[ ,].*\\}) .*accept"}
+  pc-file-has-ns:
+    description: the file of the pc names ns, perhaps beside others
+    host: pc
+    run: cat /etc/resolv.conf
+    expect: {regex: "^nameserver 10\\.7\\.1\\.53\\s*$"}
+  file-has-www:
+    description: the file of ns has the right address of www.bikes.test
+    host: ns
+    run: cat /etc/dnsmasq.d/names.conf
+    expect: {regex: "[=,/]www\\.bikes\\.test[,/]10\\.7\\.3\\.80\\s*$"}
+  file-has-the-old-address:
+    description: the file of ns has the wrong address that came with the fault
+    host: ns
+    run: cat /etc/dnsmasq.d/names.conf
+    expect: {regex: "10\\.7\\.3\\.8\\s*$"}
+  ns-answers:
+    description: a program on ns answers questions about names
+    host: ns
+    run: pgrep -x dnsmasq
+    expect: {status: 0}
+  pc-has-a-default:
+    description: the pc has a default route
+    host: pc
+    run: ip route show default
+    expect: {contains: "default"}

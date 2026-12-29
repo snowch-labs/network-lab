@@ -169,11 +169,11 @@ Project (optional): **Connect two branch offices.** **Online**, from [projects/b
 depot with a router of its own, joined over a line, in five steps on one network: plan two networks beside one that is in use; the ways there and back, past an old route; one line
 to the internet for both; a firewall rule for one tablet that counts what it stops (its word is only in the manual); and a fault to find, a router that translates between the offices. It relies on chapters 1 to 10.
 
-Practice (optional): **Find the fault.** A lesson says roughly where to look, and a real problem does not. The
+Practice (optional): **Find the fault.** **Online**, from [practice/find-the-fault.md](practice/find-the-fault.md). A lesson says roughly where to look, and a real problem does not. The
 page breaks a network that the learner knows, with one of several faults chosen at random, and says only what
 does not work. The learner checks in a fixed order: link, address, route, forwarding, firewall, name. Every
 fault is one that a lesson of Parts 1 and 2 taught. Reset brings the same fault back, and Another fault gives a
-new one.
+new one. One network of seven hosts, 14 faults, and hints that look at the network as it is.
 
 ### 5. Routers and forwarding
 
@@ -344,7 +344,7 @@ Project (optional): **Find out why a download is slow.** **Online**, from [proje
 of which has loss and one a long delay: measure, find both, and put a relay where it keeps them apart. Then say how fast the download will be when the server moves
 further away, find the one window of three that holds it back, and tell a slow first byte from a slow link. The word `time_starttransfer` of curl's `-w` is the answer that only the manual has.
 
-Practice (optional): **Find the fault, with programs.** The same as at the end of Part 2, with one more
+Practice (optional): **Find the fault, with programs.** **Online**, from [practice/find-the-fault.md](practice/find-the-fault.md). The same as at the end of Part 2, with one more
 step at the end: is the program there, does it listen, and does it read what arrives?
 
 ### 12. Ports and UDP
