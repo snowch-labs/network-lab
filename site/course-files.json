@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "0289d709431f1eb9000d2b86b7c0049a02ab4d08661c3297705ac969a1c17bf5",
+ "id": "2fbb4f5ab03310ff0c905181e9275200d1524e929bc2c6f27c2fee28c33b3647",
  "runtime": null,
- "bytes": 58643826,
+ "bytes": 58702685,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -266,8 +266,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 32292,
-   "sha256": "ac9f65d782f3c96e831bc0cbfe663c9953c03016a6c4161743fade8c4ea6da4e"
+   "bytes": 32365,
+   "sha256": "7730de93ec742e16df71a64225d4fa458043f18d7c4e5724e0fa86fb10681c5d"
   },
   {
    "path": "lab.mjs",
@@ -3700,6 +3700,11 @@
    "sha256": "a16ea03a77b347d6d808f37e0f716a803c82ff8264b8eb63db97324a413f398b"
   },
   {
+   "path": "networks/practice-routing.tar.gz",
+   "bytes": 20688,
+   "sha256": "4313bdc87d59c2ac0240c4206c0976ec7acc2a88d03014ae9bc699d1121aa82b"
+  },
+  {
    "path": "networks/proxy-every-second.tar.gz",
    "bytes": 6668,
    "sha256": "4ae1b89608fa7e7c0032e51820a57b0d699afbb17054b5ed2e5f2e081c02be60"
@@ -4243,6 +4248,21 @@
    "path": "practice/find-the-fault-programs/practice-faults.mjs",
    "bytes": 21321,
    "sha256": "ac32082218e2392126624654d249833f607143c5060c21fcb2379d3e0128fd12"
+  },
+  {
+   "path": "practice/find-the-fault-routing/index.html",
+   "bytes": 17153,
+   "sha256": "0d3bb109c7a88ad7713241afe89df7b25af56edd7289cda61ed1fb5f94b038a0"
+  },
+  {
+   "path": "practice/find-the-fault-routing/page.mjs",
+   "bytes": 229,
+   "sha256": "30cb08fd426cc86452cfb3b726ecd0618049ca32b76d359b5ef8b74cf3618906"
+  },
+  {
+   "path": "practice/find-the-fault-routing/practice-faults.mjs",
+   "bytes": 20716,
+   "sha256": "48fcc6b010a0cdc1b0a5bf26c657f3df500b7262a6f2f3368243532721855f49"
   },
   {
    "path": "practice/find-the-fault/index.html",

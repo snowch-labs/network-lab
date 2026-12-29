@@ -467,7 +467,7 @@ inside one of them, what three owners want as local preferences and filters, a f
 explained on the page: a BGP session inside a network. The command `ip rule` is the answer that is only in the manual. It has five routers and not the six of the spike's ring,
 because one network with several routers is enough.
 
-Practice (optional): **Find the fault, with routing.** Planned, as `site/practice/find-the-fault-routing`. The same idea, in a network whose routers find their routes by themselves, with what chapters 17 to 21 taught.
+Practice (optional): **Find the fault, with routing.** **Online**, from [practice/find-the-fault-routing.md](practice/find-the-fault-routing.md). A firm with two routers between two providers, broken by one of 12 faults, with what chapters 17 to 21 taught. Ten of them stop nothing: the packets take a way that nobody wanted, or a line would fail for too long.
 
 ### 17. OSPF inside one network
 
