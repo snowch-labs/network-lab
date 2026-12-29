@@ -67,7 +67,7 @@ changing. The order of checking has four points, each with its lessons:
 | `pump-wrong-entry` The pump had a wrong hardware address for the pc | hardware address | 2.4 | I choose Start on the pc, and the pump does not start. The camera and the scales work. |
 | `disk-on-guests` The disk’s port was in the wrong switch | switch | 4.1 | The disk does not work. The pc cannot open the old pictures, and no new pictures or weights are kept. The pc still shows the camera. |
 | `pump-not-asked` The pump’s port got no broadcasts | switch | 4.3 | I choose Start on the pc, and the pump does not start. The camera and the scales work. |
-| `spare-on` The spare cable was on, and made a loop | switch | 4.4 | Almost nothing from the barn gets to the house. The picture stops, weights get lost, and the pump hardly ever starts. |
+| `spare-on` The spare cable was on, and made a loop | switch | 4.4 | Much of what the barn sends does not get to the house. The picture stops again and again, weights get lost, and the pump often does not start. |
 
 ### The interface of the scales was off
 
@@ -247,11 +247,11 @@ changing. The order of checking has four points, each with its lessons:
 
 `spare-on`, switch, lesson 4.4. Fails with it: `camera-reaches-disk`, `scales-reach-disk`, `pump-reaches-pc`, `disk-reaches-camera`, `disk-reaches-scales`, `pc-reaches-camera`, `pc-reaches-scales`, `pc-reaches-pump`, `no-loop`. By chance: `pc-reaches-disk`. All other checks pass.
 
-> Almost nothing from the barn gets to the house. The picture stops, weights get lost, and the pump hardly ever starts.
+> Much of what the barn sends does not get to the house. The picture stops again and again, weights get lost, and the pump often does not start.
 
 - **The last hint:** Both cables between the switches are on, so each question goes round in a circle. The plan has the spare cable off. Turn off one of its ports: `eth3` on switch-1, or `eth1` on switch-2.
 - **A short way to find it:**
-  1. Most pings from the pc to the barn get lost, whichever host they are for, and even a ping to the disk can get lost. So the fault is in what they all share: the switches and their cables.
+  1. Many pings from the pc to the barn get lost, whichever host they are for, and even a ping to the disk can get lost. So the fault is in what they all share: the switches and their cables.
   2. *tcpdump -n -c 20 arp* on the pc shows the same questions again and again, many times a second. A broadcast goes round in a loop.
   3. *bridge link* on switch-1 shows `eth3` with `UP`. That is the port of the spare cable, and the plan has it off.
 - **Its mend:** switch-1: `ip link set eth3 down`
@@ -267,7 +267,7 @@ changing. The order of checking has four points, each with its lessons:
 2. **The plan is the measure,** as on the page of Part 2. So an address that is too much is refused, although lessons 1.2 and 3.1 let one stay. The page says so in a hint of its own.
 3. **The loop can be ended in more than one way.** One port of the spare cable off is the plan. STP on is right too, on either switch or on both, because 4.4 teaches both. When the first cable is turned off in place of the spare one, everybody is reached,
    but the plan has that cable on, so Check refuses it with a hint. A port of the spare cable may also be taken out of its switch, as in 4.4, but not put in guests.
-4. **The loop is not left to chance.** While questions go round, the switches learn the wrong port for everybody, and most replies get lost, but not all: in the guest, 0 to 3 of 6. So people say "almost nothing", and a check sends five
+4. **The loop is not left to chance.** While questions go round, the switches learn the wrong port for everybody, and many replies get lost, but not all: in the guest, 0 to 3 of 6 came. So people say that much gets lost, and a check sends five
    pings, of which none may be missing. Between the pc and the disk, which are on one switch, more get through, so that check is not among those that the fault has to break. The questions themselves have a queue of their own in the slow cables.
    In the first version they shared one with the replies that go round, and in one of six looks the replies had pushed all of them out: tcpdump on the pc then showed nothing.
 5. **An interface here does not notice that the other end is off.** Each cable of the lab is a bridge outside the hosts, so `ip link` on a host says `LOWER_UP` while its port is off. Lesson 1.4 says of real cables that they show `NO-CARRIER`. The page
