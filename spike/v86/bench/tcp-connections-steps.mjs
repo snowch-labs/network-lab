@@ -1,5 +1,6 @@
 // The commands that chapter 13 (docs/chapters/tcp-connections.md) quotes, for first-network.mjs --steps.
 // Each step: [command, what its output must contain (text or a pattern; optional), stop after ms (optional)].
+// A step that starts something in the background waits for its end, or it would print into the next step.
 // "everywhere" steps run the commands of the example and of Try it on every host of the network to
 // fix: afterwards the network must still be broken (issue #20).
 const up = (name, fault = "") => [`lab-up ${name}${fault ? " " + fault : ""}`, `LAB-UP ${name} ${fault}`.trim()];
@@ -53,7 +54,7 @@ export const sections = {
     ["stty cols 80", NONE], up("tcp-first-order"), on("cafe", "tcpdump -n -c 4 tcp", lines(...OPEN(soup), soup.there("[P.], seq 1:6, ack 1, win 64240, length 5"))),
     on("cafe", "tcpdump -n -c 8 tcp", /Flags \[S\][^]*Flags \[S\.\][^]*Flags \[P\.\][^]*Flags \[F\.\][^]*Flags \[F\.\]/),
     nc("pc", "soup", "-v -N", "10.0.1.80", 5001, exactly(OPENED("10.0.1.80", 5001))), nc("pc", "soup", "-v -N", "10.0.1.80", 5002, exactly(REFUSED("10.0.1.80", 5002))), on("cafe", "cat /srv/kitchen.txt", /^(?:soup\n?)+$/),
-    [`(sleep 1; on pc 'echo soup | nc -N 10.0.1.80 5002') & on cafe timeout 15 tcpdump -n -c 2 port 5002`, lines(tea.there("[S], seq N, win 64240, options [mss 1460], length 0"), tea.back("[R.], seq 0, ack N, win 0, length 0"))],
+    [`(sleep 1; on pc 'echo soup | nc -N 10.0.1.80 5002') & on cafe timeout 15 tcpdump -n -c 2 port 5002; wait`, lines(tea.there("[S], seq N, win 64240, options [mss 1460], length 0"), tea.back("[R.], seq 0, ack N, win 0, length 0"))],
   ],
   "13.1-fix": [
     up("tcp-nobody-listens", "moved-port"), checks(OLD1), on("server", "tcpdump -n -c 24 tcp", /\.6002: Flags \[S\][^\n]*\n[^\n]*\.6002 > 10\.7\.1\.[12]0\.\d+: Flags \[R\.\], seq 0/), on("server", "ss -ltnp", listens("0.0.0.0:6020", "stock")), on("server", "ss -ltnp", listens("0.0.0.0:6001", "prices")),
@@ -106,11 +107,11 @@ export const sections = {
   ],
   "13.4": [
     ["stty cols 80", NONE], up("tcp-reject"), ["t=$(date +%s); on pc wget -qO - 10.0.2.80; echo took $(($(date +%s) - t)) seconds", /Connection refused\ntook [0-2] seconds$/], on("r1", "nft list ruleset", "tcp dport 80 reject\n"),
-    [`(sleep 1; on pc wget -qO - 10.0.2.80) 2>/dev/null & on pc timeout 15 tcpdump -n -c 2`, lines("IP 10.0.1.10.PORT > 10.0.2.80.80: Flags [S], seq N, win 64240, options [mss 1460], length 0", "IP 10.0.1.1 > 10.0.1.10: ICMP 10.0.2.80 tcp port 80 unreachable, length 52")],
+    [`(sleep 1; on pc wget -qO - 10.0.2.80) 2>/dev/null & on pc timeout 15 tcpdump -n -c 2; wait`, lines("IP 10.0.1.10.PORT > 10.0.2.80.80: Flags [S], seq N, win 64240, options [mss 1460], length 0", "IP 10.0.1.1 > 10.0.1.10: ICMP 10.0.2.80 tcp port 80 unreachable, length 52")],
     nft("r1", "flush chain ip guard passing"), nft("r1", "add rule ip guard passing tcp dport 80 drop"), ["t=$(date +%s); on pc wget -qO - 10.0.2.80; echo took $(($(date +%s) - t)) seconds", /Connection timed out\n[^]*took [2-5] seconds$/],
     nft("r1", "flush chain ip guard passing"), on("pc", "wget -qO - 10.0.2.80", exactly("Welcome to the library.")), stop("web", "httpd"), on("pc", "wget -qO - 10.0.2.80", page("10.0.2.80", "refused")),
     // A reset in the name of the host, and that a policy cannot reject.
-    nft("r1", "add rule ip guard passing tcp dport 80 reject with tcp reset"), [`(sleep 1; on pc wget -qO - 10.0.2.80) 2>/dev/null & on pc timeout 15 tcpdump -n -c 2`, lines("IP 10.0.1.10.PORT > 10.0.2.80.80: Flags [S], seq N, win 64240, options [mss 1460], length 0", "IP 10.0.2.80.80 > 10.0.1.10.PORT: Flags [R.], seq 0, ack N, win 0, length 0")],
+    nft("r1", "add rule ip guard passing tcp dport 80 reject with tcp reset"), [`(sleep 1; on pc wget -qO - 10.0.2.80) 2>/dev/null & on pc timeout 15 tcpdump -n -c 2; wait`, lines("IP 10.0.1.10.PORT > 10.0.2.80.80: Flags [S], seq N, win 64240, options [mss 1460], length 0", "IP 10.0.2.80.80 > 10.0.1.10.PORT: Flags [R.], seq 0, ack N, win 0, length 0")],
     on("r1", `"nft add chain ip guard passing '{ policy reject; }'"`, "Error"),
   ],
   "13.4-fix": [
@@ -125,7 +126,7 @@ export const sections = {
   ],
   "13.5": [
     ["stty cols 80", NONE], up("tcp-power-cut", "power-cut"), on("phone", "ss -tan", state("ESTAB", "10.0.1.10:PORT", "10.0.1.80:5001")), on("server", "ss -tan", /^State[^\n]*\nLISTEN +0 +\d+ +0\.0\.0\.0:5001 +0\.0\.0\.0:\* *$/), on("server", "nft list ruleset", NONE),
-    [`(sleep 1; on phone 'echo hello > /srv/say.txt') & on phone timeout 15 tcpdump -n -c 2 tcp`, lines(ip("10.0.1.10.PORT", "10.0.1.80.5001", "Flags [P.], seq N").replace(/N$/, "") + "FIRST")].map((x, i) => i ? /IP 10\.0\.1\.10\.\d+ > 10\.0\.1\.80\.5001: Flags \[P\.\], seq \d+:\d+, ack \d+, win 64240, length 6\n[^\n]*IP 10\.0\.1\.80\.5001 > 10\.0\.1\.10\.\d+: Flags \[R\], seq \d+, win 0, length 0/ : x),
+    [`(sleep 1; on phone 'echo hello > /srv/say.txt') & on phone timeout 15 tcpdump -n -c 2 tcp; wait`, lines(ip("10.0.1.10.PORT", "10.0.1.80.5001", "Flags [P.], seq N").replace(/N$/, "") + "FIRST")].map((x, i) => i ? /IP 10\.0\.1\.10\.\d+ > 10\.0\.1\.80\.5001: Flags \[P\.\], seq \d+:\d+, ack \d+, win 64240, length 6\n[^\n]*IP 10\.0\.1\.80\.5001 > 10\.0\.1\.10\.\d+: Flags \[R\], seq \d+, win 0, length 0/ : x),
     wait(1), on("phone", "ss -tan", /^State[^\n]*$/),
     // Without the power cut, the server gets what the phone says.
     up("tcp-power-cut"), on("phone", q("echo hello > /srv/say.txt"), NONE), wait(2.5), on("server", "cat /srv/door.txt", exactly("hello")), on("phone", "sysctl net.ipv4.tcp_keepalive_time", "= 7200"),

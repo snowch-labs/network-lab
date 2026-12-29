@@ -49,12 +49,12 @@ export const sections = {
     on("r1", "ip tunnel show", page("tun1: gre/ip remote 198.51.100.2 local 203.0.113.2 ttl 64")),
     on("r1", "ip route", "10.0.2.0/24 dev tun1 scope link"), on("r1", "ip link", /\d+: tun1@NONE: <POINTOPOINT,NOARP,UP,LOWER_UP> mtu 1476 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\s*\n +link\/gre 203\.0\.113\.2 peer 198\.51\.100\.2$/),
     // The two commands of "to make one", as they stand in the text, after the ones of the network are gone.
-    on("r1", "ip link del tun1", NONE), on("r1", "ip link add tun1 type gre remote 198.51.100.2 local 203.0.113.2 ttl 64", NONE), on("r1", "ip link set tun1 up", NONE), on("r1", "ip route add 10.0.2.0/24 dev tun1", NONE), on("pc", "ping -c 1 10.0.2.20", reply("10.0.2.20", 62)),
+    on("isp", "timeout -s INT 25 tcpdump -n ip", /^(?=[^]*ICMP echo request)(?![^]*(IP6|unreachable))/), on("r1", "ip link del tun1", NONE), on("r1", "ip link add tun1 type gre remote 198.51.100.2 local 203.0.113.2 ttl 64", NONE), on("r1", "ip link set tun1 up", NONE), on("r1", "ip route add 10.0.2.0/24 dev tun1", NONE), on("pc", "ping -c 1 10.0.2.20", reply("10.0.2.20", 62)),
   ],
   "24.1-fix": [
     up("tun-silent-office", "old-address"), checks(OLD1), on("pc", "ping -c 1 10.7.2.20", / 0 received/),
     on("r1", "ip tunnel show", page("gre7: gre/ip remote 198.51.100.50 local 203.0.113.7 ttl 64")), on("r2", "ip tunnel show", page("gre7: gre/ip remote 203.0.113.7 local 198.51.100.80 ttl 64")),
-    on("r1", "tcpdump -n -i eth1 -c 6 ip", /IP 203\.0\.113\.7 > 198\.51\.100\.50: GREv0, length 88: IP 10\.7\.1\.10 > 10\.7\.2\.20: ICMP echo request[^]*IP 203\.0\.113\.1 > 203\.0\.113\.7: ICMP host 198\.51\.100\.50 unreachable, length 116/),
+    on("r1", "tcpdump -n -i eth1 -c 6 ip", /^(?=[^]*IP 203\.0\.113\.7 > 198\.51\.100\.50: GREv0, length 88: IP 10\.7\.1\.10 > 10\.7\.2\.20: ICMP echo request)(?=[^]*IP 203\.0\.113\.1 > 203\.0\.113\.7: ICMP host 198\.51\.100\.50 unreachable, length 116)(?![^]*IP6)/),
     ...everywhere(["pc", "r1", "isp", "r2", "server"], ["tcpdump -n -c 2 ip", "traceroute -n 10.0.2.20", "ip route", "ip tunnel show"]), checks(OLD1),
     on("r1", "ip link set gre7 type gre remote 198.51.100.80", NONE), checks(OK1), on("r1", "ip tunnel show", page("gre7: gre/ip remote 198.51.100.80 local 203.0.113.7 ttl 64")),
   ],
