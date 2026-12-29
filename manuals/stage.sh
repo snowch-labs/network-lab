@@ -12,14 +12,14 @@ if [ "$UPDATE_LOCK" = 1 ]; then
   # Pin the archive's current versions. Binary sha256 from the signed Packages index.
   {
     echo "# kind package version sha256 (written by UPDATE_LOCK=1 build.sh; checked on every build)"
-    for p in iproute2 iputils-ping iputils-tracepath traceroute tcpdump libpcap0.8 util-linux procps nftables bird2 iperf3 ethtool dnsmasq-base unbound bind9-dnsutils isc-dhcp-client manpages linux-image-686; do
+    for p in iproute2 iputils-ping iputils-tracepath traceroute tcpdump libpcap0.8 util-linux procps nftables bird2 iperf3 ethtool dnsmasq-base unbound bind9-dnsutils isc-dhcp-client netcat-openbsd manpages linux-image-686; do
       v=$(apt-cache policy $p | awk '/Candidate:/ {print $2}')
       real=$p; [ $p = linux-image-686 ] && real=$(apt-cache depends linux-image-686 | awk '/Depends: linux-image-/ {print $2; exit}')
       v=$(apt-cache policy $real | awk '/Candidate:/ {print $2}')
       s=$(apt-cache show "$real=$v" | awk '/^SHA256:/ {print $2; exit}')
       echo "bin $real $v $s"
     done
-    for s in iproute2 iputils traceroute tcpdump libpcap util-linux procps nftables bird2 iperf3 ethtool dnsmasq unbound bind9 isc-dhcp manpages linux; do
+    for s in iproute2 iputils traceroute tcpdump libpcap util-linux procps nftables bird2 iperf3 ethtool dnsmasq unbound bind9 isc-dhcp netcat-openbsd manpages linux; do
       v=$(apt-cache showsrc $s | awk '/^Version:/ {print $2}' | sort -V | tail -1)
       d=$(apt-cache showsrc $s | awk -v v="$v" '/^Package:/ {ok=0} $1=="Version:" && $2==v {ok=1} ok && /^Checksums-Sha256:/ {f=1; next} ok && f && /\.dsc$/ {print $1; exit}')
       echo "src $s $v $d"

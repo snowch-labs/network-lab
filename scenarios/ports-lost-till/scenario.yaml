@@ -1,0 +1,153 @@
+# A chain of flower shops where the sales of one shop are lost: the network to fix in lesson 12.4.
+#
+#   till-1  10.7.1.10 --+
+#   till-2  10.7.1.20 --+
+#   till-3  10.7.1.30 --+-- line      sales waits at UDP port 6001, and also at the port in /etc/sales/second-port
+#   server  10.7.1.80 --+
+#
+# The fault: one till sends to port 6014. The learner has no terminal on the tills.
+version: 1
+name: ports-lost-till
+title: The sales of one shop are lost
+description: Three tills that send their sales to one server, with other traffic on the line.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  only-ipv4:
+    description: this lab is about IPv4, and tcpdump should show nothing else
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv6/conf/eth0/disable_ipv6'
+  dnsmasq:
+    description: answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+  website:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  sales:
+    description: writes down the sales that come to port 6001, and answers
+    start: 'setsid lab-listen sales 0.0.0.0 6001 "ok" >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x sales'
+    check: 'ss -lnu "sport = :6001" | grep -q UNCONN'
+  second-port:
+    description: lets the program sales wait at one more port, the one in /etc/sales/second-port, as soon as it stands there
+    start: |-
+      setsid sh -c "while :; do p=\$(tr -cd 0-9 < /etc/sales/second-port); if [ \"\$p\" != \"\$old\" ]; then [ -n \"\$pid\" ] && kill \$pid; pid=; old=\$p; if [ -n \"\$p\" ]; then lab-listen sales 0.0.0.0 \$p ok & pid=\$!; fi; fi; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/second.pid
+    stop: 'kill $(cat /run/second.pid)'
+    check: 'kill -0 $(cat /run/second.pid)'
+  sells-roses:
+    description: >-
+      sends a sale every three seconds
+    start: 'setsid sh -c "while :; do echo roses 12.00 | nc -u -w 1 10.7.1.80 6001; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/sells-roses.pid'
+    stop: 'kill $(cat /run/sells-roses.pid)'
+    check: 'kill -0 $(cat /run/sells-roses.pid)'
+  sells-tulips:
+    description: >-
+      sends a sale every three seconds
+    start: 'setsid sh -c "while :; do echo tulips 5.50 | nc -u -w 1 10.7.1.80 6001; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/sells-tulips.pid'
+    stop: 'kill $(cat /run/sells-tulips.pid)'
+    check: 'kill -0 $(cat /run/sells-tulips.pid)'
+  sells-lilies:
+    description: >-
+      sends a sale every three seconds, to the port in its settings
+    start: 'setsid sh -c "while :; do echo lilies 8.00 | nc -u -w 1 10.7.1.80 \$(cat /etc/till/port); sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/lilies.pid'
+    stop: 'kill $(cat /run/lilies.pid)'
+    check: 'kill -0 $(cat /run/lilies.pid)'
+  pings:
+    description: >-
+      asks the server every second whether it is there
+    start: 'setsid sh -c "while :; do ping -c 1 -W 1 10.7.1.80; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+  asks-for-names:
+    description: >-
+      asks the server for a name every two seconds
+    start: 'setsid sh -c "while :; do dig +short +tries=1 +time=2 @10.7.1.80 www.flowers.test; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/names.pid'
+    stop: 'kill $(cat /run/names.pid)'
+    check: 'kill -0 $(cat /run/names.pid)'
+  reads-the-prices:
+    description: >-
+      asks the server for its page every two seconds
+    start: 'setsid sh -c "while :; do wget -qO - 10.7.1.80; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/prices.pid'
+    stop: 'kill $(cat /run/prices.pid)'
+    check: 'kill -0 $(cat /run/prices.pid)'
+
+networks:
+  line: {subnet: 10.7.1.0/24, description: "the line that the shops share"}
+
+hosts:
+  server:
+    description: gets the sales of all shops
+    networks: {line: 10.7.1.80}
+    services: [only-ipv4, dnsmasq, website, sales, second-port]
+    private_dirs: [/srv, /etc/sales]
+    files:
+      /etc/sales/second-port: {content: "none\n"}
+      /srv/www/index.html: {content: "Roses 12.00, tulips 5.50, lilies 8.00.\n"}
+      /etc/dnsmasq.d/names.conf: {content: "host-record=www.flowers.test,10.7.1.80\nlocal=/flowers.test/\n"}
+  till-1:
+    description: sells roses
+    networks: {line: 10.7.1.10}
+    services: [only-ipv4, sells-roses, pings]
+  till-2:
+    description: sells tulips
+    networks: {line: 10.7.1.20}
+    services: [only-ipv4, sells-tulips, asks-for-names]
+  till-3:
+    description: sells lilies
+    networks: {line: 10.7.1.30}
+    services: [only-ipv4, sells-lilies, reads-the-prices]
+    private_dirs: [/etc/till]
+    files:
+      /etc/till/port: {content: "6001\n"}
+
+faults:
+  odd-port:
+    description: till-3 sends its sales to a port where nobody waits
+    apply:
+      - {host: till-3, run: "echo 6014 > /etc/till/port; sleep 3"}
+      - {host: server, run: "sed -i /lilies/d /srv/sales.txt"}
+    revert:
+      - {host: till-3, run: "echo 6001 > /etc/till/port"}
+
+checks:
+  lilies-arrive:
+    description: a new sale of till-3 comes to the server
+    host: server
+    run: |-
+      t=$(date +%T); for i in $(seq $((5 * LAB_TIMEOUT_SCALE))); do if awk -v t="$t" '$1 >= t' /srv/sales.txt | grep -q "10.7.1.30: lilies"; then echo new; exit 0; fi; sleep 1; done; echo nothing new; exit 1
+    timeout: 60
+    expect: {stdout: "new"}
+  roses-arrive:
+    description: a new sale of till-1 comes to the server
+    host: server
+    run: |-
+      t=$(date +%T); for i in $(seq $((5 * LAB_TIMEOUT_SCALE))); do if awk -v t="$t" '$1 >= t' /srv/sales.txt | grep -q "10.7.1.10: roses"; then echo new; exit 0; fi; sleep 1; done; echo nothing new; exit 1
+    timeout: 60
+    expect: {stdout: "new"}
+  sales-waits-at-6001:
+    description: the program sales waits at port 6001
+    host: server
+    run: ss -Hlunp
+    expect: {regex: ":6001 .*\"sales\""}
+  server-has-names-and-prices:
+    description: the server still gives names and its page
+    host: server
+    run: echo $(dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.80 www.flowers.test; wget -qO - 10.7.1.80)
+    timeout: 60
+    expect: {contains: "10.7.1.80 Roses 12.00"}
+  file-has-a-port:
+    description: the file for the second port has a number in it
+    host: server
+    run: cat /etc/sales/second-port
+    expect: {regex: "[0-9]"}
+  file-has-the-tills-port:
+    description: the file has the port that till-3 sends to
+    host: server
+    run: cat /etc/sales/second-port
+    expect: {regex: "^\\s*6014\\s*$"}

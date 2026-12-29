@@ -68,7 +68,7 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 |---|---|
 | Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
 | Part 2 | traceroute, nftables, dnsmasq, isc-dhcp-client (dhclient), unbound and dig |
-| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server that can redirect (16.7), a program that can turn keepalive on (13.5), a small proxy, or two (16.5, 16.6) |
+| Part 3 | netcat-openbsd, socat, iperf3, curl, openssl, a small static web server that can redirect (16.7), a small proxy, or two (16.5, 16.6) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
 | Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
 | Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
@@ -347,16 +347,23 @@ step at the end: is the program there, does it listen, and does it read what arr
 
 ### 12. Ports and UDP
 
-12.4 was added on 2026-12-28. The manual page for filters is `man pcap-filter`, so the chapter's task can end with
-a question whose answer is there.
+New commands: `echo TEXT | nc -u -w 1 ADDRESS PORT` and `tcpdump -n udp` (12.1), `ss -lun`, `ss -lunp`, `ss -ltn` and `dig +short` (12.2), `nft add rule ip TABLE CHAIN udp dport PORT accept` (12.3), and tcpdump's filter words `host`, `port`, `src`, `dst`, `and`, `or` and `not` (12.4).
+New words: port in full, UDP (12.1), to listen (12.2), filter (12.4). In the output of ss: `UNCONN`, `LISTEN`, `Recv-Q`, `Send-Q`, `Local Address:Port`, `Peer Address:Port`, `Process` and `users:` (12.2). New messages: `communications error to ADDRESS#53: connection refused` (12.2) and the same with
+`timed out` (12.3) of dig, and `udp port N unreachable` of tcpdump (12.2). The word `portrange` is the answer of the task's manual question. **Online**, from [chapters/ports-udp.md](chapters/ports-udp.md).
+
+Relies on: loopback (1.3), reading a manual page (2.1), tcpdump (2.2, 2.4), ICMP messages and `Destination Port Unreachable` (7.1), `cat`, `sed -i` and `pkill` (8.2), `dig`, `dnsmasq` and `echo LINE > FILE` (8.3), `dig @SERVER NAME` (8.4), `nft flush chain` (9.1), `tcpdump -i any` (9.2), `wget -qO - ADDRESS`, `tcpdump -q`, ports in one paragraph,
+`Connection refused` and `Connection timed out` (9.3), `nft list ruleset`, `nft add rule` with `dport` and `hook forward` (10.1), and `policy drop` (10.3, 10.4).
+
+Tried in the guest: BusyBox's `nc` has no option for UDP, so the guest has netcat-openbsd in its place. nc with UDP prints nothing, whether the message arrives, is dropped, or comes to a port where nobody listens; dig says it. The programs that listen are started by `lab-listen` with socat, because
+they have to answer everybody, and ss shows them under names of their own. Both programs together make the guest 0.2 MB larger.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 12.1 Ports name programs | An address finds the host; a port finds the program | The client sends to the wrong port |
-| 12.2 Who is listening? | `ss -lun` shows listening programs | The server listens only on 127.0.0.1 |
-| 12.3 UDP does not notice loss | A message sent is not a message received | Messages vanish at a firewall |
-| 12.4 Choose what tcpdump shows | A filter keeps the packets you ask for: `host`, `port`, `and`, `not` | One of several clients sends to the wrong port on a busy link: write the filter that shows only its packets, and find the port |
-| Task | Send a message from one host to a program on another. Then find one word for a filter in the manual | |
+| 12.1 Two programs on one host | An address finds the host; a port finds the program. The text of a message counts for nothing, and the sender has a port too | A thermometer sends to the port of another program: read the port with tcpdump |
+| 12.2 Who is listening? | A program listens at an address and a port. `ss -lun` shows both | A name server listens only at 127.0.0.1, and has to keep that address too |
+| 12.3 An alarm for the guard | A message sent is not a message received, and UDP does not say so | Messages vanish between two routers: a rule lets in TCP for the port, and they are UDP |
+| 12.4 Two tills on one line | A filter keeps the packets you ask for: `host`, `port`, `and`, `not`. A port fits both directions | One of three tills sends to a wrong port on a busy line: write the filter that shows only its packets, and let the program listen at that port too |
+| Task | Send a message from an office to a program in a depot: find its port, let it listen where others can reach it, and open the firewall. Then find in the manual the word for many ports in a row | |
 
 ### 13. TCP connections
 
@@ -364,7 +371,8 @@ a question whose answer is there.
 (10.3). In 13.2 the firewall must drop every copy of the lost message, and the lesson says in a sentence that the
 repeated lines are TCP trying again (14.2).
 
-To try in the guest before 13.5 is written: a program that can turn keepalive on, and a firewall that forgets a
+socat, in the guest since chapter 12, can turn keepalive on: its options are `keepalive`, `keepidle`, `keepintvl` and `keepcnt`. To try in
+the guest before 13.5 is written: that, and a firewall that forgets a
 connection after seconds, not days. By default Linux picks a forgotten connection up again when the client
 speaks, so let the server speak first, or set `net.netfilter.nf_conntrack_tcp_loose` to 0.
 

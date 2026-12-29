@@ -7,111 +7,14 @@
 <title>Learn how networks work by building them · Network Lab</title>
 <meta name="network-lab-base" content="./">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
-<link rel="stylesheet" href="./shell/course-parts.css?v=fac361c6a9b6">
-<link rel="stylesheet" href="./shell/app-status.css?v=fac361c6a9b6">
-<link rel="stylesheet" href="./shell/course-offline.css?v=fac361c6a9b6">
-<link rel="stylesheet" href="./network-lab.css?v=fac361c6a9b6">
-<script src="./theme.js?v=fac361c6a9b6"></script>
-<script type="module" src="./app.mjs?v=fac361c6a9b6"></script>
+<link rel="stylesheet" href="./shell/course-parts.css">
+<link rel="stylesheet" href="./shell/app-status.css">
+<link rel="stylesheet" href="./shell/course-offline.css">
+<link rel="stylesheet" href="./network-lab.css">
+<script src="./theme.js"></script>
+<script type="module" src="./app.mjs"></script>
 <header class="site-header"><a class="brand" href="./" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
-<main class="home-main" data-course-contents>
-<h1>Learn how networks work by building them</h1>
-<p class="lead">Each lab is a small network of real Linux routers, running in your browser, on a phone too. You type real commands, find out why a packet does not arrive, and mend it.</p>
-<p class="how-link"><a href="how-it-works/">How can I run a whole network in a browser tab?</a></p>
-<ul class="home-facts"><li>Real Linux routers</li><li>Nothing to install</li><li>No sign-up</li><li>Works on a phone</li><li>Works offline once saved</li></ul>
-<p>The course is being written. Chapters 1 to 11 are online so far; the rest is planned.</p>
-<section class="home-next" aria-labelledby="home-next-label">
-<div>
-<p class="home-label" id="home-next-label" data-next-label>Start</p>
-<p class="home-next-title" data-next-title>1.1 A host and its addresses</p>
-<div class="home-meter" data-next-meter hidden><span></span></div>
-<p class="home-small" data-next-progress>Your progress is kept in this browser.</p>
-</div>
-<a class="button primary" href="lessons/1-1/" aria-label="Start: 1.1 A host and its addresses" data-next-link>Start</a>
-</section>
-<h2 id="contents">Contents</h2>
-<details class="home-part" open>
-<summary><span><span class="home-label">Part 1</span> <h3>One network</h3></span></summary>
-<p class="home-small">Give hosts addresses, send the first packets, and see the frames that carry them.</p>
-<ol class="home-rows">
-<li><a href="chapters/first-network/" data-chapter="first-network"><span class="n"><span class="visually-hidden">Chapter </span>1</span> <span class="what">Your first network</span> <span class="state" data-state></span></a></li>
-<li><a href="chapters/ethernet-arp/" data-chapter="ethernet-arp"><span class="n"><span class="visually-hidden">Chapter </span>2</span> <span class="what">Ethernet and ARP</span> <span class="state" data-state></span></a></li>
-<li><a href="chapters/subnets/" data-chapter="subnets"><span class="n"><span class="visually-hidden">Chapter </span>3</span> <span class="what">Addresses and subnets</span> <span class="state" data-state></span></a></li>
-<li><a href="chapters/switches/" data-chapter="switches"><span class="n"><span class="visually-hidden">Chapter </span>4</span> <span class="what">Switches and broadcasts</span> <span class="state" data-state></span></a></li>
-<li><a href="projects/small-office/" data-project="part-1-project"><span class="n"></span> <span class="what">Project: wire up a small office</span> <span class="state" data-state>Optional</span></a></li>
-</ol>
-</details>
-<details class="home-part">
-<summary><span><span class="home-label">Part 2</span> <h3>Between networks</h3></span></summary>
-<p class="home-small">Join networks with routers, follow a packet hop by hop, and control what gets through.</p>
-<ol class="home-rows">
-<li><a href="chapters/routers/" data-chapter="routers"><span class="n"><span class="visually-hidden">Chapter </span>5</span> <span class="what">Routers and forwarding</span> <span class="state" data-state></span></a></li>
-<li><a href="chapters/routing-tables/" data-chapter="routing-tables"><span class="n"><span class="visually-hidden">Chapter </span>6</span> <span class="what">Routing tables</span> <span class="state" data-state></span></a></li>
-<li><a href="chapters/icmp-mtu/" data-chapter="icmp-mtu"><span class="n"><span class="visually-hidden">Chapter </span>7</span> <span class="what">ICMP, TTL and packet size</span> <span class="state" data-state></span></a></li>
-<li><a href="chapters/dhcp-dns/" data-chapter="dhcp-dns"><span class="n"><span class="visually-hidden">Chapter </span>8</span> <span class="what">DHCP and DNS</span> <span class="state" data-state></span></a></li>
-<li><a href="chapters/nat/" data-chapter="nat"><span class="n"><span class="visually-hidden">Chapter </span>9</span> <span class="what">Address translation</span> <span class="state" data-state></span></a></li>
-<li><a href="chapters/firewalls/" data-chapter="firewalls"><span class="n"><span class="visually-hidden">Chapter </span>10</span> <span class="what">Firewalls</span> <span class="state" data-state></span></a></li>
-<li><a href="chapters/ipv6/" data-chapter="ipv6"><span class="n"><span class="visually-hidden">Chapter </span>11</span> <span class="what">IPv6</span> <span class="state" data-state></span></a></li>
-<li><span class="home-planned"><span class="n"></span> <span class="what">Optional project</span> <span class="state">Planned</span></span></li>
-</ol>
-</details>
-<details class="home-part">
-<summary><span><span class="home-label">Part 3</span> <h3>Connections</h3></span></summary>
-<p class="home-small">See how programs talk over the network, and what loss and delay do to a connection.</p>
-<ol class="home-rows">
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>12</span> <span class="what">Ports and UDP</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>13</span> <span class="what">TCP connections</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>14</span> <span class="what">Loss and retransmission</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>15</span> <span class="what">Throughput and congestion control</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>16</span> <span class="what">HTTP and TLS</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"></span> <span class="what">Optional project</span> <span class="state">Planned</span></span></li>
-</ol>
-</details>
-<details class="home-part">
-<summary><span><span class="home-label">Part 4</span> <h3>Routing that adapts</h3></span></summary>
-<p class="home-small">Let routers find routes by themselves, and see how they react when a link fails.</p>
-<ol class="home-rows">
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>17</span> <span class="what">OSPF inside one network</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>18</span> <span class="what">BGP sessions</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>19</span> <span class="what">BGP routes and paths</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>20</span> <span class="what">BGP policy</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>21</span> <span class="what">Failure and convergence</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"></span> <span class="what">Optional project</span> <span class="state">Planned</span></span></li>
-</ol>
-</details>
-<details class="home-part">
-<summary><span><span class="home-label">Part 5</span> <h3>Inside Linux networking</h3></span></summary>
-<p class="home-small">Build the pieces that these labs are made of, and shape traffic in the kernel.</p>
-<ol class="home-rows">
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>22</span> <span class="what">Namespaces, veth and bridges</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>23</span> <span class="what">VLANs and trunks</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>24</span> <span class="what">Tunnels</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>25</span> <span class="what">Traffic control</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>26</span> <span class="what">Sockets from C</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"></span> <span class="what">Optional project</span> <span class="state">Planned</span></span></li>
-</ol>
-</details>
-<p class="home-label home-extra">Optional</p>
-<details class="home-part">
-<summary><span><span class="home-label">Part 6</span> <h3>Data-centre networks</h3></span></summary>
-<p class="home-small">Build a small spine-and-leaf fabric, spread traffic over several paths, and stretch a network across it.</p>
-<ol class="home-rows">
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>27</span> <span class="what">Spine and leaf</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>28</span> <span class="what">VXLAN with EVPN</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>29</span> <span class="what">Anycast and load balancing</span> <span class="state">Planned</span></span></li>
-</ol>
-</details>
-<details class="home-part">
-<summary><span><span class="home-label">Part 7</span> <h3>eBPF and fast paths</h3></span></summary>
-<p class="home-small">Run your own small programs inside the kernel&#x27;s network path.</p>
-<ol class="home-rows">
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>30</span> <span class="what">Watching the network with eBPF</span> <span class="state">Planned</span></span></li>
-<li><span class="home-planned"><span class="n"><span class="visually-hidden">Chapter </span>31</span> <span class="what">Dropping packets early with XDP</span> <span class="state">Planned</span></span></li>
-</ol>
-</details>
-<script type="application/json" data-course>[{"folder":"first-network","number":1,"title":"Your first network","total":5,"planned":4,"lessons":[{"id":"first-network-1","href":"lessons/1-1/","text":"1.1 A host and its addresses"},{"id":"first-network-2","href":"lessons/1-2/","text":"1.2 Ask for a reply with ping"},{"id":"first-network-3","href":"lessons/1-3/","text":"1.3 Loopback stays inside the host"},{"id":"first-network-4","href":"lessons/1-4/","text":"1.4 A link that is down"},{"id":"first-network-task","href":"lessons/1-task/","text":"Task Set up two hosts"}]},{"folder":"ethernet-arp","number":2,"title":"Ethernet and ARP","total":6,"planned":5,"lessons":[{"id":"ethernet-arp-1","href":"lessons/2-1/","text":"2.1 Find an answer in the manual"},{"id":"ethernet-arp-2","href":"lessons/2-2/","text":"2.2 Frames carry hardware addresses"},{"id":"ethernet-arp-3","href":"lessons/2-3/","text":"2.3 ARP asks who has an address"},{"id":"ethernet-arp-4","href":"lessons/2-4/","text":"2.4 Watching a ping in tcpdump"},{"id":"ethernet-arp-5","href":"lessons/2-5/","text":"2.5 Two hosts with one address"},{"id":"ethernet-arp-task","href":"lessons/2-task/","text":"Task Capture a ping and name each frame"}]},{"folder":"subnets","number":3,"title":"Addresses and subnets","total":5,"planned":4,"lessons":[{"id":"subnets-1","href":"lessons/3-1/","text":"3.1 The prefix says who is local"},{"id":"subnets-2","href":"lessons/3-2/","text":"3.2 Smaller subnets"},{"id":"subnets-3","href":"lessons/3-3/","text":"3.3 Network and broadcast addresses"},{"id":"subnets-4","href":"lessons/3-4/","text":"3.4 Same subnet, or through a router?"},{"id":"subnets-task","href":"lessons/3-task/","text":"Task Plan three networks"}]},{"folder":"switches","number":4,"title":"Switches and broadcasts","total":5,"planned":4,"lessons":[{"id":"switches-1","href":"lessons/4-1/","text":"4.1 A switch joins several hosts"},{"id":"switches-2","href":"lessons/4-2/","text":"4.2 A switch learns where hosts are"},{"id":"switches-3","href":"lessons/4-3/","text":"4.3 Broadcasts reach everyone"},{"id":"switches-4","href":"lessons/4-4/","text":"4.4 A loop between two switches"},{"id":"switches-task","href":"lessons/4-task/","text":"Task Bring four hosts together"}]},{"folder":"routers","number":5,"title":"Routers and forwarding","total":6,"planned":5,"lessons":[{"id":"routers-1","href":"lessons/5-1/","text":"5.1 A router joins two networks"},{"id":"routers-2","href":"lessons/5-2/","text":"5.2 The default gateway"},{"id":"routers-3","href":"lessons/5-3/","text":"5.3 traceroute shows each router on the way"},{"id":"routers-4","href":"lessons/5-4/","text":"5.4 Why can't r1 reach r4?"},{"id":"routers-5","href":"lessons/5-5/","text":"5.5 When only one side has a route"},{"id":"routers-task","href":"lessons/5-task/","text":"Task Route three networks"}]},{"folder":"routing-tables","number":6,"title":"Routing tables","total":5,"planned":4,"lessons":[{"id":"routing-tables-1","href":"lessons/6-1/","text":"6.1 When several routes fit"},{"id":"routing-tables-2","href":"lessons/6-2/","text":"6.2 Several routes to one place"},{"id":"routing-tables-3","href":"lessons/6-3/","text":"6.3 A packet that nobody can deliver"},{"id":"routing-tables-4","href":"lessons/6-4/","text":"6.4 How far does a route reach?"},{"id":"routing-tables-task","href":"lessons/6-task/","text":"Task Five networks, few routes"}]},{"folder":"icmp-mtu","number":7,"title":"ICMP, TTL and packet size","total":5,"planned":4,"lessons":[{"id":"icmp-mtu-1","href":"lessons/7-1/","text":"7.1 When a packet does not arrive"},{"id":"icmp-mtu-2","href":"lessons/7-2/","text":"7.2 What a reply's TTL tells you"},{"id":"icmp-mtu-3","href":"lessons/7-3/","text":"7.3 When a packet is too big"},{"id":"icmp-mtu-4","href":"lessons/7-4/","text":"7.4 A narrow link behind a firewall"},{"id":"icmp-mtu-task","href":"lessons/7-task/","text":"Task Find the smallest MTU on a path"}]},{"folder":"dhcp-dns","number":8,"title":"DHCP and DNS","total":6,"planned":5,"lessons":[{"id":"dhcp-dns-1","href":"lessons/8-1/","text":"8.1 A host without an address"},{"id":"dhcp-dns-2","href":"lessons/8-2/","text":"8.2 Can the pc leave its network?"},{"id":"dhcp-dns-3","href":"lessons/8-3/","text":"8.3 Who knows the address of a name?"},{"id":"dhcp-dns-4","href":"lessons/8-4/","text":"8.4 Ask the server at the top"},{"id":"dhcp-dns-5","href":"lessons/8-5/","text":"8.5 A name gets a new address"},{"id":"dhcp-dns-task","href":"lessons/8-task/","text":"Task Bring up a small network"}]},{"folder":"nat","number":9,"title":"Address translation","total":4,"planned":3,"lessons":[{"id":"nat-1","href":"lessons/9-1/","text":"9.1 Can the office reach the internet?"},{"id":"nat-2","href":"lessons/9-2/","text":"9.2 A server blocks one address"},{"id":"nat-3","href":"lessons/9-3/","text":"9.3 A visitor asks for the office's web page"},{"id":"nat-task","href":"lessons/9-task/","text":"Task Connect a new office"}]},{"folder":"firewalls","number":10,"title":"Firewalls","total":5,"planned":4,"lessons":[{"id":"firewalls-1","href":"lessons/10-1/","text":"10.1 A firewall on the way"},{"id":"firewalls-2","href":"lessons/10-2/","text":"10.2 Two rules for one host"},{"id":"firewalls-3","href":"lessons/10-3/","text":"10.3 An office that lets nobody in"},{"id":"firewalls-4","href":"lessons/10-4/","text":"10.4 Only what is on the list"},{"id":"firewalls-task","href":"lessons/10-task/","text":"Task Write a firewall for a small server"}]},{"folder":"ipv6","number":11,"title":"IPv6","total":8,"planned":7,"lessons":[{"id":"ipv6-1","href":"lessons/11-1/","text":"11.1 Read an IPv6 address"},{"id":"ipv6-2","href":"lessons/11-2/","text":"11.2 Hosts that nobody gave an address"},{"id":"ipv6-3","href":"lessons/11-3/","text":"11.3 The first packet to a server"},{"id":"ipv6-4","href":"lessons/11-4/","text":"11.4 To another network"},{"id":"ipv6-5","href":"lessons/11-5/","text":"11.5 A pc that nobody set up"},{"id":"ipv6-6","href":"lessons/11-6/","text":"11.6 One name, two addresses"},{"id":"ipv6-7","href":"lessons/11-7/","text":"11.7 Can a visitor reach the pc?"},{"id":"ipv6-task","href":"lessons/11-task/","text":"Task Give two offices IPv6"}]}]</script>
-<p class="place"><a href="/">All courses</a></p>
-</main>
+<main class="home-main" data-course-contents></main>
 <footer>
 <details class="source-details">
 <summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
