@@ -388,19 +388,25 @@ speaks, so let the server speak first, or set `net.netfilter.nf_conntrack_tcp_lo
 
 ### 15. Throughput and congestion control
 
+**Written:** [chapters/tcp-throughput.md](chapters/tcp-throughput.md).
+
+New commands: `iperf3 -c ADDRESS -t SECONDS` (15.1), `iperf3 … -w SIZE` and `ss -ti` (15.3), `iperf3 … -C NAME`, `sysctl net.ipv4.tcp_congestion_control` and `sysctl -w` for the same setting (15.4).
+New words: Mbit/s, throughput (15.1), window (15.2), round trip (15.3), congestion, congestion window, slow start, congestion control, CUBIC, BBR (15.4). In tc: *tbf*, *rate*, *burst* and *lat* in a sentence each (15.1), for chapter 25. In tcpdump: `win` in full, and the window scale in a closed list (15.2). In ss: *Recv-Q* at a connection (15.2), and every word of `ss -ti` (15.3). The option `-R` of iperf3 is the answer of the task's manual question.
+
+Relies on: ping's times (1.2), reading a manual page (2.1), the MTU (7.3), `sysctl` and `sysctl -w` (5.4, 7.2), `cat`, `sed -i` and `pkill` (8.2), `echo LINE > FILE` (8.3), ports and their programs (12.1, 12.2), a connection, its flags and `win` (13.1), `tcpdump -r`, `seq` and `ack` (13.2), `ss -tan` and `ss -tanp` (13.3), `tc qdisc show` and `tc qdisc del` (14.1), retransmission (14.2), and the retransmission timeout and `-ttttt` (14.3).
+
 15.2 was added on 2026-12-28, because 15.3 divides by the round-trip time a window that no lesson had
-explained. Tried in the guest: with the iperf3 server paused, tcpdump shows `win 0`, `ss` shows the data that
-waits, and the transfer goes on when the server does. tcpdump prints `win` before the scale factor from the
-opening packets (`wscale`) is applied, so 15.2 uses only 0 and not 0, and 15.3 says where to read the window in
-bytes.
+explained. tcpdump prints `win` before the scale factor from the opening packets (`wscale`) is applied. So 15.2 has the factor turned off, and 15.3 reads the window in bytes with `ss -ti`.
+
+Tried in the guest: with `netem loss`, CUBIC and BBR differ clearly in some runs of four seconds and hardly in others. 15.4 drops one packet of 32 by its IP number, and the difference is there every time. `ss -ti` needs the kernel modules `inet_diag` and `tcp_diag`.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 15.1 Measuring with iperf3 | Throughput is bytes per second over a run | A shaped link: find it |
-| 15.2 A receiver that says stop | The receiver says how much more it has room for: the window, `win` in tcpdump. At 0 the sender waits, although nothing is wrong with the network | A transfer stands still: find `win 0`, and the program on the receiving host that has stopped reading |
-| 15.3 Delay limits speed | The window divided by the round-trip time | Predict the speed with a longer delay |
-| 15.4 CUBIC and BBR | Two congestion controls on a lossy link | Choose the one that suits the link |
-| Task | Explain the throughput of a path | |
+| 15.1 Three links to the server | Throughput is what arrives per second, and the slowest link decides it | A router holds back what it sends to the server: find the link by measuring, and take the limit away |
+| 15.2 A printer without paper | The receiver says how much more it has room for: the window, `win` in tcpdump. At 0 the sender waits, although nothing is wrong with the network | One of three programs hangs: find `win 0`, and the program that does not read |
+| 15.3 A near server and a far one | At most one window goes over in each round trip | Work out the window for a speed over a long way, and set it |
+| 15.4 Three of a hundred packets | The sender's own window. CUBIC takes a loss for a full link, and BBR measures how much the link carries | Maps come slowly to a ship: choose the congestion control, on the host that sends |
+| Task | Find what holds a copy back: a limit on a router, and behind it a small window. Then find in the manual the option that turns a measurement around | |
 
 ### 16. HTTP and TLS
 

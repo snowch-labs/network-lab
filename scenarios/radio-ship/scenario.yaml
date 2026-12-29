@@ -1,0 +1,110 @@
+# Maps that come slowly to a ship: the network to fix in lesson 15.4.
+#
+#   ship ~~~~ radio ~~~~ r1 ---- coast ---- shore      maps listens at TCP port 7001 on shore, iperf3 at 5201 on both
+#   10.7.1.10       10.7.1.1  10.7.2.1      10.7.2.80
+#
+# The ship loads a new map again and again, for five seconds each, and writes the speed into /srv/speed.txt. So the shore sends, and its
+# congestion control decides. r1 loses 1 packet of 32 on the way to the ship, as in radio-loses-packets. The fault: the shore uses
+# CUBIC.
+version: 1
+name: radio-ship
+title: Maps for a ship
+description: A ship that loads its maps from the shore over a radio link.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv4-only:
+    description: this lab is about IPv4, so IPv6 is off, and each connection starts without what the host learned from earlier ones
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; echo 1 > /proc/sys/net/ipv4/tcp_no_metrics_save; modprobe tcp_bbr'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_no_metrics_save && grep -q bbr /proc/sys/net/ipv4/tcp_available_congestion_control'
+  iperf3:
+    description: iperf3 waits for tests at port 5201
+    start: 'setsid iperf3 -s >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x iperf3'
+    check: 'ss -lnt "sport = :5201" | grep -q LISTEN'
+  maps:
+    description: sends a map to whoever opens a connection to port 7001. Uses BBR, until the fault takes it away
+    start: |-
+      ethtool -K eth0 tso off gso off >/dev/null; tc qdisc replace dev eth0 root tbf rate 8mbit burst 8k latency 200ms; echo 4096 16384 500000 > /proc/sys/net/ipv4/tcp_wmem
+      echo bbr > /proc/sys/net/ipv4/tcp_congestion_control
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/maps; setsid /run/bin/maps -U TCP4-LISTEN:7001,reuseaddr,fork OPEN:/dev/zero >/dev/null 2>&1 </dev/null &
+    stop: 'pkill -x maps; tc qdisc del dev eth0 root'
+    check: 'ss -lnt "sport = :7001" | grep -q LISTEN'
+  loads-maps:
+    description: loads one map after the other, each over a new connection, and writes the speed of the last one into /srv/speed.txt
+    start: 'echo wait > /srv/speed.txt; setsid sh /etc/lab/load >/dev/null 2>&1 </dev/null & echo $! >/run/load.pid'
+    stop: 'kill $(cat /run/load.pid); pkill socat'
+    check: 'kill -0 $(cat /run/load.pid)'
+  radio:
+    description: takes 100 ms to the ship and back, and loses about 3 of 100 packets on the way to the ship
+    start: "tc qdisc replace dev eth0 root netem delay 100ms limit 2000; nft add table ip radio && nft add chain ip radio air '{ type filter hook forward priority 0; }' && nft add rule ip radio air oifname eth0 ip protocol tcp ip id and 0x1f == 5 drop && nft add rule ip radio air oifname eth0 icmp sequence and 0x1f == 5 drop"
+    stop: 'tc qdisc del dev eth0 root; nft delete table ip radio'
+    check: 'nft list table ip radio && tc qdisc show dev eth0 | grep -q netem'
+
+networks:
+  radio: {subnet: 10.7.1.0/24, description: "the radio link to the ship"}
+  coast: {subnet: 10.7.2.0/24, description: "the network on the shore"}
+
+hosts:
+  shore:
+    description: has the maps
+    networks: {coast: 10.7.2.80}
+    gateway: 10.7.2.1
+    services: [ipv4-only, iperf3, maps]
+  r1:
+    description: has the radio
+    networks: {radio: 10.7.1.1, coast: 10.7.2.1}
+    forwarding: true
+    services: [ipv4-only, radio]
+  ship:
+    description: loads its maps
+    networks: {radio: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [ipv4-only, iperf3, loads-maps]
+    private_dirs: [/srv]
+    files:
+      /etc/lab/load:
+        content: |
+          # Loads for five seconds, and writes down how fast it was.
+          while :; do
+            n=$(timeout 5 socat -u TCP4:10.7.2.80:7001 STDOUT | wc -c)
+            awk -v n=$n 'BEGIN {printf "%.1f Mbit/s\n", n * 8 / 5000000}' > /srv/speed.new; mv /srv/speed.new /srv/speed.txt
+            sleep 1
+          done
+
+faults:
+  shore-uses-cubic:
+    description: the shore uses CUBIC, as most hosts do
+    apply:
+      - {host: shore, run: "echo cubic > /proc/sys/net/ipv4/tcp_congestion_control"}
+      - {host: ship, run: "pkill socat; sleep 7"}
+    revert:
+      - {host: shore, run: "echo bbr > /proc/sys/net/ipv4/tcp_congestion_control"}
+
+checks:
+  maps-come-with-bbr:
+    description: >-
+      the shore sends a map with BBR. A connection keeps the congestion control that it began with, so this waits for the next map. It does not
+      look at the speed, which is lower on a slow phone
+    host: shore
+    run: |-
+      [ "$(cat /proc/sys/net/ipv4/tcp_congestion_control)" = bbr ] || exit 1
+      for i in $(seq $((5 * LAB_TIMEOUT_SCALE))); do ss -Htin state established 'sport = :7001' | grep -qw bbr && exit 0; sleep 1; done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  shore-has-bbr:
+    description: new connections of the shore use BBR
+    host: shore
+    run: cat /proc/sys/net/ipv4/tcp_congestion_control
+    expect: {stdout: "bbr"}
+  ship-has-bbr:
+    description: new connections of the ship use BBR, which changes nothing for the maps
+    host: ship
+    run: cat /proc/sys/net/ipv4/tcp_congestion_control
+    expect: {stdout: "bbr"}
+  shore-has-cubic:
+    description: new connections of the shore use CUBIC, as at first
+    host: shore
+    run: cat /proc/sys/net/ipv4/tcp_congestion_control
+    expect: {stdout: "cubic"}

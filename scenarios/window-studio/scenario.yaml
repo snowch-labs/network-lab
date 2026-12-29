@@ -1,0 +1,103 @@
+# A film that does not arrive: the network to fix in lesson 15.2.
+#
+#   studio ---- house ---- r1 ---- cellar ---- store      photos listens at TCP port 6001, music at 6002 and films at 6003
+#   10.7.1.10         10.7.1.1  10.7.2.1       10.7.2.80
+#
+# The studio sends a little to each program, again and again. The fault: the program films hangs. It keeps its connection open and
+# reads nothing, so its window goes to 0. The studio gives a connection up when nothing moves for 25 seconds, and opens it again, so
+# that somebody who runs tcpdump does not wait long. When somebody stops films, it starts again and reads.
+version: 1
+name: window-studio
+title: The films do not arrive
+description: A studio that sends photos, music and films to a store in the cellar.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_window_scaling'
+  programs:
+    description: the three programs of the store. Each keeps what comes to its port. When somebody stops one, it starts again
+    start: |-
+      mkdir -p /run/bin /run/reader; for p in photos:6001 music:6002 films:6003; do sh /etc/lab/program ${p%:*} ${p#*:}; done
+    stop: 'kill $(cat /run/program-*.pid); pkill -x photos; pkill -x music; pkill -x films'
+    check: '[ "$(ss -Hlnt | grep -cE ":600[123] ")" = 3 ]'
+  uploads:
+    description: sends 1000 bytes to each program every second
+    start: |-
+      ethtool -K eth0 tso off gso off >/dev/null
+      for p in 6001 6002 6003; do setsid sh /etc/lab/upload $p >/dev/null 2>&1 </dev/null & echo $! >/run/upload-$p.pid; done
+    stop: 'kill $(cat /run/upload-*.pid); pkill socat'
+    check: '[ "$(ss -Htn | grep -c ESTAB)" = 3 ]'
+
+networks:
+  house: {subnet: 10.7.1.0/24, description: "the network of the studio"}
+  cellar: {subnet: 10.7.2.0/24, description: "the network of the store"}
+
+hosts:
+  store:
+    description: has the three programs
+    networks: {cellar: 10.7.2.80}
+    gateway: 10.7.2.1
+    services: [plain-tcp, programs]
+    private_dirs: [/srv]
+    files:
+      /etc/lab/program:
+        content: |
+          # program NAME PORT: runs the program in a loop. With /run/hangs-NAME there, its next run hangs
+          ln -sf $(command -v socat) /run/bin/$1; ln -sf $(command -v dash) /run/reader/$1
+          export NAME=$1
+          setsid sh -c "while :; do HANG=; [ -e /run/hangs-$1 ] && HANG=yes; rm -f /run/hangs-$1; export HANG; /run/bin/$1 TCP4-LISTEN:$2,reuseaddr,fork,rcvbuf=4096 EXEC:'/run/reader/$1 /etc/lab/reader',nofork; sleep 1; done" >/dev/null 2>&1 </dev/null &
+          echo $! >/run/program-$1.pid
+      /etc/lab/reader:
+        content: |
+          # Reads what comes and counts it in /srv/NAME.txt. With HANG=yes it reads nothing.
+          exec >/dev/null; while [ "$HANG" ]; do sleep 1 <&-; done
+          while read -r a n x; do echo "$(date +%T <&-) $a $n" > /srv/$NAME.txt; done
+  r1:
+    description: the router between the studio and the cellar
+    networks: {house: 10.7.1.1, cellar: 10.7.2.1}
+    forwarding: true
+    services: [plain-tcp]
+  studio:
+    description: sends photos, music and films
+    networks: {house: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [plain-tcp, uploads]
+    files:
+      /etc/lab/upload:
+        content: |
+          # upload PORT: one connection. When nothing moves for 25 seconds, it is given up, and opened again.
+          t=$(printf '%0988d' 0 | tr 0 x)
+          while :; do (i=1000; while [ $i -lt 100000 ]; do printf 'piece %s %s\n' $i $t; i=$((i + 1)); sleep 1; done) | socat -u -T 25 - TCP4:10.7.2.80:$1,sndbuf=4096,retry=5; sleep 1; done
+
+faults:
+  films-hangs:
+    description: the program films hangs, and reads nothing
+    apply:
+      - {host: store, run: "pgrep -xo photos > /run/first-photos; pgrep -xo music > /run/first-music; touch /run/hangs-films; sleep 1; pkill -x films; sleep 4; rm -f /srv/films.txt; sleep 4"}
+    revert:
+      - {host: store, run: "pkill -x films; sleep 1.5"}
+
+checks:
+  films-arrive:
+    description: the program films has written down a new piece in the last seconds. After somebody has stopped it, it needs a moment
+    host: store
+    run: |-
+      a=$(cat /srv/films.txt 2>/dev/null); for i in $(seq $((5 * LAB_TIMEOUT_SCALE))); do
+        ss -Htn state established 'sport = :6003' | awk '$1 > 1500 {f = 1} END {exit !f}' && exit 1; b=$(cat /srv/films.txt 2>/dev/null); [ "$a" != "$b" ] && exit 0; sleep 1
+      done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  photos-was-left-alone:
+    description: photos has not been stopped, and its first process still runs
+    host: store
+    run: '[ "$(pgrep -xo photos)" = "$(cat /run/first-photos)" ]'
+    expect: {status: 0}
+  music-was-left-alone:
+    description: music has not been stopped, and its first process still runs
+    host: store
+    run: '[ "$(pgrep -xo music)" = "$(cat /run/first-music)" ]'
+    expect: {status: 0}

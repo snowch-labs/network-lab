@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>15.4 Three of a hundred packets · Chapter 15 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=8faac7c9ed0e">
+<link rel="stylesheet" href="../../shell/app-status.css?v=8faac7c9ed0e">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=8faac7c9ed0e">
+<link rel="stylesheet" href="../../network-lab.css?v=8faac7c9ed0e">
+<script src="../../theme.js?v=8faac7c9ed0e"></script>
+<script src="../machine/libv86.js?v=8faac7c9ed0e"></script>
+<script type="module" src="lesson.mjs?v=8faac7c9ed0e"></script>
+<script type="module" src="../../app.mjs?v=8faac7c9ed0e"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tcp-throughput/">Chapter 15: Throughput and congestion control</a> <span>Lesson 4 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tcp-throughput-4">
+<h1 aria-describedby="lesson-place">15.4 Three of a hundred packets</h1>
+<div class="intro">
+<p>The way from the pc to the server carries 8 Mbit/s, and a round trip takes 0.1 seconds. The server has more than enough room.</p><p>But the radio is not perfect: of every 100 packets to the server, about 3 get lost. TCP sends them again (14.2).</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The way carries 8 Mbit/s. The radio loses 3 of 100 packets, and a round trip takes 0.1 seconds.</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="The pc has 10.0.1.10, and its link to r1 carries 8 Mbit/s. r1 has 10.0.1.1 there and 10.0.2.1 on the radio link. The server has 10.0.2.80 on the radio link."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">8</text><text class="net-label" x="132" y="62" text-anchor="middle">Mbit/s</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44" stroke-dasharray="5 5"/><text class="net-label" x="280" y="34" text-anchor="middle">radio</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.80</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> iperf3 -c 10.0.2.80 -t 4</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">About how much does iperf3 measure?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>More than 7 Mbit/s</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>About 4 Mbit/s</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>About 1 Mbit/s, or less</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> Sending 3 of 100 packets again would cost little. But the pc also slows down after each loss, because it takes a loss for a sign that the link is full.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> It is even less. The pc slows down after each loss, because it takes a loss for a sign that the link is full. And before it is fast again, the next packet gets lost.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The pc slows down after each loss, because it takes a loss for a sign that the link is full. And before it is fast again, the next packet gets lost.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The pc slows down after each loss, because it takes a loss for a sign that the link is full. And before it is fast again, the next packet gets lost.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture. It takes about five seconds.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run, without the first two lines:</p><pre class="output output-fixed">[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec   230 KBytes  1.89 Mbits/sec    3   11.3 KBytes
+[  5]   1.00-2.00   sec  82.0 KBytes   672 Kbits/sec    2   8.48 KBytes
+[  5]   2.00-3.00   sec  76.4 KBytes   626 Kbits/sec    2   7.07 KBytes
+[  5]   3.00-4.03   sec  79.2 KBytes   632 Kbits/sec    1   8.48 KBytes
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-4.03   sec   468 KBytes   952 Kbits/sec    8             sender
+[  5]   0.00-4.13   sec   368 KBytes   729 Kbits/sec                  receiver</pre><h3>The sender has a limit of its own</h3><p>Nobody tells the pc how much the way can carry. So it keeps a second window, the <strong>congestion window</strong>: how much it lets be on its way without an answer. It is the column <em>Cwnd</em>. The smaller of the two windows counts, the receiver's or this one.</p><h3>It has to find out how large</h3><p>It begins with ten packets. When the answers come, it doubles the window in each round trip. This is called <strong>slow start</strong>. It goes on until a packet gets lost.</p><h3>Why does a loss make it stop?</h3><p>A router that gets more than it can pass on puts the packets into a queue. When the queue is full, it throws packets away (15.1). That is <strong>congestion</strong>. So on most networks a loss means: too fast. If nobody slowed down then, hardly anything would get through for anybody.</p><h3>The rule for this is called congestion control</h3><p>Most systems use <strong>CUBIC</strong>. After a loss it makes its window 30 % smaller, and then lets it grow again.</p><h3>On the radio this goes wrong</h3><p>Its packets get lost although the link is nearly empty. CUBIC cannot know that. It gets smaller with each loss, and stays at 6 or 7 packets, about 8 KBytes. With one window for each round trip of 0.1 seconds (15.3), that makes about 0.7 Mbit/s.</p><h3>BBR looks at something else</h3><p>It measures how many bytes per second arrive at the other end, and how long the shortest round trip takes. From these it works out how fast to send. A single loss does not make it slower. You choose it with <code>-C</code>:</p><pre class="code-block code-form">iperf3 -c 10.0.2.80 -t 4 -C bbr</pre><pre class="output output-fixed">[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-4.00   sec  2.53 MBytes  5.31 Mbits/sec   50             sender
+[  5]   0.00-4.11   sec  2.17 MBytes  4.44 Mbits/sec                  receiver</pre><p>This is six times as much. BBR varies from run to run: on a computer it shows 4 to 6 Mbit/s here. On a slow phone it shows 2 to 4, and the first run can be lower. CUBIC stays at 1 or less.</p><h3>Why does not everybody use BBR?</h3><p>Where packets get lost only when a link is full, CUBIC fills it just as well. BBR sends more packets again, and it can push other connections aside. It is the better choice for a link that loses packets by itself, such as a radio, or for a long way.</p><h3>The sending end decides</h3><p>Only the host that sends the text has a congestion window for it. In Linux this setting says which rule new connections use:</p><pre class="code-block code-form">sysctl net.ipv4.tcp_congestion_control</pre><h3>Watch for</h3><p>A slow connection with a few losses does not need a faster line. Look first at where the packets get lost.</p>
+<p class="takeaway"><strong>Remember:</strong> CUBIC takes a loss for a full link and slows down, and BBR measures how much the link carries.</p>
+</div>
+
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one. All of it goes on the pc.</p>
+<ol>
+<li>Use BBR, and look at the last line. Do it twice:<pre class="code-block code-form">iperf3 -c 10.0.2.80 -t 4 -C bbr</pre></li>
+<li>See which rule the pc uses when nobody says anything:<pre class="code-block code-form">sysctl net.ipv4.tcp_congestion_control</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix. The radio carries 8 Mbit/s.</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="The ship has 10.7.1.10 on the radio link. r1 has 10.7.1.1 there and 10.7.2.1 on the coast. The shore has 10.7.2.80, and the program maps listens there at port 7001."><line class="net-wire" x1="104" y1="44" x2="160" y2="44" stroke-dasharray="5 5"/><text class="net-label" x="132" y="34" text-anchor="middle">radio</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">coast</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">ship</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">shore</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.80</text><text class="net-addr" x="354" y="108" text-anchor="middle">port 7001</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A ship loads its maps from the shore, over a radio that loses a few packets. For each map it opens a new connection. The radio carries 8 Mbit/s, and still the maps come at less than 1.</p>
+<p>iperf3 waits for tests on the ship and on the shore. You have no terminal on r1, and nobody can mend the radio at sea.</p>
+<p><strong>Should work:</strong> the maps come to the ship with the congestion control that suits this radio.</p>
+<ol class="step-how">
+<li>On the ship, see how fast the last map came:<pre class="code-block code-form">cat /srv/speed.txt</pre></li>
+<li>Compare <em>cubic</em> and <em>bbr</em> over this radio. Measure in the direction in which the maps go:<pre class="code-block code-form">iperf3 -c ADDRESS -t 4 -C NAME</pre></li>
+<li>Set the better one for new connections, on the host where it counts:<pre class="code-block code-form">sysctl -w net.ipv4.tcp_congestion_control=NAME</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>. It waits for the next map, so it can take ten seconds.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 15.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/tcp-throughput/">Back to Chapter 15</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"iperf3.1","anchor":"client-specific-options","note":"What -c, -t and -C do."},{"page":"sysctl.8","anchor":"synopsis","note":"How to read and set a setting of the kernel."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../15-3/">15.3 A near server and a far one</a><a rel="next" href="../15-task/">Task The copy of the night</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

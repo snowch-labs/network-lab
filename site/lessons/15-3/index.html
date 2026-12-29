@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>15.3 A near server and a far one · Chapter 15 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=1e6333103fab">
+<link rel="stylesheet" href="../../shell/app-status.css?v=1e6333103fab">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=1e6333103fab">
+<link rel="stylesheet" href="../../network-lab.css?v=1e6333103fab">
+<script src="../../theme.js?v=1e6333103fab"></script>
+<script src="../machine/libv86.js?v=1e6333103fab"></script>
+<script type="module" src="lesson.mjs?v=1e6333103fab"></script>
+<script type="module" src="../../app.mjs?v=1e6333103fab"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tcp-throughput/">Chapter 15: Throughput and congestion control</a> <span>Lesson 3 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tcp-throughput-3">
+<h1 aria-describedby="lesson-place">15.3 A near server and a far one</h1>
+<div class="intro">
+<p>The pc has a line with 10 Mbit/s, and nothing else on the way is slower. To the near server, iperf3 shows about 9 Mbit/s.</p><p>The far server is on the other side of the sea. A packet and its answer take 200 ms, ten times as long. Both servers have room for 50 000 bytes: this is the most that their window says (15.2).</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The line of the pc carries 10 Mbit/s. The time is for the way there and back.</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 218" role="img" aria-label="The pc has 10.0.1.10 and a line with 10 Mbit/s to the router r1. Behind r1 there are two ways: 20 milliseconds there and back to the server near, 10.0.2.80, and 200 milliseconds to the server far, 10.0.3.80."><line class="net-wire" x1="104" y1="104" x2="164" y2="104"/><line class="net-wire" x1="230" y1="104" x2="308" y2="44"/><line class="net-wire" x1="230" y1="104" x2="308" y2="164"/><text class="net-label" x="134" y="94" text-anchor="middle">10</text><text class="net-label" x="134" y="122" text-anchor="middle">Mbit/s</text><text class="net-label" x="252" y="62" text-anchor="end">20 ms</text><text class="net-label" x="252" y="158" text-anchor="end">200 ms</text><rect class="net-box" x="12" y="84" width="92" height="40" rx="8"/><text class="net-name" x="58" y="110" text-anchor="middle">pc</text><text class="net-addr" x="58" y="144" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="164" y="84" width="66" height="40" rx="8"/><text class="net-name" x="197" y="110" text-anchor="middle">r1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">near</text><text class="net-addr" x="354" y="84" text-anchor="middle">10.0.2.80</text><rect class="net-box" x="308" y="144" width="92" height="40" rx="8"/><text class="net-name" x="354" y="170" text-anchor="middle">far</text><text class="net-addr" x="354" y="204" text-anchor="middle">10.0.3.80</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> iperf3 -c 10.0.3.80 -t 4</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">About how much does iperf3 measure to the far server?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>About 9 Mbit/s, as to the near one</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>About 2 Mbit/s</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>About 0.9 Mbit/s</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> After 50 000 bytes the pc has to wait for an answer, and that takes 0.2 seconds. So only five windows go over in each second: 250 000 bytes, or 2 Mbit/s.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> After 50 000 bytes the pc has to wait for an answer, and that takes 0.2 seconds. So five windows go over in each second: 250 000 bytes, or 2 Mbit/s.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> To the near server the line was the limit, and not the delay. To the far one, 50 000 bytes go over in each round trip of 0.2 seconds. That makes 2 Mbit/s.</template>
+<template data-feedback=""><strong>The answer is B.</strong> After 50 000 bytes the pc has to wait for an answer, and that takes 0.2 seconds. So five windows go over in each second: 250 000 bytes, or 2 Mbit/s.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture. It takes about five seconds.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run, without the first two lines:</p><pre class="output output-fixed">[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec   424 KBytes  3.47 Mbits/sec    0   97.6 KBytes
+[  5]   1.00-2.00   sec   120 KBytes   984 Kbits/sec    0   97.6 KBytes
+[  5]   2.00-3.00   sec   240 KBytes  1.97 Mbits/sec    0   97.6 KBytes
+[  5]   3.00-4.01   sec   240 KBytes  1.96 Mbits/sec    0   97.6 KBytes
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-4.01   sec  1.00 MBytes  2.10 Mbits/sec    0             sender
+[  5]   0.00-4.21   sec   889 KBytes  1.73 Mbits/sec                  receiver</pre><h3>One window for each round trip</h3><p>The pc may send as much as the window says. Then it has to wait until an answer comes back. A packet and its answer make one <strong>round trip</strong>, and ping prints its time (1.2).</p><div class="table-box"><table><thead><tr><th scope="col">Server</th><th scope="col">Window</th><th scope="col">Round trip</th><th scope="col">Windows per second</th><th scope="col">The window allows</th></tr></thead><tbody><tr><td>near</td><td>50 000 bytes</td><td>0.02 s</td><td>50</td><td>20 Mbit/s</td></tr><tr><td>far</td><td>50 000 bytes</td><td>0.2 s</td><td>5</td><td>2 Mbit/s</td></tr></tbody></table></div><p>To the near server the window allows 20 Mbit/s, but the line carries only 10. So there the line is the limit. To the far one it is the window, and the line is idle most of the time.</p><h3>The rule</h3><p>speed = window ÷ round-trip time. For the far server that is 50 000 bytes × 8 bits ÷ 0.2 s = 2 000 000 bits per second. iperf3 shows a little less, because the connection has to begin first.</p><h3>Turn the rule around, and you know the window that you need</h3><p>window = speed × round-trip time. To fill 10 Mbit/s over 0.2 seconds takes 2 000 000 bits on their way, and that is 250 000 bytes.</p><h3>A faster line does not help here</h3><p>With 100 Mbit/s the far server would still get 2. Only a larger window or a shorter way helps. This is one reason why large sites have servers in many countries.</p><h3>ss tells you what holds a connection back</h3><p>With the letter <code>i</code>, for <em>information</em>, <em>ss -ti</em> prints a long line about each connection. Four of its words are about this lesson. They come from a run to the far server:</p><div class="table-box"><table><thead><tr><th scope="col">In the line</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td><em>rtt:207.279/10.988</em></td><td>The round trip takes 207 ms, and it varies by 11.</td></tr><tr><td><em>snd_wnd:48552</em></td><td>The other end has room for this many bytes.</td></tr><tr><td><em>cwnd:68</em></td><td>How many packets this end lets be on their way. This is a limit too: 15.4.</td></tr><tr><td><em>rwnd_limited:544ms(46.3%)</em></td><td>For so long this end had to wait for room at the other end. It grows with the run.</td></tr></tbody></table></div><p>A large number in <em>rwnd_limited</em> says: the window of the receiver is the limit, and not the line.</p><h3>Watch for</h3><p>Linux makes its window larger by itself when a connection is fast. But a program can choose a fixed one, and then this does not happen.</p>
+<p class="takeaway"><strong>Remember:</strong> at most one window goes over in each round trip, so a long way makes a connection slow.</p>
+</div>
+<details class="step-more"><summary>What do the other words of ss -ti mean?</summary>
+<dl class="flag-list">
+<dt><em>cubic</em></dt><dd>The rule for the sender's own limit (15.4).</dd>
+<dt><em>wscale:2,4</em></dt><dd>The factors for <em>win</em> in both directions (15.2). They are the number of times to double it.</dd>
+<dt><em>rto:476</em></dt><dd>The retransmission timeout in milliseconds (14.3).</dd>
+<dt><em>mss</em>, <em>advmss</em>, <em>rcvmss</em>, <em>pmtu</em></dt><dd>The most text in one packet (13.1), and the largest packet on this way (7.3).</dd>
+<dt><em>bytes_sent</em>, <em>bytes_acked</em>, <em>bytes_received</em></dt><dd>How many bytes went out, have an answer, and came in.</dd>
+<dt><em>segs_out</em>, <em>segs_in</em>, <em>data_segs_out</em>, <em>data_segs_in</em>, <em>delivered</em></dt><dd>The same, counted in packets. A packet of TCP is also called a segment.</dd>
+<dt><em>unacked:34</em></dt><dd>Packets without an answer yet.</dd>
+<dt><em>notsent</em></dt><dd>Bytes that still wait on this host.</dd>
+<dt><em>send</em>, <em>pacing_rate</em>, <em>delivery_rate</em></dt><dd>Speeds that the kernel works out for itself. <em>delivery_rate</em> is the one that it has measured last.</dd>
+<dt><em>lastsnd</em>, <em>lastrcv</em>, <em>lastack</em></dt><dd>Milliseconds since the last packet went out, brought text, or brought an answer.</dd>
+<dt><em>busy</em></dt><dd>For how long this end had something to send.</dd>
+<dt><em>minrtt</em></dt><dd>The shortest round trip so far.</dd>
+<dt><em>rcv_space</em>, <em>rcv_ssthresh</em></dt><dd>Room at this end.</dd>
+<dt><em>bytes_retrans</em>, <em>retrans</em>, <em>lost</em>, <em>sacked</em>, <em>dsack_dups</em>, <em>reordering</em>, <em>reord_seen</em>, <em>ssthresh</em></dt><dd>These show only after a loss, or when packets came in another order. <em>retrans:0/4</em> means: now none, and four since the beginning.</dd>
+<dt><em>app_limited</em>, <em>ato</em></dt><dd>The program had nothing to send for a while, and the time that this end waits before it answers.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one. All of it goes on the pc.</p>
+<ol>
+<li>Measure the near server, and then ask both with ping. Do the times fit the picture?<pre class="code-block code-form">iperf3 -c 10.0.2.80 -t 4</pre><pre class="code-block code-form">ping -c 3 10.0.2.80</pre><pre class="code-block code-form">ping -c 3 10.0.3.80</pre></li>
+<li>With <code>-w</code> iperf3 asks for a window of its own at both ends. <em>100K</em> is about twice as much as before. What do you expect?<pre class="code-block code-form">iperf3 -c 10.0.3.80 -t 4 -w 100K</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix. The line of the shop carries 8 Mbit/s.</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="The shop has 10.7.1.10, and its line to r1 carries 8 Mbit/s. r1 has 10.7.1.1 there and 10.7.2.1 on the way over the sea. The store has 10.7.2.80 on the other side, and the program keep listens there at port 7001."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">8</text><text class="net-label" x="132" y="62" text-anchor="middle">Mbit/s</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">sea</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">shop</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">store</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.80</text><text class="net-addr" x="354" y="108" text-anchor="middle">port 7001</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A shop copies its files to a store on the other side of the sea. On the shop the program <em>copy</em> sends all the time, and on the store the program <em>keep</em> takes what comes.</p>
+<p>The line carries 8 Mbit/s, and no packet gets lost. Still the copy has only about 1 Mbit/s. The shop wants to buy a faster line.</p>
+<p><strong>Should work:</strong> the copy runs at about 5 Mbit/s or more, over the old line.</p>
+<ol class="step-how">
+<li>On the shop, see how fast the copy is. The program writes a new number into this file every two seconds:<pre class="code-block code-form">cat /srv/speed.txt</pre></li>
+<li>See what holds the connection back, and how long a round trip takes. The words stand in the tables of <em>What happened</em>:<pre class="code-block code-form">ss -ti</pre><pre class="code-block code-form">ping -c 4 10.7.2.80</pre></li>
+<li>Work out the window for 5 Mbit/s, which is 5 000 000 bits per second. The window is in bytes, and <em>ping</em> prints milliseconds.</li>
+<li>On the store, <em>keep</em> has its window in <code>/etc/keep/keep.conf</code>. It takes at most 200 000, and it reads the file only when it starts. When you stop it, it starts again by itself after a second:<pre class="code-block code-form">cat /etc/keep/keep.conf</pre><pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/keep/keep.conf
+pkill keep</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>. It waits for a new connection, so it can take a few seconds.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 15.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/tcp-throughput/">Back to Chapter 15</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"iperf3.1","anchor":"client-specific-options","note":"What -c, -t and -w do."},{"page":"ss.8","anchor":"options","note":"What the letters t and i do, and the words that i prints."},{"page":"ping.8","anchor":"options","note":"What -c does."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../15-2/">15.2 A printer without paper</a><a rel="next" href="../15-4/">15.4 Three of a hundred packets</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task The copy of the night · Chapter 15 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=dbecd4556f14">
+<link rel="stylesheet" href="../../shell/app-status.css?v=dbecd4556f14">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=dbecd4556f14">
+<link rel="stylesheet" href="../../network-lab.css?v=dbecd4556f14">
+<script src="../../theme.js?v=dbecd4556f14"></script>
+<script src="../machine/libv86.js?v=dbecd4556f14"></script>
+<script type="module" src="lesson.mjs?v=dbecd4556f14"></script>
+<script type="module" src="../../app.mjs?v=dbecd4556f14"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tcp-throughput/">Chapter 15: Throughput and congestion control</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tcp-throughput-task">
+<h1 aria-describedby="lesson-place">Task The copy of the night</h1>
+<div class="intro">
+<p>Every night an office copies its files to a store. On the office the program <em>copy</em> sends, and on the store the program <em>keep</em> takes what comes. The line of the provider carries 8 Mbit/s. But the copy has about half of 1 Mbit/s, and in the morning it is not finished.</p><p>You have a terminal on every host but those of the provider.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The office, the line of the provider, and the store</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 118" role="img" aria-label="Four in a line. The office has 10.7.1.10. r1 has 10.7.1.1 in the house and 10.7.2.1 on the line of the provider, which carries 8 Mbit/s. r2 has 10.7.3.2 at the other end of this line and 10.7.4.1 in the cellar. The store has 10.7.4.80 in the cellar."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">house</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">8</text><text class="net-label" x="280" y="62" text-anchor="middle">Mbit/s</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">cellar</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">office</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.3.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.4.1</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">store</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.7.4.80</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: find what holds the copy back</h2>
+<ul data-fix-goal>
+<li>The program <em>copy</em> writes its speed into <code>/srv/speed.txt</code> every two seconds, on the office.</li>
+<li>More than one thing can hold a copy back. Mend one, and measure again.</li>
+<li>iperf3 waits for tests on r1, r2 and the store. The copy runs all the time, so a test has to share the way with it.</li>
+<li>The program <em>keep</em> reads its file, <code>/etc/keep/keep.conf</code>, only when it starts. When you stop it, it starts again by itself after a second. It takes a window of at most 200 000 bytes.</li>
+</ul>
+<p><strong>Done when:</strong> nothing holds the copy below 5 Mbit/s any more.</p>
+<p>If you want to begin again, choose <strong>Reset network</strong>.</p>
+<h3>Where to look</h3>
+<ul>
+<li>A path in pieces: <a href="../15-1/">15.1 Three links to the server</a></li>
+<li>What a connection waits for, and the size of a window: <a href="../15-3/">15.3 A near server and a far one</a></li>
+<li>Which end decides about the congestion window: <a href="../15-4/">15.4 Three of a hundred packets</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Find what holds the copy back">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find an option in the manual</h2>
+<p>iperf3 sends from the client to the server, so it measures one direction. For the other one you would need a terminal on the store, and an iperf3 that waits on the office.</p><p>There is an easier way: with one more option, the server sends and the client receives.</p><p><strong>Which option is it?</strong> Type it as the manual writes it.</p><p>The answer is in the manual page, under the options for the client:</p><pre class="code-block code-form">man iperf3</pre>
+<form class="term-form"><label for="question-word">The option</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 15 done.</strong> You can find out what holds a connection back: a link, a window, or a loss.</p><a class="button primary" href="../../chapters/tcp-throughput/">Back to Chapter 15</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"iperf3.1","anchor":"synopsis","note":"Measures how fast a path is."},{"page":"ss.8","anchor":"options","note":"What the letters of ss mean."},{"page":"tc.8","anchor":"synopsis","note":"Shows and changes what happens to packets that leave an interface."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../15-4/">15.4 Three of a hundred packets</a><a rel="next" href="../../chapters/tcp-throughput/">Chapter 15 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

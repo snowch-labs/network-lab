@@ -1,0 +1,124 @@
+# A copy over the sea that is much slower than the line: the network to fix in lesson 15.3.
+#
+#   shop ---- town ---- r1 ---- sea ---- store      keep listens at TCP port 7001
+#   10.7.1.10       10.7.1.1  10.7.2.1   10.7.2.80
+#
+# The line carries 8 Mbit/s, and an answer takes 150 ms. The program copy on the shop sends all the time, and writes its speed into
+# /srv/speed.txt. The program keep on the store reads its window, in bytes, from /etc/keep/keep.conf. The fault: the window is 20 000
+# bytes, which makes about 1 Mbit/s. For 5 Mbit/s it needs 93 750.
+version: 1
+name: delay-small-window
+title: The copy over the sea
+description: A shop that copies its files to a store far away.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv4-only:
+    description: this lab is about IPv4, so IPv6 is off, and each connection starts without what the host learned from earlier ones
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; echo 1 > /proc/sys/net/ipv4/tcp_no_metrics_save'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_no_metrics_save'
+  keep:
+    description: takes the copy at port 7001, with the window from /etc/keep/keep.conf. When somebody stops it, it starts again
+    start: |-
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/keep; setsid sh -c "while :; do sh /etc/lab/keep; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/keep.pid
+    stop: 'kill $(cat /run/keep.pid); pkill -x keep'
+    check: 'ss -lnt "sport = :7001" | grep -q LISTEN'
+  copy:
+    description: sends all the time, and opens the connection again when it ends. Its speed is in /srv/speed.txt
+    start: |-
+      echo 4096 16384 500000 > /proc/sys/net/ipv4/tcp_wmem; tc qdisc replace dev eth0 root tbf rate 8mbit burst 8k latency 150ms
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/copy; setsid sh -c "while :; do /run/bin/copy -u OPEN:/dev/zero TCP4:10.7.2.80:7001; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/copy.pid
+      setsid sh /etc/lab/speed >/dev/null 2>&1 </dev/null & echo $! >/run/speed.pid
+    stop: 'kill $(cat /run/copy.pid /run/speed.pid); pkill -x copy; tc qdisc del dev eth0 root'
+    check: 'ss -tn "dport = :7001" | grep -q ESTAB'
+  distance:
+    description: 150 ms to the store and back
+    start: 'tc qdisc replace dev eth1 root netem delay 150ms limit 2000'
+    stop: 'tc qdisc del dev eth1 root'
+    check: 'tc qdisc show dev eth1 | grep -q netem'
+
+networks:
+  town: {subnet: 10.7.1.0/24, description: "the network of the shop"}
+  sea: {subnet: 10.7.2.0/24, description: "the way over the sea"}
+
+hosts:
+  store:
+    description: keeps the copy
+    networks: {sea: 10.7.2.80}
+    gateway: 10.7.2.1
+    services: [ipv4-only, keep]
+    private_dirs: [/etc/keep]
+    files:
+      /etc/keep/keep.conf: {content: "# keep reads this file when it starts.\nwindow=150000\n"}
+      /etc/lab/keep:
+        content: |
+          # Starts keep with the window of the file. No number, or one of no use: it does not start.
+          n=$(sed -n 's/^window=\([0-9][0-9]*\) *$/\1/p' /etc/keep/keep.conf); [ "${n:-0}" -ge 3000 ] || exit
+          [ "$n" -gt 200000 ] && n=200000
+          exec /run/bin/keep -u TCP4-LISTEN:7001,reuseaddr,fork,rcvbuf=$n OPEN:/dev/null
+  r1:
+    description: the router
+    networks: {town: 10.7.1.1, sea: 10.7.2.1}
+    forwarding: true
+    services: [ipv4-only, distance]
+  shop:
+    description: copies its files to the store
+    networks: {town: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [ipv4-only, copy]
+    private_dirs: [/srv]
+    files:
+      /etc/lab/speed:
+        content: |
+          # Writes the speed of the last two seconds into /srv/speed.txt.
+          b=0; t=$(date +%s%N)
+          while sleep 2; do
+            n=$(ss -Htin 'dport = :7001' | sed -n 's/.*bytes_acked:\([0-9]*\).*/\1/p' | sort -n | tail -1); u=$(date +%s%N)
+            awk -v d=$((${n:-0} - b)) -v t=$(((u - t) / 1000000)) 'BEGIN {s = d * 8 / t / 1000; printf "%.1f Mbit/s\n", s < 0 ? 0 : s}' > /srv/speed.new; mv /srv/speed.new /srv/speed.txt
+            b=${n:-0}; t=$u
+          done
+
+faults:
+  small-window:
+    description: keep has a window of 20 000 bytes
+    apply:
+      - {host: store, run: "sed -i s/window=150000/window=20000/ /etc/keep/keep.conf; sleep 1; pkill -x keep; sleep 0.5; pkill -x keep; sleep 3"}
+    revert:
+      - {host: store, run: "sed -i s/window=20000/window=150000/ /etc/keep/keep.conf; pkill -x keep"}
+
+checks:
+  window-is-large-enough:
+    description: >-
+      keep has room for at least 93 000 bytes on the connection that it has now (the kernel keeps twice the room, rb). This is what decides, and
+      not the measured speed, which is lower on a slow phone. After somebody has stopped keep, it needs a moment
+    host: store
+    run: |-
+      for i in $(seq $((5 * LAB_TIMEOUT_SCALE))); do
+        n=$(ss -Htnm state established 'sport = :7001' | sed -n 's/.*,rb\([0-9]*\),.*/\1/p' | sort -n | tail -1); [ -n "$n" ] && { [ "$n" -ge 186000 ]; exit; }; sleep 1
+      done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  copy-arrives:
+    description: new bytes of the copy arrive at the store
+    host: shop
+    run: |-
+      b() { ss -Htin 'dport = :7001' | sed -n 's/.*bytes_acked:\([0-9]*\).*/\1/p' | sort -n | tail -1; }
+      for i in $(seq $((3 * LAB_TIMEOUT_SCALE))); do x=$(b); sleep 1; y=$(b); [ "${y:-0}" -gt "${x:-0}" ] && exit 0; done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  file-has-a-number:
+    description: the file has a window that keep can use
+    host: store
+    run: n=$(sed -n 's/^window=\([0-9][0-9]*\) *$/\1/p' /etc/keep/keep.conf); [ "${n:-0}" -ge 3000 ]
+    expect: {status: 0}
+  file-is-large-enough:
+    description: the number in the file is large enough for 5 Mbit/s
+    host: store
+    run: n=$(sed -n 's/^window=\([0-9][0-9]*\) *$/\1/p' /etc/keep/keep.conf); [ "${n:-0}" -ge 93000 ]
+    expect: {status: 0}
+  file-is-as-at-first:
+    description: the file still has the old number
+    host: store
+    run: cat /etc/keep/keep.conf
+    expect: {regex: "^window=20000 *$"}
