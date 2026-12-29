@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Practice: Find the fault, in a data centre · Part 6 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=641c6108ba77">
+<link rel="stylesheet" href="../../shell/app-status.css?v=641c6108ba77">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=641c6108ba77">
+<link rel="stylesheet" href="../../network-lab.css?v=641c6108ba77">
+<script src="../../theme.js?v=641c6108ba77"></script>
+<script src="../../lessons/machine/libv86.js?v=641c6108ba77"></script>
+<script type="module" src="page.mjs?v=641c6108ba77"></script>
+<script type="module" src="../../app.mjs?v=641c6108ba77"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 6: Data-centre networks</span></p>
+<article id="practice" class="lab-lesson" data-lesson="practice-6">
+<h1 aria-describedby="lesson-place">Practice: find the fault, in a data centre</h1>
+<div class="intro">
+<p>A fabric has two of almost everything. So a fault often stops nothing: the other way takes over, and nobody notices what is missing until that one fails too.</p>
+<p>Here, one thing is broken in a small data centre. The page chooses it at random from 10 faults, and all of them are faults that you know from chapters 27 to 29. Some of them stop something, and some do not. There are no points and no clock. The page is optional. It relies on chapters 17 to 19 too, and on lesson 24.3, as those chapters do.</p>
+<p>The page remembers which faults you have found, and which one you are looking for. The network itself lives in this tab only, so after a reload the page builds it again, with the same fault.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="practice-report" aria-labelledby="fault-title">
+<h2 id="fault-title" tabindex="-1">What does not work</h2>
+<blockquote data-say>The page chooses a fault when it has loaded. This needs JavaScript.</blockquote>
+<p>One thing is wrong, in one place. Find it, and mend it there.</p>
+</section>
+<figure class="net-figure">
+<figcaption class="net-caption">A weather service: its office in rack 1, its servers in rack 2, and the fabric between them</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 392" role="img" aria-label="Two spines and two leaves. Each spine has a cable to each leaf: four cables. spine1 and spine2 are AS 65200, leaf1 is AS 65010 and leaf2 is AS 65020. On lo, leaf1 has 10.255.7.1 and leaf2 has 10.255.7.2. Behind leaf1 is the office, with 10.7.1.11 to 10.7.1.22. Behind leaf2 are web1 with 10.7.2.11 and web2 with 10.7.2.12. Both also have 10.7.50.1. The inner network, number 20, joins the office with 10.7.5.10, web1 with 10.7.5.11 and web2 with 10.7.5.12."><line class="net-wire" x1="96" y1="64" x2="68" y2="136"/><line class="net-wire" x1="96" y1="64" x2="254" y2="136"/><line class="net-wire" x1="276" y1="64" x2="68" y2="136"/><line class="net-wire" x1="276" y1="64" x2="254" y2="136"/><line class="net-wire" x1="68" y1="212" x2="68" y2="240"/><line class="net-wire" x1="236" y1="212" x2="200" y2="240"/><line class="net-wire" x1="272" y1="212" x2="312" y2="240"/><line class="net-wire" x1="68" y1="300" x2="68" y2="336"/><line class="net-wire" x1="200" y1="316" x2="200" y2="336"/><line class="net-wire" x1="312" y1="316" x2="312" y2="336"/><rect class="net-box" x="50" y="26" width="92" height="38" rx="8"/><text class="net-name" x="96" y="51" text-anchor="middle">spine1</text><text class="net-addr" x="96" y="18" text-anchor="middle">AS 65200</text><rect class="net-box" x="230" y="26" width="92" height="38" rx="8"/><text class="net-name" x="276" y="51" text-anchor="middle">spine2</text><text class="net-addr" x="276" y="18" text-anchor="middle">AS 65200</text><rect class="net-box" x="22" y="136" width="92" height="38" rx="8"/><text class="net-name" x="68" y="161" text-anchor="middle">leaf1</text><text class="net-addr" x="68" y="190" text-anchor="middle">AS 65010</text><text class="net-addr" x="68" y="206" text-anchor="middle">10.255.7.1</text><rect class="net-box" x="208" y="136" width="92" height="38" rx="8"/><text class="net-name" x="254" y="161" text-anchor="middle">leaf2</text><text class="net-addr" x="254" y="190" text-anchor="middle">AS 65020</text><text class="net-addr" x="254" y="206" text-anchor="middle">10.255.7.2</text><rect class="net-box" x="16" y="240" width="104" height="38" rx="8"/><text class="net-name" x="68" y="265" text-anchor="middle">office</text><text class="net-addr" x="68" y="294" text-anchor="middle">10.7.1.11 to .22</text><rect class="net-box" x="154" y="240" width="92" height="38" rx="8"/><text class="net-name" x="200" y="265" text-anchor="middle">web1</text><text class="net-addr" x="200" y="294" text-anchor="middle">10.7.2.11</text><text class="net-addr" x="200" y="310" text-anchor="middle">10.7.50.1</text><rect class="net-box" x="266" y="240" width="92" height="38" rx="8"/><text class="net-name" x="312" y="265" text-anchor="middle">web2</text><text class="net-addr" x="312" y="294" text-anchor="middle">10.7.2.12</text><text class="net-addr" x="312" y="310" text-anchor="middle">10.7.50.1</text><rect class="net-switch" x="10" y="336" width="352" height="28" rx="14"/><text class="net-label" x="186" y="355" text-anchor="middle">inner network, number 20</text><text class="net-addr" x="68" y="382" text-anchor="middle">10.7.5.10</text><text class="net-addr" x="200" y="382" text-anchor="middle">10.7.5.11</text><text class="net-addr" x="312" y="382" text-anchor="middle">10.7.5.12</text></svg>
+</figure>
+<details class="practice-part" open><summary><h2>The plan</h2></summary>
+<p>This is how the network is when everything works. Compare it with what you find.</p>
+<ul class="practice-plan">
+<li><strong>The cables of the fabric:</strong> the one between spine1 and leaf2 is 10.7.12.0/24, first the spine and then the leaf. The spine has the address that ends in .1, and the leaf the one that ends in .2, each with /24.</li>
+<li><strong>spine1 and spine2:</strong> AS 65200, both. <code>eth0</code> leads to leaf1, and <code>eth1</code> to leaf2.</li>
+<li><strong>leaf1:</strong> AS 65010. <code>eth0</code> is 10.7.1.1/24 in rack 1, <code>eth1</code> leads to spine1, and <code>eth2</code> to spine2. On <code>lo</code> it has its own address, 10.255.7.1/32.</li>
+<li><strong>leaf2:</strong> AS 65020. <code>eth0</code> is 10.7.2.1/24 in rack 2, <code>eth1</code> leads to spine1, and <code>eth2</code> to spine2. On <code>lo</code> it has its own address, 10.255.7.2/32.</li>
+<li><strong>web1 and web2:</strong> AS 65060, both. They have 10.7.2.11/24 and 10.7.2.12/24, and a default route to 10.7.2.1. Each has the shared address 10.7.50.1/24 on <code>lo</code>, and announces it to leaf2. nginx gives the forecast at port 80.</li>
+<li><strong>office:</strong> stands for twelve computers, 10.7.1.11/24 to 10.7.1.22/24, with a default route to 10.7.1.1.</li>
+<li><strong>Sessions:</strong> each spine has one with each leaf, and leaf2 has one with each server. All routes of the spines and leaves to other networks come from BGP. Nobody has typed one.</li>
+<li><strong>Equally good ways</strong> are all used. So each leaf sends through both spines, and leaf2 shares the visitors out between the two servers.</li>
+<li><strong>The inner network</strong> is 10.7.5.0/24, with the number 20. It is one network in both racks, and the forecasters put new forecasts on the servers through it. The office has 10.7.5.10 there, web1 has 10.7.5.11 and web2 has 10.7.5.12, all on <code>eth1</code>. On each leaf, the switch <code>br20</code> joins two ports: <code>eth3</code>, which leads to the hosts of the rack, and the tunnel <code>vxlan20</code>. The tunnel begins and ends at the own addresses of the leaves. The route target is 65000 and 20 on both leaves.</li>
+</ul>
+<p>No host has a firewall, and no server has a watch as in <a href="../../lessons/29-3/">lesson 29.3</a>. The files of BIRD are in <code>/etc/bird</code>:</p>
+<ul class="practice-plan">
+<li>On every host with BIRD, one file for each neighbour. This is <code>leaf2.conf</code> on spine1:<pre class="code-block practice-code">local as 65200;
+neighbor 10.7.12.2 as 65020;
+ipv4 { import all; export all; };</pre></li>
+<li>On the leaves, <code>ways.conf</code> and <code>net20.conf</code>:<pre class="code-block practice-code">merge paths on;</pre><pre class="code-block practice-code">vni 20;
+route target (rt, 65000, 20);</pre></li>
+</ul>
+<p>BIRD reads a file again with the first command. After a change of <code>net20.conf</code>, it needs the second one too, as in <a href="../../lessons/28-2/">lesson 28.2</a>:</p>
+<pre class="code-block practice-code">birdc configure</pre>
+<pre class="code-block practice-code">birdc restart net20</pre>
+<p><strong>What should work:</strong></p>
+<ul class="practice-plan">
+<li>All twelve computers of the office get the forecast. Some get it from web1, and the others from web2. On the office:<pre class="code-block practice-code">curl -K /etc/twelve</pre></li>
+<li>The office reaches both servers in the inner network. On the office:<pre class="code-block practice-code">ping -c 1 10.7.5.11
+ping -c 1 10.7.5.12</pre></li>
+<li>Both spines share the work. Each leaf has two ways to the other rack. On leaf1 and leaf2:<pre class="code-block practice-code">ip route</pre></li>
+</ul>
+</details>
+<details class="practice-part" open><summary><h2>The order of checking</h2></summary>
+<p>Begin with what somebody says, and find out which part of the plan it needs. Then go through these points in this order. Tick what is good, so that you know how far you are.</p>
+<ol class="practice-order">
+<li><label><input type="checkbox" data-note="link"> <strong>Link.</strong></label> Is every interface on (<a href="../../lessons/27-3/">lesson 27.3</a>)?</li>
+<li><label><input type="checkbox" data-note="address"> <strong>Address.</strong></label> Does each end of a cable have the address of the plan (<a href="../../lessons/27-1/">lesson 27.1</a>)?</li>
+<li><label><input type="checkbox" data-note="session"> <strong>Session.</strong></label> Does each host with BIRD have a session with every neighbour (<a href="../../lessons/27-1/">lesson 27.1</a>, <a href="../../lessons/29-1/">lesson 29.1</a>)? A session needs the right address and the right AS number at both ends.</li>
+<li><label><input type="checkbox" data-note="route"> <strong>Route.</strong></label> Does each leaf use all its equally good ways (<a href="../../lessons/27-2/">lesson 27.2</a>)? Did somebody type a route (<a href="../../lessons/27-3/">lesson 27.3</a>)?</li>
+<li><label><input type="checkbox" data-note="tunnel"> <strong>Tunnel ends.</strong></label> Does each leaf have its own address, and does the other leaf have a route to it (<a href="../../lessons/28-1/">lesson 28.1</a>)?</li>
+<li><label><input type="checkbox" data-note="network"> <strong>Inner network.</strong></label> Does each leaf take the news of the other (<a href="../../lessons/28-2/">lesson 28.2</a>)? Are the ports in the switch (<a href="../../lessons/4-1/">lesson 4.1</a>)?</li>
+<li><label><input type="checkbox" data-note="service"> <strong>Service.</strong></label> Does each server have the shared address with the right prefix (<a href="../../lessons/29-2/">lesson 29.2</a>)? Does it give its page (<a href="../../lessons/29-3/">lesson 29.3</a>)?</li>
+</ol>
+</details>
+<section class="project-bench" aria-labelledby="bench-title">
+<h2 id="bench-title">The hosts</h2>
+<div class="term" id="term-practice" data-terminal="practice"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-hint>Hint</button> <button type="button" data-reset-network>Reset network</button> <button type="button" data-another>Another fault</button></div>
+<div role="log" aria-label="Hints" data-hint-box hidden><ol class="practice-hints" data-hints></ol></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-answer>Give up, and show the answer</button></p>
+<p>BIRD needs some seconds after a change. Check waits for it, so it takes a little longer here than on other pages. Reset network builds the network again with the same fault.</p>
+</section>
+<section aria-labelledby="found-title">
+<h2 id="found-title">The faults you have found</h2>
+<p data-count role="status">None yet.</p>
+<details class="step-more" data-found hidden><summary>Show them</summary><ul data-found-list></ul></details>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Practice done.</strong> You found all 10 faults, from a cable to a page.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this practice again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","note":"Shows whether an interface is on, turns it on or off, and puts it into a switch."},{"page":"ip-address.8","note":"Shows, adds and takes away addresses."},{"page":"ip-route.8","note":"Shows the routes, and adds and takes them away."},{"page":"bird.8","note":"birdc talks to BIRD while BIRD runs. This page is about version 2.0.12."},{"page":"bridge.8","note":"Shows the ports of a switch, and which hardware address is where."},{"page":"ping.8","note":"Asks a host for a reply."},{"page":"traceroute.1","note":"Shows the routers on the way."},{"page":"tcpdump.8","note":"Shows the packets that a host sends and gets."},{"page":"curl.1","note":"Asks a web server for a page, and says what went wrong."},{"page":"nginx.8","note":"The web server: starts it, and looks for mistakes in its settings."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../lessons/29-task/">Chapter 29 task: A service in two cities</a><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages, and BIRD 2.20.1, in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software on this page</a> <a href="../../bird-evpn/NOTICE.txt">Licence and source of BIRD 2.20.1</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

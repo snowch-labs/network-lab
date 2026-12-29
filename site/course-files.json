@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "0f0b0d813900a4a302a29da094acb73f79dd583790966868d15f9c0554ed4b8e",
+ "id": "14072a12b9edfc19d861c0d532f01cd685baab2d84d3d54f10bbe18bd4026eed",
  "runtime": null,
- "bytes": 58651171,
+ "bytes": 58707418,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -266,8 +266,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 32292,
-   "sha256": "19c52ede1e54d9529dda4810357eb35d01a275a6c1974c0cb72781804efd403b"
+   "bytes": 32385,
+   "sha256": "1b0644d2cc0f2b1868a77a94d13d6496fa683746da35dab8e000e8e797463ebb"
   },
   {
    "path": "lab.mjs",
@@ -3690,6 +3690,11 @@
    "sha256": "e2d449079af0f00258dde9f1368b4906e61a9950683f71b47ac2f00029690de4"
   },
   {
+   "path": "networks/practice-data-centre.tar.gz",
+   "bytes": 19242,
+   "sha256": "7a36933b92a2b7e3284c42eecce1c1201602a63e4db932b97b6f82a6ec92216a"
+  },
+  {
    "path": "networks/practice-office.tar.gz",
    "bytes": 16763,
    "sha256": "ca9c18b6eacfa924152f2c09e9b12e45201cfc5a27f9ea0eefba5b3f1464c387"
@@ -4228,6 +4233,21 @@
    "path": "practice.mjs",
    "bytes": 21879,
    "sha256": "5b17955e62a098110136d9bd645902e10f35b7d5ffa7ca86ee28f31f49582f64"
+  },
+  {
+   "path": "practice/find-the-fault-data-centre/index.html",
+   "bytes": 16409,
+   "sha256": "11d57919b93fb332022a3cdc9caa47a704e30a7df39df7e20c76eda327acf065"
+  },
+  {
+   "path": "practice/find-the-fault-data-centre/page.mjs",
+   "bytes": 229,
+   "sha256": "30cb08fd426cc86452cfb3b726ecd0618049ca32b76d359b5ef8b74cf3618906"
+  },
+  {
+   "path": "practice/find-the-fault-data-centre/practice-faults.mjs",
+   "bytes": 20274,
+   "sha256": "6895f28dc03197066ad4ff50275dddf2fb6d17ff346e085f25a95c1b8f104ddf"
   },
   {
    "path": "practice/find-the-fault-programs/index.html",
