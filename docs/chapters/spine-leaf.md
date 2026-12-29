@@ -349,7 +349,7 @@ traceroute to 10.0.2.11 (10.0.2.11), 30 hops max, 60 byte packets
 >    ip route
 >    ```
 
-For the reviewer: in 1 the ways to 10.0.2.16 and 10.0.2.18 pass spine2, and the others spine1. Linux mixes a secret number into its choice. It is part of the saved machine, so every learner sees the same, until somebody builds a new machine. That all eight then pass the same spine happens about once in 128 times, and the steps file would notice. In 2 there is one way, straight to leaf2.
+For the reviewer: in 1 the ways to some of the servers pass spine1, and the others spine2. Linux mixes a secret number into its choice. It is part of the saved machine, so every learner sees the same, until somebody builds a new machine. That all eight then pass the same spine happens about once in 128 times, and the steps file would notice. In 2 there is one way, straight to leaf2.
 
 ### Fix the network and check it (scenario `fabric-idle-spine`, fault `one-way`)
 
@@ -786,7 +786,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 - **27.2** Refused: the file alone, and a route with both ways typed by hand. Accepted: BIRD started again in place of `birdc configure`.
 - **27.3** Refused: another typed route on leaf1 or on spine1, though the ping then works, and the cable turned on.
 - **Task** Accepted: the four repairs. Refused: each of them left out, one at a time or not loaded; an address or a file changed on spine2 or leaf3 so that the wrong address of leaf3 fits.
-- **Which spine a pair of addresses gets.** Three starts of the same saved machine gave the same spine for each of the eight servers. So it depends on the machine that the site has, and not on the learner.
+- **Which spine a pair of addresses gets.** Three starts of the same saved machine gave the same spine for each of the eight servers. The next machine (with the programs of chapters 13 and 24) gave another split. So it depends on the machine that the site has, and not on the learner. All steps passed on both machines.
 - **Memory.** With the whole fabric up, `free` shows 23 of 95 MB available.
 
 **The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above.
