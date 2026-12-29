@@ -50,7 +50,7 @@ services:
     check: 'ss -lnt "sport = :80" | grep -q LISTEN'
   archive:
     description: nginx with the film, which has no content but its length. The server sends 4 Mbit/s into link-3
-    start: 'tc qdisc replace dev eth0 root tbf rate 4mbit burst 8k latency 300ms; mkdir -p /var/log/nginx && truncate -s 1G /srv/www/film && nginx; setsid socat TCP4-LISTEN:8001,bind=127.0.0.1,reuseaddr,fork EXEC:"sh /etc/lab/list" >/dev/null 2>&1 </dev/null &'
+    start: 'tc qdisc replace dev eth0 root tbf rate 4mbit burst 8k latency 300ms; mkdir -p /var/log/nginx && truncate -s 1G /srv/www/film && printf "A film of the archive, 1931\n" > /srv/list && for i in 1 2 3 4 5 6 7 8 9 10 11 12 13; do cat /srv/list /srv/list > /srv/list.new && mv /srv/list.new /srv/list; done; nginx; setsid socat TCP4-LISTEN:8001,bind=127.0.0.1,reuseaddr,fork EXEC:"sh /etc/lab/list" >/dev/null 2>&1 </dev/null &'
     stop: 'pkill nginx; pkill socat; tc qdisc del dev eth0 root'
     check: 'ss -lnt "sport = :80" | grep -q LISTEN'
   load:
@@ -84,12 +84,12 @@ hosts:
           }
       /etc/lab/list:
         content: |
-          # The program behind /list: it works for three seconds, and then sends the list. No endless program with a pipe here, such as
-          # yes: socat lets its programs ignore a broken pipe, so one of them would go on for ever after each request.
+          # The program behind /list: it works for three seconds, and then sends the list, which is a file. A program that
+          # writes it line by line makes the first byte late too, because nginx waits for a full buffer: 30 seconds on a slow computer.
           while read -r line; do [ ${#line} -le 1 ] && break; done
           sleep 3
-          printf 'HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 224000\r\n\r\n'
-          awk 'BEGIN {for (i = 0; i < 8000; i++) print "A film of the archive, 1931"}'
+          printf 'HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 229376\r\n\r\n'
+          cat /srv/list
   r2:
     description: a router of the provider, with a relay
     networks: {link-2: 10.7.2.2, link-3: 10.7.3.1}
