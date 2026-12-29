@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>18.2 The session is Active · Chapter 18 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=109a402084d3">
+<link rel="stylesheet" href="../../shell/app-status.css?v=109a402084d3">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=109a402084d3">
+<link rel="stylesheet" href="../../network-lab.css?v=109a402084d3">
+<script src="../../theme.js?v=109a402084d3"></script>
+<script src="../machine/libv86.js?v=109a402084d3"></script>
+<script type="module" src="lesson.mjs?v=109a402084d3"></script>
+<script type="module" src="../../app.mjs?v=109a402084d3"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/bgp-sessions/">Chapter 18: BGP sessions</a> <span>Lesson 2 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="bgp-sessions-2">
+<h1 aria-describedby="lesson-place">18.2 The session is Active</h1>
+<div class="intro">
+<p>r1 and r2 belong to two owners. They should tell each other about their networks over a BGP session. Nobody has typed a route.</p><p>On r1, BIRD gives the state of this session in one word: <strong>Active</strong>. The pc sends one ping to the server.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two networks, and a session that is Active</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 224" role="img" aria-label="The pc, r1 and r2 are in a line, and the server is below r2. The pc has 10.0.1.10, and is behind eth0 of r1. r1 is AS 65001, with 10.0.12.1 on eth1, towards r2. r2 is AS 65002, with 10.0.12.2 on eth1, towards r1. The server is behind eth0 of r2, and has 10.0.2.10."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="116" x2="354" y2="150"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><rect class="net-box" x="308" y="150" width="92" height="40" rx="8"/><text class="net-name" x="354" y="176" text-anchor="middle">server</text><text class="net-addr" x="354" y="214" text-anchor="middle">10.0.2.10</text><text class="net-addr" x="206" y="88" text-anchor="middle">AS 65001</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.12.1</text><text class="net-addr" x="354" y="88" text-anchor="middle">AS 65002</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.12.2</text><text class="net-label" x="156" y="60" text-anchor="end">eth0</text><text class="net-label" x="256" y="60" text-anchor="start">eth1</text><text class="net-label" x="304" y="34" text-anchor="end">eth1</text><text class="net-label" x="362" y="132" text-anchor="start">eth0</text></svg>
+<pre class="net-command code-form"><span class="net-on">on the pc:</span> ping -c 1 10.0.2.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does ping print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">64 bytes from 10.0.2.10: icmp_seq=1 ttl=62</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">From 10.0.1.1 icmp_seq=1 Destination Net Unreachable</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Only <code class="choice-output">1 packets transmitted, 0 received</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> <em>Active</em> sounds good, but it means that r1 is still trying. There is no session, so r1 has no route to the server's network, and says so.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> <em>Active</em> means that r1 is still trying. There is no session, so r1 has no route to the server's network, and says so.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> No session is half up. Before it is up, no route goes either way. So r1 has no route to the server's network, and says so.</template>
+<template data-feedback=""><strong>The answer is B.</strong> <em>Active</em> means that r1 is still trying. There is no session, so r1 has no route to the server's network, and says so.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
+From 10.0.1.1 icmp_seq=1 Destination Net Unreachable
+
+--- 10.0.2.10 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms</pre><p>The answer comes from 10.0.1.1, which is r1. It has no route to 10.0.2.0/24, because it could learn it only from r2.</p><p>This is the session on r1:</p><pre class="code-block code-form">birdc show protocols</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="What birdc prints">r2         BGP        ---        start  05:12:59.822  Active        Socket: Connection refused</pre><p>The page leaves out the lines above it. In the column <em>State</em>, <em>start</em> means: not up yet. The next word says how far r1 has got:</p><div class="table-box"><table>
+<thead><tr><th>Word</th><th>What the router is doing</th></tr></thead>
+<tbody>
+<tr><td><em>Idle</em></td><td>It does not call. Its own link is off, or it waits a little after an error. When <em>Idle</em> stays and there is no message, look at the address in the file: it is this router's own, or on none of its networks.</td></tr>
+<tr><td><em>Connect</em></td><td>It has called the neighbour, and waits for an answer.</td></tr>
+<tr><td><em>Active</em></td><td>It is between two calls. It will call again soon, and it takes a call from the neighbour.</td></tr>
+<tr><td><em>OpenSent</em>, <em>OpenConfirm</em></td><td>They are connected, and compare their numbers. This is over so fast that you rarely see it.</td></tr>
+<tr><td><em>Established</em></td><td>The session is up. Only now do they tell each other about their networks.</td></tr>
+</tbody>
+</table></div><p>A session that does not come up goes round between the first three words. In this lab, BIRD calls every second or two. Without these settings it can wait for some minutes.</p><p><strong>The message says why there is no session:</strong></p><div class="table-box"><table>
+<thead><tr><th>Message</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td><em>Socket: Connection refused</em></td><td>A host has this address, but no program there waits for BGP.</td></tr>
+<tr><td><em>Socket: No route to host</em></td><td>Nobody on the link answers for this address.</td></tr>
+<tr><td><em>Socket: Connection closed</em> or <em>Connection reset by peer</em></td><td>A program answered and hung up. Does the neighbour's file have the address of this router?</td></tr>
+<tr><td><em>Error: Neighbor lost</em></td><td>The router's own link is off.</td></tr>
+<tr><td><em>BGP Error:</em> and more words</td><td>This router ended the session, and this is its reason.</td></tr>
+<tr><td><em>Received:</em> and more words</td><td>The neighbour ended the session, and this is its reason.</td></tr>
+</tbody>
+</table></div><p>Here r1 says <em>Connection refused</em>. r2 is there, but BIRD does not run on it.</p><h3>Watch for</h3><p>The message stays until the next one comes, so it can be some seconds old.</p>
+<p class="takeaway"><strong>Remember:</strong> <em>Active</em> is not up. Only <em>Established</em> brings routes.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On r2, ask BIRD about the session:<pre class="code-block code-form">birdc show protocols</pre><p>birdc finds no BIRD to talk to, so BIRD does not run on r2.</p></li>
+<li>On r1, turn the link to r2 off, look at the session, and turn the link on again. Which word does r1 say while the link is off?<pre class="code-block code-form">ip link set eth1 down</pre><pre class="code-block code-form">birdc show protocols</pre><pre class="code-block code-form">ip link set eth1 up</pre></li>
+<li>On r2, start BIRD. Count to five, and look at r1 once more. Does the ping from the pc get through now?<pre class="code-block code-form">bird</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 224" role="img" aria-label="The pc, r1 and r2 are in a line, and the server is below r2. The pc has 10.7.1.10, and is behind eth0 of r1. r1 is AS 65010, with 10.7.12.1 on eth1, towards r2. r2 is AS 65020, with 10.7.12.2 on eth1, towards r1. The server is behind eth0 of r2, and has 10.7.2.10."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="116" x2="354" y2="150"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><rect class="net-box" x="308" y="150" width="92" height="40" rx="8"/><text class="net-name" x="354" y="176" text-anchor="middle">server</text><text class="net-addr" x="354" y="214" text-anchor="middle">10.7.2.10</text><text class="net-addr" x="206" y="88" text-anchor="middle">AS 65010</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.12.1</text><text class="net-addr" x="354" y="88" text-anchor="middle">AS 65020</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.12.2</text><text class="net-label" x="156" y="60" text-anchor="end">eth0</text><text class="net-label" x="256" y="60" text-anchor="start">eth1</text><text class="net-label" x="304" y="34" text-anchor="end">eth1</text><text class="net-label" x="362" y="132" text-anchor="start">eth0</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The pc gets no reply from the server. BIRD runs on both routers this time, and the link works, but the session does not come up.</p><p><strong>Should work:</strong> r1 and r2 have a session, with the addresses in the picture, and the pc gets a reply from 10.7.2.10.</p>
+<ol class="step-how">
+<li>On both routers, look at the session. The two messages are not the same. Compare them with the list in step 3 of this lesson:<pre class="code-block code-form">birdc show protocols</pre></li>
+<li>Read the file on the router that you suspect:<pre class="code-block code-form">cat /etc/bird/bgp.conf</pre></li>
+<li>Mend it, and let BIRD read the file again:<pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/bgp.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 18.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/bgp-sessions/">Back to Chapter 18</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"c","note":"ping -c 1 sends one ping."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."},{"page":"ip-link.8","anchor":"description","note":"ip link set turns an interface on or off."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../18-1/">18.1 Three firms at one exchange</a><a rel="next" href="../18-3/">18.3 Only one router announces</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

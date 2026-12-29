@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task Five routers from one plan · Chapter 17 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=6a1bd64460ae">
+<link rel="stylesheet" href="../../shell/app-status.css?v=6a1bd64460ae">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=6a1bd64460ae">
+<link rel="stylesheet" href="../../network-lab.css?v=6a1bd64460ae">
+<script src="../../theme.js?v=6a1bd64460ae"></script>
+<script src="../machine/libv86.js?v=6a1bd64460ae"></script>
+<script type="module" src="lesson.mjs?v=6a1bd64460ae"></script>
+<script type="module" src="../../app.mjs?v=6a1bd64460ae"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ospf/">Chapter 17: OSPF inside one network</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ospf-task">
+<h1 aria-describedby="lesson-place">Task Five routers from one plan</h1>
+<div class="intro">
+<p>A firm has five routers. They should find all their routes with OSPF. Somebody set r1 up, and copied its file to the other routers. Then this person had to change the names and numbers on each one, and did not get everything right.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The plan: five routers, and the cost of each link</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 410" role="img" aria-label="Five routers in a ring. The pc, at 10.7.1.10, is behind r1, and the server, at 10.7.5.10, is behind r5. One way from r1 to r5 goes through r2: the link from r1 to r2 costs 10, and the one from r2 to r5 costs 100. The other way goes through r3 and r4, and its three links cost 10 each."><line class="net-wire" x1="58" y1="94" x2="58" y2="170"/><line class="net-wire" x1="354" y1="94" x2="354" y2="170"/><line class="net-wire" x1="104" y1="178" x2="170" y2="146"/><line class="net-wire" x1="242" y1="146" x2="308" y2="178"/><line class="net-wire" x1="58" y1="210" x2="58" y2="310"/><line class="net-wire" x1="104" y1="330" x2="308" y2="330"/><line class="net-wire" x1="354" y1="210" x2="354" y2="310"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.5.10</text><rect class="net-box" x="12" y="170" width="92" height="40" rx="8"/><text class="net-name" x="58" y="196" text-anchor="middle">r1</text><rect class="net-box" x="308" y="170" width="92" height="40" rx="8"/><text class="net-name" x="354" y="196" text-anchor="middle">r5</text><rect class="net-box" x="160" y="106" width="92" height="40" rx="8"/><text class="net-name" x="206" y="132" text-anchor="middle">r2</text><rect class="net-box" x="12" y="310" width="92" height="40" rx="8"/><text class="net-name" x="58" y="336" text-anchor="middle">r3</text><rect class="net-box" x="308" y="310" width="92" height="40" rx="8"/><text class="net-name" x="354" y="336" text-anchor="middle">r4</text><text class="net-label" x="120" y="150" text-anchor="end">cost 10</text><text class="net-label" x="292" y="150" text-anchor="start">cost 100</text><text class="net-label" x="66" y="264" text-anchor="start">cost 10</text><text class="net-label" x="206" y="322" text-anchor="middle">cost 10</text><text class="net-label" x="346" y="264" text-anchor="end">cost 10</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: make the network as planned</h2>
+<p data-fix-goal>This is the plan. Each link has the same cost at both ends:</p><div class="table-box"><table>
+<thead><tr><th>Link</th><th>Interfaces</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>r1 to r2</td><td>eth1 on r1, eth0 on r2</td><td>10</td></tr>
+<tr><td>r2 to r5</td><td>eth1 on r2, eth1 on r5</td><td>100</td></tr>
+<tr><td>r1 to r3</td><td>eth2 on r1, eth0 on r3</td><td>10</td></tr>
+<tr><td>r3 to r4</td><td>eth1 on r3, eth0 on r4</td><td>10</td></tr>
+<tr><td>r4 to r5</td><td>eth1 on r4, eth0 on r5</td><td>10</td></tr>
+</tbody>
+</table></div><p>On every link, a hello goes out every second, and the dead time is 4 seconds. The networks of the pc and of the server have only hosts. r1 is right as it is.</p>
+<p><strong>Done when:</strong> every router has the neighbours and the costs of the plan. The pc reaches the server through r3 and r4, and the replies come back the same way.</p>
+<h3>Where to look</h3>
+<ul>
+<li>Whether BIRD runs: <a href="../17-1/">17.1 One ping, how many replies?</a></li>
+<li>Neighbours, and the file: <a href="../17-2/">17.2 Three routers, and nobody typed a route</a></li>
+<li>Costs: <a href="../17-3/">17.3 Two ways to one server</a></li>
+<li>Times: <a href="../17-4/">17.4 A link fails far away</a></li>
+</ul>
+<p>If you want to begin again, choose <strong>Reset network</strong>.</p>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Make the network as planned">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find an option in the manual</h2>
+<p>A new colleague should be able to look at everything on these routers with <code>birdc</code>, but not change anything by mistake.</p><p><strong>Which option do you give birdc for this?</strong> Type it as the manual writes it.</p><p>The answer is in the manual page that BIRD and birdc share, under <code>OPTIONS</code>:</p><pre class="code-block code-form">man bird</pre>
+<form class="term-form"><label for="question-word">The option</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the option</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 17 done.</strong> You have brought up OSPF on five routers, and you can read who is whose neighbour and which way a packet takes.</p><a class="button primary" href="../../chapters/ospf/">Back to Chapter 17</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bird.8","anchor":"options","note":"The option that part 2 asks for stands in this section."},{"page":"traceroute.1","anchor":"description","note":"traceroute -n -q 1 -w 1 shows the routers on the way to an address."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../17-4/">17.4 A link fails far away</a><a rel="next" href="../../chapters/ospf/">Chapter 17 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

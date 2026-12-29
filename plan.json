@@ -73,7 +73,7 @@
     {
      "folder": "ipv6",
      "title": "IPv6",
-     "summary": "Use IPv6 addresses on a link and through a router, and see what replaces ARP."
+     "summary": "Use IPv6 addresses on a link and through a router, and see how hosts find each other."
     }
    ]
   },
@@ -125,7 +125,7 @@
     {
      "folder": "ospf",
      "title": "OSPF inside one network",
-     "summary": "Let routers share their links, and see the shortest paths that they choose."
+     "summary": "Let routers tell each other about their networks, and trace the way that a packet takes."
     },
     {
      "folder": "bgp-sessions",
@@ -171,7 +171,7 @@
     {
      "folder": "tunnels",
      "title": "Tunnels",
-     "summary": "Carry one network inside another with GRE, WireGuard and VXLAN."
+     "summary": "Join two places over a network that somebody else runs, with GRE, WireGuard, VXLAN and SSH."
     },
     {
      "folder": "traffic-control",

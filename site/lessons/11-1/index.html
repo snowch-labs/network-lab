@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>11.1 Read an IPv6 address · Chapter 11 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=216b1a59bc97">
+<link rel="stylesheet" href="../../shell/app-status.css?v=216b1a59bc97">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=216b1a59bc97">
+<link rel="stylesheet" href="../../network-lab.css?v=216b1a59bc97">
+<script src="../../theme.js?v=216b1a59bc97"></script>
+<script src="../machine/libv86.js?v=216b1a59bc97"></script>
+<script type="module" src="lesson.mjs?v=216b1a59bc97"></script>
+<script type="module" src="../../app.mjs?v=216b1a59bc97"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ipv6/">Chapter 11: IPv6</a> <span>Lesson 1 of 7</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ipv6-1">
+<h1 aria-describedby="lesson-place">11.1 Read an IPv6 address</h1>
+<div class="intro">
+<p>The printer has an IPv6 address. This kind of address is newer than 10.0.1.20, and much longer. On the printer's label it is written in full:</p>
+<pre class="output output-fixed">2001:<wbr>0db8:<wbr>0000:<wbr>0001:<wbr>0000:<wbr>0000:<wbr>0005:<wbr>0020</pre>
+<p>These are eight groups of four digits. Nobody likes to type that. So Linux leaves out zeros that it does not need, and writes <code>::</code> in place of groups that are only zeros.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">A pc and a printer on one network</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 98" role="img" aria-label="A pc and a printer on one network. The pc has 2001:db8:0:1::10."><line class="net-wire" x1="104" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">printer</text><text class="net-label" x="206" y="34" text-anchor="middle">lan</text><text class="net-addr" x="12" y="88" text-anchor="start">2001:db8:0:1::10</text></svg>
+<pre class="net-command code-form"><span class="net-on">on printer:</span> ip -6 addr</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">How does Linux write this address?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">inet6 2001:db8::1::5:20/64</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">inet6 2001:db8:0:1::5:2/64</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">inet6 2001:db8:0:1::5:20/64</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The two colons can stand only once in an address. With two of them, nobody could tell how many groups each one stands for. So the single group of zeros after <em>db8</em> stays, as a 0.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> Only zeros at the front of a group can go. The group <em>0020</em> is 20. If its last zero went too, it would be another number, as with 20 and 2.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> Zeros at the front of a group go, and the two colons stand once, for the longest run of zeros. The single group of zeros after <em>db8</em> stays, as a 0.</template>
+<template data-feedback=""><strong>The answer is C.</strong> Zeros at the front of a group go, and the two colons stand once, for the longest run of zeros. The single group of zeros after <em>db8</em> stays, as a 0.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the printer, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">1: lo: &lt;LOOPBACK,UP,LOWER_UP&gt; mtu 65536 state UNKNOWN qlen 1000
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: eth0@if4: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 state UP qlen 1000
+    inet6 2001:db8:0:1::5:20/64 scope global
+       valid_lft forever preferred_lft forever
+    inet6 fe80::aff:fe00:120/64 scope link
+       valid_lft forever preferred_lft forever</pre><p>With <code>-6</code>, the command <em>ip addr</em> shows only IPv6. You have seen the word <em>inet6</em> before: it stands in front of each IPv6 address.</p>
+<h3>An IPv6 address has eight groups</h3>
+<p>A colon stands between them. Each group is a number of up to four hexadecimal digits: 0 to 9 and <em>a</em> to <em>f</em>, as in a hardware address.</p>
+<h3>To shorten an address</h3>
+<ol>
+<li>Leave out the zeros at the front of each group: <em>0db8</em> is <em>db8</em>, and <em>0000</em> is 0.</li>
+<li>Write <code>::</code> in place of the longest run of groups that are 0. Do this once.</li>
+</ol>
+<p><strong>To read a short one,</strong> count the groups that are there. Here there are six: 2001, db8, 0, 1, 5 and 20. Eight are needed, so <code>::</code> stands for two groups of zeros.</p>
+<h3>The prefix works as before</h3>
+<p>It counts bits, and a group has 16 of them. So <code>/64</code> means that the first four groups name the network, and the other four the host. Most networks with IPv6 have this prefix.</p>
+<h3>The other two addresses</h3>
+<p>The address <code>::1</code> is seven groups of zeros and a 1. It is the host itself, as 127.0.0.1 is. The one that begins with <em>fe80</em> is in lesson 11.2.</p>
+<h3>Why are the addresses so long?</h3>
+<p>IPv4 has about four thousand million addresses, and there are more devices than that. IPv6 has so many that a single office network has more of them than all of IPv4.</p>
+<h3>Watch for</h3>
+<p><em>2001:db8:0:1:5::20</em> looks nearly the same, and is another address. There, the zeros stand after the 5.</p>
+<p class="takeaway"><strong>Remember:</strong> an address has eight groups, and <code>::</code> stands once for groups that are only zeros.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt>scope host</dt><dd>The address works only inside this host.</dd>
+<dt>scope link</dt><dd>It works only on this link. See 11.2.</dd>
+<dt>scope global</dt><dd>It can be used from other networks too. See 11.4.</dd>
+<dt>valid_lft, preferred_lft</dt><dd>How long the address may be used. <em>Forever</em> means that somebody has set it by hand, or that Linux made it for this link. See 11.5.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>From the pc, ping the printer with its address in full. How does ping write it?
+<pre class="code-block code-form">ping -c 1 2001:<wbr>0db8:<wbr>0000:<wbr>0001:<wbr>0000:<wbr>0000:<wbr>0005:<wbr>0020</pre></li>
+<li>Give the pc a second address, typed in full. What will Linux make of it? Then look.
+<pre class="code-block code-form">ip addr add 2001:<wbr>0db8:<wbr>0000:<wbr>0001:<wbr>0000:<wbr>0000:<wbr>0000:<wbr>0033/64 dev eth0</pre>
+<pre class="code-block code-form">ip -6 addr</pre></li>
+<li>Try to ping with <code>::</code> twice. What does ping say?
+<pre class="code-block code-form">ping -c 1 2001:db8::1::5:20</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 98" role="img" aria-label="A pc and a server on one network. The pc has 2001:db8:7:1::10. The server has a label with its address."><line class="net-wire" x1="104" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-label" x="206" y="34" text-anchor="middle">lan</text><text class="net-addr" x="12" y="88" text-anchor="start">2001:db8:7:1::10</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The server has a label with its address in full:</p>
+<pre class="output output-fixed">2001:<wbr>0db8:<wbr>0007:<wbr>0001:<wbr>0000:<wbr>0000:<wbr>0003:<wbr>0080</pre>
+<p>Somebody shortened this address, and typed it into the server. Now the pc does not find the server: ping says <em>Address unreachable</em>, because no host on the network has this address.</p>
+<p><strong>Should work:</strong> on the pc, this gets a reply:</p><pre class="code-block code-form">ping -c 1 2001:<wbr>0db8:<wbr>0007:<wbr>0001:<wbr>0000:<wbr>0000:<wbr>0003:<wbr>0080</pre><p>The server has no other address beside this one, except the one that begins with <em>fe80</em>.</p>
+<ol class="step-how">
+<li>On the server, look at the address that it has. Which groups do its two colons stand for?
+<pre class="code-block code-form">ip -6 addr</pre></li>
+<li>Take the wrong address away, and add the right one:
+<pre class="code-block code-form">ip addr del ADDRESS/64 dev eth0</pre><pre class="code-block code-form">ip addr add ADDRESS/64 dev eth0</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 11.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/ipv6/">Back to Chapter 11</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-address.8","anchor":"description","note":"ip addr with -6 shows the IPv6 addresses of this host."},{"page":"ip-address.8","anchor":"examples","note":"Examples of how an address is added and taken away."},{"page":"ping.8","anchor":"c","note":"ping -c 1 sends one request."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/ipv6/">Chapter 11 lessons</a><a rel="next" href="../11-2/">11.2 Hosts that nobody gave an address</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
