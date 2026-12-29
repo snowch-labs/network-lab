@@ -340,8 +340,9 @@ with a wrong address announces a wrong network. A pc on two networks sends a pin
 
 ## Part 3: Connections
 
-Project (optional): **Find out why a download is slow.** A client, a server and three links, one
-of which has loss and one a long delay: measure, find both, and explain the speed you get.
+Project (optional): **Find out why a download is slow.** **Online**, from [projects/slow-download.md](projects/slow-download.md). A client, a server and three links, one
+of which has loss and one a long delay: measure, find both, and put a relay where it keeps them apart. Then say how fast the download will be when the server moves
+further away, find the one window of three that holds it back, and tell a slow first byte from a slow link. The word `time_starttransfer` of curl's `-w` is the answer that only the manual has.
 
 Practice (optional): **Find the fault, with programs.** The same as at the end of Part 2, with one more
 step at the end: is the program there, does it listen, and does it read what arrives?
