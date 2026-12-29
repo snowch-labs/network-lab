@@ -1,0 +1,395 @@
+# The project of Part 3, "Find out why a download is slow" (docs/projects/slow-download.md): one way that goes on in five steps.
+#
+#   pc ---- link-1 ---- r1 ---- link-2 ---- r2 ---- link-3 ---- server
+#   10.7.1.10     10.7.1.1  10.7.2.1  10.7.2.2  10.7.3.1  10.7.3.80
+#   load                relay at 80         relay at 80         nginx at 80, iperf3 at 5201 on r1, r2 and server
+#
+# link-2 loses one packet of 32 on the way to the pc, always the same ones by their numbers. link-3 takes 80 ms there and back, and 200 ms
+# from step 4 on. Both carry 4 Mbit/s towards the pc. A relay takes a connection and opens one of its own to the server, with a window of
+# 20 000 bytes. So: the direct download has about 0.8 Mbit/s (one connection has the loss and the delay), over r1 it is the same, and over
+# r2 it has 2 (the window in each round trip of link-3), then 0.8 when the archive has moved, and 3 with a window of 75 000 bytes on r2.
+#
+# begin-N is what changes when step N begins (4 and 5), and done-N is what the learner does in it.
+version: 1
+name: slow-download
+title: Find out why a download is slow
+description: A pc, a server and three links between them. One link loses packets, and one is long.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  quiet:
+    description: >-
+      this lab is about IPv4, so IPv6 is off. Each connection starts without what the host learned from earlier ones, and a host answers
+      every trace and every wrong port
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; echo 1 > /proc/sys/net/ipv4/tcp_no_metrics_save; echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 4096 16384 500000 > /proc/sys/net/ipv4/tcp_wmem; ethtool -K eth0 tso off gso off >/dev/null; [ ! -e /sys/class/net/eth1 ] || ethtool -K eth1 tso off gso off >/dev/null'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_no_metrics_save'
+  iperf3:
+    description: iperf3 waits for tests at port 5201
+    start: 'setsid iperf3 -s >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x iperf3'
+    check: 'ss -lnt "sport = :5201" | grep -q LISTEN'
+  links:
+    description: link-2 carries 4 Mbit/s towards the pc, and an answer over link-3 takes 80 ms
+    start: 'tc qdisc replace dev eth0 root tbf rate 4mbit burst 8k latency 200ms; tc qdisc replace dev eth1 root netem delay 80ms limit 2000'
+    stop: 'tc qdisc del dev eth0 root; tc qdisc del dev eth1 root'
+    check: 'tc qdisc show dev eth1 | grep -q netem'
+  loses:
+    description: >-
+      link-2 loses one packet of 32 on the way to the pc. This is on r1, where they arrive: r2 hands over the packets of its own relay in
+      large pieces, and a rule there would see one number for many packets
+    start: |-
+      nft add table ip links && nft add chain ip links in '{ type filter hook prerouting priority -300; }' && nft add rule ip links in iifname eth1 ip protocol tcp ip id and 0x1f == 5 drop && nft add rule ip links in iifname eth1 icmp sequence and 0x1f == 5 drop
+    stop: 'nft delete table ip links'
+    check: 'nft list table ip links'
+  relay:
+    description: takes a connection at port 80, and opens one of its own to the server for it, with the window from /etc/relay/window
+    start: |-
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/relay; setsid /run/bin/relay TCP4-LISTEN:80,reuseaddr,fork EXEC:"sh /etc/lab/relay",nofork >/dev/null 2>&1 </dev/null &
+    stop: 'pkill -x relay'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  archive:
+    description: nginx with the film, which has no content but its length. The server sends 4 Mbit/s into link-3
+    start: 'tc qdisc replace dev eth0 root tbf rate 4mbit burst 8k latency 300ms; mkdir -p /var/log/nginx && truncate -s 1G /srv/www/film && nginx; setsid socat TCP4-LISTEN:8001,bind=127.0.0.1,reuseaddr,fork EXEC:"sh /etc/lab/list" >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill nginx; pkill socat; tc qdisc del dev eth0 root'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  load:
+    description: loads the film again and again, from the address in /etc/load/from, and writes the speed into /srv/speed.txt
+    start: 'setsid sh /etc/lab/load >/dev/null 2>&1 </dev/null & echo $! >/run/load.pid'
+    stop: 'kill -- -$(cat /run/load.pid)'
+    check: 'kill -0 $(cat /run/load.pid)'
+
+networks:
+  link-1: {subnet: 10.7.1.0/24, description: "from the pc to r1"}
+  link-2: {subnet: 10.7.2.0/24, description: "from r1 to r2"}
+  link-3: {subnet: 10.7.3.0/24, description: "from r2 to the server"}
+
+hosts:
+  server:
+    description: the server of the archive, which has the films. The page has no tab for it
+    networks: {link-3: 10.7.3.80}
+    gateway: 10.7.3.1
+    services: [quiet, iperf3, archive]
+    private_dirs: [/etc/nginx/conf.d, /srv]
+    files:
+      /srv/www/index.html: {content: "The archive.\n"}
+      /etc/nginx/conf.d/archive.conf:
+        content: |
+          server {
+            listen 80;
+            root /srv/www;
+            sendfile off;
+            access_log off;
+            location /list { proxy_pass http://127.0.0.1:8001; }
+          }
+      /etc/lab/list:
+        content: |
+          # The program behind /list: it works for three seconds, and then sends the list.
+          while read -r line; do [ ${#line} -le 1 ] && break; done
+          sleep 3
+          printf 'HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 240000\r\n\r\n'
+          yes 'A film of the archive, 1931' | head -c 240000
+  r2:
+    description: a router of the provider, with a relay
+    networks: {link-2: 10.7.2.2, link-3: 10.7.3.1}
+    forwarding: true
+    routes: [{to: 10.7.1.0/24, via: 10.7.2.1}]
+    services: [quiet, iperf3, links, relay]
+    private_dirs: [/etc/relay]
+    files: &relay
+      /etc/relay/window: {content: "20000\n"}
+      /etc/lab/relay:
+        content: |
+          # One connection of the relay: the learner's file says how much room it has for what comes from the server.
+          n=$(sed '/^ *$/d' /etc/relay/window | tail -1 | sed -n 's/^ *\([0-9][0-9]*\) *$/\1/p'); [ "${n:-0}" -ge 3000 ] || exit
+          [ "$n" -gt 100000 ] && n=100000
+          exec /run/bin/relay STDIO TCP4:10.7.3.80:80,rcvbuf=$n
+  r1:
+    description: a router of the provider, with a relay
+    networks: {link-1: 10.7.1.1, link-2: 10.7.2.1}
+    gateway: 10.7.2.2
+    forwarding: true
+    services: [quiet, iperf3, loses, relay]
+    private_dirs: [/etc/relay]
+    files: *relay
+  pc:
+    description: loads the films
+    networks: {link-1: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [quiet, load]
+    private_dirs: [/srv, /etc/load, /etc/report, /etc/watch]
+    files:
+      /etc/load/from: {content: "10.7.3.80\n"}
+      /etc/load/window: {content: "20000\n"}
+      /srv/speed.txt: {content: "no number yet\n"}
+      /etc/watch/format: {content: "%{time_total}\n"}
+      /etc/report/readme: {content: "Your answers go into this folder.\n"}
+      /etc/lab/load:
+        content: |
+          # Loads for nine seconds, and writes down how fast it was between the third and the eighth.
+          b() { ss -Htin state established 'dport = :80' | sed -n 's/.*bytes_received:\([0-9]*\).*/\1/p' | sort -n | tail -1; }
+          while :; do
+            w=$(sed '/^ *$/d' /etc/load/window | tail -1 | sed -n 's/^ *\([0-9][0-9]*\) *$/\1/p'); w=${w:-20000}; [ "$w" -gt 100000 ] && w=100000
+            echo 4096 $((w * 2)) $((w * 2)) > /proc/sys/net/ipv4/tcp_rmem
+            a=$(tr -d ' ' < /etc/load/from | grep . | tail -1)
+            curl -s -m 9 -o /dev/null "http://$a/film" & c=$!
+            sleep 3; x=$(b); t=$(date +%s%N); sleep 4.5; y=$(b); u=$(date +%s%N)
+            [ "${y:-0}" -gt 0 ] && [ "$y" -ge "${x:-0}" ] && awk -v d=$((y - ${x:-0})) -v t=$(((u - t) / 1000000)) 'BEGIN {printf "%.1f Mbit/s\n", d * 8 / t / 1000}' > /srv/speed.new && mv /srv/speed.new /srv/speed.txt
+            wait $c; sleep 0.5
+          done
+      /etc/lab/watch:
+        content: |
+          # Loads the list again and again, over the relay on r2, and writes down what the learner's file asks curl for.
+          while :; do
+            curl -s -o /dev/null -w "$(grep . /etc/watch/format | tail -1)" http://10.7.2.2/list > /srv/watch.new 2>&1; echo >> /srv/watch.new; mv /srv/watch.new /srv/watch.txt; sleep 1
+          done
+
+faults:
+  done-1:
+    description: the report names both links
+    apply:
+      - {host: pc, run: "echo link-2 > /etc/report/loss; echo link-3 > /etc/report/delay"}
+    revert:
+      - {host: pc, run: "rm -f /etc/report/loss /etc/report/delay"}
+  done-2:
+    description: the film comes over the relay on r2
+    apply:
+      - {host: pc, run: "echo 10.7.2.2 > /etc/load/from"}
+    revert:
+      - {host: pc, run: "echo 10.7.3.80 > /etc/load/from"}
+  done-3:
+    description: the report has the speed after the move
+    apply:
+      - {host: pc, run: "echo 0.8 > /etc/report/speed"}
+    revert:
+      - {host: pc, run: "rm -f /etc/report/speed"}
+  begin-4:
+    description: the archive has moved, so an answer over link-3 takes 200 ms
+    apply:
+      - {host: r2, run: "tc qdisc replace dev eth1 root netem delay 200ms limit 2000"}
+      - {host: pc, run: "echo 'no number yet' > /srv/speed.txt"}
+    revert:
+      - {host: r2, run: "tc qdisc replace dev eth1 root netem delay 80ms limit 2000"}
+  done-4:
+    description: the relay on r2 has a window of 75 000 bytes
+    apply:
+      - {host: r2, run: "echo 75000 > /etc/relay/window"}
+    revert:
+      - {host: r2, run: "echo 20000 > /etc/relay/window"}
+  begin-5:
+    description: the films wait for the night, and a program on the pc loads the list of the archive again and again
+    apply:
+      - {host: pc, run: "kill -- -$(cat /run/load.pid) 2>/dev/null; echo 'no number yet' > /srv/watch.txt; setsid sh /etc/lab/watch >/dev/null 2>&1 </dev/null & echo $! >/run/watch.pid"}
+    revert:
+      - {host: pc, run: "kill -- -$(cat /run/watch.pid)"}
+  done-5:
+    description: the program writes the time until the first byte
+    apply:
+      - {host: pc, run: "echo '%{time_starttransfer}' > /etc/watch/format"}
+    revert:
+      - {host: pc, run: "echo '%{time_total}' > /etc/watch/format"}
+
+checks:
+  loss-says-link-2:
+    description: >-
+      the last line of /etc/report/loss names link-2
+    host: pc
+    run: |-
+      sed '/^ *$/d' /etc/report/loss | tail -1 | tr A-Z a-z | tr -d "\"'" | sed 's/^ *//; s/[ .]*$//' | grep -Eqx '(link)?[- ]?2'
+    expect: {status: 0}
+  loss-says-link-1:
+    description: >-
+      used to choose a hint - the last line of /etc/report/loss names link-1
+    host: pc
+    run: |-
+      sed '/^ *$/d' /etc/report/loss | tail -1 | tr A-Z a-z | tr -d "\"'" | sed 's/^ *//; s/[ .]*$//' | grep -Eqx '(link)?[- ]?1'
+    expect: {status: 0}
+  loss-says-link-3:
+    description: >-
+      used to choose a hint - the last line of /etc/report/loss names link-3
+    host: pc
+    run: |-
+      sed '/^ *$/d' /etc/report/loss | tail -1 | tr A-Z a-z | tr -d "\"'" | sed 's/^ *//; s/[ .]*$//' | grep -Eqx '(link)?[- ]?3'
+    expect: {status: 0}
+  delay-says-link-3:
+    description: >-
+      the last line of /etc/report/delay names link-3
+    host: pc
+    run: |-
+      sed '/^ *$/d' /etc/report/delay | tail -1 | tr A-Z a-z | tr -d "\"'" | sed 's/^ *//; s/[ .]*$//' | grep -Eqx '(link)?[- ]?3'
+    expect: {status: 0}
+  delay-says-link-1:
+    description: >-
+      used to choose a hint - the last line of /etc/report/delay names link-1
+    host: pc
+    run: |-
+      sed '/^ *$/d' /etc/report/delay | tail -1 | tr A-Z a-z | tr -d "\"'" | sed 's/^ *//; s/[ .]*$//' | grep -Eqx '(link)?[- ]?1'
+    expect: {status: 0}
+  delay-says-link-2:
+    description: >-
+      used to choose a hint - the last line of /etc/report/delay names link-2
+    host: pc
+    run: |-
+      sed '/^ *$/d' /etc/report/delay | tail -1 | tr A-Z a-z | tr -d "\"'" | sed 's/^ *//; s/[ .]*$//' | grep -Eqx '(link)?[- ]?2'
+    expect: {status: 0}
+  from-is-r2:
+    description: >-
+      the pc loads the film from an address of r2
+    host: pc
+    run: |-
+      tr -d ' ' < /etc/load/from | grep . | tail -1 | grep -Eqx '10\.7\.(2\.2|3\.1)'
+    expect: {status: 0}
+  from-is-r1:
+    description: >-
+      used to choose a hint - the pc loads the film from an address of r1
+    host: pc
+    run: |-
+      tr -d ' ' < /etc/load/from | grep . | tail -1 | grep -Eqx '10\.7\.(1|2)\.1'
+    expect: {status: 0}
+  from-is-server:
+    description: >-
+      used to choose a hint - the pc loads the film from the server itself
+    host: pc
+    run: |-
+      tr -d ' ' < /etc/load/from | grep . | tail -1 | grep -Eqx '10\.7\.3\.80'
+    expect: {status: 0}
+  film-arrives:
+    description: >-
+      new bytes of the film arrive at the pc, from the address in the file. After a change this waits for the next download
+    host: pc
+    run: |-
+      tr -d ' ' < /etc/load/from | grep . | tail -1 | grep -Eqx '10\.7\.[123]\.[0-9]+' || exit 1
+      b() { ss -Htin state established "dst $(tr -d ' ' < /etc/load/from | grep . | tail -1) and dport = :80" | sed -n 's/.*bytes_received:\([0-9]*\).*/\1/p' | sort -n | tail -1; }
+      for i in $(seq $((7 * LAB_TIMEOUT_SCALE))); do x=$(b); sleep 1; y=$(b); [ "${y:-0}" -gt "${x:-0}" ] && exit 0; done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  pc-has-room:
+    description: >-
+      the pc has at least the window that it had at first
+    host: pc
+    run: |-
+      n=$(sed '/^ *$/d' /etc/load/window | tail -1 | sed -n 's/^ *\([0-9][0-9]*\) *$/\1/p'); [ "${n:-0}" -ge 20000 ]
+    expect: {status: 0}
+  speed-is-right:
+    description: >-
+      the report has the speed after the move, 20 000 bytes in each 0.2 seconds, with room for a round trip that is a little longer
+    host: pc
+    run: |-
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 0.75 && v <= 0.85)}'
+    expect: {status: 0}
+  speed-is-a-number:
+    description: >-
+      used to choose a hint - the report has one number
+    host: pc
+    run: |-
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(1)}'
+    expect: {status: 0}
+  speed-is-as-now:
+    description: >-
+      used to choose a hint - the speed of today
+    host: pc
+    run: |-
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 1.8 && v <= 2.2)}'
+    expect: {status: 0}
+  speed-is-one-way:
+    description: >-
+      used to choose a hint - the round trip taken for the way in one direction, or the link's speed made smaller
+    host: pc
+    run: |-
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 1.5 && v <= 1.7)}'
+    expect: {status: 0}
+  speed-is-the-link:
+    description: >-
+      used to choose a hint - the speed of the link, or nearly
+    host: pc
+    run: |-
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v > 2.5 && v <= 5)}'
+    expect: {status: 0}
+  speed-is-in-bytes:
+    description: >-
+      used to choose a hint - the right speed, in bytes
+    host: pc
+    run: |-
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 0.09 && v <= 0.11)}'
+    expect: {status: 0}
+  speed-is-in-small-units:
+    description: >-
+      used to choose a hint - the right speed, in Kbit/s or bit/s
+    host: pc
+    run: |-
+      v=$(sed '/^ *$/d' /etc/report/speed | tail -1 | tr A-Z, a-z. | sed 's/ *mb.*$//; s/^ *//; s/ *$//'); echo "$v" | grep -Eqx '[0-9]*[.]?[0-9]+' && awk -v v="$v" 'BEGIN {exit !(v >= 700 && v <= 900 || v >= 700000 && v <= 900000)}'
+    expect: {status: 0}
+  r2-uses-the-window:
+    description: >-
+      r2 has room for at least 74 000 bytes on its connection to the server (the kernel keeps twice the room, rb). This decides, and not the measured speed, which is lower on a slow phone. After a change this waits for the next download
+    host: r2
+    run: |-
+      n=$(sed '/^ *$/d' /etc/relay/window | tail -1 | sed -n 's/^ *\([0-9][0-9]*\) *$/\1/p'); [ "${n:-0}" -ge 74000 ] || exit 1
+      for i in $(seq $((8 * LAB_TIMEOUT_SCALE))); do
+        n=$(ss -Htnm state established 'dport = :80' | sed -n 's/.*,rb\([0-9]*\),.*/\1/p' | sort -n | tail -1); [ "${n:-0}" -ge 148000 ] && exit 0; sleep 1
+      done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  r2-has-a-number:
+    description: >-
+      used to choose a hint - the file on r2 has a window that the relay can use
+    host: r2
+    run: |-
+      n=$(sed '/^ *$/d' /etc/relay/window | tail -1 | sed -n 's/^ *\([0-9][0-9]*\) *$/\1/p'); [ "${n:-0}" -ge 3000 ]
+    expect: {status: 0}
+  r2-is-as-at-first:
+    description: >-
+      used to choose a hint - the file on r2 still has the old window
+    host: r2
+    run: |-
+      n=$(sed '/^ *$/d' /etc/relay/window | tail -1 | sed -n 's/^ *\([0-9][0-9]*\) *$/\1/p'); [ "${n:-0}" -eq 20000 ]
+    expect: {status: 0}
+  r2-is-large-enough:
+    description: >-
+      used to choose a hint - the number in the file on r2 is large enough
+    host: r2
+    run: |-
+      n=$(sed '/^ *$/d' /etc/relay/window | tail -1 | sed -n 's/^ *\([0-9][0-9]*\) *$/\1/p'); [ "${n:-0}" -ge 74000 ]
+    expect: {status: 0}
+  r1-has-more:
+    description: >-
+      used to choose a hint - r1 has a larger window now
+    host: r1
+    run: |-
+      n=$(sed '/^ *$/d' /etc/relay/window | tail -1 | sed -n 's/^ *\([0-9][0-9]*\) *$/\1/p'); [ "${n:-0}" -gt 20000 ]
+    expect: {status: 0}
+  pc-has-more:
+    description: >-
+      used to choose a hint - the pc has a larger window now
+    host: pc
+    run: |-
+      n=$(sed '/^ *$/d' /etc/load/window | tail -1 | sed -n 's/^ *\([0-9][0-9]*\) *$/\1/p'); [ "${n:-0}" -gt 20000 ]
+    expect: {status: 0}
+  watch-asks-for-first-byte:
+    description: >-
+      the program asks curl for the time until the first byte
+    host: pc
+    run: |-
+      grep . /etc/watch/format | tail -1 | grep -Fq '%{time_starttransfer}'
+    expect: {status: 0}
+  format-has-the-word:
+    description: >-
+      used to choose a hint - the file has the right word, without the signs around it
+    host: pc
+    run: |-
+      grep . /etc/watch/format | tail -1 | grep -q time_starttransfer
+    expect: {status: 0}
+  format-is-as-at-first:
+    description: >-
+      used to choose a hint - the file still asks for the whole time
+    host: pc
+    run: |-
+      grep . /etc/watch/format | tail -1 | grep -Fq '%{time_total}'
+    expect: {status: 0}
+  format-has-another-time:
+    description: >-
+      used to choose a hint - the file asks for a time that ends before the first byte
+    host: pc
+    run: |-
+      grep . /etc/watch/format | tail -1 | grep -Eq '[{]time_(connect|pretransfer|appconnect|namelookup|redirect)[}]'
+    expect: {status: 0}

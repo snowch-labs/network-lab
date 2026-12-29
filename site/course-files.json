@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "5f5216b0a007ea0c82050d9dab7e9cc468a87318276a69d8d01568339a2fddd3",
+ "id": "00661d6b7a17cb742ed40c7bec99ee242c570cf8dd90d7fa8c2e8afa28339fcb",
  "runtime": null,
- "bytes": 58024242,
+ "bytes": 58077406,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -266,8 +266,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 30706,
-   "sha256": "36161d6879dd09da83d93f5cbd00ffb3863699b6ebbfeca42f3a7f585f9f0a95"
+   "bytes": 30776,
+   "sha256": "6317c434c0bc343a71b30c3803b371d2ecc88beefb812d3931bbbf245d971f73"
   },
   {
    "path": "lab.mjs",
@@ -3765,6 +3765,11 @@
    "sha256": "1c69183ef16212b41fdb18fd7aacbf8aaf24be7a7bec0301b52ef1ff5a24c3c3"
   },
   {
+   "path": "networks/slow-download.tar.gz",
+   "bytes": 11906,
+   "sha256": "6c705e446822dd009f844f1e545e46fd96027ae3eca2c77e551aa6c67f44da8e"
+  },
+  {
    "path": "networks/small-office.tar.gz",
    "bytes": 13736,
    "sha256": "a40d01db38815277d52efe1c34d90bf7a70d87f9167dee3c36ef76833ed4c8e3"
@@ -4188,6 +4193,16 @@
    "path": "project.mjs",
    "bytes": 12557,
    "sha256": "9e79b17a7c2cfa0fd77ded2d3e09636a8128f014c55af589159d4d83e276d1e2"
+  },
+  {
+   "path": "projects/slow-download/index.html",
+   "bytes": 28537,
+   "sha256": "67ecc1223e72a754bbd176d07d7147761412dc6122e18a5f6fccdc407601c8d1"
+  },
+  {
+   "path": "projects/slow-download/project-steps.mjs",
+   "bytes": 12651,
+   "sha256": "0389baf9400fa4f7c7fcc403a84720da004770ddb3ddbd3d3c65ef3c60416974"
   },
   {
    "path": "projects/small-office/index.html",
