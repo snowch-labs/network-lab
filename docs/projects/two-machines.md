@@ -573,4 +573,22 @@ In the course's guest, on the site's own machine, under v86 in headless Chromium
 node bench/first-network.mjs --steps ./two-machines-steps.mjs
 ```
 
-(being completed)
+It has 263 expectations, and each of them held. 80 of them are Checks: the file takes the checks and the hints from the page's own `project-steps.mjs`, so each one proves that the step passes, or which hint the learner reads.
+
+- **Step 1** The page's answer passes, and so do other names and an end moved by hand. Each hint was seen, among them: the address without `/24`, a second address, the address of web, and the address on the machine in place of the container.
+- **Step 2** ping says *Destination Net Unreachable* from 10.244.1.1. With only the way back missing, it says nothing.
+- **Step 3** Refused: a default route, a /16, a route for one address, `dev` without a next router, address translation. Accepted: a route with a metric.
+- **Step 4** Refused: the routes of step 3, `dev vxlan1` without *via*, the table without the neighbour, a wrong hardware address, a wrong machine, another port, one entry for every unknown address, and a tunnel made again with *remote*. Accepted: `add` and `replace`, permanent, static and dynamic entries.
+- **Step 5** Refused: typed routes, a tunnel beside BGP, no `export` on one side, no `import`, BIRD with an old file. Check right after the answer passes, because it waits for BIRD.
+- **The link** Steps 3 and 5: packets from 10.244.1.10 to 10.244.2.10, and one of 1500 bytes gets through. Step 4: UDP to port 4789 with the ping inside, and *Frag needed* with 1450.
+- **The start of steps 3, 4 and 5** has the same addresses, MTUs, routes, tables and files after the page's answers as after a build from nothing.
+- **Time and memory** Building took 12 s on this computer, and 16 s for the start of step 5. 27 of 95 MB stayed free, with BIRD on both machines.
+- **The page** `tests/two-machines-browser.cjs` does all five steps at 390 px light and 1200 px dark: beside other emulators, beside another project's test, and with the browser's processor at a third of its speed.
+
+**The manual page.** Read in the course's own set, bridge(8), under `fdb add`: "the IP address of the destination VXLAN tunnel endpoint where the Ethernet MAC ADDRESS resides", under `dst IPADDR`.
+
+**Not verified**
+
+- Nothing was run on a real phone, and no learner has tried the text.
+- No real Flannel or Calico was run. What the page says about them comes from their documentation.
+- The humanisation review of the text was done by hand.
