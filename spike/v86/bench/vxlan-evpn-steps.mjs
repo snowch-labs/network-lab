@@ -103,7 +103,7 @@ export const sections = {
     stop("leaf3"), wait(2), checks({...but(OK3, "old-copy-is-off", "leaf3-is-still-there", "leaf3-runs-bird")}), start("leaf3"), wait(4), port("leaf3", "down", "eth1"), wait(12), checks(but(OK3, "old-copy-is-off", "leaf3-is-still-there", "leaf3-keeps-its-cable")),
   ],
   "task": [
-    up("evpn-task", "half-joined"), checks(OLD4), page(2, "last"), on("spine1", "ip route", "10.255.7.33 via 10.7.13.2 dev eth2 proto bird metric 32"), ...address3, ...file3, checks(but(OK4, ...APP)), port("leaf2", "down"), checks(OK4), page(3, "this"), port("leaf3", "down"), wait(1), checks(but(OK4, "app-is-at-one-leaf", "pc-gets-the-new-page", "new-copy-is-on")), port("leaf3", "up"), wait(4), checks(OK4),
+    up("evpn-task", "half-joined"), checks(OLD4), page(2, "last"), on("spine1", "ip route", "10.255.7.33 via 10.7.13.2 dev eth2 proto bird metric 32"), ...address3, ...file3, checks(but(OK4, ...APP)), port("leaf2", "down"), checks(OK4), page(3, "this"), port("leaf3", "down"), wait(1), checks(but(OK4, "app-is-at-one-leaf", "pc-gets-the-new-page", "new-copy-is-on")), port("leaf3", "up"), wait(4), checks(OK4), port("leaf1", "down"), wait(1), checks(but(OK4, "pc-gets-the-new-page", "pc-port-is-on")), port("leaf1", "up"), wait(1), checks(OK4),
     on("leaf1", "ip -d link show br20", "ageing_time 30000 "), on("leaf1", "ip link set br20 type bridge ageing_time 1000", NONE), on("leaf1", "ip -d link show br20", "ageing_time 1000 "), ["free -m | head -2"],
   ],
   // Each repair left out, one at a time.

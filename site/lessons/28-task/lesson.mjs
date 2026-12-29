@@ -8,7 +8,7 @@ const RIGHT = ['leaf1-has-its-planned-address', 'leaf1-keeps-its-files', 'leaf1-
 const RUN = ['spine1-runs-bird', 'leaf1-runs-bird', 'leaf2-runs-bird', 'leaf3-runs-bird'];
 
 // What was typed, without quotation marks, a prompt, words around it or the command that it belongs to.
-const plain = typed => typed.replace(/["'`\u00ab\u00bb\u2018\u2019\u201c\u201d()?[\]]/g, '').replace(/[\u2010-\u2015\u2212]+/g, '-').replace(/[.;:!]$/, '').replace(/^[\w-]*# ?/, '')
+const plain = typed => typed.replace(/["'`\u00ab\u00bb\u2018\u2019\u201c\u201d()?[\]]/g, '').replace(/[\u2010-\u2015\u2212]+/g, '-').replace(/[.;:!]$/, '').replace(/^[\w:~\/ -]*[#$] ?/, '')
   .replace(/^(?:use |with |it is )?(?:the )?(?:word )?(?:is )?/i, '').replace(/^(?:sudo )?(?:\S*\/)?ip (?:-\S+ )*l(?:i(?:nk?)?)? (?:set|add) .*?\btype bridge /i, '').replace(/^(?:type )?bridge /i, '').trim();
 const when = pattern => ({test: typed => pattern.test(plain(typed))});
 
@@ -40,7 +40,7 @@ mountTask({
   },
   question: {
     // The word alone, with a number after it, or in a whole command.
-    accept: when(/^ageing_time(?: \S+)?$/i),
+    accept: when(/^ageing_time(?:[ =]+\S+)?$/i),
     replies: [
       [when(/^ageing\b/i), '<p><strong>Almost.</strong> This is the word for a tunnel, in the section about VXLAN. The switch has a longer one, in the section about the type <em>bridge</em>.</p>'],
       [when(/^aging(?:[-_ ]?time)?\b/i), '<p><strong>Almost.</strong> The manual writes it in another way. Copy the word from there.</p>'],

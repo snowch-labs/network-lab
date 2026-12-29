@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "76275b88dd63ba4fb838427b93c0e1ac30792703f60ddbfd2c4d471cbc8b29d0",
+ "id": "f2110719bfebab32098e7936a81899e0db4b49aaa67ed7ff02048e986ab8ac78",
  "runtime": null,
- "bytes": 48725715,
+ "bytes": 48757803,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -16,13 +16,13 @@
   },
   {
    "path": "bird-evpn/LICENCES.txt",
-   "bytes": 21842,
-   "sha256": "42dc846235c96ea5399104184c609a3cd1f6a5a84ce0e9b1a349a24f3d707674"
+   "bytes": 47288,
+   "sha256": "3c95cda96485df46f127d5dfce11dadd70cd0613729af49fdebc3ea0610639c2"
   },
   {
    "path": "bird-evpn/NOTICE.txt",
-   "bytes": 1536,
-   "sha256": "3dd2e016d787a99f4a8b109f56f8bdcf4b8a8f1b943c1c75b03f56b56cf4aca8"
+   "bytes": 2130,
+   "sha256": "8beaeacbd24dc48dc5353035e837dc3903fffa11e39615700dd2ba6c8f84f5eb"
   },
   {
    "path": "bird-evpn/bird-evpn.tar.gz",
@@ -43,6 +43,11 @@
    "path": "bird-evpn/source/bird2_2.20.1.orig.tar.xz",
    "bytes": 930896,
    "sha256": "067a5e34cac3f87e8c9c01896c9ee88cc3d93c63dc0d7b90e660667626449d5c"
+  },
+  {
+   "path": "bird-evpn/source/build-bird-evpn.sh",
+   "bytes": 6036,
+   "sha256": "0bcf8de2b95b12a1391f386d41a199f4ddb62deb9f657f22e6b555dc1e34196e"
   },
   {
    "path": "c-tools/LICENCES.txt",
@@ -552,12 +557,12 @@
   {
    "path": "lessons/28-task/index.html",
    "bytes": 10393,
-   "sha256": "5df8cd7e002bea5515cddef2e2eee4e173cbaf1a99313db6ba0a93cc2ad85aff"
+   "sha256": "05acf3b78c637b9ab9537d54c2fec92e2ae35407f3ab3cb0a691067ab0b310f4"
   },
   {
    "path": "lessons/28-task/lesson.mjs",
-   "bytes": 7608,
-   "sha256": "ac812054d6501f1756b29fdd2d9b29591ddb48678cf52320987d9b4c4f26f31e"
+   "bytes": 7620,
+   "sha256": "f0c4aaeff645963405f16c0dd134d5169ad55026c98c383687b3a0e99cfceb5b"
   },
   {
    "path": "lessons/3-1/index.html",

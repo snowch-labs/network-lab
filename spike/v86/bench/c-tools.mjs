@@ -1,4 +1,4 @@
-// The C compiler, the headers and strace for a bench's guest, put in as the pages of chapter 26 do it, by the page's own module:
+// The programs of one chapter for a bench's guest, such as the C compiler of chapter 26, put in as its pages do it, by the page's own module:
 //   await putTools(page, sh);     sh runs a line in the guest and gives what it printed
 // A third argument names another folder of the site with programs: "bird-evpn" for chapter 28.
 import fs from "node:fs";

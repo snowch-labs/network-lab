@@ -803,9 +803,9 @@ The course has these pages already. That of BIRD is about version 2.0.12. It nam
 
 ## In the guest
 
-- **BIRD 2.20.1, only for this chapter.** Debian 12's BIRD, 2.0.12, has no EVPN. FRR, the other free program with EVPN, needs 15 to 16 MB for each router, and does not fit. So the course builds BIRD 2.20.1 from Debian's source package `bird2` 2.20.1-1 of the unstable distribution, with `spike/v86/guest/build-bird-evpn.sh`. It is the one program of the course that is not a package of Debian 12, and it is in no other chapter.
+- **BIRD 2.20.1, only for this chapter.** Debian 12's BIRD, 2.0.12, has no EVPN. FRR, another free program with EVPN, needs 15 to 16 MB for each router, and does not fit. So the course builds BIRD 2.20.1 from Debian's source package `bird2` 2.20.1-1 of the unstable distribution, with `spike/v86/guest/build-bird-evpn.sh`. It is the one program of the course that is not a package of Debian 12, and it is in no other chapter.
 - **The machine does not change.** The pages load `site/bird-evpn/bird-evpn.tar.gz`, 0.41 MB, with `site/programs.mjs`, as chapter 26 loads its C compiler. The two programs take the place of the old ones, so `bird` and `birdc` are typed as before.
-- **Licence.** BIRD is under the GPL, version 2 or later. The site has the complete source beside the program, in `site/bird-evpn/source/`, with the notice and the licence text.
+- **Licence.** BIRD is under the GPL, version 2 or later, with a small part under version 2 only, so the program as a whole is under version 2. The site has the complete source and the build script beside the program, in `site/bird-evpn/source/`, with the notice and the licence texts.
 - **A leaf** has a bridge with its port to the rack and the tunnel. `protocol bridge` of BIRD reads what the bridge learned and writes what BGP brought, and `protocol evpn` turns the one into the other.
 - **Two settings that BIRD needs** and that do not explain themselves: the `evpn` channel of BGP has `gateway recursive; igp table master4;`, because otherwise it ignores every route without a word, and `protocol bridge` imports only what the bridge learned (`KBR_SRC_DYNAMIC`), because otherwise the leaf announces the addresses of its own ports.
 - **The hosts send something every few seconds** where a leaf has to know them. Otherwise a learner who reads for five minutes would find them gone.
@@ -823,6 +823,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 - **28.3** The move from port to port, with the old port off and with the old port on: with it on, leaf3 kept the old place for the 20 seconds that were tried. Refused in the fix step: the port of the new copy or of the pc off, the whole switch of leaf3 off, its cable to the spine off, and BIRD stopped there. Accepted: the port taken out of the switch.
 - **Task** Accepted: the three repairs. Refused: each of them left out, one at a time, and the port of the new copy off.
 - **`ageing_time`** With 1000 on leaf1, its news about vm was gone about ten seconds after the move. Linux shows 30000 before, which is five minutes.
+- **The program.** Built twice on one day, `bird-evpn.tar.gz` came out the same, byte for byte.
 - **Memory.** With four switches and three hosts up, `free` shows 23 of 95 MB available.
 
 **The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above.
@@ -831,7 +832,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 
 - The links to manpages.debian.org.
 - That real switches number the moves is from RFC 7432, sections 7.7 and 15, and that EVPN is used with VXLAN in this way from RFC 8365. The lab shows neither with a switch that one can buy.
-- snapshot.debian.org could not be reached from where the program was built. The source came from Debian's own archive. Its three files are named by their SHA-256 in the build script.
+- snapshot.debian.org could not be reached from where the program was built. The source came from Debian's own archive. Its three files are named by their SHA-256 in the build script. The compiler and the libraries are those that Debian 12 had on that day.
 - Nothing was run on a real phone. No learner has tried the text.
 
 ---

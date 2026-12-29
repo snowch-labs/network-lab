@@ -659,7 +659,7 @@ In the files for BIRD: `vni` and `route target`, in a small file about one netwo
 Relies on: `ip addr add` (1.1), `ip addr del` (2.1), loopback (1.3), frames and `tcpdump` (2.2), ARP (2.3), the table of a switch and its five minutes (4.2), broadcasts (4.3), `ip route` (5.1), `traceroute` (5.3), `cat`, `sed -i` and `pkill` (8.2), `wget -qO -` (9.3), VXLAN (24.3),
 chapters 17 to 19, and chapter 27. Nothing of chapters 12 to 16, 20 to 23, 25 and 26.
 
-**The program is an exception:** Debian 12's BIRD has no EVPN, and nothing else that has it fits into the guest. So this chapter's pages, and no others, load BIRD 2.20.1, built from Debian's source package bird2 2.20.1-1 with `spike/v86/guest/build-bird-evpn.sh`. Its source, licence and notice are beside it in `site/bird-evpn/`. The machine does not change.
+**The program is an exception:** Debian 12's BIRD has no EVPN, and FRR, which has it, does not fit into the guest. So this chapter's pages, and no others, load BIRD 2.20.1, built from Debian's source package bird2 2.20.1-1 with `spike/v86/guest/build-bird-evpn.sh`. Its source, licence and notice are beside it in `site/bird-evpn/`. The machine does not change.
 
 Tried in the guest: four switches and three hosts leave 23 of 95 MB free. The leaves have an address on `lo`, 10.255.0.L, or 10.255.7.L in the networks to fix. BIRD 2.20.1 has no MAC mobility: when the old port of a host goes off, the others follow in less than a second, and when it stays on, both leaves announce the host until the old one forgets it after five minutes. 28.3 says so, and says what real switches do.
 After a change of the route target, `birdc configure` leaves the *imet* entry with the old one, so 28.2 teaches `birdc restart`.

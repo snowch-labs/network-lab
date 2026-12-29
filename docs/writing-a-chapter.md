@@ -33,7 +33,7 @@ something about the work itself, add it here in the same pull request.
   idea, and write it under "Decisions" in the document. Do not stop to ask.
 - **A new package** is one that Debian 12 has under a free licence that allows passing it on. Follow the shared licensing checklist, and keep
   `packages.txt`, `NOTICE.txt` and the manual set (`manuals/build.sh`, `manuals/check.py`) in step. If the rights to something are not
-  clear, choose another program.
+  clear, choose another program. Chapter 28 has the one exception: see "Programs for one chapter only" below.
 - **What is not decided here:** a change of the shared repository, of the shared scenario format or of the shared shell. Find a way
   inside this repository. If there is none, leave that part out, say so in the document, and open an issue.
 
@@ -72,7 +72,7 @@ something about the work itself, add it here in the same pull request.
   The file has to be in a folder of `private_dirs`: `sed -i` cannot replace a file that is mounted by itself.
 - **Programs for one chapter only** need no new machine: the page can put a file of the site into the running machine, as chapter 26 does with its C compiler (`site/programs.mjs`, `tools` in `lab.mjs`; the file and its licences are in a folder of `site/`).
   A steps file that exports `tools = true` has them too, and one that exports `tools = "FOLDER"` has those of another folder.
-  Chapter 28's BIRD 2.20.1 is the one program that is not a package of Debian 12, because Debian 12's BIRD has no EVPN and nothing else that has it fits into the guest. It is built from Debian's own source package, and the site has the source beside it. A page can have a field for a file of a host (`site/file-field.mjs`, `files` in `lesson-form.mjs`).
+  Chapter 28's BIRD 2.20.1 is the one program that is not a package of Debian 12, because Debian 12's BIRD has no EVPN, and FRR, which has it, does not fit into the guest. It is built from Debian's own source package, and the site has the source beside it. A page can have a field for a file of a host (`site/file-field.mjs`, `files` in `lesson-form.mjs`).
 - A steps file can export `before`, and the bench then builds a network once for all its sections.
 - **IPv6 in a scenario:** the shared format knows IPv4 only, and a service's variables take no colon. Give the host a file `/etc/lab/ipv6` and the service `ipv6`, as in `scenarios/ip6-*`: one line for each
   address, route or hardware address, and one for forwarding.
