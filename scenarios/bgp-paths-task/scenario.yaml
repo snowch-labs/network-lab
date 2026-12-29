@@ -1,0 +1,403 @@
+# Five networks in a ring: the task of chapter 19. The fault not-ready lets r4 announce nothing to r5, so the long way is not known.
+#
+#               r2 ------------------------- r3 ---- server
+#              /  AS 65020            AS 65030 |     10.7.3.10
+#   pc ---- r1                                 |
+#   10.7.1.10  \  AS 65050            AS 65040 |
+#    AS 65010   r5 ------------------------- r4
+version: 1
+name: bgp-paths-task
+title: Clear a line before the repair
+description: Five routers of five owners in a ring.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bird:
+    description: >-
+      speaks BGP. Its settings are in /etc/bird/bird.conf, and the lines about each neighbour in a short file of their own with
+      the name of this neighbour, such as /etc/bird/r2.conf, which the learner reads and changes. BIRD announces the network
+      behind a router. It tries again after two seconds, so that nobody has to wait. With the settings, a router answers every
+      ping that it cannot pass on, and answers traceroute from the address where the packet came in
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0 net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  answers:
+    description: this host answers every packet of a trace. Linux normally limits such answers, and a second trace would show stars
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0'
+    stop: 'true'
+    check: '[ "$(sysctl -n net.ipv4.icmp_ratelimit)" = 0 ]'
+  ready:
+    description: the network is ready when the pc gets a reply from the server
+    start: 'true'
+    stop: 'true'
+    check: 'ping -c 1 -W 1 10.7.3.10'
+  ready-r1:
+    description: the network is ready when this router has every way that it will have
+    start: 'true'
+    stop: 'true'
+    check: 'ip route show 10.7.3.0/24 | grep -q ''via 10.7.12.2 '' && [ $(birdc show route for 10.7.3.0/24 | grep -c unicast) = 2 ]'
+  ready-server:
+    description: the network is ready when the packets of the server take the way that they will take
+    start: 'true'
+    stop: 'true'
+    check: 'traceroute -n -q 1 -w 1 -f 2 -m 2 10.7.1.10 | grep -q '' 2  10.7.23.2 '''
+
+networks:
+  lan1: {subnet: 10.7.1.0/24, description: "the network of the pc, in AS 65010"}
+  lan3: {subnet: 10.7.3.0/24, description: "the network of the server, in AS 65030"}
+  link12: {subnet: 10.7.12.0/24, description: "link between r1 and r2"}
+  link15: {subnet: 10.7.15.0/24, description: "link between r1 and r5"}
+  link23: {subnet: 10.7.23.0/24, description: "link between r2 and r3"}
+  link34: {subnet: 10.7.34.0/24, description: "link between r3 and r4"}
+  link45: {subnet: 10.7.45.0/24, description: "link between r4 and r5"}
+
+hosts:
+  r2:
+    description: the router of AS 65020
+    networks: {link12: 10.7.12.2, link23: 10.7.23.2}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r1.conf.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r1.conf";
+          }
+          protocol bgp r3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r3.conf";
+          }
+      /etc/bird/r1.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.12.1 as 65010;
+          ipv4 { import all; export all; };
+          default bgp_local_pref 100;
+      /etc/bird/r3.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.23.3 as 65030;
+          ipv4 { import all; export all; };
+          default bgp_local_pref 100;
+  r3:
+    description: the router of AS 65030
+    networks: {lan3: 10.7.3.1, link23: 10.7.23.3, link34: 10.7.34.3}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r2.conf.
+          router id 3.3.3.3;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r2.conf";
+          }
+          protocol bgp r4 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r4.conf";
+          }
+      /etc/bird/r2.conf:
+        content: |
+          local as 65030;
+          neighbor 10.7.23.2 as 65020;
+          ipv4 { import all; export all; };
+          default bgp_local_pref 100;
+      /etc/bird/r4.conf:
+        content: |
+          local as 65030;
+          neighbor 10.7.34.4 as 65040;
+          ipv4 { import all; export all; };
+          default bgp_local_pref 100;
+  r4:
+    description: the router of AS 65040
+    networks: {link34: 10.7.34.4, link45: 10.7.45.4}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r3.conf.
+          router id 4.4.4.4;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r3.conf";
+          }
+          protocol bgp r5 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r5.conf";
+          }
+      /etc/bird/r3.conf:
+        content: |
+          local as 65040;
+          neighbor 10.7.34.3 as 65030;
+          ipv4 { import all; export all; };
+          default bgp_local_pref 100;
+      /etc/bird/r5.conf:
+        content: |
+          local as 65040;
+          neighbor 10.7.45.5 as 65050;
+          ipv4 { import all; export all; };
+          default bgp_local_pref 100;
+  r5:
+    description: the router of AS 65050
+    networks: {link15: 10.7.15.5, link45: 10.7.45.5}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r1.conf.
+          router id 5.5.5.5;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r1.conf";
+          }
+          protocol bgp r4 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r4.conf";
+          }
+      /etc/bird/r1.conf:
+        content: |
+          local as 65050;
+          neighbor 10.7.15.1 as 65010;
+          ipv4 { import all; export all; };
+          default bgp_local_pref 100;
+      /etc/bird/r4.conf:
+        content: |
+          local as 65050;
+          neighbor 10.7.45.4 as 65040;
+          ipv4 { import all; export all; };
+          default bgp_local_pref 100;
+  r1:
+    description: the router of AS 65010
+    networks: {lan1: 10.7.1.1, link12: 10.7.12.1, link15: 10.7.15.1}
+    forwarding: true
+    services: [bird, ready-r1]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a neighbour are in a file with its name, such as r2.conf.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r2.conf";
+          }
+          protocol bgp r5 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/r5.conf";
+          }
+      /etc/bird/r2.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.12.2 as 65020;
+          ipv4 { import all; export all; };
+          default bgp_local_pref 100;
+      /etc/bird/r5.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.15.5 as 65050;
+          ipv4 { import all; export all; };
+          default bgp_local_pref 100;
+  server:
+    description: is behind r3
+    networks: {lan3: 10.7.3.10}
+    gateway: 10.7.3.1
+    services: [answers, ready-server]
+  pc:
+    description: is behind r1
+    networks: {lan1: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [answers, ready]
+
+faults:
+  not-ready:
+    description: r4 announces nothing to r5
+    apply:
+      - {host: r4, run: "sed -i 's/export all/export none/' /etc/bird/r5.conf && birdc configure"}
+      - {host: r5, run: "for i in $(seq 100); do ip route show 10.7.3.0/24 | grep -q 'via 10[.]7[.]15[.]1' && exit 0; sleep 0.2; done; exit 1"}
+    revert:
+      - {host: r4, run: "sed -i 's/export none/export all/' /etc/bird/r5.conf && birdc configure"}
+
+checks:
+  r1-uses-the-long-way:
+    description: r1 sends to the server through r5. Nothing to wait for before a number on r1 is higher
+    host: r1
+    run: 'n() { sed -n ''s/.*local_pref *\([0-9]*\).*/\1/p'' /etc/bird/$1.conf; }; [ "$(n r5)" -gt "$(n r2)" ] || exit 1; for i in $(seq 24); do ip route show 10.7.3.0/24 | grep -q ''via 10[.]7[.]15[.]5 .*proto bird'' && exit 0; sleep 0.5; done; exit 1'
+    timeout: 50
+    expect: {status: 0}
+  r3-uses-the-long-way:
+    description: r3 sends to the pc through r4. Nothing to wait for before a number on r3 is higher
+    host: r3
+    run: 'n() { sed -n ''s/.*local_pref *\([0-9]*\).*/\1/p'' /etc/bird/$1.conf; }; [ "$(n r4)" -gt "$(n r2)" ] || exit 1; for i in $(seq 12); do ip route show 10.7.1.0/24 | grep -q ''via 10[.]7[.]34[.]4 .*proto bird'' && exit 0; sleep 0.5; done; exit 1'
+    timeout: 40
+    expect: {status: 0}
+  packets-take-the-long-way:
+    description: the packets of the pc pass r5 and r4
+    host: pc
+    run: 'for i in $(seq 2); do traceroute -n -q 1 -w 1 -m 6 10.7.3.10 | tr -s ''\n '' '' '' | grep -q '' 2 10[.]7[.]15[.]5 .* 3 10[.]7[.]45[.]4 .* 5 10[.]7[.]3[.]10 '' && exit 0; sleep 0.5; done; exit 1'
+    timeout: 40
+    expect: {status: 0}
+  short-way-is-ready-on-r1:
+    description: r1 still has the short way to the server from r2
+    host: r1
+    run: 'for i in $(seq 8); do birdc show route protocol r2 | grep -q ''10[.]7[.]3[.]0/24'' && exit 0; sleep 0.5; done; exit 1'
+    timeout: 30
+    expect: {status: 0}
+  short-way-is-ready-on-r3:
+    description: r3 still has the short way to the pc from r2
+    host: r3
+    run: 'for i in $(seq 8); do birdc show route protocol r2 | grep -q ''10[.]7[.]1[.]0/24'' && exit 0; sleep 0.5; done; exit 1'
+    timeout: 30
+    expect: {status: 0}
+  nobody-typed-a-route-on-r1:
+    description: no route on r1 was typed
+    host: r1
+    run: '[ -z "$(ip route show proto boot)" ]'
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-a-route-on-r3:
+    description: no route on r3 was typed
+    host: r3
+    run: '[ -z "$(ip route show proto boot)" ]'
+    timeout: 20
+    expect: {status: 0}
+  r5-knows-it-from-r4:
+    description: r5 has the network of the server from r4
+    host: r5
+    run: 'birdc show route protocol r4 | grep -q ''10[.]7[.]3[.]0/24'''
+    timeout: 20
+    expect: {status: 0}
+  r4-may-announce:
+    description: the file on r4 lets it announce to r5
+    host: r4
+    run: 'grep -q ''export all;'' /etc/bird/r5.conf'
+    timeout: 20
+    expect: {status: 0}
+  r2-is-unchanged:
+    description: r2 takes and announces everything, and has 100 for each neighbour
+    host: r2
+    run: '[ $(cat /etc/bird/r1.conf /etc/bird/r3.conf | grep -cE ''import all;|pref 100;'') = 4 ] && [ $(cat /etc/bird/r1.conf /etc/bird/r3.conf | grep -c ''export all;'') = 2 ]'
+    timeout: 20
+    expect: {status: 0}
+  r4-is-unchanged:
+    description: r4 takes everything, and has 100 for each neighbour
+    host: r4
+    run: '[ $(cat /etc/bird/r3.conf /etc/bird/r5.conf | grep -cE ''import all;|pref 100;'') = 4 ] && grep -q ''export all;'' /etc/bird/r3.conf'
+    timeout: 20
+    expect: {status: 0}
+  r5-is-unchanged:
+    description: r5 takes and announces everything, and has 100 for each neighbour
+    host: r5
+    run: '[ $(cat /etc/bird/r1.conf /etc/bird/r4.conf | grep -cE ''import all;|pref 100;'') = 4 ] && [ $(cat /etc/bird/r1.conf /etc/bird/r4.conf | grep -c ''export all;'') = 2 ]'
+    timeout: 20
+    expect: {status: 0}
+  r1-prefers-r5:
+    description: the file about r5 on r1 has a higher number than the one about r2
+    host: r1
+    run: 'n() { sed -n ''s/.*local_pref *\([0-9]*\).*/\1/p'' /etc/bird/$1.conf; }; [ "$(n r5)" -gt "$(n r2)" ]'
+    timeout: 20
+    expect: {status: 0}
+  r3-prefers-r4:
+    description: the file about r4 on r3 has a higher number than the one about r2
+    host: r3
+    run: 'n() { sed -n ''s/.*local_pref *\([0-9]*\).*/\1/p'' /etc/bird/$1.conf; }; [ "$(n r4)" -gt "$(n r2)" ]'
+    timeout: 20
+    expect: {status: 0}
+  r1-runs-bird:
+    description: BIRD runs on r1
+    host: r1
+    run: pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  r2-runs-bird:
+    description: BIRD runs on r2
+    host: r2
+    run: pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  r3-runs-bird:
+    description: BIRD runs on r3
+    host: r3
+    run: pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  r4-runs-bird:
+    description: BIRD runs on r4
+    host: r4
+    run: pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  r5-runs-bird:
+    description: BIRD runs on r5
+    host: r5
+    run: pgrep -x bird
+    timeout: 20
+    expect: {status: 0}

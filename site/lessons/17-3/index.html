@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>17.3 Two ways to one server · Chapter 17 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=c127f3c714c8">
+<link rel="stylesheet" href="../../shell/app-status.css?v=c127f3c714c8">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=c127f3c714c8">
+<link rel="stylesheet" href="../../network-lab.css?v=c127f3c714c8">
+<script src="../../theme.js?v=c127f3c714c8"></script>
+<script src="../machine/libv86.js?v=c127f3c714c8"></script>
+<script type="module" src="lesson.mjs?v=c127f3c714c8"></script>
+<script type="module" src="../../app.mjs?v=c127f3c714c8"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ospf/">Chapter 17: OSPF inside one network</a> <span>Lesson 3 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ospf-3">
+<h1 aria-describedby="lesson-place">17.3 Two ways to one server</h1>
+<div class="intro">
+<p>r1 can send to the server in two ways: over one link straight to r4, or through r2 and r3. The routers speak OSPF, and nobody has typed a route.</p><p>Each link has a number, called its <strong>cost</strong>. The picture shows it. The command sends three packets for each line.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two ways from r1 to the server</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 392" role="img" aria-label="r1 has two ways to r4, which has the server behind it. One link leads straight to r4, at 10.0.14.4, and costs 100. The other way goes through r2, at 10.0.12.2, and r3, at 10.0.23.3, and comes to r4 at 10.0.34.4. Its three links cost 10 each. The server has 10.0.4.10."><line class="net-wire" x1="354" y1="94" x2="354" y2="130"/><line class="net-wire" x1="104" y1="150" x2="308" y2="150"/><line class="net-wire" x1="58" y1="216" x2="58" y2="284"/><line class="net-wire" x1="104" y1="304" x2="308" y2="304"/><line class="net-wire" x1="354" y1="222" x2="354" y2="284"/><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.4.10</text><rect class="net-box" x="12" y="130" width="92" height="40" rx="8"/><text class="net-name" x="58" y="156" text-anchor="middle">r1</text><text class="net-addr" x="58" y="194" text-anchor="middle">10.0.12.1</text><rect class="net-box" x="308" y="130" width="92" height="40" rx="8"/><text class="net-name" x="354" y="156" text-anchor="middle">r4</text><text class="net-addr" x="354" y="194" text-anchor="middle">10.0.14.4</text><text class="net-addr" x="354" y="214" text-anchor="middle">10.0.34.4</text><rect class="net-box" x="12" y="284" width="92" height="40" rx="8"/><text class="net-name" x="58" y="310" text-anchor="middle">r2</text><text class="net-addr" x="58" y="348" text-anchor="middle">10.0.12.2</text><rect class="net-box" x="308" y="284" width="92" height="40" rx="8"/><text class="net-name" x="354" y="310" text-anchor="middle">r3</text><text class="net-addr" x="354" y="348" text-anchor="middle">10.0.23.3</text><text class="net-label" x="206" y="142" text-anchor="middle">cost 100</text><text class="net-label" x="66" y="254" text-anchor="start">cost 10</text><text class="net-label" x="206" y="296" text-anchor="middle">cost 10</text><text class="net-label" x="346" y="254" text-anchor="end">cost 10</text></svg>
+<pre class="net-command code-form"><span class="net-on">on r1:</span> traceroute -n -w 1 10.0.4.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which router is on line 1?</span> The times are left out.</p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output"> 1  10.0.14.4</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output"> 1  10.0.12.2</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output"> 1  10.0.14.4  10.0.12.2  10.0.14.4</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The way straight to r4 has fewer routers, but OSPF adds up the costs. That way costs 100, and the way through r2 and r3 costs 10 + 10 + 10 = 30.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> OSPF adds up the costs. The way through r2 and r3 costs 10 + 10 + 10 = 30, and the one straight to r4 costs 100.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> OSPF adds up the costs, and uses only the way with the lowest sum. Through r2 and r3 that is 30, and straight to r4 it is 100.</template>
+<template data-feedback=""><strong>The answer is B.</strong> OSPF adds up the costs. The way through r2 and r3 costs 10 + 10 + 10 = 30, and the one straight to r4 costs 100.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on r1, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">traceroute to 10.0.4.10 (10.0.4.10), 30 hops max, 60 byte packets
+ 1  10.0.12.2  5.800 ms  0.901 ms  0.634 ms
+ 2  10.0.23.3  0.734 ms  1.401 ms  1.434 ms
+ 3  10.0.34.4  1.551 ms  2.761 ms  1.226 ms
+ 4  10.0.4.10  1.750 ms  5.883 ms  1.700 ms</pre><p><strong>The lowest sum wins,</strong> however many routers are on the way. It is like a trip by car: three short pieces of motorway can be better than one long lane.</p><p><strong>Who sets the costs?</strong> The people who run the network. A fast link gets a low cost, and a slow or expensive one gets a high cost. OSPF does not measure anything. The link that costs 100 could be an old radio link, for example.</p><p><strong>To see what BIRD has chosen</strong> for an address, ask it on r1:</p><pre class="code-block code-form">birdc show route for 10.0.4.10</pre><pre class="output output-fixed">BIRD 2.0.12 ready.
+Table master4:
+10.0.4.0/24          unicast [ospf1 07:38:40.200] * I (150/40) [4.4.4.4]
+	via 10.0.12.2 on eth0</pre><p>The number to look at is the 40 in <em>(150/40)</em>. It is the sum of the costs: 30 for the three links, and 10 for the network of the server itself, because BIRD gives a network without a cost of its own a 10.</p><p><strong>The cost is in the file,</strong> in the line of the interface:</p><pre class="output output-fixed">interface "eth0" { type ptp; cost 10; hello 1; dead 4; };
+interface "eth1" { type ptp; cost 100; hello 1; dead 4; };</pre><h3>Watch for</h3><p>Each router has its own cost for a link, and uses it for the packets that it <strong>sends</strong> there. So a link has a cost at each end. When the two differ, packets can go one way and come back another.</p><p>When two ways have the same sum, BIRD uses both.</p>
+<p class="takeaway"><strong>Remember:</strong> OSPF takes the way whose costs add up to the least.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<div class="table-box"><table>
+<thead><tr><th>Words</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>Table master4</em></td><td>BIRD's own list of routes for IPv4. BIRD passes the best ones on to Linux.</td></tr>
+<tr><td><code>unicast</code></td><td>An ordinary route, to a next router or a link.</td></tr>
+<tr><td><code>ospf1</code>, and a time</td><td>BIRD has this route from OSPF, since this time.</td></tr>
+<tr><td><code>*</code></td><td>The best route for this network.</td></tr>
+<tr><td><code>I</code></td><td>The network is in the same area as r1. Here there is only one area.</td></tr>
+<tr><td><code>150</code></td><td>How much BIRD prefers routes from OSPF to routes from elsewhere. It counts only when a network has routes of both kinds.</td></tr>
+<tr><td><code>4.4.4.4</code></td><td>The router that told the others about this network.</td></tr>
+</tbody>
+</table></div>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On r1, make the straight link cheaper, and let BIRD read the file:<pre class="code-block code-form">sed -i s/100/20/ /etc/bird/ospf.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+<li>Count to five. Which way do the packets of r1 take now, and what is the sum?<pre class="code-block code-form">traceroute -n -w 1 10.0.4.10</pre><pre class="code-block code-form">birdc show route for 10.0.4.10</pre></li>
+<li>Now trace from the server to r1. Is it the same way?<pre class="code-block code-form">traceroute -n -w 1 10.0.12.1</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix, with the costs of the plan</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 342" role="img" aria-label="The pc, at 10.7.1.10, is behind r1, and the server, at 10.7.4.10, is behind r4. From r1 there are two ways to r4. One goes through r2, at 10.7.12.2, and reaches r4 at 10.7.24.4. Its two links cost 10 each. The other one goes through r3, at 10.7.13.3, and reaches r4 at 10.7.34.4. Its two links cost 30 each."><line class="net-wire" x1="58" y1="94" x2="58" y2="170"/><line class="net-wire" x1="354" y1="94" x2="354" y2="170"/><line class="net-wire" x1="104" y1="178" x2="170" y2="146"/><line class="net-wire" x1="242" y1="146" x2="308" y2="178"/><line class="net-wire" x1="104" y1="204" x2="170" y2="268"/><line class="net-wire" x1="242" y1="268" x2="308" y2="204"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.4.10</text><rect class="net-box" x="12" y="170" width="92" height="40" rx="8"/><text class="net-name" x="58" y="196" text-anchor="middle">r1</text><rect class="net-box" x="308" y="170" width="92" height="40" rx="8"/><text class="net-name" x="354" y="196" text-anchor="middle">r4</text><text class="net-addr" x="354" y="234" text-anchor="middle">10.7.24.4</text><text class="net-addr" x="354" y="254" text-anchor="middle">10.7.34.4</text><rect class="net-box" x="160" y="106" width="92" height="40" rx="8"/><text class="net-name" x="206" y="132" text-anchor="middle">r2</text><text class="net-label" x="206" y="162" text-anchor="middle"></text><rect class="net-box" x="160" y="262" width="92" height="40" rx="8"/><text class="net-name" x="206" y="288" text-anchor="middle">r3</text><text class="net-addr" x="206" y="326" text-anchor="middle">10.7.13.3</text><text class="net-addr" x="206" y="98" text-anchor="middle">10.7.12.2</text><text class="net-label" x="120" y="150" text-anchor="end">cost 10</text><text class="net-label" x="292" y="150" text-anchor="start">cost 10</text><text class="net-label" x="120" y="262" text-anchor="end">cost 30</text><text class="net-label" x="262" y="222" text-anchor="end">cost 30</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The picture shows the plan of this network. The links through r2 are fast, and cost 10 each. The links through r3 are slow, and cost 30 each.</p><p>The network works, but the pc's packets to the server take the slow way.</p><p>On r1, eth1 leads to r2 and eth2 to r3. On r2 and r3, eth0 leads to r1 and eth1 to r4. On r4, eth0 leads to r2 and eth1 to r3.</p><p><strong>Should work:</strong> the packets go through r2, and every link has the cost of the plan.</p>
+<ol class="step-how">
+<li>On the pc, trace the way:<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.7.4.10</pre></li>
+<li>On r1 and r2, read the costs, and compare them with the plan:<pre class="code-block code-form">cat /etc/bird/ospf.conf</pre></li>
+<li>Change the one that is wrong, and let BIRD read the file again:<pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/ospf.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 17.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/ospf/">Back to Chapter 17</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"traceroute.1","anchor":"description","note":"traceroute -n -w 1 shows the routers on the way to an address."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../17-2/">17.2 Three routers, and nobody typed a route</a><a rel="next" href="../17-4/">17.4 A link fails far away</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

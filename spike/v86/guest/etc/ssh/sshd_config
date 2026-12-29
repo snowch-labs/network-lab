@@ -1,0 +1,7 @@
+# The settings of sshd that are the same in every lab. A scenario gives it a host key, with -h.
+PidFile /run/sshd.pid
+PermitRootLogin prohibit-password
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM no
+KexAlgorithms curve25519-sha256

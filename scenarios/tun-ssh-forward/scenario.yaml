@@ -1,0 +1,117 @@
+# A web server that only gate reaches, and a forward that leads to the wrong host: the network to fix in lesson 24.4.
+#
+#   pc ---- office ---- gate ---- inside ---- web
+#   10.7.1.10      10.7.1.22  10.7.2.1       10.7.2.80
+#
+# gate is no router: it passes no packets on. The fault: the forward on the pc leads to localhost, which is gate itself.
+version: 1
+name: tun-ssh-forward
+title: A web server behind gate
+description: A pc, a host called gate that takes logins with ssh, and a web server on a network behind it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+# The key pairs are made in the guest each time the network is built. No key stands in this file.
+keys:
+  pc: {type: ed25519, comment: "the pc"}
+  gate-host: {type: ed25519, comment: "gate"}
+
+services:
+  ssh-server:
+    description: sshd, with the host key that the pc knows. Its settings are in the guest's /etc/ssh/sshd_config. -r keeps it from starting itself again for each login, which saves a sixth of the time
+    start: 'mkdir -p /run/sshd && "$(command -v sshd)" -r -h /etc/lab-ssh/host_key'
+    stop: 'kill "$(cat /run/sshd.pid)"'
+    check: 'ss -ltn "sport = :22" | grep -q LISTEN'
+  knows-gate:
+    description: gate's host key in known_hosts, so that ssh does not ask whether it is the right host
+    start: 'echo "gate,10.7.1.22 $(cut -d " " -f 1,2 /root/.ssh/gate.pub)" > /root/.ssh/known_hosts'
+    stop: 'rm -f /root/.ssh/known_hosts'
+    check: 'grep -q ^gate /root/.ssh/known_hosts'
+  forward:
+    description: an ssh in the background that carries port 8080 of this host to a port of the far side
+    vars: {target: {default: localhost}}
+    start: 'ssh -f -N -L 8080:{{target}}:80 gate 2>/dev/null'
+    stop: 'pkill -x ssh'
+    check: 'ss -ltn "sport = :8080" | grep -q LISTEN'
+  website:
+    description: a page at port 80
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the network of the pc"}
+  inside: {subnet: 10.7.2.0/24, description: "the network of the web server"}
+
+hosts:
+  web:
+    description: has the page with the rota
+    networks: {inside: 10.7.2.80}
+    files:
+      /srv/www/index.html: {content: "Rota: Monday is Ama's shift.\n"}
+    services: [website]
+  gate:
+    description: takes logins with ssh. It has no web server, and passes no packets on
+    networks: {office: 10.7.1.22, inside: 10.7.2.1}
+    private_dirs: [/root]
+    etc_hosts: {10.7.2.80: web}
+    keys: [{key: gate-host, private: /etc/lab-ssh/host_key}, {key: pc, authorized_keys: /root/.ssh/authorized_keys}]
+    services: [ssh-server]
+  pc:
+    description: may log in to gate, and has a forward
+    networks: {office: 10.7.1.10}
+    private_dirs: [/root]
+    etc_hosts: {10.7.1.22: gate}
+    keys: [{key: pc, private: /root/.ssh/id_ed25519}, {key: gate-host, public: /root/.ssh/gate.pub}]
+    services: [knows-gate, {name: forward, vars: {target: localhost}}]
+
+faults:
+  leads-to-gate:
+    description: the forward leads to localhost on gate, where no web server runs (the network is built like this)
+    apply:
+      - {host: pc, run: "pgrep -a -x ssh | grep -q 8080:localhost:80"}
+    revert:
+      - {host: pc, run: "pkill -x ssh; ssh -f -N -L 8080:10.7.2.80:80 gate 2>/dev/null"}
+
+checks:
+  pc-gets-the-rota:
+    description: port 8080 of the pc leads to web's page
+    host: pc
+    run: timeout $((4 * LAB_TIMEOUT_SCALE)) wget -qO - 127.0.0.1:8080
+    timeout: 60
+    expect: {contains: "Rota: Monday"}
+  gate-passes-nothing-on:
+    description: gate is still no router
+    host: gate
+    run: cat /proc/sys/net/ipv4/ip_forward
+    expect: {stdout: "0"}
+  gate-has-no-web-server:
+    description: nothing on gate listens at port 80
+    host: gate
+    run: if ss -ltn "sport = :80" | grep -q LISTEN; then echo one; else echo none; fi
+    expect: {stdout: "none"}
+  gate-gets-the-rota:
+    description: gate still gets the page from web
+    host: gate
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.2.80
+    timeout: 60
+    expect: {contains: "Rota: Monday"}
+  gate-takes-logins:
+    description: sshd still listens on gate
+    host: gate
+    run: ss -ltn "sport = :22"
+    expect: {contains: "LISTEN"}
+  something-listens:
+    description: ssh listens at port 8080 of the pc
+    host: pc
+    run: ss -ltnp "sport = :8080"
+    expect: {contains: "ssh"}
+  old-forward-runs:
+    description: a forward to localhost still runs on the pc
+    host: pc
+    run: pgrep -a -x ssh | grep -E ":(localhost|127\.0\.0\.1|gate|10\.7\.1\.22|10\.7\.2\.1):"
+    expect: {contains: "ssh"}
+  another-forward-runs:
+    description: a forward runs on the pc
+    host: pc
+    run: pgrep -a -x ssh
+    expect: {contains: "ssh"}

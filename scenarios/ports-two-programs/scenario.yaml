@@ -1,0 +1,42 @@
+# Two programs on one host: the example of lesson 12.1.
+#
+#   pc ---- lan ---- cafe      kitchen waits at UDP port 5001, and bar at 5002
+#   10.0.1.10        10.0.1.80
+version: 1
+name: ports-two-programs
+title: Two programs on one host
+description: A pc, and a host with two programs that wait for messages.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  kitchen:
+    description: writes down orders that come to port 5001, and answers
+    start: 'setsid lab-listen kitchen 0.0.0.0 5001 "Kitchen: I have it." >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x kitchen'
+    check: 'ss -lnu "sport = :5001" | grep -q UNCONN'
+  bar:
+    description: writes down orders that come to port 5002, and answers
+    start: 'setsid lab-listen bar 0.0.0.0 5002 "Bar: I have it." >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x bar'
+    check: 'ss -lnu "sport = :5002" | grep -q UNCONN'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the cafe"}
+
+hosts:
+  pc:
+    description: sends the orders
+    networks: {lan: 10.0.1.10}
+  cafe:
+    description: the host with both programs
+    networks: {lan: 10.0.1.80}
+    services: [kitchen, bar]
+    private_dirs: [/srv]
+
+checks:
+  bar-answers:
+    description: the bar answers at port 5002
+    host: pc
+    run: echo tea | nc -u -w $((2 * LAB_TIMEOUT_SCALE)) 10.0.1.80 5002
+    timeout: 60
+    expect: {stdout: "Bar: I have it."}

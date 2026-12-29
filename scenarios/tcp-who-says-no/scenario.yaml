@@ -1,0 +1,130 @@
+# A page that somebody on the way refuses: the network to fix in lesson 13.4.
+#
+#   reader ---- hall ---- r1 ---- line ---- r2 ---- archive ---- web
+#   10.7.1.10      10.7.1.1  10.7.2.1  10.7.2.2  10.7.3.1        10.7.3.80
+#
+# web has a page for everybody at port 80, and one for the archive at port 8080. Each router has a list whose last rule
+# rejects the rest. The fault: r2 has no rule for port 80.
+version: 1
+name: tcp-who-says-no
+title: Somebody says no
+description: A reader, two routers with firewalls, and a web server with two pages.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+  website:
+    description: a page for everybody, at port 80
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  staff-page:
+    description: a page for the archive, at port 8080
+    start: 'httpd -h /srv/staff -p 8080'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :8080" | grep -q LISTEN'
+  firewall:
+    description: lets answers, pings and port 80 through, and rejects the rest
+    start: "nft add table ip shield && nft add chain ip shield transit '{ type filter hook forward priority 0; }' && nft add rule ip shield transit ct state established,related accept && nft add rule ip shield transit icmp type echo-request accept && nft add rule ip shield transit tcp dport 80 accept && nft add rule ip shield transit reject"
+    stop: 'nft delete table ip shield'
+    check: 'nft list table ip shield'
+  asks-for-the-page:
+    description: asks for the page every three seconds
+    start: 'setsid sh -c "while :; do wget -qO - 10.7.3.80; sleep 3; done" >/dev/null 2>&1 </dev/null & echo $! >/run/asks.pid'
+    stop: 'kill $(cat /run/asks.pid)'
+    check: 'kill -0 $(cat /run/asks.pid)'
+
+networks:
+  hall: {subnet: 10.7.1.0/24, description: "the reading room"}
+  line: {subnet: 10.7.2.0/24, description: "the line between the two buildings"}
+  archive: {subnet: 10.7.3.0/24, description: "the archive"}
+
+hosts:
+  reader:
+    description: a pc in the reading room
+    networks: {hall: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [plain-tcp, gives-up-soon, asks-for-the-page]
+  r1:
+    description: the router of the library
+    networks: {hall: 10.7.1.1, line: 10.7.2.1}
+    forwarding: true
+    gateway: 10.7.2.2
+    services: [plain-tcp, gives-up-soon, firewall]
+  r2:
+    description: the router of the archive
+    networks: {line: 10.7.2.2, archive: 10.7.3.1}
+    forwarding: true
+    gateway: 10.7.2.1
+    services: [plain-tcp, firewall]
+  web:
+    description: has the two pages
+    networks: {archive: 10.7.3.80}
+    gateway: 10.7.3.1
+    services: [plain-tcp, website, staff-page]
+    files:
+      /srv/www/index.html: {content: "The archive is open until six.\n"}
+      /srv/staff/index.html: {content: "For the archive only.\n"}
+
+faults:
+  no-rule:
+    description: r2 has no rule for port 80, so its last rule rejects the page
+    apply:
+      - {host: r2, run: "nft flush chain ip shield transit && nft add rule ip shield transit ct state established,related accept && nft add rule ip shield transit icmp type echo-request accept && nft add rule ip shield transit reject"}
+    revert:
+      - {host: r2, run: "nft insert rule ip shield transit tcp dport 80 accept"}
+
+checks:
+  reader-gets-the-page:
+    description: the reader gets the page for everybody
+    host: reader
+    run: wget -qO - 10.7.3.80
+    timeout: 60
+    expect: {stdout: "The archive is open until six."}
+  staff-page-is-refused:
+    description: the reader is refused the page for the archive, at once
+    host: reader
+    run: wget -qO - 10.7.3.80:8080 2>&1
+    timeout: 60
+    expect: {contains: "Connection refused", status: 1}
+  r2-refuses-the-staff-page:
+    description: r1 is refused the page for the archive too. Its own list does not see what it sends, so this is about r2
+    host: r1
+    run: wget -qO - 10.7.3.80:8080 2>&1
+    timeout: 60
+    expect: {contains: "Connection refused", status: 1}
+  web-has-both-pages:
+    description: both pages are there on the web server
+    host: web
+    run: wget -qO - 127.0.0.1; wget -qO - 127.0.0.1:8080
+    expect: {stdout: "The archive is open until six.\nFor the archive only."}
+  r1-is-as-it-was:
+    description: r1 has a rule for port 80, and rejects the rest
+    host: r1
+    run: l=$(nft list chain ip shield transit | tr -s '\t\n' ' '); echo "$l" | grep "tcp dport 80 accept .*reject }"
+    expect: {status: 0}
+  answers-pass-r2:
+    description: r2 lets answers through
+    host: r2
+    run: nft list chain ip shield transit
+    expect: {regex: "established.*accept"}
+  rule-below-reject:
+    description: r2 has a rule for port 80, but the rule that rejects everything stands above it
+    host: r2
+    run: nft list chain ip shield transit | awk '/^[\t ]*reject/ {r=1} r && /dport 80 accept/ {print "below"}'
+    expect: {contains: "below"}
+  r2-drops:
+    description: a rule on r2 drops
+    host: r2
+    run: nft list chain ip shield transit
+    expect: {regex: "\\bdrop\\b"}

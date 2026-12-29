@@ -1,0 +1,49 @@
+# A name server that waits at one address of its host: the example of lesson 12.2.
+#
+#   pc ---- lan ---- ns
+#   10.0.1.10        10.0.1.53
+version: 1
+name: ports-one-address
+title: A name server and its own question
+description: A pc, and a host with a name server and a web page.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  dnsmasq:
+    description: answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+  website:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "one network"}
+
+hosts:
+  pc:
+    description: asks for names
+    networks: {lan: 10.0.1.10}
+  ns:
+    description: the name server
+    networks: {lan: 10.0.1.53}
+    services: [dnsmasq, website]
+    files:
+      /etc/dnsmasq.d/names.conf:
+        content: |
+          listen-address=10.0.1.53
+          bind-interfaces
+          host-record=www.shop.test,10.0.1.80
+          local=/shop.test/
+      /srv/www/index.html: {content: "This is ns.\n"}
+
+checks:
+  pc-gets-the-address:
+    description: the pc gets the address of www.shop.test
+    host: pc
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.0.1.53 www.shop.test
+    expect: {stdout: "10.0.1.80"}

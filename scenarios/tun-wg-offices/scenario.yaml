@@ -1,0 +1,86 @@
+# Two offices and a provider between them, with a WireGuard tunnel: the example of lesson 24.2.
+#
+#   pc ---- north ---- r1 ---- line1 ---- isp ---- line2 ---- r2 ---- south ---- server
+#   10.0.1.10    10.0.1.1  203.0.113.2  .1   198.51.100.1  .2     10.0.2.1      10.0.2.20
+#
+# isp has no route to either office. The pc pings the server every two seconds by itself.
+version: 1
+name: tun-wg-offices
+title: Two offices and a provider
+description: Two offices with private addresses, a router in each, and the provider's router between them.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  keeps-pinging:
+    description: >-
+      the pc pings the server every two seconds, because the page runs one command at a time, and tcpdump on another
+      host needs something to show
+    start: 'setsid ping -i 2 10.0.2.20 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+  waits-for-the-tunnel:
+    description: >-
+      nothing to start. The network is ready when the server gets a reply from the pc, so that the two routers have agreed on their keys
+      before the learner watches the line
+    start: 'true'
+    stop: 'true'
+    check: 'ping -c 1 -W 1 10.0.1.10'
+  # The keys are for this lab only, and everybody can work them out: a private key is the SHA-256 sum of a line of text that
+  # stands here. So nothing in this file is a secret, and the lesson can show the public keys as they are.
+  wireguard:
+    description: >-
+      a WireGuard tunnel to one other router, with a key made from the router's name, and a route for each network behind the other one.
+      port none leaves out where the other router is
+    vars: {me: {default: none}, peer: {default: none}, far: {default: none}, nets: {default: []}}
+    start: |-
+      key() { printf %s "a test key of Network Lab, not a secret, for $1" | sha256sum | cut -c1-64 | xxd -r -p | base64; }
+      mkdir -p /etc/wireguard && (umask 077; key {{me}} > /etc/wireguard/private.key) || exit 1
+      ip link add wg0 type wireguard && wg set wg0 private-key /etc/wireguard/private.key listen-port 51820 || exit 1
+      wg set wg0 peer "$(key {{peer}} | wg pubkey)" allowed-ips "$(echo {{nets}} | tr ' ' ,)" || exit 1
+      [ {{far}} = none ] || wg set wg0 peer "$(key {{peer}} | wg pubkey)" endpoint {{far}}:51820 || exit 1
+      ip link set wg0 up && for n in {{nets}}; do ip route add $n dev wg0 || exit 1; done
+    stop: 'ip link del wg0'
+    check: 'ip route show dev wg0 | grep -q .'
+
+networks:
+  north: {subnet: 10.0.1.0/24, description: "the office in the north"}
+  south: {subnet: 10.0.2.0/24, description: "the office in the south"}
+  line1: {subnet: 203.0.113.0/24, description: "the line from the provider to r1"}
+  line2: {subnet: 198.51.100.0/24, description: "the line from the provider to r2"}
+
+hosts:
+  pc:
+    description: a pc in the north
+    networks: {north: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [keeps-pinging]
+  r1:
+    description: the router of the office in the north
+    networks: {north: 10.0.1.1, line1: 203.0.113.2}
+    gateway: 203.0.113.1
+    forwarding: true
+    private_dirs: [/etc/wireguard]
+    services: [{name: wireguard, vars: {me: north, peer: south, far: 198.51.100.2, nets: [10.0.2.0/24]}}]
+  isp:
+    description: the provider's router, which has no route to the offices
+    networks: {line1: 203.0.113.1, line2: 198.51.100.1}
+    forwarding: true
+  r2:
+    description: the router of the office in the south
+    networks: {south: 10.0.2.1, line2: 198.51.100.2}
+    gateway: 198.51.100.1
+    forwarding: true
+    private_dirs: [/etc/wireguard]
+    services: [{name: wireguard, vars: {me: south, peer: north, far: 203.0.113.2, nets: [10.0.1.0/24]}}]
+  server:
+    description: a server in the south
+    networks: {south: 10.0.2.20}
+    gateway: 10.0.2.1
+    services: [waits-for-the-tunnel]
+
+checks:
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((4 * LAB_TIMEOUT_SCALE)) 10.0.2.20
+    expect: {regex: "1 (packets )?received"}

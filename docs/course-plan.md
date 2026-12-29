@@ -68,7 +68,7 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 |---|---|
 | Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
 | Part 2 | traceroute, nftables, dnsmasq, isc-dhcp-client (dhclient), unbound and dig |
-| Part 3 | netcat-openbsd, iperf3, curl, openssl, a small static web server that can redirect (16.7), a program that can turn keepalive on (13.5), a small proxy, or two (16.5, 16.6) |
+| Part 3 | netcat-openbsd, socat, iperf3, curl, openssl, a small static web server that can redirect (16.7), a small proxy, or two (16.5, 16.6) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
 | Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
 | Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
@@ -311,7 +311,7 @@ Tried in the guest: a new list, and a new policy for a list, need braces, semico
 
 ### 11. IPv6
 
-The owner agreed on 2026-12-27 to a fuller chapter: a first lesson on reading an address, and 11.5 to 11.7. **Drafted:** [chapters/ipv6.md](chapters/ipv6.md).
+The owner agreed on 2026-12-27 to a fuller chapter: a first lesson on reading an address, and 11.5 to 11.7. **Online**, from [chapters/ipv6.md](chapters/ipv6.md).
 
 New commands: `ip -6 addr` (11.1), `ping -c 1 ADDRESS%INTERFACE` (11.2), `ip -6 neigh` and `bridge link set dev INTERFACE mcast_flood on` (11.3), `ip -6 route`, `ip route add default via` with an IPv6 address, and the setting `net.ipv6.conf.all.forwarding` (11.4),
 `tcpdump -n -c 1 ip6 multicast` (11.5), `dig NAME AAAA` and `ip -6 route del default` (11.6), `wget -qO - [ADDRESS]`, `nft add rule inet TABLE CHAIN iifname INTERFACE ct state new drop` and `icmpv6 type echo-request drop` (11.7).
@@ -347,35 +347,47 @@ step at the end: is the program there, does it listen, and does it read what arr
 
 ### 12. Ports and UDP
 
-12.4 was added on 2026-12-28. The manual page for filters is `man pcap-filter`, so the chapter's task can end with
-a question whose answer is there.
+New commands: `echo TEXT | nc -u -w 1 ADDRESS PORT` and `tcpdump -n udp` (12.1), `ss -lun`, `ss -lunp`, `ss -ltn` and `dig +short` (12.2), `nft add rule ip TABLE CHAIN udp dport PORT accept` (12.3), and tcpdump's filter words `host`, `port`, `src`, `dst`, `and`, `or` and `not` (12.4).
+New words: port in full, UDP (12.1), to listen (12.2), filter (12.4). In the output of ss: `UNCONN`, `LISTEN`, `Recv-Q`, `Send-Q`, `Local Address:Port`, `Peer Address:Port`, `Process` and `users:` (12.2). New messages: `communications error to ADDRESS#53: connection refused` (12.2) and the same with
+`timed out` (12.3) of dig, and `udp port N unreachable` of tcpdump (12.2). The word `portrange` is the answer of the task's manual question. **Online**, from [chapters/ports-udp.md](chapters/ports-udp.md).
+
+Relies on: loopback (1.3), reading a manual page (2.1), tcpdump (2.2, 2.4), ICMP messages and `Destination Port Unreachable` (7.1), `cat`, `sed -i` and `pkill` (8.2), `dig`, `dnsmasq` and `echo LINE > FILE` (8.3), `dig @SERVER NAME` (8.4), `nft flush chain` (9.1), `tcpdump -i any` (9.2), `wget -qO - ADDRESS`, `tcpdump -q`, ports in one paragraph,
+`Connection refused` and `Connection timed out` (9.3), `nft list ruleset`, `nft add rule` with `dport` and `hook forward` (10.1), and `policy drop` (10.3, 10.4).
+
+Tried in the guest: BusyBox's `nc` has no option for UDP, so the guest has netcat-openbsd in its place. nc with UDP prints nothing, whether the message arrives, is dropped, or comes to a port where nobody listens; dig says it. The programs that listen are started by `lab-listen` with socat, because
+they have to answer everybody, and ss shows them under names of their own. Both programs together make the guest 0.2 MB larger.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 12.1 Ports name programs | An address finds the host; a port finds the program | The client sends to the wrong port |
-| 12.2 Who is listening? | `ss -lun` shows listening programs | The server listens only on 127.0.0.1 |
-| 12.3 UDP does not notice loss | A message sent is not a message received | Messages vanish at a firewall |
-| 12.4 Choose what tcpdump shows | A filter keeps the packets you ask for: `host`, `port`, `and`, `not` | One of several clients sends to the wrong port on a busy link: write the filter that shows only its packets, and find the port |
-| Task | Send a message from one host to a program on another. Then find one word for a filter in the manual | |
+| 12.1 Two programs on one host | An address finds the host; a port finds the program. The text of a message counts for nothing, and the sender has a port too | A thermometer sends to the port of another program: read the port with tcpdump |
+| 12.2 Who is listening? | A program listens at an address and a port. `ss -lun` shows both | A name server listens only at 127.0.0.1, and has to keep that address too |
+| 12.3 An alarm for the guard | A message sent is not a message received, and UDP does not say so | Messages vanish between two routers: a rule lets in TCP for the port, and they are UDP |
+| 12.4 Two tills on one line | A filter keeps the packets you ask for: `host`, `port`, `and`, `not`. A port fits both directions | One of three tills sends to a wrong port on a busy line: write the filter that shows only its packets, and let the program listen at that port too |
+| Task | Send a message from an office to a program in a depot: find its port, let it listen where others can reach it, and open the firewall. Then find in the manual the word for many ports in a row | |
 
 ### 13. TCP connections
 
 13.2 and 13.5 were added on 2026-12-28. 14.2 relies on the numbers of 13.2, and 13.5 on connection state
-(10.3). In 13.2 the firewall must drop every copy of the lost message, and the lesson says in a sentence that the
-repeated lines are TCP trying again (14.2).
+(10.3). The lessons say in a sentence that the repeated lines of 13.2 are TCP trying again (14.2). **Online**, from [chapters/tcp-connections.md](chapters/tcp-connections.md).
 
-To try in the guest before 13.5 is written: a program that can turn keepalive on, and a firewall that forgets a
-connection after seconds, not days. By default Linux picks a forgotten connection up again when the client
-speaks, so let the server speak first, or set `net.netfilter.nf_conntrack_tcp_loose` to 0.
+New commands: `tcpdump -n tcp`, `nc -v` and `nc -N` (13.1), `tcpdump -n -r FILE` (13.2), `ss -tan` and `ss -tanp` (13.3), `reject` in a rule of nft (13.4), and `ss -tno` (13.5).
+New words: connection, flags, SYN, ACK, reset (13.1), sequence number (13.2), state of a connection, FIN (13.3), reject (13.4), keepalive (13.5). In tcpdump: `Flags` with `S`, `.`, `P`, `F` and `R` (13.1), `seq` and `ack` (13.2), and `win` and `options [mss 1460]` in a sentence each (13.1), for chapter 15. In ss: `ESTAB`,
+`SYN-SENT`, `CLOSE-WAIT`, `TIME-WAIT`, `FIN-WAIT-1` and `-2`, `LAST-ACK` (13.3) and `timer:(keepalive,...)` (13.5). New messages of `nc -v`: `succeeded!`, `failed: Connection refused` (13.1) and `timed out: Operation now in progress` (task). The setting `tcp_keepalive_time` is the answer of the task's manual question.
+
+Relies on: reading a manual page (2.1), tcpdump (2.2, 2.4), `sysctl` (5.4), ICMP messages (7.1), headers and the MTU (7.3), `cat`, `sed -i` and `pkill` (8.2), `echo LINE > FILE` (8.3), `nft flush chain` (9.1), `wget -qO - ADDRESS`, `Connection refused` and `Connection timed out` (9.3), `nft -a list ruleset` and `nft delete rule` (10.1),
+`nft insert rule` (10.2), connection state (10.3), `policy drop` (10.4), `nc` and a sender's own port (12.1), `ss -ltnp` and its columns (12.2), and tcpdump's filters (12.4).
+
+Tried in the guest: whoever starts tcpdump in the middle of a connection gets other numbers, so 13.2 reads recordings. Time stamps, selective acknowledgement and the window scale are off in these networks, or the lines of tcpdump would be too long for a phone. Lessons that need one of them (chapters 14 and 15) turn it on.
+socat turns keepalive on (`keepalive,keepidle=N,keepintvl=N,keepcnt=N`), and each host has its own `nf_conntrack_tcp_timeout_established`, which can be five seconds. With `nf_conntrack_tcp_loose` at 0, a firewall does not pick a connection up in its middle.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 13.1 Three packets open a connection | SYN, SYN-ACK, ACK in tcpdump | Nothing listens: read the reset |
-| 13.2 TCP numbers every byte | Each end numbers the bytes that it sends, and the other end says which byte it expects next: `seq`, `ack` and `length` in tcpdump | The last of three messages does not arrive: read from the numbers which bytes are missing |
-| 13.3 The states of a connection | `ss -tan` shows ESTABLISHED, TIME-WAIT and others | Predict the state after the client closes |
-| 13.4 A firewall that drops, and one that rejects | A timeout and a reset look different | Tell which one a firewall does |
-| 13.5 A connection that one end has forgotten | TCP sends nothing while nobody speaks, so one end can keep a connection that the other end, or a firewall between them, has given up. Keepalive asks now and then whether the other end is still there | A firewall forgets a quiet connection: turn keepalive on, and let it ask before the firewall forgets |
-| Task | Open a connection and name every packet | |
+| 13.1 An order over TCP | Three packets open a connection, and then comes the text: SYN, SYN-ACK, ACK in tcpdump | One of two programs listens at another port than the one that the tills use: read the reset |
+| 13.2 Two orders, one connection | Each end numbers the bytes that it sends, and the other end says which byte it expects next: `seq`, `ack` and `length` in tcpdump | The last of three messages does not arrive: read from the numbers which bytes are missing, and let the sender go on from the right one |
+| 13.3 After the order | Each end closes its own half. `ss -tan` shows ESTAB, TIME-WAIT, CLOSE-WAIT and others | One of three programs never closes: find it by its state |
+| 13.4 Reject in place of drop | A timeout and a refusal look different, and the packets say who refused | One of two routers rejects: find it, and add a rule above `reject` |
+| 13.5 After a power cut | TCP sends nothing while nobody speaks, so one end can keep a connection that the other end, or a firewall between them, has given up. Keepalive asks now and then whether the other end is still there | A firewall forgets a quiet connection: turn keepalive on, and let it ask before the firewall forgets |
+| Task | Get through a firewall that drops to a program at another port, and name every packet of the connection. Then find in the manual the setting for the time before the first keepalive | |
 
 ### 14. Loss and retransmission
 
@@ -491,36 +503,62 @@ grown into a design task.
 
 ### 17. OSPF inside one network
 
-17.1 was added on 2026-12-28. Tried in the guest: a router replies to a ping to a group's address only after it
-has joined, and only with `net.ipv4.icmp_echo_ignore_broadcasts` set to 0. Linux ignores such pings by default, so
-the lab must set it. IPv6 uses multicast in place of broadcasts, so 11.3 says what it needs of it in a sentence. The lesson also says that this is
-the `MULTICAST` in the output of `ip addr`, which 1.4 leaves for later.
+New commands: `ip -4 maddr` and `bird` (17.1), `birdc show ospf neighbors`, `birdc configure` and `birdc show ospf state` (17.2), `birdc show route for ADDRESS` (17.3). New words: multicast in full, OSPF and hello (17.1), neighbour of a router, router ID and the map (17.2),
+cost (17.3), dead time (17.4). In the file for BIRD: `interface`, `stub`, `type ptp`, `hello` and `dead` (17.2), `cost` (17.3). New messages: `Reconfigured`, `syntax error` and `Unable to connect to server control socket` (17.2). The option `-r` of birdc is the answer of the task's manual question.
+**Online**, from [chapters/ospf.md](chapters/ospf.md).
+
+Relies on: `ip addr` (1.1), ping and its output (1.2), turning an interface on and off (1.3, 1.4), reading a manual page (2.1), tcpdump (2.2, 2.4), a switch (4.1), `ip route` (5.1), a route through a router (5.2), `traceroute` (5.3), a route back (5.5), `metric` and the backup route (6.2),
+*Destination Net Unreachable* (6.1, 7.1), `cat`, `sed -i` and `pkill` (8.2), `pgrep -a` (8.1), and that a group has an address of its own (11.3). Nothing of chapters 12 to 16.
+
+Tried in the guest: the lines about a router's interfaces are in a small file, `/etc/bird/ospf.conf`, which BIRD's own file takes in. The learner reads two or three lines, and changes one word with `sed -i`. BIRD describes a router anew at most every five seconds, so routes need about seven seconds after a start, and about twelve when a router
+comes back after a stop: the first check of each network waits. When BIRD stops and starts, the old routes can show for a moment and go again. A router answers traceroute from the address where the answer goes out, so with two ways the trace shows an address that is not on the way: the networks set `net.ipv4.icmp_errors_use_inbound_ifaddr` to 1.
+A router replies to a ping to a group only with `net.ipv4.icmp_echo_ignore_broadcasts` set to 0. A changed dead time shows only after the old one has run out, so a check has to read the file as well as the neighbours.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 17.1 One packet for every host that joined | Multicast: a host joins a group, and takes the packets sent to the group's address. OSPF's routers find each other this way | A router has not joined the group, so it misses the messages: let it join |
-| 17.2 Routers share their links | Neighbours, and the routes that OSPF installs | An interface left out of OSPF |
-| 17.3 Shortest paths | Costs decide the path | A cost that sends traffic the long way |
-| 17.4 A link fails | OSPF finds another path | Predict the new path |
-| Task | Run OSPF across five routers | |
+| 17.1 One ping, how many replies? | Multicast: a host joins a group, and takes the packets sent to the group's address. OSPF's routers find each other this way | BIRD does not run on one of four routers, so that router has not joined |
+| 17.2 Three routers, and nobody typed a route | Neighbours, the map that they share, and the routes that each one works out from it | The file of a router names the wrong interface, so a link is left out of OSPF |
+| 17.3 Two ways to one server | The costs of a way are added up, and the lowest sum wins | A cost with a zero too many sends the packets the slow way |
+| 17.4 A link fails far away | The routers tell each other, and each one finds the next best way | The second way was never ready: two routers have different dead times |
+| Task | Bring five routers to what a plan says. Then find in the manual the option of birdc that lets somebody only look | |
 
 ### 18. BGP sessions
 
+New commands: `birdc show protocols` (18.1), `birdc show route export NAME` and `birdc show route protocol NAME` (18.3). New words: autonomous system, AS number, BGP, session, peer and the state *Established* (18.1), the states *Idle*, *Connect*, *Active*, *OpenSent* and *OpenConfirm* (18.2),
+to announce a network (18.3). In the file for BIRD: `local as` and `neighbor` (18.1), `ipv4`, `import`, `export`, `all` and `none` (18.3). The messages are in the document. The option `-p` of bird is the answer of the task's manual question.
+**Online**, from [chapters/bgp-sessions.md](chapters/bgp-sessions.md).
+
+Relies on: ping (1.2), turning an interface on and off (1.3), the manual (2.1), `ip route` (5.1), a route through a router (5.2), a route back (5.5), *Destination Net Unreachable* (6.1, 7.1), `cat`, `sed -i` and `pkill` (8.2), a program that waits at a port (12.2), and BIRD, `birdc configure`,
+`proto bird` and BIRD's list of routes (17.1 to 17.3). Nothing of chapters 13 to 16: 18.1 says in a sentence what TCP does for a session.
+
+Tried in the guest: the lines about the neighbour are in a small file, `/etc/bird/bgp.conf`, which BIRD's own file takes in. With short times, a session is up within about six seconds after `birdc configure`. BIRD says *Reconfiguration in progress* when a number or an address has changed, and *Reconfigured* when only
+`import` or `export` has. A session that BIRD has started with old settings can stay up after the file has changed, so a check has to ask BIRD as well as the file. A router names the wrong AS number only in its log. Linux limits how often a router sends *Destination Net Unreachable*, so these networks turn the limit off.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 18.1 Two networks agree to talk | A session between neighbours with their AS numbers | The neighbour's AS number is wrong |
-| 18.2 Reading session states | Idle, Connect, Active, Established | A session that stays in Active: the address is wrong |
-| 18.3 Announcing a network | A session can be up with no routes | Nothing is exported |
-| Task | Peer two networks and exchange one route each | |
+| 18.1 Three firms at one exchange | A session needs both routers to name each other, with address and AS number. Routers do not find each other as with OSPF | One router expects another AS number than its neighbour has |
+| 18.2 The session is Active | Idle, Connect, Active, Established: only the last one brings routes | A router looks for its neighbour at an address that nobody has |
+| 18.3 Only one router announces | A session brings only what each side announces, and the packets go the other way | The router of the pc announces nothing, so the replies have no way back |
+| Task | Join a firm and its provider: fill in the form on one router, and find the wrong number on the other. Then find in the manual the option of bird that only reads the file | |
 
 ### 19. BGP routes and paths
 
+New command: `birdc show route for ADDRESS all` (19.1). New words: AS path (19.1) and local preference (19.3). In the file for BIRD: `default bgp_local_pref` (19.3). A router with several neighbours has a short file for each, with the name of this neighbour, such as `/etc/bird/r2.conf` (19.1).
+The option `-A` of traceroute is the answer of the task's manual question.
+**Online**, from [chapters/bgp-paths.md](chapters/bgp-paths.md).
+
+Relies on: ping (1.2), `ip route` (5.1), `traceroute` (5.3), a route back (5.5), *Destination Net Unreachable* (6.1, 7.1), `cat`, `sed -i` and `pkill` (8.2), BIRD, the router ID, cost and `birdc show route for ADDRESS` (17.2, 17.3), and all of chapter 18.
+Nothing of chapters 12 to 16.
+
+Tried in the guest: five routers with BGP and two hosts leave 23 of 95 MB free, and are up faster than the five routers of chapter 17's task. BIRD prints the best way first, and the others in no fixed order. A new `default bgp_local_pref` ends the session and starts it again; the way is settled within about five seconds. When a link is cut on one side only,
+the other side notices after the hold time, so a trace prints lines with `*` for up to nine seconds: that is left to chapter 21, and 19.2 stops BIRD on a router, which tells its neighbours at once. The services of a scenario start host by host, so a service that waits for routes has to be on the host that starts last.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 19.1 The AS path | Each network adds its number | Read the path to a far network |
-| 19.2 The shortest AS path wins | The ring: two ways round | Predict which way traffic goes |
-| 19.3 Preferring one neighbour | Local preference | Traffic leaves by the expensive link |
-| Task | Make traffic to one network take the longer way | |
+| 19.1 News from a far network | The AS path: each network puts its number in front, and refuses a route that has its own number already | Two networks use one AS number, so a route does not arrive: read the path to find out why |
+| 19.2 A ring of five networks | The shortest AS path wins, also when its links are slow | A router does not take what its neighbour announces, so the packets go the long way round |
+| 19.3 A number for each neighbour | Local preference decides before the length of the path, and only for the packets that this network sends | Two numbers are the wrong way round, and the packets leave by the expensive line |
+| Task | Move the packets off a line before its repair, in both directions, and keep the short way ready. Then find in the manual the option of traceroute that looks up AS numbers | |
 
 ### 20. BGP policy
 
@@ -533,8 +571,8 @@ the `MULTICAST` in the output of `ip addr`, which 1.4 leaves for later.
 
 ### 21. Failure and convergence
 
-21.4 was added on 2026-12-28. The routers find each other by multicast (17.1). The guest needs a program for VRRP,
-such as keepalived; not tried yet.
+21.4 was added on 2026-12-28. The routers find each other by multicast (17.1). The program for VRRP is
+keepalived, in the guest since the machine of chapter 24.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
@@ -553,45 +591,62 @@ bridge, with NAT to the outside and one published port: what a container runtime
 
 ### 22. Namespaces, veth and bridges
 
+New commands: `ip netns`, `ip netns add NAME`, `ip netns exec NAME COMMAND` and `ip netns del NAME` (22.1), `ip link add NAME type veth peer name NAME`, `ip link set INTERFACE netns NAME` and `ip link del INTERFACE` (22.2), `ip link add NAME type bridge` and `ip addr add` on a bridge (22.3), `ip -n NAME`,
+`ip link add NAME type veth peer name NAME netns NAME`, `ip link set INTERFACE master SWITCH up`, `sh FILE`, `cat -n FILE` and `sed -i 5s/OLD/NEW/ FILE` (22.4). New words: network namespace (22.1), veth pair, peer (22.2). In the output of ip and bridge: `qdisc noop` (22.1), the number after the @, `link-netnsid`, `link-netns` and
+`M-DOWN` (22.2), `mode DEFAULT` (22.1), `state disabled` (22.3). New messages: *File exists* (22.4). The word `pids` is the answer of the task's manual question. **Online**, from [chapters/namespaces.md](chapters/namespaces.md).
+
+Relies on: interfaces and `ip addr add` (1.1), ping and its messages (1.2, 1.4), loopback and `ip link set` (1.3), `ip link` (1.4), reading a manual page (2.1), a prefix (3.1), a switch, its ports, `bridge link` and `ip link set … master` (4.1), routes (5.1, 5.2), `cat` and `sed -i` (8.2), address translation (9.1),
+and `wget -qO - ADDRESS` (9.3). Nothing of chapters 12 to 21.
+
+Tried in the guest: a host of a lab can make namespaces, cables and bridges of its own, because each host has its own `/run`. So every network of this chapter has one host, box, and the learner makes the others on it. They go with box, also when a program still runs in them. `ip` takes some short names for words of its own: an interface
+cannot be called a or b, for example.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 22.1 A host is a namespace | `ip netns` and what a namespace has of its own | A namespace with no loopback up |
-| 22.2 A cable is a veth pair | Two ends, two namespaces | One end is in the wrong namespace |
-| 22.3 A switch is a bridge | Plug veth ends into a bridge | A veth end not attached to the bridge |
-| 22.4 How this course builds its labs | Read a scenario's `up.sh` | Find the line that leaves one host off the network |
-| Task | Build a two-host network from nothing | |
+| 22.1 Inside a new namespace | A namespace has interfaces, addresses and routes of its own. A new one has only a loopback, and it is off | One of two namespaces with a web page has its loopback off, as in 1.3, and now the learner knows why |
+| 22.2 A cable with two ends | A veth pair is a cable, and each end is in one namespace at a time. An end that moves loses its address and is off | One end is in the wrong namespace: move it, and set it up again |
+| 22.3 A switch of your own | A bridge is a switch that you make. The host that it is on joins the network only when the bridge has an address | The end of one cable is in no switch, and off |
+| 22.4 How this course builds its labs | The lines of the real `up.sh` of lesson 1.2, and what each one does | A line that was copied names the wrong host: find it, mend the file, and build the network again |
+| Task | Build a two-host network from nothing: two namespaces, a switch and two cables. Then find in the manual how to see which programs run in a namespace | |
 
 ### 23. VLANs and trunks
 
+New commands: `bridge vlan`, `bridge vlan add dev INTERFACE vid NUMBER pvid untagged`, `bridge vlan del dev INTERFACE vid NUMBER` and `ip link set SWITCH type bridge vlan_filtering 1` (23.1), `tcpdump -i INTERFACE` and `bridge vlan add dev INTERFACE vid NUMBER` for a trunk (23.2), `ip link add link eth0 name eth0.10 type vlan id 10` (23.3). New words: VLAN, vid (23.1), tag, trunk (23.2), VLAN interface, router on a stick (23.3). In outputs: `PVID` and `Egress Untagged` (23.1, explained in 23.2), `vlan 10` in the table of a switch (23.1), `802.1Q (0x8100)`, `vlan 10` and `p 0` in tcpdump (23.2), `eth0.10@eth0` (23.3). The option `-statistics` of `bridge` is the answer of the task's manual question. **Online**, from [chapters/vlans.md](chapters/vlans.md).
+
+Relies on: interfaces and `ip addr add` (1.1), ping and its messages (1.2, 1.4), turning an interface on (1.3), reading a manual page (2.1), frames and `tcpdump -e` (2.2), ARP (2.3), a prefix (3.1), a switch, its ports and two switches in one box (4.1), `bridge fdb show dynamic` (4.2), broadcasts (4.3), a router and the default gateway (5.1, 5.2), *Destination Net Unreachable* (6.1), `tcpdump -i any` (9.1), `ip link add` and `ip link del` (22.2) and *File exists* (22.4). Nothing of chapters 12 to 21.
+
+Tried in the guest: a bridge filters VLANs, VLAN interfaces work, and `tcpdump -e` shows the tag, all without a new program or module. Hosts and switches have a tab each, as in chapter 4.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 23.1 Several networks on one link | A VLAN interface tags frames | A host in the wrong VLAN |
-| 23.2 A trunk carries them all | Tags in tcpdump | A trunk that drops one VLAN |
-| 23.3 Routing between VLANs | One router interface per VLAN | Missing VLAN interface on the router |
-| Task | Split an office into three VLANs | |
+| 23.1 A number for each port | A VLAN is a number on the ports of a switch. Frames stay between ports with the same number, and the hosts know nothing of it | The port of a server has the VLAN of the phones: put it in the right one, and take it out of the other |
+| 23.2 One cable between two switches | On a trunk, a frame has a tag with the number of its VLAN. The switches put it in and take it out | One end of the trunk leaves out one VLAN |
+| 23.3 A router with one cable | Between VLANs packets need a router, with an interface for each VLAN on its one cable | The router has no interface for the third VLAN |
+| Task | Split an office into three VLANs: one is done, and the learner does the other two on the switch, the trunk and the router. Then find in the manual how to see the traffic of each VLAN | |
 
 ### 24. Tunnels
+
+New commands: `ip link add NAME type gre remote ADDRESS local ADDRESS ttl 64`, `ip tunnel show` and `ip link set NAME type gre remote ADDRESS` (24.1), `wg show`, `wg genkey`, `wg pubkey`, `ip link add NAME type wireguard`, `wg set NAME private-key FILE listen-port PORT` and
+`wg set NAME peer KEY endpoint ADDRESS:PORT allowed-ips NETWORKS` (24.2), `ip link add NAME type vxlan id NUMBER remote ADDRESS dstport 4789 dev INTERFACE` (24.3), `ssh -f -N -o ExitOnForwardFailure=yes -L PORT:TARGET:PORT HOST` and `pkill ssh` (24.4). New words: tunnel, GRE (24.1), WireGuard, private key, public key,
+peer, handshake, allowed IPs, VPN (24.2), VXLAN, VNI (24.3), SSH, forward, localhost (24.4). New messages: *Required key not available* (24.2), *Address already in use*, *Could not request local forwarding.* and *error getting response: Connection reset by peer* (24.4). The word `persistent-keepalive` is the answer of the task's manual question.
+**Online**, from [chapters/tunnels.md](chapters/tunnels.md).
+
+Relies on: tcpdump and frames (2.2), ARP (2.3), switches and `bridge link` (4.1), routes (5.1, 5.2), `traceroute` (5.3), MTU (7.3, 7.4), `pgrep -a` and `pkill` (8.1, 8.2), private addresses and address translation (9.1, 9.2), `wget -qO -` and ports (9.3), UDP (12.1), who listens where (12.2), and `ip link add … type` (22.2). Nothing of chapters 13 to 21 and 23.
 
 24.4 was added on 2026-12-28. It carries connections, where 24.1 to 24.3 carry packets or whole frames. It says in
 a few sentences what sshuttle does: it looks like a VPN, but catches TCP connections on this host and makes new ones
 at the far end, so `ping` does not go through it. sshuttle needs Python, so the guest does not have it.
 
-To try in the guest before 24.4 is written: an SSH client and server, their memory, and the time that a login takes
-on a phone. The lab sets the keys up, as the shared example `ssh-jump` does, and also writes the far host's key into
-`known_hosts`: without that, `ssh` asks a question that the lesson's terminal cannot answer. That terminal waits for
-a command to end, so the forward runs in the background (`-f -N`).
-
-The wrong forward goes on in the background and holds its port, so a second one on the same port does not start. No
-earlier lesson ends a background program, so 24.4 shows how, and the fix begins with that. Use
-`-o ExitOnForwardFailure=yes`, so that a forward that cannot listen ends with an error.
+Tried in the guest: a login with OpenSSH's default way to agree on keys took about 6 s on a fast computer, and about 45 s in a browser slowed to a quarter of its speed. With `curve25519-sha256`, set for all labs in the guest's `/etc/ssh`, it took about 2 s and 15 s. A forward costs about 4 MB of memory.
+The page's terminal has one shell, so `ssh HOST` without a command ends at once (*StdinNull* and *RequestTTY* there). The keys of the WireGuard labs are made from a line of text in the scenario, so no secret is in the repository.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 24.1 GRE: a network inside a network | Two headers in tcpdump | The tunnel's far address is wrong |
-| 24.2 WireGuard | An encrypted tunnel with keys | A peer's allowed addresses leave out a network |
-| 24.3 VXLAN | A layer 2 network over a routed one | MTU too big for the tunnel |
+| 24.1 Two offices and a provider | GRE: the router puts a whole packet into another one, so tcpdump shows two headers | One end sends to an address that the other one no longer has |
+| 24.2 What the provider can read | WireGuard encrypts the whole inner packet. Its list of allowed addresses says which packets a peer may get and send | A peer's allowed addresses leave out a network |
+| 24.3 One network in two buildings | VXLAN carries whole frames, so two switches with a routed network between them act like one | The hosts send packets that are too big for the tunnel |
 | 24.4 A tunnel for one port | `ssh -L` listens on this host, and the host at the other end of the SSH connection makes a new connection from there. So the target is looked up at the far end, where `localhost` is the far host | A forward to `localhost` leads to the far host itself, which has no web server, and not to the web server behind it: end that forward, and start one that names the web server |
-| Task | Join two sites with WireGuard | |
+| Task | Join two sites with WireGuard: one end is ready, and the learner makes the other. Then find in the manual how to keep a silent tunnel open through address translation | |
 
 ### 25. Traffic control
 
