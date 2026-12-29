@@ -52,7 +52,7 @@ faults:
     apply:
       - {host: shop, run: "tc filter del dev eth0 ingress && tc filter add dev eth0 egress bpf da obj /srv/count.o"}
       # The first answer goes out before the learner can look at the map.
-      - {host: shop, run: "for i in $(seq 40); do bpftool map dump name packets | grep -q key && break; sleep 0.5; done"}
+      - {host: shop, run: "for i in $(seq 40); do bpftool map dump name packets | grep -q '\"key\": 1,' && break; sleep 0.5; done"}
     revert:
       - {host: shop, run: "tc filter del dev eth0 egress && tc filter add dev eth0 ingress bpf da obj /srv/count.o"}
 

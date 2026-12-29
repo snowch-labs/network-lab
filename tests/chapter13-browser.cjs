@@ -43,10 +43,10 @@ const LESSONS = {
     untouched: /From which address does it come/, wrong: [quiet('r2', 'nft add rule ip shield transit tcp dport 80 accept')], wrongHint: /it stands below reject/,
     fix: [quiet('r2', 'nft insert rule ip shield transit tcp dport 80 accept')]},
   '13-5': {id: 'tcp-connections-5', wrongGuess: 'C', right: 'A', run: /\nESTAB +0 +0 +10\.0\.1\.10:\d+ +10\.0\.1\.80:5001/, putBack: true,
-    tryIt: [['server', 'ss -tan', /^[^\n]*\n[^\n]*\nLISTEN [^\n]*\n$/], quiet('phone', 'echo hello > /srv/say.txt'), ['phone', 'sleep 2', NONE], ['phone', 'ss -tan', /^[^\n]*\n[^\n]*\n$/]],
+    tryIt: [['server', 'ss -tan', /^[^\n]*\n[^\n]*\nLISTEN [^\n]*\n$/], quiet('phone', 'echo hello > /srv/say.txt'), ['phone', 'sleep 3', NONE], ['phone', 'ss -tan', /^[^\n]*\n[^\n]*\n$/]],
     look: [['r1', 'sysctl net.netfilter.nf_conntrack_tcp_timeout_established', / = 5\n$/], ['phone', `cat ${APP}`, /\nkeepalive=no\nidle=60\n$/], ['phone', 'ss -tno', /^(?!.*keepalive,).*ESTAB/s]],
     untouched: /Which setting of the app makes the kernel ask/, wrong: [quiet('phone', `sed -i s/keepalive=no/keepalive=yes/ ${APP}`), quiet('phone', `sed -i s/idle=60/idle=8/ ${APP}`), quiet('phone', 'pkill app')], wrongHint: /the number after idle= does not fit/,
-    fix: [quiet('phone', `sed -i s/idle=8/idle=3/ ${APP}`), quiet('phone', 'pkill app'), ['phone', 'sleep 2', NONE], ['phone', 'ss -tno', /timer:\(keepalive,/]]},
+    fix: [quiet('phone', `sed -i s/idle=8/idle=3/ ${APP}`), quiet('phone', 'pkill app'), ['phone', 'sleep 3', NONE], ['phone', 'ss -tno', /timer:\(keepalive,/]]},
   '13-task': {id: 'tcp-connections-task', task: true, look: [nc('desk', 'blood', '-v -N -w 2', '10.7.2.80', 6077, 'nc: connect to 10.7.2.80 port 6077 (tcp) timed out: Operation now in progress'), ['lab', 'ss -ltnp', listens('0.0.0.0:6070', 'results')], ['r1', 'nft -a list ruleset', /tcp dport 6077 drop # handle \d+\n/]], untouched: /On r1, read the list from the top/,
     // The rule's number stands in the list on the same tab.
     wrong: [['r1', out => `nft delete rule ip shield transit handle ${out.match(/6077 drop # handle (\d+)/)[1]}`, NONE], nc('desk', 'blood', '-v -N -w 2', '10.7.2.80', 6077, REFUSED('10.7.2.80', 6077))], wrongHint: /This time it is lab itself/,

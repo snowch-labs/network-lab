@@ -36,7 +36,7 @@ services:
     description: >-
       every few seconds one ping to the server, after the pc has forgotten its hardware address. The page runs one command at
       a time, and tcpdump needs something to show. The first ping waits until the hosts have said which groups they have joined
-    start: 'setsid sh -c "sleep 3; touch /run/quiet; while :; do ip -6 neigh flush dev eth0; ping -c 1 -W 2 2001:db8:0:1::20; sleep 5; done" >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    start: 'setsid sh -c "sleep 3; while :; do ip -6 neigh flush dev eth0; ping -c 1 -W 2 2001:db8:0:1::20; touch /run/quiet; sleep 5; done" >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
     stop: 'kill $(cat /run/pings.pid)'
     check: 'kill -0 $(cat /run/pings.pid) && [ -e /run/quiet ]'
   asks-nothing-back:
