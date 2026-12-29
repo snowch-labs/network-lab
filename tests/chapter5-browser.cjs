@@ -60,18 +60,19 @@ async function lesson(context, name, label, log) {
   async function run(term, [host, command, want], stopAfter) {
     await page.click(`${term} .term-tabs button[data-host=${host}]`);
     check((await text(`${term} .term-prompt span`)) === host, `the prompt names ${host}`);
+    // The same command, or one that begins with it, can stand there from an earlier step: wait for one more whole line of it.
+    const line = `${host}# ${command}\n`, before = (await text(`${term} .term-out`)).split(line).length;
     await page.fill(`${term} input`, command);
     await page.press(`${term} input`, 'Enter');
     if (stopAfter) {
       await page.waitForFunction(selector => /icmp_seq=2/.test(document.querySelector(selector).textContent), `${term} .term-out`, {timeout: MINUTE});
       await page.click(`${term} [data-term-stop]`);
     }
-    await page.waitForFunction(([selector, line]) => {
+    await page.waitForFunction(([selector, line, before]) => {
       const box = document.querySelector(selector);
-      // The whole line: a command can begin with another one, such as an address with one digit more.
-      return !box.querySelector('[data-term-run]').disabled && box.querySelector('.term-out').textContent.includes(line);
-    }, [term, `${host}# ${command}\n`], {timeout: 2 * MINUTE});
-    const out = await text(`${term} .term-out`), last = out.slice(out.lastIndexOf(`${host}# ${command}\n`));
+      return !box.querySelector('[data-term-run]').disabled && box.querySelector('.term-out').textContent.split(line).length > before;
+    }, [term, line, before], {timeout: 2 * MINUTE});
+    const out = await text(`${term} .term-out`), last = out.slice(out.lastIndexOf(line));
     if (want) {
       const right = want.test(last);
       check(right, `on ${host}, ${command} prints what the lesson says${right ? '' : ', and not this: ' + JSON.stringify(last.length > 1200 ? last.slice(0, 600) + ' … ' + last.slice(-600) : last)}`);
