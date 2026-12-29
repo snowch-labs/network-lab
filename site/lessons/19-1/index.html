@@ -7,14 +7,14 @@
 <title>19.1 News from a far network · Chapter 19 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=dcc569caeb57">
-<link rel="stylesheet" href="../../shell/app-status.css?v=dcc569caeb57">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=dcc569caeb57">
-<link rel="stylesheet" href="../../network-lab.css?v=dcc569caeb57">
-<script src="../../theme.js?v=dcc569caeb57"></script>
-<script src="../machine/libv86.js?v=dcc569caeb57"></script>
-<script type="module" src="lesson.mjs?v=dcc569caeb57"></script>
-<script type="module" src="../../app.mjs?v=dcc569caeb57"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=b9c2a6e0371e">
+<link rel="stylesheet" href="../../shell/app-status.css?v=b9c2a6e0371e">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=b9c2a6e0371e">
+<link rel="stylesheet" href="../../network-lab.css?v=b9c2a6e0371e">
+<script src="../../theme.js?v=b9c2a6e0371e"></script>
+<script src="../machine/libv86.js?v=b9c2a6e0371e"></script>
+<script type="module" src="lesson.mjs?v=b9c2a6e0371e"></script>
+<script type="module" src="../../app.mjs?v=b9c2a6e0371e"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/bgp-paths/">Chapter 19: BGP routes and paths</a> <span>Lesson 1 of 3</span></p>
@@ -44,11 +44,11 @@
 <label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">BGP.as_path: 65002 65003 65004</code></span></label>
 <label class="lesson-choice"><input type="radio" name="guess" value="D" autocomplete="off"><span class="lesson-letter">D</span><span><code class="choice-output">BGP.as_path: 65001 65002 65003 65004</code></span></label>
 </fieldset>
-<template data-feedback="A"><strong>Your guess was not right.</strong> Each network that passes the route on adds its own number, at the front. So 65004 is only the last one, and the neighbour of r1 is the first.</template>
-<template data-feedback="B"><strong>Your guess was not right.</strong> These are the right numbers, but each network puts its own at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.</template>
-<template data-feedback="C"><strong>Your guess was right.</strong> Each network that passes the route on puts its own number at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.</template>
-<template data-feedback="D"><strong>Your guess was not right.</strong> A network adds its number only when it passes the route on to another one. r1 has got the route, and has passed it on to nobody.</template>
-<template data-feedback=""><strong>The answer is C.</strong> Each network that passes the route on puts its own number at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.</template>
+<template data-feedback="A"><strong>Your guess was not right.</strong> Each network that announces the route adds its own number, at the front. So 65004 is only the last one, and the neighbour of r1 is the first.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> These are the right numbers, but each network that announces the route puts its own at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> Each network that announces the route puts its own number at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.</template>
+<template data-feedback="D"><strong>Your guess was not right.</strong> A network adds its number only when it announces the route to another one. r1 has got the route, and has announced it to nobody.</template>
+<template data-feedback=""><strong>The answer is C.</strong> Each network that announces the route puts its own number at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.</template>
 </div>
 <p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
 </div>
@@ -80,14 +80,14 @@ Table master4:
 	BGP.origin: IGP
 	BGP.as_path: 65002 65003 65004
 	BGP.next_hop: 10.0.12.2
-	BGP.local_pref: 100</pre><p>The path is the way that r1's packets will take, network by network: first AS 65002, then 65003, then 65004.</p><p><strong>How the path grows.</strong> Each network puts its number in front when it announces the route to the next one:</p><div class="table-box"><table>
+	BGP.local_pref: 100</pre><p>The path is the way that r1's packets normally take, network by network: first AS 65002, then 65003, then 65004.</p><p><strong>How the path grows.</strong> Each network puts its number in front when it announces the route to the next one:</p><div class="table-box"><table>
 <thead><tr><th>Who announces</th><th>To whom</th><th>AS path</th></tr></thead>
 <tbody>
 <tr><td>r4</td><td>r3</td><td>65004</td></tr>
 <tr><td>r3</td><td>r2</td><td>65003 65004</td></tr>
 <tr><td>r2</td><td>r1</td><td>65002 65003 65004</td></tr>
 </tbody>
-</table></div><p>The last number belongs to the network that the route comes from. It is also the one in <code>[AS65004i]</code>, at the end of the first line.</p><p><strong>What the path is good for.</strong> First, a router sees its own number in it. When a route comes back to a network that has already passed it on, that network finds its number in the path, and refuses the route. So no news goes round in a circle, and no packet does. Second, a router can compare two ways. Lesson 19.2 is about that.</p><p><strong>A file for each neighbour.</strong> r2 has two neighbours, and so two sessions. It has a short file for each, with the name of the neighbour. On r2:</p><pre class="code-block code-form">cat /etc/bird/r1.conf</pre><pre class="output output-fixed">local as 65002;
+</table></div><p>The last number belongs to the network that the route comes from. It is also the one in <em>[AS65004i]</em>, at the end of the first line.</p><p><strong>What the path is good for.</strong> First, a router sees its own number in it. When a route comes back to a network that has already passed it on, that network finds its number in the path, and refuses the route. So no news goes round in a circle. Second, a router can compare two ways. Lesson 19.2 is about that.</p><p><strong>A file for each neighbour.</strong> r2 has two neighbours, and so two sessions. It has a short file for each, with the name of the neighbour. On r2:</p><pre class="code-block code-form">cat /etc/bird/r1.conf</pre><pre class="output output-fixed">local as 65002;
 neighbor 10.0.12.1 as 65001;
 ipv4 { import all; export all; };</pre><p>The other one is <code>/etc/bird/r3.conf</code>. In both, <em>export all</em> stands in the last line. So r2 passes on to one neighbour what the other one has announced.</p><h3>Watch for</h3><p>The path counts networks, and not routers. A big provider with fifty routers is one number.</p><p>A refused route leaves no message. The session is up, and the route is just not there.</p>
 <details class="step-more"><summary>What do the other words mean?</summary>
@@ -95,7 +95,7 @@ ipv4 { import all; export all; };</pre><p>The other one is <code>/etc/bird/r3.co
 <thead><tr><th>Words</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><code>r2</code>, and a time</td><td>BIRD has this route from the session with r2, since this time.</td></tr>
-<tr><td><code>(100)</code></td><td>How much BIRD prefers routes from BGP to those from elsewhere (18.3).</td></tr>
+<tr><td><em>(100)</em></td><td>How much BIRD prefers routes from BGP to those from elsewhere (18.3).</td></tr>
 <tr><td><em>Type: BGP univ</em></td><td>The route comes from BGP. <em>univ</em> is short for universal: it may be passed on to everybody.</td></tr>
 <tr><td><em>BGP.origin: IGP</em></td><td>The owner of the network has put the route into BGP. The <code>i</code> in the first line says the same. You can pass over it.</td></tr>
 <tr><td><code>BGP.next_hop</code></td><td>The router that gets the packets. It is the address after <em>via</em>.</td></tr>

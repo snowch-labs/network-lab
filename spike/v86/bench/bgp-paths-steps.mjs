@@ -34,7 +34,7 @@ const RUN = n => Array.from({length: n}, (_, i) => `r${i + 1}-runs-bird`), TYPED
 const OLD1 = {...all(["r4-knows-the-pc", "r1-knows-the-server", "pc-reaches-server", "path-to-server-is-as-planned", "path-to-pc-is-as-planned", "r4-file-is-right", "r3-file-is-right"], false), ...all([...TYPED("r1", "r4"), ...RUN(4)])}, OK1 = all(Object.keys(OLD1));
 const OLD2 = {...all(["r2-takes-from-r3", "r1-uses-the-short-way", "packets-take-the-short-way"], false), ...all(["the-long-way-is-still-known", ...TYPED("r1", "r2")]), "r2-file-is-right": false, ...all(RUN(5))}, OK2 = all(Object.keys(OLD2));
 const OLD3 = {...all(["r1-uses-the-cheap-line", "packets-take-the-cheap-line", "dear-line-has-its-number", "cheap-line-has-its-number", "r1-uses-its-files"], false), ...all([...TYPED("r1"), ...RUN(4)])}, OK3 = all(Object.keys(OLD3));
-const OLD4 = {...all(["r1-uses-the-long-way", "r3-uses-the-long-way", "packets-take-the-long-way"], false), ...all(["short-way-is-ready-on-r1", "short-way-is-ready-on-r3", ...TYPED("r1", "r3")]), ...all(["r5-knows-it-from-r4", "r4-may-announce", "r1-prefers-r5", "r3-prefers-r4"], false), ...all(RUN(5))}, OK4 = all(Object.keys(OLD4));
+const OLD4 = {...all(["r1-uses-the-long-way", "r3-uses-the-long-way", "packets-take-the-long-way"], false), ...all(["short-way-is-ready-on-r1", "short-way-is-ready-on-r3", ...TYPED("r1", "r3")]), ...all(["r5-knows-it-from-r4", "r4-may-announce", "r1-prefers-r5", "r3-prefers-r4"], false), ...all(["r2-is-unchanged", "r4-is-unchanged", "r5-is-unchanged", ...RUN(5)])}, OK4 = all(Object.keys(OLD4));
 const SHORT = ["10.7.1.1", "10.7.12.2", "10.7.23.3"], LONG = ["10.7.1.1", "10.7.15.5", "10.7.45.4", "10.7.34.3"];
 const viaR2 = ["r2", "10.7.12.2", "eth1", "65020 65030"], viaR5 = ["r5", "10.7.15.5", "eth2", "65050 65040 65030"];
 const dear = pref => ["r2", "10.7.12.2", "eth1", "65020 65040", pref], cheap = pref => ["r3", "10.7.13.3", "eth2", "65030 65040", pref];
@@ -76,6 +76,8 @@ export const sections = {
     up("bgp-long-way", "takes-nothing"), on("r1", "ip route add 10.7.3.0/24 via 10.7.12.2", NONE), checks(but(OLD2, TYPED("r1")[0])), on("r1", "ip route del 10.7.3.0/24 via 10.7.12.2", NONE),
     change("r1", "r5", "all", "none"), configure("r1"), wait(2), checks(but(OLD2, "the-long-way-is-still-known")), change("r1", "r5", "none", "all"), configure("r1"),
     change("r2", "r3", "none", "all"), stop("r2"), wait(1), start("r2"), wait(3), checks(OK2),
+    // sed changes only the first word of a line, so all to none and back leaves export none: r2 takes the news, and announces nothing.
+    change("r2", "r3", "all", "none"), change("r2", "r3", "none", "all"), configure("r2"), wait(2), checks(but(OK2, "r2-file-is-right")),
   ],
   "19.3": [
     up("bgp-three-ways"), trace3("pc", "10.0.4.10", "10.0.1.1", "10.0.13.3", "10.0.34.4"), file("r1", "r3", 65001, "10.0.13.3", 65003, 200),
@@ -101,6 +103,11 @@ export const sections = {
     change("r4", "r5", "none", "all"), checks(but(OLD4, "r4-may-announce")), configure("r4"), wait(2), checks(but(OLD4, "r4-may-announce", "r5-knows-it-from-r4")), ways("r1", "10.7.3.10", viaR2, viaR5),
     change("r1", "r5", 100, 200), restart("r1"), checks(but(OK4, "r3-uses-the-long-way", "r3-prefers-r4")), change("r3", "r4", 100, 200), restart("r3"), checks(OK4),
     trace("pc", "10.7.3.10", ...LONG), trace("server", "10.7.1.10", "10.7.3.1", "10.7.34.4", "10.7.45.5", "10.7.15.1"), ["free -m | head -2"], on("pc", "traceroute -A -n -q 1 -w 1 10.7.3.10", "whois.radb.net/nicname: Servname not supported"),
+  ],
+  "task-wrong-router": [
+    // The number changed on routers that only pass the news on.
+    up("bgp-paths-task", "not-ready"), change("r4", "r5", "none", "all"), change("r4", "r5", 100, 200), restart("r4"), wait(5), checks(but(OLD4, "r4-may-announce", "r4-is-unchanged")),
+    change("r4", "r5", 200, 100), restart("r4"), change("r5", "r1", 100, 200), restart("r5"), wait(5), checks(but(OLD4, "r4-may-announce", "r5-knows-it-from-r4", "r5-is-unchanged")),
   ],
   "task-other-way": [
     // The preferences first; lower numbers for r2 in place of higher ones; and the short way turned off.

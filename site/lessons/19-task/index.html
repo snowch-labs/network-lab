@@ -7,21 +7,21 @@
 <title>Task Clear a line before the repair · Chapter 19 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=53fb7c72c42d">
-<link rel="stylesheet" href="../../shell/app-status.css?v=53fb7c72c42d">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=53fb7c72c42d">
-<link rel="stylesheet" href="../../network-lab.css?v=53fb7c72c42d">
-<script src="../../theme.js?v=53fb7c72c42d"></script>
-<script src="../machine/libv86.js?v=53fb7c72c42d"></script>
-<script type="module" src="lesson.mjs?v=53fb7c72c42d"></script>
-<script type="module" src="../../app.mjs?v=53fb7c72c42d"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=89e15953d119">
+<link rel="stylesheet" href="../../shell/app-status.css?v=89e15953d119">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=89e15953d119">
+<link rel="stylesheet" href="../../network-lab.css?v=89e15953d119">
+<script src="../../theme.js?v=89e15953d119"></script>
+<script src="../machine/libv86.js?v=89e15953d119"></script>
+<script type="module" src="lesson.mjs?v=89e15953d119"></script>
+<script type="module" src="../../app.mjs?v=89e15953d119"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/bgp-paths/">Chapter 19: BGP routes and paths</a> <span>Chapter task</span></p>
 <article id="lesson" class="lab-lesson" data-lesson="bgp-paths-task">
 <h1 aria-describedby="lesson-place">Task Clear a line before the repair</h1>
 <div class="intro">
-<p>Tonight, somebody repairs the line between r2 and r3. Until then, all packets between the pc and the server use it, because they take the short way. Move them to the long way, through r5 and r4, in both directions.</p><p>Do not turn anything off. The short way has to stay ready, in case something goes wrong on the long one. Nobody has used the long way for months.</p>
+<p>Tonight, somebody repairs the line between r2 and r3. At the moment, all packets between the pc and the server use it, because they take the short way. Move them to the long way, through r5 and r4, in both directions.</p><p>Do not turn anything off. The short way has to stay ready, in case something goes wrong on the long one. Nobody has used the long way for months.</p>
 </div>
 <div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
 <div class="lesson-form is-steps">
@@ -35,7 +35,7 @@
 <h3>Where to look</h3>
 <ul>
 <li>The AS path, and the files: <a href="../19-1/">19.1 News from a far network</a></li>
-<li>A way that is missing: <a href="../19-2/">19.2 A ring of five networks</a></li>
+<li>Several ways to one server: <a href="../19-2/">19.2 A ring of five networks</a></li>
 <li>The number for a neighbour: <a href="../19-3/">19.3 A number for each neighbour</a></li>
 </ul>
 <p>If you want to begin again, choose <strong>Reset network</strong>.</p>

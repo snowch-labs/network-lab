@@ -26,7 +26,7 @@ mountLesson({
       if (ok['packets-take-the-cheap-line']) return '<p>The packets take the cheap line now. But the numbers are not those of the plan, and the next person would be misled by them. The plan says 100 for r2, and 200 for r3.</p>';
       if (ok['dear-line-has-its-number'] || ok['cheap-line-has-its-number']) return '<p>One number is as planned now, and the other one is not. When both are the same, the paths have to decide. They are equally long here, and then BIRD takes r2, which has the lower router ID.</p>';
       if (wrong < 3) return '<p>The highest number wins. Which neighbour has it now, and which one should have it?</p>';
-      return '<p>At the start, each file had the number of the other line: 200 in `/etc/bird/r2.conf</p><pre class="code-block code-form">, and 100 in </pre><p>/etc/bird/r3.conf`. The plan says 100 for r2, and 200 for r3.</p>';
+      return '<p>At the start, each file had the number of the other line: 200 in <code>/etc/bird/r2.conf</code>, and 100 in <code>/etc/bird/r3.conf</code>. The plan says 100 for r2, and 200 for r3.</p>';
     },
     answer: '<p>The two numbers are the wrong way round. On r1:</p><pre class="code-block code-form">sed -i s/200/100/ /etc/bird/r2.conf</pre><pre class="code-block code-form">sed -i s/100/200/ /etc/bird/r3.conf</pre><pre class="code-block code-form">birdc configure</pre>',
     passed: 'The cheap line has the higher number, and the expensive one waits until it is needed.',

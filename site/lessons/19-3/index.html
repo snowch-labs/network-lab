@@ -7,14 +7,14 @@
 <title>19.3 A number for each neighbour · Chapter 19 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=1f60525c8165">
-<link rel="stylesheet" href="../../shell/app-status.css?v=1f60525c8165">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=1f60525c8165">
-<link rel="stylesheet" href="../../network-lab.css?v=1f60525c8165">
-<script src="../../theme.js?v=1f60525c8165"></script>
-<script src="../machine/libv86.js?v=1f60525c8165"></script>
-<script type="module" src="lesson.mjs?v=1f60525c8165"></script>
-<script type="module" src="../../app.mjs?v=1f60525c8165"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=34788b5050c2">
+<link rel="stylesheet" href="../../shell/app-status.css?v=34788b5050c2">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=34788b5050c2">
+<link rel="stylesheet" href="../../network-lab.css?v=34788b5050c2">
+<script src="../../theme.js?v=34788b5050c2"></script>
+<script src="../machine/libv86.js?v=34788b5050c2"></script>
+<script type="module" src="lesson.mjs?v=34788b5050c2"></script>
+<script type="module" src="../../app.mjs?v=34788b5050c2"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/bgp-paths/">Chapter 19: BGP routes and paths</a> <span>Lesson 3 of 3</span></p>
@@ -74,13 +74,13 @@
  1  10.0.1.1  1.300 ms  0.567 ms  2.000 ms
  2  10.0.13.3  2.750 ms  1.100 ms  1.350 ms
  3  10.0.34.4  1.659 ms  0.899 ms  1.250 ms
- 4  10.0.4.10  2.760 ms  5.249 ms  1.659 ms</pre><p><strong>What decides, in this order:</strong></p><ol>
+ 4  10.0.4.10  2.760 ms  5.249 ms  1.659 ms</pre><p><strong>What decides first:</strong></p><ol>
 <li>The highest local preference.</li>
 <li>Between equal numbers, the shortest AS path (19.2).</li>
-</ol><p>In 19.2, every neighbour had the same number, 100. So the first rule could not decide, and the second one did.</p><p><strong>The number is in the file about the neighbour.</strong> On r1:</p><pre class="code-block code-form">cat /etc/bird/r3.conf</pre><pre class="output output-fixed">local as 65001;
+</ol><p>When both are equal, other rules follow. The last one here is the lower router ID (19.2).</p><p>In 19.2, every neighbour had the same number, 100. So the first rule could not decide, and the second one did.</p><p><strong>The number is in the file about the neighbour.</strong> On r1:</p><pre class="code-block code-form">cat /etc/bird/r3.conf</pre><pre class="output output-fixed">local as 65001;
 neighbor 10.0.13.3 as 65003;
 ipv4 { import all; export all; };
-default bgp_local_pref 200;</pre><p>The last line gives every route from this neighbour the number 200. In the output of BIRD, it is the line <code>BGP.local_pref</code>:</p><pre class="code-block code-form">birdc show route for 10.0.4.10 all</pre><p><strong>Why somebody sets it.</strong> The AS path does not know what a line costs. A firm can have a cheap line and an expensive one, or a contract that says which provider comes first. The owner can put this into a number.</p><p><strong>It is called local because it stays at home.</strong> r1 uses it for the packets that it sends. It does not tell other networks about it. So r1 decides how its packets leave, and the others decide how their packets come in.</p><h3>Watch for</h3><p>A neighbour with a higher number gets the packets for every network that it announces, and not only for one.</p><p><code>(100)</code> in the first line of a route is something else. It is how much BIRD prefers BGP to other sources of routes.</p>
+default bgp_local_pref 200;</pre><p>The last line gives every route from this neighbour the number 200. This prints the number of each way, in the line <code>BGP.local_pref</code>:</p><pre class="code-block code-form">birdc show route for 10.0.4.10 all</pre><p>The best way comes first. The others follow in any order, so compare the lines and not the places.</p><p><strong>Why somebody sets it.</strong> The AS path does not know what a line costs. A firm can have a cheap line and an expensive one, or a contract that says which provider comes first. The owner can put this into a number.</p><p><strong>It is called local because it stays at home.</strong> r1 uses it for the packets that it sends. It does not tell other networks about it. So r1 decides how its packets leave, and the others decide how their packets come in.</p><h3>Watch for</h3><p>A neighbour with a higher number gets the packets for every network that it announces, and not only for one.</p><p>The number <em>(100)</em> in the first line of a route is something else. It is how much BIRD prefers BGP to other sources of routes.</p>
 <p class="takeaway"><strong>Remember:</strong> the highest local preference wins, before the path is even looked at.</p>
 </div>
 <details class="lesson-try" open>

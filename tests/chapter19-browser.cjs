@@ -29,18 +29,18 @@ const LESSONS = {
   '19-1': {id: 'bgp-paths-1', wrongGuess: 'B', right: 'C', run: /\n10\.0\.4\.0\/24 +unicast \[r2 [\d:.]+\] \* \(100\) \[AS65004i\]\n\tvia 10\.0\.12\.2 on eth1\n\tType: BGP univ\n\tBGP\.origin: IGP\n\tBGP\.as_path: 65002 65003 65004\n\tBGP\.next_hop: 10\.0\.12\.2\n\tBGP\.local_pref: 100\n/, again: true,
     tryIt: [cat('r2', 'r1', /\nlocal as 65002;\nneighbor 10\.0\.12\.1 as 65001;\nipv4 \{ import all; export all; \};\n$/), paths('r3', '10.0.4.10', '65004'), paths('r4', '10.0.1.10', '65003 65002 65001'), trace('pc', '10.0.4.10', '10.0.1.1', '10.0.12.2', '10.0.23.3', '10.0.34.4')],
     look: [['r1', 'birdc show route for 10.7.4.10 all', /\nNetwork not found\n/], paths('r2', '10.7.4.10', '65030 65010'), cat('r4', 'r3', /local as 65010;/), cat('r3', 'r4', /as 65010;/), ['pc', 'ping -c 1 10.7.4.10', /Destination Net Unreachable/]],
-    untouched: /the path on r2 had two numbers/, wrong: [change('r4', 'r3', 65010, 65040), restart('r4')], wrongHint: /the file about r4, on r3, is not/,
-    fix: [change('r3', 'r4', 65010, 65040), restart('r3'), until('pc', 'ping -c 1 10.7.4.10', REPLY)]},
+    untouched: /the path on r2 had two numbers/, wrong: [change('r4', 'r3', 65010, 65040), restart('r4')], wrongHint: /the file about r4, on r3, is not/, third: /Its number is in two files: \/etc\/bird\/r3\.conf on r4, and \/etc\/bird\/r4\.conf on r3\./,
+    fix: [change('r4', 'r3', 65010, 65040), restart('r4'), change('r3', 'r4', 65010, 65040), restart('r3'), until('pc', 'ping -c 1 10.7.4.10', REPLY)]},
   '19-2': {id: 'bgp-paths-2', wrongGuess: 'A', right: 'B', run: /\n 1  10\.0\.1\.1  [^\n]*\n 2  10\.0\.15\.5  [^\n]*\n 3  10\.0\.45\.4  [^\n]*\n 4  10\.0\.4\.10  /, again: true,
     tryIt: [paths('r1', '10.0.4.10', '65005 65004', '65002 65003 65004'), trace('server', '10.0.1.10', '10.0.4.1', '10.0.45.5', '10.0.15.1'), ['r5', 'pkill bird', NONE], trace('pc', '10.0.4.10', '10.0.1.1', '10.0.12.2', '10.0.23.3', '10.0.34.4'), ['r5', 'bird', NONE], trace('pc', '10.0.4.10', '10.0.1.1', '10.0.15.5', '10.0.45.4')],
     look: [trace('pc', '10.7.3.10', '10.7.1.1', '10.7.15.5', '10.7.45.4', '10.7.34.3'), paths('r1', '10.7.3.10', '65050 65040 65030'), paths('r2', '10.7.3.10', '65010 65050 65040 65030'), ['r3', 'birdc show route export r2', /10\.7\.3\.0\/24 +unicast \[direct1/], ['r2', 'birdc show route protocol r3', /\nBIRD 2\.0\.12 ready\.\n$/]],
-    untouched: /Does r3 announce its network to r2\? Does r2 take it/, wrong: [change('r2', 'r3', 'none', 'all')], wrongHint: /BIRD reads a file only when you tell it to/,
-    fix: [configure('r2'), trace('pc', '10.7.3.10', '10.7.1.1', '10.7.12.2', '10.7.23.3'), paths('r1', '10.7.3.10', '65020 65030', '65050 65040 65030')]},
+    untouched: /Does r3 announce its network to r2\? Does r2 take it/, wrong: [change('r2', 'r3', 'none', 'all')], wrongHint: /BIRD reads a file only when you tell it to/, third: /import none: take nothing\. It is \/etc\/bird\/r3\.conf on r2/,
+    fix: [change('r2', 'r3', 'none', 'all'), configure('r2'), trace('pc', '10.7.3.10', '10.7.1.1', '10.7.12.2', '10.7.23.3'), paths('r1', '10.7.3.10', '65020 65030', '65050 65040 65030')]},
   '19-3': {id: 'bgp-paths-3', wrongGuess: 'B', right: 'C', run: /\n 1  10\.0\.1\.1  [^\n]*\n 2  10\.0\.13\.3  [^\n]*\n 3  10\.0\.34\.4  [^\n]*\n 4  10\.0\.4\.10  /, putBack: true,
     tryIt: [cat('r1', 'r3', /\ndefault bgp_local_pref 200;\n$/), until('r1', 'birdc show route for 10.0.4.10 all', /^(?=[^]*as_path: 65004\n)(?=[^]*as_path: 65002 65004\n)(?:(?!as_path)[^])*as_path: 65003 65004\n/), trace('server', '10.0.1.10', '10.0.4.1', '10.0.14.1'), change('r1', 'r3', 200, 20), restart('r1'), trace('pc', '10.0.4.10', '10.0.1.1', '10.0.14.4')],
     look: [trace('pc', '10.7.4.10', '10.7.1.1', '10.7.12.2', '10.7.24.4'), paths('r1', '10.7.4.10', '65020 65040', '65030 65040'), change('r1', 'r3', 200, 20), configure('r1')],
-    untouched: /Which neighbour has it now, and which one should have it/, wrong: [change('r1', 'r2', 200, 100), restart('r1'), until('r1', 'birdc show route protocol r2 all', /local_pref: 100/)], wrongHint: /which has the lower router ID/,
-    fix: [change('r1', 'r3', 100, 200), restart('r1'), trace('pc', '10.7.4.10', '10.7.1.1', '10.7.13.3', '10.7.34.4')]},
+    untouched: /Which neighbour has it now, and which one should have it/, wrong: [change('r1', 'r2', 200, 100), restart('r1'), until('r1', 'birdc show route protocol r2 all', /local_pref: 100/)], wrongHint: /which has the lower router ID/, third: /200 in \/etc\/bird\/r2\.conf, and 100 in \/etc\/bird\/r3\.conf/,
+    fix: [change('r1', 'r2', 200, 100), change('r1', 'r3', 100, 200), restart('r1'), trace('pc', '10.7.4.10', '10.7.1.1', '10.7.13.3', '10.7.34.4')]},
   '19-task': {id: 'bgp-paths-task', task: true, look: [trace('pc', '10.7.3.10', '10.7.1.1', '10.7.12.2', '10.7.23.3'), trace('server', '10.7.1.10', '10.7.3.1', '10.7.23.2', '10.7.12.1'), paths('r1', '10.7.3.10', '65020 65030')], untouched: /Where does it stop/,
     wrong: [change('r4', 'r5', 'none', 'all'), configure('r4'), paths('r1', '10.7.3.10', '65020 65030', '65050 65040 65030'), change('r1', 'r5', 100, 200), restart('r1'), trace('pc', '10.7.3.10', '10.7.1.1', '10.7.15.5', '10.7.45.4', '10.7.34.3')], wrongHint: /Which router decides for the packets of the server/,
     fix: [change('r3', 'r4', 100, 200), restart('r3'), trace('server', '10.7.1.10', '10.7.3.1', '10.7.34.4', '10.7.45.5', '10.7.15.1')],
@@ -88,6 +88,7 @@ async function lesson(context, name, label, log) {
     await page.waitForFunction(() => /^(Not|Fixed|Right|The check)/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: 3 * MINUTE});
     const said = (await text('[data-fix-feedback]')).replace(/\s+/g, ' ');
     check(want.test(said), `${message}: ${said.slice(0, 130)}`);
+    check(!/[`]|\*\*/.test(said), 'the hint has no marks of the document in it');
   }
 
   async function reset() {
@@ -138,7 +139,7 @@ async function lesson(context, name, label, log) {
     await page.click('[data-go-fix]');
     check(await page.locator('[data-net=fix]').isVisible(), 'the fix step shows its network');
   } else {
-    await page.waitForFunction(() => /running: the ring before the repair/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 3 * MINUTE});
+    await page.waitForFunction(() => /running: the network before the repair/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 3 * MINUTE});
     await shot('1-task');
   }
   // Commands that only look, and commands of the example, on the network to fix, do not mend it.
@@ -148,6 +149,12 @@ async function lesson(context, name, label, log) {
   await press(L.wrongHint, 'a wrong answer gets its own hint');
   await fits('the hint');
   await shot('4-hint');
+  // The third wrong Check has a hint of its own, and offers the answer.
+  if (L.third) {
+    await reset();
+    await press(L.third, 'the third wrong Check says more');
+    check(await page.locator('[data-fix-feedback] details').count() === 1, 'the third wrong Check offers the answer');
+  }
   if (L.reset) await reset();
   for (const step of L.fix) await run('#term-fix', step);
   await press(L.task ? /^Right\. Part 1 is done/ : /^Fixed\./, 'the Check passes after the fix');
@@ -170,7 +177,7 @@ async function word(page, check) {
   const RIGHT = /^Right: -A\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
   for (const [typed, want] of [['A', /^Almost.*one dash/], ['-a', /Capitals matter/], ['-n', /names of the routers/], ['-w 1', /how long it waits/], ['traceroute -q', /how long it waits/], ['-e', /asks no registry/], ['-I', /speaks of AS paths/], ['--mtu', /speaks of AS paths/], ['AS path', /Look in the section OPTIONS/], ['as-path-lookups', /^Almost/], ['traceroute A', /^Almost/],
-    ['--as-path-lookups', RIGHT], ['\u2014as-path-lookups', RIGHT], ['\u2013A', RIGHT], ['"-A"', RIGHT], ['-A.', RIGHT], ['the option -A', RIGHT], ['traceroute -A', RIGHT], ['sudo traceroute -n -A 10.7.3.10', RIGHT], ['pc# traceroute -An 10.7.3.10', RIGHT], ['-A', RIGHT]]) {
+    ['--as-path-lookups', RIGHT], ['\u2014as-path-lookups', RIGHT], ['\u2013A', RIGHT], ['"-A"', RIGHT], ['-A.', RIGHT], ['the option -A', RIGHT], ['traceroute -A', RIGHT], ['sudo traceroute -n -A 10.7.3.10', RIGHT], ['pc# traceroute -An 10.7.3.10', RIGHT], ['-A, --as-path-lookups', RIGHT], ['-A,--as-path-lookups', RIGHT], ['-A?', RIGHT], ['(-A)', RIGHT], ['traceroute -Anq1 10.7.3.10', RIGHT], ['-A', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');
     check(want.test(await page.locator('[data-question-feedback]').textContent()), `the option ${typed} gets its own reply`);

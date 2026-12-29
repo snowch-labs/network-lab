@@ -7,14 +7,14 @@
 <title>19.2 A ring of five networks · Chapter 19 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=3be78624badf">
-<link rel="stylesheet" href="../../shell/app-status.css?v=3be78624badf">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=3be78624badf">
-<link rel="stylesheet" href="../../network-lab.css?v=3be78624badf">
-<script src="../../theme.js?v=3be78624badf"></script>
-<script src="../machine/libv86.js?v=3be78624badf"></script>
-<script type="module" src="lesson.mjs?v=3be78624badf"></script>
-<script type="module" src="../../app.mjs?v=3be78624badf"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=be162d5f5e14">
+<link rel="stylesheet" href="../../shell/app-status.css?v=be162d5f5e14">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=be162d5f5e14">
+<link rel="stylesheet" href="../../network-lab.css?v=be162d5f5e14">
+<script src="../../theme.js?v=be162d5f5e14"></script>
+<script src="../machine/libv86.js?v=be162d5f5e14"></script>
+<script type="module" src="lesson.mjs?v=be162d5f5e14"></script>
+<script type="module" src="../../app.mjs?v=be162d5f5e14"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/bgp-paths/">Chapter 19: BGP routes and paths</a> <span>Lesson 2 of 3</span></p>
@@ -45,7 +45,7 @@
 </fieldset>
 <template data-feedback="A"><strong>Your guess was not right.</strong> BGP does not know how fast a link is. It compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins.</template>
 <template data-feedback="B"><strong>Your guess was right.</strong> BGP compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins, even though its links are slow.</template>
-<template data-feedback="C"><strong>Your guess was not right.</strong> BGP takes only one way. It compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> BGP normally takes only one way. It compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins.</template>
 <template data-feedback=""><strong>The answer is B.</strong> BGP compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins, even though its links are slow.</template>
 </div>
 <p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
@@ -89,7 +89,7 @@ Table master4:
 	BGP.origin: IGP
 	BGP.as_path: 65002 65003 65004
 	BGP.next_hop: 10.0.12.2
-	BGP.local_pref: 100</pre><p>The best way comes first, and has the <code>*</code>. The second one is for the same network, so BIRD does not print the network again. Compare the two lines with the path: two numbers against three.</p><p><strong>Why BGP does not take the fast way.</strong> All that r1 gets from its neighbours is a list of numbers. It says which networks are on the way. It does not say how fast they are, how long their links are, or how full. OSPF is different: there, one owner gives each link a cost (17.3). Between owners, nobody can set the costs for the others.</p><p><strong>The other way is not lost.</strong> r1 keeps it. When the best way goes, r1 takes the next one.</p><p><strong>A router announces only the way that it uses itself.</strong> r1 has two ways to the server, but tells its neighbours about one.</p><h3>Watch for</h3><p>When two paths have the same length, BIRD still takes only one of them. When nothing else decides, it is the way through the neighbour with the lower router ID.</p>
+	BGP.local_pref: 100</pre><p>The best way comes first, and has the <code>*</code>. The second one is for the same network, so BIRD does not print the network again. Compare the two lines with the path: two numbers against three.</p><p><strong>Why BGP does not take the fast way.</strong> About the way, r1 gets only a list of numbers. It says which networks are on it. It does not say how fast they are, how long their links are, or how full. OSPF is different: there, one owner gives each link a cost (17.3). Between owners, nobody can set the costs for the others.</p><p><strong>The other way is not lost.</strong> r1 keeps it. When the best way goes, r1 takes the next one.</p><p><strong>A router announces only the way that it uses itself.</strong> r1 has two ways to the server, but tells its neighbours about one.</p><h3>Watch for</h3><p>When two paths have the same length, BIRD here still takes only one of them. When nothing else decides, it is the way through the neighbour with the lower router ID.</p>
 <p class="takeaway"><strong>Remember:</strong> as long as nobody says otherwise, the way with the fewest networks wins, and not the fastest one.</p>
 </div>
 <details class="lesson-try" open>

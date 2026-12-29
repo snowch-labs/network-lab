@@ -333,7 +333,25 @@ checks:
   r4-may-announce:
     description: the file on r4 lets it announce to r5
     host: r4
-    run: 'grep -q ''import all; export all;'' /etc/bird/r5.conf'
+    run: 'grep -q ''export all;'' /etc/bird/r5.conf'
+    timeout: 20
+    expect: {status: 0}
+  r2-is-unchanged:
+    description: r2 takes and announces everything, and has 100 for each neighbour
+    host: r2
+    run: '[ $(cat /etc/bird/r1.conf /etc/bird/r3.conf | grep -cE ''import all;|pref 100;'') = 4 ] && [ $(cat /etc/bird/r1.conf /etc/bird/r3.conf | grep -c ''export all;'') = 2 ]'
+    timeout: 20
+    expect: {status: 0}
+  r4-is-unchanged:
+    description: r4 takes everything, and has 100 for each neighbour
+    host: r4
+    run: '[ $(cat /etc/bird/r3.conf /etc/bird/r5.conf | grep -cE ''import all;|pref 100;'') = 4 ] && grep -q ''export all;'' /etc/bird/r3.conf'
+    timeout: 20
+    expect: {status: 0}
+  r5-is-unchanged:
+    description: r5 takes and announces everything, and has 100 for each neighbour
+    host: r5
+    run: '[ $(cat /etc/bird/r1.conf /etc/bird/r4.conf | grep -cE ''import all;|pref 100;'') = 4 ] && [ $(cat /etc/bird/r1.conf /etc/bird/r4.conf | grep -c ''export all;'') = 2 ]'
     timeout: 20
     expect: {status: 0}
   r1-prefers-r5:

@@ -26,7 +26,7 @@ mountLesson({
       if (ok['r4-file-is-right']) return '<p>The file on r4 is as in the picture now. But the file about r4, on r3, is not. In the picture, r3 is AS 65030, and r4 is AS 65040 at 10.7.34.4.</p>';
       if (ok['r3-file-is-right']) return '<p>r3 expects the right number from r4 now. But r4 itself has to say it too. In the picture, r4 is AS 65040, and its neighbour r3 is AS 65030 at 10.7.34.3.</p>';
       if (wrong < 3) return '<p>At the start, the path on r2 had two numbers. The last one is that of r4. Is it the one in the picture? And which other router has this number?</p>';
-      return '<p>At the start, r4 said that it is AS 65010. That is the number of r1, so r1 refuses the route: it finds its own number in the path. In the picture, r4 is AS 65040. Its number is in two files: `/etc/bird/r3.conf</p><pre class="code-block code-form"> on r4, and </pre><p>/etc/bird/r4.conf` on r3.</p>';
+      return '<p>At the start, r4 said that it is AS 65010. That is the number of r1, so r1 refuses the route: it finds its own number in the path. In the picture, r4 is AS 65040. Its number is in two files: <code>/etc/bird/r3.conf</code> on r4, and <code>/etc/bird/r4.conf</code> on r3.</p>';
     },
     answer: '<p>r4 uses the number of r1. On r4:</p><pre class="code-block code-form">sed -i s/65010/65040/ /etc/bird/r3.conf</pre><pre class="code-block code-form">birdc configure</pre><p>r3 has to expect the new number. On r3:</p><pre class="code-block code-form">sed -i s/65010/65040/ /etc/bird/r4.conf</pre><pre class="code-block code-form">birdc configure</pre>',
     passed: 'Each network has a number of its own again, so no router refuses the news of another one.',

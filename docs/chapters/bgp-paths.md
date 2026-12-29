@@ -4,7 +4,7 @@ Written in the shared lesson form (read and guess, run it, what happened, fix on
 [chapter 11](ipv6.md). The networks are scenarios in the shared format, in `scenarios/bgp-*`. Every
 command and output below was run in a real guest: see "What I verified".
 
-**Relies on:** ping (1.2), `ip route` and its parts (5.1), `traceroute`, also with `-n`, `-q 1` and `-w 1` (5.3), a route back (5.5), *Destination Net Unreachable* (6.1, 7.1), `cat FILE`, `sed -i s/OLD/NEW/ FILE` and `pkill PROGRAM` (8.2). From chapter 17: BIRD, `pgrep -a bird` and `bird`, `birdc configure`, *Reconfigured*, the router ID (17.2), `birdc show route for ADDRESS`, cost, two ways with the same sum (17.3). From chapter 18: AS, AS number, session, `birdc show protocols`, *Established* (18.1), *Bad peer AS* (18.1), to announce, `import` and `export`, `birdc show route export NAME` and `birdc show route protocol NAME` (18.3).
+**Relies on:** ping (1.2), `ip route` and its parts (5.1), reading a manual page (2.1), `traceroute`, also with `-n`, `-q 1` and `-w 1` (5.3), a route back (5.5), *Destination Net Unreachable* (6.1, 7.1), `cat FILE`, `sed -i s/OLD/NEW/ FILE` and `pkill PROGRAM` (8.2). From chapter 17: BIRD, `pgrep -a bird` and `bird`, `birdc configure`, *Reconfigured* and *syntax error*, the router ID (17.2), `birdc show route for ADDRESS`, cost, two ways with the same sum (17.3). From chapter 18: AS, AS number, session, `birdc show protocols`, *Established* (18.1), *Bad peer AS* (18.1), to announce, `import` and `export`, `birdc show route export NAME` and `birdc show route protocol NAME` (18.3).
 
 Chapters 12 to 16 are not needed.
 
@@ -69,11 +69,11 @@ birdc show route for 10.0.4.10 all
 
 Feedback after the run:
 
-- **A:** Not right. Each network that passes the route on adds its own number, at the front. So 65004 is only the last one, and the neighbour of r1 is the first.
-- **B:** Not right. These are the right numbers, but each network puts its own at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.
-- **C:** Right. Each network that passes the route on puts its own number at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.
-- **D:** Not right. A network adds its number only when it passes the route on to another one. r1 has got the route, and has passed it on to nobody.
-- **No guess:** Answer: C. Each network that passes the route on puts its own number at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.
+- **A:** Not right. Each network that announces the route adds its own number, at the front. So 65004 is only the last one, and the neighbour of r1 is the first.
+- **B:** Not right. These are the right numbers, but each network that announces the route puts its own at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.
+- **C:** Right. Each network that announces the route puts its own number at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.
+- **D:** Not right. A network adds its number only when it announces the route to another one. r1 has got the route, and has announced it to nobody.
+- **No guess:** Answer: C. Each network that announces the route puts its own number at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.
 
 ### What happened
 
@@ -91,7 +91,7 @@ Table master4:
 	BGP.local_pref: 100
 ```
 
-> The path is the way that r1's packets will take, network by network: first AS 65002, then 65003, then 65004.
+> The path is the way that r1's packets normally take, network by network: first AS 65002, then 65003, then 65004.
 >
 > **How the path grows.** Each network puts its number in front when it announces the route to the next one:
 >
@@ -103,7 +103,7 @@ Table master4:
 >
 > The last number belongs to the network that the route comes from. It is also the one in `[AS65004i]`, at the end of the first line.
 >
-> **What the path is good for.** First, a router sees its own number in it. When a route comes back to a network that has already passed it on, that network finds its number in the path, and refuses the route. So no news goes round in a circle, and no packet does. Second, a router can compare two ways. Lesson 19.2 is about that.
+> **What the path is good for.** First, a router sees its own number in it. When a route comes back to a network that has already passed it on, that network finds its number in the path, and refuses the route. So no news goes round in a circle. Second, a router can compare two ways. Lesson 19.2 is about that.
 >
 > **A file for each neighbour.** r2 has two neighbours, and so two sessions. It has a short file for each, with the name of the neighbour. On r2:
 >
@@ -283,7 +283,7 @@ Feedback after the run:
 
 - **A:** Not right. BGP does not know how fast a link is. It compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins.
 - **B:** Right. BGP compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins, even though its links are slow.
-- **C:** Not right. BGP takes only one way. It compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins.
+- **C:** Not right. BGP normally takes only one way. It compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins.
 - **No guess:** Answer: B. BGP compares the AS paths: through r5 the path has two numbers, and through r2 it has three. The shorter path wins, even though its links are slow.
 
 ### What happened
@@ -325,13 +325,13 @@ traceroute to 10.0.4.10 (10.0.4.10), 30 hops max, 60 byte packets
 >
 > The best way comes first, and has the `*`. The second one is for the same network, so BIRD does not print the network again. Compare the two lines with the path: two numbers against three.
 >
-> **Why BGP does not take the fast way.** All that r1 gets from its neighbours is a list of numbers. It says which networks are on the way. It does not say how fast they are, how long their links are, or how full. OSPF is different: there, one owner gives each link a cost (17.3). Between owners, nobody can set the costs for the others.
+> **Why BGP does not take the fast way.** About the way, r1 gets only a list of numbers. It says which networks are on it. It does not say how fast they are, how long their links are, or how full. OSPF is different: there, one owner gives each link a cost (17.3). Between owners, nobody can set the costs for the others.
 >
 > **The other way is not lost.** r1 keeps it. When the best way goes, r1 takes the next one.
 >
 > **A router announces only the way that it uses itself.** r1 has two ways to the server, but tells its neighbours about one.
 >
-> Watch for: when two paths have the same length, BIRD still takes only one of them. When nothing else decides, it is the way through the neighbour with the lower router ID.
+> Watch for: when two paths have the same length, BIRD here still takes only one of them. When nothing else decides, it is the way through the neighbour with the lower router ID.
 >
 > Remember: as long as nobody says otherwise, the way with the fewest networks wins, and not the fastest one.
 
@@ -412,9 +412,9 @@ The terminal starts on the pc.
 
 | Check | Must |
 |---|---|
-| `r2-takes-from-r3`, `r1-uses-the-short-way`, `packets-take-the-short-way` | pass |
+| `r2-takes-from-r3`, `r1-uses-the-short-way`, `packets-take-the-short-way`, `r2-file-is-right` | pass |
 | `the-long-way-is-still-known`, `nobody-typed-a-route-on-r1`, `nobody-typed-a-route-on-r2` | pass (they were right) |
-| `r2-file-is-right`, `r1-runs-bird`, `r2-runs-bird`, `r3-runs-bird`, `r4-runs-bird`, `r5-runs-bird` | not needed to pass; they only choose a hint |
+| `r1-runs-bird`, `r2-runs-bird`, `r3-runs-bird`, `r4-runs-bird`, `r5-runs-bird` | not needed to pass; they only choose a hint |
 
 Hints:
 
@@ -424,6 +424,7 @@ Hints:
 | `nobody-typed-a-route-on-r1` or `nobody-typed-a-route-on-r2` fails | A router has a route that somebody typed. It should come from the neighbour, over the session. Choose **Reset network**, and change only the file. |
 | `the-long-way-is-still-known` fails | r1 does not have the long way from r5 any more, and at first it did. If you have just started BIRD somewhere, count to ten and choose **Check** again. If that does not help, choose **Reset network**. |
 | `r2-file-is-right` passes, `r2-takes-from-r3` fails | The file on r2 is right now. But BIRD reads a file only when you tell it to. On r2, run this: `birdc configure`. If you have done that, count to five and choose **Check** again. If that does not help, choose **Reset network**. |
+| `r2-takes-from-r3` passes, `r2-file-is-right` fails | r2 takes the news of r3 now. But the file about r3 on r2 does not say *export all* any more, so r2 announces nothing to r3. Choose **Reset network**, and change only the word after *import*. |
 | `r2-file-is-right` and `r2-takes-from-r3` pass | r2 has the route from r3 now. The other routers need a moment. Count to five, and choose **Check** again. If that does not help, choose **Reset network**. |
 | Any other result, first or second wrong check | r1 can hear about the short way only from r2. r2 stands right beside r3. But at the start, the path on r2 went round the whole ring, and began with the number of r1. Does r3 announce its network to r2? Does r2 take it? |
 | Any other result, later wrong checks | r3 announces its network to r2. But at the start, the file about r3 on r2 said *import none*: take nothing. It is `/etc/bird/r3.conf` on r2. |
@@ -509,10 +510,12 @@ traceroute to 10.0.4.10 (10.0.4.10), 30 hops max, 60 byte packets
  4  10.0.4.10  2.760 ms  5.249 ms  1.659 ms
 ```
 
-> **What decides, in this order:**
+> **What decides first:**
 >
 > 1. The highest local preference.
 > 2. Between equal numbers, the shortest AS path (19.2).
+>
+> When both are equal, other rules follow. The last one here is the lower router ID (19.2).
 >
 > In 19.2, every neighbour had the same number, 100. So the first rule could not decide, and the second one did.
 >
@@ -543,7 +546,7 @@ traceroute to 10.0.4.10 (10.0.4.10), 30 hops max, 60 byte packets
 >
 > Watch for: a neighbour with a higher number gets the packets for every network that it announces, and not only for one.
 >
-> Watch for: `(100)` in the first line of a route is something else. It is how much BIRD prefers BGP to other sources of routes.
+> Watch for: the number `(100)` in the first line of a route is something else. It is how much BIRD prefers BGP to other sources of routes.
 >
 > Remember: the highest local preference wins, before the path is even looked at.
 
@@ -676,7 +679,7 @@ pc ──── r1 ───────── r2 ── the line ── r3 ─�
 
 Picture: yes. The line between r2 and r3 is marked.
 
-> Tonight, somebody repairs the line between r2 and r3. Until then, all packets between the pc and the server use it, because they take the short way. Move them to the long way, through r5 and r4, in both directions.
+> Tonight, somebody repairs the line between r2 and r3. At the moment, all packets between the pc and the server use it, because they take the short way. Move them to the long way, through r5 and r4, in both directions.
 >
 > Do not turn anything off. The short way has to stay ready, in case something goes wrong on the long one. Nobody has used the long way for months.
 
@@ -698,13 +701,13 @@ The terminal starts on the pc. The task has two parts.
 >
 > The first one is for the pc, and the second one for the server.
 >
-> Where to look: the AS path and the files are in 19.1, a way that is missing is in 19.2, and the number for a neighbour is in 19.3. If you want to begin again, choose **Reset network**.
+> Where to look: the AS path and the files are in 19.1, several ways to one server are in 19.2, and the number for a neighbour is in 19.3. If you want to begin again, choose **Reset network**.
 
 | Check | Must |
 |---|---|
 | `r1-uses-the-long-way`, `r3-uses-the-long-way`, `packets-take-the-long-way` | pass |
 | `short-way-is-ready-on-r1`, `short-way-is-ready-on-r3`, `nobody-typed-a-route-on-r1`, `nobody-typed-a-route-on-r3` | pass (they were right) |
-| `r5-knows-it-from-r4`, `r4-may-announce`, `r1-prefers-r5`, `r3-prefers-r4`, `r1-runs-bird`, `r2-runs-bird`, `r3-runs-bird`, `r4-runs-bird`, `r5-runs-bird` | not needed to pass; they only choose a hint |
+| `r2-is-unchanged`, `r4-is-unchanged`, `r5-is-unchanged`, `r5-knows-it-from-r4`, `r4-may-announce`, `r1-prefers-r5`, `r3-prefers-r4`, `r1-runs-bird`, `r2-runs-bird`, `r3-runs-bird`, `r4-runs-bird`, `r5-runs-bird` | not needed to pass; they only choose a hint |
 
 Hints:
 
@@ -713,9 +716,10 @@ Hints:
 | `r1-runs-bird`, `r2-runs-bird`, `r3-runs-bird`, `r4-runs-bird` or `r5-runs-bird` fails | BIRD does not run on every router any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. If that prints *syntax error*, there is a mistake in a file, so choose **Reset network**. |
 | `nobody-typed-a-route-on-r1` or `nobody-typed-a-route-on-r3` fails | A router has a route that somebody typed. BGP should choose the way. Choose **Reset network**, and begin again. |
 | `short-way-is-ready-on-r1` or `short-way-is-ready-on-r3` fails | r1 or r3 does not have the short way from r2 any more, and it has to stay ready. If you have just changed a file, count to ten and choose **Check** again. If that does not help, choose **Reset network**. |
+| `r2-is-unchanged`, `r4-is-unchanged` or `r5-is-unchanged` fails | On r2, r4 or r5, something has changed that was right. These routers only pass the news on. They keep the number 100, and take what their neighbours announce. Only the routers at the two ends choose a way. Choose **Reset network**, and begin again. |
 | `r4-may-announce` fails | r1 can take the long way only when it knows it. The news about the server has to come round the ring: from r3 to r4, from r4 to r5, and from r5 to r1. Where does it stop? |
 | `r5-knows-it-from-r4` fails | The file about r5 on r4 is right now. But BIRD reads a file only when you tell it to. On r4, run this: `birdc configure`. If you have done that, count to ten and choose **Check** again. If that does not help, choose **Reset network**. |
-| `r1-prefers-r5` fails | The long way is ready now. But r1 still takes the short one, because its path is shorter. What decides before the length of the path? Set it on r1, for the neighbour on the long way. |
+| `r1-prefers-r5` fails | The long way is ready now. But r1 still takes the short one. What decides before the length of the path, and which number wins, the higher or the lower one? Look at both files on r1. |
 | `r1-uses-the-long-way` fails | The files on r1 are right now. But BIRD reads a file only when you tell it to. On r1, run this: `birdc configure`. If you have done that, count to five and choose **Check** again. If that does not help, choose **Reset network**. |
 | `r3-prefers-r4` fails | The packets of the pc take the long way now. But r1 has decided only for the packets that it sends. Which router decides for the packets of the server? |
 | `r3-uses-the-long-way` fails | The files on r3 are right now. But BIRD reads a file only when you tell it to. On r3, run this: `birdc configure`. If you have done that, count to five and choose **Check** again. If that does not help, choose **Reset network**. |
@@ -772,7 +776,7 @@ The learner types the option. The page takes `-A` and `--as-path-lookups`, also 
 | Any other option that begins with a dash | Not this one. Look for an option whose text speaks of AS paths. |
 | Anything else | Not this one. Look in the section `OPTIONS` for an option whose text speaks of AS paths. |
 
-Right: "**Right: `-A`.** Its long name is `--as-path-lookups`. traceroute asks a registry on the internet for each address. This lab has no internet, so the option ends with an error here. Try it on a computer of your own."
+Right: "**Right: `-A`.** Its long name is `--as-path-lookups`. traceroute asks a registry on the internet for each address. This lab has no internet, so the option ends with an error here. Try it on a Linux computer of your own, with internet."
 
 Answer (shown after three wrong tries): "The option is `-A`."
 
@@ -812,7 +816,25 @@ The course has these pages already. Before the guess, no note says in which orde
 
 ## What I verified
 
-VERIFIED
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), with `spike/v86/bench/bgp-paths-steps.mjs`:
+
+- **The outputs** of every quoted command, each fix, each wrong answer that a hint names, and other right answers. Times change from run to run.
+- **The example is not the answer (issue #20).** The commands of each example and of its Try it ran on the hosts of the network to fix, and did not mend it.
+- **19.1** Refused: one of the two files; both files, not loaded; another number for r1 in place of r4, though the ping then works; routes typed by hand.
+- **19.2** Refused: the file alone; a route typed on r1; *export none* in the file that is mended. Accepted: BIRD started again in place of `birdc configure`.
+- **19.3** One number alone gives a tie, and BIRD takes r2. Refused: 300 for r3, though the packets then take the cheap line.
+- **Task** Accepted: a higher number for the long way, or a lower one for the short way. Refused: each part left out, BIRD on r2 stopped, the line between r2 and r3 turned off, a number changed on r4 or r5.
+- **Memory.** With five routers and two hosts up, `free` shows 23 of 95 MB available.
+- **The order of the ways.** BIRD prints the best one first. The order of the other two in 19.3 was not the same in two runs.
+- **The option `-A`** ends here with an error, because the lab has no internet and no list of service names.
+
+**The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above.
+
+**Not verified**
+
+- The links to manpages.debian.org.
+- What `-A` prints with a registry: only the manual page says it.
+- Nothing was run on a real phone. No learner has tried the text.
 
 ---
 
