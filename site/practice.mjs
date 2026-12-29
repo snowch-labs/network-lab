@@ -175,7 +175,7 @@ export function mountPractice(data) {
     if (busy) return;
     if (!lab.booted) return say('wrong', lab.notReady());
     await during('check', buttons.check, async () => {
-      say('', 'Checking… When something does not work, this can take a minute.');
+      say('', 'Checking… When something does not work, this can take a minute or two.');
       const ok = await lookAtAll(broken()), {bad} = fault();
       if (!ok) return say('wrong', NOT_RUN);
       const fails = works.filter(name => !ok[name]), off = Object.keys(plan).filter(name => !ok[name]);
@@ -210,7 +210,7 @@ export function mountPractice(data) {
     if (!lab.booted) return say('wrong', lab.notReady());
     // This layer takes a moment, and all of them take longer.
     const wait = document.createElement('li');
-    wait.textContent = 'Looking… This can take a minute.';
+    wait.textContent = 'Looking… This can take a minute or two.';
     hints.append(wait);
     hintBox.hidden = false;
     await during('hint', buttons.hint, async () => {
