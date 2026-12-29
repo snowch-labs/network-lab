@@ -270,10 +270,14 @@ Feedback after the run:
 Output (verified; the number of lost pings changes):
 
 ```text
-OUTPUT-21.2
+PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
+
+--- 10.0.2.10 ping statistics ---
+150 packets transmitted, 78 received, 48% packet loss, time 15345ms
+rtt min/avg/max/mdev = 1.250/3.306/13.901/2.699 ms
 ```
 
-> Each lost ping stands for 0.1 seconds. So this failure took LOSS-21.2 seconds, and the one in 21.1 took a fraction of a second.
+> Each lost ping stands for 0.1 seconds. Here 72 are missing, so this failure took 7.2 seconds, and the one in 21.1 took a fraction of a second.
 >
 > **How the routers noticed.** Two routers with a BGP session send each other a short message every few seconds, even when there is no news: a *keepalive*. Each router has a clock that runs down, and every message sets it back to the start. This time is the **hold time**. When the clock runs out, the router ends the session, and all routes from this neighbour are gone.
 >
@@ -301,7 +305,9 @@ OUTPUT-21.2
 > ```
 >
 > ```text
-> PROTO-21.2
+> BIRD 2.0.12 ready.
+> Name       Proto      Table      State  Since         Info
+> r2         BGP        ---        start  09:21:53.563  Connect       BGP Error: Hold timer expired
 > ```
 >
 > The word after the time can also be *Active* or *Idle*, because r1 tries again and again.
@@ -478,10 +484,14 @@ Feedback after the run:
 Output (verified; the number of lost pings changes):
 
 ```text
-OUTPUT-21.3
+PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
+
+--- 10.0.2.10 ping statistics ---
+150 packets transmitted, 146 received, 2.66667% packet loss, time 15175ms
+rtt min/avg/max/mdev = 1.150/3.349/21.000/3.539 ms
 ```
 
-> This time the failure took LOSS-21.3 seconds. The switch is the same, and the hold time too.
+> This time 4 pings are missing, so the failure took about 0.4 seconds. The switch is the same, and the hold time too.
 >
 > **BFD is short for** *bidirectional forwarding detection*: it finds out whether packets get through in both directions. It knows no routes. It only tells the program that asked for it, here BGP: this neighbour is gone.
 >
@@ -492,7 +502,10 @@ OUTPUT-21.3
 > ```
 >
 > ```text
-> BFD-21.3
+> BIRD 2.0.12 ready.
+> bfd1:
+> IP address                Interface  State      Since         Interval  Timeout
+> 10.0.12.2                 eth1       Up         09:33:45.001    0.200    0.600
 > ```
 >
 > The table is wide, so on a phone the terminal breaks its lines. The values still come in the order of the columns.
@@ -520,7 +533,7 @@ OUTPUT-21.3
 > | Words | Meaning |
 > |---|---|
 > | `interval 200 ms` | Send a packet every 200 milliseconds, which is 0.2 seconds. |
-> | `multiplier 3` | Three missing packets in a row are too many. So the timeout is 0.6 seconds. |
+> | `multiplier 3` | Three missing packets in a row are too many. So the timeout is 0.6 seconds. BIRD sends each packet a little early, by chance, so it can also be less. |
 >
 > The file about r2 has a new last line, *bfd on;*. With it, the BGP session asks BFD to watch this neighbour. r2 has the same line in its file about r1.
 >
@@ -701,10 +714,14 @@ Feedback after the run:
 Output (verified; the number of lost pings changes):
 
 ```text
-OUTPUT-21.4
+PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
+
+--- 10.0.2.10 ping statistics ---
+100 packets transmitted, 66 received, 34% packet loss, time 10144ms
+rtt min/avg/max/mdev = 1.151/3.039/13.950/2.505 ms
 ```
 
-> r1 is off, and the pc still sends to 10.0.1.1. But this address is on r2 now. While r1 is off, eth0 of r2 has two addresses:
+> Here 34 pings are missing, so it took 3.4 seconds. r1 is off, and the pc still sends to 10.0.1.1. But this address is on r2 now. While r1 is off, eth0 of r2 has two addresses:
 >
 > ```sh
 > ip addr show dev eth0
@@ -1058,7 +1075,24 @@ The page of keepalived is new. It is Debian's, and describes parts that the prog
 
 ## What I verified
 
-VERIFIED
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), on the site's own machine. This runs every command and compares the result:
+
+```sh
+node bench/first-network.mjs --steps ./convergence-steps.mjs 21.1 21.1-fix 21.1-more
+```
+
+- **Every section of the steps file gave what it expects,** three at a time: STEPS sections. They have the outputs, each fix, wrong answers that a hint names, other right answers, and the commands of each example on the network to fix, which do not mend it.
+- **How many pings are lost,** in guests at full speed with two others beside them: MEASURED
+- **At a quarter of the speed** (Chromium's own CPU throttling, rate 4): 10 and 11 of 500 in 21.1, before the two ends went off one after the other; 79, 69 and 82 of 150 in 21.2; 5, 6 and 5 of 150 in 21.3.
+- **The shortest interval of BFD.** At a quarter of the speed, with birdc and traceroute running beside it, sessions with 200 and with 300 milliseconds stayed up from start to end. With 100 and with 50 milliseconds they went down and came up again.
+- **Two neighbours use the shorter hold time:** with 9 on one side and 90 on the other, BIRD says 9 on both.
+- **Task:** with the four mistakes mended, the pc was back within the limit of the scenario's check. With any one of them left, it was not.
+- **BIRD's timers:** that BIRD shortens each wait by up to a quarter, by chance, is from its source (`proto/bgp/bgp.c`).
+
+**Not verified**
+
+- That many routers wait for 90 or 180 seconds is common knowledge, and not a measurement.
+- Nothing was run on a real phone. No learner has tried the text.
 
 ---
 

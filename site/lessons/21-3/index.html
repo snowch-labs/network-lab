@@ -70,7 +70,14 @@
 <div class="step-body">
 <div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
-<p>This is the output of one run:</p><pre class="output output-fixed">OUTPUT-21.3</pre><p>This time the failure took LOSS-21.3 seconds. The switch is the same, and the hold time too.</p><p><strong>BFD is short for</strong> <em>bidirectional forwarding detection</em>: it finds out whether packets get through in both directions. It knows no routes. It only tells the program that asked for it, here BGP: this neighbour is gone.</p><p><strong>To see it,</strong> ask BIRD on r1:</p><pre class="code-block code-form">birdc show bfd sessions</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="The file">BFD-21.3</pre><p>The table is wide, so on a phone the terminal breaks its lines. The values still come in the order of the columns.</p><div class="table-box"><table>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING 10.0.2.10 (10.0.2.10) 56(84) bytes of data.
+
+--- 10.0.2.10 ping statistics ---
+150 packets transmitted, 146 received, 2.66667% packet loss, time 15175ms
+rtt min/avg/max/mdev = 1.150/3.349/21.000/3.539 ms</pre><p>This time 4 pings are missing, so the failure took about 0.4 seconds. The switch is the same, and the hold time too.</p><p><strong>BFD is short for</strong> <em>bidirectional forwarding detection</em>: it finds out whether packets get through in both directions. It knows no routes. It only tells the program that asked for it, here BGP: this neighbour is gone.</p><p><strong>To see it,</strong> ask BIRD on r1:</p><pre class="code-block code-form">birdc show bfd sessions</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="What birdc prints">BIRD 2.0.12 ready.
+bfd1:
+IP address                Interface  State      Since         Interval  Timeout
+10.0.12.2                 eth1       Up         09:33:45.001    0.200    0.600</pre><p>The table is wide, so on a phone the terminal breaks its lines. The values still come in the order of the columns.</p><div class="table-box"><table>
 <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><em>IP address</em>, <code>Interface</code></td><td>The neighbour, and where it is.</td></tr>
@@ -83,7 +90,7 @@
 <thead><tr><th>Words</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><em>interval 200 ms</em></td><td>Send a packet every 200 milliseconds, which is 0.2 seconds.</td></tr>
-<tr><td><em>multiplier 3</em></td><td>Three missing packets in a row are too many. So the timeout is 0.6 seconds.</td></tr>
+<tr><td><em>multiplier 3</em></td><td>Three missing packets in a row are too many. So the timeout is 0.6 seconds. BIRD sends each packet a little early, by chance, so it can also be less.</td></tr>
 </tbody>
 </table></div><p>The file about r2 has a new last line, <em>bfd on;</em>. With it, the BGP session asks BFD to watch this neighbour. r2 has the same line in its file about r1.</p><p><strong>After the failure,</strong> r1 has another message for its session with r2 than in 21.2. It is <em>Error: BFD session down</em>.</p><h3>Watch for</h3><p>Shorter is not always better. With 50 milliseconds, the timeout is 0.15 seconds. A busy router can be late by so much, and then its neighbour gives up a link that is fine.</p>
 <p class="takeaway"><strong>Remember:</strong> BFD sends many small packets a second, so two routers notice in less than a second that a link is silent.</p>
