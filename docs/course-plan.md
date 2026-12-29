@@ -5,7 +5,7 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Twelve are drafted: chapter 1, "Your first network", in
+the lessons of each chapter. Thirteen are drafted: chapter 1, "Your first network", in
 [chapters/first-network.md](chapters/first-network.md), chapter 2, "Ethernet and ARP", in
 [chapters/ethernet-arp.md](chapters/ethernet-arp.md), chapter 3, "Addresses and subnets", in
 [chapters/subnets.md](chapters/subnets.md), chapter 4, "Switches and broadcasts", in
@@ -14,7 +14,7 @@ the lessons of each chapter. Twelve are drafted: chapter 1, "Your first network"
 [chapters/routing-tables.md](chapters/routing-tables.md), chapter 7, "ICMP, TTL and packet size", in
 [chapters/icmp-mtu.md](chapters/icmp-mtu.md), chapter 8, "DHCP and DNS", in [chapters/dhcp-dns.md](chapters/dhcp-dns.md), chapter 9, "Address
 translation", in [chapters/nat.md](chapters/nat.md), chapter 10, "Firewalls", in [chapters/firewalls.md](chapters/firewalls.md), chapter 11, "IPv6", in
-[chapters/ipv6.md](chapters/ipv6.md), and chapter 12, "Ports and UDP", in [chapters/ports-udp.md](chapters/ports-udp.md).
+[chapters/ipv6.md](chapters/ipv6.md), chapter 12, "Ports and UDP", in [chapters/ports-udp.md](chapters/ports-udp.md), and chapter 13, "TCP connections", in [chapters/tcp-connections.md](chapters/tcp-connections.md).
 
 "Network Lab" is a working title.
 
@@ -66,7 +66,7 @@ says what each one means and which chapter comes back to it, as under the first 
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapters 1 to 12 have the list now; the others get it when they are written.
+before a lesson is written. Chapters 1 to 13 have the list now; the others get it when they are written.
 
 ## What the runtime has to provide
 
@@ -377,22 +377,26 @@ they have to answer everybody, and ss shows them under names of their own. Both 
 ### 13. TCP connections
 
 13.2 and 13.5 were added on 2026-12-28. 14.2 relies on the numbers of 13.2, and 13.5 on connection state
-(10.3). In 13.2 the firewall must drop every copy of the lost message, and the lesson says in a sentence that the
-repeated lines are TCP trying again (14.2).
+(10.3). The lessons say in a sentence that the repeated lines of 13.2 are TCP trying again (14.2). **Drafted:** [chapters/tcp-connections.md](chapters/tcp-connections.md).
 
-socat, in the guest since chapter 12, can turn keepalive on: its options are `keepalive`, `keepidle`, `keepintvl` and `keepcnt`. To try in
-the guest before 13.5 is written: that, and a firewall that forgets a
-connection after seconds, not days. By default Linux picks a forgotten connection up again when the client
-speaks, so let the server speak first, or set `net.netfilter.nf_conntrack_tcp_loose` to 0.
+New commands: `tcpdump -n tcp`, `nc -v` and `nc -N` (13.1), `tcpdump -n -r FILE` (13.2), `ss -tan` and `ss -tanp` (13.3), `reject` in a rule of nft (13.4), and `ss -tno` (13.5).
+New words: connection, flags, SYN, ACK, reset (13.1), sequence number (13.2), state of a connection, FIN (13.3), reject (13.4), keepalive (13.5). In tcpdump: `Flags` with `S`, `.`, `P`, `F` and `R` (13.1), `seq` and `ack` (13.2), and `win` and `options [mss 1460]` in a sentence each (13.1), for chapter 15. In ss: `ESTAB`,
+`SYN-SENT`, `CLOSE-WAIT`, `TIME-WAIT`, `FIN-WAIT-1` and `-2`, `LAST-ACK` (13.3) and `timer:(keepalive,...)` (13.5). New messages of `nc -v`: `succeeded!`, `failed: Connection refused` (13.1) and `timed out: Operation now in progress` (task). The setting `tcp_keepalive_time` is the answer of the task's manual question.
+
+Relies on: reading a manual page (2.1), tcpdump (2.2, 2.4), `sysctl` (5.4), ICMP messages (7.1), headers and the MTU (7.3), `cat`, `sed -i` and `pkill` (8.2), `echo LINE > FILE` (8.3), `nft flush chain` (9.1), `wget -qO - ADDRESS`, `Connection refused` and `Connection timed out` (9.3), `nft -a list ruleset` and `nft delete rule` (10.1),
+`nft insert rule` (10.2), connection state (10.3), `policy drop` (10.4), `nc` and a sender's own port (12.1), `ss -ltnp` and its columns (12.2), and tcpdump's filters (12.4).
+
+Tried in the guest: whoever starts tcpdump in the middle of a connection gets other numbers, so 13.2 reads recordings. Time stamps, selective acknowledgement and the window scale are off in these networks, or the lines of tcpdump would be too long for a phone. Lessons that need one of them (chapters 14 and 15) turn it on.
+socat turns keepalive on (`keepalive,keepidle=N,keepintvl=N,keepcnt=N`), and each host has its own `nf_conntrack_tcp_timeout_established`, which can be five seconds. With `nf_conntrack_tcp_loose` at 0, a firewall does not pick a connection up in its middle.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 13.1 Three packets open a connection | SYN, SYN-ACK, ACK in tcpdump | Nothing listens: read the reset |
-| 13.2 TCP numbers every byte | Each end numbers the bytes that it sends, and the other end says which byte it expects next: `seq`, `ack` and `length` in tcpdump | The last of three messages does not arrive: read from the numbers which bytes are missing |
-| 13.3 The states of a connection | `ss -tan` shows ESTABLISHED, TIME-WAIT and others | Predict the state after the client closes |
-| 13.4 A firewall that drops, and one that rejects | A timeout and a reset look different | Tell which one a firewall does |
-| 13.5 A connection that one end has forgotten | TCP sends nothing while nobody speaks, so one end can keep a connection that the other end, or a firewall between them, has given up. Keepalive asks now and then whether the other end is still there | A firewall forgets a quiet connection: turn keepalive on, and let it ask before the firewall forgets |
-| Task | Open a connection and name every packet | |
+| 13.1 An order over TCP | Three packets open a connection, and then comes the text: SYN, SYN-ACK, ACK in tcpdump | One of two programs listens at another port than the one that the tills use: read the reset |
+| 13.2 Two orders, one connection | Each end numbers the bytes that it sends, and the other end says which byte it expects next: `seq`, `ack` and `length` in tcpdump | The last of three messages does not arrive: read from the numbers which bytes are missing, and let the sender go on from the right one |
+| 13.3 After the order | Each end closes its own half. `ss -tan` shows ESTAB, TIME-WAIT, CLOSE-WAIT and others | One of three programs never closes: find it by its state |
+| 13.4 Reject in place of drop | A timeout and a refusal look different, and the packets say who refused | One of two routers rejects: find it, and add a rule above `reject` |
+| 13.5 After a power cut | TCP sends nothing while nobody speaks, so one end can keep a connection that the other end, or a firewall between them, has given up. Keepalive asks now and then whether the other end is still there | A firewall forgets a quiet connection: turn keepalive on, and let it ask before the firewall forgets |
+| Task | Get through a firewall that drops to a program at another port, and name every packet of the connection. Then find in the manual the setting for the time before the first keepalive | |
 
 ### 14. Loss and retransmission
 

@@ -36,7 +36,7 @@ services:
     start: |-
       echo 2 > /proc/sys/net/ipv4/tcp_retries2; setsid tcpdump -n -U -Z root -w /srv/buoy.pcap tcp port 6001 >/dev/null 2>&1 </dev/null & sleep 1
       (sed -n 1p /srv/report.txt; sleep 0.5; sed -n 2p /srv/report.txt; sleep 0.5; sed -n 3p /srv/report.txt; sleep 3) | timeout 4 nc 10.7.2.80 6001; pkill tcpdump
-      setsid sh -c "old=; while sleep 1; do n=\$(sed 's/[^0-9].*//' /etc/buoy/from | head -n 1); [ \"\$n\" = \"\$old\" ] && continue; old=\$n; [ -n \"\$n\" ] && [ \"\$n\" -gt 0 ] && tail -c +\$n /srv/report.txt | socat -u -b 40 - TCP4:10.7.2.80:6001,nodelay; done" >/dev/null 2>&1 </dev/null & echo $! >/run/report.pid
+      setsid sh -c "old=; while sleep 1; do n=\$(sed 's/[^0-9].*//' /etc/buoy/from | head -n 1); [ \"\$n\" = \"\$old\" ] && continue; old=\$n; [ -n \"\$n\" ] && tail -c +\$n /srv/report.txt | socat -u -b 40 - TCP4:10.7.2.80:6001,nodelay; done" >/dev/null 2>&1 </dev/null & echo $! >/run/report.pid
     stop: 'kill $(cat /run/report.pid)'
     check: 'kill -0 $(cat /run/report.pid)'
 

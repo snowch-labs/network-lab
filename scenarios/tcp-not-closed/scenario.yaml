@@ -78,11 +78,13 @@ faults:
       - {host: server, run: "pkill -x seats; sleep 1.5"}
 
 checks:
-  kiosk-gets-the-seats:
-    description: the kiosk learns how many seats are free. After somebody has stopped the program, it needs a moment
-    host: kiosk
+  seats-answers:
+    description: >-
+      the program seats answers. While three connections are not closed, this does not ask, because each question would only be one more in the queue.
+      After somebody has stopped the program, it needs a moment
+    host: server
     run: |-
-      for i in $(seq $((2 * LAB_TIMEOUT_SCALE))); do a=$(echo seats | nc -N -w 2 10.7.1.80 6001); [ -n "$a" ] && break; sleep 1; done; echo "$a"
+      for i in $(seq $((2 * LAB_TIMEOUT_SCALE))); do ss -Htanp state close-wait | grep -q '"seats"' && exit 1; a=$(echo seats | nc -N -w 2 10.7.1.80 6001); [ -n "$a" ] && break; sleep 1; done; echo "$a"
     timeout: 60
     expect: {stdout: "Seats: 40 free."}
   kiosk-gets-the-price:

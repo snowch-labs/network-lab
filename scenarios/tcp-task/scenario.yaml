@@ -118,7 +118,7 @@ checks:
   r1-is-right-below:
     description: r1 lets answers and port 6077 through, and rejects the rest
     host: r1
-    run: l=$(nft list chain ip shield transit | tr -s '\t\n' ' '); echo "$l" | grep "established.* accept .*tcp dport 6077 accept .*reject }"
+    run: nft list chain ip shield transit | awk '/^[\t ]*reject/ {r=1} !r && /established.* accept/ {e=1} !r && /tcp dport 6077 .*accept/ {p=1} END {exit !(r && e && p)}'
     expect: {status: 0}
   r1-drops-the-port:
     description: the first rule on r1 that names port 6077 drops

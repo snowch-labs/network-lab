@@ -152,13 +152,15 @@ IP 10.0.1.10.38694 > 10.0.1.80.5001: Flags [P.], seq 1:6, ack 1, win 64240, leng
 >    echo soup | nc -v -N 10.0.1.80 5001
 >    ```
 >
+>    In the brackets, nc prints *tcp* and the name of the port. This port has no name, so a star stands there.
+>
 > 3. On the pc, try the port where nobody listens:
 >
 >    ```sh
 >    echo soup | nc -v -N 10.0.1.80 5002
 >    ```
 
-For the reviewer: 1 shows two packets with `[F.]`, one from each end. 2 prints *Connection to 10.0.1.80 5001 port [tcp/\*] succeeded!*, and 3 *nc: connect to 10.0.1.80 port 5002 (tcp) failed: Connection refused*. The page says under step 2 that *tcp/\** means a port without a name.
+For the reviewer: 1 shows two packets with `[F.]`, one from each end. 2 prints *Connection to 10.0.1.80 5001 port [tcp/\*] succeeded!*, and 3 *nc: connect to 10.0.1.80 port 5002 (tcp) failed: Connection refused*.
 
 ### Fix the network and check it (scenario `tcp-nobody-listens`, fault `moved-port`)
 
@@ -179,7 +181,7 @@ server  10.7.1.80 ──┘
 > 1. On the server, watch the connections. Which one does not open, and what is its port?
 >
 >    ```sh
->    tcpdump -n -c 16 tcp
+>    tcpdump -n -c 24 tcp
 >    ```
 >
 > 2. See where the programs listen:
@@ -271,7 +273,7 @@ tcpdump -n -c 7 -r /srv/kitchen.pcap
 
 | Choice | Shown as | Real mistake it names |
 |---|---|---|
-| A | `2` | "It is the second message." |
+| A | `2:3` | "It is the second message." |
 | B (answer) | `22:26` | — |
 | C | `1:5` | "Each message is counted from its own beginning." |
 
@@ -300,7 +302,7 @@ IP 10.0.1.80.5001 > 10.0.1.10.39272: Flags [.], ack 26, win 64215, length 0
 > | `seq 1:22` | This packet has the bytes 1 to 21. |
 > | `seq 22:26` | This packet has the bytes 22 to 25. |
 >
-> **The other end says which byte it expects next.** This is the number after *ack*. The kitchen's *ack 22* means: I have everything up to byte 21, and now I expect byte 22. Only then does the pc know that the soup has arrived. UDP has nothing like it (12.3).
+> **The other end says which byte it expects next.** This is the number after *ack*. With *ack 22*, cafe says: I have everything up to byte 21, and now I expect byte 22. Only then does the pc know that the soup has arrived. UDP has nothing like it (12.3). The kernel of cafe says this. Whether the program has read the text, TCP does not say.
 >
 > **Each end numbers what it sends.** The kitchen has sent no text. So the pc writes *ack 1* all the time: it still expects the kitchen's first byte. The bar does answer. Its *Bar: I have it.* has numbers of its own:
 >
@@ -315,7 +317,7 @@ IP 10.0.1.80.5001 > 10.0.1.10.39272: Flags [.], ack 26, win 64215, length 0
 >
 > **What are the numbers for?** With them, the other end notices when bytes are missing, come twice, or come in the wrong order. It puts them right before the program gets them.
 >
-> Watch for: a program can send two messages, and TCP may put them into one packet. TCP knows bytes, and no messages. So most programs end each message with a sign, such as the end of a line.
+> Watch for: a program can send two messages, and TCP may put them into one packet. TCP knows bytes, and no messages. So a program has to show where a message ends, for example with the end of a line.
 >
 > Remember: TCP numbers every byte, and the other end says which byte it expects next.
 
@@ -339,13 +341,15 @@ IP 10.0.1.80.5001 > 10.0.1.10.39272: Flags [.], ack 26, win 64215, length 0
 >    tcpdump -n -r /srv/bar.pcap
 >    ```
 >
+>    At the end, a packet with *F* counts as one byte, although it has no text. The same goes for *S*.
+>
 > 2. On cafe, see what the kitchen has written down:
 >
 >    ```sh
 >    cat /srv/kitchen.txt
 >    ```
 
-For the reviewer: 1 has the four lines of the text, with *seq 1:17* and *ack 17*. The two packets with `F` also count as one byte each. The page says so under step 1: "A packet with `S` or `F` counts as one byte, although it has no text."
+For the reviewer: 1 has the four lines of the text, with *seq 1:17* and *ack 17*.
 
 ### Fix the network and check it (scenario `tcp-missing-bytes`, fault `last-message-lost`)
 
@@ -392,11 +396,11 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| `file-has-a-number` fails, first or second wrong check | The file has no number yet. In the recording, look at the last packet that comes from the station. What does the number after *ack* say? |
+| `file-has-a-number` fails, first or second wrong check | The file does not begin with a number. In the recording, look at the last packet that comes from the station. What does the number after *ack* say? |
 | The same, later wrong checks | The station has said *ack 38*. So it has the bytes 1 to 37, and expects byte 38. The lost packet has *seq 38:126*. Write the first of these numbers into the file. |
 | `is-the-last-one-there` passes | Nearly. The station has byte 37 already, and now it has it twice. The number after *ack* is the next byte, and not the last one that has arrived. |
 | `starts-too-early` passes | The station has some bytes twice now, because the buoy began too early. Which byte did the station expect after the second message? |
-| `starts-too-late` passes | Some bytes are still missing, because the buoy began too late. In *seq 38:126*, the first number is that of the first lost byte. |
+| `starts-too-late` passes | Some bytes are still missing, because the buoy began too late. Which byte did the station expect after the second message? |
 | Any other result | The number is right, but the report is not whole yet. Wait a few seconds, and choose **Check** again. If it stays so, choose **Reset network**. |
 
 Done: "Lesson 13.2 done. The station has every byte of the report once."
@@ -489,11 +493,11 @@ TIME-WAIT 0      0          10.0.1.10:56482     10.0.1.80:5002
 >
 > **To look for a fault, look at the states:**
 >
-> - *SYN-SENT* that stays: no answer comes. Something on the way drops the packets, or the host is not there.
+> - *SYN-SENT* that stays: no answer comes. Something on the way drops the packets, or they get lost.
 > - *CLOSE-WAIT* that stays: the program on **this** host has a fault. The other end has said goodbye, and this program has not closed its half. The network is not the reason.
 > - *TIME-WAIT*, also many: this is no fault. They go away by themselves.
 >
-> Watch for: *CLOSE-WAIT* does not go away while the program runs. Each one takes up a place in it, until no place is left.
+> Watch for: *CLOSE-WAIT* does not go away until the program closes the connection or ends. Each one takes up a place in it, until no place is left.
 >
 > Remember: each end closes its own half, and the state says which half is closed.
 
@@ -546,7 +550,7 @@ server   10.7.1.80 ──┘
 
 > A cinema. The server has three programs: *seats*, *prices* and *snacks*. After some time the kiosk always hangs, and shows only *Please wait*.
 >
-> One of the three programs has a fault: it does not close its half of a connection. It serves at most three connections at a time, and then nobody else gets an answer. The mended program is there already, but the old one still runs. When you stop one of the programs, the newest version starts by itself.
+> One of the three programs has a fault: it does not close its half of a connection. It serves at most three connections at a time, and then nobody else gets an answer. The mended program is there already, but the old one still runs. When you stop the old one, the mended one starts by itself.
 >
 > **Should work:** the kiosk gets an answer from *seats* and from *prices*. The screen in the kitchen keeps its connection, so do not stop the wrong program.
 >
@@ -568,7 +572,7 @@ The terminal starts on the server.
 
 | Check | Must |
 |---|---|
-| `kiosk-gets-the-seats` | pass |
+| `seats-answers` | pass |
 | `kiosk-gets-the-price`, `kitchen-is-connected` | pass (they were right) |
 
 Hints:
@@ -578,13 +582,13 @@ Hints:
 | `kitchen-is-connected` fails | The screen in the kitchen has lost its connection. Its program was not the one with the fault. Choose **Reset network**, and look at the first column of ss before you stop a program. |
 | `kiosk-gets-the-price` fails | The kiosk does not get an answer from *prices* any more, and at first it did. Choose **Reset network**, and stop only the program with the fault. |
 | Any other result, first or second wrong check | One state in the table of this lesson means that the other end has closed, and the program here has not. Which lines have it, and which program stands at their end? |
-| Any other result, later wrong checks | Three lines begin with *CLOSE-WAIT*, and at the end of each stands *seats*. Stop this program. |
+| Any other result, later wrong checks | Look at the lines that begin with *CLOSE-WAIT*. Where a program stands at the end, it is *seats*. Stop this program. |
 
 Done: "Lesson 13.3 done. The new *seats* closes its connections, and the kiosk gets its answers."
 
 Answer (shown after three wrong checks):
 
-> Three connections of the program *seats* are in the state *CLOSE-WAIT*. On the server:
+> The connections of the program *seats* stay in the state *CLOSE-WAIT*. On the server:
 >
 > ```sh
 > pkill seats
@@ -668,8 +672,8 @@ wget: can't connect to remote host (10.0.2.80): Connection refused
 > | The answer to `[S]` | wget says | Who did it |
 > |---|---|---|
 > | `[R.]` from the host itself | refused | The host: nobody listens at this port |
-> | ICMP *unreachable* from another address | refused | A firewall at this address, with *reject* |
-> | Nothing, and `[S]` comes again | timed out | A firewall with *drop*, or the host is not there |
+> | ICMP *port … unreachable* | refused | A firewall with *reject*. The address of the sender says on which host |
+> | Nothing, and `[S]` goes out again | timed out | A firewall with *drop*, or packets that get lost on the way, there or back |
 >
 > **When to use which?** For your own people, *reject* is kinder: their programs know at once, and do not wait. *drop* tells a stranger less, but it does not hide much. Whoever looks for a fault has a harder time with it.
 >
@@ -681,7 +685,7 @@ wget: can't connect to remote host (10.0.2.80): Connection refused
 >
 > It fits every packet. A rule below it is never read (10.2).
 >
-> Watch for: a rule can say `reject with tcp reset`. Then the firewall sends a `[R.]` in the name of the host, and in the packets the two cases look the same. When in doubt, look on the host itself with ss.
+> Watch for: a rule can also end with *reject with tcp reset*. Then the firewall sends a `[R.]` in the name of the host, and in the packets the two cases look the same. When in doubt, look on the host itself with ss.
 >
 > Remember: *drop* says nothing and *reject* says no, and the packets tell you who said it.
 
@@ -769,7 +773,7 @@ Hints:
 | Any other result, first or second wrong check | In tcpdump, each `[S]` of the reader gets an answer with *unreachable*. It is not from web. From which address does it come, and which host has this address? |
 | Any other result, later wrong checks | The *no* comes from 10.7.2.2, and that is r2. Compare its list with the one on r1: r1 has a rule for port 80, and r2 has none that works. |
 
-Done: "Lesson 13.4 done. The reader gets the page, and everything else is still refused."
+Done: "Lesson 13.4 done. The reader gets the page, and port 8080 is still refused."
 
 Answer (shown after three wrong checks):
 
@@ -787,7 +791,7 @@ Why this fix step is not the example: in the example a rule names the port, and 
 2. **`No route to host` is the third choice.** `reject` can send that message too, when a rule asks for it, but not by itself.
 3. **The rest of a list as a rule.** This is how most lists reject, and it needs `insert` from 10.2.
 4. **"Three ways to fail"** also answers the question of 9.3: who says *refused*?
-5. **`wget` tries twice.** The message of r1 can come while the pc's kernel is still busy with the first packet. Then the kernel sends it once more after a second, and gives up at the second message. The text shows one pair of packets, and says nothing about it.
+5. **The first packet goes out twice.** The message of r1 can come while the pc's kernel is still busy with the first packet. Then the kernel sends it once more after a second, and gives up at the second message. The text shows one pair of packets, and says nothing about it.
 
 ---
 
@@ -850,13 +854,15 @@ ESTAB 0      0          10.0.1.10:40574     10.0.1.80:5001
 > IP 10.0.1.80.5001 > 10.0.1.10.40574: Flags [R], seq 2802907734, win 0, length 0
 > ```
 >
+> The numbers are long, because tcpdump did not see the beginning of this connection.
+>
 > But a phone that only waits for news never speaks. It waits for ever.
 >
 > **A firewall can forget too.** It keeps a note of each connection that it lets through (10.3), and throws a note away when nothing has come for some time. Some home routers do that after a few minutes. After that, both ends still show *ESTAB*, and the packets from outside are dropped in between.
 >
 > **Keepalive asks now and then.** With **keepalive**, the kernel sends an empty packet when a connection has been quiet for some time. The other end has to answer. This does two things: a dead connection is found, and every firewall on the way sees a packet and keeps its note.
 >
-> The program has to turn keepalive on, and it can say after how many seconds the first question goes out. If it does not say so, Linux waits two hours. For most firewalls that is too late.
+> The program has to turn keepalive on, and it can say after how many seconds the first question goes out. If it does not say so, Linux waits two hours. For many firewalls that is too late.
 >
 > Watch for: *ESTAB* says what this end believes. It does not say that the other end is there.
 >
@@ -872,7 +878,7 @@ ESTAB 0      0          10.0.1.10:40574     10.0.1.80:5001
 >    ss -tan
 >    ```
 >
-> 2. On the phone, let the program say something. It sends what stands in this file, and it looks there every second. Then look at the states again:
+> 2. On the phone, let the program say something. It sends what stands in this file, and it looks there every second. Wait two seconds, and look at the states again:
 >
 >    ```sh
 >    echo hello > /srv/say.txt
@@ -892,7 +898,7 @@ phone ──── home ──── r1 ──── street ──── server
                                          bell listens at port 6001
 ```
 
-> The server knows when somebody rings the bell, and tells the app on the phone. For that the app keeps one connection open. In this lab somebody rings ten seconds after the last ring.
+> The server knows when somebody rings the bell, and tells the app on the phone. For that the app keeps one connection open. In this lab somebody rings every ten seconds.
 >
 > r1 lets in only what belongs to a connection that it knows. It has little memory, and forgets a connection when nothing has come for a few seconds. The phone hears nothing.
 >
@@ -930,7 +936,7 @@ The terminal starts on the phone. The page has a closed list under step 4:
 > | Part of `timer:(keepalive,1.030ms,0)` | Meaning |
 > |---|---|
 > | `keepalive` | The kernel asks when the connection is quiet. |
-> | `1.030ms` | The time until the next question. This one is 1.03 seconds: from one second on, ss writes *ms* behind it all the same. |
+> | `1.030ms` | The time until the next question. This one is 1.03 seconds: from one second on, ss writes *ms* behind it all the same, and *sec* behind a full second. |
 > | `0` | How many questions have had no answer. |
 >
 > `timer:(on,` belongs to bytes that this end sends again, because no answer has come. For a while the old connection can also show, with *FIN-WAIT-1*: r1 has forgotten it, so its FIN does not get through.
@@ -948,7 +954,7 @@ Hints:
 | `r1-lets-nobody-in` or `r1-forgets-after-five` fails | r1 is not as it was. Choose **Reset network**, and change only the settings of the app. |
 | `file-says-yes` fails, first or second wrong check | The connection is quiet for ten seconds between two rings, and by then r1 has forgotten it. Which setting of the app makes the kernel ask now and then? |
 | The same, later wrong checks | The file still has *keepalive=no*. It needs *keepalive=yes*, and a number after *idle=* that is smaller than the time of r1. |
-| `file-asks-in-time` fails | Keepalive is on in the file, but the first question would come too late, or the file has no number after *idle=*. r1 forgets a connection after 5 seconds. The question has to come before that. |
+| `file-asks-in-time` fails | Keepalive is on in the file, but the number after *idle=* does not fit. r1 forgets a connection after 5 seconds, and the question has to come before that: after 1 to 4 seconds. |
 | `app-runs` fails | The app has no connection to the server now. Wait a few seconds, and choose **Check** again. If it stays so, choose **Reset network**. |
 | `app-asks` fails | The file is right now, but the app still has the old settings. Stop it with `pkill app`. It starts again by itself. |
 | Any other result | The file is right. If you changed it after you stopped the app, stop it once more with `pkill app`. If the phone still hears nothing, choose **Reset network**. |
@@ -1001,6 +1007,8 @@ The terminal starts on the desk. The task has two parts.
 >   echo blood | nc -v -N -w 2 10.7.2.80 6077
 >   ```
 >
+>   When nc gives up, it can also print *Operation now in progress*. That only means that the connection was still not open.
+>
 > - r1 has a firewall. It rejects what its list does not name.
 > - The program *results* reads its file, `/etc/results/results.conf`, only when it starts. When you stop it, it starts again by itself after a second.
 > - The program *samples* on lab is only for the cellar, and has to stay closed for the ward.
@@ -1009,7 +1017,7 @@ The terminal starts on the desk. The task has two parts.
 >
 > Where to look: a reset is in 13.1, who said no in 13.4, a rule and its number in 10.1. If you want to begin again, choose **Reset network**.
 >
-> **Then name every packet.** lab records the connections of the desk. Read the recording there, and say for each packet what it is for:
+> **Then name every packet.** The host *lab* records the connections of the desk. Read the recording there, and say for each packet what it is for:
 >
 > ```sh
 > tcpdump -n -r /srv/desk.pcap
@@ -1017,7 +1025,7 @@ The terminal starts on the desk. The task has two parts.
 
 Below it, closed, "Show the names":
 
-> The last ten packets are the connection that worked. An earlier try can stand above them: `[S]`, and the answer `[R.]`.
+> Begin at the last `[S]`: this is the connection that worked. An earlier try can stand above it, with `[S]` and the answer `[R.]`.
 >
 > | Packet | From | What it is for |
 > |---|---|---|
@@ -1032,7 +1040,7 @@ Below it, closed, "Show the names":
 > | `[F.]` | lab | Has nothing more to send either. |
 > | `[.]` | desk | Says that this has arrived. The connection is closed. |
 >
-> Some of these can come together in one packet, so yours may have one line less.
+> The *yes* and the text can go in one packet or in two, so yours may have a line more or less.
 
 | Check | Must |
 |---|---|
@@ -1047,7 +1055,7 @@ Hints:
 | `samples-listens` fails | The program *samples* does not run on lab any more. Choose **Reset network**, and stop only the program *results*. |
 | `r1-is-right-below` fails | The list on r1 has lost something that was right. Choose **Reset network**, and take away only one rule. |
 | `samples-is-closed` fails | r1 does not refuse the desk the program *samples* any more. A rule lets in too much, or drops. Choose **Reset network**, and change only what is about port 6077. |
-| `results-listens` fails | The program *results* does not start any more. Its file needs one line with *port=* and a number. On lab, look at the file. |
+| `results-listens` fails | The program *results* does not start any more. Its file needs one line with *port=* and a number, and no other program may have this port. On lab, look at the file. |
 | `desk-gets-through` fails, `r1-drops-the-port` passes | On the desk, nc says *timed out*. Nobody answers, so something on the way drops the packets. On r1, read the list from the top. |
 | `desk-gets-through` fails, `results-has-the-port` fails, `file-has-the-port` passes | The file is right now, but the program still has the old port. Stop it with `pkill results`. It starts again by itself. |
 | `desk-gets-through` fails, `results-has-the-port` fails | r1 lets port 6077 through now, and nc says *refused*. This time it is lab itself: nobody listens at port 6077. On lab, `ss -ltnp` shows where *results* listens. |
@@ -1108,7 +1116,7 @@ The learner types the name. The page takes `tcp_keepalive_time`, also in capital
 | `net.netfilter.…`, `nf_conntrack_…` | Not this one. It is about a firewall that forgets. You need the one for TCP itself. |
 | Anything else | Not this one. In the manual, look for the word *keepalive*. Three settings of the kernel have it in their names. |
 
-Right: "**Right: `tcp_keepalive_time`.** Read it on any host:", with `sysctl net.ipv4.tcp_keepalive_time` in a block. "It prints 7200: two hours, in seconds. Behind a firewall that forgets sooner, a smaller number helps every program that uses keepalive."
+Right: "**Right: `tcp_keepalive_time`.** Read it on any host:", with `sysctl net.ipv4.tcp_keepalive_time` in a block. "It prints 7200: two hours, in seconds. Behind a firewall that forgets sooner, a smaller number helps every program that uses keepalive and names no time of its own."
 
 Answer (shown after three wrong tries): "The setting is `tcp_keepalive_time`."
 
@@ -1145,3 +1153,37 @@ No page is new. The notes in the panel do not answer the question of their lesso
 - **Keepalive with socat:** `keepalive,keepidle=N,keepintvl=N,keepcnt=N` behind the address.
 - **A program that never closes:** socat with `-t 100000` and a script that goes on. The connections stay in *CLOSE-WAIT*, and `max-children=3` makes the fourth wait.
 - **A firewall that forgets soon:** `net.netfilter.nf_conntrack_tcp_timeout_established` can be set for each host by itself.
+
+---
+
+## What I verified
+
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), with the programs of chapter 12. This runs every
+command below and compares the result:
+
+```sh
+node bench/first-network.mjs --steps ./tcp-connections-steps.mjs
+```
+
+Each of its STEPS steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines, and some spaces of ss. A sender's own port, long sequence numbers, the numbers after *pid* and times change from run to run.
+
+**The example is not the answer (issue #20).** For 13.1 to 13.5, the steps file runs the example's commands and the Try it commands on
+the hosts of the network to fix, and then the checks. The network was still broken each time.
+
+- **13.1** The four packets, and the reset from a port where nobody listens. In the network to fix, 24 packets always held a try at port 6002: the longest run without one is 20. Accepted: port 6002 in the file of *stock*, and the program stopped. Refused: 6003; 6001, with which *stock* cannot start; a file without a port; the right file with the old program; *prices* stopped.
+- **13.2** The recordings have the numbers of the text every time. Accepted: 38, also as *38:126*. Refused: 37, 1 and 0, which give bytes twice; 39 and 126, which leave some out; a word.
+- **13.3** *TIME-WAIT* on the pc, and nothing on cafe. The timer of ss counts down from 60 seconds. In the network to fix, three lines with *CLOSE-WAIT* and *seats*, also after a Check. Accepted: `pkill seats`. Refused: *snacks* stopped, which cuts the kitchen's connection; *prices* stopped.
+- **13.4** wget is refused by the rule, after about a second, and by web itself at once; with *drop* it gives up after three seconds. With *reject with tcp reset* the packet comes in web's name. nft takes no *policy reject*. Accepted: a rule for port 80 above *reject*, also only for the reader. Refused: the rule below *reject*; one for all of TCP; one with *drop*; the lists emptied.
+- **13.5** The phone shows *ESTAB*, the server only *LISTEN*, and the first text gets `[R]`. In the network to fix, both ends show *ESTAB* after r1 has forgotten the connection. Accepted: *idle* of 3 and 4. Refused: 0, 7 and 60; the file changed without stopping the app; a longer time on r1; a rule on r1 that lets the server in; r1's list emptied.
+- **Task** *timed out*, then *refused*, then the result. Accepted: the rule with *drop* taken away; a rule that accepts above it; the accepting rule put back at the top. Refused: *blood* sent from r1; another word; the file changed without stopping the program; a rule for all of TCP, which opens *samples*; r1's list emptied; a port that *samples* has. The recording has the packets of the closed list.
+
+**The manual page.** tcp(7) says of `tcp_keepalive_time`: "The number of seconds a connection needs to be idle before TCP begins sending out keep-alive probes."
+
+**The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above.
+
+**Not verified**
+
+- The links to manpages.debian.org: this session's network does not allow that host.
+- That some home routers forget a quiet connection after a few minutes, and that programs which load large files can go on from a byte, are common knowledge, not measurements.
+- Nothing was run on a real phone. No learner has tried the text.

@@ -88,7 +88,7 @@ checks:
   r1-lets-nobody-in:
     description: a new connection from outside does not get through r1
     host: r1
-    run: l=$(nft list chain ip shield transit); echo "$l" | grep "policy drop" && ! echo "$l" | grep -v established | grep -v "iifname \"eth0\"" | grep accept
+    run: l=$(nft list chain ip shield transit); echo "$l" | grep "policy drop" && echo "$l" | grep "established.* accept" && echo "$l" | grep "iifname .*accept" && ! echo "$l" | grep -v established | grep -v "iifname \"eth0\"" | grep accept
     expect: {status: 0}
   r1-forgets-after-five:
     description: r1 still forgets a connection after five seconds of silence

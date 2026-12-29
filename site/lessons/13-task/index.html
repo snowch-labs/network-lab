@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task: Get the result to the ward · Chapter 13 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=274b492c31f8">
+<link rel="stylesheet" href="../../shell/app-status.css?v=274b492c31f8">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=274b492c31f8">
+<link rel="stylesheet" href="../../network-lab.css?v=274b492c31f8">
+<script src="../../theme.js?v=274b492c31f8"></script>
+<script src="../machine/libv86.js?v=274b492c31f8"></script>
+<script type="module" src="lesson.mjs?v=274b492c31f8"></script>
+<script type="module" src="../../app.mjs?v=274b492c31f8"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tcp-connections/">Chapter 13: TCP connections</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tcp-connections-task">
+<h1 aria-describedby="lesson-place">Task Get the result to the ward</h1>
+<div class="intro">
+<p>A hospital. On the host <em>lab</em> in the cellar, the program <em>results</em> gives out the result of a test: whoever opens a TCP connection to port 6077 and sends the word <em>blood</em> gets it. After some work in the night, the desk on the ward gets nothing.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The ward, a router with a firewall, and the laboratory</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Three in a line. The desk has 10.7.1.10 on the ward. r1 has 10.7.1.1 there, and 10.7.2.1 in the cellar. lab has 10.7.2.80 in the cellar."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">desk</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">lab</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.80</text><text class="net-label" x="132" y="34" text-anchor="middle">ward</text><text class="net-label" x="280" y="34" text-anchor="middle">cellar</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: get the result</h2>
+<ul data-fix-goal>
+<li>Try it from the desk. More than one thing is wrong, and nc says something else each time:<pre class="code-block code-form">echo blood | nc -v -N -w 2 10.7.2.80 6077</pre><p>When nc gives up, it can also print <em>Operation now in progress</em>. That only means that the connection was still not open.</p></li>
+<li>r1 has a firewall. It rejects what its list does not name.</li>
+<li>The program <em>results</em> reads its file, <code>/etc/results/results.conf</code>, only when it starts. When you stop it, it starts again by itself after a second.</li>
+<li>The program <em>samples</em> on lab is only for the cellar, and has to stay closed for the ward.</li>
+</ul>
+<p><strong>Done when:</strong> the desk has the result. nc on the desk then prints <em>Blood: all is well.</em></p>
+<p>If you want to begin again, choose <strong>Reset network</strong>.</p>
+<h3>Where to look</h3>
+<ul>
+<li>A reset, and nc with <code>-v</code>: <a href="../13-1/">13.1 An order over TCP</a></li>
+<li>Who said no: <a href="../13-4/">13.4 Reject in place of drop</a></li>
+<li>A rule and its number: <a href="../10-1/">10.1 A firewall on the way</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Get the result">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+<h3>Then name every packet</h3>
+<p>The host <em>lab</em> records the connections of the desk. Read the recording there, and say for each packet what it is for:</p>
+<pre class="code-block code-form">tcpdump -n -r /srv/desk.pcap</pre>
+<details class="step-more"><summary>Show the names</summary>
+<p>Begin at the last <em>[S]</em>: this is the connection that worked. An earlier try can stand above it, with <em>[S]</em> and the answer <em>[R.]</em>.</p><div class="table-box"><table>
+<thead><tr><th>Packet</th><th>From</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td><em>[S]</em></td><td>desk</td><td>Opens the connection.</td></tr>
+<tr><td><em>[S.]</em></td><td>lab</td><td>Says yes, and opens the other direction.</td></tr>
+<tr><td><em>[.]</em></td><td>desk</td><td>Says yes to that.</td></tr>
+<tr><td><em>[P.]</em>, length 6</td><td>desk</td><td>The word <em>blood</em>, with the end of the line.</td></tr>
+<tr><td><em>[.]</em>, ack 7</td><td>lab</td><td>Has the bytes 1 to 6.</td></tr>
+<tr><td><em>[F.]</em></td><td>desk</td><td>Has nothing more to send.</td></tr>
+<tr><td><em>[P.]</em>, length 20</td><td>lab</td><td>The result.</td></tr>
+<tr><td><em>[.]</em>, ack 21</td><td>desk</td><td>Has the bytes 1 to 20.</td></tr>
+<tr><td><em>[F.]</em></td><td>lab</td><td>Has nothing more to send either.</td></tr>
+<tr><td><em>[.]</em></td><td>desk</td><td>Says that this has arrived. The connection is closed.</td></tr>
+</tbody>
+</table></div><p>The <em>yes</em> and the text can go in one packet or in two, so yours may have a line more or less.</p>
+</details>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find a setting in the manual</h2>
+<p>When a program turns keepalive on and does not say when to ask, Linux waits two hours. This time is a setting of the kernel, for the whole host.</p><p><strong>What is the setting called?</strong> Type its name as the manual writes it.</p><p>The answer is in the manual page for TCP. The settings are in the part <em>/proc interfaces</em>, in the order of the alphabet:</p><pre class="code-block code-form">man tcp</pre>
+<form class="term-form"><label for="question-word">The setting</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 13 done.</strong> You opened a connection through a firewall, and can say what each of its packets is for.</p><a class="button primary" href="../../chapters/tcp-connections/">Back to Chapter 13</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tcp.7","anchor":"proc-interfaces","note":"The settings of the kernel for TCP. Part 2 asks for one of them."},{"page":"nc.1","anchor":"description","note":"The options of nc, such as -v, -N and -w."},{"page":"tcpdump.8","anchor":"r","note":"The option -r reads packets from a file."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../13-5/">13.5 After a power cut</a><a rel="next" href="../../chapters/tcp-connections/">Chapter 13 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

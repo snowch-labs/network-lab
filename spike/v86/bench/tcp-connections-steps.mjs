@@ -1,4 +1,4 @@
-// The commands that chapter 13 (docs/chapters/tcp.md) quotes, for first-network.mjs --steps.
+// The commands that chapter 13 (docs/chapters/tcp-connections.md) quotes, for first-network.mjs --steps.
 // Each step: [command, what its output must contain (text or a pattern; optional), stop after ms (optional)].
 // "everywhere" steps run the commands of the example and of Try it on every host of the network to
 // fix: afterwards the network must still be broken (issue #20).
@@ -33,8 +33,8 @@ const OLD1 = {"stock-listens": true, "both-sales-arrive": false, "prices-answers
 const OK1 = but(OLD1, "both-sales-arrive", "file-has-the-tills-port");
 const OLD2 = {"report-is-whole": false, "file-has-a-number": false, "is-the-last-one-there": false, "starts-too-early": false, "starts-too-late": false};
 const OK2 = but(OLD2, "report-is-whole", "file-has-a-number");
-const OLD3 = {"kiosk-gets-the-seats": false, "kiosk-gets-the-price": true, "kitchen-is-connected": true};
-const OK3 = but(OLD3, "kiosk-gets-the-seats");
+const OLD3 = {"seats-answers": false, "kiosk-gets-the-price": true, "kitchen-is-connected": true};
+const OK3 = but(OLD3, "seats-answers");
 const OLD4 = {"reader-gets-the-page": false, "staff-page-is-refused": true, "r2-refuses-the-staff-page": true, "web-has-both-pages": true, "r1-is-as-it-was": true, "answers-pass-r2": true, "rule-below-reject": false, "r2-drops": false};
 const OK4 = but(OLD4, "reader-gets-the-page");
 const OLD5 = {"app-runs": true, "phone-hears-the-bell": false, "r1-lets-nobody-in": true, "r1-forgets-after-five": true, "file-says-yes": false, "file-asks-in-time": false, "app-asks": false};
@@ -56,7 +56,7 @@ export const sections = {
     [`(sleep 1; on pc 'echo soup | nc -N 10.0.1.80 5002') & on cafe timeout 15 tcpdump -n -c 2 port 5002`, lines(tea.there("[S], seq N, win 64240, options [mss 1460], length 0"), tea.back("[R.], seq 0, ack N, win 0, length 0"))],
   ],
   "13.1-fix": [
-    up("tcp-nobody-listens", "moved-port"), checks(OLD1), on("server", "tcpdump -n -c 16 tcp", /\.6002: Flags \[S\][^\n]*\n[^\n]*\.6002 > 10\.7\.1\.[12]0\.\d+: Flags \[R\.\], seq 0/), on("server", "ss -ltnp", listens("0.0.0.0:6020", "stock")), on("server", "ss -ltnp", listens("0.0.0.0:6001", "prices")),
+    up("tcp-nobody-listens", "moved-port"), checks(OLD1), on("server", "tcpdump -n -c 24 tcp", /\.6002: Flags \[S\][^\n]*\n[^\n]*\.6002 > 10\.7\.1\.[12]0\.\d+: Flags \[R\.\], seq 0/), on("server", "ss -ltnp", listens("0.0.0.0:6020", "stock")), on("server", "ss -ltnp", listens("0.0.0.0:6001", "prices")),
     ...everywhere(["server", "till-1", "till-2"], ["tcpdump -n -c 4 tcp", "sh -c \"echo soup | nc -v -N 10.0.1.80 5001\"", "sh -c \"echo soup | nc -v -N 10.0.1.80 5002\""]), checks(OLD1),
     sed("server", 6020, 6002, STOCK), checks(but(OLD1, "file-has-another-port", "file-has-the-tills-port")), stop("server", "stock"), checks(OK1), on("server", "cat /srv/stock.txt", /till-1 sold bread/),
   ],
@@ -65,6 +65,10 @@ export const sections = {
     up("tcp-nobody-listens", "moved-port"), sed("server", 6020, 6003, STOCK), stop("server", "stock"), checks(OLD1), sed("server", 6003, 6001, STOCK), checks(but(OLD1, "file-has-another-port", "file-has-the-port-of-prices")),
     stop("server", "stock"), checks(but(OLD1, "stock-listens", "file-has-another-port", "file-has-the-port-of-prices")), sed("server", "port=6001", "port", STOCK), checks(but(OLD1, "stock-listens")), sed("server", "^port", "port=6002", STOCK), checks(OK1),
     stop("server", "prices"), checks(but(OK1, "prices-answers")),
+  ],
+  "13.1-start": [
+    // 24 packets show a try at port 6002, whenever tcpdump starts.
+    up("tcp-nobody-listens", "moved-port"), ...[0.3, 0.7, 1.1, 1.6, 0.2, 0.9, 1.3, 0.5].map(s => [`sleep ${s}; on server tcpdump -n -c 24 tcp 2>/dev/null | grep -c "6002: Flags .S."`, /^[1-9]/]),
   ],
   "13.2": [
     ["stty cols 80", NONE], up("tcp-two-orders"),
@@ -80,7 +84,7 @@ export const sections = {
   ],
   "13.2-more": [
     // One byte too early, from the beginning, too late, past the end, a word, and the whole pair of numbers, which begins right.
-    up("tcp-missing-bytes", "last-message-lost"), from(37), checks(but(OLD2, "file-has-a-number", "is-the-last-one-there", "starts-too-early")), from(1), checks(but(OLD2, "file-has-a-number", "starts-too-early")), from(0), checks(but(OLD2, "file-has-a-number", "starts-too-early")),
+    up("tcp-missing-bytes", "last-message-lost"), from(37), checks(but(OLD2, "file-has-a-number", "is-the-last-one-there", "starts-too-early")), from(0), checks(but(OLD2, "file-has-a-number", "starts-too-early")), on("station", "cat /srv/weather.txt", exactly(W + W + W3)), from(1), checks(but(OLD2, "file-has-a-number", "starts-too-early")),
     from(39), checks(but(OLD2, "file-has-a-number", "starts-too-late")), from(126), checks(but(OLD2, "file-has-a-number", "starts-too-late")), from("byte"), checks(OLD2), from("38:126"), checks(OK2),
   ],
   "13.3": [
@@ -92,16 +96,16 @@ export const sections = {
   ],
   "13.3-fix": [
     up("tcp-not-closed", "never-closes"), on("server", "ss -tanp", new RegExp(`(?:CLOSE-WAIT +0 +0 +10\\.7\\.1\\.80:6001 +10\\.7\\.1\\.10:\\d+ +users:\\(\\("seats",pid=\\d+,fd=\\d+\\)\\)[^]*){3}`)), on("server", "ss -tanp", state("ESTAB", "10.7.1.80:6003", "10.7.1.20:PORT", ' +users:\\(\\("snacks",pid=\\d+,fd=\\d+\\)\\)')),
-    on("server", "ss -tanp", state("TIME-WAIT", "10.7.1.80:6002", "10.7.1.10:PORT")), checks(OLD3), ...everywhere(["server", "kiosk", "kitchen"], ["ss -tan", "ss -tanp", "sh -c \"echo tea | nc -N 10.0.1.80 5002\""]), checks(OLD3), stop("server", "seats"), checks(OK3), wait(2), checks(OK3), on("server", "ss -tan", /^(?!.*CLOSE-WAIT)/s),
+    on("server", "ss -tanp", state("TIME-WAIT", "10.7.1.80:6002", "10.7.1.10:PORT")), checks(OLD3), ...everywhere(["server", "kiosk", "kitchen"], ["ss -tan", "ss -tanp", "sh -c \"echo tea | nc -N 10.0.1.80 5002\""]), checks(OLD3), ["on server ss -tan | grep -c CLOSE-WAIT", exactly("3")], stop("server", "seats"), checks(OK3), wait(2), checks(OK3), on("server", "ss -tan", /^(?!.*CLOSE-WAIT)/s),
   ],
   "13.3-more": [
     // The two programs without a fault stopped, one after the other. prices comes to an end for good.
-    up("tcp-not-closed", "never-closes"), stop("server", "snacks"), checks(but(OLD3, "kitchen-is-connected")), stop("server", "prices"), checks({"kiosk-gets-the-seats": false, "kiosk-gets-the-price": false, "kitchen-is-connected": false}),
+    up("tcp-not-closed", "never-closes"), stop("server", "snacks"), checks(but(OLD3, "kitchen-is-connected")), stop("server", "prices"), checks({"seats-answers": false, "kiosk-gets-the-price": false, "kitchen-is-connected": false}),
   ],
   "13.4": [
     ["stty cols 80", NONE], up("tcp-reject"), on("pc", "wget -qO - 10.0.2.80", page("10.0.2.80", "refused")), on("r1", "nft list ruleset", "tcp dport 80 reject\n"),
     [`(sleep 1; on pc wget -qO - 10.0.2.80) 2>/dev/null & on pc timeout 15 tcpdump -n -c 2`, lines("IP 10.0.1.10.PORT > 10.0.2.80.80: Flags [S], seq N, win 64240, options [mss 1460], length 0", "IP 10.0.1.1 > 10.0.1.10: ICMP 10.0.2.80 tcp port 80 unreachable, length 52")],
-    nft("r1", "flush chain ip guard passing"), nft("r1", "add rule ip guard passing tcp dport 80 drop"), ["t=$(date +%s); on pc wget -qO - 10.0.2.80; echo took $(($(date +%s) - t)) seconds", /Connection timed out\ntook [2-5] seconds$/],
+    nft("r1", "flush chain ip guard passing"), nft("r1", "add rule ip guard passing tcp dport 80 drop"), ["t=$(date +%s); on pc wget -qO - 10.0.2.80; echo took $(($(date +%s) - t)) seconds", /Connection timed out\n[^]*took [2-5] seconds$/],
     nft("r1", "flush chain ip guard passing"), on("pc", "wget -qO - 10.0.2.80", exactly("Welcome to the library.")), stop("web", "httpd"), on("pc", "wget -qO - 10.0.2.80", page("10.0.2.80", "refused")),
     // A reset in the name of the host, and that a policy cannot reject.
     nft("r1", "add rule ip guard passing tcp dport 80 reject with tcp reset"), [`(sleep 1; on pc wget -qO - 10.0.2.80) 2>/dev/null & on pc timeout 15 tcpdump -n -c 2`, lines("IP 10.0.1.10.PORT > 10.0.2.80.80: Flags [S], seq N, win 64240, options [mss 1460], length 0", "IP 10.0.2.80.80 > 10.0.1.10.PORT: Flags [R.], seq 0, ack N, win 0, length 0")],
@@ -131,11 +135,11 @@ export const sections = {
   ],
   "13.5-more": [
     // Keepalive with the old time and with seven seconds, which is too late; four seconds; and r1 changed in place of the app.
-    up("tcp-forgotten", "silent-app"), settings("yes", 7), stop("phone", "app"), checks(but(OLD5, "file-says-yes", "app-asks")), settings("yes", 4), checks(but(OLD5, "file-says-yes", "app-asks", "file-asks-in-time")), stop("phone", "app"), checks(OK5),
+    up("tcp-forgotten", "silent-app"), settings("yes", 7), stop("phone", "app"), checks(but(OLD5, "file-says-yes", "app-asks")), settings("yes", 0), checks(but(OLD5, "file-says-yes", "app-asks")), settings("yes", 4), checks(but(OLD5, "file-says-yes", "app-asks", "file-asks-in-time")), stop("phone", "app"), checks(OK5),
   ],
   "13.5-r1": [
     up("tcp-forgotten", "silent-app"), on("r1", "sysctl -w net.netfilter.nf_conntrack_tcp_timeout_established=60", / = 60$/), stop("phone", "app"), checks(but(OLD5, "phone-hears-the-bell", "r1-forgets-after-five")),
-    on("r1", "sysctl -w net.netfilter.nf_conntrack_tcp_timeout_established=5", / = 5$/), nft("r1", `add rule ${ST} ip saddr 10.7.2.80 accept`), checks(but(OLD5, "phone-hears-the-bell", "r1-lets-nobody-in")),
+    on("r1", "sysctl -w net.netfilter.nf_conntrack_tcp_timeout_established=5", / = 5$/), nft("r1", `add rule ${ST} ip saddr 10.7.2.80 accept`), checks(but(OLD5, "phone-hears-the-bell", "r1-lets-nobody-in")), nft("r1", `flush chain ${ST}`), checks(but(OLD5, "r1-lets-nobody-in")),
   ],
   "13.task": [
     up("tcp-task", "no-result"), checks(OLD6), nc("desk", "blood", "-v -N -w 2", "10.7.2.80", 6077, exactly("nc: connect to 10.7.2.80 port 6077 (tcp) timed out: Operation now in progress")), on("r1", "nft -a list ruleset", /tcp dport 6077 drop # handle \d+\n\t\tct state established,related accept # handle/), on("lab", `cat ${RESULTS}`, exactly("# The program results reads this file when it starts.\nport=6070")),
@@ -143,6 +147,11 @@ export const sections = {
     nc("desk", "blood", "-v -N -w 2", "10.7.2.80", 6077, exactly(OPENED("10.7.2.80", 6077) + "\nBlood: all is well.")), checks(OK6), wait(1),
     // The learner's own connection, without those of the checks. Some packets can come together in one.
     on("lab", "tcpdump -n -r /srv/desk.pcap", lines(...OPEN(blood), blood.there("[P.], seq 1:7, ack 1, win 64240, length 6"))), on("lab", "tcpdump -n -r /srv/desk.pcap", /^(?!.*10\.7\.1\.10\.7\d\d\d[ :]).*\[F\.\].*\[F\.\][^\n]*\n[^\n]*\[\.\], ack 22[^\n]*$/s), on("desk", "sysctl net.ipv4.tcp_keepalive_time", exactly("net.ipv4.tcp_keepalive_time = 7200")), ["free -m", /Mem:/],
+  ],
+  "13.task-order": [
+    // The rule that accepts taken away, and put back at the top.
+    up("tcp-task", "no-result"), [dropRule, NONE], ["on r1 nft delete rule ip shield transit handle $(on r1 nft -a list ruleset | sed -n 's/.*6077 accept # handle //p')", NONE], checks(but(OLD6, "r1-drops-the-port", "r1-is-right-below")),
+    nft("r1", `insert rule ${ST} tcp dport 6077 accept`), checks(but(OLD6, "r1-drops-the-port")), sed("lab", 6070, 6044, RESULTS), stop("lab", "results"), checks(but(OLD6, "r1-drops-the-port", "results-listens")),
   ],
   "13.task-more": [
     // The program first; blood from r1; a rule above the one that drops; another word; too much; the program samples stopped; a file without a port.
