@@ -231,10 +231,13 @@ checks:
     run: cat /etc/dnsmasq.d/*.conf | grep -vE '^ *(#|dhcp-range|host-record|address)'
     expect: {regex: '192\.168\.8\.20(,|$)'}
   laptop-has-a-lease:
-    description: the laptop has an address between 192.168.8.100 and 192.168.8.199 from DHCP
+    description: >-
+      the laptop has an address between 192.168.8.100 and 192.168.8.199, and it is the one that dhclient got. An address
+      without an end is not marked dynamic, so the word does not count
     host: laptop
-    run: ip -4 addr show dev eth0
-    expect: {regex: 'inet 192\.168\.8\.1[0-9][0-9]/24 .* dynamic'}
+    run: >-
+      a=$(sed -n 's/^ *fixed-address \(.*\);/\1/p' /var/lib/dhcp/dhclient.leases | tail -n 1); pgrep dhclient >/dev/null && ip -4 -o addr show dev eth0 | grep -q " $a/24 " && echo $a
+    expect: {regex: '^192\.168\.8\.1[0-9][0-9]$'}
   laptop-has-an-address:
     description: used to choose a hint - the laptop has an address
     host: laptop
@@ -246,20 +249,24 @@ checks:
     run: echo $(ip route show default | awk '{print $3}') $(grep ^nameserver /etc/resolv.conf)
     expect: {stdout: "192.168.8.1 nameserver 192.168.8.1"}
   printer-has-its-lease:
-    description: the printer has 192.168.8.20 from DHCP
+    description: >-
+      the printer has 192.168.8.20, and it is the one that dhclient got
     host: printer
-    run: ip -4 addr show dev eth0
-    expect: {regex: 'inet 192\.168\.8\.20/24 .* dynamic'}
+    run: >-
+      a=$(sed -n 's/^ *fixed-address \(.*\);/\1/p' /var/lib/dhcp/dhclient.leases | tail -n 1); pgrep dhclient >/dev/null && ip -4 -o addr show dev eth0 | grep -q " $a/24 " && echo $a
+    expect: {stdout: "192.168.8.20"}
   printer-has-an-address:
     description: used to choose a hint - the printer has an address
     host: printer
     run: ip -4 addr show dev eth0
     expect: {contains: 'inet '}
   printer-has-a-lease:
-    description: used to choose a hint - the printer has some address from DHCP
+    description: >-
+      used to choose a hint - the printer has some address that dhclient got
     host: printer
-    run: ip -4 addr show dev eth0
-    expect: {contains: ' dynamic '}
+    run: >-
+      a=$(sed -n 's/^ *fixed-address \(.*\);/\1/p' /var/lib/dhcp/dhclient.leases | tail -n 1); pgrep dhclient >/dev/null && ip -4 -o addr show dev eth0 | grep -q " $a/24 " && echo $a
+    expect: {contains: "."}
   printer-uses-the-router:
     description: the printer has the router as its gateway, and asks it for names
     host: printer
@@ -274,7 +281,7 @@ checks:
       printf '#!/bin/sh\n[ "$1" = bound ] && echo "$ip"\n' > /run/told && chmod +x /run/told
       ask() { udhcpc -i eth0 -C -f -n -q -t 3 -T $((LAB_TIMEOUT_SCALE / 2 + 1)) -x hostname:printer -s /run/told "$@" 2>/dev/null; }
       ask -R || exit 1
-      if ip -4 addr show dev eth0 | grep -q dynamic; then ask; else ask -R; fi
+      if pgrep dhclient >/dev/null; then ask; else ask -R; fi
     timeout: 60
     expect: {stdout: "192.168.8.20\n192.168.8.20"}
 
