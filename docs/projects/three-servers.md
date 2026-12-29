@@ -451,3 +451,31 @@ the learner does in it. Step 4 has no `begin-4`, because nothing changes. Turnin
 | `curl(1)` | curl -K takes its options and addresses from a file. |
 
 The course has all these pages already.
+
+---
+
+## What I verified
+
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), on the site's own machine, with this scenario. This runs every command below and compares the result:
+
+```sh
+node bench/first-network.mjs --steps ./three-servers-steps.mjs
+```
+
+- **Step 1** Nobody gets a page at the start. Refused: the address on web2 too, or on web2 only; /24 on `lo`, with which web1 answers for the whole network; a route typed on the router. Accepted: /24 or /32 on `eth0`, and /32 on `lo`.
+- **Step 2** All twelve visitors get nothing. The address on web2 alone changes nothing, also 40 seconds later. After `arping -U -c 3`, all twelve get the page of web2. Refused: the router's entry taken away by hand, without an announcement. Accepted:
+  `arping -A`, and the announcement after the entry was taken away. arping without the address says *Cannot assign requested address*. When web2's `eth0` goes off and on, web2 works again.
+- **Step 3** With three sessions and `merge paths off`, the router has one way. Refused: the file changed without `birdc configure`; the address on `eth0` only; /24 on `lo`. Accepted: `merge paths limit 3`; BIRD started before the address is there; web2's address left on `eth0` too.
+- **Step 4** After `eth0` of web2 went off, 6 of 12 visitors got no page in this run, and the others did. When the router had noticed, all twelve did. After `pkill bird` in place of it, nobody lost a page. Refused: no server off; two servers off; BIRD ended.
+- **Step 5** The company gets one server with the setting at 0, and at 2 and 3. With 1 it got three servers for sixteen connections. Accepted: 3 with `fib_multipath_hash_fields` 0x0037. Refused: the setting on web1 in place of the router.
+- **Both ways to begin a step** give the same addresses, routes, BIRD, settings and files on all five hosts, for steps 2 to 5, also when the learner started BIRD on web1 too early, or changed the setting of step 5 before it.
+- **Memory.** With the network of step 5 up, `free` shows 19 of 95 MB available.
+
+`tests/three-servers-browser.cjs` does all five steps in Chromium with the real hosts, at 390 px light and 1200 px dark.
+
+**MetalLB.** Its pages about layer 2 mode and BGP mode were read in its repository on GitHub on 2026-12-29. The website metallb.io itself was not reachable.
+
+**Not verified**
+
+- The links to manpages.debian.org.
+- Nothing was run on a real phone. No learner has tried the text.
