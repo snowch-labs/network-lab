@@ -924,6 +924,33 @@
    }
   },
   {
+   "name": "nc",
+   "section": "1",
+   "binary": "netcat-openbsd",
+   "source": "netcat-openbsd",
+   "deb_path": "usr/share/man/man1/nc_openbsd.1.gz",
+   "upstream": [
+    "nc.1"
+   ],
+   "command": "nc",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "BSD-3-Clause",
+    "file": "debian/netcat-openbsd_1.219-1.copyright.txt",
+    "read_from": "the page's own header",
+    "note": "Debian installs this page as nc(1) (nc_openbsd.1, via alternatives). debian/copyright's stanza for nc.1 says the same.",
+    "evidence": [
+     [
+      "page",
+      "The name of the author may not be used to endorse or promote products"
+     ]
+    ]
+   },
+   "copyright": {
+    "header": true
+   }
+  },
+  {
    "name": "ip",
    "section": "7",
    "binary": "manpages",

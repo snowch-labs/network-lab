@@ -250,7 +250,7 @@ Text before the choices:
 > UNCONN 0      0          10.0.1.53:53        0.0.0.0:*
 > ```
 >
-> The first address in the second line is the *Local Address:Port*. There the program listens. The number after the colon is the port: 53, for questions about names.
+> The first address in the line that begins with *UNCONN* is the *Local Address:Port*. There the program listens. The number after the colon is the port: 53, for questions about names.
 >
 > Somebody on ns itself asks for a name, at 127.0.0.1. With `+short`, dig prints only the answer.
 
