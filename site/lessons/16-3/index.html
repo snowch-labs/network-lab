@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>16.3 Is this the bank? · Chapter 16 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=cce42f387b94">
+<link rel="stylesheet" href="../../shell/app-status.css?v=cce42f387b94">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=cce42f387b94">
+<link rel="stylesheet" href="../../network-lab.css?v=cce42f387b94">
+<script src="../../theme.js?v=cce42f387b94"></script>
+<script src="../machine/libv86.js?v=cce42f387b94"></script>
+<script type="module" src="lesson.mjs?v=cce42f387b94"></script>
+<script type="module" src="../../app.mjs?v=cce42f387b94"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Lesson 3 of 7</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="http-tls-3">
+<h1 aria-describedby="lesson-place">16.3 Is this the bank?</h1>
+<div class="intro">
+<p>A pc in a cafe. thief pretends to be the bank: it answers the pc's questions about names, and says that www.bank.test is at 10.0.1.66, its own address. There it has a page that looks like the bank's.</p>
+<p>An address with <em>https</em> uses HTTP too, over a connection that nobody on the way can read. The server first shows a <strong>certificate</strong>, a file that says which name it is for. thief has made one itself, for the name www.bank.test.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network of a cafe</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 238" role="img" aria-label="Four hosts on one network, cafe: the pc with 10.0.1.10, thief with 10.0.1.66, the name server ns with 10.0.1.53, and the bank with 10.0.1.80."><line class="net-wire" x1="104" y1="50" x2="174" y2="96"/><line class="net-wire" x1="104" y1="180" x2="174" y2="122"/><line class="net-wire" x1="308" y1="50" x2="214" y2="96"/><line class="net-wire" x1="308" y1="180" x2="214" y2="122"/><rect class="net-switch" x="160" y="95" width="68" height="28" rx="14"/><text class="net-label" x="194" y="114" text-anchor="middle">cafe</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">thief</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.66</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">ns</text><text class="net-addr" x="58" y="224" text-anchor="middle">10.0.1.53</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">bank</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.0.1.80</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> curl https://www.bank.test</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does curl print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">Welcome to the bank. Please send us your password.</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">curl: (60) SSL certificate problem: self-signed certificate</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">Welcome to the bank.</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> Everybody can write any name into a certificate. So curl also asks who signed it, and thief has signed it itself.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> Everybody can write any name into a certificate. So curl also asks who signed it, and thief has signed it itself.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> HTTPS does not look for another server. curl goes where the name leads, and that is thief. But it does not trust thief's certificate, because thief has signed it itself.</template>
+<template data-feedback=""><strong>The answer is B.</strong> Everybody can write any name into a certificate. So curl also asks who signed it, and thief has signed it itself.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">curl: (60) SSL certificate problem: self-signed certificate</pre><p>Below its error, curl prints a few lines on where to read more. They are the same each time, so the course leaves them out.</p>
+<p><strong>HTTPS is HTTP inside TLS,</strong> and its port is 443. TLS stands between TCP and HTTP. It does three things: nobody on the way can read the text, nobody can change it without being noticed, and the server proves its name. The name is what this lesson is about. A secret talk with a thief is of no use.</p>
+<p><strong>A key that never leaves the server.</strong> The server has a <strong>key</strong>, a secret number in a file. The certificate has the public half of this key. With it, curl can test whether the server has the secret half, and never sees that half itself. So whoever copies the bank's certificate cannot use it.</p>
+<p><strong>Who signs?</strong> A <strong>certificate authority</strong>, or CA, tests that somebody really runs www.bank.test, and then signs a certificate for this name. Nobody else can make that signature. Your computer has a list of the CAs that it trusts. On Debian it is this file:</p>
+<pre class="output output-fixed">/etc/ssl/certs/ca-certificates.crt</pre>
+<p><strong>From the server to the list, step by step.</strong> Most servers have a certificate from a CA that another CA has signed. Such a row is a <strong>chain</strong>. This shows the one of the real bank, when the pc has the right address:</p>
+<pre class="code-block code-form">echo | openssl s_client -connect www.bank.test:443</pre>
+<pre class="output output-fixed">Certificate chain
+ 0 s:CN = www.bank.test
+   i:CN = Harbour Issuing
+ 1 s:CN = Harbour Issuing
+   i:CN = Harbour Root</pre>
+<p>This is a part of the output, without the lines that begin with <em>a</em> and <em>v</em>: they have the kind of key, and the days. Behind <em>s</em>, for <em>subject</em>, stands who the certificate is for. Behind <em>i</em>, for <em>issuer</em>, stands who signed it. The bank sends both certificates. <em>Harbour Root</em> is on the pc's list, so the chain ends at somebody that the pc trusts.</p>
+<p><strong>The certificate of thief</strong> has the same name as subject and as issuer: www.bank.test. It is <strong>self-signed</strong>. Anybody can make one in a second, so it proves nothing.</p>
+<h3>Watch for</h3>
+<ul>
+<li>With <code>-k</code>, curl turns this test off, and the <em>Go on anyway</em> of a browser does the same. Then you talk to whoever is there.</li>
+<li>A certificate proves the name, and not that the people behind it are honest. A thief can get a real one for a name of their own, such as www.bank-help.test.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> a certificate proves a name only if somebody that you trust has signed it.</p>
+</div>
+<details class="step-more"><summary>What does curl -v show of a certificate?</summary>
+<dl class="flag-list">
+<dt>subject</dt><dd>Who it is for. <em>CN</em> is short for <em>common name</em>.</dd>
+<dt>start date and expire date</dt><dd>From when until when it is good.</dd>
+<dt>subjectAltName</dt><dd>The names that it is good for. This is what curl compares.</dd>
+<dt>issuer</dt><dd>Who signed it.</dd>
+<dt>SSL certificate verify ok.</dt><dd>All tests have passed.</dd>
+<dt>ALPN</dt><dd>The two ends agree on a version of HTTP.</dd>
+<dt>TLS handshake</dt><dd>Lines with these words show how the two ends agree on a secret for this connection. The course does not go through them.</dd>
+</dl>
+</details>
+<details class="step-more"><summary>What do the parts of the openssl command mean?</summary>
+<dl class="flag-list">
+<dt>echo</dt><dd>Sends an empty line, so that openssl ends and does not wait for you.</dd>
+<dt>openssl</dt><dd>A program with many tools for keys and certificates. The next word names the tool.</dd>
+<dt>s_client</dt><dd>The tool that connects to a server and shows its side of TLS.</dd>
+<dt>-connect</dt><dd>The name or address of the server, a colon, and the port.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, turn the test off with <code>-k</code>, and see what a user in a hurry gets:<pre class="code-block code-form">curl -k https://www.bank.test</pre></li>
+<li>On the pc, ask the honest name server from now on, and try again:<pre class="code-block code-form">echo nameserver 10.0.1.53 &gt; /etc/resolv.conf</pre><pre class="code-block code-form">curl https://www.bank.test</pre></li>
+<li>On the pc, look at the chain of the real bank. It stands near the top of a long output:<pre class="code-block code-form">echo | openssl s_client -connect www.bank.test:443</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 102" role="img" aria-label="Two hosts on one network, net. The customer&#x27;s pc has 10.7.1.10, and the web server web has 10.7.1.80."><line class="net-wire" x1="104" y1="44" x2="308" y2="44"/><text class="net-label" x="206" y="34" text-anchor="middle">net</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.80</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A shop has a new web server, web. Its customers do not get the page. web has three certificates for its key, in the folder <code>/etc/nginx/tls</code>, and it sends one of them.</p>
+<p><strong>Should work:</strong> on the pc, this prints <em>Welcome to the shop.</em> The pc belongs to a customer, so leave it as it is.</p><pre class="code-block code-form">curl https://www.shop.test</pre>
+<ol class="step-how">
+<li>On the pc, ask for the page. On web, see which certificate the settings name. It stands after <em>ssl_certificate</em>:<pre class="code-block code-form">curl https://www.shop.test</pre><pre class="code-block code-form">cat /etc/nginx/conf.d/shop.conf</pre></li>
+<li>On web, look at each certificate. Who is it for, and who signed it?<pre class="code-block code-form">ls /etc/nginx/tls</pre><pre class="code-block code-form">openssl x509 -noout -subject -issuer -in /etc/nginx/tls/test.crt</pre></li>
+<li>Put the right file into the settings, and let nginx read them again:<pre class="code-block code-form">sed -i s/OLD/NEW/ FILE</pre><pre class="code-block code-form">nginx -s reload</pre></li>
+</ol>
+<p><code>ls</code> prints the files in a folder. The openssl tool <code>x509</code> reads a certificate, and <code>-noout</code> leaves out the certificate itself.</p>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 16.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/http-tls/">Back to Chapter 16</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"curl.1","anchor":"k","note":"curl with -k does not test the certificate."},{"page":"openssl-x509.1","anchor":"subject","note":"openssl x509 with -subject and -issuer prints two parts of a certificate."},{"page":"openssl-s_client.1","anchor":"connect","note":"openssl s_client with -connect opens a TLS connection and shows it."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../16-2/">16.2 One request, four layers</a><a rel="next" href="../16-4/">16.4 When the check fails</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

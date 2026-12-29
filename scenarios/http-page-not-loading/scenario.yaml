@@ -1,0 +1,101 @@
+# A page that does not load, although ping works: the fix step of lesson 16.2.
+#
+#   pc ---- school ---- r1 ---- servers ---- web
+#   10.7.1.10   10.7.1.1  10.7.2.1          10.7.2.80
+#
+# The fault lets the web server listen at port 8080.
+version: 1
+name: http-page-not-loading
+title: A page that does not load
+description: A pc in a school, a router, and the school's web server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with the site in /etc/nginx/conf.d
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt | grep -q ":80 "'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  school: {subnet: 10.7.1.0/24, description: "the network of the pcs"}
+  servers: {subnet: 10.7.2.0/24, description: "the network of the web server"}
+
+hosts:
+  pc:
+    description: a pc in the school
+    networks: {school: 10.7.1.10}
+    gateway: 10.7.1.1
+    etc_hosts: {10.7.2.80: www.school.test}
+    services: [gives-up-soon]
+  r1:
+    description: the router between the two networks
+    networks: {school: 10.7.1.1, servers: 10.7.2.1}
+    forwarding: true
+  web:
+    description: the school's web server
+    networks: {servers: 10.7.2.80}
+    gateway: 10.7.2.1
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /srv/www/index.html: {content: "Welcome to the school.\n"}
+      /etc/nginx/conf.d/school.conf:
+        content: |
+          server {
+            listen 80;
+            server_name www.school.test;
+            root /srv/www;
+          }
+
+faults:
+  listens-at-8080:
+    description: the web server listens at port 8080, where nobody asks
+    apply:
+      - {host: web, run: "sed -i 's/listen 80;/listen 8080;/' /etc/nginx/conf.d/school.conf && pkill nginx; for i in $(seq 50); do pgrep nginx >/dev/null || break; sleep 0.1; done; nginx"}
+    revert:
+      - {host: web, run: "sed -i 's/listen 8080;/listen 80;/' /etc/nginx/conf.d/school.conf && pkill nginx; for i in $(seq 50); do pgrep nginx >/dev/null || break; sleep 0.1; done; nginx"}
+
+checks:
+  pc-gets-the-page:
+    description: the pc gets the page at the name, without a port
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s http://www.school.test
+    timeout: 60
+    expect: {stdout: "Welcome to the school."}
+  pc-reaches-web:
+    description: the pc gets a reply from web, as at first
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.2.80
+    expect: {regex: "1 (packets )?received"}
+  web-listens-at-80:
+    description: a program on web listens at port 80, at an address that others can reach
+    host: web
+    run: ss -Hlnt "sport = :80"
+    expect: {regex: "(10\\.7\\.2\\.80|0\\.0\\.0\\.0|\\*):80 "}
+  a-web-server-runs:
+    description: nginx runs on web
+    host: web
+    run: pgrep nginx
+    expect: {status: 0}
+  file-has-80:
+    description: the file of the web server says that it listens at port 80
+    host: web
+    run: cat /etc/nginx/conf.d/school.conf
+    expect: {regex: "listen +(10\\.7\\.2\\.80:|0\\.0\\.0\\.0:|\\*:)?80( default_server)?;"}
+  settings-are-there:
+    description: the settings of nginx on this host still have a line with listen
+    host: web
+    run: grep -hE "^ *listen " /etc/nginx/conf.d/*.conf
+    expect: {contains: "listen"}
+  file-is-right:
+    description: nginx can read its file
+    host: web
+    run: nginx -t 2>&1
+    expect: {contains: "test is successful"}

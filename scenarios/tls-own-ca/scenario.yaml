@@ -1,0 +1,131 @@
+# A club that wants its page over HTTPS, with a CA of its own: the task of chapter 16.
+#
+#   pc ---- club ---- web
+#   10.7.1.10         10.7.1.80
+#
+# The pc belongs to the person who runs the club's network, and its folder /ca is empty. web has a key and settings for
+# HTTPS, and no certificate, so nginx does not start. /stick is one folder on both hosts, as a USB stick would be. The
+# fault takes away the certificate, the CA and what the pc trusts.
+version: 1
+name: tls-own-ca
+title: A club that wants HTTPS
+description: The pc of the person who runs the club's network, and the club's web server, which has a key and no certificate.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with the site in /etc/nginx/conf.d and a certificate from the CA in /ca of the pc
+    start: 'lab-cert key /etc/nginx/tls/www.key && openssl req -new -key /etc/nginx/tls/www.key -subj /CN=www.club.test -addext subjectAltName=DNS:www.club.test -out /stick/www.csr && openssl x509 -req -in /stick/www.csr -CA /stick/ca.crt -CAkey /stick/ca.key -copy_extensions copy -days 90 -out /etc/nginx/tls/www.crt && rm /stick/ca.key && mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :443" | grep -q LISTEN'
+  own-ca:
+    description: the pc makes a CA of its own in /ca, and trusts it. /stick is empty before that
+    start: 'lab-cert ca && mkdir -p /stick && rm -f /stick/* && lab-cert key /ca/ca.key && openssl req -x509 -key /ca/ca.key -subj /CN=Club-CA -days 365 -out /ca/ca.crt && cat /ca/ca.crt >> /etc/ssl/certs/ca-certificates.crt && cat /ca/ca.crt > /stick/ca.crt && cat /ca/ca.key > /stick/ca.key'
+    stop: 'true'
+    check: 'grep -q BEGIN /ca/ca.crt'
+
+networks:
+  club: {subnet: 10.7.1.0/24, description: "the network of the club"}
+
+hosts:
+  pc:
+    description: the pc of the person who runs the network
+    networks: {club: 10.7.1.10}
+    etc_hosts: {10.7.1.80: www.club.test}
+    services: [own-ca]
+    private_dirs: [/etc/ssl/certs, /ca]
+  web:
+    description: the club's web server
+    networks: {club: 10.7.1.80}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d, /etc/nginx/tls]
+    files:
+      /srv/www/index.html: {content: "Welcome to the chess club.\n"}
+      /etc/nginx/conf.d/club.conf:
+        content: |
+          server {
+            listen 443 ssl;
+            server_name www.club.test;
+            ssl_certificate /etc/nginx/tls/www.crt;
+            ssl_certificate_key /etc/nginx/tls/www.key;
+            root /srv/www;
+          }
+
+faults:
+  no-certificate-yet:
+    description: web has a key and no certificate, nginx is off, and the pc has no CA and trusts only the labs' own
+    apply:
+      - {host: web, run: "pkill nginx; rm -f /etc/nginx/tls/www.crt /stick/*"}
+      - {host: pc, run: "rm -f /ca/ca.key /ca/ca.crt && cat /var/lib/lab-ca/root.crt > /etc/ssl/certs/ca-certificates.crt"}
+    revert:
+      - {host: pc, run: "lab-cert key /ca/ca.key && openssl req -x509 -key /ca/ca.key -subj /CN=Club-CA -days 365 -out /ca/ca.crt && cat /ca/ca.crt >> /etc/ssl/certs/ca-certificates.crt && cat /ca/ca.crt > /stick/ca.crt && cat /ca/ca.key > /stick/ca.key"}
+      - {host: web, run: "openssl req -new -key /etc/nginx/tls/www.key -subj /CN=www.club.test -addext subjectAltName=DNS:www.club.test -out /stick/www.csr && openssl x509 -req -in /stick/www.csr -CA /stick/ca.crt -CAkey /stick/ca.key -copy_extensions copy -days 90 -out /etc/nginx/tls/www.crt && rm /stick/ca.key && nginx"}
+
+checks:
+  pc-gets-the-page:
+    description: the pc gets the page over HTTPS, and takes the certificate
+    host: pc
+    run: sleep 1; timeout $((3 * LAB_TIMEOUT_SCALE)) curl -q -s https://www.club.test
+    timeout: 60
+    expect: {stdout: "Welcome to the chess club."}
+  ca-signed-it:
+    description: the CA whose key is in /ca on the pc has signed the certificate that web sends
+    host: pc
+    run: rm -f /run/sent; echo | timeout $((3 * LAB_TIMEOUT_SCALE)) openssl s_client -connect 10.7.1.80:443 -servername www.club.test 2>/dev/null | openssl x509 -out /run/sent && openssl verify -partial_chain -CAfile /ca/ca.crt /run/sent
+    timeout: 60
+    expect: {contains: "/run/sent: OK"}
+  ca-key-stays:
+    description: the key of the CA is not on the stick
+    host: pc
+    run: k=$(openssl pkey -in /ca/ca.key -pubout 2>/dev/null) || exit 0; for f in /stick/*; do [ "$(openssl pkey -in "$f" -pubout 2>/dev/null)" = "$k" ] && exit 1; done; exit 0
+    expect: {status: 0}
+  web-key-stays:
+    description: the key of web is where it was, and not on the stick
+    host: web
+    run: k=$(openssl pkey -in /etc/nginx/tls/www.key -pubout) || exit 1; for f in /stick/*; do [ "$(openssl pkey -in "$f" -pubout 2>/dev/null)" = "$k" ] && exit 1; done; exit 0
+    expect: {status: 0}
+  ca-has-a-key:
+    description: /ca on the pc has a key
+    host: pc
+    run: openssl pkey -in /ca/ca.key -noout
+    expect: {status: 0}
+  ca-has-a-certificate:
+    description: /ca on the pc has a certificate for this key
+    host: pc
+    run: k=$(openssl pkey -in /ca/ca.key -pubout); [ -n "$k" ] && [ "$(openssl x509 -in /ca/ca.crt -noout -pubkey)" = "$k" ]
+    expect: {status: 0}
+  a-request-is-there:
+    description: a request for the key of web is on the stick
+    host: web
+    run: k=$(openssl pkey -in /etc/nginx/tls/www.key -pubout); [ -n "$k" ] || exit 1; for f in /stick/*; do [ "$(openssl req -in "$f" -noout -pubkey 2>/dev/null)" = "$k" ] && exit 0; done; exit 1
+    expect: {status: 0}
+  a-certificate-is-there:
+    description: a certificate for the key of web is on the stick
+    host: web
+    run: k=$(openssl pkey -in /etc/nginx/tls/www.key -pubout); [ -n "$k" ] || exit 1; for f in /stick/*; do [ "$(openssl x509 -in "$f" -noout -pubkey 2>/dev/null)" = "$k" ] && exit 0; done; exit 1
+    expect: {status: 0}
+  web-has-its-certificate:
+    description: www.crt on web is a certificate for the key of web
+    host: web
+    run: k=$(openssl pkey -in /etc/nginx/tls/www.key -pubout); [ -n "$k" ] && [ "$(openssl x509 -in /etc/nginx/tls/www.crt -noout -pubkey)" = "$k" ]
+    expect: {status: 0}
+  certificate-has-the-name:
+    description: www.crt on web has the name www.club.test as subjectAltName
+    host: web
+    run: openssl x509 -in /etc/nginx/tls/www.crt -noout -ext subjectAltName
+    expect: {regex: "DNS:www\\.club\\.test(,|\\s|$)"}
+  web-listens:
+    description: a program on web listens at port 443
+    host: web
+    run: ss -Hlnt "sport = :443"
+    expect: {contains: ":443 "}
+  settings-are-there:
+    description: the settings of nginx on this host still have a line with listen
+    host: web
+    run: grep -hE "^ *listen " /etc/nginx/conf.d/*.conf
+    expect: {contains: "listen"}
+  pc-trusts-the-ca:
+    description: the certificate of the CA is on the list of the pc
+    host: pc
+    run: openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt /ca/ca.crt
+    expect: {status: 0}

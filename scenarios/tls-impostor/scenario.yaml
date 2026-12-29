@@ -1,0 +1,92 @@
+# A bank, and somebody who pretends to be the bank: the example of lesson 16.3.
+#
+#   pc, thief, bank, ns ---- cafe
+#   10.0.1.10, .66, .80, .53
+#
+# The pc asks thief for names, and thief says that www.bank.test is thief. Its certificate has the bank's name, and its
+# own key has signed it. ns is a name server that says the truth.
+version: 1
+name: tls-impostor
+title: Two hosts that both say they are the bank
+description: A pc in the network of a cafe, the bank's web server, an honest name server, and a host that pretends to be the bank.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with the sites in /etc/nginx/conf.d. The certificate comes from the labs' CA
+    start: 'lab-cert key /etc/nginx/tls/bank.key && lab-cert sign /etc/nginx/tls/bank.crt /etc/nginx/tls/bank.key www.bank.test && mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :443" | grep -q LISTEN'
+  false-website:
+    description: nginx, with a certificate for the bank's name that this host has signed itself
+    start: 'lab-cert key /etc/nginx/tls/mine.key && lab-cert self /etc/nginx/tls/mine.crt /etc/nginx/tls/mine.key www.bank.test && mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :443" | grep -q LISTEN'
+  names:
+    description: dnsmasq, with the names in /etc/dnsmasq.d
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lun "sport = :53" | grep -q UNCONN'
+  knows-the-ca:
+    description: this host has the labs' CA on its list of those it trusts (lab-cert in spike/v86/guest/lesson)
+    start: 'lab-cert ca'
+    stop: 'true'
+    check: 'grep -q BEGIN /etc/ssl/certs/ca-certificates.crt'
+
+networks:
+  cafe: {subnet: 10.0.1.0/24, description: "the network of a cafe"}
+
+hosts:
+  pc:
+    description: a guest of the cafe
+    networks: {cafe: 10.0.1.10}
+    resolver: 10.0.1.66
+    services: [knows-the-ca]
+  thief:
+    description: a host that says it is the bank, and that answers questions about names
+    networks: {cafe: 10.0.1.66}
+    services: [false-website, names]
+    private_dirs: [/etc/nginx/conf.d, /etc/nginx/tls, /etc/dnsmasq.d]
+    files:
+      /srv/www/index.html: {content: "Welcome to the bank. Please send us your password.\n"}
+      /etc/dnsmasq.d/names.conf: {content: "host-record=www.bank.test,10.0.1.66\nlocal=/test/\n"}
+      /etc/nginx/conf.d/bank.conf:
+        content: |
+          server {
+            listen 443 ssl;
+            server_name www.bank.test;
+            ssl_certificate /etc/nginx/tls/mine.crt;
+            ssl_certificate_key /etc/nginx/tls/mine.key;
+            root /srv/www;
+          }
+  bank:
+    description: the bank's web server
+    networks: {cafe: 10.0.1.80}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d, /etc/nginx/tls]
+    files:
+      /srv/www/index.html: {content: "Welcome to the bank.\n"}
+      /etc/nginx/conf.d/bank.conf:
+        content: |
+          server {
+            listen 443 ssl;
+            server_name www.bank.test;
+            ssl_certificate /etc/nginx/tls/bank.crt;
+            ssl_certificate_key /etc/nginx/tls/bank.key;
+            root /srv/www;
+          }
+  ns:
+    description: an honest name server
+    networks: {cafe: 10.0.1.53}
+    services: [names]
+    private_dirs: [/etc/dnsmasq.d]
+    files:
+      /etc/dnsmasq.d/names.conf: {content: "host-record=www.bank.test,10.0.1.80\nlocal=/test/\n"}
+
+checks:
+  pc-refuses-the-thief:
+    description: the pc does not take the page of thief
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s https://www.bank.test; echo $?
+    timeout: 60
+    expect: {stdout: "60"}

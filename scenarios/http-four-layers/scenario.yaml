@@ -1,0 +1,63 @@
+# A web page through a router: the example of lesson 16.2.
+#
+#   pc ---- lan ---- r1 ---- servers ---- web
+#   10.0.1.10   10.0.1.1  10.0.2.1        10.0.2.80
+#
+# The pc asks for the page every three seconds, because the page of the lesson runs one command at a time. Three
+# extras of TCP are off, as in chapter 13, so that its header has 20 bytes: time stamps, SACK and the window scale.
+version: 1
+name: http-four-layers
+title: A web page through a router
+description: A pc that asks for a web page again and again, a router, and a web server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with the sites in /etc/nginx/conf.d
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  keeps-asking:
+    description: asks for the page every three seconds
+    start: 'for o in timestamps sack window_scaling; do echo 0 > /proc/sys/net/ipv4/tcp_$o; done; setsid sh -c "while :; do timeout 3 curl -s http://www.shop.test; sleep 3; done" >/dev/null 2>&1 </dev/null & echo $! >/run/asks.pid'
+    stop: 'kill $(cat /run/asks.pid)'
+    check: 'kill -0 $(cat /run/asks.pid)'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the pc"}
+  servers: {subnet: 10.0.2.0/24, description: "the network of the web server"}
+
+hosts:
+  pc:
+    description: the pc
+    networks: {lan: 10.0.1.10}
+    gateway: 10.0.1.1
+    etc_hosts: {10.0.2.80: www.shop.test}
+    services: [keeps-asking]
+  r1:
+    description: the router between the two networks
+    networks: {lan: 10.0.1.1, servers: 10.0.2.1}
+    forwarding: true
+  web:
+    description: the web server
+    networks: {servers: 10.0.2.80}
+    gateway: 10.0.2.1
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /srv/www/index.html: {content: "Welcome to the shop.\n"}
+      /etc/nginx/conf.d/shop.conf:
+        content: |
+          server {
+            listen 80;
+            server_name www.shop.test;
+            root /srv/www;
+          }
+
+checks:
+  pc-gets-the-page:
+    description: the pc gets the page
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s http://www.shop.test
+    timeout: 60
+    expect: {stdout: "Welcome to the shop."}
