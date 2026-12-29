@@ -118,7 +118,7 @@ hosts:
       /etc/lab/reader:
         content: |
           # Reads what comes, and writes it down. With HANG=yes it reads nothing, and ends after ten seconds, so that connections do not pile up.
-          [ "$HANG" ] && exec sleep 10
+          while [ "$HANG" ]; do sleep 10 <&-; exit; done
           while read -r line; do echo "$(date +%T) $line" >> /srv/stock.txt; done
           [ "$(wc -l < /srv/stock.txt)" -gt 30 ] && tail -n 10 /srv/stock.txt > /srv/stock.new && mv /srv/stock.new /srv/stock.txt
       /etc/stock/stock.conf:
@@ -509,7 +509,7 @@ checks:
     host: store
     run: |-
       t=$(date +%T); for n in $(seq $((10 * LAB_TIMEOUT_SCALE))); do
-        awk -v t="$t" '$1 >= t' /srv/stock.txt | grep -q "till sold" && echo new && exit 0; sleep 1
+        awk -v t="$t" '$1 > t' /srv/stock.txt | grep -q "till sold" && echo new && exit 0; sleep 1
       done; exit 1
     timeout: 90
     expect: {stdout: "new"}
@@ -518,7 +518,7 @@ checks:
     host: store
     run: |-
       t=$(date +%T); for n in $(seq $((10 * LAB_TIMEOUT_SCALE))); do
-        awk -v t="$t" '$1 >= t' /srv/door.txt | grep -q ": door" && echo new && exit 0; sleep 1
+        awk -v t="$t" '$1 > t' /srv/door.txt | grep -q ": door" && echo new && exit 0; sleep 1
       done; exit 1
     timeout: 90
     expect: {stdout: "new"}
