@@ -230,7 +230,7 @@ Hints after a wrong Check:
 
 | Result | Hint |
 |---|---|
-| `from-is-r2` fails | The film does not come over the relay on r2 any more. The relay on r2 was right. Write 10.7.2.2 into `/etc/load/from` again. |
+| `from-is-r2` fails | The film does not come over the relay on r2 any more. The relay on r2 was right. On the pc, write 10.7.2.2 into `/etc/load/from` again. |
 | `speed-is-a-number` fails | The file needs one number, such as 1.5, and nothing else. |
 | `speed-is-as-now` passes | About 2 Mbit/s is the speed of today. A round trip will take longer. What does the server do when it has sent one window? |
 | `speed-is-one-way` passes | Not yet. 200 ms is the time for the way there and back together. And the speed does not follow from the 4 Mbit/s of the link. |
@@ -309,7 +309,7 @@ Hints after a wrong Check:
 | Result | Hint |
 |---|---|
 | `from-is-r2` fails | The film does not come over the relay on r2 any more. The relay on r2 was right. On the pc, write 10.7.2.2 into `/etc/load/from` again. |
-| `pc-has-room` fails | The window of the pc is smaller than at first, or its file has no number. Write 20000 into `/etc/load/window` again. |
+| `pc-has-room` fails | As in step 2. |
 | `r2-has-a-number` fails | The relay on r2 cannot use its file. It needs one number of at least 3000, without points, spaces or a unit. |
 | `r2-is-as-at-first` and `pc-has-more` pass | The pc has more room now, but the film is not faster. How long is a round trip between the pc and the relay on r2? Which host takes in what comes over link-3? |
 | `r2-is-as-at-first` and `r1-has-more` pass | r1 has more room now, but the film does not use the relay on r1. Which host takes the film from the server? |
@@ -319,16 +319,16 @@ Hints after a wrong Check:
 
 The question, below the terminal:
 
-> **Why does more room on the pc not help?**
+> **Why does only one of the three windows count?**
 
 | Choice | Shown as | Reply |
 |---|---|---|
-| A | The pc is too slow to take more | **Not this one.** The pc takes all that comes to it. It waits for the film most of the time. |
-| B (answer) | A round trip between the pc and r2 is so short that 20 000 bytes are enough | — |
-| C | The window of a connection belongs to the host that sends | **Not this one.** This window says how much room the receiver has, and the pc does receive. Its window is large enough already. Why? |
-| D | link-2 loses packets, and so the window of the pc does not count | **Not this one.** The window of the pc counts for its connection, with losses and without. How much can 20 000 bytes do there in one second? |
+| A | The other two hosts are too slow to take more | **Not this one.** The three hosts are equally fast, and each can take far more than this. |
+| B (answer) | Only this one belongs to a host that receives over the long way | — |
+| C | Only this one belongs to a host that sends the film | **Not this one.** This window says how much room a receiver has. The one that sends has to keep to it. |
+| D | Only this one belongs to a connection that loses packets | **Not this one.** The connection over link-2 loses packets, and still it is fast enough. How long is its round trip? |
 
-Right: "**Right.** Even with 0.02 seconds for a round trip, 20 000 bytes would make 8 Mbit/s, and the link carries only 4. Over link-3 a round trip takes 0.2 seconds, and r2 is the host that receives there."
+Right: "**Right.** The film does not use the relay on r1. Between the pc and r2, even with 0.02 seconds for a round trip, 20 000 bytes would make 8 Mbit/s, and the link carries only 4. Over link-3 a round trip takes 0.2 seconds, and r2 is the host that receives there."
 
 Answer after three wrong tries: "It is B. Work out the speed that 20 000 bytes allow on each of the two connections."
 
@@ -433,7 +433,7 @@ Done: "Project done. You found the loss and the long way, said how fast a downlo
 ## Decisions
 
 1. **Five steps.** The plan's row is measure, find both, and explain the speed. Steps 1 to 3 are that. Steps 4 and 5 use what the explanation is good for.
-2. **"Explain" is checked by what follows from the explanation:** a place for a relay and the reason for it (2), a number that nobody can measure yet (3), one window of three and why the pc's does not count (4) and who causes a wait (5). Two of the wrong reasons in each question are what people
+2. **"Explain" is checked by what follows from the explanation:** a place for a relay and the reason for it (2), a number that nobody can measure yet (3), one window of three and why the others do not count (4) and who causes a wait (5). Two of the wrong reasons in each question are what people
    say when they blame the network.
 3. **The server has no terminal.** With one, BBR on the server would solve step 2 as in lesson 15.4. The page says that the server belongs to the archive.
 4. **r1 and r2 have no terminal before step 4.** `tc qdisc show` there would name the answers of step 1.
@@ -443,7 +443,7 @@ Done: "Project done. You found the loss and the long way, said how fast a downlo
 6. **The relay is socat under another name,** and not nginx: it needs a window of its own for the connection to the server, and nginx has no setting for that. It reads its file for each connection, so nothing has to be started again.
 7. **The last line of a file counts,** so that somebody who adds a line with `>>` is not refused.
 8. **The manual says more than the word.** It says that this time includes what the server needs. So whoever reads it well can answer the question of step 5 from it, and the two times on the screen show that it is so.
-9. **All three windows made larger passes,** because it does no harm. The question of step 4 then asks why only one was needed.
+9. **All three windows made larger passes,** because it does no harm. The question of step 4 asks why only one counts. It shows as soon as the learner comes to the step, so it names no host.
 10. **Links only in the hints,** as in the project of Part 1.
 
 ## The parts of the scenario

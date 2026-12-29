@@ -7,14 +7,14 @@
 <title>Project: find out why a download is slow · Part 3 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=5ec76c8dec50">
-<link rel="stylesheet" href="../../shell/app-status.css?v=5ec76c8dec50">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=5ec76c8dec50">
-<link rel="stylesheet" href="../../network-lab.css?v=5ec76c8dec50">
-<script src="../../theme.js?v=5ec76c8dec50"></script>
-<script src="../../lessons/machine/libv86.js?v=5ec76c8dec50"></script>
-<script type="module" src="project-steps.mjs?v=5ec76c8dec50"></script>
-<script type="module" src="../../app.mjs?v=5ec76c8dec50"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=4080e9056f61">
+<link rel="stylesheet" href="../../shell/app-status.css?v=4080e9056f61">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=4080e9056f61">
+<link rel="stylesheet" href="../../network-lab.css?v=4080e9056f61">
+<script src="../../theme.js?v=4080e9056f61"></script>
+<script src="../../lessons/machine/libv86.js?v=4080e9056f61"></script>
+<script type="module" src="project-steps.mjs?v=4080e9056f61"></script>
+<script type="module" src="../../app.mjs?v=4080e9056f61"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 3: Connections</span></p>
@@ -114,13 +114,13 @@ echo NAME &gt; /etc/report/delay</pre>
 <details class="step-more"><summary>Hint 3</summary><p>Window = speed × round-trip time (<a href="../../lessons/15-3/">lesson 15.3</a>). The window is in bytes.</p></details>
 <details class="step-more"><summary>Show an outline</summary><ol><li>Measure the round trip from the pc to r2, and from r2 to the server.</li><li>For each, work out the speed that a window of 20 000 bytes allows.</li><li>The one below 3 Mbit/s is the slow one. Who receives there?</li><li>Work out the window for 3 Mbit/s, and write it into the file of this host.</li></ol></details>
 <section class="project-question" data-question aria-labelledby="question-4">
-<h3 id="question-4">Why does more room on the pc not help?</h3>
+<h3 id="question-4">Why does only one of the three windows count?</h3>
 <form>
 <fieldset class="lesson-choices" aria-labelledby="question-4">
-<label class="lesson-choice"><input type="radio" name="choice-4" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>The pc is too slow to take more</span></label>
-<label class="lesson-choice"><input type="radio" name="choice-4" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>A round trip between the pc and r2 is so short that 20 000 bytes are enough</span></label>
-<label class="lesson-choice"><input type="radio" name="choice-4" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>The window of a connection belongs to the host that sends</span></label>
-<label class="lesson-choice"><input type="radio" name="choice-4" value="D" autocomplete="off"><span class="lesson-letter">D</span><span>link-2 loses packets, and so the window of the pc does not count</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-4" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>The other two hosts are too slow to take more</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-4" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Only this one belongs to a host that receives over the long way</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-4" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Only this one belongs to a host that sends the film</span></label>
+<label class="lesson-choice"><input type="radio" name="choice-4" value="D" autocomplete="off"><span class="lesson-letter">D</span><span>Only this one belongs to a connection that loses packets</span></label>
 </fieldset>
 <button type="submit">Check the answer</button>
 </form>
