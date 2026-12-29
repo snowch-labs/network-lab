@@ -58,6 +58,7 @@ export const sections = {
     on("store", "ss -tanp", /ESTAB +[1-9]\d{3} +0 +10\.7\.2\.80:6003 +10\.7\.1\.10:\d+ +users:\(\("films"/), ...everywhere(["studio", "store"], EXAMPLES), checks(OLD2), ...[1, 2, 3, 4, 5].map(() => on("studio", "tcpdump -n -c 30 tcp", /6003 > [^\n]*win 0/)), checks(OLD2),
     wait(45), on("store", q("ss -Htn | grep -c :6003"), /^[0-2]$/), checks(OLD2),
     on("store", "pkill films", NONE), checks(OK2), on("store", "cat /srv/films.txt", /piece \d+$/),
+    ...[1, 2, 3, 4].flatMap(() => [up("window-studio", "films-hangs"), checks(OLD2), on("store", "pkill films", NONE), checks(OK2)]),   // also right after the new start
     up("window-studio", "films-hangs"), on("store", "pkill music", NONE), checks(but(OLD2, "music-was-left-alone")), up("window-studio", "films-hangs"), on("store", "pkill photos", NONE), checks(but(OLD2, "photos-was-left-alone")),
   ],
   "15.3": [

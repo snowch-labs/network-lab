@@ -379,7 +379,7 @@ studio ──── house ──── r1 ──── cellar ──── store
 >    pkill PROGRAM
 >    ```
 >
-> Then choose **Check**. It waits for a new piece, so it can take a few seconds.
+> Then choose **Check**. It waits for a new piece, so it can take about ten seconds.
 
 The terminal starts on the studio. Its other tab is the store.
 
@@ -568,7 +568,7 @@ shop ──── town ──── r1 ──── sea ──── store
 >
 > **Should work:** the copy runs at about 5 Mbit/s or more, over the old line.
 >
-> 1. On the shop, see how fast the copy is. The program writes a new number into this file every two seconds:
+> 1. On the shop, see how fast the copy is. The program writes a new number into this file every two seconds, and after a new start of *keep* the first one takes a bit longer:
 >
 >    ```sh
 >    cat /srv/speed.txt
@@ -722,7 +722,7 @@ Output (verified), without the first two lines:
 > [  5]   0.00-4.11   sec  2.17 MBytes  4.44 Mbits/sec                  receiver
 > ```
 >
-> This is six times as much. BBR varies from run to run: on a computer it shows 4 to 6 Mbit/s here. On a slow phone it shows 2 to 4, and the first run can be lower. CUBIC stays at 1 or less.
+> This is six times as much. BBR varies from run to run: on a computer it shows 4 to 6 Mbit/s here. On a slow phone it shows 2 to 4, and less when the phone has other work to do. Then run it again. CUBIC stays at 1 or less.
 >
 > **Why does not everybody use BBR?** Where packets get lost only when a link is full, CUBIC fills it just as well. BBR sends more packets again, and it can push other connections aside. It is the better choice for a link that loses packets by itself, such as a radio, or for a long way.
 >
@@ -752,7 +752,7 @@ Output (verified), without the first two lines:
 >    sysctl net.ipv4.tcp_congestion_control
 >    ```
 
-For the reviewer: 1 shows 4 to 6 Mbit/s on a computer, and 2 to 4 on a slow phone, where the first run can be lower. 2 prints *cubic*.
+For the reviewer: 1 shows 4 to 6 Mbit/s on a computer, and 2 to 4 on a slow phone, or less when it has other work. 2 prints *cubic*.
 
 ### Fix the network and check it (scenario `radio-ship`, fault `shore-uses-cubic`)
 
@@ -820,7 +820,7 @@ Why this fix step is not the example: in the example the pc sends, and measures 
 ### Decisions for 15.4
 
 1. **The title** has the number and not the reason.
-2. **The same packets get lost each time.** With chance (`netem loss`), CUBIC had between 0.5 and 4 Mbit/s in runs of four seconds, and BBR between 2.5 and 7: sometimes hardly a difference. Now r1 drops one packet of 32, by the last bits of the number that IP gives to each packet. CUBIC then had less than 1 in every run, and BBR several times as much. With the browser slowed to a quarter, BBR's first run was once only 1.2, twice as much as CUBIC, and the runs after it had 3 and more. So Try it asks for two runs. The choices leave some room: *about 1, or less*.
+2. **The same packets get lost each time.** With chance (`netem loss`), CUBIC had between 0.5 and 4 Mbit/s in runs of four seconds, and BBR between 2.5 and 7: sometimes hardly a difference. Now r1 drops one packet of 32, by the last bits of the number that IP gives to each packet. CUBIC then had less than 1 in every run, and BBR several times as much. With the browser slowed to a quarter, BBR's first run was hardly faster than CUBIC, because the emulator still translated its code, and the runs after it had 3 and more. So the network runs BBR once while it is built, and Try it asks for two runs. The choices leave some room: *about 1, or less*.
 3. **The question asks for one number,** and BBR comes in the explanation. A question "CUBIC or BBR?" would need words that no lesson has explained.
 4. **Slow start, the congestion window and congestion** come here, in one place, because CUBIC cannot be understood without them.
 5. **The setting has to be changed at the far end.** Most people change the host that complains.
@@ -848,7 +848,7 @@ The terminal starts on the office. Its other tabs are r1, r2 and the store. The 
 
 **Part 1: find what holds the copy back**
 
-> - The program *copy* writes its speed into `/srv/speed.txt` every two seconds, on the office.
+> - The program *copy* writes its speed into `/srv/speed.txt` every two seconds, on the office. After a new start of *keep* the first number takes a bit longer.
 > - More than one thing can hold a copy back. Mend one, and measure again.
 > - iperf3 waits for tests on r1, r2 and the store. The copy runs all the time, so a test has to share the way with it.
 > - The program *keep* reads its file, `/etc/keep/keep.conf`, only when it starts. When you stop it, it starts again by itself after a second. It takes a window of at most 200 000 bytes.
@@ -991,7 +991,7 @@ the hosts of the network to fix, and then the checks. The network was still brok
 | 15.4, CUBIC | 0.6 to 0.9 | 0.6 to 0.9 |
 | 15.4, BBR | 4.3 to 6.5 | 1.2 to 4.5 |
 
-The first run after the network is built is the slowest, because the emulator still has to translate the code that sends. For the quarter, two or three guests ran side by side.
+The first run after the network is built is the slowest, because the emulator still has to translate the code that sends. For the quarter, two or three guests ran side by side. The row of BBR is from before the network ran it once while it is built. With that, and four guests at a quarter of the speed on four processors, the first run of BBR had 0.9 to 2.4, the second 2.3 to 4.6, and CUBIC 0.6 to 0.9.
 
 - **15.1** Accepted: the limit taken away on r2; a limit of 20 Mbit/s in its place. Refused: the limit of the line taken away, on r1 or on r2.
 - **15.2** After *win 0* the pc sent no text, in every build. In the network to fix, only port 6003 answered with *win 0*, also after the studio had opened the connection again. Accepted: *films* stopped. Refused: *music* or *photos* stopped.

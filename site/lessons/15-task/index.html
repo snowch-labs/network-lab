@@ -32,7 +32,7 @@
 </figure>
 <h2 id="task-goal">Part 1: find what holds the copy back</h2>
 <ul data-fix-goal>
-<li>The program <em>copy</em> writes its speed into <code>/srv/speed.txt</code> every two seconds, on the office.</li>
+<li>The program <em>copy</em> writes its speed into <code>/srv/speed.txt</code> every two seconds, on the office. After a new start of <em>keep</em> the first number takes a bit longer.</li>
 <li>More than one thing can hold a copy back. Mend one, and measure again.</li>
 <li>iperf3 waits for tests on r1, r2 and the store. The copy runs all the time, so a test has to share the way with it.</li>
 <li>The program <em>keep</em> reads its file, <code>/etc/keep/keep.conf</code>, only when it starts. When you stop it, it starts again by itself after a second. It takes a window of at most 200 000 bytes.</li>

@@ -29,6 +29,13 @@ services:
     start: 'ethtool -K eth0 tso off gso off >/dev/null; tc qdisc replace dev eth0 root tbf rate 8mbit burst 8k latency 200ms'
     stop: 'tc qdisc del dev eth0 root'
     check: 'tc qdisc show dev eth0 | grep -q tbf'
+  first-run:
+    description: >-
+      runs BBR once for five seconds. The emulator translates code when it first runs, so on a slow phone the very first run of BBR is no
+      faster than CUBIC, and the learner would see no difference
+    start: 'for i in 1 2 3; do iperf3 -c 10.0.2.80 -t 5 -C bbr >/dev/null 2>&1 && break; sleep 1; done'
+    stop: 'true'
+    check: 'true'
   radio:
     description: takes 100 ms to the server and back, and loses about 3 of 100 packets on the way there
     start: "tc qdisc replace dev eth1 root netem delay 100ms limit 2000; nft add table ip radio && nft add chain ip radio air '{ type filter hook forward priority 0; }' && nft add rule ip radio air oifname eth1 ip protocol tcp ip id and 0x1f == 5 drop && nft add rule ip radio air oifname eth1 icmp sequence and 0x1f == 5 drop"
@@ -54,4 +61,4 @@ hosts:
     description: measures
     networks: {lan: 10.0.1.10}
     gateway: 10.0.1.1
-    services: [ipv4-only, mbit-8]
+    services: [ipv4-only, mbit-8, first-run]

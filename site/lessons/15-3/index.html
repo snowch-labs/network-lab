@@ -129,7 +129,7 @@
 <p>The line carries 8 Mbit/s, and no packet gets lost. Still the copy has only about 1 Mbit/s. The shop wants to buy a faster line.</p>
 <p><strong>Should work:</strong> the copy runs at about 5 Mbit/s or more, over the old line.</p>
 <ol class="step-how">
-<li>On the shop, see how fast the copy is. The program writes a new number into this file every two seconds:<pre class="code-block code-form">cat /srv/speed.txt</pre></li>
+<li>On the shop, see how fast the copy is. The program writes a new number into this file every two seconds, and after a new start of <em>keep</em> the first one takes a bit longer:<pre class="code-block code-form">cat /srv/speed.txt</pre></li>
 <li>See what holds the connection back, and how long a round trip takes. The words stand in the tables of <em>What happened</em>:<pre class="code-block code-form">ss -ti</pre><pre class="code-block code-form">ping -c 4 10.7.2.80</pre></li>
 <li>Work out the window for 5 Mbit/s, which is 5 000 000 bits per second. The window is in bytes, and <em>ping</em> prints milliseconds.</li>
 <li>On the store, <em>keep</em> has its window in <code>/etc/keep/keep.conf</code>. It takes at most 200 000, and it reads the file only when it starts. When you stop it, it starts again by itself after a second:<pre class="code-block code-form">cat /etc/keep/keep.conf</pre><pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/keep/keep.conf
