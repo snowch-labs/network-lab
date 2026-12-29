@@ -1,0 +1,168 @@
+# The fix step of lesson 11.7: a server drops every ICMP message of IPv6, and with them the questions of its neighbours.
+#
+#   pc ------|---- office ---- r1 ---- internet ---- visitor
+#   server --|                 .1  .1                203.0.113.50
+#   10.7.1.10, .80             ::1 ::1               2001:db8:7:9::50
+#   2001:db8:7:1::10, ::80
+version: 1
+name: ip6-no-neighbours
+title: A server that wants no pings
+description: A server with a firewall, a pc beside it, a router, and a visitor behind it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv6:
+    description: >-
+      sets up IPv6 from /etc/lab/ipv6, because the scenario format knows IPv4 only. Each line of the file is one setting -
+      mac INTERFACE ADDRESS, address INTERFACE ADDRESS/PREFIX, route NETWORK GATEWAY, or forwarding. A host does not first
+      ask whether another one has the same address, so a new address works at once. Turning an interface off and on for a
+      new hardware address takes away the routes, so the IPv4 gateway is put back
+    start: |-
+      cd /proc/sys/net/ipv6/conf; for i in all eth*; do echo 0 > $i/accept_dad; echo 0 > $i/router_solicitations; done
+      while read -r what where value; do
+        case $what in
+          mac) g=$(ip -4 route show default); ip link set $where down; ip link set $where address $value; ip link set $where up; [ -z "$g" ] || ip route replace $g;;
+          address) ip addr add $value dev $where;;
+          route) ip -6 route add $where via $value;;
+          forwarding) echo 1 > /proc/sys/net/ipv6/conf/all/forwarding;;
+        esac || exit 1
+      done < /etc/lab/ipv6
+    stop: 'ip -6 addr flush scope global'
+    check: 'for a in $(sed -n "s/^address [^ ]* //p" /etc/lab/ipv6); do ip addr show | grep -qF " $a " || exit 1; done'
+  firewall:
+    description: drops pings, for IPv4 and for IPv6
+    start: "nft add table inet door && nft add chain inet door entry '{ type filter hook input priority 0; policy accept; }' && nft add rule inet door entry icmp type echo-request drop && nft add rule inet door entry icmpv6 type echo-request drop"
+    stop: 'nft delete table inet door'
+    check: 'nft list table inet door'
+  website:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the pc and the server, 2001:db8:7:1::/64"}
+  internet: {subnet: 203.0.113.0/24, description: "stands for the internet, 2001:db8:7:9::/64"}
+
+hosts:
+  server:
+    description: has a page for everybody, and answers no pings
+    networks: {office: 10.7.1.80}
+    gateway: 10.7.1.1
+    services: [ipv6, firewall, website]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          address eth0 2001:db8:7:1::80/64
+          route default 2001:db8:7:1::1
+      /srv/www/index.html: {content: "Welcome to the bakery.\n"}
+  pc:
+    description: on the same network as the server
+    networks: {office: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [ipv6, gives-up-soon]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          address eth0 2001:db8:7:1::10/64
+          route default 2001:db8:7:1::1
+  r1:
+    description: joins the two networks
+    networks: {office: 10.7.1.1, internet: 203.0.113.1}
+    forwarding: true
+    services: [ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          forwarding
+          address eth0 2001:db8:7:1::1/64
+          address eth1 2001:db8:7:9::1/64
+  visitor:
+    description: somebody on the internet
+    networks: {internet: 203.0.113.50}
+    gateway: 203.0.113.1
+    services: [ipv6, gives-up-soon]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          address eth0 2001:db8:7:9::50/64
+          route default 2001:db8:7:9::1
+
+faults:
+  drops-too-much:
+    description: the second rule drops every ICMP message of IPv6, not only pings
+    apply:
+      - {host: server, run: "nft flush chain inet door entry && nft add rule inet door entry icmp type echo-request drop && nft add rule inet door entry meta l4proto ipv6-icmp drop"}
+      - {host: pc, run: "ip -6 neigh flush all"}
+      - {host: r1, run: "ip -6 neigh flush all"}
+      - {host: server, run: "ip -6 neigh flush all"}
+    revert:
+      - {host: server, run: "ip -6 neigh flush all"}
+      - {host: r1, run: "ip -6 neigh flush all"}
+      - {host: pc, run: "ip -6 neigh flush all"}
+      - {host: server, run: "nft flush chain inet door entry && nft add rule inet door entry icmp type echo-request drop && nft add rule inet door entry icmpv6 type echo-request drop"}
+
+checks:
+  pc-gets-the-page:
+    description: the pc gets the server's page with IPv6
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - [2001:db8:7:1::80]
+    timeout: 60
+    expect: {contains: "Welcome to the bakery."}
+  visitor-gets-the-page:
+    description: and so does the visitor
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - [2001:db8:7:1::80]
+    timeout: 60
+    expect: {contains: "Welcome to the bakery."}
+  no-reply-to-pings:
+    description: the pc gets no reply to a ping with IPv6
+    host: pc
+    run: ping -c 1 -W $LAB_TIMEOUT_SCALE 2001:db8:7:1::80
+    timeout: 30
+    expect: {status: 1, regex: " 0 received"}
+  visitor-gets-no-reply:
+    description: nor does the visitor
+    host: visitor
+    run: ping -c 1 -W $LAB_TIMEOUT_SCALE 2001:db8:7:1::80
+    timeout: 30
+    expect: {status: 1, regex: " 0 received"}
+  server-finds-the-pc:
+    description: the server gets an answer when it asks itself for the hardware address of the pc
+    host: server
+    run: ip -6 neigh flush dev eth0; ping -c 1 -W 1 2001:db8:7:1::10 >/dev/null; ip -6 neigh show 2001:db8:7:1::10
+    timeout: 30
+    expect: {contains: "lladdr"}
+  no-reply-with-ipv4:
+    description: nor does the pc with IPv4
+    host: pc
+    run: ping -c 1 -W $LAB_TIMEOUT_SCALE 10.7.1.80
+    timeout: 30
+    expect: {status: 1, regex: " 0 received"}
+  ipv4-page-works:
+    description: the pc gets the page with IPv4
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80
+    timeout: 60
+    expect: {contains: "Welcome to the bakery."}
+  list-is-there:
+    description: the server still has its list
+    host: server
+    run: nft list chain inet door entry
+    expect: {contains: "hook input"}
+  drops-all-icmpv6:
+    description: used to choose a hint - a rule drops every ICMP message of IPv6
+    host: server
+    run: nft list chain inet door entry
+    expect: {regex: "(ipv6-icmp|icmpv6) (counter .*)?drop"}
+  drops-pings:
+    description: used to choose a hint - a rule drops pings with IPv6
+    host: server
+    run: nft list chain inet door entry
+    expect: {regex: "icmpv6 type echo-request (counter .*)?(drop|reject)"}

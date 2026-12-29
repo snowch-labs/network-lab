@@ -1,0 +1,65 @@
+# A printer with an IPv6 address: the example of lesson 11.1.
+#
+#   pc ---- lan ---- printer
+#   2001:db8:0:1::10  2001:db8:0:1::5:20
+version: 1
+name: ip6-read-address
+title: Read an IPv6 address
+description: A pc and a printer with IPv6 addresses on one network.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv6:
+    description: >-
+      sets up IPv6 from /etc/lab/ipv6, because the scenario format knows IPv4 only. Each line of the file is one setting -
+      mac INTERFACE ADDRESS, address INTERFACE ADDRESS/PREFIX, route NETWORK GATEWAY, or forwarding. A host does not first
+      ask whether another one has the same address, so a new address works at once. Turning an interface off and on for a
+      new hardware address takes away the routes, so the IPv4 gateway is put back
+    start: |-
+      cd /proc/sys/net/ipv6/conf; for i in all eth*; do echo 0 > $i/accept_dad; echo 0 > $i/router_solicitations; done
+      while read -r what where value; do
+        case $what in
+          mac) g=$(ip -4 route show default); ip link set $where down; ip link set $where address $value; ip link set $where up; [ -z "$g" ] || ip route replace $g;;
+          address) ip addr add $value dev $where;;
+          route) ip -6 route add $where via $value;;
+          forwarding) echo 1 > /proc/sys/net/ipv6/conf/all/forwarding;;
+        esac || exit 1
+      done < /etc/lab/ipv6
+    stop: 'ip -6 addr flush scope global'
+    check: 'for a in $(sed -n "s/^address [^ ]* //p" /etc/lab/ipv6); do ip addr show | grep -qF " $a " || exit 1; done'
+  no-ipv4:
+    description: the host has no IPv4 address, so that its lists show only IPv6
+    start: 'ip -4 addr flush scope global'
+    stop: 'true'
+    check: '! ip -4 addr show scope global | grep -q inet'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of both, 2001:db8:0:1::/64"}
+
+hosts:
+  pc:
+    description: a host beside the printer
+    networks: {lan: 10.0.1.10}
+    services: [no-ipv4, ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          mac eth0 02:00:0a:00:01:10
+          address eth0 2001:db8:0:1::10/64
+  printer:
+    description: the host whose address the lesson reads
+    networks: {lan: 10.0.1.20}
+    services: [no-ipv4, ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          mac eth0 02:00:0a:00:01:20
+          address eth0 2001:db8:0:1::5:20/64
+
+checks:
+  pc-reaches-printer:
+    description: the pc gets a reply from the printer
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 2001:db8:0:1::5:20
+    timeout: 30
+    expect: {regex: "1 (packets )?received"}

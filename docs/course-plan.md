@@ -5,7 +5,7 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Ten are drafted: chapter 1, "Your first network", in
+the lessons of each chapter. Eleven are drafted: chapter 1, "Your first network", in
 [chapters/first-network.md](chapters/first-network.md), chapter 2, "Ethernet and ARP", in
 [chapters/ethernet-arp.md](chapters/ethernet-arp.md), chapter 3, "Addresses and subnets", in
 [chapters/subnets.md](chapters/subnets.md), chapter 4, "Switches and broadcasts", in
@@ -13,7 +13,8 @@ the lessons of each chapter. Ten are drafted: chapter 1, "Your first network", i
 [chapters/routers.md](chapters/routers.md), chapter 6, "Routing tables", in
 [chapters/routing-tables.md](chapters/routing-tables.md), chapter 7, "ICMP, TTL and packet size", in
 [chapters/icmp-mtu.md](chapters/icmp-mtu.md), chapter 8, "DHCP and DNS", in [chapters/dhcp-dns.md](chapters/dhcp-dns.md), chapter 9, "Address
-translation", in [chapters/nat.md](chapters/nat.md), and chapter 10, "Firewalls", in [chapters/firewalls.md](chapters/firewalls.md).
+translation", in [chapters/nat.md](chapters/nat.md), chapter 10, "Firewalls", in [chapters/firewalls.md](chapters/firewalls.md), and chapter 11, "IPv6", in
+[chapters/ipv6.md](chapters/ipv6.md).
 
 "Network Lab" is a working title.
 
@@ -65,7 +66,7 @@ says what each one means and which chapter comes back to it, as under the first 
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapters 1 to 10 have the list now; the others get it when they are written.
+before a lesson is written. Chapters 1 to 11 have the list now; the others get it when they are written.
 
 ## What the runtime has to provide
 
@@ -319,22 +320,29 @@ Tried in the guest: a new list, and a new policy for a list, need braces, semico
 
 ### 11. IPv6
 
-The owner agreed on 2026-12-27 to a fuller chapter: a first lesson on reading an address, and 11.5 to 11.7.
+The owner agreed on 2026-12-27 to a fuller chapter: a first lesson on reading an address, and 11.5 to 11.7. **Drafted:** [chapters/ipv6.md](chapters/ipv6.md).
 
-To settle before this chapter is written: the shared scenario format handles IPv4 only. Either the format
-learns IPv6, or each scenario adds its IPv6 addresses with commands of its own. 11.5 needs a program that
-sends router announcements; bird2, which is in the guest, should be able to (not tried yet).
+New commands: `ip -6 addr` (11.1), `ping -c 1 ADDRESS%INTERFACE` (11.2), `ip -6 neigh` and `bridge link set dev INTERFACE mcast_flood on` (11.3), `ip -6 route`, `ip route add default via` with an IPv6 address, and the setting `net.ipv6.conf.all.forwarding` (11.4),
+`tcpdump -n -c 1 ip6 multicast` (11.5), `dig NAME AAAA` and `ip -6 route del default` (11.6), `wget -qO - [ADDRESS]`, `nft add rule inet TABLE CHAIN iifname INTERFACE ct state new drop` and `icmpv6 type echo-request drop` (11.7).
+New words: group and `::` (11.1), link-local address (11.2), neighbour discovery and multicast (11.3), global address (11.4), router announcement (11.5), AAAA record (11.6), and the families `ip`, `ip6` and `inet` of a table (11.7). New messages:
+`Destination unreachable: Address unreachable` (11.2) and `Destination unreachable: No route` (11.6). The setting `use_tempaddr` is the answer of the task's manual question.
+
+Relies on: `ip addr`, `ip addr add` and the line `inet6` (1.1), ping and its output (1.2), loopback (1.3), reading a manual page and `ip addr del` (2.1), hardware addresses and tcpdump (2.2, 2.4), ARP and `ip neigh` (2.3), a prefix (3.1), a switch with `bridge -d link` and `bcast_flood` (4.3), `ip route` (5.1), the
+default gateway and `ip route add` (5.2), `sysctl` and forwarding (5.4), a route back (5.5), `metric` (6.2), DHCP (8.1), `cat`, `sed -i` and `pkill` (8.2), `dig`, a record, `dnsmasq` and `echo LINE > FILE` (8.3), private addresses and address translation (9.1), `wget` and `Connection timed out` (9.3), and nft's rules, lists, handles, states and hooks (chapter 10).
+
+Tried in the guest: the shared scenario format knows IPv4 only and stays as it is, so each host of these scenarios has a file `/etc/lab/ipv6`, and a service sets up what stands in it. BIRD, which is in the guest, sends router announcements. It takes the network from the address of the interface, so a router
+with a wrong address announces a wrong network. A pc on two networks sends a ping to a link-local address out of its first interface. A switch port without `mcast_flood` stops IPv6, and IPv4 goes on. A firewall that drops every ICMP message of IPv6 stops all of IPv6. BusyBox's wget tries only one address of a name.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 11.1 Read an IPv6 address | An address is eight groups of hexadecimal digits, `::` stands for groups of zeros, and the first half usually names the network (`/64`). IPv4 has too few addresses for every host | A host was given its address with `::` in the wrong place: find it and give the right one |
-| 11.2 Link-local addresses | Every interface has an `fe80::` address, which works on its own link only | Ping a link-local address without naming the interface |
-| 11.3 Neighbour discovery | What replaces ARP | Read the neighbour table |
-| 11.4 Global addresses and a router | Routes in IPv6 look the same | A missing IPv6 route |
-| 11.5 A host makes its own address | The router announces the network, and each host makes its own address from that, without DHCP | The router announces the wrong network |
-| 11.6 IPv4 and IPv6 side by side | Most hosts have both, and a name can lead to either: which one is used, and what happens when one is broken | A name leads to an IPv6 address that has no route, while IPv4 works |
-| 11.7 A firewall without NAT | Hosts can have addresses that everyone can reach, so the firewall protects them, not NAT | A rule drops all ICMPv6, so the hosts no longer find each other |
-| Task | Give the branch offices IPv6 as well | |
+| 11.1 Read an IPv6 address | An address is eight groups of hexadecimal digits, `::` stands once for groups of zeros, and the first half usually names the network (`/64`). IPv4 has too few addresses for every host | A server got the address on its label with `::` in the wrong place: write the right one |
+| 11.2 Hosts that nobody gave an address | Every interface has an `fe80::` address, which works on its own link only, so the interface has to be named | A file names the store's address with the wrong interface |
+| 11.3 The first packet to a server | Neighbour discovery replaces ARP. The question goes to a group: multicast, in two sentences | A switch sends nothing for groups to the printer's port, so only IPv4 finds the printer |
+| 11.4 To another network | IPv6 has a list of routes and a setting for forwarding of its own, and they work as for IPv4 | A router on the way has no IPv6 route back |
+| 11.5 A pc that nobody set up | The router announces the network, and each host makes its own address from that, without DHCP | The router has an address of the wrong network, and announces that one |
+| 11.6 One name, two addresses | Most hosts have both, and a name can lead to either: which one is used, and what happens when one is broken | A name leads to an old IPv6 address that has no route, while IPv4 works |
+| 11.7 Can a visitor reach the pc? | Hosts have addresses that everyone can reach, so the firewall protects them, not NAT. A table of the family `ip` does not see IPv6 | A rule against pings drops all ICMPv6, so the hosts no longer find each other |
+| Task | Give two offices IPv6 as well, from a plan of addresses. Then find in the manual the setting that gives a host addresses with a random second half | |
 
 ---
 
