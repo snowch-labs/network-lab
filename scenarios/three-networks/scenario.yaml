@@ -151,7 +151,7 @@ hosts:
             echo "filter asked_$1 { $f }"
           }
           for file in "$@"; do
-            key=$(cksum <"$file" | tr ' ' -)
+            key=$(md5sum <"$file") && key=${key%% *} && [ -n "$key" ] || exit 1
             if [ ! -e "$key.export" ]; then
               {
                 echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
@@ -267,7 +267,7 @@ hosts:
             echo "filter asked_$1 { $f }"
           }
           for file in "$@"; do
-            key=$(cksum <"$file" | tr ' ' -)
+            key=$(md5sum <"$file") && key=${key%% *} && [ -n "$key" ] || exit 1
             if [ ! -e "$key.export" ]; then
               {
                 echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
@@ -419,7 +419,7 @@ hosts:
             echo "filter asked_$1 { $f }"
           }
           for file in "$@"; do
-            key=$(cksum <"$file" | tr ' ' -)
+            key=$(md5sum <"$file") && key=${key%% *} && [ -n "$key" ] || exit 1
             if [ ! -e "$key.export" ]; then
               {
                 echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
@@ -546,7 +546,7 @@ hosts:
             echo "filter asked_$1 { $f }"
           }
           for file in "$@"; do
-            key=$(cksum <"$file" | tr ' ' -)
+            key=$(md5sum <"$file") && key=${key%% *} && [ -n "$key" ] || exit 1
             if [ ! -e "$key.export" ]; then
               {
                 echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
@@ -648,7 +648,7 @@ hosts:
             echo "filter asked_$1 { $f }"
           }
           for file in "$@"; do
-            key=$(cksum <"$file" | tr ' ' -)
+            key=$(md5sum <"$file") && key=${key%% *} && [ -n "$key" ] || exit 1
             if [ ! -e "$key.export" ]; then
               {
                 echo 'router id 9.9.9.9; protocol device { } protocol static { ipv4;'
