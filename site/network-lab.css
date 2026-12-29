@@ -169,7 +169,9 @@
 /* A project (project.mjs): the terminal and Check stand in the step that the learner is at. */
 .project-steps{margin-bottom:var(--gap)}
 .project-bench{margin-top:1.2rem;padding-top:.8rem;border-top:1px solid var(--soft)}
-.project-bench h3{margin:0}
+.project-bench h3,.project-question h3{margin:0}
+/* The question of a step: a word to type, or a choice. */
+.project-question{margin-top:1.2rem;padding-top:.8rem;border-top:1px solid var(--soft)}
 .step-later{margin:1rem 0 0;color:var(--muted)}
 .net-unknown{stroke-dasharray:6 5}
 .net-two{max-width:34rem}
