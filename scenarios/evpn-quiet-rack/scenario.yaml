@@ -51,10 +51,10 @@ services:
     check: 'birdc show status | grep -q "up and running"'
   ready-leaf1:
     description: >-
-      the network is ready when this leaf has every other leaf in its list
+      the network is ready when this leaf has the other leaf in its list, and the server and the printer, which leaf2 announces
     start: 'true'
     stop: 'true'
-    check: 'bridge fdb show dev vxlan10 | grep -q ''^00:00:00:00:00:00 dst 10.255.0[.]2 '''
+    check: 'bridge fdb show dev vxlan10 | grep -q ''^00:00:00:00:00:00 dst 10.255.0[.]2 '' && bridge fdb show dev vxlan10 | grep -q ''^02:00:00:00:00:14 dst 10.255.0.2 '' && bridge fdb show dev vxlan10 | grep -q ''^02:00:00:00:00:1e dst 10.255.0.2 '''
   keeps-pinging:
     description: >-
       this host sends a ping every few seconds, because the page runs one command at a time, and so that its leaf does not forget it
