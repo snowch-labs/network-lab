@@ -63,7 +63,9 @@ export const sections = {
   "19.2": [
     up("bgp-ring"), trace3("pc", "10.0.4.10", "10.0.1.1", "10.0.15.5", "10.0.45.4"), ways("r1", "10.0.4.10", ["r5", "10.0.15.5", "eth2", "65005 65004"], ["r2", "10.0.12.2", "eth1", "65002 65003 65004"]),
     trace("server", "10.0.1.10", "10.0.4.1", "10.0.45.5", "10.0.15.1"), on("r2", "birdc show route protocol r1", /10\.0\.4\.0\/24/), on("r2", "birdc show route protocol r1 all", /^(?![^]*as_path: 65001 65002)[^]*as_path: 65001 65005 65004/),
-    stop("r5"), wait(2), trace("pc", "10.0.4.10", "10.0.1.1", "10.0.12.2", "10.0.23.3", "10.0.34.4"), start("r5"), wait(9), trace("pc", "10.0.4.10", "10.0.1.1", "10.0.15.5", "10.0.45.4"), ["free -m | head -2"],
+    stop("r5"), wait(2), trace("pc", "10.0.4.10", "10.0.1.1", "10.0.12.2", "10.0.23.3", "10.0.34.4"), start("r5"), wait(9), trace("pc", "10.0.4.10", "10.0.1.1", "10.0.15.5", "10.0.45.4"),
+    // One trace right after the other: with Linux's limit on such answers, the server would leave some out.
+    ...Array(4).fill(trace3("pc", "10.0.4.10", "10.0.1.1", "10.0.15.5", "10.0.45.4")), ["free -m | head -2"],
   ],
   "19.2-fix": [
     up("bgp-long-way", "takes-nothing"), checks(OLD2), trace("pc", "10.7.3.10", ...LONG), ways("r1", "10.7.3.10", viaR5), ways("r2", "10.7.3.10", ["r1", "10.7.12.1", "eth0", "65010 65050 65040 65030"]),

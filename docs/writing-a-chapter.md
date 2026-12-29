@@ -70,6 +70,9 @@ something about the work itself, add it here in the same pull request.
   `ldd` first: one library can be larger than the guest. Its settings that are the same in every lab go into `spike/v86/guest/etc/`.
 - The page's terminal has one line and no editor. A learner changes a file with `sed -i s/OLD/NEW/ FILE` (8.2) or `echo LINE > FILE` (8.3), without quotation marks, which are hard to type on a phone.
   The file has to be in a folder of `private_dirs`: `sed -i` cannot replace a file that is mounted by itself.
+- **Traces and pings one after the other:** Linux limits how often a host sends ICMP errors, so a second traceroute soon after the first shows `*` for the last host. Set `net.ipv4.icmp_ratelimit` to 0 on every host that
+  answers, the server too, and run the trace several times in a row in the steps file.
+- **The services of a scenario start host by host.** One that waits for the routes of others has to be on the host that starts last.
 - A steps file can export `before`, and the bench then builds a network once for all its sections.
 - **IPv6 in a scenario:** the shared format knows IPv4 only, and a service's variables take no colon. Give the host a file `/etc/lab/ipv6` and the service `ipv6`, as in `scenarios/ip6-*`: one line for each
   address, route or hardware address, and one for forwarding.

@@ -813,6 +813,7 @@ The course has these pages already. Before the guess, no note says in which orde
 - **r1 starts last.** The services of a scenario start host by host, and a service can wait only for hosts that run already. The one on r1 waits until every way is there, and the ones on the server and the pc wait for a trace or a ping. So a network is shown only when BGP has settled.
 - **The delay of 19.2** is `tc netem` on both links of r5.
 - **A router answers traceroute from the address where the packet came in,** as in chapter 17.
+- **The server and the pc answer every packet of a trace.** Linux limits such answers, and a trace right after another one then showed a `*` for the server. The networks set `net.ipv4.icmp_ratelimit` to 0 on every host.
 
 ---
 

@@ -27,6 +27,11 @@ services:
     start: 'for i in eth0 eth1; do tc qdisc replace dev $i root netem delay 20ms; done'
     stop: 'true'
     check: 'tc qdisc show dev eth1 | grep -q netem'
+  answers:
+    description: this host answers every packet of a trace. Linux normally limits such answers, and a second trace would show stars
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0'
+    stop: 'true'
+    check: '[ "$(sysctl -n net.ipv4.icmp_ratelimit)" = 0 ]'
   ready:
     description: the network is ready when the pc gets a reply from the server
     start: 'true'
@@ -260,9 +265,9 @@ hosts:
     description: is behind r4
     networks: {lan4: 10.0.4.10}
     gateway: 10.0.4.1
-    services: [ready-server]
+    services: [answers, ready-server]
   pc:
     description: is behind r1
     networks: {lan1: 10.0.1.10}
     gateway: 10.0.1.1
-    services: [ready]
+    services: [answers, ready]
