@@ -1,0 +1,118 @@
+# A port forward that sends visitors to the printer: the network to fix in lesson 9.3.
+#
+#   web, printer ---- office ---- r1 ---- internet ---- visitor
+#   10.7.1.80, 10.7.1.30   10.7.1.1  203.0.113.7    203.0.113.50
+#
+# Both have a web page at port 80. The visitor asks r1's outside address at port 8080.
+# The fault: the forward names the printer.
+version: 1
+name: nat-wrong-page
+title: Visitors see the wrong page
+description: A web server and a printer in an office, the office's router with a port forward, and a visitor on the internet.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  forwards:
+    description: r1 puts its own address into the packets that go out, and sends port 8080 to the web server
+    start: "nft add table ip nat && nft add chain ip nat prerouting '{ type nat hook prerouting priority -100; }' && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }' && nft add rule ip nat postrouting oifname eth1 masquerade && nft add rule ip nat prerouting tcp dport 8080 dnat to 10.7.1.80:80"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+  website:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the office, with private addresses"}
+  internet: {subnet: 203.0.113.0/24, description: "stands for the internet"}
+
+hosts:
+  web:
+    description: the office's web server
+    networks: {office: 10.7.1.80}
+    gateway: 10.7.1.1
+    services: [website]
+    files:
+      /srv/www/index.html: {content: "Welcome to the flower shop.\n"}
+  printer:
+    description: the office's printer, which has a page of its own
+    networks: {office: 10.7.1.30}
+    gateway: 10.7.1.1
+    services: [website]
+    files:
+      /srv/www/index.html: {content: "Printer: 3 jobs are waiting.\n"}
+  r1:
+    description: the office's router, with the port forward
+    networks: {office: 10.7.1.1, internet: 203.0.113.7}
+    forwarding: true
+    services: [forwards]
+  visitor:
+    description: a host on the internet
+    networks: {internet: 203.0.113.50}
+    services: [gives-up-soon]
+
+faults:
+  forward-to-printer:
+    description: the forward names the printer
+    apply:
+      - {host: r1, run: "nft flush chain ip nat prerouting && nft add rule ip nat prerouting tcp dport 8080 dnat to 10.7.1.30:80"}
+    revert:
+      - {host: r1, run: "nft flush chain ip nat prerouting && nft add rule ip nat prerouting tcp dport 8080 dnat to 10.7.1.80:80"}
+
+checks:
+  visitor-gets-the-page:
+    description: the visitor gets web's page at port 8080 of r1's outside address
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 203.0.113.7:8080
+    timeout: 60
+    expect: {stdout: "Welcome to the flower shop."}
+  visitor-gets-the-printer:
+    description: the visitor gets the printer's page there
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 203.0.113.7:8080
+    timeout: 60
+    expect: {contains: "Printer:"}
+  web-has-its-page:
+    description: web gives its page inside the office, as at first
+    host: r1
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80
+    timeout: 60
+    expect: {stdout: "Welcome to the flower shop."}
+  printer-has-its-page:
+    description: the printer gives its own page inside the office, as at first
+    host: r1
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.30
+    timeout: 60
+    expect: {stdout: "Printer: 3 jobs are waiting."}
+  still-shares-address:
+    description: r1 still puts its own address into the packets that go out, and only those
+    host: r1
+    run: nft list chain ip nat postrouting | grep -E "masquerade|snat"
+    expect: {regex: "^[[:space:]]*oifname \"eth1\" masquerade$"}
+  list-is-there:
+    description: r1 has the list prerouting in the table nat
+    host: r1
+    run: nft list chain ip nat prerouting
+    expect: {contains: "hook prerouting"}
+  a-rule-names-web:
+    description: a rule sends something to web
+    host: r1
+    run: nft list chain ip nat prerouting
+    expect: {regex: "dnat to 10\\.7\\.1\\.80"}
+  rule-is-for-8080:
+    description: the rule that names web is for port 8080
+    host: r1
+    run: nft list chain ip nat prerouting
+    expect: {regex: "tcp dport 8080 .*dnat to 10\\.7\\.1\\.80"}
+  rule-names-port-80:
+    description: the rule that names web also names the port where web waits
+    host: r1
+    run: nft list chain ip nat prerouting
+    expect: {regex: "tcp dport 8080 .*dnat to 10\\.7\\.1\\.80:80$"}
