@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>11.4 To another network · Chapter 11 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=c79b8018194a">
+<link rel="stylesheet" href="../../shell/app-status.css?v=c79b8018194a">
+<link rel="stylesheet" href="../../network-lab.css?v=c79b8018194a">
+<script src="../../theme.js?v=c79b8018194a"></script>
+<script src="../machine/libv86.js?v=c79b8018194a"></script>
+<script type="module" src="lesson.mjs?v=c79b8018194a"></script>
+<script type="module" src="../../app.mjs?v=c79b8018194a"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ipv6/">Chapter 11: IPv6</a> <span>Lesson 4 of 7</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ipv6-4">
+<h1 aria-describedby="lesson-place">11.4 To another network</h1>
+<div class="intro">
+<p>Every host here has an IPv4 address and an IPv6 address. r1 passes packets of both kinds on. On the pc, <em>ip route</em> prints this:</p>
+<pre class="output output-fixed">default via 10.0.1.1 dev eth0
+10.0.1.0/24 dev eth0 proto kernel scope link src 10.0.1.10</pre>
+<p>r1 is the pc's default gateway, and a ping to 10.0.2.80 gets a reply. Now the pc pings web's IPv6 address.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two networks and their router</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 340 236" role="img" aria-label="Three hosts in a line. The pc has 10.0.1.10 and 2001:db8:0:1::10 on net1. r1 joins net1 and net2. It has 10.0.1.1 and 10.0.2.1, and its IPv6 addresses end in 1 on both sides. web has 10.0.2.80 and 2001:db8:0:2::80 on net2."><rect class="net-box" x="12" y="12" width="92" height="40" rx="8"/><text class="net-name" x="58" y="38" text-anchor="middle">pc</text><text class="net-addr" x="120" y="27.0" text-anchor="start">10.0.1.10</text><text class="net-addr" x="120" y="47.0" text-anchor="start">2001:db8:0:1::10</text><line class="net-wire" x1="58" y1="52" x2="58" y2="98"/><text class="net-label" x="72" y="80" text-anchor="start">net1, 2001:db8:0:1::/64</text><rect class="net-box" x="12" y="98" width="92" height="40" rx="8"/><text class="net-name" x="58" y="124" text-anchor="middle">r1</text><text class="net-addr" x="120" y="113.0" text-anchor="start">10.0.1.1, 10.0.2.1</text><text class="net-addr" x="120" y="133.0" text-anchor="start">::1 on both sides</text><line class="net-wire" x1="58" y1="138" x2="58" y2="184"/><text class="net-label" x="72" y="166" text-anchor="start">net2, 2001:db8:0:2::/64</text><rect class="net-box" x="12" y="184" width="92" height="40" rx="8"/><text class="net-name" x="58" y="210" text-anchor="middle">web</text><text class="net-addr" x="120" y="199.0" text-anchor="start">10.0.2.80</text><text class="net-addr" x="120" y="219.0" text-anchor="start">2001:db8:0:2::80</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> ping -c 1 2001:db8:0:2::80</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does ping print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">64 bytes from 2001:db8:0:2::80: icmp_seq=1 ttl=63 time=11.2 ms</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">1 packets transmitted, 0 received, 100% packet loss</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">ping: connect: Network is unreachable</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The gateway in this list is for IPv4 only. IPv6 has a list of routes of its own, and on the pc that list has no way to other networks.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The packet never leaves the pc. The gateway in this list is for IPv4 only. IPv6 has a list of its own, and on the pc that list has no way to other networks.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The gateway in this list is for IPv4 only. IPv6 has a list of routes of its own, and on the pc that list has no way to other networks.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The gateway in this list is for IPv4 only. IPv6 has a list of routes of its own, and on the pc that list has no way to other networks.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">ping: connect: Network is unreachable</pre><h3>IPv6 has a list of routes of its own</h3>
+<p>To see it:</p>
+<pre class="code-block code-form">ip -6 route</pre>
+<pre class="output output-fixed">2001:db8:0:1::/64 dev eth0 proto kernel metric 256 pref medium
+fe80::/64 dev eth0 proto kernel metric 256 pref medium</pre>
+<p>Both routes came with the pc's addresses, as 10.0.1.0/24 did. There is none for 2001:db8:0:2::/64, and no <em>default</em>. So the pc has nowhere to send the packet.</p>
+<h3>To give the pc a gateway for IPv6</h3>
+<pre class="code-block code-form">ip route add default via 2001:db8:0:1::1</pre>
+<p>You need no <code>-6</code> here: the address shows which list is meant. A command without an address, such as one that takes the default route away, does need it. Now ping gets its reply.</p>
+<h3>All that you know about routes holds</h3>
+<p>The longest prefix wins, the gateway is on the host's own network, and a reply needs a way back. Two networks run over the same cables, and each has to be set up.</p>
+<h3>Passing packets on has two settings as well</h3>
+<p>For IPv4 it is <code>net.ipv4.ip_forward</code>, and for IPv6 it is <code>net.ipv6.conf.all.forwarding</code>. On r1, both are 1.</p>
+<h3>The pc needs a global address for this</h3>
+<p>That is one that works across routers, and not only on its own link. At present, global addresses begin with a 2 or a 3. Those that begin with <em>2001:db8</em> are reserved for examples, as in this course, so nobody on the internet has one.</p>
+<h3>Watch for</h3>
+<p>When IPv4 works, that says nothing about IPv6. Test each of them.</p>
+<p class="takeaway"><strong>Remember:</strong> IPv6 has a list of routes of its own, and a gateway for IPv4 does not help it.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt>proto kernel</dt><dd>Linux added the route by itself, when the interface got its address.</dd>
+<dt>metric 256</dt><dd>Of two routes with the same prefix, the one with the lower metric is used. IPv6 always shows the number. A route that you add gets 1024.</dd>
+<dt>pref medium</dt><dd>How much a router recommends itself, when hosts learn a route from it. It is <em>medium</em> unless somebody has changed it.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, add the gateway, and ping web again:
+<pre class="code-block code-form">ip route add default via 2001:db8:0:1::1</pre>
+<pre class="code-block code-form">ping -c 1 2001:db8:0:2::80</pre></li>
+<li>Look at both lists. Which one has the new route?
+<pre class="code-block code-form">ip route</pre>
+<pre class="code-block code-form">ip -6 route</pre></li>
+<li>Look at the way that packets take:
+<pre class="code-block code-form">traceroute -n 2001:db8:0:2::80</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 340 322" role="img" aria-label="Four hosts in a line. The pc has 10.7.1.10 and 2001:db8:7:1::10 on net1. r1 has 2001:db8:7:1::1 there, and 2001:db8:7:2::1 on net2. r2 has 2001:db8:7:2::2 on net2, and 2001:db8:7:3::1 on net3. web has 10.7.3.80 and 2001:db8:7:3::80 on net3."><rect class="net-box" x="12" y="12" width="92" height="40" rx="8"/><text class="net-name" x="58" y="38" text-anchor="middle">pc</text><text class="net-addr" x="120" y="27.0" text-anchor="start">10.7.1.10</text><text class="net-addr" x="120" y="47.0" text-anchor="start">2001:db8:7:1::10</text><line class="net-wire" x1="58" y1="52" x2="58" y2="98"/><text class="net-label" x="72" y="80" text-anchor="start">net1, 2001:db8:7:1::/64</text><rect class="net-box" x="12" y="98" width="92" height="40" rx="8"/><text class="net-name" x="58" y="124" text-anchor="middle">r1</text><text class="net-addr" x="120" y="113.0" text-anchor="start">eth0 2001:db8:7:1::1</text><text class="net-addr" x="120" y="133.0" text-anchor="start">eth1 2001:db8:7:2::1</text><line class="net-wire" x1="58" y1="138" x2="58" y2="184"/><text class="net-label" x="72" y="166" text-anchor="start">net2, 2001:db8:7:2::/64</text><rect class="net-box" x="12" y="184" width="92" height="40" rx="8"/><text class="net-name" x="58" y="210" text-anchor="middle">r2</text><text class="net-addr" x="120" y="199.0" text-anchor="start">eth0 2001:db8:7:2::2</text><text class="net-addr" x="120" y="219.0" text-anchor="start">eth1 2001:db8:7:3::1</text><line class="net-wire" x1="58" y1="224" x2="58" y2="270"/><text class="net-label" x="72" y="252" text-anchor="start">net3, 2001:db8:7:3::/64</text><rect class="net-box" x="12" y="270" width="92" height="40" rx="8"/><text class="net-name" x="58" y="296" text-anchor="middle">web</text><text class="net-addr" x="120" y="285.0" text-anchor="start">10.7.3.80</text><text class="net-addr" x="120" y="305.0" text-anchor="start">2001:db8:7:3::80</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The pc reaches web at 10.7.3.80. At 2001:db8:7:3::80 it gets no reply. r1 gets one from both.</p>
+<p><strong>Should work:</strong> on the pc, this gets a reply:</p><pre class="code-block code-form">ping -c 1 2001:db8:7:3::80</pre><p>So does every other host on the pc's network.</p>
+<ol class="step-how">
+<li>On each router, compare the two lists. Is there a route in one of them that the other does not have?
+<pre class="code-block code-form">ip route</pre>
+<pre class="code-block code-form">ip -6 route</pre></li>
+<li>Add the missing route:
+<pre class="code-block code-form">ip route add NETWORK/64 via ADDRESS</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 11.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/ipv6/">Back to Chapter 11</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-route.8","anchor":"description","note":"ip route shows the routes of this host, and ip route add adds one."},{"page":"ping.8","anchor":"c","note":"ping -c 1 sends one request."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../11-3/">11.3 The first packet to a server</a><a rel="next" href="../11-5/">11.5 A pc that nobody set up</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

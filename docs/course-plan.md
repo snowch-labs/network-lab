@@ -320,7 +320,7 @@ Tried in the guest: a new list, and a new policy for a list, need braces, semico
 
 ### 11. IPv6
 
-The owner agreed on 2026-12-27 to a fuller chapter: a first lesson on reading an address, and 11.5 to 11.7. **Drafted:** [chapters/ipv6.md](chapters/ipv6.md).
+The owner agreed on 2026-12-27 to a fuller chapter: a first lesson on reading an address, and 11.5 to 11.7. **Online**, from [chapters/ipv6.md](chapters/ipv6.md).
 
 New commands: `ip -6 addr` (11.1), `ping -c 1 ADDRESS%INTERFACE` (11.2), `ip -6 neigh` and `bridge link set dev INTERFACE mcast_flood on` (11.3), `ip -6 route`, `ip route add default via` with an IPv6 address, and the setting `net.ipv6.conf.all.forwarding` (11.4),
 `tcpdump -n -c 1 ip6 multicast` (11.5), `dig NAME AAAA` and `ip -6 route del default` (11.6), `wget -qO - [ADDRESS]`, `nft add rule inet TABLE CHAIN iifname INTERFACE ct state new drop` and `icmpv6 type echo-request drop` (11.7).
