@@ -1,0 +1,66 @@
+# A link that carries smaller packets than the others: the example of lesson 7.3.
+#
+#   pc ---- net1 ---- r1 ---- net12 ---- r2 ---- net3 ---- server
+#   10.0.1.10   10.0.1.1  10.0.12.1   10.0.12.2  10.0.3.1  10.0.3.10
+#                         MTU 1400     MTU 1400
+version: 1
+name: mtu-narrow-link
+title: A link with a smaller MTU
+description: A pc, two routers and a server. The link between the routers carries packets of up to 1400 bytes.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  keeps-pinging:
+    description: >-
+      the pc sends a large ping that may be split every four seconds, because the page runs one command at a time, and tcpdump on another host needs something to show
+    start: 'setsid ping -i 4 -s 3000 10.0.3.10 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+  mtu-1400:
+    description: the link between the routers carries at most 1400 bytes, so both of its ends have this MTU
+    start: 'i=$(ip -o -4 addr show | sed -n "s/^[0-9]*: \([^ ]*\) .* 10\.0\.12\..*/\1/p"); ip link set "$i" mtu 1400'
+    stop: 'true'
+    check: 'ip link | grep -q " mtu 1400 "'
+  forgets-at-once:
+    description: >-
+      a host remembers the MTU that a router has told it for ten minutes; here not at all, so that every packet gets
+      its answer from the router, and a mended network works at once
+    start: 'echo 0 > /proc/sys/net/ipv4/route/mtu_expires'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/route/mtu_expires'
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "pc's network"}
+  net12: {subnet: 10.0.12.0/24, description: "link between r1 and r2, MTU 1400"}
+  net3: {subnet: 10.0.3.0/24, description: "server's network"}
+
+hosts:
+  pc:
+    description: the host you test from
+    networks: {net1: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [forgets-at-once, keeps-pinging]
+  r1:
+    description: joins net1 and net12
+    networks: {net1: 10.0.1.1, net12: 10.0.12.1}
+    forwarding: true
+    gateway: 10.0.12.2
+    services: [mtu-1400]
+  r2:
+    description: joins net12 and net3
+    networks: {net12: 10.0.12.2, net3: 10.0.3.1}
+    forwarding: true
+    gateway: 10.0.12.1
+    services: [mtu-1400]
+  server:
+    description: the host that the pc pings
+    networks: {net3: 10.0.3.10}
+    gateway: 10.0.3.1
+    services: [forgets-at-once]
+
+checks:
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.3.10
+    expect: {regex: "1 (packets )?received"}

@@ -48,6 +48,8 @@ something about the work itself, add it here in the same pull request.
   must not answer the question.
 - **The example does not run again** after the learner changed the network in Try it.
 - **Right ways to type a word are refused** in the task: capitals, quotation marks, the word in a whole command.
+- **A step needs two commands at once.** The page runs one command at a time: while tcpdump runs on one host, the learner cannot ping from another. Let a service or a
+  fault of the scenario send the packets in the background, and say so in the text. The bench does not show this mistake; the browser test does.
 - **An output has words that nothing explains.** Every word that the learner sees is explained where it is first shown, or stands in a closed
   list that says what it means and which chapter comes back to it: see "What do all the other words mean?" in 1.1. The owner asked for
   this twice.

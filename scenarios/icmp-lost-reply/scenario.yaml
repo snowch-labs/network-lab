@@ -1,0 +1,91 @@
+# Three routers in a line, and a reply that does not come back: the network to fix in lesson 7.1.
+#
+#   pc ---- net1 ---- r1 ---- net12 ---- r2 ---- net23 ---- r3 ---- net3 ---- server
+#   10.7.1.10   10.7.1.1  10.7.12.1  10.7.12.2 10.7.23.2  10.7.23.3 10.7.3.1  10.7.3.10
+#
+# The fault takes r2's route to net1 away. The request arrives, and r2 drops the reply. It tells the server, not the pc.
+version: 1
+name: icmp-lost-reply
+title: A reply that does not come back
+description: A pc, three routers and a server. The pc's pings get no reply, and no message.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  keeps-pinging:
+    description: >-
+      the pc pings the server every three seconds, because the page runs one command at a time, and tcpdump on another host needs something to show
+    start: 'setsid ping -i 3 10.7.3.10 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "pc's network"}
+  net12: {subnet: 10.7.12.0/24, description: "link between r1 and r2"}
+  net23: {subnet: 10.7.23.0/24, description: "link between r2 and r3"}
+  net3: {subnet: 10.7.3.0/24, description: "server's network"}
+
+hosts:
+  pc:
+    description: the host you test from
+    networks: {net1: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [keeps-pinging]
+  r1:
+    description: joins net1 and net12
+    networks: {net1: 10.7.1.1, net12: 10.7.12.1}
+    forwarding: true
+    routes: [{to: 10.7.23.0/24, via: 10.7.12.2}, {to: 10.7.3.0/24, via: 10.7.12.2}]
+  r2:
+    description: joins net12 and net23
+    networks: {net12: 10.7.12.2, net23: 10.7.23.2}
+    forwarding: true
+    routes: [{to: 10.7.1.0/24, via: 10.7.12.1}, {to: 10.7.3.0/24, via: 10.7.23.3}]
+  r3:
+    description: joins net23 and net3
+    networks: {net23: 10.7.23.3, net3: 10.7.3.1}
+    forwarding: true
+    routes: [{to: 10.7.1.0/24, via: 10.7.23.2}, {to: 10.7.12.0/24, via: 10.7.23.2}]
+  server:
+    description: the host that the pc wants to reach
+    networks: {net3: 10.7.3.10}
+    gateway: 10.7.3.1
+
+faults:
+  no-way-back:
+    description: r2 has no route to the pc's network
+    apply:
+      - {host: r2, run: "ip route del 10.7.1.0/24"}
+    revert:
+      - {host: r2, run: "ip route replace 10.7.1.0/24 via 10.7.12.1"}
+
+checks:
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.10
+    expect: {regex: "1 (packets )?received"}
+  r2-sends-net1-to-r1:
+    description: r2 sends packets for the whole of net1 to r1
+    host: r2
+    run: for a in 10.7.1.1 10.7.1.10 10.7.1.100 10.7.1.200; do ip route get $a | grep -q "via 10.7.12.1 " || exit 1; done
+    expect: {status: 0}
+  r2-sends-pc-to-r1:
+    description: r2 sends packets for the pc itself to r1
+    host: r2
+    run: for a in 10.7.1.10; do ip route get $a | grep -q "via 10.7.12.1 " || exit 1; done
+    expect: {status: 0}
+  request-arrives:
+    description: r1 gets a reply from the server, so the way there works from r1 on
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.10
+    expect: {regex: "1 (packets )?received"}
+  r2-knows-no-way:
+    description: r2 has no route at all that fits the pc's address
+    host: r2
+    run: '! ip route get 10.7.1.10'
+    expect: {status: 0}
+  pc-gets-past-r1:
+    description: the pc gets a reply from r1's address on net12
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.12.1
+    expect: {regex: "1 (packets )?received"}

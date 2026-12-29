@@ -1,0 +1,134 @@
+# A line of routers, two firewalls and one narrow link: the network to fix in lesson 7.4.
+#
+#   pc ---- net1 ---- r1 ---- net12 ---- r2 ---- net23 ---- r3 ---- net3 ---- server
+#   10.7.1.10   10.7.1.1  10.7.12.1  10.7.12.2 10.7.23.2  10.7.23.3 10.7.3.1  10.7.3.10
+#                                                                   MTU 1300  MTU 1300
+#
+# r1's firewall drops redirects, which is fine. The fault gives r2 a firewall that drops "destination unreachable".
+version: 1
+name: mtu-silent
+title: Large packets vanish
+description: A pc, three routers and a server. Small pings get a reply. Large ones get none, and no message.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  keeps-pinging:
+    description: >-
+      the pc sends a ping that is too big every three seconds, because the page runs one command at a time, and tcpdump on another host needs something to show
+    start: 'setsid ping -i 3 -M do -s 1400 10.7.3.10 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+  mtu-1300:
+    description: the server's link carries at most 1300 bytes, so both of its ends have this MTU
+    start: 'i=$(ip -o -4 addr show | sed -n "s/^[0-9]*: \([^ ]*\) .* 10\.7\.3\..*/\1/p"); ip link set "$i" mtu 1300'
+    stop: 'true'
+    check: 'ip link | grep -q " mtu 1300 "'
+  no-redirects:
+    description: a firewall that drops redirects, as many networks do
+    start: "nft add table ip edge && nft add chain ip edge transit '{ type filter hook forward priority 0; }' && nft add rule ip edge transit icmp type redirect drop"
+    stop: 'nft delete table ip edge'
+    check: 'nft list table ip edge'
+  forgets-at-once:
+    description: >-
+      a host remembers the MTU that a router has told it for ten minutes; here not at all, so that every packet gets
+      its answer from the router, and a mended network works at once
+    start: 'echo 0 > /proc/sys/net/ipv4/route/mtu_expires'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/route/mtu_expires'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "pc's network"}
+  net12: {subnet: 10.7.12.0/24, description: "link between r1 and r2"}
+  net23: {subnet: 10.7.23.0/24, description: "link between r2 and r3"}
+  net3: {subnet: 10.7.3.0/24, description: "server's network, MTU 1300"}
+
+hosts:
+  pc:
+    description: the host you test from
+    networks: {net1: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [forgets-at-once, keeps-pinging]
+  r1:
+    description: joins net1 and net12, and has a firewall that drops redirects
+    networks: {net1: 10.7.1.1, net12: 10.7.12.1}
+    forwarding: true
+    gateway: 10.7.12.2
+    services: [no-redirects]
+  r2:
+    description: joins net12 and net23
+    networks: {net12: 10.7.12.2, net23: 10.7.23.2}
+    forwarding: true
+    gateway: 10.7.23.3
+    routes: [{to: 10.7.1.0/24, via: 10.7.12.1}]
+  r3:
+    description: joins net23 and net3, the narrow link
+    networks: {net23: 10.7.23.3, net3: 10.7.3.1}
+    forwarding: true
+    gateway: 10.7.23.2
+    services: [mtu-1300]
+  server:
+    description: the host that the pc wants to reach
+    networks: {net3: 10.7.3.10}
+    gateway: 10.7.3.1
+    services: [mtu-1300, forgets-at-once]
+
+faults:
+  r2-drops-unreachable:
+    description: r2's firewall drops every "destination unreachable", and with it the message that says "too big"
+    apply:
+      - {host: r2, run: "nft add table ip core && nft add chain ip core transit '{ type filter hook forward priority 0; }' && nft add rule ip core transit icmp type destination-unreachable drop"}
+    revert:
+      - {host: r2, run: "nft delete table ip core"}
+
+checks:
+  pc-hears-too-big:
+    description: the pc gets the message that its packet is too big, with the MTU of the narrow link
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) -M do -s 1400 10.7.3.10
+    timeout: 30
+    expect: {status: 1, contains: "From 10.7.23.3 icmp_seq=1 Frag needed and DF set (mtu = 1300)"}
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.10
+    expect: {regex: "1 (packets )?received"}
+  narrow-link-as-it-was:
+    description: r3's interface on net3 has an MTU of 1300
+    host: r3
+    run: cat /sys/class/net/{if:net3}/mtu
+    expect: {stdout: "1300"}
+  server-link-as-it-was:
+    description: the server's interface has an MTU of 1300
+    host: server
+    run: cat /sys/class/net/eth0/mtu
+    expect: {stdout: "1300"}
+  r1-firewall-as-it-was:
+    description: r1's firewall still drops redirects
+    host: r1
+    run: nft list ruleset
+    expect: {contains: "icmp type redirect drop"}
+  r2-still-drops:
+    description: r2's firewall still drops the message
+    host: r2
+    run: nft list ruleset
+    expect: {contains: "icmp type destination-unreachable drop"}
+  pc-is-1500:
+    description: the pc's interface has an MTU of 1500
+    host: pc
+    run: cat /sys/class/net/eth0/mtu
+    expect: {stdout: "1500"}
+  r1-is-1500:
+    description: both of r1's interfaces have an MTU of 1500
+    host: r1
+    run: cat /sys/class/net/eth0/mtu /sys/class/net/eth1/mtu | sort -u
+    expect: {stdout: "1500"}
+  r2-is-1500:
+    description: both of r2's interfaces have an MTU of 1500
+    host: r2
+    run: cat /sys/class/net/eth0/mtu /sys/class/net/eth1/mtu | sort -u
+    expect: {stdout: "1500"}
+  r3-other-is-1500:
+    description: r3's interface on net23 has an MTU of 1500
+    host: r3
+    run: cat /sys/class/net/{if:net23}/mtu
+    expect: {stdout: "1500"}
