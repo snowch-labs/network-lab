@@ -36,8 +36,8 @@ mountTask({
     passed: 'Every host that joins this office now gets an address, the gateway, and a server for names.',
   },
   question: {
-    // The option alone, or in a whole command, with one address at most behind it. Phones make other dashes.
-    accept: /^["'`(\u2018\u2019\u201c\u201d]*(?:option )?(?:dig (?:@?[\w.]+ )?)?[-\u2010-\u2015\u2212]x ?(?:addr|address|[\d.]+)?["'`)\u2018\u2019\u201c\u201d]*\.?["'`)\u2018\u2019\u201c\u201d]*$/,
+    // The option alone, or in a whole command, with other words before it and one address at most behind it. Phones make other dashes.
+    accept: /^["'`(\u2018\u2019\u201c\u201d]*(?:option )?(?:dig (?:[@+]?[\w.]+ )*)?[-\u2010-\u2015\u2212]x ?(?:addr|address|[\d.]+)?["'`)\u2018\u2019\u201c\u201d]*\.?["'`)\u2018\u2019\u201c\u201d]*$/,
     replies: [
       [/(?:^|\s)[-\u2010-\u2015\u2212]x(?![\w-])/, '<p><strong>Almost.</strong> The right option is in there. Type it alone.</p>'],
       [/^["'`\u2018\u2019\u201c\u201d]?(?:dig )?(?:--|[-\u2010-\u2015\u2212] |dash |minus )?x["'`\u2018\u2019\u201c\u201d]?$/, '<p><strong>Almost.</strong> The manual writes it with one dash in front, and no space.</p>'],

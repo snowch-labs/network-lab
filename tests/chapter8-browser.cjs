@@ -170,7 +170,7 @@ async function word(page, check) {
   const RIGHT = /^Right: -x\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
   for (const [typed, want] of [['x', /with one dash in front/], ['dig x', /with one dash in front/], ['--x', /with one dash in front/], ['minus x', /with one dash in front/], ['-x or -t', /^Almost.*Type it alone/], ['+trace', /the way from the top/], ['-t PTR', /a shorter way/], ['ptr', /a shorter way/], ['-b', /how dig sends/], ['@10.7.1.2', /names the server that dig asks/], ['the option -x', /^Almost.*Type it alone/], ['nslookup', /reverse lookups/], ['-xyz', /reverse lookups/],
-    ['-X', RIGHT], ['"-x"', RIGHT], ['\u2018-x\u2019', RIGHT], ['\u2013x', RIGHT], ['\u2011x', RIGHT], ['`-x`', RIGHT], ['-x10.7.3.10', RIGHT], ['-x.', RIGHT], ['-x addr', RIGHT], ['dig -x', RIGHT], ['dig @10.7.1.2 -x 10.7.3.10', RIGHT], ['-x', RIGHT]]) {
+    ['-X', RIGHT], ['"-x"', RIGHT], ['\u2018-x\u2019', RIGHT], ['\u2013x', RIGHT], ['\u2011x', RIGHT], ['`-x`', RIGHT], ['-x10.7.3.10', RIGHT], ['-x.', RIGHT], ['-x addr', RIGHT], ['dig -x', RIGHT], ['dig @10.7.1.2 -x 10.7.3.10', RIGHT], ['dig +short -x 10.7.3.10', RIGHT], ['-x', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');
     check(want.test(await page.locator('[data-question-feedback]').textContent()), `the option ${typed} gets its own reply`);
