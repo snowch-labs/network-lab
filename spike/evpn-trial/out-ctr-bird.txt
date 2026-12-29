@@ -1,0 +1,157 @@
+links up: 1539.35
+Mem:        16473212     3114736    11679640       48208     1990032    13358476
+daemons started: 1539.39
+flood list complete: 1540.26
+64 bytes from 192.168.10.2: icmp_seq=1 ttl=64 time=0.867 ms
+64 bytes from 192.168.10.2: icmp_seq=2 ttl=64 time=0.100 ms
+64 bytes from 192.168.10.2: icmp_seq=3 ttl=64 time=0.102 ms
+3 packets transmitted, 3 received, 0% packet loss, time 603ms
+64 bytes from 192.168.10.3: icmp_seq=1 ttl=64 time=0.749 ms
+64 bytes from 192.168.10.3: icmp_seq=2 ttl=64 time=0.102 ms
+2 packets transmitted, 2 received, 0% packet loss, time 310ms
+--- leaf1: show protocols
+BIRD 2.20.1 ready.
+Name       Proto      Table      State  Since         Info
+device1    Device     ---        up     09:42:17.658  
+direct1    Direct     ---        up     09:42:17.658  
+kernel1    Kernel     master4    up     09:42:17.658  
+spine1     BGP        ---        up     09:42:18.473  Established   
+spine2     BGP        ---        up     09:42:18.487  Established   
+br10       Bridge     ethtab     up     09:42:17.659  
+vni10      EVPN       ---        up     09:42:17.659  
+--- leaf1: show route table evpntab
+BIRD 2.20.1 ready.
+Table evpntab:
+evpn mac 10.255.0.2:10 0 ea:82:d2:39:45:09 * unicast [spine1 09:42:18.473] * (100/?) [AS65002i]
+	via 10.0.11.0 on s1 mpls 10
+                     unicast [spine2 09:42:18.542 from 10.0.21.0] (100/?) [AS65002i]
+	via 10.0.11.0 on s1 mpls 10
+evpn mac 10.255.0.1:10 0 62:0a:8c:bf:66:74 * mpls 10  [vni10 09:42:17.659] * (120)
+evpn imet 10.255.0.3:10 0 10.255.0.3  [spine1 09:42:18.473 from 10.0.11.0] * (100) [AS65003i]
+                      [spine2 09:42:18.729 from 10.0.21.0] (100) [AS65003i]
+evpn mac 10.255.0.3:10 0 da:4e:9b:97:c4:05 * unicast [spine1 09:42:18.473] * (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+                     unicast [spine2 09:42:18.729 from 10.0.21.0] (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+evpn mac 10.255.0.2:10 0 02:00:00:00:00:02 * unicast [spine1 09:42:18.558] * (100/?) [AS65002i]
+	via 10.0.11.0 on s1 mpls 10
+                     unicast [spine2 09:42:18.558 from 10.0.21.0] (100/?) [AS65002i]
+	via 10.0.11.0 on s1 mpls 10
+evpn mac 10.255.0.1:10 0 c2:f3:45:b8:e9:52 * mpls 10  [vni10 09:42:17.659] * (120)
+evpn mac 10.255.0.3:10 0 5e:05:f8:bf:18:3c * unicast [spine1 09:42:18.473] * (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+                     unicast [spine2 09:42:18.729 from 10.0.21.0] (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+evpn mac 10.255.0.3:10 0 02:00:00:00:00:03 * unicast [spine1 09:42:19.171] * (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+                     unicast [spine2 09:42:19.171 from 10.0.21.0] (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+evpn imet 10.255.0.1:10 0 10.255.0.1  [vni10 09:42:17.659] * (120)
+evpn mac 10.255.0.1:10 0 02:00:00:00:00:01 * mpls 10  [vni10 09:42:18.558] * (120)
+evpn imet 10.255.0.2:10 0 10.255.0.2  [spine1 09:42:18.473 from 10.0.11.0] * (100) [AS65002i]
+                      [spine2 09:42:18.542 from 10.0.21.0] (100) [AS65002i]
+evpn mac 10.255.0.2:10 0 c6:b6:ab:be:db:08 * unicast [spine1 09:42:18.473] * (100/?) [AS65002i]
+	via 10.0.11.0 on s1 mpls 10
+                     unicast [spine2 09:42:18.542 from 10.0.21.0] (100/?) [AS65002i]
+	via 10.0.11.0 on s1 mpls 10
+--- leaf1: show route table evpntab all where net.type = NET_EVPN_MAC
+BIRD 2.20.1 ready.
+Table evpntab:
+--- leaf1: show route table ethtab
+BIRD 2.20.1 ready.
+Table ethtab:
+00:00:00:00:00:00 mpls 10 unicast [vni10 09:42:18.473] * (80)
+	via 10.255.0.2 on vxlan10 mpls 10
+                     unicast [vni10 09:42:18.473] (80)
+	via 10.255.0.3 on vxlan10 mpls 10
+5e:05:f8:bf:18:3c mpls 10 unicast [vni10 09:42:18.473] * (80)
+	via 10.255.0.3 on vxlan10 mpls 10
+da:4e:9b:97:c4:05 mpls 10 unicast [vni10 09:42:18.473] * (80)
+	via 10.255.0.3 on vxlan10 mpls 10
+c6:b6:ab:be:db:08 mpls 10 unicast [vni10 09:42:18.473] * (80)
+	via 10.255.0.2 on vxlan10 mpls 10
+ea:82:d2:39:45:09 mpls 10 unicast [vni10 09:42:18.473] * (80)
+	via 10.255.0.2 on vxlan10 mpls 10
+02:00:00:00:00:03 mpls 10 unicast [vni10 09:42:19.171] * (80)
+	via 10.255.0.3 on vxlan10 mpls 10
+62:0a:8c:bf:66:74    unicast [br10 09:42:17.659] * L (0)
+	dev vxlan10
+c2:f3:45:b8:e9:52    unicast [br10 09:42:17.659] * L (0)
+	dev host
+02:00:00:00:00:02 mpls 10 unicast [vni10 09:42:18.558] * (80)
+	via 10.255.0.2 on vxlan10 mpls 10
+02:00:00:00:00:01    unicast [br10 09:42:18.558] * D (0)
+	dev host
+--- fdb leaf1
+02:00:00:00:00:03 extern_learn master br10 
+02:00:00:00:00:02 extern_learn master br10 
+5e:05:f8:bf:18:3c extern_learn master br10 
+da:4e:9b:97:c4:05 extern_learn master br10 
+c6:b6:ab:be:db:08 extern_learn master br10 
+ea:82:d2:39:45:09 extern_learn master br10 
+62:0a:8c:bf:66:74 master br10 permanent
+02:00:00:00:00:03 dst 10.255.0.3 self extern_learn permanent
+02:00:00:00:00:02 dst 10.255.0.2 self extern_learn permanent
+5e:05:f8:bf:18:3c dst 10.255.0.3 self extern_learn permanent
+da:4e:9b:97:c4:05 dst 10.255.0.3 self extern_learn permanent
+00:00:00:00:00:00 dst 10.255.0.2 self extern_learn permanent
+00:00:00:00:00:00 dst 10.255.0.3 self extern_learn permanent
+c6:b6:ab:be:db:08 dst 10.255.0.2 self extern_learn permanent
+ea:82:d2:39:45:09 dst 10.255.0.2 self extern_learn permanent
+02:00:00:00:00:01 master br10 
+c2:f3:45:b8:e9:52 master br10 permanent
+01:00:5e:00:00:01 self permanent
+10.0.11.0/31 dev s1 proto kernel scope link src 10.0.11.1 
+10.0.21.0/31 dev s2 proto kernel scope link src 10.0.21.1 
+10.255.0.2 proto bird metric 32 
+	nexthop via 10.0.11.0 dev s1 weight 1 
+	nexthop via 10.0.21.0 dev s2 weight 1 
+10.255.0.3 proto bird metric 32 
+	nexthop via 10.0.11.0 dev s1 weight 1 
+	nexthop via 10.0.21.0 dev s2 weight 1 
+10.255.1.1 via 10.0.11.0 dev s1 proto bird metric 32 
+10.255.1.2 via 10.0.21.0 dev s2 proto bird metric 32 
+               total        used        free      shared  buff/cache   available
+Mem:        16473212     3173200    11621152       48996     1990860    13300012
+Swap:              0           0           0
+before:
+02:00:00:00:00:02 extern_learn master br10 
+02:00:00:00:00:02 dst 10.255.0.2 self extern_learn permanent
+moved: 1542.28
+64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=0.229 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+leaf1 updated: 1542.31
+02:00:00:00:00:02 extern_learn master br10 
+02:00:00:00:00:02 dst 10.255.0.3 self extern_learn permanent
+--- 192.168.10.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 320ms
+rtt min/avg/max/mdev = 0.092/0.094/0.096/0.002 ms
+--- leaf1
+--- leaf2
+--- leaf3
+02:00:00:00:00:02 dev vxlan10 extern_learn master br10 
+02:00:00:00:00:02 dev vxlan10 dst 10.255.0.3 self extern_learn permanent
+=======STALE
+links up: 1545.29
+Mem:        16473212     3252128    11542216       54524     1996396    13221084
+daemons started: 1545.33
+flood list complete: 1546.22
+64 bytes from 192.168.10.2: icmp_seq=1 ttl=64 time=0.757 ms
+64 bytes from 192.168.10.2: icmp_seq=2 ttl=64 time=0.075 ms
+64 bytes from 192.168.10.2: icmp_seq=3 ttl=64 time=0.073 ms
+before:
+02:00:00:00:00:02 extern_learn master br10 
+02:00:00:00:00:02 dst 10.255.0.2 self extern_learn permanent
+moved: 1548.27
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+NOT UPDATED
+leaf1 updated: 1574.53
+02:00:00:00:00:02 extern_learn master br10 
+02:00:00:00:00:02 dst 10.255.0.2 self extern_learn permanent
+--- 192.168.10.2 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 304ms
+
+--- leaf1
+--- leaf2
+--- leaf3
+02:00:00:00:00:02 dev stay master br10 

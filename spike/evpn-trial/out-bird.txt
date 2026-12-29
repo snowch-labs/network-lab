@@ -1,0 +1,236 @@
+     bird2 |   2.20.1-1 | https://deb.debian.org/debian sid/main i386 Packages
+     bird2 | 2.17.6-0+deb13u1 | https://deb.debian.org/debian trixie/main i386 Packages
+     bird2 |   2.0.12-7 | https://deb.debian.org/debian bookworm/main i386 Packages
+     bird2 | 2.17.6-0+deb13u1 | https://deb.debian.org/debian trixie/main Sources
+     bird2 |   2.20.1-1 | https://deb.debian.org/debian sid/main Sources
+     bird3 |    3.4.1-1 | https://deb.debian.org/debian sid/main i386 Packages
+     bird3 | 3.3.2-1~bpo13+1 | https://deb.debian.org/debian trixie-backports/main i386 Packages
+     bird3 | 3.1.8-0+deb13u1 | https://deb.debian.org/debian trixie/main i386 Packages
+     bird3 | 3.1.8-0+deb13u1 | https://deb.debian.org/debian trixie/main Sources
+     bird3 | 3.3.2-1~bpo13+1 | https://deb.debian.org/debian trixie-backports/main Sources
+     bird3 |    3.4.1-1 | https://deb.debian.org/debian sid/main Sources
+       frr |  10.7.1-10 | https://deb.debian.org/debian sid/main i386 Packages
+       frr | 10.3-3+deb13u1 | https://deb.debian.org/debian trixie/main i386 Packages
+       frr | 8.4.4-1.1~deb12u2 | https://deb.debian.org/debian bookworm/main i386 Packages
+       frr | 8.4.4-1.1~deb12u2 | https://deb.debian.org/debian-security bookworm-security/main i386 Packages
+       frr | 10.3-3+deb13u1 | https://deb.debian.org/debian trixie/main Sources
+       frr |  10.7.1-10 | https://deb.debian.org/debian sid/main Sources
+    gobgpd |    4.8.0-2 | https://deb.debian.org/debian sid/main i386 Packages
+    gobgpd | 4.8.0-2~bpo13+1 | https://deb.debian.org/debian trixie-backports/main i386 Packages
+    gobgpd | 3.36.0-2+b3 | https://deb.debian.org/debian trixie/main i386 Packages
+    gobgpd | 3.10.0-1+b4 | https://deb.debian.org/debian bookworm/main i386 Packages
+     gobgp |   3.10.0-1 | https://deb.debian.org/debian bookworm-backports/main Sources
+     gobgp |   3.36.0-2 | https://deb.debian.org/debian trixie/main Sources
+     gobgp | 4.7.0-1~bpo13+1 | https://deb.debian.org/debian trixie-backports/main Sources
+     gobgp | 4.8.0-2~bpo13+1 | https://deb.debian.org/debian trixie-backports/main Sources
+     gobgp |    4.8.0-2 | https://deb.debian.org/debian sid/main Sources
+    exabgp |   5.0.15-1 | https://deb.debian.org/debian sid/main i386 Packages
+    exabgp |   4.2.25-1 | https://deb.debian.org/debian trixie/main i386 Packages
+    exabgp | 4.2.21-1.1 | https://deb.debian.org/debian bookworm/main i386 Packages
+    exabgp |   4.2.25-1 | https://deb.debian.org/debian trixie/main Sources
+    exabgp |   5.0.15-1 | https://deb.debian.org/debian sid/main Sources
+Download complete and in download only mode
+Download complete and in download only mode
+-rw-r--r-- 1 root root  930896 Dec  2 07:05 bird2_2.20.1.orig.tar.xz
+-rw-r--r-- 1 root root 1932280 Dec  2 07:05 bird3_3.4.1.orig.tar.xz
+bird2-2.20.1
+bird3-3.4.1
+=== s/bird2-2.20.1/
+Version 2.20.1 (2026-11-30)
+  o BGP: Allocate buffer for notification data in bgp_error()
+  o BGP: Fix memory leaks of hostname capability
+  o BGP: Fix endianess in version mismatch error notification
+  o OSPF: Fix special case of receiving self-originated network-LSA
+  o RIP: Improve checks for authenticated packets
+  o RAdv: Fix protocol template handling for RDNSS/DNSSL/custom options
+  o RPKI: Fix full refresh for ASPA records
+  o RPKI: Fix string buffer handling in rpki_log_packet()
+  o RPKI: Fix handling of ASPA PDUs with strange length
+  o Filter: Store a function's body in the symbol it defines
+  o Filter: Reset the parser state on each parse
+  o Filter: Fix out-of-range bit access in trie
+  o Nest: Fix IPv6 prefix handling in flowspec validation
+  o Lib: Fix stack overflow in bt_fmt_bytestr()
+  o Doc: Fix type of weight parameter of static route
+
+Version 2.20.0 (2026-10-12)
+  o BGP: Allow ignoring OTC
+  o BGP: EVPN ESI attribute support
+  o Direct: Allow generating host routes
+  o RAdv: Add "show radv interfaces" CLI command
+  o Netlink: Improvements in error conditions
+  o Netlink: Learn interface MAC addresses
+  o Lib: Refactoring for later VPN route target merge
+  o Various fixes in code, comments, documentation and tooling
+
+Version 2.19.0 (2026-05-25)
+  o BGP/MPLS Ethernet VPNs using VXLAN tunnels
+  o BGP: PMSI tunnel attribute
+  o Linux Netlink implementation for bridge interfaces
+  o BGP: Automatic peering based on discovered neighbors
+  o RAdv: Router discovery based on incoming Router Advertisments
+  o Nest: Add message when attempting to reload protocol that is not UP
+  o BMP: Fix off-by-one buffer overflow
+  o OSPF: Fix infinite loop in OSPF Graceful Restart
+  o ASPA: Fix downstream validation
+  o Filters: Fix string attributes
+  o Logging: Fix error handling
+  o Minor filter improvements
+  o Various documentation fixes
+
+Version 2.18 (2025-12-26)
+  o BGP: Support for dynamic onlink and link-local connections
+  o BGP: Listening socket refactoring
+  o BGP: Fix restart behavior on outgoing next hop setting
+  o BGP: Configuring global/link-local IPv6 nexthop
+  o BGP: Disallow AS Sets by default
+  o L3VPN: Support for import/export target none and import target all
+  o RAdv: P-flag to prefer prefix delegation in DHCPv6
+  o Filter: Merging of case intervals
+  o Filter: Append operator
+  o ASPA: Paths containing AS_SET are invalid
+  o Doc: Update website to bird.nic.cz
+  o CI: Upstream packaging cleanup and reproducible builds
+  o Various minor fixes in code, comments, documentation and tooling
+
+Version 2.17.1 (2025-04-29)
+  o BSD: Fix build on NetBSD
+  o BGP: Fix crash when incoming connection for disabled protocol arrives
+20:  o BGP: EVPN ESI attribute support
+Doc
+aggregator
+babel
+bfd
+bgp
+bmp
+bridge
+evpn
+l3vpn
+mrt
+ospf
+perf
+pipe
+radv
+rip
+rpki
+static
+s/bird2-2.20.1/doc/bird.sgml
+s/bird2-2.20.1/proto/evpn/config.Y
+s/bird2-2.20.1/proto/evpn/evpn.h
+s/bird2-2.20.1/proto/evpn/evpn.c
+s/bird2-2.20.1/proto/bridge/bridge.c
+s/bird2-2.20.1/proto/bgp/config.Y
+s/bird2-2.20.1/proto/bgp/bgp.c
+s/bird2-2.20.1/proto/bgp/bgp.h
+s/bird2-2.20.1/proto/bgp/attrs.c
+s/bird2-2.20.1/proto/bgp/packets.c
+s/bird2-2.20.1/conf/confbase.Y
+s/bird2-2.20.1/lib/evpn.h
+s/bird2-2.20.1/lib/evpn.c
+s/bird2-2.20.1/lib/net.c
+s/bird2-2.20.1/lib/net.h
+s/bird2-2.20.1/nest/config.Y
+s/bird2-2.20.1/nest/rt-attr.c
+s/bird2-2.20.1/nest/route.h
+s/bird2-2.20.1/nest/rt-fib.c
+s/bird2-2.20.1/nest/protocol.h
+=== s/bird3-3.4.1/
+Version 3.4.1 (2026-11-30)
+  o BGP: Allocate buffer for notification data in bgp_error()
+  o BGP: Fix crash in dump resources
+  o BGP: Fix endianess in version mismatch error notification
+  o BGP: Fix interface range option
+  o BGP: Fix memory leaks of hostname capability
+  o BGP: Hotfix for listen socket cleanup
+  o BGP: Run external TX from event
+  o BMP: Fix crash on stalled connection
+  o BMP: Fix race condition of shutdown on both sides
+  o OSPF: Fix special case of receiving self-originated network-LSA
+  o RAdv: Fix protocol template handling for RDNSS/DNSSL/custom options
+  o RIP: Improve checks for authenticated packets
+  o EVPN: Fix handling of BUM routes in route notifications
+  o Kernel: Fix route update when recycling route IDs
+  o RPKI: Fix handling of ASPA PDUs with strange length
+  o RPKI: Fix string buffer handling in rpki_log_packet()
+  o BFD: Hotfix for request reference cleanup
+  o CLI: Fix crashes on premature socket close
+  o Filter: Fix out-of-range bit access in trie
+  o Filter: Reset the parser state on each parse
+  o Filter: Store a function's body in the symbol it defines
+  o IO: Init random seed in threads.
+  o Lib: Fix race condition in mslab
+  o Lib: Fix stack overflow in bt_fmt_bytestr()
+  o Lockfree journal: Fix item size handling
+  o Lockfree journal: Remove unnecessary seq_cst ordering
+  o Nest: Fix IPv6 prefix handling in flowspec validation
+  o Nest: Fix NULL-pointer access in route export
+  o Nest: Fix over-read in ea_list_copy()
+  o Nest: Fix zero-sized VLA in ea_do_prune()
+  o Proto: Cleanup must be called from a clean context
+  o Table: Fix route ID map update for obsolete routes in merged export
+  o Table: Fix sentinel node leak
+  o Thread status: Fix improbable use-after-free
+  o Doc: Fix type of weight parameter of static route
+
+Version 3.4.0 (2026-10-12)
+  o Merged 2.20.0
+
+Version 3.3.0 (2026-05-25)
+  o BGP: Export memory consumption optimization
+  o BGP: Fix hostentry handling of MPLS and EVPN routes
+  o BGP: Block connections on explicitly disabled instances
+  o Proto/CLI: Lock show-commands
+  o Proto: Loop persists through down state
+  o Nest/CLI: Show only the longest prefix match in 'show route for'
+  o Nest: Lockless attribute cache
+  o Removed locking in random number generation
+  o ASPA: Fix downstream validation
+  o BMP: Fix route sending
+  o BGP: Fix route refresh after restart
+  o BGP: Fix dynamic peer connection
+  o Filters: Fix string attributes
+  o Filters: Fix ROA check autoreload reconfiguration
+  o Logging: Fix error handling
+  o Kernel: Fix graceful recovery
+  o Pipe: Fix rare collision bug
+  o Config: Allow keyword redefinition
+  o Merged 2.19
+14:  o EVPN: Fix handling of BUM routes in route notifications
+43:  o BGP: Fix hostentry handling of MPLS and EVPN routes
+155:  o BGP: EVPN ESI attribute support
+Doc
+aggregator
+babel
+bfd
+bgp
+bmp
+bridge
+evpn
+l3vpn
+mrt
+ospf
+pipe
+radv
+rip
+rpki
+static
+s/bird3-3.4.1/doc/bird.sgml
+s/bird3-3.4.1/proto/evpn/config.Y
+s/bird3-3.4.1/proto/evpn/evpn.h
+s/bird3-3.4.1/proto/evpn/evpn.c
+s/bird3-3.4.1/proto/bridge/bridge.c
+s/bird3-3.4.1/proto/bgp/config.Y
+s/bird3-3.4.1/proto/bgp/bgp.c
+s/bird3-3.4.1/proto/bgp/bgp.h
+s/bird3-3.4.1/proto/bgp/attrs.c
+s/bird3-3.4.1/proto/bgp/packets.c
+s/bird3-3.4.1/conf/confbase.Y
+s/bird3-3.4.1/lib/evpn.h
+s/bird3-3.4.1/lib/evpn.c
+s/bird3-3.4.1/lib/type.h
+s/bird3-3.4.1/lib/net.c
+s/bird3-3.4.1/lib/net.h
+s/bird3-3.4.1/lib/route.h
+s/bird3-3.4.1/nest/config.Y
+s/bird3-3.4.1/nest/rt-attr.c
+s/bird3-3.4.1/nest/rt-fib.c

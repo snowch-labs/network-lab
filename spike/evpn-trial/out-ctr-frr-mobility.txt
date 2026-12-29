@@ -1,0 +1,25 @@
+*  [2]:[0]:[48]:[02:00:00:00:00:02]
+                    10.255.0.3                             0 65100 65003 i
+                    RT:65003:10 ET:8 MM:1
+*> [2]:[0]:[48]:[02:00:00:00:00:02]
+                    10.255.0.3                             0 65100 65003 i
+                    RT:65003:10 ET:8 MM:1
+*  [2]:[0]:[48]:[02:00:00:00:00:03]
+MAC: 02:00:00:00:00:02
+ Intf: host2(7) VLAN: 0
+ Sync-info: neigh#: 0
+ Local Seq: 1 Remote Seq: 0
+ Uptime: 00:00:14
+ Duplicate detection started at Tue Dec 29 09:48:42 2026
+, detection count 1
+ Neighbors:
+    No Neighbors
+
+MAC: 02:00:00:00:00:02
+ Remote VTEP: 10.255.0.3
+ Sync-info: neigh#: 0
+ Local Seq: 0 Remote Seq: 1
+ Uptime: 00:00:14
+ Neighbors:
+    No Neighbors
+

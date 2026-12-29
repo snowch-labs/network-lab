@@ -1,0 +1,101 @@
+before:
+02:00:00:00:00:02 vlan 1 extern_learn master br10 
+02:00:00:00:00:02 extern_learn master br10 
+02:00:00:00:00:02 dst 10.255.0.2 self extern_learn permanent
+moved: 59.14
+64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=21.4 ms
+1 packets transmitted, 1 received, 0% packet loss, time 3ms
+leaf1 updated: 59.61
+02:00:00:00:00:02 vlan 1 extern_learn master br10 
+02:00:00:00:00:02 extern_learn master br10 
+02:00:00:00:00:02 dst 10.255.0.3 self extern_learn permanent
+--- 192.168.10.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 301ms
+rtt min/avg/max/mdev = 1.700/1.800/1.901/0.100 ms
+--- leaf1
+evpn mac 10.255.0.3:10 0 02:00:00:00:00:02 * unicast [spine1 05:13:01.287] * (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+                     unicast [spine2 05:13:01.255 from 10.0.21.0] (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+--- leaf2
+evpn mac 10.255.0.3:10 0 02:00:00:00:00:02 * unicast [spine1 05:13:01.271] * (100/?) [AS65003i]
+	via 10.0.12.0 on s1 mpls 10
+                     unicast [spine2 05:13:01.306 from 10.0.22.0] (100/?) [AS65003i]
+	via 10.0.12.0 on s1 mpls 10
+--- leaf3
+evpn mac 10.255.0.3:10 0 02:00:00:00:00:02 * mpls 10  [vni10 05:13:01.235] * (120)
+evpn mac 10.255.0.3:10 0 02:00:00:00:00:03 * mpls 10  [vni10 05:12:48.319] * (120)
+evpn mac 10.255.0.1:10 0 02:00:00:00:00:01 * unicast [spine1 05:12:47.922] * (100/?) [AS65001i]
+	via 10.0.13.0 on s1 mpls 10
+02:00:00:00:00:02 dev vxlan10 vlan 1 extern_learn master br10 
+02:00:00:00:00:02 dev vxlan10 extern_learn master br10 
+02:00:00:00:00:02 dev vxlan10 dst 10.255.0.3 self extern_learn permanent
+[1.7 s wall]
+bird: Shutting down
+bird: Shutting down
+bird: spine2: Received: Administrative shutdown
+bird: Shutting down
+bird: spine2: Received: Administrative shutdown
+bird: Shutting down
+bird: Shutdown completed
+bird: Shutting down
+bird: Shutdown completed
+bird: Shutdown completed
+bird: Shutdown completed
+bird: Shutdown completed
+links up: 71.18
+Mem:           97688       69676       26100          52       59212       28012
+bird: Missing broadcast address for interface l1
+bird: Missing broadcast address for interface l2
+bird: Missing broadcast address for interface l3
+bird: Started
+bird: Missing broadcast address for interface l1
+bird: Missing broadcast address for interface l2
+bird: Missing broadcast address for interface l3
+bird: Started
+bird: Missing broadcast address for interface s1
+bird: Missing broadcast address for interface s2
+bird: Started
+bird: Missing broadcast address for interface s1
+bird: Missing broadcast address for interface s2
+bird: Started
+bird: Missing broadcast address for interface s1
+daemons started: 72.41
+bird: Missing broadcast address for interface s2
+bird: Started
+flood list complete: 73.82
+64 bytes from 192.168.10.2: icmp_seq=1 ttl=64 time=42.8 ms
+64 bytes from 192.168.10.2: icmp_seq=2 ttl=64 time=7.90 ms
+64 bytes from 192.168.10.2: icmp_seq=3 ttl=64 time=2.20 ms
+before:
+02:00:00:00:00:02 vlan 1 extern_learn master br10 
+02:00:00:00:00:02 extern_learn master br10 
+02:00:00:00:00:02 dst 10.255.0.2 self extern_learn permanent
+moved: 76.87
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+leaf1 updated: 87.05
+02:00:00:00:00:02 vlan 1 extern_learn master br10 
+02:00:00:00:00:02 extern_learn master br10 
+02:00:00:00:00:02 dst 10.255.0.3 self extern_learn permanent
+--- 192.168.10.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 300ms
+rtt min/avg/max/mdev = 3.200/3.750/4.301/0.550 ms
+--- leaf1
+evpn mac 10.255.0.3:10 0 02:00:00:00:00:02 * unicast [spine1 05:13:28.777] * (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+                     unicast [spine2 05:13:28.797 from 10.0.21.0] (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+--- leaf2
+evpn mac 10.255.0.3:10 0 02:00:00:00:00:02 * unicast [spine1 05:13:28.779] * (100/?) [AS65003i]
+	via 10.0.12.0 on s1 mpls 10
+                     unicast [spine2 05:13:28.791 from 10.0.22.0] (100/?) [AS65003i]
+	via 10.0.12.0 on s1 mpls 10
+--- leaf3
+evpn mac 10.255.0.3:10 0 02:00:00:00:00:02 * mpls 10  [vni10 05:13:28.771] * (120)
+evpn mac 10.255.0.3:10 0 02:00:00:00:00:03 * mpls 10  [vni10 05:13:16.531] * (120)
+evpn mac 10.255.0.1:10 0 02:00:00:00:00:01 * unicast [spine1 05:13:15.868] * (100/?) [AS65001i]
+	via 10.0.13.0 on s1 mpls 10
+02:00:00:00:00:02 dev vxlan10 vlan 1 extern_learn master br10 
+02:00:00:00:00:02 dev vxlan10 extern_learn master br10 
+02:00:00:00:00:02 dev vxlan10 dst 10.255.0.3 self extern_learn permanent
+[27.4 s wall]

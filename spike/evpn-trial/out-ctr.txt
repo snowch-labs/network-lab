@@ -1,0 +1,163 @@
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/default/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/default/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/default/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/default/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/default/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/default/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/default/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/disable_ipv6: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/default/disable_ipv6: No such file or directory
+links up: 244.30
+Mem:        16473212      524672    14999636       16876     1196852    15948540
+Rcvbufsize is smaller than recommended value: 4194304
+2026/12/29 09:20:42 ZEBRA: [M2MGG-ET69W] RTADV socket for ns: 0 failure to create: Address family not supported by protocol(97)
+2026/12/29 09:20:42 ZEBRA: [NNACN-54BDA][EC 4043309110] Disabling MPLS support (no kernel support)
+Rcvbufsize is smaller than recommended value: 4194304
+2026/12/29 09:20:42 ZEBRA: [M2MGG-ET69W] RTADV socket for ns: 0 failure to create: Address family not supported by protocol(97)
+2026/12/29 09:20:42 ZEBRA: [NNACN-54BDA][EC 4043309110] Disabling MPLS support (no kernel support)
+Rcvbufsize is smaller than recommended value: 4194304
+2026/12/29 09:20:42 ZEBRA: [M2MGG-ET69W] RTADV socket for ns: 0 failure to create: Address family not supported by protocol(97)
+2026/12/29 09:20:42 ZEBRA: [NNACN-54BDA][EC 4043309110] Disabling MPLS support (no kernel support)
+Rcvbufsize is smaller than recommended value: 4194304
+2026/12/29 09:20:42 ZEBRA: [M2MGG-ET69W] RTADV socket for ns: 0 failure to create: Address family not supported by protocol(97)
+2026/12/29 09:20:42 ZEBRA: [NNACN-54BDA][EC 4043309110] Disabling MPLS support (no kernel support)
+Rcvbufsize is smaller than recommended value: 4194304
+2026/12/29 09:20:43 ZEBRA: [M2MGG-ET69W] RTADV socket for ns: 0 failure to create: Address family not supported by protocol(97)
+2026/12/29 09:20:43 ZEBRA: [NNACN-54BDA][EC 4043309110] Disabling MPLS support (no kernel support)
+daemons started: 244.84
++ ip netns exec a ping -c 3 -i 0.3 192.168.10.2
+flood list complete: 246.90
+PING 192.168.10.2 (192.168.10.2) 56(84) bytes of data.
+64 bytes from 192.168.10.2: icmp_seq=1 ttl=64 time=1.01 ms
+64 bytes from 192.168.10.2: icmp_seq=2 ttl=64 time=0.119 ms
+64 bytes from 192.168.10.2: icmp_seq=3 ttl=64 time=0.090 ms
+
+--- 192.168.10.2 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 628ms
+rtt min/avg/max/mdev = 0.090/0.407/1.012/0.427 ms
++ ip netns exec a ping -c 2 -i 0.3 192.168.10.3
+PING 192.168.10.3 (192.168.10.3) 56(84) bytes of data.
+64 bytes from 192.168.10.3: icmp_seq=1 ttl=64 time=0.506 ms
+64 bytes from 192.168.10.3: icmp_seq=2 ttl=64 time=0.074 ms
+
+--- 192.168.10.3 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 316ms
+rtt min/avg/max/mdev = 0.074/0.290/0.506/0.216 ms
++ t
++ cut -d  -f1 /proc/uptime
+247.85
++ vt leaf1 show bgp l2vpn evpn summary
++ r=leaf1
++ shift
++ vtysh -N leaf1 -c show bgp l2vpn evpn summary
+Password: vtysh_pam: Failure to initialize pam: Authentication failure(7)+ vt leaf1 show bgp l2vpn evpn route
++ r=leaf1
++ shift
++ vtysh -N leaf1 -c show bgp l2vpn evpn route
+Password: vtysh_pam: Failure to initialize pam: Authentication failure(7)+ vt leaf1 show evpn mac vni 10
++ r=leaf1
++ shift
++ vtysh -N leaf1 -c show evpn mac vni 10
+Password: vtysh_pam: Failure to initialize pam: Authentication failure(7)+ ip netns exec leaf1 bridge fdb show dev vxlan10
+02:00:00:00:00:03 extern_learn master br10 
+02:00:00:00:00:02 extern_learn master br10 
+be:94:fe:42:76:e1 master br10 permanent
+02:00:00:00:00:03 dst 10.255.0.3 self extern_learn 
+02:00:00:00:00:02 dst 10.255.0.2 self extern_learn 
+00:00:00:00:00:00 dst 10.255.0.2 self permanent
+00:00:00:00:00:00 dst 10.255.0.3 self permanent
++ free -k
+               total        used        free      shared  buff/cache   available
+Mem:        16473212      574800    14939992       16916     1206572    15898412
+Swap:              0           0           0
+before:
+02:00:00:00:00:02 extern_learn master br10 
+02:00:00:00:00:02 dst 10.255.0.2 self extern_learn 
+moved: 248.04
+64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=1023 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+leaf1 updated: 249.07
+02:00:00:00:00:02 extern_learn master br10 
+02:00:00:00:00:02 dst 10.255.0.3 self extern_learn 
+--- 192.168.10.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 308ms
+rtt min/avg/max/mdev = 0.050/0.058/0.066/0.008 ms
+Password: vtysh_pam: Failure to initialize pam: Authentication failure(7)Password: vtysh_pam: Failure to initialize pam: Authentication failure(7)Password: vtysh_pam: Failure to initialize pam: Authentication failure(7)zebra Pss: 6370 Pss_Anon: 5892 Private_Dirty: 5896 
+bgpd Pss: 9863 Pss_Anon: 9168 Private_Dirty: 9172 
+zebra Pss: 6399 Pss_Anon: 5888 Private_Dirty: 5892 
+bgpd Pss: 9922 Pss_Anon: 9172 Private_Dirty: 9176 
+zebra Pss: 6336 Pss_Anon: 5852 Private_Dirty: 5856 
+bgpd Pss: 9128 Pss_Anon: 8456 Private_Dirty: 8460 
+zebra Pss: 6349 Pss_Anon: 5864 Private_Dirty: 5868 
+bgpd Pss: 9157 Pss_Anon: 8456 Private_Dirty: 8460 
+zebra Pss: 6378 Pss_Anon: 5860 Private_Dirty: 5864 
+bgpd Pss: 9191 Pss_Anon: 8460 Private_Dirty: 8464 
+2026/12/29 09:20:42 ZEBRA: [M2MGG-ET69W] RTADV socket for ns: 0 failure to create: Address family not supported by protocol(97)
+2026/12/29 09:20:42 ZEBRA: [NNACN-54BDA][EC 4043309110] Disabling MPLS support (no kernel support)
+2026/12/29 09:20:42 ZEBRA: [T83RR-8SM5G] zebra 8.4.4 starting: vty@2601
+2026/12/29 09:20:42 BGP: [T83RR-8SM5G] bgpd 8.4.4 starting: vty@2605, bgp@<all>:179
+2026/12/29 09:20:42 ZEBRA: [V98V0-MTWPF] client 14 says hello and bids fair to announce only bgp routes vrf=0
+2026/12/29 09:20:42 ZEBRA: [V98V0-MTWPF] client 28 says hello and bids fair to announce only vnc routes vrf=0
+2026/12/29 09:20:42 BGP: [J27B4-2MF7P][EC 100663299] socket: Address family not supported by protocol
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for L2VPN EVPN from 10.0.11.0 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for IPv4 Unicast from 10.0.11.0 in vrf default
+2026/12/29 09:20:45 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for L2VPN EVPN from 10.0.21.0 in vrf default
+2026/12/29 09:20:45 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for IPv4 Unicast from 10.0.21.0 in vrf default
+2026/12/29 09:20:42 ZEBRA: [M2MGG-ET69W] RTADV socket for ns: 0 failure to create: Address family not supported by protocol(97)
+2026/12/29 09:20:42 ZEBRA: [NNACN-54BDA][EC 4043309110] Disabling MPLS support (no kernel support)
+2026/12/29 09:20:42 ZEBRA: [T83RR-8SM5G] zebra 8.4.4 starting: vty@2601
+2026/12/29 09:20:43 BGP: [T83RR-8SM5G] bgpd 8.4.4 starting: vty@2605, bgp@<all>:179
+2026/12/29 09:20:43 ZEBRA: [V98V0-MTWPF] client 14 says hello and bids fair to announce only bgp routes vrf=0
+2026/12/29 09:20:43 ZEBRA: [V98V0-MTWPF] client 28 says hello and bids fair to announce only vnc routes vrf=0
+2026/12/29 09:20:43 BGP: [J27B4-2MF7P][EC 100663299] socket: Address family not supported by protocol
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for L2VPN EVPN from 10.0.12.0 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for IPv4 Unicast from 10.0.12.0 in vrf default
+2026/12/29 09:20:45 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for L2VPN EVPN from 10.0.22.0 in vrf default
+2026/12/29 09:20:45 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for IPv4 Unicast from 10.0.22.0 in vrf default
+2026/12/29 09:20:46 ZEBRA: [WBFP9-HYC3W] Intf br10(4) bridge changed MAC address
+2026/12/29 09:20:46 BGP: [VCGF0-X62M1][EC 100663301] INTERFACE_STATE: Cannot find IF host in VRF 0
+2026/12/29 09:20:43 ZEBRA: [M2MGG-ET69W] RTADV socket for ns: 0 failure to create: Address family not supported by protocol(97)
+2026/12/29 09:20:43 ZEBRA: [NNACN-54BDA][EC 4043309110] Disabling MPLS support (no kernel support)
+2026/12/29 09:20:43 ZEBRA: [T83RR-8SM5G] zebra 8.4.4 starting: vty@2601
+2026/12/29 09:20:43 BGP: [T83RR-8SM5G] bgpd 8.4.4 starting: vty@2605, bgp@<all>:179
+2026/12/29 09:20:43 ZEBRA: [V98V0-MTWPF] client 14 says hello and bids fair to announce only bgp routes vrf=0
+2026/12/29 09:20:43 ZEBRA: [V98V0-MTWPF] client 28 says hello and bids fair to announce only vnc routes vrf=0
+2026/12/29 09:20:43 BGP: [J27B4-2MF7P][EC 100663299] socket: Address family not supported by protocol
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for L2VPN EVPN from 10.0.13.0 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for IPv4 Unicast from 10.0.13.0 in vrf default
+2026/12/29 09:20:45 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for L2VPN EVPN from 10.0.23.0 in vrf default
+2026/12/29 09:20:45 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for IPv4 Unicast from 10.0.23.0 in vrf default
+2026/12/29 09:20:46 ZEBRA: [WBFP9-HYC3W] Intf br10(4) bridge changed MAC address
+2026/12/29 09:20:42 ZEBRA: [M2MGG-ET69W] RTADV socket for ns: 0 failure to create: Address family not supported by protocol(97)
+2026/12/29 09:20:42 ZEBRA: [NNACN-54BDA][EC 4043309110] Disabling MPLS support (no kernel support)
+2026/12/29 09:20:42 ZEBRA: [T83RR-8SM5G] zebra 8.4.4 starting: vty@2601
+2026/12/29 09:20:42 BGP: [T83RR-8SM5G] bgpd 8.4.4 starting: vty@2605, bgp@<all>:179
+2026/12/29 09:20:42 ZEBRA: [V98V0-MTWPF] client 14 says hello and bids fair to announce only bgp routes vrf=0
+2026/12/29 09:20:42 ZEBRA: [V98V0-MTWPF] client 28 says hello and bids fair to announce only vnc routes vrf=0
+2026/12/29 09:20:42 BGP: [J27B4-2MF7P][EC 100663299] socket: Address family not supported by protocol
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for IPv4 Unicast from 10.0.11.1 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for L2VPN EVPN from 10.0.11.1 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for IPv4 Unicast from 10.0.12.1 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for L2VPN EVPN from 10.0.12.1 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for IPv4 Unicast from 10.0.13.1 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for L2VPN EVPN from 10.0.13.1 in vrf default
+2026/12/29 09:20:42 ZEBRA: [M2MGG-ET69W] RTADV socket for ns: 0 failure to create: Address family not supported by protocol(97)
+2026/12/29 09:20:42 ZEBRA: [NNACN-54BDA][EC 4043309110] Disabling MPLS support (no kernel support)
+2026/12/29 09:20:42 ZEBRA: [T83RR-8SM5G] zebra 8.4.4 starting: vty@2601
+2026/12/29 09:20:42 BGP: [T83RR-8SM5G] bgpd 8.4.4 starting: vty@2605, bgp@<all>:179
+2026/12/29 09:20:42 ZEBRA: [V98V0-MTWPF] client 14 says hello and bids fair to announce only bgp routes vrf=0
+2026/12/29 09:20:42 ZEBRA: [V98V0-MTWPF] client 28 says hello and bids fair to announce only vnc routes vrf=0
+2026/12/29 09:20:42 BGP: [J27B4-2MF7P][EC 100663299] socket: Address family not supported by protocol
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for IPv4 Unicast from 10.0.21.1 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for L2VPN EVPN from 10.0.21.1 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for IPv4 Unicast from 10.0.22.1 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for L2VPN EVPN from 10.0.22.1 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for IPv4 Unicast from 10.0.23.1 in vrf default
+2026/12/29 09:20:44 BGP: [M59KS-A3ZXZ] bgp_update_receive: rcvd End-of-RIB for L2VPN EVPN from 10.0.23.1 in vrf default

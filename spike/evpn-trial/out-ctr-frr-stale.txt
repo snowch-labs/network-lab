@@ -1,0 +1,126 @@
+daemons started: 1921.01
+flood list complete: 1923.13
++ ip netns exec a ping -c 3 -i 0.3 192.168.10.2
+PING 192.168.10.2 (192.168.10.2) 56(84) bytes of data.
+64 bytes from 192.168.10.2: icmp_seq=1 ttl=64 time=1.03 ms
+64 bytes from 192.168.10.2: icmp_seq=2 ttl=64 time=0.077 ms
+64 bytes from 192.168.10.2: icmp_seq=3 ttl=64 time=0.089 ms
+
+--- 192.168.10.2 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 622ms
+rtt min/avg/max/mdev = 0.077/0.397/1.025/0.444 ms
++ ip netns exec a ping -c 2 -i 0.3 192.168.10.3
+PING 192.168.10.3 (192.168.10.3) 56(84) bytes of data.
+64 bytes from 192.168.10.3: icmp_seq=1 ttl=64 time=0.328 ms
+64 bytes from 192.168.10.3: icmp_seq=2 ttl=64 time=0.095 ms
+
+--- 192.168.10.3 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 312ms
+rtt min/avg/max/mdev = 0.095/0.211/0.328/0.116 ms
++ t
++ cut -d  -f1 /proc/uptime
+1924.08
++ vt leaf1 show bgp l2vpn evpn summary
++ r=leaf1
++ shift
++ vtysh -N leaf1 -c show bgp l2vpn evpn summary
+BGP router identifier 10.255.0.1, local AS number 65001 vrf-id 0
+BGP table version 0
+RIB entries 5, using 680 bytes of memory
+Peers 2, using 1439 KiB of memory
+Peer groups 1, using 32 bytes of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+10.0.11.0       4      65100        14        15        0    0    0 00:00:03            4        6 N/A
+10.0.21.0       4      65100        14        15        0    0    0 00:00:03            4        6 N/A
+
+Total number of neighbors 2
++ vt leaf1 show bgp l2vpn evpn route
++ r=leaf1
++ shift
++ vtysh -N leaf1 -c show bgp l2vpn evpn route
+BGP table version is 2, local router ID is 10.255.0.1
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal
+Origin codes: i - IGP, e - EGP, ? - incomplete
+EVPN type-1 prefix: [1]:[EthTag]:[ESI]:[IPlen]:[VTEP-IP]:[Frag-id]
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+                    Extended Community
+Route Distinguisher: 10.255.0.1:2
+*> [2]:[0]:[48]:[02:00:00:00:00:01]
+                    10.255.0.1                         32768 i
+                    ET:8 RT:65001:10
+*> [3]:[0]:[32]:[10.255.0.1]
+                    10.255.0.1                         32768 i
+                    ET:8 RT:65001:10
+Route Distinguisher: 10.255.0.2:2
+*  [2]:[0]:[48]:[02:00:00:00:00:02]
+                    10.255.0.2                             0 65100 65002 i
+                    RT:65002:10 ET:8
+*> [2]:[0]:[48]:[02:00:00:00:00:02]
+                    10.255.0.2                             0 65100 65002 i
+                    RT:65002:10 ET:8
+*> [3]:[0]:[32]:[10.255.0.2]
+                    10.255.0.2                             0 65100 65002 i
+                    RT:65002:10 ET:8
+*  [3]:[0]:[32]:[10.255.0.2]
+                    10.255.0.2                             0 65100 65002 i
+                    RT:65002:10 ET:8
+Route Distinguisher: 10.255.0.3:2
+*  [2]:[0]:[48]:[02:00:00:00:00:03]
+                    10.255.0.3                             0 65100 65003 i
+                    RT:65003:10 ET:8
+*> [2]:[0]:[48]:[02:00:00:00:00:03]
+                    10.255.0.3                             0 65100 65003 i
+                    RT:65003:10 ET:8
+*> [3]:[0]:[32]:[10.255.0.3]
+                    10.255.0.3                             0 65100 65003 i
+                    RT:65003:10 ET:8
+*  [3]:[0]:[32]:[10.255.0.3]
+                    10.255.0.3                             0 65100 65003 i
+                    RT:65003:10 ET:8
+
+Displayed 6 prefixes (10 paths)
++ vt leaf1 show evpn mac vni 10
++ r=leaf1
++ shift
++ vtysh -N leaf1 -c show evpn mac vni 10
+Number of MACs (local and remote) known for this VNI: 3
+Flags: N=sync-neighs, I=local-inactive, P=peer-active, X=peer-proxy
+MAC               Type   Flags Intf/Remote ES/VTEP            VLAN  Seq #'s
+02:00:00:00:00:01 local        host                                 0/0
+02:00:00:00:00:02 remote       10.255.0.2                           0/0
+02:00:00:00:00:03 remote       10.255.0.3                           0/0
++ ip netns exec leaf1 bridge fdb show dev vxlan10
+02:00:00:00:00:03 extern_learn master br10 
+02:00:00:00:00:02 extern_learn master br10 
+12:5b:ce:f0:cc:ea master br10 permanent
+02:00:00:00:00:03 dst 10.255.0.3 self extern_learn 
+02:00:00:00:00:02 dst 10.255.0.2 self extern_learn 
+00:00:00:00:00:00 dst 10.255.0.2 self permanent
+00:00:00:00:00:00 dst 10.255.0.3 self permanent
++ free -k
+               total        used        free      shared  buff/cache   available
+Mem:        16473212     3088488    11673240       31920     2008040    13384724
+Swap:              0           0           0
+before:
+02:00:00:00:00:02 extern_learn master br10 
+02:00:00:00:00:02 dst 10.255.0.2 self extern_learn 
+moved: 1924.32
+64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=1026 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+leaf1 updated: 1925.37
+02:00:00:00:00:02 extern_learn master br10 
+02:00:00:00:00:02 dst 10.255.0.3 self extern_learn 
+--- 192.168.10.2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 327ms
+rtt min/avg/max/mdev = 0.077/0.084/0.091/0.007 ms
+02:00:00:00:00:02 dev vxlan10 extern_learn master br10 
+02:00:00:00:00:02 dev vxlan10 dst 10.255.0.3 self extern_learn 
+/f/frrstale.sh: 3: vtysh: Too many levels of symbolic links
+/f/frrstale.sh: 3: vtysh: Too many levels of symbolic links
+/f/frrstale.sh: 3: vtysh: Too many levels of symbolic links

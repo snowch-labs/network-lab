@@ -1,0 +1,1 @@
+sed -i "s#http://#https://#g" /etc/apt/sources.list.d/debian.sources; apt-get update -qq; cd /tmp; apt-get download frr >/dev/null 2>&1; dpkg-deb -x frr*.deb x; cat x/etc/pam.d/frr; find / -name 'pam_rootok*' -o -name pam_permit.so 2>/dev/null

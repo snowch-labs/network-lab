@@ -1,0 +1,37 @@
+links up: 50.56
+Mem:           97688       71840       24012        2972       61032       25848
+2026/12/29 05:12:55 ZEBRA: [ZG9QC-QRCJZ] failed to mkdir "/var/tmp/frr": No such file or directory
+2026/12/29 05:12:55 ZEBRA: [M1DC0-ZDNYJ] crashlog and per-thread log buffering unavailable!
+2026/12/29 05:13:02 BGP: [ZG9QC-QRCJZ] failed to mkdir "/var/tmp/frr": No such file or directory
+2026/12/29 05:13:02 BGP: [M1DC0-ZDNYJ] crashlog and per-thread log buffering unavailable!
+2026/12/29 05:13:08 ZEBRA: [ZG9QC-QRCJZ] failed to mkdir "/var/tmp/frr": No such file or directory
+2026/12/29 05:13:08 ZEBRA: [M1DC0-ZDNYJ] crashlog and per-thread log buffering unavailable!
+2026/12/29 05:13:13 BGP: [ZG9QC-QRCJZ] failed to mkdir "/var/tmp/frr": No such file or directory
+2026/12/29 05:13:13 BGP: [M1DC0-ZDNYJ] crashlog and per-thread log buffering unavailable!
+2026/12/29 05:13:21 ZEBRA: [ZG9QC-QRCJZ] failed to mkdir "/var/tmp/frr": No such file or directory
+2026/12/29 05:13:21 ZEBRA: [M1DC0-ZDNYJ] crashlog and per-thread log buffering unavailable!
+2026/12/29 05:13:26 BGP: [ZG9QC-QRCJZ] failed to mkdir "/var/tmp/frr": No such file or directory
+2026/12/29 05:13:26 BGP: [M1DC0-ZDNYJ] crashlog and per-thread log buffering unavailable!
+daemons started: 89.55
+
+real	0m46.542s
+user	0m19.002s
+sys	0m18.420s
+               total        used        free      shared  buff/cache   available
+Mem:           97688       88596        1908        1700       64400        9092
+Swap:         131068       23296      107772
+flood list complete: 94.68
+64 bytes from 192.168.10.2: icmp_seq=1 ttl=64 time=6.15 ms
+64 bytes from 192.168.10.2: icmp_seq=2 ttl=64 time=2.65 ms
+64 bytes from 192.168.10.2: icmp_seq=3 ttl=64 time=2.63 ms
+3 packets transmitted, 3 received, 0% packet loss, time 602ms
+2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 322ms
+               total        used        free      shared  buff/cache   available
+Mem:           97688       84020        5616        1212       64784       13668
+Swap:         131068       32256       98812
+32997376 10046231 10977280        0 11407360     1573       35      474     1020
+[   50.099433] br10: port 1(vxlan10) entered forwarding state
+[   50.296733] br10: port 2(host) entered blocking state
+[   50.296733] br10: port 2(host) entered forwarding state
+[67.9 s wall]
+done

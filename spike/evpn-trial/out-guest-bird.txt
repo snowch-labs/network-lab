@@ -1,0 +1,147 @@
+links up: 43.73
+Mem:           97688       69640       26224          52       59024       28048
+bird: Missing broadcast address for interface l1
+bird: Missing broadcast address for interface l2
+bird: Missing broadcast address for interface l3
+bird: Started
+bird: Missing broadcast address for interface l1
+bird: Missing broadcast address for interface l2
+bird: Missing broadcast address for interface l3
+bird: Started
+bird: Missing broadcast address for interface s1
+bird: Missing broadcast address for interface s2
+bird: Started
+bird: Missing broadcast address for interface s1
+bird: Missing broadcast address for interface s2
+bird: Started
+bird: Missing broadcast address for interface s1
+bird: Missing broadcast address for interface s2
+daemons started: 45.06
+
+real	0m12.241s
+user	0m2.363s
+sys	0m8.773s
+bird: Started
+flood list complete: 45.58
+64 bytes from 192.168.10.2: icmp_seq=1 ttl=64 time=39.4 ms
+64 bytes from 192.168.10.2: icmp_seq=2 ttl=64 time=1.70 ms
+64 bytes from 192.168.10.2: icmp_seq=3 ttl=64 time=5.60 ms
+3 packets transmitted, 3 received, 0% packet loss, time 601ms
+64 bytes from 192.168.10.3: icmp_seq=1 ttl=64 time=8.50 ms
+64 bytes from 192.168.10.3: icmp_seq=2 ttl=64 time=1.58 ms
+2 packets transmitted, 2 received, 0% packet loss, time 300ms
+--- leaf1: show protocols
+BIRD 2.20.1 ready.
+Name       Proto      Table      State  Since         Info
+device1    Device     ---        up     05:12:46.262  
+direct1    Direct     ---        up     05:12:46.262  
+kernel1    Kernel     master4    up     05:12:46.262  
+spine1     BGP        ---        up     05:12:46.798  Established   
+spine2     BGP        ---        up     05:12:47.008  Established   
+br10       Bridge     ethtab     up     05:12:46.502  
+vni10      EVPN       ---        up     05:12:46.502  
+--- leaf1: show route table evpntab
+BIRD 2.20.1 ready.
+Table evpntab:
+evpn imet 10.255.0.3:10 0 10.255.0.3  [spine1 05:12:47.992 from 10.0.11.0] * (100) [AS65003i]
+                      [spine2 05:12:47.300 from 10.0.21.0] (100) [AS65003i]
+evpn mac 10.255.0.2:10 0 02:00:00:00:00:02 * unicast [spine1 05:12:47.611] * (100/?) [AS65002i]
+	via 10.0.11.0 on s1 mpls 10
+                     unicast [spine2 05:12:47.611 from 10.0.21.0] (100/?) [AS65002i]
+	via 10.0.11.0 on s1 mpls 10
+evpn mac 10.255.0.3:10 0 02:00:00:00:00:03 * unicast [spine1 05:12:48.332] * (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+                     unicast [spine2 05:12:48.332 from 10.0.21.0] (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+evpn imet 10.255.0.1:10 0 10.255.0.1  [vni10 05:12:46.503] * (120)
+evpn mac 10.255.0.1:10 0 02:00:00:00:00:01 * mpls 10  [vni10 05:12:47.587] * (120)
+evpn imet 10.255.0.2:10 0 10.255.0.2  [spine1 05:12:47.071 from 10.0.11.0] * (100) [AS65002i]
+                      [spine2 05:12:47.300 from 10.0.21.0] (100) [AS65002i]
+--- leaf1: show route table evpntab all where net.evpn_type = NET_EVPN_MAC
+BIRD 2.20.1 ready.
+Table evpntab:
+evpn mac 10.255.0.2:10 0 02:00:00:00:00:02 * unicast [spine1 05:12:47.611] * (100/?) [AS65002i]
+	via 10.0.11.0 on s1 mpls 10
+	Type: BGP univ
+	BGP.origin: IGP
+	BGP.as_path: 65100 65002
+	BGP.next_hop: 10.255.0.2
+	BGP.local_pref: 100
+	BGP.ext_community: (rt, 65000, 10) (generic, 0x30c0000, 0x8)
+	BGP.mpls_label_stack: 10
+                     unicast [spine2 05:12:47.611 from 10.0.21.0] (100/?) [AS65002i]
+	via 10.0.11.0 on s1 mpls 10
+	Type: BGP univ
+	BGP.origin: IGP
+	BGP.as_path: 65100 65002
+	BGP.next_hop: 10.255.0.2
+	BGP.local_pref: 100
+	BGP.ext_community: (rt, 65000, 10) (generic, 0x30c0000, 0x8)
+	BGP.mpls_label_stack: 10
+evpn mac 10.255.0.3:10 0 02:00:00:00:00:03 * unicast [spine1 05:12:48.331] * (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+	Type: BGP univ
+	BGP.origin: IGP
+	BGP.as_path: 65100 65003
+	BGP.next_hop: 10.255.0.3
+	BGP.local_pref: 100
+	BGP.ext_community: (rt, 65000, 10) (generic, 0x30c0000, 0x8)
+	BGP.mpls_label_stack: 10
+                     unicast [spine2 05:12:48.331 from 10.0.21.0] (100/?) [AS65003i]
+	via 10.0.11.0 on s1 mpls 10
+	Type: BGP univ
+	BGP.origin: IGP
+	BGP.as_path: 65100 65003
+	BGP.next_hop: 10.255.0.3
+	BGP.local_pref: 100
+	BGP.ext_community: (rt, 65000, 10) (generic, 0x30c0000, 0x8)
+	BGP.mpls_label_stack: 10
+evpn mac 10.255.0.1:10 0 02:00:00:00:00:01 * mpls 10  [vni10 05:12:47.587] * (120)
+	Type: EVPN univ
+	mpls_label: 10
+	BGP.next_hop: 10.255.0.1
+	BGP.ext_community: (generic, 0x30c0000, 0x8) (rt, 65000, 10)
+	BGP.mpls_label_stack: 10
+--- leaf1: show route table ethtab
+BIRD 2.20.1 ready.
+Table ethtab:
+00:00:00:00:00:00 mpls 10 unicast [vni10 05:12:47.071] * (80)
+	via 10.255.0.2 on vxlan10 mpls 10
+                     unicast [vni10 05:12:47.299] (80)
+	via 10.255.0.3 on vxlan10 mpls 10
+02:00:00:00:00:03 mpls 10 unicast [vni10 05:12:48.331] * (80)
+	via 10.255.0.3 on vxlan10 mpls 10
+02:00:00:00:00:02 mpls 10 unicast [vni10 05:12:47.611] * (80)
+	via 10.255.0.2 on vxlan10 mpls 10
+02:00:00:00:00:01    unicast [br10 05:12:47.587] * D (0)
+	dev host
+--- fdb leaf1
+02:00:00:00:00:03 vlan 1 extern_learn master br10 
+02:00:00:00:00:03 extern_learn master br10 
+02:00:00:00:00:02 vlan 1 extern_learn master br10 
+02:00:00:00:00:02 extern_learn master br10 
+12:7d:22:ca:aa:cd vlan 1 master br10 permanent
+12:7d:22:ca:aa:cd master br10 permanent
+00:00:00:00:00:00 dst 10.255.0.2 self extern_learn permanent
+00:00:00:00:00:00 dst 10.255.0.3 self extern_learn permanent
+02:00:00:00:00:03 dst 10.255.0.3 self extern_learn permanent
+02:00:00:00:00:02 dst 10.255.0.2 self extern_learn permanent
+02:00:00:00:00:01 master br10 
+3e:e9:1e:b8:86:b9 vlan 1 master br10 permanent
+3e:e9:1e:b8:86:b9 master br10 permanent
+33:33:00:00:00:01 self permanent
+01:00:5e:00:00:01 self permanent
+10.0.11.0/31 dev s1 proto kernel scope link src 10.0.11.1 
+10.0.21.0/31 dev s2 proto kernel scope link src 10.0.21.1 
+10.255.0.2 proto bird metric 32 
+	nexthop via 10.0.11.0 dev s1 weight 1 
+	nexthop via 10.0.21.0 dev s2 weight 1 
+10.255.0.3 proto bird metric 32 
+	nexthop via 10.0.11.0 dev s1 weight 1 
+	nexthop via 10.0.21.0 dev s2 weight 1 
+10.255.1.1 via 10.0.11.0 dev s1 proto bird metric 32 
+10.255.1.2 via 10.0.21.0 dev s2 proto bird metric 32 
+               total        used        free      shared  buff/cache   available
+Mem:           97688       72344       23500          72       59092       25344
+Swap:              0           0           0
+[15.8 s wall]

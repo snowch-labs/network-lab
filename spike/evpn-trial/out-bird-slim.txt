@@ -1,0 +1,54 @@
+W: Download is performed unsandboxed as root as file 'bird2_2.20.1-1.dsc' couldn't be accessed by user '_apt'. - pkgAcquire::Run (13: Permission denied)
+adapt_version_script
+disable_flaky_tests
+series
+configure.ac:134: warning: The macro `AC_PROG_CC_C99' is obsolete.
+configure.ac:134: You should run autoupdate.
+./lib/autoconf/c.m4:1659: AC_PROG_CC_C99 is expanded from...
+configure.ac:134: the top level
+checking for library containing tgetent... -ltinfo
+checking for readline/readline.h... yes
+checking for readline/history.h... yes
+checking for library containing rl_callback_read_char... -lreadline
+checking for rl_crlf in -lreadline... yes
+checking for rl_ding in -lreadline... yes
+configure: creating ./config.status
+config.status: creating Makefile
+config.status: creating obj/sysdep/autoconf.h
+
+BIRD was configured with the following options:
+        Source directory:	.
+        Object directory:	obj
+        Iproute2 directory:	/etc/iproute2
+        System configuration:	./sysdep/cf/linux.h
+        Debugging:		no
+        Compact tries:		no
+        POSIX threads:		yes
+        Routing protocols:	bgp bridge evpn l3vpn ospf static pipe
+        LibSSH support in RPKI:	no
+        Kernel MPLS support:	yes
+        Client:			yes
+total 1048
+-rwxr-xr-x 1 root root 1012104 Dec 29 09:45 bird
+-rwxr-xr-x 1 root root   28412 Dec 29 09:45 birdc
+-rwxr-xr-x 1 root root   28348 Dec 29 09:45 birdcl
+bird:
+	linux-gate.so.1 (0xf7f54000)
+	libc.so.6 => /lib/i386-linux-gnu/libc.so.6 (0xf7c26000)
+	/lib/ld-linux.so.2 (0xf7f56000)
+birdc:
+	linux-gate.so.1 (0xf7ef5000)
+	libreadline.so.8 => /lib/i386-linux-gnu/libreadline.so.8 (0xf7e8f000)
+	libtinfo.so.6 => /lib/i386-linux-gnu/libtinfo.so.6 (0xf7e64000)
+	libc.so.6 => /lib/i386-linux-gnu/libc.so.6 (0xf7c3c000)
+	/lib/ld-linux.so.2 (0xf7ef7000)
+birdcl:
+	linux-gate.so.1 (0xf7ef6000)
+	libc.so.6 => /lib/i386-linux-gnu/libc.so.6 (0xf7cbb000)
+	/lib/ld-linux.so.2 (0xf7ef8000)
+398403
+331820
+10919
+9296
+9878
+8396
