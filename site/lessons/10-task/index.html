@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task Write a firewall for a small server · Chapter 10 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=b50538198b63">
+<link rel="stylesheet" href="../../shell/app-status.css?v=b50538198b63">
+<link rel="stylesheet" href="../../network-lab.css?v=b50538198b63">
+<script src="../../theme.js?v=b50538198b63"></script>
+<script src="../machine/libv86.js?v=b50538198b63"></script>
+<script type="module" src="lesson.mjs?v=b50538198b63"></script>
+<script type="module" src="../../app.mjs?v=b50538198b63"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/firewalls/">Chapter 10: Firewalls</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="firewalls-task">
+<h1 aria-describedby="lesson-place">Task Write a firewall for a small server</h1>
+<div class="intro">
+<p>A small server for a bus company. Its firewall has been begun: there is a table <em>guard</em> with the list <em>incoming</em>. It drops everything, except what the server sends to itself. The rest is for you to write.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The office with the server, and two hosts outside</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 412" role="img" aria-label="The admin with 10.7.1.10 and the server with 10.7.1.80 are on the office's network. r1 has 10.7.1.1 there, and 10.7.2.1 on a line with an MTU of 1300 to r2. r2 has 10.7.2.2 there, and 10.7.3.1 on the network outside. The visitor has 10.7.3.50 and the stranger has 10.7.3.66 outside."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><line class="net-wire" x1="206" y1="58" x2="206" y2="100"/><line class="net-wire" x1="206" y1="190" x2="206" y2="232"/><line class="net-wire" x1="206" y1="322" x2="206" y2="342"/><line class="net-wire" x1="104" y1="356" x2="172" y2="356"/><line class="net-wire" x1="240" y1="356" x2="308" y2="356"/><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">office</text><rect class="net-switch" x="172" y="342" width="68" height="28" rx="14"/><text class="net-label" x="206" y="361" text-anchor="middle">outside</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">admin</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.80</text><rect class="net-box" x="160" y="100" width="92" height="40" rx="8"/><text class="net-name" x="206" y="126" text-anchor="middle">r1</text><text class="net-addr" x="206" y="164" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="184" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="160" y="232" width="92" height="40" rx="8"/><text class="net-name" x="206" y="258" text-anchor="middle">r2</text><text class="net-addr" x="206" y="296" text-anchor="middle">10.7.2.2</text><text class="net-addr" x="206" y="316" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="12" y="336" width="92" height="40" rx="8"/><text class="net-name" x="58" y="362" text-anchor="middle">visitor</text><text class="net-addr" x="58" y="400" text-anchor="middle">10.7.3.50</text><rect class="net-box" x="308" y="336" width="92" height="40" rx="8"/><text class="net-name" x="354" y="362" text-anchor="middle">stranger</text><text class="net-addr" x="354" y="400" text-anchor="middle">10.7.3.66</text><text class="net-label" x="216" y="214" text-anchor="start">line, MTU 1300</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: the rules</h2>
+<ul data-fix-goal>
+<li><strong>Everybody</strong> may ping the server, and gets its pages at port 80. One of these pages is long: the timetable, <code>times.txt</code>.</li>
+<li><strong>The admin</strong> alone gets the page at port 8080.</li>
+<li><strong>The stranger</strong> has tried to break in. The server drops everything from this address.</li>
+<li><strong>The server</strong> gets answers when it asks others. The visitor has a page that it can ask for.</li>
+<li><strong>Nothing else</strong> gets in. Somebody forgot a test page at port 8000, for example.</li>
+</ul>
+<p><strong>Done when:</strong> all of this is so. On the visitor, this prints the timetable down to <em>This is the last line.</em></p><pre class="code-block code-form">wget -qO - 10.7.1.80/times.txt</pre><p>On the server, this prints <em>News of the day.</em></p><pre class="code-block code-form">wget -qO - 10.7.3.50</pre><p>On the admin, this prints <em>For the admin only.</em></p><pre class="code-block code-form">wget -qO - 10.7.1.80:8080</pre><p>Change only the list on the server. If wget prints nothing and does not end, choose <strong>Stop</strong>. If you want to begin again, choose <strong>Reset network</strong>.</p>
+<h3>Where to look</h3>
+<ul>
+<li>A rule for a port: <a href="../10-1/">10.1 A firewall on the way</a></li>
+<li>A rule for an address and a port, and the order of rules: <a href="../10-2/">10.2 Two rules for one host</a></li>
+<li>Answers: <a href="../10-3/">10.3 An office that lets nobody in</a></li>
+<li>Pings: <a href="../10-4/">10.4 Only what is on the list</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Write the rules">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find an option in the manual</h2>
+<p>A server keeps its rules in a file, so that they come back after a restart. On Debian, the file is <code>/etc/nftables.conf</code>. With the option <code>-f</code> and the name of a file, nft reads the rules in it and puts them in place.</p>
+<p>Somebody has written a new file for this server, <code>/etc/nftables.d/new.conf</code>, and has made a mistake in it. You want nft to look through the file and to tell you about mistakes, but to change no rule.</p>
+<p><strong>Which option do you give nft as well?</strong> Type it as the manual writes it.</p>
+<p>The answer is in the manual page for nft, under <code>OPTIONS</code>:</p>
+<pre class="code-block code-form">man nft</pre>
+<form class="term-form"><label for="question-word">The option</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the option</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 10 done.</strong> You wrote a firewall that lets in what a server needs, and drops the rest.</p><a class="button primary" href="../../chapters/firewalls/">Back to Chapter 10</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"nft.8","anchor":"rules","note":"nft add rule and nft insert rule put a rule into a list, and nft delete rule takes one away."},{"page":"nft.8","anchor":"options","note":"The option that part 2 asks for stands in this section."},{"page":"nft.8","anchor":"ruleset","note":"nft list ruleset shows all rules on this host."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../10-4/">10.4 Only what is on the list</a><a rel="next" href="../../chapters/firewalls/">Chapter 10 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

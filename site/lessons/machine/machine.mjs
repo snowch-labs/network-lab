@@ -7,7 +7,7 @@
 export const machine = {
   base: new URL('./', import.meta.url),
   // The size of lab.bin.gz, for the download's progress.
-  bytes: 35422468,
+  bytes: 35502762,
   start: 'first-loopback',
 };
 export const EXAMPLE = ['first-loopback', 'the network of the example'];
