@@ -28,7 +28,7 @@ mountLesson({
       if (!ok['line-down-is-as-fast']) return line('r2', 'eth0');
       if (!ok['line-up-is-as-fast']) return line('r1', 'eth1');
       if (ok['full-queue-is-too-short']) return '<p>On r2, there is almost no room left at <code>eth0</code>: a packet that has to wait is dropped. Let 10 packets wait.</p>';
-      if (ok['full-queue-was-changed']) return '<p>This is the right queue, and it is shorter now. But more than 10 packets can still wait at <code>eth0</code> of r2.</p>';
+      if (ok['full-queue-was-changed']) return '<p>This is the right queue, and it is shorter now. But more than 10 packets can still wait at <code>eth0</code> of r2. Set the limit to 10.</p>';
       if (!ok['full-queue-is-short'] && ok['empty-queue-is-short'] && wrong < 3) return '<p>You have changed the queue on r1. Was anything waiting in it? The file comes from the server. Which router sends it over the line?</p>';
       if (!ok['full-queue-is-short'] && wrong < 3) return '<p>Compare <em>backlog</em> at the two ends of the line: <code>eth1</code> on r1, and <code>eth0</code> on r2. At one of them, hardly anything waits.</p>';
       if (!ok['full-queue-is-short']) return '<p>The file goes from the server over r2 to the shop. So its packets wait on r2, at <code>eth0</code>. Set the limit there to 10.</p>';

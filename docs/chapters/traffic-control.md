@@ -209,7 +209,7 @@ Hints:
 | `line-down-is-as-fast` fails | On r2, `eth0` does not say *rate 2Mbit* any more. The line itself carries 2 Mbit per second, so this has to stay. Set it again, together with the limit, or choose **Reset network**. |
 | `line-up-is-as-fast` fails | The same for r1 and `eth1`. |
 | `full-queue-is-too-short` passes | On r2, there is almost no room left at `eth0`: a packet that has to wait is dropped. Let 10 packets wait. |
-| `full-queue-was-changed` passes | This is the right queue, and it is shorter now. But more than 10 packets can still wait at `eth0` of r2. |
+| `full-queue-was-changed` passes | This is the right queue, and it is shorter now. But more than 10 packets can still wait at `eth0` of r2. Set the limit to 10. |
 | `full-queue-is-short` fails, `empty-queue-is-short` passes, first or second wrong check | You have changed the queue on r1. Was anything waiting in it? The file comes from the server. Which router sends it over the line? |
 | `full-queue-is-short` fails, first or second wrong check | Compare *backlog* at the two ends of the line: `eth1` on r1, and `eth0` on r2. At one of them, hardly anything waits. |
 | `full-queue-is-short` fails, later wrong checks | The file goes from the server over r2 to the shop. So its packets wait on r2, at `eth0`. Set the limit there to 10. |
@@ -522,13 +522,13 @@ rtt min/avg/max/mdev = 220.801/319.511/399.800/52.063 ms, pipe 2
 >
 > **Only once.** netem holds the ping when it leaves the pc. The reply leaves the server at once. For a line that is slow both ways, both ends need a setting, as with the loss in 14.1.
 >
-> **One command can hold it all.** Delay, loss and rate can stand in any order. Only the jitter has to come straight after the delay:
+> **One command can hold it all.** Delay, loss and the rate from 25.1 can stand in any order. Only the jitter has to come straight after the delay:
 >
 > ```sh
 > tc qdisc replace dev eth0 root netem delay 300ms 100ms loss 20%
 > ```
 >
-> The word `rate` from 25.1 can stand there too. When you set netem again, name everything that you want. A delay or a loss that you leave out is gone. A rate stays until you take the setting away with `tc qdisc del`.
+> When you set netem again, name everything that you want. A delay or a loss that you leave out is gone. A rate stays until you take the setting away with `tc qdisc del`.
 >
 > **Who needs this?** Everybody who writes programs for bad lines. On a good line, nobody notices that a program cannot cope with waiting.
 >
@@ -731,7 +731,7 @@ Answer (shown after three wrong checks):
 > tc qdisc replace dev eth0 root netem delay 40ms 10ms loss 1% rate 4mbit
 > ```
 >
-> If something is set at `eth1` of the mast or on the server, choose **Reset network** first.
+> If anything else is set, choose **Reset network** first.
 
 **Part 2: find a word in the manual**
 

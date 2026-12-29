@@ -42,7 +42,7 @@ mountTask({
       if (!ok['phone-has-netem'] && !ok['mast-has-netem'] && !ok['phone-has-tbf'] && !ok['mast-has-tbf']) return '<p>netem is at neither end of the radio link yet. Begin with the phone: what it sends leaves at <code>eth0</code>.</p>';
       return end(ok, 'phone', 1) || end(ok, 'mast', 4) || `<p>Both settings are right, but the pings did not show it. Choose <strong>Check</strong> once more. If that does not help, ${RESET}.</p>`;
     },
-    answer: `<p>On the phone:</p>${block('tc qdisc replace dev eth0 root netem delay 40ms 10ms loss 1% rate 1mbit')}<p>On the mast:</p>${block('tc qdisc replace dev eth0 root netem delay 40ms 10ms loss 1% rate 4mbit')}<p>If something is set at <code>eth1</code> of the mast or on the server, choose <strong>Reset network</strong> first.</p>`,
+    answer: `<p>On the phone:</p>${block('tc qdisc replace dev eth0 root netem delay 40ms 10ms loss 1% rate 1mbit')}<p>On the mast:</p>${block('tc qdisc replace dev eth0 root netem delay 40ms 10ms loss 1% rate 4mbit')}<p>If anything else is set, choose <strong>Reset network</strong> first.</p>`,
     passed: 'The link is slow, late and loses packets, in both directions.',
   },
   question: {

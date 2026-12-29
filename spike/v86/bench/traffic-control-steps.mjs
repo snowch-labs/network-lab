@@ -82,7 +82,7 @@ export const sections = {
   ],
   "25.3-fix": [
     up("tc-test-line", "shortest-and-longest"), checks(T), on("tester", "ping -c 15 -i 0.3 10.7.7.10", between(0, 380)), on("r1", "tc qdisc show", /dev eth1 root refcnt 2 limit 1000 delay 100ms  200ms *$/),
-    ...everywhere(["tester", "r1", "server"], ["ping -c 15 -i 0.3 10.0.4.20", "ping -c 15 -i 0.02 10.0.4.20", netem("eth0", "delay 300ms"), "ping -c 5 10.0.4.20", netem("eth0", "delay 300ms 100ms loss 20%")]), checks(but(T, "nothing-is-lost", "hosts-are-as-before", "server-is-as-before", "no-ping-is-too-fast")),
+    ...everywhere(["tester", "r1", "server"], ["ping -c 15 -i 0.3 10.0.4.20", "ping -c 15 -i 0.02 10.0.4.20", netem("eth0", "delay 300ms"), "ping -c 5 10.0.4.20", netem("eth0", "delay 300ms 100ms loss 20%")]), checks(but(T, "nothing-is-lost", "hosts-are-as-before", "server-is-as-before", "no-ping-is-too-fast", "both-sides-have-a-delay")),
     ...["tester", "r1", "server"].flatMap(h => quiet(h, del("eth0"))), checks(T), ...quiet("r1", netem("eth1", "delay 150ms 50ms")), checks(OKT), on("tester", "ping -c 15 -i 0.3 10.7.7.10", between(100, 280)),
   ],
   "25.3-more": [
