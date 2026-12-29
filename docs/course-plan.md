@@ -563,12 +563,18 @@ cannot be called a or b, for example.
 
 ### 23. VLANs and trunks
 
+New commands: `bridge vlan`, `bridge vlan add dev INTERFACE vid NUMBER pvid untagged`, `bridge vlan del dev INTERFACE vid NUMBER` and `ip link set SWITCH type bridge vlan_filtering 1` (23.1), `tcpdump -i INTERFACE` and `bridge vlan add dev INTERFACE vid NUMBER` for a trunk (23.2), `ip link add link eth0 name eth0.10 type vlan id 10` (23.3). New words: VLAN, vid (23.1), tag, trunk (23.2), VLAN interface, router on a stick (23.3). In outputs: `PVID` and `Egress Untagged` (23.1, explained in 23.2), `vlan 10` in the table of a switch (23.1), `802.1Q (0x8100)`, `vlan 10` and `p 0` in tcpdump (23.2), `eth0.10@eth0` (23.3). The option `-statistics` of `bridge` is the answer of the task's manual question. **Online**, from [chapters/vlans.md](chapters/vlans.md).
+
+Relies on: interfaces and `ip addr add` (1.1), ping and its messages (1.2, 1.4), turning an interface on (1.3), reading a manual page (2.1), frames and `tcpdump -e` (2.2), ARP (2.3), a prefix (3.1), a switch, its ports and two switches in one box (4.1), `bridge fdb show dynamic` (4.2), broadcasts (4.3), a router and the default gateway (5.1, 5.2), *Destination Net Unreachable* (6.1), `tcpdump -i any` (9.1), `ip link add` and `ip link del` (22.2) and *File exists* (22.4). Nothing of chapters 12 to 21.
+
+Tried in the guest: a bridge filters VLANs, VLAN interfaces work, and `tcpdump -e` shows the tag, all without a new program or module. Hosts and switches have a tab each, as in chapter 4.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 23.1 Several networks on one link | A VLAN interface tags frames | A host in the wrong VLAN |
-| 23.2 A trunk carries them all | Tags in tcpdump | A trunk that drops one VLAN |
-| 23.3 Routing between VLANs | One router interface per VLAN | Missing VLAN interface on the router |
-| Task | Split an office into three VLANs | |
+| 23.1 A number for each port | A VLAN is a number on the ports of a switch. Frames stay between ports with the same number, and the hosts know nothing of it | The port of a server has the VLAN of the phones: put it in the right one, and take it out of the other |
+| 23.2 One cable between two switches | On a trunk, a frame has a tag with the number of its VLAN. The switches put it in and take it out | One end of the trunk leaves out one VLAN |
+| 23.3 A router with one cable | Between VLANs packets need a router, with an interface for each VLAN on its one cable | The router has no interface for the third VLAN |
+| Task | Split an office into three VLANs: one is done, and the learner does the other two on the switch, the trunk and the router. Then find in the manual how to see the traffic of each VLAN | |
 
 ### 24. Tunnels
 
