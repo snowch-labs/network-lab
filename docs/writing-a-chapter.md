@@ -75,6 +75,8 @@ something about the work itself, add it here in the same pull request.
 - A steps file can export `before`, and the bench then builds a network once for all its sections.
 - **IPv6 in a scenario:** the shared format knows IPv4 only, and a service's variables take no colon. Give the host a file `/etc/lab/ipv6` and the service `ipv6`, as in `scenarios/ip6-*`: one line for each
   address, route or hardware address, and one for forwarding.
+- **Where the learner traces,** set `net.ipv4.icmp_ratelimit` to 0 on every host, or a second trace soon after the first one shows stars. Where the way back is another one, set `net.ipv4.icmp_errors_use_inbound_ifaddr` to 1 on
+  the routers, or the trace shows an address that is not on the way. Leave the limit as it is where a lesson needs *Destination Net Unreachable* (see chapter 7 in the plan).
 - `lab.bin.gz` is 35 MB since chapter 8. A pull request with a new machine commits it once, at the end. The site stays under 60 MB.
 - `lab.bin.gz`, `files.sha256`, the size in `machine.mjs`, the build time in `NOTICE.txt`, `packages.txt` and `LICENCES-guest.txt` come from one build of the
   newest main. `coursesnap.mjs` prints the command for `files.sha256`.
