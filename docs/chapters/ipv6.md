@@ -1365,7 +1365,7 @@ The terminal starts on the pc.
 
 | Check | Must |
 |---|---|
-| `pc-gets-the-page`, `r1-finds-the-server`, `visitor-gets-the-page`, `server-finds-the-pc` | pass |
+| `server-finds-the-pc`, `pc-gets-the-page`, `r1-finds-the-server`, `visitor-gets-the-page` | pass |
 | `no-reply-to-pings`, `visitor-gets-no-reply`, `no-reply-with-ipv4`, `ipv4-page-works`, `list-is-there` | pass (they were right) |
 | `drops-all-icmpv6`, `drops-pings` | not needed to pass; they only choose a hint |
 
@@ -1407,7 +1407,7 @@ Why this fix step is not the example: the example's rule names a table that is n
 2. **The empty list is not shown before the guess,** but the text says that r1 translates nothing for IPv6. It has to be clear that no rule is hidden.
 3. **The network brings the table.** The learner types no braces, as in chapter 10.
 4. **The rule for IPv4 is the model** for the one that the learner writes. So the fix needs one word from the table.
-5. **Rules that let in the question but not the answer are refused.** The pc gets the page then, and the visitor does not. `server-finds-the-pc` says why.
+5. **Rules that let in the question but not the answer are refused.** The pc gets the page then, because its question tells the server where it is. But the server itself finds nobody, and `server-finds-the-pc` fails.
 6. **`packet-too-big` is in the table and not in the fix.** 7.4 and the task of chapter 10 show what happens without such a message.
 
 ---

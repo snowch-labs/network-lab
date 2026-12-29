@@ -44,7 +44,7 @@ const OLD5 = {...all(["pc-has-made-the-right-address", "pc-reaches-web", "r1-has
 const OK5 = all(Object.keys(OLD5));
 const OLD6 = {"pc-learns-the-ipv6-address": false, "pc-learns-the-ipv4-address": true, "name-leads-to-web": false, ...all(["server-runs", "web-replies-with-ipv6", "web-has-one-address"]), "file-has-the-ipv6-address": false, "file-has-the-old-address": true, "file-has-the-ipv4-address": true};
 const OK6 = but(OLD6, "pc-learns-the-ipv6-address", "name-leads-to-web", "file-has-the-ipv6-address", "file-has-the-old-address"), CONF = "/etc/dnsmasq.d/office.conf";
-const OLD7 = {...all(["pc-gets-the-page", "r1-finds-the-server", "visitor-gets-the-page", "server-finds-the-pc"], false), ...all(["no-reply-to-pings", "visitor-gets-no-reply", "no-reply-with-ipv4", "ipv4-page-works", "list-is-there", "drops-all-icmpv6"]), "drops-pings": false};
+const OLD7 = {...all(["server-finds-the-pc", "pc-gets-the-page", "r1-finds-the-server", "visitor-gets-the-page"], false), ...all(["no-reply-to-pings", "visitor-gets-no-reply", "no-reply-with-ipv4", "ipv4-page-works", "list-is-there", "drops-all-icmpv6"]), "drops-pings": false};
 const OK7 = but(OLD7, "pc-gets-the-page", "visitor-gets-the-page", "r1-finds-the-server", "server-finds-the-pc", "drops-all-icmpv6", "drops-pings");
 const NO_PINGS = "icmpv6 type echo-request drop", ALL = "meta l4proto ipv6-icmp drop", DOOR = "door entry", BAKERY = page("Welcome to the bakery.");
 const A = "2001:db8:70:a:", L = "2001:db8:70:c:", B = "2001:db8:70:b:";
@@ -203,7 +203,7 @@ export const sections = {
   "11.7-more": [
     // The right rule beside the wrong one; questions let in, but not the answers; both let in; reject; and lost rules.
     up("ip6-no-neighbours", "drops-too-much"), rule("server", `${DOOR} ${NO_PINGS}`), checks(but(OLD7, "drops-pings")), on("server", "nft insert rule inet door entry icmpv6 type nd-neighbor-solicit accept", NONE),
-    checks({...OK7, "visitor-gets-the-page": false, "server-finds-the-pc": false, "drops-all-icmpv6": true}), on("server", "nft insert rule inet door entry icmpv6 type nd-neighbor-advert accept", NONE), checks(but(OK7, "drops-all-icmpv6")),
+    checks({...OK7, "server-finds-the-pc": false, "drops-all-icmpv6": true}), on("server", "nft insert rule inet door entry icmpv6 type nd-neighbor-advert accept", NONE), checks(but(OK7, "drops-all-icmpv6")),
     on("server", "nft flush chain inet door entry", NONE), checks({...OK7, ...all(["no-reply-to-pings", "visitor-gets-no-reply", "no-reply-with-ipv4", "drops-pings"], false)}),
     rule("server", `${DOOR} icmp type echo-request drop`), rule("server", `${DOOR} icmpv6 type echo-request reject`), checks(OK7), rule("server", `${DOOR} tcp dport 80 reject`), get("pc", "[2001:db8:7:1::80]", /Connection refused$/),
     on("server", "nft delete table inet door", NONE), checks({...OK7, ...all(["no-reply-to-pings", "visitor-gets-no-reply", "no-reply-with-ipv4", "drops-pings", "list-is-there"], false)}),

@@ -140,9 +140,9 @@ checks:
     timeout: 30
     expect: {contains: "lladdr"}
   server-finds-the-pc:
-    description: the server gets an answer when it asks itself for the hardware address of the pc
+    description: the server gets an answer when it asks itself for the hardware address of the pc. This check comes first and waits until the last question is over, because the pc learns from each question
     host: server
-    run: ip -6 neigh flush dev eth0; ping -c 1 -W 1 2001:db8:7:1::10 >/dev/null; ip -6 neigh show 2001:db8:7:1::10
+    run: ip -6 neigh flush dev eth0; ping -c 1 -W $((3 * LAB_TIMEOUT_SCALE)) 2001:db8:7:1::10 >/dev/null; ip -6 neigh show 2001:db8:7:1::10
     timeout: 30
     expect: {contains: "lladdr"}
   no-reply-with-ipv4:
