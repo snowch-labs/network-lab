@@ -240,13 +240,13 @@ checks:
   web2-is-taken-out:
     description: web2 does not have the shared address. Waits only when its watch asks for a page
     host: web2
-    run: 'n=1; grep -qE "^(curl|wget) " /etc/watch/question && n=20; for i in $(seq $n); do [ -z "$(ip -4 -o addr show dev lo | grep "inet 10[.]7[.]50[.]1/")" ] && exit 0; sleep 0.5; done; exit 1'
+    run: 'n=1; grep -qE "(curl|wget) " /etc/watch/question && n=20; for i in $(seq $n); do [ -z "$(ip -4 -o addr show dev lo | grep "inet 10[.]7[.]50[.]1/")" ] && exit 0; sleep 0.5; done; exit 1'
     timeout: 40
     expect: {status: 0}
   web2-asks-for-its-page:
     description: the watch on web2 asks for the page of web2 itself
     host: web2
-    run: 'grep -v "^ *$" /etc/watch/question | grep -qvE "^(curl|wget)( .*)? (http://)?(10[.]7[.]1[.]12|127[.]0[.]0[.]1|localhost)(:80)?/?( .*)?$" && exit 1; grep -qE "^(curl|wget) " /etc/watch/question'
+    run: 'grep -v "^ *$" /etc/watch/question | grep -qvE "^(timeout [0-9.]+ )?(curl|wget)( .*)? (http://)?(10[.]7[.]1[.]12|127[.]0[.]0[.]1|localhost)(:80)?(/[^ ]*)?( .*)?$" && exit 1; grep -qE "(curl|wget) " /etc/watch/question'
     timeout: 20
     expect: {status: 0}
   every-visitor-gets-a-page:

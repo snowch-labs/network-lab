@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "e68c72e3e8fdd8b4ec3cfb6caa09155abec8f3dccb2be4eb1d72e5a63316ecda",
+ "id": "8b47c26d214d0283b26c41d877d18d41e6a80ef9182bb85f03b696b5529029be",
  "runtime": null,
- "bytes": 51987724,
+ "bytes": 53259392,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -58,6 +58,11 @@
    "path": "chapters/ipv6/index.html",
    "bytes": 5589,
    "sha256": "9561bf073b26a3500497992e8dc03ab1e61a85e9340530687766182c2bdb5bd2"
+  },
+  {
+   "path": "chapters/load-balancing/index.html",
+   "bytes": 4541,
+   "sha256": "c05936e5a0b6595c085f73f3733aefc7532617f6b34104d59c2e3dc183bf6ead"
   },
   {
    "path": "chapters/namespaces/index.html",
@@ -117,7 +122,7 @@
   {
    "path": "course.json",
    "bytes": 43,
-   "sha256": "e4354dd6f5f5cf2b3b6de196b2d7c8257643706c05294863f0eedae3f498f659"
+   "sha256": "51a333455b4953a2d6e7097b136d23938254c61115c687347e481b0303662e86"
   },
   {
    "path": "home.mjs",
@@ -136,8 +141,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 23296,
-   "sha256": "8517f64b798b60db98e49ea369aadbec99945c67862a1b6fe36773a7be27f760"
+   "bytes": 23808,
+   "sha256": "396bdb7777124ffc07fe9e70176a74d89cbe8f49fb60ceafcedb3b474b07faec"
   },
   {
    "path": "lab.mjs",
@@ -770,6 +775,46 @@
    "sha256": "49e890d9a5a1d0759a02757f3e08de7dea21c5b6665d355d364987ed43fc528a"
   },
   {
+   "path": "lessons/29-1/index.html",
+   "bytes": 19267,
+   "sha256": "05514427e44b113bdbc52aa5e57b6acc21addee87c6b00d2ad42adc8daf59497"
+  },
+  {
+   "path": "lessons/29-1/lesson.mjs",
+   "bytes": 4482,
+   "sha256": "7163a7d8dd34f962883a47e9eba533a64bb449de4cbd8acf798a3a9b1214d877"
+  },
+  {
+   "path": "lessons/29-2/index.html",
+   "bytes": 18846,
+   "sha256": "b1687e560c1062d1ae16666d2542efc5d03b4778bdb650a5c18b242d46274ec1"
+  },
+  {
+   "path": "lessons/29-2/lesson.mjs",
+   "bytes": 4515,
+   "sha256": "326040fe86487beafb7b673a196258de39afb2677461d000829036f2cb7dc382"
+  },
+  {
+   "path": "lessons/29-3/index.html",
+   "bytes": 17598,
+   "sha256": "c8cbcabece60e0e956f60b5a0aa4ec1b758a6916ac6c1d9677c427970b10c992"
+  },
+  {
+   "path": "lessons/29-3/lesson.mjs",
+   "bytes": 4432,
+   "sha256": "3affa1bb2d28017bf09e168d2271c0f767859b5a612bdbbc053772c0863377e4"
+  },
+  {
+   "path": "lessons/29-task/index.html",
+   "bytes": 9984,
+   "sha256": "fef6f6869d006200a7d90191c41f219efc6f719d86efa4e5882293f64744e272"
+  },
+  {
+   "path": "lessons/29-task/lesson.mjs",
+   "bytes": 8730,
+   "sha256": "d3f195192af5249fbf4ee5700b6f8f62312279a6cd1b5fb81ea5314378678feb"
+  },
+  {
    "path": "lessons/3-1/index.html",
    "bytes": 14636,
    "sha256": "6a06231aeba347f8b6a7125af5dee64d1a90d5cd31b4e4aed028a9f05114fbc1"
@@ -1186,23 +1231,23 @@
   },
   {
    "path": "manuals/LICENCES.md",
-   "bytes": 20994,
-   "sha256": "e8209e3ef1f55c735a7478e3d4bc956bd74cc578ed7b7ac3d31b7a5c6218a36e"
+   "bytes": 22914,
+   "sha256": "088a52ec34327a839f9a969f0144277afec858cc86ccf600313b1613b585de05"
   },
   {
    "path": "manuals/NOTICE.md",
-   "bytes": 15443,
-   "sha256": "5a295f7022de20ed53035c2ee3674e8a5e0b3b3d882e6b55934a94cce47059f0"
+   "bytes": 18128,
+   "sha256": "b8dd9304b473c4a10ee6e8e780833f5847ef7cc332490d90766042997a16e153"
   },
   {
    "path": "manuals/index.html",
-   "bytes": 7372,
-   "sha256": "f5c8f82d050b8e2ec82b586a98beb31eab457b793118f33a931e55cd29ce0ce3"
+   "bytes": 8074,
+   "sha256": "18c06b739e0251e5a561a36fd89ff2da02f79cf9f268754c5c3895eeaf0c9c80"
   },
   {
    "path": "manuals/index.json",
-   "bytes": 249798,
-   "sha256": "59d753fd3c72c4f6af4423a0fc5966f725a6f9449a64bcf8babcf93f1c7675b8"
+   "bytes": 308946,
+   "sha256": "3abc6c74c95a25877f8b1769d22c23f99714afb31fd03afc188b2b15420fb14b"
   },
   {
    "path": "manuals/licences/BSD-4-Clause-Shortened-libpcap.txt",
@@ -1240,6 +1285,11 @@
    "sha256": "d3d6ed2a709a8b82c04a556fc93654a7d4f40d53724d8fdac0ea69aff7087c1e"
   },
   {
+   "path": "manuals/licences/curl-COPYING.txt",
+   "bytes": 1088,
+   "sha256": "b1d7feb949ea5023552029fbe0bf5db4f23c2f85e9b8e51e18536f0ecbf9c524"
+  },
+  {
    "path": "manuals/licences/debian/bind9_9.18.49-1~deb12u3.copyright.txt",
    "bytes": 8776,
    "sha256": "fdc344548623105885017a34801922e376d919ae1c13f2ebc31096898a3fd5fa"
@@ -1248,6 +1298,11 @@
    "path": "manuals/licences/debian/bird2_2.0.12-7.copyright.txt",
    "bytes": 3583,
    "sha256": "b50112cb50c471812931ccbdde439563e38f303a37d99093697637e89b1dab6c"
+  },
+  {
+   "path": "manuals/licences/debian/curl_7.88.1-10+deb12u15.copyright.txt",
+   "bytes": 21749,
+   "sha256": "a7c131b21e6e73b3b085a7d9f1637b68f5f92b832cc6f462e0c978fbe7841ccb"
   },
   {
    "path": "manuals/licences/debian/dnsmasq_2.90-4~deb12u2.copyright.txt",
@@ -1310,9 +1365,19 @@
    "sha256": "b5498c0fcbc1365229d6b0be883e2827c3b0444577fb83ff8cae35a7808610a4"
   },
   {
+   "path": "manuals/licences/debian/nginx_1.22.1-9+deb12u12.copyright.txt",
+   "bytes": 10032,
+   "sha256": "d5458f44f9e2ace963f1d51ab9ecc0d11acdb49b715b73b4d48f11d5f906e052"
+  },
+  {
    "path": "manuals/licences/debian/openssh_9.2p1-2+deb12u10.copyright.txt",
    "bytes": 10941,
    "sha256": "b6be93136b065505bf4fa315914a8c31c2a07865e7b5152dc1cbca324d86c860"
+  },
+  {
+   "path": "manuals/licences/debian/openssl_3.0.22-1~deb12u2.copyright.txt",
+   "bytes": 2543,
+   "sha256": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35"
   },
   {
    "path": "manuals/licences/debian/procps_4.0.2-3.copyright.txt",
@@ -1323,6 +1388,11 @@
    "path": "manuals/licences/debian/tcpdump_4.99.3-1.copyright.txt",
    "bytes": 6257,
    "sha256": "3e640f444358d031690de4c8fb040fb866386460dd9c51f3ffb875bbfb2342e2"
+  },
+  {
+   "path": "manuals/licences/debian/tinyproxy_1.11.1-2.1+deb12u1.copyright.txt",
+   "bytes": 1829,
+   "sha256": "5cf20178be088223e0bbd57485c594af8bf496a3c65a8ed2e1519548b56d0126"
   },
   {
    "path": "manuals/licences/debian/traceroute_2.1.2-1.copyright.txt",
@@ -1370,6 +1440,11 @@
    "sha256": "05c30446ba738934b3f1efa965b454c122ca26cc4b268e5ae6843f58ccd1b16d"
   },
   {
+   "path": "manuals/licences/openssl-LICENSE.txt",
+   "bytes": 10175,
+   "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+  },
+  {
    "path": "manuals/licences/unbound-LICENSE.txt",
    "bytes": 1498,
    "sha256": "8eb9a16cbfb8703090bbfa3a2028fd46bb351509a2f90dc1001e51fbe6fd45db"
@@ -1388,6 +1463,11 @@
    "path": "manuals/pages/bridge.8.html",
    "bytes": 54386,
    "sha256": "ff0702b24b4b1fd8093541f2a2dec39d111de1027693fec67011e902b2214b79"
+  },
+  {
+   "path": "manuals/pages/curl.1.html",
+   "bytes": 277189,
+   "sha256": "f30d4d6befd4c0c3bdefb16a0e9e13f51f053683c30bb77401ec66c42205f469"
   },
   {
    "path": "manuals/pages/dhclient.8.html",
@@ -1495,9 +1575,34 @@
    "sha256": "48c017217c010d4da3f7fccafc57a6eb7f17c419cba5d9afc4b9493da647be2b"
   },
   {
+   "path": "manuals/pages/nginx.8.html",
+   "bytes": 11549,
+   "sha256": "2f2e2f31973647e20e98a8981660aedf51f62e961837346083dd97ddddf53b8c"
+  },
+  {
    "path": "manuals/pages/nsenter.1.html",
    "bytes": 16015,
    "sha256": "600ef37506c2e56b06dad92bbbd283e3129b576b7c0de37dbbaf32cab803526e"
+  },
+  {
+   "path": "manuals/pages/openssl-ecparam.1.html",
+   "bytes": 9328,
+   "sha256": "ef08ca97be961e178410a5726af51076493bf5942cb73c5c68911fe44d20646f"
+  },
+  {
+   "path": "manuals/pages/openssl-req.1.html",
+   "bytes": 36059,
+   "sha256": "2a9548ed3e3ccb80819278e7d9e94ea048049283578f395dd3e8763e95bb8efb"
+  },
+  {
+   "path": "manuals/pages/openssl-s_client.1.html",
+   "bytes": 49672,
+   "sha256": "da642144afcdc42943e9725e4c8de292858400d6581c50f326b9d71ec66b7f9c"
+  },
+  {
+   "path": "manuals/pages/openssl-x509.1.html",
+   "bytes": 34197,
+   "sha256": "00e319179f300c26abbf5dabe224b3c5f7e90b700bcd4ae4dd1d1f23e1fa977b"
   },
   {
    "path": "manuals/pages/packet.7.html",
@@ -1575,6 +1680,11 @@
    "sha256": "7885512c98efc748d2aa6fc8b137c69f5753fc00ea0a06216dadaa4515563cb7"
   },
   {
+   "path": "manuals/pages/tinyproxy.8.html",
+   "bytes": 7968,
+   "sha256": "2a4a9ffa5122ff2235d0896f169aa3dd58476da2027765adb2117fddb65d9104"
+  },
+  {
    "path": "manuals/pages/tracepath.8.html",
    "bytes": 7312,
    "sha256": "16afaccce9924f42e609682761945aabacea28521017ab5ad893d28a3e6a9728"
@@ -1606,8 +1716,8 @@
   },
   {
    "path": "manuals/search.json",
-   "bytes": 492381,
-   "sha256": "c7dcc6035a98bd4d912764064acf983fcfbf73102190e0c80e3d21176b96657e"
+   "bytes": 624496,
+   "sha256": "61251db487f85649d8b7d977db916986476e5b0b4126a6dd87f3de01c78a1b37"
   },
   {
    "path": "manuals/source/bind9-9.18.49-1~deb12u3/installed/usr/share/man/man1/dig.1",
@@ -1628,6 +1738,11 @@
    "path": "manuals/source/bird2-2.0.12-7/upstream/debian/bird.xml",
    "bytes": 12100,
    "sha256": "dd146e057999fb7c20f151d47a412d11865e3d4139baed4188955827d3ef899e"
+  },
+  {
+   "path": "manuals/source/curl-7.88.1-10+deb12u15/installed/usr/share/man/man1/curl.1",
+   "bytes": 211921,
+   "sha256": "3c250e7e82d2bd4c3219c4b86ca7b373bef2f506d68764867fd759dbb77de8f2"
   },
   {
    "path": "manuals/source/dnsmasq-2.90-4~deb12u2/installed/usr/share/man/man8/dnsmasq.8",
@@ -1885,6 +2000,16 @@
    "sha256": "0f8630a45b362bb234a6cf31ea957f748223ff3dde4e205e59fbeddc4af3a063"
   },
   {
+   "path": "manuals/source/nginx-1.22.1-9+deb12u12/installed/usr/share/man/man8/nginx.8",
+   "bytes": 5484,
+   "sha256": "fe5ffb82662c7be66b8b1bb574a67b92603d4244474ef3af0d4ab5a8ec260074"
+  },
+  {
+   "path": "manuals/source/nginx-1.22.1-9+deb12u12/upstream/man/nginx.8",
+   "bytes": 5480,
+   "sha256": "479e85c696763af81a3b938a8545db1ab86ac802f78c703f35d5ef17f99217b8"
+  },
+  {
    "path": "manuals/source/openssh-9.2p1-2+deb12u10/installed/usr/share/man/man1/ssh.1",
    "bytes": 48197,
    "sha256": "f957252d1e2c24960c04ebd4b9e8b68347c1a7f5ee76ab1804b9d4be3859efd8"
@@ -1893,6 +2018,46 @@
    "path": "manuals/source/openssh-9.2p1-2+deb12u10/upstream/ssh.1",
    "bytes": 48189,
    "sha256": "2887fbd3f386316eab702dd562c23d3e2d31ae7b826132f36ae6af1fc45aac0e"
+  },
+  {
+   "path": "manuals/source/openssl-3.0.22-1~deb12u2/installed/usr/share/man/man1/openssl-ecparam.1ssl",
+   "bytes": 10611,
+   "sha256": "2fde76431abacf95da57c647980a8c6c3606159a008efb2e286bd1b159048530"
+  },
+  {
+   "path": "manuals/source/openssl-3.0.22-1~deb12u2/installed/usr/share/man/man1/openssl-req.1ssl",
+   "bytes": 34674,
+   "sha256": "4564990cabd879b3c234de4f2d9a4312135fe5de4aed66440fa75ba6099a3024"
+  },
+  {
+   "path": "manuals/source/openssl-3.0.22-1~deb12u2/installed/usr/share/man/man1/openssl-s_client.1ssl",
+   "bytes": 49486,
+   "sha256": "4515845f7eb7b10bea915da681d07b73653102ee5e31bb7a22bd95c4adb3984e"
+  },
+  {
+   "path": "manuals/source/openssl-3.0.22-1~deb12u2/installed/usr/share/man/man1/openssl-x509.1ssl",
+   "bytes": 32748,
+   "sha256": "5084d714dac0aea66db51803e1b2848704be3e05d59133651feac049bf63ccda"
+  },
+  {
+   "path": "manuals/source/openssl-3.0.22-1~deb12u2/upstream/doc/man1/openssl-ecparam.pod.in",
+   "bytes": 4992,
+   "sha256": "a0d0b9260a6e50e1cfff8b44655ef230488889cbff348564363be8a0d5a6b6f4"
+  },
+  {
+   "path": "manuals/source/openssl-3.0.22-1~deb12u2/upstream/doc/man1/openssl-req.pod.in",
+   "bytes": 25893,
+   "sha256": "bc0834f9b32677d720b2c1d7f4db4a95e28fb6d7d415eae6fc51c0afa80474cb"
+  },
+  {
+   "path": "manuals/source/openssl-3.0.22-1~deb12u2/upstream/doc/man1/openssl-s_client.pod.in",
+   "bytes": 32506,
+   "sha256": "bd774b8f53046cb27cd7ddae92d6ded37cecd8a64e327962ebe6422400176c6d"
+  },
+  {
+   "path": "manuals/source/openssl-3.0.22-1~deb12u2/upstream/doc/man1/openssl-x509.pod.in",
+   "bytes": 23212,
+   "sha256": "57e7ee1eb9d7c187b8156d6aaae8bb54f1711b6b218896180210a9d9533bde3b"
   },
   {
    "path": "manuals/source/procps-4.0.2-3/installed/usr/share/man/man5/sysctl.conf.5",
@@ -1913,6 +2078,16 @@
    "path": "manuals/source/tcpdump-4.99.3-1/upstream/tcpdump.1.in",
    "bytes": 65988,
    "sha256": "a270c0e17adc7f09d3142ffeb7fdcf79a1c24564f192df450163e80d8fef9720"
+  },
+  {
+   "path": "manuals/source/tinyproxy-1.11.1-2.1+deb12u1/installed/usr/share/man/man8/tinyproxy.8",
+   "bytes": 8448,
+   "sha256": "4f0c22b5f1983d8fffb37070f159da3b4e8e8b59d5912dbe7f9112caf05d768c"
+  },
+  {
+   "path": "manuals/source/tinyproxy-1.11.1-2.1+deb12u1/upstream/docs/man8/tinyproxy.txt.in",
+   "bytes": 3842,
+   "sha256": "2574cf6804f49700a202a1b76a6eb742c66d93eb19a2351fbfae74eb31940e49"
   },
   {
    "path": "manuals/source/traceroute-2.1.2-1/installed/usr/share/man/man1/traceroute.db.1",
@@ -2593,6 +2768,41 @@
    "path": "networks/subnets-wrong-half.tar.gz",
    "bytes": 5913,
    "sha256": "da5e9c32aac31cd513353a0ff38c7e70e3502c7d5b3b1d15118d260c991b98fb"
+  },
+  {
+   "path": "networks/svc-far-city.tar.gz",
+   "bytes": 9500,
+   "sha256": "9ae115f11207302d3898687d460702255a1305748824be4033b773d71d3bf1df"
+  },
+  {
+   "path": "networks/svc-idle-server.tar.gz",
+   "bytes": 8998,
+   "sha256": "80c896465cbe679619a29ebefaccfd39f83ddfc10f3e894ae34aaae8d3116370"
+  },
+  {
+   "path": "networks/svc-page-off.tar.gz",
+   "bytes": 7167,
+   "sha256": "64e0590a216f06409595664ca0c85637445bc1cff512c1b0ce02151107c77291"
+  },
+  {
+   "path": "networks/svc-task.tar.gz",
+   "bytes": 10433,
+   "sha256": "f4f52de7212f8f4fb12edb4560af0ca0db0328f069a2192a89c102b41625635a"
+  },
+  {
+   "path": "networks/svc-three-servers.tar.gz",
+   "bytes": 7038,
+   "sha256": "59f4e008ec00a8f0d2db82f0c677f7b377737e0523dad3d753f57f9e4b35e835"
+  },
+  {
+   "path": "networks/svc-two-cities.tar.gz",
+   "bytes": 7525,
+   "sha256": "3cb5448fe70d11027e9e601ffd4b9e2dd9cb719a61d5cca6e4bce6131bd7a08f"
+  },
+  {
+   "path": "networks/svc-wrong-question.tar.gz",
+   "bytes": 8855,
+   "sha256": "02ccd84bdf27d8ec0c225d2050886bcd8987649207db636aa3843ded5f8da3c3"
   },
   {
    "path": "networks/switch-cable-loop.tar.gz",

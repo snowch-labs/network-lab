@@ -23,7 +23,7 @@ New words: **anycast**, **load balancer** for packets, and *shared address* (29.
 Each lesson's idea in one sentence:
 
 - **29.1** Several servers can have one address when each of them announces it, and the router shares the visitors out between them.
-- **29.2** When the ways to the servers are not equally long, each router takes the shortest, so visitors get the server that is nearest to them.
+- **29.2** As long as no owner prefers another way, each router takes the shortest one, so visitors get the server that is the fewest networks away.
 - **29.3** An announcement says only that a server is there, so something on the server has to ask whether its program works.
 
 How to read this draft: quoted text (`>`) is what the learner reads. In the tables and the "Should work" lines, a command
@@ -93,7 +93,7 @@ Hello, 10.0.9.21. This is web3.
 Hello, 10.0.9.22. This is web2.
 ```
 
-> Your output can have other servers on the same lines. The shares are not equal either: with twelve visitors, chance does a lot, and with many thousands each server gets about a third.
+> Your output can have other servers on the same lines. With only twelve visitors, the shares can be very unequal. With many thousands, each server gets about a third.
 >
 > **To leaf1, three servers with one address look like three ways to one host.** On leaf1:
 >
@@ -108,7 +108,7 @@ Hello, 10.0.9.22. This is web2.
 > 	nexthop via 10.0.1.13 dev eth0 weight 1
 > ```
 >
-> The page leaves out the lines for leaf1's own networks. This is the list of 27.2, with a server at the end of each way in place of a spine. The receiver is always 10.0.50.1, so here the address of the visitor decides. The same visitor gets the same server again, as long as the list stays as it is.
+> The page leaves out the lines for leaf1's own networks. For a single address, Linux leaves out the /32. This is the list of 27.2, with a server at the end of each way in place of a spine. The receiver is always 10.0.50.1, so here the address of the visitor decides. The same visitor gets the same server again, as long as the list stays as it is.
 >
 > An address that several hosts have, and that each of them announces, is called an **anycast** address. A packet to it gets to one of them.
 >
@@ -153,6 +153,14 @@ Hello, 10.0.9.22. This is web2.
 >
 > Remember: several servers can have one address when each of them announces it, and the router shares the visitors out between them.
 
+> **What do the lines in /etc/visitors mean?** (closed on the page)
+>
+> | Words | Meaning |
+> |---|---|
+> | `interface` | The address of the visitor who asks. curl sends from this address. |
+> | `url` | What this visitor asks for. |
+> | `next` | Here the lines for the next visitor begin. |
+
 ### Try it (optional)
 
 > The lesson is done when you mend the network in the last step.
@@ -185,7 +193,7 @@ Hello, 10.0.9.22. This is web2.
 >    bird
 >    ```
 
-For the reviewer: in 1 every line is as before. In 2 there are the visitors' own addresses, and not that of leaf1. In 3 web1 and web2 share all twelve; some visitors who had web2 can have web1 now, and the other way round.
+For the reviewer: in 1 every line is as before. In 2 there are the visitors' own addresses, and not that of leaf1. In 3 web1 and web2 share all twelve; some visitors who had web2 can have web1 now.
 
 ### Fix the network and check it (scenario `svc-idle-server`, fault `no-address`)
 
@@ -236,18 +244,18 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| any of the four `-runs-bird` fails | BIRD does not run on every host any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. Then count to ten, and choose **Check** again. |
+| any of the four `-runs-bird` fails | BIRD does not run on every host any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. If that prints *syntax error*, there is a mistake in a file, so choose **Reset network**. Otherwise count to ten, and choose **Check** again. |
 | `nobody-typed-a-route-on-leaf1` fails | leaf1 has a route that somebody typed. It would stay when web3 is gone. Choose **Reset network**, and let web3 announce the address itself. |
 | `leaf1-has-no-service-address` or `visitors-have-no-service-address` fails | The shared address is on leaf1 or on visitors now. It belongs only to the servers. Choose **Reset network**, and look at the name before the line where you type. |
 | `web1-has-the-address`, `web2-has-the-address` or one of the three `-page-runs` fails | An address or a web server has changed that was right. Choose **Reset network**, and change only web3. |
-| `web3-eth0-is-as-planned` fails | eth0 of web3 does not have just its own address any more. The shared one belongs on `lo`: there BIRD finds it, and nobody on the link asks for it. If it is on eth0, take it away there. If that does not help, choose **Reset network**. |
+| `web3-eth0-is-as-planned` fails | eth0 of web3 does not have just its own address any more. The shared one belongs on `lo`, because BIRD looks only there. If it is on eth0, take it away there. If that does not help, choose **Reset network**. |
 | `web3-has-another-address` passes | web3 has an address on `lo` that is not in the plan. It needs no new one: all three servers have the same, 10.7.50.1. Take the other one away with *ip addr del*. |
-| `web3-has-another-prefix` passes | web3 has the shared address, but with another number after the slash. So it announces another network than web1 and web2. The longest prefix wins, and theirs is /32. Take yours away with *ip addr del*, and give it with /32. |
+| `web3-has-another-prefix` passes | web3 has the shared address with another number after the slash. In the plan it has /32, and the longest prefix wins. Take the other one away with *ip addr del*. If web3 does not have the one with /32 yet, add it. |
 | `web3-has-the-address` passes | web3 has the shared address now, and BIRD needs a moment to announce it. Choose **Check** again. If that does not help, choose **Reset network**. |
 | Any other result, first or second wrong check | All three servers have a session with leaf1, and only two of them announce something. What do web1 and web2 have on `lo` that web3 does not have? |
 | Any other result, later wrong checks | web3 does not have the shared address. All three servers need the same one, 10.7.50.1/32, on `lo`. |
 
-Done: "Lesson 29.1 done. web3 announces the shared address, and gets its share of the visitors."
+Done: "Lesson 29.1 done. web3 announces the shared address, so leaf1 can send visitors to it."
 
 Answer (shown after three wrong checks):
 
@@ -360,9 +368,9 @@ Hello, 10.0.9.22. This is web1, in Oslo.
 >
 > 65050 is the AS number of the service, in both cities. A router shares packets out only between ways that are equally good. In 29.1, all three paths had one number. Here the way to Rome has one more, so r1 does not use it. r2 decides in the same way, and takes web2. So each visitor gets the server that is nearest, and nobody had to set up which visitor belongs to which city.
 >
-> **Near means few networks, and not few kilometres.** BGP counts the numbers in the path (19.2). On the internet, a visitor in Milan can get the server in Paris, although there is one in Rome.
+> **Near means few networks, and not few kilometres.** BGP counts the numbers in the path (19.2). On the internet, a visitor in Milan can get the server in Paris, although there is one in Rome. An owner can also prefer a longer way, with the local preference (19.3).
 >
-> **Where you use this every day.** The root servers of the domain name system (8.4) have thirteen addresses, and far more than a thousand machines all over the world. Large public name servers and the networks that deliver web pages work like this too. The way to the nearest server is short, so the answer comes fast.
+> **Where you use this every day.** The root servers of the domain name system (8.4) have only thirteen names, with one IPv4 address for each. Behind them stand far more than a thousand machines, all over the world. Large public name servers and many networks that deliver web pages work like this too. The way is often short, so the answer often comes fast.
 >
 > **The other city is also a reserve.** When web1 stops announcing, r1 still has the way to Rome, and takes it. Try it below.
 >
@@ -370,7 +378,7 @@ Hello, 10.0.9.22. This is web1, in Oslo.
 >
 > Watch for: the visitor does not choose the server, and cannot see from the address which one it is. When somebody reports a fault, find out first which server answered.
 >
-> Remember: each router takes the shortest way, so a visitor gets the server that is the fewest networks away.
+> Remember: when no owner prefers another way, each router takes the shortest one, so a visitor gets the server that is the fewest networks away.
 
 ### Try it (optional)
 
@@ -458,13 +466,13 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| any of the four `-runs-bird` fails | BIRD does not run on every host any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. Then count to ten, and choose **Check** again. |
+| any of the four `-runs-bird` fails | BIRD does not run on every host any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. If that prints *syntax error*, there is a mistake in a file, so choose **Reset network**. Otherwise count to ten, and choose **Check** again. |
 | `nobody-typed-a-route-on-r1` or `nobody-typed-a-route-on-r2` fails | A router has a route that somebody typed. It would stay when a server is gone. Choose **Reset network**, and change only an address on a server. |
 | `r1-has-no-service-address`, `r2-has-no-service-address` or `visitors-have-no-service-address` fails | The shared address is on a router or on visitors now. It belongs only to the servers. Choose **Reset network**, and look at the name before the line where you type. |
 | `web1-has-the-planned-address` or one of the two `-page-runs` fails | Something has changed that was right: the address of web1, or a web server. Choose **Reset network**, and change only the address that is not in the plan. |
 | `web2-has-the-half` and `web2-has-the-whole` pass | web2 has the address of the plan now. But it also has the one with /25, and still announces it. Take that one away with *ip addr del*. |
 | `web2-has-the-planned-address` passes | web2 is right now. The routers need a moment. Count to three, and choose **Check** again. If that does not help, choose **Reset network**. |
-| `web2-has-the-whole` passes | web2 has the address of the plan on `lo`, and one more that is not in the plan. Take that one away. |
+| `web2-has-the-whole` passes | web2 has the address of the plan on `lo`, and one more that is not in the plan, on `lo` or on eth0. Take that one away. |
 | `web2-has-the-half` fails | The address with /25 is gone from web2. Now web2 needs the one of the plan, 10.7.50.1/24, on `lo`, and no other one. |
 | Any other result, first or second wrong check | On r1, one route for the service leads to web1, and another one to r2. Compare the numbers after the slash. Linux takes the route with the longest prefix that fits, before anybody compares paths. Who announces this one? |
 | Any other result, later wrong checks | r2 has the route for 10.7.50.0/25 from web2. On web2, the shared address has /25, which is half of the network. In the plan it has /24. |
@@ -553,13 +561,13 @@ curl: (7) Failed to connect to 10.0.50.1 port 80 after 18 ms: Couldn't connect t
 Hello, 10.0.9.22. This is web1.
 ```
 
-> Each line with *Failed to connect* is a visitor whom leaf1 has sent to web2. Trying again does not help: the same visitor gets the same server. So one person says that the site is down, and the next one says that it works.
+> Your errors can be on other lines. Each line with *Failed to connect* is a visitor whom leaf1 has sent to web2. Trying again does not help: the same visitor gets the same server. So one person says that the site is down, and the next one says that it works.
 >
 > **A server can fail in two ways:**
 >
 > | What fails | What leaf1 notices |
 > |---|---|
-> | The host, its cable or BIRD | The BGP session ends, and the way to this server is gone. The visitors go to the others. That takes a moment, or some seconds when the server falls silent. |
+> | The host, its cable or BIRD | The BGP session ends, and the way to this server is gone. The visitors go to the others. That takes a moment. When the server just falls silent, it takes some seconds here, and often more than a minute elsewhere. |
 > | Only the program that serves the page | Nothing. The session is up, and the address is still announced. |
 >
 > The proxy of 16.5 sees the second kind, because it asks for the page itself. leaf1 does not. So somebody else has to ask.
@@ -585,11 +593,11 @@ Hello, 10.0.9.22. This is web1.
 > | Option | Meaning |
 > |---|---|
 > | `-s` | Do not show how far the transfer is. |
-> | `-f` | Count a bad status, 400 or more, as a failure. Without it, curl is content with any answer, also with *500*. |
+> | `-f` | Count a bad status, 400 or more, as a failure. Without it, curl takes any answer as good, also *500*. |
 >
 > The question goes to the server's own address, and not to the shared one. Every server has the shared address, so another one might answer.
 >
-> Watch for: when a server goes or comes back, leaf1 shares all the visitors out anew. So a visitor of a healthy server can get another one too. A connection that is open at this moment breaks, because the new server does not know it. For short requests this does no harm.
+> Watch for: when a server goes or comes back, leaf1 shares all the visitors out anew. So a visitor of a healthy server can get another one too. An open connection of such a visitor breaks, because the new server does not know it. For short requests this does no harm.
 >
 > Remember: an announcement says that a server is there, and not that its program works. So something has to ask.
 
@@ -635,7 +643,7 @@ visitors ───── leaf1 ─────┬── web1  10.7.1.11
 
 > Here each server has a watch. The web server on web2 is off, because somebody is repairing its pages until tonight. The watch should have taken web2 out by itself. But some visitors still get an error.
 >
-> **Should work:** every visitor gets a page while the web server on web2 is off, and web2 gets visitors again by itself when it is back.
+> **Should work:** every visitor gets a page. The watch takes web2 out whenever web2 does not send its page, and puts it back by itself when the page comes again.
 >
 > 1. On visitors, see how many get an error:
 >
@@ -649,7 +657,7 @@ visitors ───── leaf1 ─────┬── web1  10.7.1.11
 >    cat /etc/watch/question
 >    ```
 >
-> 3. On web2, write a question that fails when the web server is off:
+> 3. On web2, write a question that fails when web2 does not send its page:
 >
 >    ```text
 >    echo QUESTION > /etc/watch/question
@@ -669,13 +677,13 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| any of the three `-runs-bird` fails | BIRD does not run on every host any more. Without BIRD, a server gets no visitors, but somebody has to remember to start it again. The watch should do this work. Start BIRD on the host where this prints nothing: `pgrep -a bird`. To start it, type `bird`. Then count to ten, and choose **Check** again. |
+| any of the three `-runs-bird` fails | BIRD does not run on every host any more. Without BIRD, a server gets no visitors, but somebody has to remember to start it again. The watch should do this work. Start BIRD on the host where this prints nothing: `pgrep -a bird`. To start it, type `bird`. If that prints *syntax error*, there is a mistake in a file, so choose **Reset network**. Otherwise count to ten, and choose **Check** again. |
 | `web1-watch-runs`, `web2-watch-runs`, `web1-watch-is-unchanged`, `web2-watch-is-unchanged`, `web1-page-runs`, `leaf1-has-the-way-to-web1` or `nobody-typed-a-route-on-leaf1` fails | Something has changed that was right: a watch, web1, or the routes of leaf1. Choose **Reset network**, and change only the question on web2. |
 | `web2-page-is-still-off` fails | The web server on web2 runs. Its pages are being repaired, so it has to stay off until tonight. On web2, stop it: `pkill nginx` |
 | `web2-asks-at-the-shared-address` passes | The watch on web2 asks at 10.7.50.1, and web1 has this address too. When web2 loses the address, the question goes to web1, and web1 answers well. So the address on web2 comes and goes. Ask at the own address of web2, 10.7.1.12. |
 | `web2-asks-for-its-page` passes | The question on web2 is right now, and the watch asks once a second. Count to three, and choose **Check** again. If that does not help, choose **Reset network**. |
-| `web2-is-taken-out` passes | web2 gets no visitors now. But its question does not ask web2 for its page, so web2 would stay out when its web server is back. The question on web1 shows how to ask. The address of web2 is 10.7.1.12. |
-| Any other result, first or second wrong check | The web server on web2 is off, and the watch there is content all the same. What does its question ask? Who gives the answer, the web server or the host? |
+| `web2-is-taken-out` passes | web2 gets no visitors now. But the file should have one line only: a curl that asks web2 for its page. Another question can fail for another reason, or succeed when there is no page. The question on web1 shows how to ask. The address of web2 is 10.7.1.12. The sign `>` writes the file anew. |
+| Any other result, first or second wrong check | The web server on web2 is off, and the watch there still notices nothing. What does its question ask? Who gives the answer, the web server or the host? |
 | Any other result, later wrong checks | At the start, the question on web2 was a ping. The host answers a ping, whether its web server runs or not. Write a question like the one on web1, with the address of web2, 10.7.1.12. |
 
 Done: "Lesson 29.3 done. The watch asks for the page itself, so web2 is out while its page is off."
@@ -699,6 +707,8 @@ Why this fix step is not the example: in the example there is no watch. Taking t
 5. **A ping as a health check** is a common mistake. The learner has seen in Try it that the host answers it.
 6. **The web server has to stay off.** To start it would hide the fault: the next time, the watch would again notice nothing. As in 21.1, there is a reason for it in the story.
 7. **How long it takes until a silent server is noticed** is chapter 21. The lesson has it in one sentence.
+8. **A question without `-f` is accepted.** It mends what is wrong here: a web server that is off. The text says what `-f` adds.
+9. **A question that looks for the program and not for the page,** such as *pgrep nginx*, is refused, though it would mend this fault. A program can run and send no page.
 
 ---
 
@@ -741,7 +751,7 @@ ipv4 { import none; export all; };
 
 > **Done when:** web1 and web2 share the visitors in Oslo, and all twelve get a page. r1 still knows the way to Rome, in case both fail. All three servers are as in the plan.
 >
-> Where to look: the shared address and what a server announces are in 29.1, and which city answers is in 29.2. What a visitor gets when only the page is off is in 29.3. On web2, BIRD does not run yet. Its file about r1 is `/etc/bird/r1.conf`, and still has words in capitals where values belong. If you want to begin again, choose **Reset network**.
+> Where to look: the shared address and what a server announces are in 29.1, and which city answers is in 29.2. What a visitor gets when only the page is off is in 29.3. How to start a web server is in 16.5. On web2, BIRD does not run yet. Its file about r1 is `/etc/bird/r1.conf`, and still has words in capitals where values belong. If you want to begin again, choose **Reset network**.
 
 | Check | Must |
 |---|---|
@@ -753,18 +763,19 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| `-runs-bird` fails for r1, r2, web1 or web3 | BIRD does not run any more on a host where it ran at the start. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. Then count to ten, and choose **Check** again. |
+| `-runs-bird` fails for r1, r2, web1 or web3 | BIRD does not run any more on a host where it ran at the start. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. If that prints *syntax error*, there is a mistake in a file, so choose **Reset network**. Otherwise count to ten, and choose **Check** again. |
 | `nobody-typed-a-route-on-r1` or `nobody-typed-a-route-on-r2` fails | A router has a route that somebody typed. The servers should announce the ways. Choose **Reset network**, and begin again. |
 | one of the three `-no-service-address` fails | The shared address is on a router or on visitors now. It belongs only to the servers. Choose **Reset network**, and look at the name before the line where you type. |
 | one of the four `-keeps-its-files` fails | A file of BIRD has changed that was right. Only the one on web2 is not finished. Choose **Reset network**, and begin again. |
 | `web1-has-the-planned-address`, `web2-page-runs` or `web3-page-runs` fails | Something has changed that was right at the start: the shared address of web1, or the web server on web2 or web3. Choose **Reset network**, and begin again. |
-| `web3-has-the-planned-address` fails | web3 should be only the reserve. r1 has a way to web1 that is shorter, and yet it sent everybody to Rome. What decides before the length of the path? Compare what web3 has on `lo` with the plan, digit by digit. |
-| `web1-page-runs` fails | r1 can send the visitors in Oslo to web1 now. What do they get there? Let them ask, and think of what an announcement does not say. |
+| `web3-has-the-planned-address` fails | web3 should be only the reserve. r1 has a way to web1 that is shorter, and yet it sent everybody to Rome. What decides before the length of the path? Compare the shared address of web3 with the plan, digit by digit. It stands on `lo`, and nowhere else. |
+| `web1-page-runs` fails, first or second wrong check | r1 can send the visitors in Oslo to web1 now. What do they get there? Let them ask, and think of what an announcement does not say. |
+| `web1-page-runs` fails, later wrong checks | No program listens at port 80 of web1. The web server is nginx, and its name is also the command that starts it. |
 | `web2-form-is-filled` fails | In the file on web2, there is still a word in capitals. The plan has what belongs in its place. |
 | `web2-file-has-no-mistake` fails | BIRD cannot read the file on web2. When you start BIRD, its message names the line and the place. Read this line. If you do not find it, choose **Reset network**. |
-| `web2-file-is-as-planned` fails | In the file on web2, the first line has the number of the service. The second line has the address and the number of r1. Compare them with the plan. |
+| `web2-file-is-as-planned` fails | In the file on web2, the first line has the number of the service. The second line has the address and the number of r1. The third line stays as it was. Compare them with the plan. |
 | `web2-runs-bird` fails | The file on web2 is right. But no BIRD runs there to read it. Start it on web2: type `bird`. |
-| `web2-has-the-planned-address` fails | BIRD on web2 is ready. But BIRD announces only what the server has on `lo`. Compare web2 with web1, digit by digit. |
+| `web2-has-the-planned-address` fails | BIRD on web2 is ready. But BIRD announces only what the server has on `lo`, and the shared address belongs nowhere else. Compare web2 with web1, digit by digit. |
 | `web2-has-a-session` fails | The file on web2 is right, but BIRD may still use what it read before. Let it read the file again: `birdc configure`. Then count to ten, and choose **Check** again. If that does not help, choose **Reset network**. |
 | Any other result | Everything is as in the plan now. The routers may need a moment, so count to ten, and choose **Check** again. If that does not help, choose **Reset network**. |
 
@@ -805,7 +816,7 @@ Answer (shown after three wrong checks):
 >
 > **Which option do you give curl for this?** Type it as the manual writes it.
 >
-> The answer is in the manual page of curl, under `OPTIONS`. The page is long, so search it for `maximum time`:
+> The answer is in the manual page of curl, under `OPTIONS`. The page is long, so search it for *maximum time*:
 >
 > ```sh
 > man curl
@@ -815,7 +826,7 @@ The learner types the option. The page takes `-m` and `--max-time`, also with a 
 
 | Typed | Reply |
 |---|---|
-| `m`, `max-time`, `-max-time` | Almost. A short option begins with one dash, and a long one with two. |
+| `m`, `max-time`, `-max-time`, `--maxtime`, `--m`, `--MAX-TIME` | Almost. A short option begins with one dash, and a long one with two. Type it as the manual writes it. |
 | `-M`, `--manual` | Not this one. Capitals matter here: this option prints curl's whole manual. |
 | `--connect-timeout` | Not this one. It counts only until the connection is up. A web server that hangs still gets its connections, because Linux takes them. Look for an option that is about the whole transfer. |
 | `--retry`, `--retry-max-time`, `--retry-delay` | Not this one. It is about trying again after a failure. |
@@ -858,7 +869,7 @@ The course has these pages, curl's since chapter 16. Before the guess, no note s
 - **No new program and no new module.** curl and nginx came with chapter 16.
 - **BIRD's own file** `/etc/bird/bird.conf` is in each scenario, and no lesson shows it. On a server it has `protocol direct` with the interface `lo`, and no `protocol kernel`: the server takes no routes. BIRD leaves 127.0.0.1 out by itself, and notices at once when an address comes or goes on `lo`.
 - **A server's way back** is its gateway, a fixed route. It answers from the shared address, because that is the address that was asked.
-- **Who gets which server** depends on the machine that the site has. So no text and no check names it. The chance that all twelve visitors get one server is 1 in 177 147 with three servers, and 1 in 2048 with two. The browser test would show it.
+- **Who gets which server** depends on the machine that the site has. So no text and no check names it. The chance that all twelve visitors get one server is 1 in 177 147 with three servers, and 1 in 2048 with two. The browser test would show it. That web1 gets nobody happens on 1 of 130 machines, and that test would show it too. The same is true of web3, and there no test shows it.
 - **The hosts start in this order:** servers, routers, visitors. The last router waits until it knows the way to every server.
 - **The watch** runs `sh` and one more program every second, and its output goes nowhere. That is little enough for a phone at rest.
 
@@ -866,7 +877,25 @@ The course has these pages, curl's since chapter 16. Before the guess, no note s
 
 ## What I verified
 
-VERIFIED
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), on the machine that has nginx and curl, with `spike/v86/bench/load-balancing-steps.mjs`:
+
+- **The outputs** of every quoted command, each fix, each wrong answer that a hint names, and other right answers.
+- **The example is not the answer (issue #20).** The commands of each example and of its Try it ran on the hosts of the network to fix, and did not mend it.
+- **29.1** A second run gave every visitor the same server as the first. Accepted: the address typed without its /32, which Linux adds. Refused: /24, another address, the address on eth0, on leaf1 or on visitors, and a route that somebody typed.
+- **29.2** Refused: /25 taken away and nothing in its place, both addresses at once, one more on `lo` or eth0, and /25 on both servers.
+- **29.3** Accepted: a question with `wget`, with `-m`, with *timeout* in front, with 127.0.0.1, with a file name after the address, and without `-f`. Refused: the shared address in the question, with which the address on web2 came and went about once a second; the address of web1; a question that always fails; *pgrep nginx*; a ping with a curl on the next line; BIRD stopped; and the web server started. With the right question and the web server on again, leaf1 had both ways back within four seconds.
+- **When a server goes,** visitors of another one can move too: with three servers, one visitor of web2 had web1 after web3 was gone, and nobody moved from web1.
+- **Task** Accepted: the steps in another order. Refused: each part left out, web2 with /32, and a wrong number in its file.
+- **Memory.** With the task's network up, five BIRDs and three web servers, `free` shows 22 of 95 MB available.
+
+**The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above.
+
+**Not verified**
+
+- The links to manpages.debian.org.
+- What is said about the internet: the root servers, that most networks take nothing smaller than a /24, and that a visitor in Milan can get a server in Paris, is common knowledge, and not from a source that this document names.
+- That a web server which hangs still gets its connections (task, part 2) is how Linux takes connections for a program that listens. No server hangs in this lab.
+- Nothing was run on a real phone. No learner has tried the text.
 
 ---
 
@@ -874,6 +903,6 @@ VERIFIED
 
 - **Choosing a server by the ports too,** so that two connections of one visitor can get two servers. The setting for it stays for the last project of the final part.
 - **Moving an address with ARP,** from one server to another on the same link. It is the first half of the project "One address, three servers", and 21.4 does it for a gateway.
-- **Keeping the visitors of healthy servers where they are** when another server goes. Large load balancers do this with a table of their own (*consistent hashing*). ISSUE1
-- **Taking a server out without breaking its open connections.** ISSUE1
+- **Keeping the visitors of healthy servers where they are** when another server goes. Large load balancers do this with a table of their own (*consistent hashing*). Issue #87.
+- **Taking a server out without breaking its open connections.** Issue #87.
 - **A shared address in the whole fabric,** with servers in several racks. 29.2 has the idea in its decisions.

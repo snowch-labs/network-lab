@@ -675,7 +675,25 @@ the final part.
 |---|---|
 | 27. Spine and leaf | Wire a two-spine, three-leaf fabric · Equal-cost paths · A failed spine |
 | 28. VXLAN with EVPN | One network across the fabric · BGP tells each switch where hosts are · A host that moves |
-| 29. Anycast and load balancing | One address on several servers · The nearest one answers · A server that fails |
+
+### 29. Anycast and load balancing
+
+New commands: `curl -K FILE` (29.1), `curl -s -f` (29.3). New words: anycast, load balancer for packets, shared address (29.1), health check and watch (29.3). A server that runs BIRD and announces an address on its `lo` (29.1).
+The option `-m`, or `--max-time`, of curl is the answer of the task's manual question. **Online**, from [chapters/load-balancing.md](chapters/load-balancing.md).
+
+Relies on: `lo` (1.3), two hosts with one address (2.5), `ip addr del` (2.1), the longest prefix (6.1), `cat`, `sed -i`, `pkill` and `echo LINE > FILE` (8.2, 8.3), `curl` (16.1), the reverse proxy and nginx (16.5), BIRD (chapter 17), chapters 18 and 19, and several equally good ways (27.2).
+Nothing of chapters 20 to 26 and 28.
+
+Tried in the guest: BIRD with `protocol direct` on `lo` announces an address as soon as it is there, takes it back as soon as it is gone, and leaves 127.0.0.1 out. One host with twelve addresses stands for the visitors. Which server a visitor gets depends on the machine, so no text and no check
+names it. The router chooses by the two addresses only. That it can choose by the ports as well stays for the last project of the final part, and so does the address that moves with ARP.
+In 16.5, a proxy shares requests out and ends each connection. Here a router shares packets out, and knows nothing of pages: 29.1 says so in a paragraph.
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 29.1 Twelve visitors and three servers | Several servers can have one address when each of them announces it, and the router shares the visitors out between them | A new server does not have the shared address on `lo`, so it announces nothing |
+| 29.2 One address in two cities | When no owner prefers another way, each router takes the shortest AS path, so visitors get the server that is the fewest networks away | The server in the other city announces half of the network, and gets everybody |
+| 29.3 One page is off | An announcement says that a server is there, and not that its program works, so something has to ask | The watch on a server pings the host in place of asking for the page |
+| Task | Finish a service with two servers in one city and a reserve in another: a wrong prefix, a page that is off, and a new server to join. Then find in curl's manual the option that limits the time of a request | |
 
 ## eBPF and fast paths (optional)
 

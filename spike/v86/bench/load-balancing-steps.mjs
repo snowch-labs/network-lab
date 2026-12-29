@@ -74,7 +74,7 @@ export const sections = {
     add("web3", ONE), checks(OK1), mixed(7, "123"),
   ],
   "29.1-more": [
-    up("svc-idle-server", "no-address"), add("web3", PLAN), checks(but(OLD1, "web3-has-another-prefix")), del("web3", PLAN),
+    up("svc-idle-server", "no-address"), add("web3", PLAN), checks(but(OLD1, "web3-has-another-prefix")), add("web3", ONE), checks(but(OLD1, "leaf1-has-three-ways", "web3-has-another-prefix")), del("web3", ONE), del("web3", PLAN),
     add("web3", "10.7.50.3/32"), checks(but(OLD1, "web3-has-another-address")), del("web3", "10.7.50.3/32"), add("web3", ONE, "eth0"), checks(but(OLD1, "web3-eth0-is-as-planned")),
     add("web3", ONE), checks(but(OK1, "web3-eth0-is-as-planned")), del("web3", ONE, "eth0"), checks(OK1), del("web3", ONE), on("web3", "ip addr add 10.7.50.1 dev lo", NONE), checks(OK1),
   ],
@@ -93,7 +93,7 @@ export const sections = {
   ],
   "29.2-more": [
     // Both on web2; the half on both servers; one address alone.
-    up("svc-far-city", "other-prefix"), add("web2", PLAN), wait(2), checks(but(OLD2, "r1-still-knows-the-way-to-rome", "web2-has-the-whole")), del("web2", HALF), checks(OK2), add("web2", "10.7.50.1/26"), wait(2), checks(but(OK2, "oslo-answers-oslo", "web2-has-the-planned-address")), del("web2", "10.7.50.1/26"),
+    up("svc-far-city", "other-prefix"), add("web2", PLAN), wait(2), checks(but(OLD2, "r1-still-knows-the-way-to-rome", "web2-has-the-whole")), del("web2", HALF), checks(OK2), add("web2", "10.7.50.1/26"), wait(2), checks(but(OK2, "oslo-answers-oslo", "web2-has-the-planned-address")), del("web2", "10.7.50.1/26"), add("web2", PLAN, "eth0"), checks(but(OK2, "web2-has-the-planned-address")), del("web2", PLAN, "eth0"), checks(OK2),
     del("web2", PLAN), add("web2", HALF), del("web1", PLAN), add("web1", HALF), wait(2), checks(but(OLD2, "oslo-answers-oslo", "web1-has-the-planned-address")),
   ],
   "29.3": [
@@ -109,7 +109,8 @@ export const sections = {
     // The shared address in the question; the web server started; BIRD stopped; a question that always fails; other right ways.
     up("svc-wrong-question", "asks-the-wrong-thing"), question("curl -s -f http://10.7.50.1"), wait(2), ["for i in $(seq 16); do on web2 'ip -4 -o addr show dev lo | grep -c 50.1'; sleep 0.3; done | sort | uniq", /^0\n1$/],
     checks(but(without(OLD3, "web2-is-taken-out", "every-visitor-gets-a-page"), "web2-asks-at-the-shared-address")), question("false"), wait(3), checks(but(OLD3, "web2-is-taken-out", "every-visitor-gets-a-page")),
-    question("curl 10.7.1.12"), checks(OK3), question("curl -s -f -m 2 http://127.0.0.1/"), checks(OK3), question("wget -q -O /dev/null http://10.7.1.12"), checks(OK3), question("curl -s -f http://10.7.1.11"), wait(3), checks(OLD3),
+    question("curl 10.7.1.12"), checks(OK3), question("curl -s -f -m 2 http://127.0.0.1/"), checks(OK3), question("wget -q -O /dev/null http://10.7.1.12"), checks(OK3), question("curl -s -f http://10.7.1.12/index.html"), checks(OK3), question("timeout 2 curl -s -f http://10.7.1.12"), checks(OK3), question("pgrep nginx"), wait(3), checks(but(OLD3, "web2-is-taken-out", "every-visitor-gets-a-page")),
+    question("ping -c 1 10.7.1.12"), sh("web2", "echo curl -s -f http://10.7.1.12 >> /etc/watch/question"), wait(3), checks(but(OLD3, "web2-is-taken-out", "every-visitor-gets-a-page")), question("curl -s -f http://10.7.1.11"), wait(3), checks(OLD3),
     stop("web2"), wait(2), checks(without(but(OLD3, "every-visitor-gets-a-page", "web2-runs-bird"), "leaf1-has-the-way-to-web1")),
   ],
   "29-task": [
