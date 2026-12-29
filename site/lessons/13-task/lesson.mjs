@@ -5,7 +5,7 @@ import { machine } from '../machine/machine.mjs';
 // The name counts wherever it stands in what was typed: in a command, with a value, or as copied from the manual.
 const NAME = /(?<![\w-])tcp_keepalive_time(?![\w-])/;
 // For the replies: what was typed, without a prompt, sysctl, or the folder of the kernel's settings.
-const plain = typed => typed.replace(/["'`<>«»‘’“”]/g, '').replace(/[‐-―−]/g, '-')
+const plain = typed => typed.replace(/["'`<>\u00ab\u00bb\u2018\u2019\u201c\u201d]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-')
   .replace(/^[\w-]*# ?/, '').replace(/^(?:sudo )?(?:\S*\/)?sysctl (?:-\w )?/, '').replace(/^\/proc\/sys\//, '').replace(/^net[./]ipv4[./]/, '').trim();
 const when = pattern => ({test: typed => pattern.test(plain(typed))});
 
