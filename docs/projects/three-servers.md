@@ -218,7 +218,7 @@ Closed hints:
 | `every-visitor-gets-a-page` | pass |
 | `webN-eth0-on`, `webN-runs-bird`, `router-runs-bird`, `router-has-three-sessions`, `router-merges` | not needed to pass; they only choose a hint |
 
-web2 may keep the address on `eth0` too. The router does not ask for it with ARP any more, because the way with /32 wins.
+Each server's file for BIRD names its own address (`local 10.9.1.12 as 65050`). Without it, BIRD on web2 can take 10.9.1.100 for its own end of the session, when that is on `eth0` with /25, or stands there first. So web2 may keep the address on `eth0` too. The router does not ask for it with ARP any more, because the way with /32 wins.
 
 Hints after a wrong Check:
 
@@ -269,7 +269,7 @@ Picture: that of step 3, with 10.9.1.100 at each server.
 > 3. Let the visitors ask again at once. How many get no page?
 > 4. Count to thirty, and let them ask once more.
 >
-> The last message can be some seconds old, so the router may notice a little sooner. If everybody got a page in part 3, turn `eth0` on again, count to forty, and try again.
+> The last message from this server can be some seconds old, so the router may notice a little sooner. If everybody got a page in part 3, turn `eth0` on again, count to forty, and try again.
 >
 > Leave this server off, and choose **Check**. Then compare this with step 2, in the question.
 >
@@ -433,7 +433,7 @@ Done: "Project done. You moved one address from server to server with ARP, gave 
 `up.sh` builds the five hosts. No host has the address of the service, and BIRD runs nowhere. As in the project of Part 1, `begin-N` is what changes when step N begins, and `done-N` is what
 the learner does in it. Step 4 has no `begin-4`, because nothing changes. Turning `eth0` off takes a host's default route away, so each server puts it back by itself, and the learner can do the experiment more than once.
 
-- **`begin-2`** turns web1's `eth0` off. Before that, the router asks for the address and keeps the answer. After it, tcpdump on the router writes each ARP message about the address into `/run/heard`.
+- **`begin-2`** ends BIRD on the router, in case the learner started it already. It turns web1's `eth0` off. Before that, the router asks for the address and keeps the answer. After it, tcpdump on the router writes each ARP message about the address into `/run/heard`.
 - **`begin-3`** takes the address from web1, ends its BIRD if it runs, turns its `eth0` on, and starts BIRD on the router.
 - **`begin-5`** sets the router's setting to 0, in case the learner changed it before, turns every server on, starts all sessions anew, and waits until the router has three ways.
 
@@ -462,10 +462,10 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 node bench/first-network.mjs --steps ./three-servers-steps.mjs
 ```
 
-- **Step 1** Nobody gets a page at the start. Refused: the address on web2 too, or on web2 only; /24 on `lo`, with which web1 answers for the whole network; a route typed on the router. Accepted: /24 or /32 on `eth0`, and /32 on `lo`.
+- **Step 1** Nobody gets a page at the start. Refused: the address on web2 too, or on web2 only; /24 on `lo`, with which web1 answers for the whole network; a route typed on the router. Accepted: /24 or /32 on `eth0`, and /32 on `lo`. Step 2 begins right too when the learner did BGP ahead in step 1.
 - **Step 2** All twelve visitors get nothing. The address on web2 alone changes nothing, also 40 seconds later. After `arping -U -c 3`, all twelve get the page of web2. Refused: the router's entry taken away by hand, without an announcement. Accepted:
   `arping -A`, and the announcement after the entry was taken away. arping without the address says *Cannot assign requested address*. When web2's `eth0` goes off and on, web2 works again.
-- **Step 3** With three sessions and `merge paths off`, the router has one way. Refused: the file changed without `birdc configure`; the address on `eth0` only; /24 on `lo`. Accepted: `merge paths limit 3`; BIRD started before the address is there; web2's address left on `eth0` too.
+- **Step 3** With three sessions and `merge paths off`, the router has one way. Refused: the file changed without `birdc configure`; the address on `eth0` only; /24 on `lo`. Accepted: `merge paths limit 3`; BIRD started before the address is there; web2's address left on `eth0` too, also with /25, and also when it stands there before web2's own address.
 - **Step 4** After `eth0` of web2 went off, 6 of 12 visitors got no page in this run, and the others did. When the router had noticed, all twelve did. After `pkill bird` in place of it, nobody lost a page. Refused: no server off; two servers off; BIRD ended.
 - **Step 5** The company gets one server with the setting at 0, and at 2 and 3. With 1 it got three servers for sixteen connections. Accepted: 3 with `fib_multipath_hash_fields` 0x0037. Refused: the setting on web1 in place of the router.
 - **Both ways to begin a step** give the same addresses, routes, BIRD, settings and files on all five hosts, for steps 2 to 5, also when the learner started BIRD on web1 too early, or changed the setting of step 5 before it.

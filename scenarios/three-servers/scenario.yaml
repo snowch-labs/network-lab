@@ -81,7 +81,7 @@ hosts:
           }
       /etc/bird/router.conf:
         content: |
-          local as 65050;
+          local 10.9.1.11 as 65050;
           neighbor 10.9.1.1 as 65001;
           ipv4 { import none; export all; };
       /etc/nginx/conf.d/page.conf:
@@ -116,7 +116,7 @@ hosts:
           }
       /etc/bird/router.conf:
         content: |
-          local as 65050;
+          local 10.9.1.12 as 65050;
           neighbor 10.9.1.1 as 65001;
           ipv4 { import none; export all; };
       /etc/nginx/conf.d/page.conf:
@@ -151,7 +151,7 @@ hosts:
           }
       /etc/bird/router.conf:
         content: |
-          local as 65050;
+          local 10.9.1.13 as 65050;
           neighbor 10.9.1.1 as 65001;
           ipv4 { import none; export all; };
       /etc/nginx/conf.d/page.conf:
@@ -286,11 +286,12 @@ faults:
       - {host: web1, run: "ip addr del 10.9.1.100/24 dev eth0"}
   begin-2:
     description: >-
-      web1 loses its power. The router knows web1's hardware address for 10.9.1.100, and keeps what it knows for an hour or
+      web1 loses its power. BIRD ends on the router, in case the learner has started it already. The router knows web1's hardware address for 10.9.1.100, and keeps what it knows for an hour or
       more. From now on it writes down each ARP message that is about this address
     apply:
       - host: router
         run: >-
+          pkill bird; for i in 1 2 3 4 5 6 7 8 9 10; do [ -z "$(ip route show proto bird)" ] && break; sleep 0.5; done;
           sysctl -qw net.ipv4.neigh.eth0.base_reachable_time_ms=7200000; ip neigh flush to 10.9.1.100 dev eth0;
           for i in 1 2 3 4 5; do ping -c 1 -W 2 10.9.1.100 >/dev/null 2>&1 && break; done;
           set -- $(ip neigh show 10.9.1.100 dev eth0); ip neigh replace 10.9.1.100 lladdr $3 dev eth0 nud reachable
