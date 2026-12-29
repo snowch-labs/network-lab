@@ -57,7 +57,9 @@ export function mount(main) {
     const total = lessons.length;
     parts.meter.hidden = state === 'start';
     parts.meter.style.setProperty('--part', Math.round(100 * count / total) + '%');
-    const online = total === 1 ? 'the 1 lesson online' : `the ${total} lessons online`;
+    // Lessons still to come: in a chapter that has a page, or in one that has none. A planned project has no number, and does not count.
+    const more = chapters.some(chapter => chapter.lessons.length < chapter.total) || [...main.querySelectorAll('.home-planned .n')].some(number => number.textContent.trim());
+    const online = `the ${total} ${total === 1 ? 'lesson' : 'lessons'}${more ? ' online' : ''}`;
     // The chapters come online in any order, so the next lesson can be some chapters further on.
     const previous = chapters[chapters.indexOf(lessons[next]?.chapter) - 1], from = previous?.number + 1, to = lessons[next]?.chapter.number - 1;
     const gap = state === 'continue' && lessons[next].id === lessons[next].chapter.lessons[0].id && from <= to
@@ -65,10 +67,10 @@ export function mount(main) {
     parts.progress.textContent = state === 'start' ? 'Your progress is kept in this browser.' :
       `${count} of ${online} done · your progress is kept in this browser${gap}`;
     if (state === 'finished') {
-      // Every lesson that is online is done: the card says so and leads to the chapter.
+      // Every lesson that is online is done: the card says so and leads to the last chapter.
       const last = lessons.at(-1).chapter;
-      parts.label.textContent = 'Every lesson so far is done';
-      parts.title.textContent = 'More lessons are planned';
+      parts.label.textContent = more ? 'Every lesson so far is done' : 'Every lesson is done';
+      parts.title.textContent = more ? 'More lessons are planned' : 'You have finished the course';
       link.textContent = 'Review Chapter ' + last.number;
       link.setAttribute('aria-label', `Review Chapter ${last.number}: ${last.title}`);
       link.setAttribute('href', `chapters/${last.folder}/`);

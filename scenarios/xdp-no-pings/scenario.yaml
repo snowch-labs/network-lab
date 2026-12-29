@@ -1,0 +1,39 @@
+# A cafe whose kernel drops every ICMP packet that comes in: the example of lesson 31.1.
+#
+#   pc ---- lan ---- cafe     no_icmp, at eth0
+#   10.0.1.10        10.0.1.80
+#
+version: 1
+name: xdp-no-pings
+title: A cafe that takes no pings
+description: A pc, and a cafe with an XDP program at its interface.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bpf-ready:
+    description: >-
+      makes this host ready for programs in the kernel - the place for their names (bpf), the groups of programs (cgroup2), and
+      the two hooks of each interface (clsact). A program on a cgroup stays when a network goes away, so older ones are taken off
+    start: |-
+      mount -t bpf bpf /sys/fs/bpf && mount -t cgroup2 cgroup2 /sys/fs/cgroup || exit 1
+      for id in $(bpftool cgroup show /sys/fs/cgroup 2>/dev/null | sed -n "s/^\([0-9][0-9]*\) .*sock_ops.*/\1/p"); do bpftool cgroup detach /sys/fs/cgroup sock_ops id $id; done
+      for i in /sys/class/net/eth*; do tc qdisc add dev ${i##*/} clsact || exit 1; done
+    stop: 'true'
+    check: 'tc qdisc show dev eth0 | grep -q clsact && grep -q " /sys/fs/cgroup " /proc/mounts'
+  no-icmp:
+    description: the program no_icmp at eth0
+    start: 'ip link set dev eth0 xdp obj /srv/no-icmp.o sec xdp'
+    stop: 'ip link set dev eth0 xdp off'
+    check: 'ip link show dev eth0 | grep -q no_icmp'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the pc and the cafe"}
+
+hosts:
+  pc:
+    description: answers pings, as every host does
+    networks: {lan: 10.0.1.10}
+  cafe:
+    description: its kernel drops each ICMP packet that comes in
+    networks: {lan: 10.0.1.80}
+    services: [bpf-ready, no-icmp]

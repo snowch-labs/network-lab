@@ -167,7 +167,7 @@ def ranges(numbers):
 
 def status(found, plan):
     """What the home page says of the course so far."""
-    if len(found) == sum(len(part['chapters']) for part in plan):
+    if sum(len(chapter['lessons']) == chapter['total'] for chapter in found) == sum(len(part['chapters']) for part in plan):
         return 'Every chapter is online.'
     one = len(found) == 1
     return f'The course is being written. Chapter{"" if one else "s"} {ranges(chapter["number"] for chapter in found)} {"is" if one else "are"} online so far; the rest is planned.'

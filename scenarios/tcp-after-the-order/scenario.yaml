@@ -33,10 +33,10 @@ services:
     stop: 'pkill -x player'
     check: 'ss -tn "dport = :5003" | grep -q ESTAB'
   orders:
-    description: sends an order every 25 seconds, each time over a new connection
+    description: sends an order every 25 seconds, each time over a new connection. The network is ready after the first one
     start: 'setsid sh -c "while :; do echo tea | nc -N -w 2 10.0.1.80 5002; sleep 25; done" >/dev/null 2>&1 </dev/null & echo $! >/run/orders.pid'
     stop: 'kill $(cat /run/orders.pid)'
-    check: 'kill -0 $(cat /run/orders.pid)'
+    check: 'ss -tan | grep -q TIME-WAIT'
 
 networks:
   lan: {subnet: 10.0.1.0/24, description: "the network of the cafe"}

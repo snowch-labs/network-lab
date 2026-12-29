@@ -1,0 +1,246 @@
+# Two hosts that talk only to each other: the example of lesson 28.2.
+#
+#              spine1              it has a cable to each leaf
+#
+#     leaf1                leaf2
+#      pc            server      printer
+#   10.0.5.10       10.0.5.20   10.0.5.30
+#
+# The cable between spine1 and leaf L is 10.0.1L.0/24, with .1 on the spine and .2 on the leaf. Leaf L has 10.255.0.L on lo.
+# The hosts are all in one network, 10.0.5.0/24, number 10, which VXLAN carries between the leaves. The spine knows nothing of it but what BIRD passes on.
+version: 1
+name: evpn-quiet-rack
+title: The network of the example of lesson 28.2
+description: One spine and two leaves. The server and the printer in rack 2 talk to each other, and the pc in rack 1 has sent nothing.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plugged-in:
+    description: >-
+      a host with one cable, to a switch. Every cable is a network of its own in this file, so eth0 gets the host's
+      real address here. mac is the last number of an easy hardware address. The MTU is what fits into the tunnel
+    vars: {address: {default: 10.0.5.10/24}, mac: {default: "0a"}}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link set eth0 address 02:00:00:00:00:{{mac}} mtu 1450
+      ip addr flush dev eth0 && ip addr add {{address}} dev eth0
+    stop: 'ip addr flush dev eth0'
+    check: 'ip addr show dev eth0 | grep -q "inet {{address}} "'
+  leaf:
+    description: >-
+      the leaf's address on lo, and a switch, br10, that joins the ports of the rack and the tunnel vxlan10. The switch does not
+      learn addresses from the tunnel, because BGP brings them
+    vars: {own: {default: 10.255.0.1}, ports: {default: [eth0]}}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip addr add {{own}}/32 dev lo
+      ip link add br10 type bridge forward_delay 0 mcast_snooping 0 vlan_default_pvid 0 && ip link set br10 up || exit 1
+      ip link add vxlan10 type vxlan id 10 local {{own}} dstport 4789 nolearning && ip link set vxlan10 mtu 1450 up || exit 1
+      for p in {{ports}}; do ip addr flush dev $p && ip link set $p master br10 || exit 1; done
+      ip link set vxlan10 master br10 && bridge link set dev vxlan10 learning off
+    stop: 'ip link del vxlan10; ip link del br10; ip addr del {{own}}/32 dev lo'
+    check: 'for p in {{ports}} vxlan10; do bridge link show dev $p | grep -q "state forwarding" || exit 1; done'
+  bird:
+    description: >-
+      BIRD 2.20.1, which the page puts into the machine (site/bird-evpn). It speaks BGP with the addresses of the leaves and, for EVPN, with
+      the hardware addresses of the hosts. Its settings are in /etc/bird/bird.conf, and what the learner reads and changes in short files beside it.
+      It tries again after two seconds, so that nobody has to wait
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0 net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  ready-leaf1:
+    description: >-
+      the network is ready when this leaf has the other leaf in its list, and the server and the printer, which leaf2 announces
+    start: 'true'
+    stop: 'true'
+    check: 'bridge fdb show dev vxlan10 | grep -q ''^00:00:00:00:00:00 dst 10.255.0[.]2 '' && bridge fdb show dev vxlan10 | grep -q ''^02:00:00:00:00:14 dst 10.255.0.2 '' && bridge fdb show dev vxlan10 | grep -q ''^02:00:00:00:00:1e dst 10.255.0.2 '''
+  keeps-pinging:
+    description: >-
+      this host sends a ping every few seconds, because the page runs one command at a time, and so that its leaf does not forget it
+    start: 'setsid ping -i 3 10.0.5.30 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+
+# Every cable is a network of its own, because the switches are hosts here. The addresses on a host's cable go when the services start.
+networks:
+  cable-pc: {subnet: 10.254.0.0/30, description: "from pc to leaf1"}
+  cable-server: {subnet: 10.254.1.0/30, description: "from server to leaf2"}
+  cable-printer: {subnet: 10.254.2.0/30, description: "from printer to leaf2"}
+  link11: {subnet: 10.0.11.0/24, description: "cable between spine1 and leaf1"}
+  link12: {subnet: 10.0.12.0/24, description: "cable between spine1 and leaf2"}
+
+hosts:
+  spine1:
+    description: joins the leaves
+    networks: {link11: 10.0.11.1, link12: 10.0.12.1}
+    forwarding: true
+    services: [bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as leaf1.conf.
+          router id 10.255.0.101;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp leaf1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf1.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+          protocol bgp leaf2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf2.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+      /etc/bird/leaf1.conf:
+        content: |
+          local as 65100;
+          neighbor 10.0.11.2 as 65001;
+          ipv4 { import all; export all; };
+      /etc/bird/leaf2.conf:
+        content: |
+          local as 65100;
+          neighbor 10.0.12.2 as 65002;
+          ipv4 { import all; export all; };
+  pc:
+    description: a host in rack 1
+    networks: {cable-pc: 10.254.0.1}
+    services: [{name: plugged-in, vars: {address: 10.0.5.10/24, mac: "0a"}}]
+  server:
+    description: a host in rack 2
+    networks: {cable-server: 10.254.1.1}
+    services: [{name: plugged-in, vars: {address: 10.0.5.20/24, mac: "14"}}, keeps-pinging]
+  printer:
+    description: a second host in rack 2
+    networks: {cable-printer: 10.254.2.1}
+    services: [{name: plugged-in, vars: {address: 10.0.5.30/24, mac: "1e"}}]
+  leaf2:
+    description: the switch of rack 2
+    networks: {cable-server: 10.254.1.2, link12: 10.0.12.2, cable-printer: 10.254.2.2}
+    forwarding: true
+    services: [{name: leaf, vars: {own: 10.255.0.2, ports: [eth0, eth2]}}, bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about the spine are in spine1.conf, and those about the network of the hosts in net10.conf.
+          router id 10.255.0.2;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          eth table ethtab;
+          protocol device { }
+          protocol direct {
+            ipv4 { import where net.len = 32; };
+            interface "lo";
+          }
+          protocol kernel {
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp spine1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine1.conf";
+            evpn { import all; export where source != RTS_BGP; next hop keep; gateway recursive; igp table master4; };
+          }
+          # What the switch learns at its own ports goes to BGP, and what BGP says goes into the table of the switch.
+          protocol bridge br10 {
+            eth { table ethtab; preference 200; import where kbr_source = KBR_SRC_DYNAMIC; export all; };
+            bridge device "br10";
+            scan time 2 s;
+          }
+          protocol evpn net10 {
+            eth { table ethtab; };
+            evpn { table evpntab; };
+            rd 10.255.0.2:10;
+            encapsulation vxlan { tunnel device "vxlan10"; router address 10.255.0.2; };
+            include "/etc/bird/net10.conf";
+          }
+      /etc/bird/spine1.conf:
+        content: |
+          local as 65002;
+          neighbor 10.0.12.1 as 65100;
+          ipv4 { import all; export all; };
+      /etc/bird/net10.conf:
+        content: |
+          vni 10;
+          route target (rt, 65000, 10);
+  leaf1:
+    description: the switch of rack 1
+    networks: {cable-pc: 10.254.0.2, link11: 10.0.11.2}
+    forwarding: true
+    services: [{name: leaf, vars: {own: 10.255.0.1, ports: [eth0]}}, bird, ready-leaf1]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about the spine are in spine1.conf, and those about the network of the hosts in net10.conf.
+          router id 10.255.0.1;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          eth table ethtab;
+          protocol device { }
+          protocol direct {
+            ipv4 { import where net.len = 32; };
+            interface "lo";
+          }
+          protocol kernel {
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp spine1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine1.conf";
+            evpn { import all; export where source != RTS_BGP; next hop keep; gateway recursive; igp table master4; };
+          }
+          # What the switch learns at its own ports goes to BGP, and what BGP says goes into the table of the switch.
+          protocol bridge br10 {
+            eth { table ethtab; preference 200; import where kbr_source = KBR_SRC_DYNAMIC; export all; };
+            bridge device "br10";
+            scan time 2 s;
+          }
+          protocol evpn net10 {
+            eth { table ethtab; };
+            evpn { table evpntab; };
+            rd 10.255.0.1:10;
+            encapsulation vxlan { tunnel device "vxlan10"; router address 10.255.0.1; };
+            include "/etc/bird/net10.conf";
+          }
+      /etc/bird/spine1.conf:
+        content: |
+          local as 65001;
+          neighbor 10.0.11.1 as 65100;
+          ipv4 { import all; export all; };
+      /etc/bird/net10.conf:
+        content: |
+          vni 10;
+          route target (rt, 65000, 10);
+
+checks:
+  server-reaches-printer:
+    description: the server gets a reply from the printer
+    host: server
+    run: 'for i in 1 2 3 4; do ping -c 1 -W 1 10.0.5.30 && exit 0; sleep 0.5; done; exit 1'
+    timeout: 40
+    expect: {status: 0}
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: 'for i in 1 2 3 4; do ping -c 1 -W 1 10.0.5.20 && exit 0; sleep 0.5; done; exit 1'
+    timeout: 40
+    expect: {status: 0}

@@ -139,6 +139,22 @@ async function lesson(browser, {name, width, theme}) {
   await shot('8-chapter');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   check(!overflow, 'no page-wide horizontal scrolling');
+  // The end: every lesson that is online done, first with lessons still planned and then without any. The planned projects do not count.
+  await page.goto(BASE);
+  const end = await page.evaluate(async base => {
+    const {mount} = await import(base + 'home.mjs'), main = document.querySelector('main'), kept = {...localStorage}, data = main.querySelector('[data-course]');
+    const says = () => { mount(main).unmount(); return main.querySelector('.home-next').innerText.replace(/\s+/g, ' '); };
+    for (const chapter of JSON.parse(data.textContent)) for (const {id} of chapter.lessons) localStorage.setItem(`network-lab:lesson:${id}`, '{"done":true}');
+    for (const row of main.querySelectorAll('.home-planned')) if (row.querySelector('.n').textContent.trim()) row.closest('li').remove();
+    const whole = says();
+    data.textContent = JSON.stringify(JSON.parse(data.textContent).map((chapter, n) => n ? chapter : {...chapter, total: chapter.total + 1}));
+    const part = says();
+    localStorage.clear();
+    for (const key in kept) localStorage.setItem(key, kept[key]);
+    return {whole, part};
+  }, BASE);
+  check(/Every lesson is done You have finished the course/.test(end.whole), 'with every chapter whole and done, the home page says that the course is finished');
+  check(/Every lesson so far is done More lessons are planned/.test(end.part), 'with a lesson still planned, it does not');
   check(!errors.length, 'no script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await context.close();
 }

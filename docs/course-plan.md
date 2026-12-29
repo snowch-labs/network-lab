@@ -71,8 +71,8 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 | Part 3 | netcat-openbsd, socat, iperf3, curl, openssl, nginx (web server and reverse proxy), tinyproxy (forward proxy) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
 | Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, and tcc and strace on the pages of chapter 26 only (`site/c-tools/`) |
-| Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
-| eBPF (optional) | bpftool, a kernel with BTF; desktop only until it is measured on a phone |
+| Data-centre networks (optional) | ECMP in the kernel; for chapter 28 only, BIRD 2.20.1, which its pages load themselves (not a package of Debian 12: see chapter 28) |
+| eBPF (optional) | bpftool and the course's own BPF programs, on the pages of these chapters only |
 
 Each lab opens from a snapshot taken after its network is built, so a phone does not wait for
 `up.sh` (measured on a Galaxy S22 Ultra: 7 s to a ready six-router lab from a snapshot, against
@@ -177,7 +177,7 @@ new one.
 ### 5. Routers and forwarding
 
 New commands: `ip route` (5.1), `ip route add` and `ip route replace` (5.2), `traceroute` (5.3), `sysctl`
-(5.4). **Drafted:** [chapters/routers.md](chapters/routers.md).
+(5.4). **Online**, from [chapters/routers.md](chapters/routers.md).
 
 Relies on: addresses, `ip addr` and `ip addr add` (1.1), ping and its output, including `ttl` (1.2), a
 link that is down (1.4), reading a manual page (2.1), tcpdump (2.4), prefixes and "same subnet or
@@ -377,7 +377,7 @@ New words: connection, flags, SYN, ACK, reset (13.1), sequence number (13.2), st
 Relies on: reading a manual page (2.1), tcpdump (2.2, 2.4), `sysctl` (5.4), ICMP messages (7.1), headers and the MTU (7.3), `cat`, `sed -i` and `pkill` (8.2), `echo LINE > FILE` (8.3), `nft flush chain` (9.1), `wget -qO - ADDRESS`, `Connection refused` and `Connection timed out` (9.3), `nft -a list ruleset` and `nft delete rule` (10.1),
 `nft insert rule` (10.2), connection state (10.3), `policy drop` (10.4), `nc` and a sender's own port (12.1), `ss -ltnp` and its columns (12.2), and tcpdump's filters (12.4).
 
-Tried in the guest: whoever starts tcpdump in the middle of a connection gets other numbers, so 13.2 reads recordings. Time stamps, selective acknowledgement and the window scale are off in these networks, or the lines of tcpdump would be too long for a phone. Lessons that need one of them (chapters 14 and 15) turn it on.
+Tried in the guest: whoever starts tcpdump in the middle of a connection gets other numbers, so 13.2 reads recordings. Time stamps, selective acknowledgement and the window scale are off in these networks, or the lines of tcpdump would be too long for a phone. They stay on in chapter 15, but not in 15.2.
 socat turns keepalive on (`keepalive,keepidle=N,keepintvl=N,keepcnt=N`), and each host has its own `nf_conntrack_tcp_timeout_established`, which can be five seconds. With `nf_conntrack_tcp_loose` at 0, a firewall does not pick a connection up in its middle.
 
 | Lesson | The idea | Fix step |
@@ -391,14 +391,14 @@ socat turns keepalive on (`keepalive,keepidle=N,keepintvl=N,keepcnt=N`), and eac
 
 ### 14. Loss and retransmission
 
-**Written:** [chapters/tcp-loss.md](chapters/tcp-loss.md).
+**Online**, from [chapters/tcp-loss.md](chapters/tcp-loss.md).
 
 New commands: `ping -i SECONDS`, `tc qdisc show`, `tc qdisc del dev INTERFACE root` and `tc qdisc replace dev INTERFACE root netem loss PERCENT` (14.1), and `tcpdump -ttttt` (14.3).
 New words: netem (14.1), retransmission (14.2), retransmission timeout (14.3). In tc: *qdisc*, *noqueue*, *netem*, *root*, *refcnt*, *limit* and *loss* in a sentence each (14.1), for chapter 25. In tcpdump: a repeated `ack` (14.2), and `sack 1 {…}` in a sentence (14.2). In ss: `timer:(on,…)` (14.3). The setting `tcp_retries2` is the answer of the task's manual question.
 
 Relies on: ping's statistics and `-q` (1.2, 2.1), reading a manual page (2.1), tcpdump (2.2, 2.4), the default route (5.2), `sysctl` (5.4), `cat` (8.2), `echo LINE > FILE` (8.3), address translation (9.1), tcpdump's filter word `host` (12.4), a connection and its flags (13.1), `tcpdump -r`, `seq` and `ack` (13.2), and `ss -tno` (13.5).
 
-Tried in the guest: `ss -ti` shows *retrans:0/1* among about thirty other words, so 14.2 counts retransmissions in recordings of tcpdump. The lessons of chapter 15 can bring `ss -ti` in with the words that they need.
+Tried in the guest: `ss -ti` shows *retrans:0/1* among about thirty other words, so 14.2 counts retransmissions in recordings of tcpdump. Lesson 15.3 brings `ss -ti` in, and explains each of its words.
 `ct original packets N drop` in a rule of nft, with `nf_conntrack_acct` at 1, loses the same packet of a connection each time. Linux puts small packets together when it sends them again, unless they are as large as the other end allows.
 
 | Lesson | The idea | Fix step |
@@ -410,19 +410,25 @@ Tried in the guest: `ss -ti` shows *retrans:0/1* among about thirty other words,
 
 ### 15. Throughput and congestion control
 
+**Online**, from [chapters/tcp-throughput.md](chapters/tcp-throughput.md).
+
+New commands: `iperf3 -c ADDRESS -t SECONDS` (15.1), `iperf3 … -w SIZE` and `ss -ti` (15.3), `iperf3 … -C NAME`, `sysctl net.ipv4.tcp_congestion_control` and `sysctl -w` for the same setting (15.4).
+New words: Mbit/s, throughput (15.1), window (15.2), round trip (15.3), congestion, congestion window, slow start, congestion control, CUBIC, BBR (15.4). In tc: *tbf*, *rate*, *burst* and *lat* in a sentence each (15.1), for chapter 25. In tcpdump: `win` in full, and the window scale in a closed list (15.2). In ss: *Recv-Q* at a connection (15.2), and every word of `ss -ti` (15.3). The option `-R` of iperf3 is the answer of the task's manual question.
+
+Relies on: ping's times (1.2), reading a manual page (2.1), the MTU (7.3), `sysctl` and `sysctl -w` (5.4, 7.2), `cat`, `sed -i` and `pkill` (8.2), `echo LINE > FILE` (8.3), ports and their programs (12.1, 12.2), a connection, its flags and `win` (13.1), `tcpdump -r`, `seq` and `ack` (13.2), `ss -tan` and `ss -tanp` (13.3), `tc qdisc show` and `tc qdisc del` (14.1), retransmission (14.2), and the retransmission timeout and `-ttttt` (14.3).
+
 15.2 was added on 2026-12-28, because 15.3 divides by the round-trip time a window that no lesson had
-explained. Tried in the guest: with the iperf3 server paused, tcpdump shows `win 0`, `ss` shows the data that
-waits, and the transfer goes on when the server does. tcpdump prints `win` before the scale factor from the
-opening packets (`wscale`) is applied, so 15.2 uses only 0 and not 0, and 15.3 says where to read the window in
-bytes.
+explained. tcpdump prints `win` before the scale factor from the opening packets (`wscale`) is applied. So 15.2 has the factor turned off, and 15.3 reads the window in bytes with `ss -ti`.
+
+Tried in the guest: with `netem loss`, CUBIC and BBR differ clearly in some runs of four seconds and hardly in others. 15.4 drops one packet of 32 by its IP number, and the difference is there every time. `ss -ti` needs the kernel modules `inet_diag` and `tcp_diag`.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 15.1 Measuring with iperf3 | Throughput is bytes per second over a run | A shaped link: find it |
-| 15.2 A receiver that says stop | The receiver says how much more it has room for: the window, `win` in tcpdump. At 0 the sender waits, although nothing is wrong with the network | A transfer stands still: find `win 0`, and the program on the receiving host that has stopped reading |
-| 15.3 Delay limits speed | The window divided by the round-trip time | Predict the speed with a longer delay |
-| 15.4 CUBIC and BBR | Two congestion controls on a lossy link | Choose the one that suits the link |
-| Task | Explain the throughput of a path | |
+| 15.1 Three links to the server | Throughput is what arrives per second, and the slowest link decides it | A router holds back what it sends to the server: find the link by measuring, and take the limit away |
+| 15.2 A printer without paper | The receiver says how much more it has room for: the window, `win` in tcpdump. At 0 the sender waits, although nothing is wrong with the network | One of three programs hangs: find `win 0`, and the program that does not read |
+| 15.3 A near server and a far one | At most one window goes over in each round trip | Work out the window for a speed over a long way, and set it |
+| 15.4 Three of a hundred packets | The sender's own window. CUBIC takes a loss for a full link, and BBR measures how much the link carries | Maps come slowly to a ship: choose the congestion control, on the host that sends |
+| Task | Find what holds a copy back: a limit on a router, and behind it a small window. Then find in the manual the option that turns a measurement around | |
 
 ### 16. HTTP and TLS
 
@@ -638,7 +644,7 @@ Classes and priorities (`prio`, `htb`) are not in the chapter.
 
 ### 26. Sockets from C
 
-Links to C Foundry for C itself. The text is in [chapters/sockets-c.md](chapters/sockets-c.md).
+Links to C Foundry for C itself. **Online**, from [chapters/sockets-c.md](chapters/sockets-c.md).
 Relies on 12.1 to 12.4 (ports, UDP, where a program listens) and 13.1 to 13.3 (connections, resets, *ack*, states).
 New commands: `tcc -o PROGRAM FILE`, a program started by its path, `cat -n FILE`, `strace -e trace=network PROGRAM`, `man 7 ip`.
 
@@ -658,7 +664,7 @@ Tried in the guest: tcc compiles a small program in about a second, and gcc is t
 
 ## Data-centre networks (optional)
 
-Needs validation in the guest first: EVPN (BIRD 3 or FRR), for chapter 28.
+Tried in the guest: EVPN with BIRD 2.20.1, for chapter 28. FRR needs 15 to 16 MB for each router, and does not fit.
 
 ### 27. Spine and leaf
 
@@ -681,9 +687,23 @@ were split 9 and 7 only with `net.ipv4.fib_multipath_hash_policy` set to 1 (trie
 
 ### 28. VXLAN with EVPN
 
-| Chapter | Lessons |
-|---|---|
-| 28. VXLAN with EVPN | One network across the fabric · BGP tells each switch where hosts are · A host that moves |
+New commands: `bridge fdb show dev INTERFACE`, `birdc show route table evpntab` and `birdc restart NAME` (28.2). It shows, but does not ask for, `ip link add NAME type vxlan id N local ADDRESS dstport 4789 nolearning` (28.1). New words: EVPN and route target (28.2), virtual machine (28.3). In outputs: `extern_learn`, `dst`, `self` and `permanent` in the table of a switch, `evpn mac` and `evpn imet` in BIRD's list (28.2).
+In the files for BIRD: `vni` and `route target`, in a small file about one network, such as `/etc/bird/net10.conf` (28.2). New message: *net20: restarted* (28.2). The word `ageing_time` of `ip link` is the answer of the task's manual question. **Online**, from [chapters/vxlan-evpn.md](chapters/vxlan-evpn.md).
+
+Relies on: `ip addr add` (1.1), `ip addr del` (2.1), loopback (1.3), frames and `tcpdump` (2.2), ARP (2.3), the table of a switch and its five minutes (4.2), broadcasts (4.3), `ip route` (5.1), `traceroute` (5.3), `cat`, `sed -i` and `pkill` (8.2), `wget -qO -` (9.3), VXLAN (24.3),
+chapters 17 to 19, and chapter 27. Nothing of chapters 12 to 16, 20 to 23, 25 and 26.
+
+**The program is an exception:** Debian 12's BIRD has no EVPN, and FRR, which has it, does not fit into the guest. So this chapter's pages, and no others, load BIRD 2.20.1, built from Debian's source package bird2 2.20.1-1 with `spike/v86/guest/build-bird-evpn.sh`. Its source, licence and notice are beside it in `site/bird-evpn/`. The machine does not change.
+
+Tried in the guest: four switches and three hosts leave 23 of 95 MB free. The leaves have an address on `lo`, 10.255.0.L, or 10.255.7.L in the networks to fix. BIRD 2.20.1 has no MAC mobility: when the old port of a host goes off, the others follow in less than a second, and when it stays on, both leaves announce the host until the old one forgets it after five minutes. 28.3 says so, and says what real switches do.
+After a change of the route target, `birdc configure` leaves the *imet* entry with the old one, so 28.2 teaches `birdc restart`.
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 28.1 One network in two racks | The leaves carry a network between the racks in packets of their own, so the spines need a way only to each leaf | A leaf has lost the address that the others send to: find it from the routes of the spine |
+| 28.2 A server that rack 1 has not met | A leaf learns its own hosts from their frames, and tells the others with BGP | One leaf puts another route target on its news |
+| 28.3 A machine moves to rack 2 | The new leaf announces the host, the old one takes its news back, and the others follow | A machine was moved, and its old copy still runs, so two leaves announce it: turn the right port off |
+| Task | Bring a third rack into the network: a wrong address, a wrong route target and an old copy. Then find in the manual how long a switch keeps an address | |
 
 ### 29. Anycast and load balancing
 
@@ -706,12 +726,40 @@ In 16.5, a proxy shares requests out and ends each connection. Here a router sha
 
 ## eBPF and fast paths (optional)
 
-Needs a 64-bit guest with BTF; desktop only until measured on a phone.
+Runs in the course's own 32-bit guest, on the same pages as every other chapter. The plan first said that this part needs a 64-bit guest with BTF, on a
+desktop. That was tried on 2026-12-29, and is not so. The guest's kernel runs BPF programs at an interface, XDP on a veth interface, kprobes, tracepoints and
+`sock_ops`. It has no BTF of its own, and Debian's other 32-bit kernel has none either. So `bpftrace` (which has no 32-bit package anyway) and programs that ask for the kernel's own types
+stay out, and none of the lessons needs them. Not tried on a real phone yet (issue #64).
 
-| Chapter | Lessons |
-|---|---|
-| 30. Watching the network with eBPF | Count packets per protocol · Trace TCP connections · Measure latency in the kernel |
-| 31. Dropping packets early with XDP | Load an XDP program · Drop by address · Compare with nftables |
+Nothing in the guest makes BPF code. The programs are this course's own (`spike/v86/guest/bpf/`), compiled beforehand with clang. They and `bpftool` are one file of
+0.3 MB, which only these chapters' pages load and put into the running machine (`site/bpf-tools/`, built by `spike/v86/guest/build-bpf-tools.sh`).
+
+### 30. Watching the network with eBPF
+
+**Online**, from [chapters/ebpf-observe.md](chapters/ebpf-observe.md). Relies on chapters 1 to 13: above all 7.1 (ICMP), 8.2 and 8.3 (changing a file, name servers), 12.1 to 12.4 (ports, *port unreachable*) and 13.1 (connections).
+New commands: `bpftool map dump`, `tc filter show`, `tc filter add … bpf da obj FILE`, `tc filter del` (30.1), `bpftool prog load`, `bpftool cgroup attach`, `bpftool cgroup show`, `bpftool prog show` (30.2), `man bpftool-prog` (task).
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 30.1 A counter at the door | The kernel runs a small program for each packet that passes its hook, in one direction, and a map keeps the numbers | The program is attached for the packets that go out, so a closed shop counts its own answers and no orders |
+| 30.2 Two orders from one pc | A program at a cgroup sees each connection that the kernel begins, also one that fails. Loading it and attaching it are two steps | The program is loaded, and not attached |
+| 30.3 A ping of 100 milliseconds | The time between a question and its answer, measured at the server, is the server's own part. The rest is the way | The host asks two name servers, and the first one answers nothing |
+| Task | Three programs, of which one fails in silence: attach a program that shows which, and mend it. Then find in the manual the option that shows what the verifier says | |
+
+### 31. Dropping packets early with XDP
+
+**Online**, from [chapters/xdp.md](chapters/xdp.md). Relies on chapter 30 (programs, hooks and maps), and on 7.4, 9.2 and 10.1 (nft), 10.3 (the list of conversations), 2.2 (tcpdump), 5.5 (`ping -W`), 7.3 (*Frag needed*) and 9.1 (NAT).
+New commands: `ip link set dev INTERFACE xdp obj FILE sec xdp`, `ip link set dev INTERFACE xdp off` (31.1), `bpftool map update`, `bpftool map delete` (31.2), `man ip-link` (task). 31.3 has none.
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 31.1 A ping from the cafe | An XDP program gives a verdict on each packet that comes in at its interface, and knows nothing of who asked. So a host that drops ICMP gets no answers to its own pings | The program is at the wrong one of two interfaces, and drops the pings of the staff |
+| 31.2 One more address | The program asks its map again for each packet, so a new address counts at once, and nobody loads the program again | The address stands in the map back to front |
+| 31.3 Two visitors | XDP comes before tcpdump and nft, so what it drops, neither of them sees | The firewall accepts a customer, and the map of an XDP program has it too |
+| Task | Four hosts send pings, and one sends far too many: find it and its interface, and drop it before tcpdump sees it. Then find in the manual the option that puts a new program in the place of the old one | |
+
+The titles of the first plan were *Load an XDP program*, *Drop by address* and *Compare with nftables*. The speed was measured on 2026-12-29, and this lab has no difference that would stand for a real network card. So 31.3
+compares the order in which the two see a packet. The driver of the lab's cables runs XDP programs itself, so the lessons use the word `xdp`, and need no `xdpgeneric`.
 
 ## Rebuild real systems (optional)
 
@@ -775,8 +823,8 @@ Why: the course must work on a phone. The spike measured v86 on a Galaxy S22 Ult
 lab ready in 7 s from a snapshot, about 500 MB of browser memory. The shared docs record v64 at about
 1.6 to 1.9 GB of browser memory for a 512 MiB guest, never measured on a phone.
 
-What it costs: the optional eBPF part needs a 64-bit kernel with BTF, so it stays desktop-only and
-may need another guest. The shared runtime does not serve this guest; the course builds it from
+What it costs: the guest's kernel has no BTF, so programs that need the kernel's own types cannot be taught. The optional
+eBPF part does without them. The shared runtime does not serve this guest; the course builds it from
 `spike/v86/guest`. The shared guide itself is unchanged.
 
 ## Decisions for the owner

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task: Too many pings · Chapter 31 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=5d81cffb8b54">
+<link rel="stylesheet" href="../../shell/app-status.css?v=5d81cffb8b54">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=5d81cffb8b54">
+<link rel="stylesheet" href="../../network-lab.css?v=5d81cffb8b54">
+<script src="../../theme.js?v=5d81cffb8b54"></script>
+<script src="../machine/libv86.js?v=5d81cffb8b54"></script>
+<script type="module" src="lesson.mjs?v=5d81cffb8b54"></script>
+<script type="module" src="../../app.mjs?v=5d81cffb8b54"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/xdp/">Chapter 31: Dropping packets early with XDP</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="xdp-task">
+<h1 aria-describedby="lesson-place">Task Too many pings</h1>
+<div class="intro">
+<p>A shop has one interface in its office and one in the street. Four hosts ping it. Three of them send a ping every two seconds, and one sends ten in a second. That one has to stop costing the shop work.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The shop, its office and the street</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 330" role="img" aria-label="The desk has 10.7.1.20 on the network office. The shop has 10.7.1.80 there, at eth0, and 10.7.2.80 on the network street, at eth1. In the street are ann with 10.7.2.31, ben with 10.7.2.32 and cleo with 10.7.2.33."><line class="net-wire" x1="104" y1="154" x2="148" y2="154"/><line class="net-wire" x1="240" y1="154" x2="322" y2="60"/><line class="net-wire" x1="240" y1="154" x2="308" y2="154"/><line class="net-wire" x1="240" y1="154" x2="322" y2="264"/><rect class="net-box" x="12" y="134" width="92" height="40" rx="8"/><text class="net-name" x="58" y="160" text-anchor="middle">desk</text><text class="net-addr" x="58" y="198" text-anchor="middle">10.7.1.20</text><rect class="net-box" x="148" y="134" width="92" height="40" rx="8"/><text class="net-name" x="194" y="160" text-anchor="middle">shop</text><text class="net-label" x="153" y="198" text-anchor="middle">eth0</text><text class="net-addr" x="212" y="198" text-anchor="middle">10.7.1.80</text><text class="net-label" x="153" y="218" text-anchor="middle">eth1</text><text class="net-addr" x="212" y="218" text-anchor="middle">10.7.2.80</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">ann</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.31</text><rect class="net-box" x="308" y="134" width="92" height="40" rx="8"/><text class="net-name" x="354" y="160" text-anchor="middle">ben</text><text class="net-addr" x="354" y="198" text-anchor="middle">10.7.2.32</text><rect class="net-box" x="308" y="244" width="92" height="40" rx="8"/><text class="net-name" x="354" y="270" text-anchor="middle">cleo</text><text class="net-addr" x="354" y="308" text-anchor="middle">10.7.2.33</text><text class="net-label" x="126" y="144" text-anchor="middle">office</text><text class="net-label" x="262" y="96" text-anchor="middle">street</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: find it and drop it</h2>
+<ul data-fix-goal>
+<li>On the shop, find out which host sends the most, and at which interface its packets come in:<pre class="code-block code-form">tcpdump -n -i any -c 30 icmp</pre></li>
+<li>Attach the program <code>drop_blocked</code> at that interface. The file is <code>/srv/blocked.o</code>.</li>
+<li>Write the address of that host into the map <em>blocked</em>.</li>
+</ul>
+<p><strong>Done when:</strong> tcpdump on the shop sees no packet of that host any more, and the other three still get answers.</p>
+<h3>Where to look</h3>
+<ul>
+<li>tcpdump on all interfaces: <a href="../9-2/">9.2 A server blocks one address</a></li>
+<li>Attaching a program: <a href="../31-1/">31.1 A ping from the cafe</a></li>
+<li>Writing into the map: <a href="../31-2/">31.2 One more address</a></li>
+<li>Why tcpdump is the test: <a href="../31-3/">31.3 Two visitors</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Find it and drop it">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find an option in the manual</h2>
+<p>An interface has room for one XDP program. To change it, you would take the old one away first, and until the new one is there, nothing is dropped. With one option, <code>ip</code> puts the new program in the place of the old one, in a single step.</p><h3>Which option is that?</h3><p>The answer is in the manual page for interfaces. Search the page for <em>overridden</em>:</p><pre class="code-block code-form">man ip-link</pre>
+<form class="term-form"><label for="question-word">The option</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 31 done.</strong> You found a flood of packets, and ended it at the first place where the kernel can.</p><p>This is the last chapter of the course. In the first one, you sent a ping from one host to another. Now you have tools to look for a packet at each place on its way. They are the usual tools of Linux, and you can use them on a machine of your own. Some have to be installed first, and most need the rights of root. Begin with a machine that you can sit at: a wrong rule can lock you out of one that is far away.</p><a class="button primary" href="../../chapters/xdp/">Back to Chapter 31</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","anchor":"ip-link-set-change-device-attributes","note":"Settings of an interface, and the programs at it. Part 2 asks for an option."},{"page":"bpftool-map.8","anchor":"map-commands","note":"What bpftool can do with a map."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../31-3/">31.3 Two visitors</a><a rel="next" href="../../chapters/xdp/">Chapter 31 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../bpf-tools/NOTICE.txt">Licences of bpftool and the programs</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

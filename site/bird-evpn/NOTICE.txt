@@ -1,0 +1,38 @@
+Third-party software in bird-evpn.tar.gz: BIRD 2.20.1-1, the programs bird and birdcl. The pages of chapter 28 put
+them into the emulated machine, in the place of Debian 12's BIRD 2.0.12, which has no EVPN.
+
+birdcl is the light client of BIRD. It is here under the name birdc, which the learner types. The other client, whose own
+name is birdc, was not built: it needs GNU readline, and this one does not.
+
+BIRD Internet Routing Daemon: GNU GPL version 2 or later. By Debian's copyright file, one part (lib/printf.c) is under
+version 2 only, one (lib/heap.h) under the GNU LGPL version 2 or later, and one (lib/md5.c) in the public domain. So
+bird as a whole is under version 2. birdcl has none of these parts, and is under version 2 or later. lib/blake2*, in bird:
+CC0 1.0, one of the licences that these files offer. The copyright file, as Debian has it, and the texts of the GPL and
+the LGPL are in LICENCES.txt in this folder.
+
+The complete source is in the folder source/ beside this file: Debian's source package bird2 2.20.1-1, unchanged,
+as Debian sid had it at 20261229T081055Z, and build-bird-evpn.sh, which built the program from it. Debian's patches in it
+are part of the program. The files and their SHA-256:
+
+  80c67e430b8776b8293d5f143865303e6b7f42dc8b14c7993dc26c4eb6526fb2  bird2_2.20.1-1.dsc
+  00c52f19875ae09bd3252f7580086ebe0a589d5df5c2e55f19e20c3c3a4b5537  bird2_2.20.1-1.debian.tar.xz
+  067a5e34cac3f87e8c9c01896c9ee88cc3d93c63dc0d7b90e660667626449d5c  bird2_2.20.1.orig.tar.xz
+
+They were fetched from https://deb.debian.org/debian/pool/main/b/bird2/. snapshot.debian.org, which keeps old versions,
+could not be reached from there. It should have the package too: https://snapshot.debian.org/package/bird2/2.20.1-1/
+
+Debian did not build this program. build-bird-evpn.sh did, which is also at spike/v86/guest/ in
+https://github.com/snowch-labs/network-lab, at 20261229T105636Z, in Debian 12.15 (i386), with
+
+  gcc (Debian 12.2.0-14+deb12u1) 12.2.0
+  CFLAGS="-Os -g0 -ffile-prefix-map=/tmp/src/bird=." ./configure --prefix=/usr \
+    --sysconfdir=/etc/bird \
+    --runstatedir=/run/bird \
+    --localstatedir=/var \
+    --disable-libssh \
+    --disable-client \
+    --with-protocols=bgp,bridge,evpn,l3vpn,ospf,static,pipe
+  make; strip bird birdcl
+
+While they run, both programs use one library, the C library of Debian 12 (libc6). It is in the machine already, with its
+licence.

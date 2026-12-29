@@ -1,0 +1,64 @@
+# A radio link that loses packets: the example of lesson 15.4.
+#
+#   pc ---- lan ---- r1 ~~~~ radio ~~~~ server      iperf3 listens at TCP port 5201
+#   10.0.1.10    10.0.1.1  10.0.2.1     10.0.2.80
+#
+# The way carries 8 Mbit/s, and an answer takes 100 ms. r1 drops 1 packet of 32 on the way to the server, by the last bits of the
+# number that each packet has (ip id). netem would drop them by chance, and then CUBIC is lucky in some runs: 0.5 to 3 Mbit/s. This way it had
+# less than 1 in every run, and BBR more than 2, also with the browser slowed to a quarter. The pc sends each packet by itself (no
+# tso, no gso), so that each has a number of its own.
+version: 1
+name: radio-loses-packets
+title: A radio link
+description: A pc and a server, with a radio link between them that loses packets.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv4-only:
+    description: this lab is about IPv4, so IPv6 is off, and each connection starts without what the host learned from earlier ones
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; echo 1 > /proc/sys/net/ipv4/tcp_no_metrics_save; modprobe tcp_bbr'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_no_metrics_save && grep -q bbr /proc/sys/net/ipv4/tcp_available_congestion_control'
+  iperf3:
+    description: iperf3 waits for tests at port 5201
+    start: 'setsid iperf3 -s >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x iperf3'
+    check: 'ss -lnt "sport = :5201" | grep -q LISTEN'
+  mbit-8:
+    description: the way to the server carries 8 Mbit/s
+    start: 'ethtool -K eth0 tso off gso off >/dev/null; tc qdisc replace dev eth0 root tbf rate 8mbit burst 8k latency 200ms'
+    stop: 'tc qdisc del dev eth0 root'
+    check: 'tc qdisc show dev eth0 | grep -q tbf'
+  first-run:
+    description: >-
+      runs BBR once for five seconds. The emulator translates code when it first runs, so on a slow phone the very first run of BBR is no
+      faster than CUBIC, and the learner would see no difference
+    start: 'for i in 1 2 3; do iperf3 -c 10.0.2.80 -t 5 -C bbr >/dev/null 2>&1 && break; sleep 1; done'
+    stop: 'true'
+    check: 'true'
+  radio:
+    description: takes 100 ms to the server and back, and loses about 3 of 100 packets on the way there
+    start: "tc qdisc replace dev eth1 root netem delay 100ms limit 2000; nft add table ip radio && nft add chain ip radio air '{ type filter hook forward priority 0; }' && nft add rule ip radio air oifname eth1 ip protocol tcp ip id and 0x1f == 5 drop && nft add rule ip radio air oifname eth1 icmp sequence and 0x1f == 5 drop"
+    stop: 'tc qdisc del dev eth1 root; nft delete table ip radio'
+    check: 'nft list table ip radio && tc qdisc show dev eth1 | grep -q netem'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the pc"}
+  radio: {subnet: 10.0.2.0/24, description: "the radio link"}
+
+hosts:
+  server:
+    description: waits for tests
+    networks: {radio: 10.0.2.80}
+    gateway: 10.0.2.1
+    services: [ipv4-only, iperf3]
+  r1:
+    description: has the radio
+    networks: {lan: 10.0.1.1, radio: 10.0.2.1}
+    forwarding: true
+    services: [ipv4-only, radio]
+  pc:
+    description: measures
+    networks: {lan: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [ipv4-only, mbit-8, first-run]

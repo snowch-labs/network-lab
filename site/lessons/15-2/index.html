@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>15.2 A printer without paper · Chapter 15 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=e79780b70b4f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=e79780b70b4f">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=e79780b70b4f">
+<link rel="stylesheet" href="../../network-lab.css?v=e79780b70b4f">
+<script src="../../theme.js?v=e79780b70b4f"></script>
+<script src="../machine/libv86.js?v=e79780b70b4f"></script>
+<script type="module" src="lesson.mjs?v=e79780b70b4f"></script>
+<script type="module" src="../../app.mjs?v=e79780b70b4f"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tcp-throughput/">Chapter 15: Throughput and congestion control</a> <span>Lesson 2 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tcp-throughput-2">
+<h1 aria-describedby="lesson-place">15.2 A printer without paper</h1>
+<div class="intro">
+<p>The pc sends a long document to the printer, over one connection. But the printer has no paper. Its program is there and keeps the connection open, and it reads nothing.</p><p>What arrives has to wait in the kernel of the printer, and there is room for only 2920 bytes. No packet gets lost. tcpdump on the pc has recorded the first seconds.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The pc and the printer</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Two hosts on one network. The pc has 10.0.1.10, and the printer has 10.0.1.90. The program paper on the printer listens at TCP port 9100."><line class="net-wire" x1="104" y1="44" x2="308" y2="44"/><text class="net-label" x="206" y="34" text-anchor="middle">lan</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">printer</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.90</text><text class="net-addr" x="354" y="108" text-anchor="middle">port 9100</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> tcpdump -n -ttttt -r /srv/pc.pcap</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does the pc do when the room is full?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>It sends the next bytes again and again, until the printer takes them</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>It closes the connection</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>It sends no more text, and asks now and then</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> After 2920 bytes the pc sends no more text: every later packet has <em>length 0</em>. The printer has said that it has no room, so the pc only asks now and then.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> There is no <code>F</code> and no <code>R</code> in the recording. The printer still answers, and says that it has no room. So the pc waits, and asks now and then.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The printer says how much room it has. At 0 the pc waits, and asks now and then with an empty packet.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The printer says how much room it has. At 0 the pc waits, and asks now and then with an empty packet.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture. It reads the recording, so it ends at once.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>These are the packets of the first seconds. The line above them only says that tcpdump reads a recording (13.2):</p><pre class="output output-fixed has-output" tabindex="0"> 00:00:00.000000 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [S], seq 956316458, win 64240, options [mss 1460], length 0
+ 00:00:00.000500 IP 10.0.1.90.9100 &gt; 10.0.1.10.51202: Flags [S.], seq 1150473683, ack 956316459, win 2920, options [mss 1460], length 0
+ 00:00:00.000800 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [.], ack 1, win 64240, length 0
+ 00:00:00.012099 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [.], seq 1:1461, ack 1, win 64240, length 1460
+ 00:00:00.012400 IP 10.0.1.90.9100 &gt; 10.0.1.10.51202: Flags [.], ack 1461, win 1460, length 0
+ 00:00:00.012599 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [P.], seq 1461:2921, ack 1, win 64240, length 1460
+ 00:00:00.053500 IP 10.0.1.90.9100 &gt; 10.0.1.10.51202: Flags [.], ack 2921, win 0, length 0
+ 00:00:00.264400 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [.], ack 1, win 64240, length 0
+ 00:00:00.264900 IP 10.0.1.90.9100 &gt; 10.0.1.10.51202: Flags [.], ack 2921, win 0, length 0
+ 00:00:00.696000 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [.], ack 1, win 64240, length 0
+ 00:00:01.559900 IP 10.0.1.10.51202 &gt; 10.0.1.90.9100: Flags [.], ack 1, win 64240, length 0
+ 00:00:01.560300 IP 10.0.1.90.9100 &gt; 10.0.1.10.51202: Flags [.], ack 2921, win 0, length 0</pre><h3>The printer says how much room it has</h3><p>You know the number after <em>win</em> from 13.1. It is the <strong>window</strong>: how many more bytes this end has room for. Look at the packets that come from the printer:</p><div class="table-box"><table><thead><tr><th scope="col">In the line</th><th scope="col">The printer says</th></tr></thead><tbody><tr><td><em>win 2920</em></td><td>I have room for 2920 bytes.</td></tr><tr><td><em>ack 1461, win 1460</em></td><td>I have the first 1460 bytes, and room for 1460 more.</td></tr><tr><td><em>ack 2921, win 0</em></td><td>I have 2920 bytes, and no more room.</td></tr></tbody></table></div><h3>At 0 the sender waits</h3><p>The pc has more text, and it may not send it. Without the window it would send on, and the printer would have to throw the bytes away.</p><h3>Then the pc asks now and then</h3><p>Its packets with <em>length 0</em> are questions: is there room now? Each wait is twice as long as the one before, as in 14.3. The printer answers with <em>win 0</em>, but not every time. When the program reads again, the printer says so by itself, with a new number after <em>win</em>.</p><h3>The network is fine</h3><p>Every packet arrives, and the answers come at once. Still nothing moves. The reason is a program that does not read: it hangs, it waits for a disk, or it has too much to do.</p><h3>You can also see it with ss</h3><p>Bytes that wait in the kernel until the program reads them stand under <em>Recv-Q</em>, at the receiving end. This is the printer:</p><pre class="output output-fixed has-output" tabindex="0">State Recv-Q Send-Q Local Address:Port   Peer Address:Port Process
+ESTAB 2920   0          10.0.1.90:9100     10.0.1.10:51202 users:(("paper",pid=37,fd=11))</pre><p>At the sending end, the bytes that have to wait stand under <em>Send-Q</em>.</p><h3>Watch for</h3><p>A short <em>win 0</em> now and then is no fault. The program had something else to do. Look for one that stays.</p>
+<p class="takeaway"><strong>Remember:</strong> the receiver says how much more it has room for, and at 0 the sender waits.</p>
+</div>
+<details class="step-more"><summary>What is different on your own computer?</summary>
+<dl class="flag-list">
+<dt><em>win</em> is smaller than the room</dt><dd>The number has two bytes in the header, so it can be at most 65 535. For more, both ends agree on a factor in the packets with <code>S</code>: the window scale, <em>wscale</em> in tcpdump. After that, tcpdump shows the number without the factor. 0 is always 0. In this network the factor is turned off.</dd>
+<dt>The room is larger</dt><dd>Linux gives a fast connection more room by itself, up to some megabytes. This printer has little, so that the recording is short.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>See how much waits on each side. On the pc, and then on the printer:<pre class="code-block code-form">ss -tn</pre><pre class="code-block code-form">ss -tnp</pre></li>
+<li>Put paper into the printer. Its program looks into this file every second. On the printer:<pre class="code-block code-form">echo yes &gt; /srv/paper.txt</pre></li>
+<li>Wait a few seconds, and read the recording again. What does the printer say first, and what does the pc do then?<pre class="code-block code-form">tcpdump -n -ttttt -r /srv/pc.pcap</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix. On the store, photos, music and films listen at 6001, 6002 and 6003.</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="The studio has 10.7.1.10 in the house. r1 has 10.7.1.1 there and 10.7.2.1 in the cellar. The store has 10.7.2.80 in the cellar."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">house</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">cellar</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">studio</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">store</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.80</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A studio sends its work to a store in the cellar, all day long. The store has a program for each kind: <em>photos</em>, <em>music</em> and <em>films</em>. Since this morning one of them gets nothing any more.</p>
+<p>People say that the network is slow, and that the router r1 has to be changed. You have a terminal on the studio and on the store.</p>
+<p><strong>Should work:</strong> all three programs get their pieces. The two that work go on without a break, so do not stop the wrong one.</p>
+<ol class="step-how">
+<li>On the studio, watch the connections. Which port of the store has no more room? It takes about ten seconds.<pre class="code-block code-form">tcpdump -n -c 20 tcp</pre></li>
+<li>On the store, see which program does not read what has arrived:<pre class="code-block code-form">ss -tanp</pre></li>
+<li>Stop this program. It starts again by itself after a second, and then it reads:<pre class="code-block code-form">pkill PROGRAM</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>. It waits for a new piece, so it can take about ten seconds.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 15.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/tcp-throughput/">Back to Chapter 15</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tcpdump.8","anchor":"output-format","note":"What tcpdump prints for a TCP packet."},{"page":"ss.8","anchor":"options","note":"What the letters of ss mean."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../15-1/">15.1 Three links to the server</a><a rel="next" href="../15-3/">15.3 A near server and a far one</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

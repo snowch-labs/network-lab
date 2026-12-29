@@ -1,0 +1,59 @@
+# A cafe that drops two visitors in two ways: the example of lesson 31.3.
+#
+#   ann, 10.0.1.11 --+
+#                    +---- lan ---- cafe, 10.0.1.80     drop_blocked with ann, at eth0, and nft, which drops ben
+#   ben, 10.0.1.12 --+
+#
+# Both send a ping every second.
+version: 1
+name: xdp-two-visitors
+title: Two ways to drop
+description: Two visitors, and a cafe that drops one with XDP and the other with nft.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bpf-ready:
+    description: >-
+      makes this host ready for programs in the kernel - the place for their names (bpf), the groups of programs (cgroup2), and
+      the two hooks of each interface (clsact). A program on a cgroup stays when a network goes away, so older ones are taken off
+    start: |-
+      mount -t bpf bpf /sys/fs/bpf && mount -t cgroup2 cgroup2 /sys/fs/cgroup || exit 1
+      for id in $(bpftool cgroup show /sys/fs/cgroup 2>/dev/null | sed -n "s/^\([0-9][0-9]*\) .*sock_ops.*/\1/p"); do bpftool cgroup detach /sys/fs/cgroup sock_ops id $id; done
+      for i in /sys/class/net/eth*; do tc qdisc add dev ${i##*/} clsact || exit 1; done
+    stop: 'true'
+    check: 'tc qdisc show dev eth0 | grep -q clsact && grep -q " /sys/fs/cgroup " /proc/mounts'
+  blocks:
+    description: the program drop_blocked at eth0, and the addresses in its map. The map of an earlier network goes first, because bpftool finds a map by its name
+    start: |-
+      for i in $(seq 100); do bpftool map show name blocked 2>/dev/null | grep -q blocked || break; sleep 0.2; done
+      ip link set dev eth0 xdp obj /srv/blocked.o sec xdp || exit 1
+      bpftool map update name blocked key 10 0 1 11 value 0 0 0 0 || exit 1
+    stop: 'ip link set dev eth0 xdp off'
+    check: 'ip link show dev eth0 | grep -q drop_blocked'
+  firewall:
+    description: a firewall of nft, with a counter in each rule
+    start: "nft add table ip guard && nft add chain ip guard incoming '{ type filter hook input priority 0; policy accept; }' && nft add rule ip guard incoming ip saddr 10.0.1.12 counter drop"
+    stop: 'nft delete table ip guard'
+    check: 'nft list table ip guard'
+  visits:
+    description: sends a ping to the cafe every second
+    start: 'setsid ping -i 1 10.0.1.80 >/dev/null 2>&1 </dev/null & echo $! >/run/visits.pid'
+    stop: 'kill $(cat /run/visits.pid)'
+    check: 'kill -0 $(cat /run/visits.pid)'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the cafe"}
+
+hosts:
+  ann:
+    description: the address is in the map
+    networks: {lan: 10.0.1.11}
+    services: [visits]
+  ben:
+    description: the address is in a rule of nft
+    networks: {lan: 10.0.1.12}
+    services: [visits]
+  cafe:
+    description: drops the pings of both
+    networks: {lan: 10.0.1.80}
+    services: [bpf-ready, blocks, firewall]

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>31.2 One more address · Chapter 31 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=68f8370f083f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=68f8370f083f">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=68f8370f083f">
+<link rel="stylesheet" href="../../network-lab.css?v=68f8370f083f">
+<script src="../../theme.js?v=68f8370f083f"></script>
+<script src="../machine/libv86.js?v=68f8370f083f"></script>
+<script type="module" src="lesson.mjs?v=68f8370f083f"></script>
+<script type="module" src="../../app.mjs?v=68f8370f083f"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/xdp/">Chapter 31: Dropping packets early with XDP</a> <span>Lesson 2 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="xdp-2">
+<h1 aria-describedby="lesson-place">31.2 One more address</h1>
+<div class="intro">
+<p>The cafe has another XDP program now, <code>drop_blocked</code>. It has a map with the name <em>blocked</em>. Each key is an address. When the sender of a packet is in the map, the program drops the packet and adds 1 to the number <em>dropped</em> of that address.</p><p>The program was loaded with an empty map. Now somebody writes the address of the guest into it, with the number 0. Nobody loads the program again. After that, the guest sends three pings to the cafe, and you look at the map.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The pc and the guest, and the cafe with a program at eth0</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="Three hosts on the network lan. The pc has 10.0.1.10, and the guest has 10.0.1.66. The cafe has 10.0.1.80, and the program drop_blocked at its interface eth0."><line class="net-wire" x1="104" y1="44" x2="176" y2="104"/><line class="net-wire" x1="104" y1="164" x2="176" y2="120"/><line class="net-wire" x1="240" y1="112" x2="308" y2="112"/><rect class="net-switch" x="172" y="98" width="68" height="28" rx="14"/><text class="net-label" x="206" y="117" text-anchor="middle">lan</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="12" y="140" width="92" height="40" rx="8"/><text class="net-name" x="58" y="166" text-anchor="middle">guest</text><text class="net-addr" x="58" y="204" text-anchor="middle">10.0.1.66</text><rect class="net-box" x="308" y="92" width="92" height="40" rx="8"/><text class="net-name" x="354" y="118" text-anchor="middle">cafe</text><text class="net-addr" x="354" y="156" text-anchor="middle">10.0.1.80</text><text class="net-label" x="354" y="176" text-anchor="middle">drop_blocked</text><text class="net-label" x="354" y="196" text-anchor="middle">at eth0</text></svg>
+<pre class="net-command code-form"><span class="net-on">on cafe:</span> bpftool map dump name blocked</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does the map have as <em>dropped</em> for the guest?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>0</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>3</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>6</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The program does not keep a list of its own. For each packet it asks the map again, so the new address counted from the next packet on. It dropped the three questions of the guest.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> For each packet, the program asks the map again. So the new address counted from the next packet on, and the program dropped the three questions.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The program did drop the three questions of the guest. But then the cafe never got them, so it sent no answers. There were only three packets to drop.</template>
+<template data-feedback=""><strong>The answer is B.</strong> For each packet, the program asks the map again. So the new address counted from the next packet on, and the program dropped the three questions.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>First the address goes into the map, and the guest sends its three pings. Then the command runs on the cafe, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">[{
+        "key": {
+            "address": [10,0,1,66
+            ]
+        },
+        "value": {
+            "dropped": 3
+        }
+    }
+]</pre><h3>The program asks the map for each packet</h3><p>The map is a table in the kernel, and the program and <code>bpftool</code> share it. In chapter 30 the program wrote, and you read. A map also works the other way: you write, and the program reads.</p><p>So the program can stay in its place while the list changes. No packet gets past it in between.</p><h3>Write an entry</h3><p>This command put the guest on the list:</p><pre class="code-block code-form">bpftool map update name blocked key 10 0 1 66 value 0 0 0 0</pre><div class="table-box"><table>
+<thead><tr><th>Word</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>update</em></td><td>Writes an entry. When there is one for this key already, it gets the new value.</td></tr>
+<tr><td><em>key</em></td><td>The four numbers of the address, with spaces and without dots.</td></tr>
+<tr><td><em>value</em></td><td>The number <em>dropped</em>. It takes four bytes, so there are four zeros.</td></tr>
+</tbody>
+</table></div><p>And this takes the entry out again:</p><pre class="code-block code-form">bpftool map delete name blocked key 10 0 1 66</pre><h3>All packets, not only pings</h3><p>This program looks at the sender and at nothing else. From an address in the map, it drops every IPv4 packet, including those of a web browser.</p><h3>Watch for</h3><p>An entry stops an address, and not a person. Behind a router with NAT (9.1), many people share one address, and one entry stops them all. And somebody who can change the address gets through again.</p>
+<p class="takeaway"><strong>Remember:</strong> The program asks its map again for each packet, so a change of the map works at once.</p>
+</div>
+<details class="step-more"><summary>Show the program</summary>
+<p>These are the lines that decide. The whole file is <code>/srv/blocked.c</code> on each host.</p><div class="lesson-code"><div class="editor"><pre class="code-block">__builtin_memcpy(&amp;sender,
+                 &amp;ip-&gt;saddr, 4);
+entry = bpf_map_lookup_elem(
+          &amp;blocked, &amp;sender);
+if (!entry)
+  return XDP_PASS;
+__sync_fetch_and_add(
+  &amp;entry-&gt;dropped, 1);
+return XDP_DROP;</pre></div></div><dl class="flag-list">
+<dt><code>saddr</code></dt><dd>The address of the sender, from the IPv4 header. The first line copies its four bytes.</dd>
+<dt><code>bpf_map_lookup_elem</code></dt><dd>Looks for this address in the map. When it is not there, the packet goes on.</dd>
+<dt><code>__sync_fetch_and_add</code></dt><dd>Adds 1 to the number of this entry.</dd>
+</dl>
+</details>
+<details class="step-more"><summary>What do all the other words mean?</summary>
+<p>When something does not work, bpftool prints one of these:</p><dl class="flag-list">
+<dt><em>expected key or value</em></dt><dd>The word <em>key</em> or <em>value</em> is missing, or there is one number too many.</dd>
+<dt><em>key expected 4 bytes</em>, <em>value expected 4 bytes</em></dt><dd>There are fewer than four numbers.</dd>
+<dt><em>error parsing byte</em></dt><dd>One of the four numbers of the key is missing, or the address has dots.</dd>
+<dt><em>delete failed: No such file or directory</em></dt><dd>The map has no entry for this key.</dd>
+<dt>nothing at all, and nothing changes</dt><dd>Look at the name of the map. When no map has this name, bpftool does nothing, and does not say so. It also says nothing when a number is above 255, and then writes another one.</dd>
+<dt><em>several maps match this handle</em></dt><dd>Two programs are attached, and each has a map with this name. Take one of the programs away. Its map goes a moment later, so wait a second before you try again.</dd>
+</dl><p>The program itself was loaded with the command of 31.1, from another file:</p><pre class="code-block code-form">ip link set dev eth0 xdp obj /srv/blocked.o sec xdp</pre><p>When the program is taken away, its map goes too. A program that is loaded again begins with an empty map.</p><p>The hosts of this lab share one kernel, so <code>bpftool</code> shows the same map on every host. On real machines, each has a kernel and maps of its own.</p>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the guest, send two more pings. No answer comes:<pre class="code-block code-form">ping -c 2 -W 1 10.0.1.80</pre></li>
+<li>On the cafe, look at the map again. The number has grown by 2:<pre class="code-block code-form">bpftool map dump name blocked</pre></li>
+<li>On the pc, ping the cafe. The pc is not in the map, so it gets its answers:<pre class="code-block code-form">ping -c 2 -W 1 10.0.1.80</pre></li>
+<li>On the cafe, take the guest off the list:<pre class="code-block code-form">bpftool map delete name blocked key 10 0 1 66</pre></li>
+<li>On the guest, ping once more. Now the answers come:<pre class="code-block code-form">ping -c 2 -W 1 10.0.1.80</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The market. The shop has a program at eth0</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="Three hosts on the network market. The customer has 10.7.1.20, and noisy has 10.7.1.66. The shop has 10.7.1.80, and the program drop_blocked at its interface eth0."><line class="net-wire" x1="104" y1="44" x2="176" y2="104"/><line class="net-wire" x1="104" y1="164" x2="176" y2="120"/><line class="net-wire" x1="240" y1="112" x2="308" y2="112"/><rect class="net-switch" x="172" y="98" width="68" height="28" rx="14"/><text class="net-label" x="206" y="117" text-anchor="middle">market</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">customer</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.20</text><rect class="net-box" x="12" y="140" width="92" height="40" rx="8"/><text class="net-name" x="58" y="166" text-anchor="middle">noisy</text><text class="net-addr" x="58" y="204" text-anchor="middle">10.7.1.66</text><rect class="net-box" x="308" y="92" width="92" height="40" rx="8"/><text class="net-name" x="354" y="118" text-anchor="middle">shop</text><text class="net-addr" x="354" y="156" text-anchor="middle">10.7.1.80</text><text class="net-label" x="354" y="176" text-anchor="middle">drop_blocked</text><text class="net-label" x="354" y="196" text-anchor="middle">at eth0</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A market. One host, <em>noisy</em>, sends five pings a second to the shop. The shop has the program <code>drop_blocked</code>, and somebody wrote an address into its map to stop them. But they still come through, and the shop answers each one.</p><p><strong>Should work:</strong> the shop drops what noisy sends. The customer still gets answers. The map has the address of noisy, and no other.</p>
+<ol class="step-how">
+<li>On the shop, see who sends the pings:<pre class="code-block code-form">tcpdump -n -c 6 icmp</pre></li>
+<li>Look at the map:<pre class="code-block code-form">bpftool map dump name blocked</pre></li>
+<li>Mend the map. Step 3 of this lesson has the commands to take an entry out and to write one. They need other numbers here.</li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 31.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/xdp/">Back to Chapter 31</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bpftool-map.8","anchor":"map-commands","note":"What bpftool can do with a map."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../31-1/">31.1 A ping from the cafe</a><a rel="next" href="../31-3/">31.3 Two visitors</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../bpf-tools/NOTICE.txt">Licences of bpftool and the programs</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

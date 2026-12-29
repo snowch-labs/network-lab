@@ -59,7 +59,7 @@ const LESSONS = {
     tryIt: [['pc', 'dig www.shop.test AAAA', /AAAA\s+2001:db8:0:2::80\n/], ['pc', 'dig www.shop.test', /IN\s+A\s+10\.0\.2\.80\n/], ['pc', 'ip -6 route del default', NONE], ping('pc', 'www.shop.test', reply('www.shop.test (10.0.2.80)', 63))],
     look: [ping('pc', 'www.shop.test', gone('2001:db8:7:1::1', 'No route')), ['pc', 'dig www.shop.test AAAA', /AAAA\s+2001:db8:7:9::80\n/], ['server', `cat ${CONF}`, /host-record=www\.shop\.test,10\.7\.2\.80,2001:db8:7:9::80,300/]],
     untouched: /Who told the pc this address/, wrong: [['server', `sed -i s/7:9::80/7:2::80/ ${CONF}`, NONE]], wrongHint: /the program read it before you changed it/,
-    fix: [['server', 'pkill dnsmasq', NONE], ['server', 'dnsmasq', NONE], ping('pc', 'www.shop.test', reply('www.shop.test (2001:db8:7:2::80)', 63))]},
+    fix: [['server', 'pkill dnsmasq; sleep 1', NONE], ['server', 'dnsmasq', NONE], ping('pc', 'www.shop.test', reply('www.shop.test (2001:db8:7:2::80)', 63))]},
   '11-7': {id: 'ipv6-7', wrongGuess: 'A', right: 'C', run: /^visitor# [^\n]*\nLunch list, for the office only\.\n/, putBack: true,
     tryIt: [['r1', OUTSIDE, NONE], get('visitor', '[2001:db8:0:1::10]', TIMED_OUT), get('pc', '[2001:db8:0:9::50]', 'News from outside.'), ['r1', 'nft list ruleset', /table ip nat \{[^]*table inet guard \{[^]*iifname "eth1" ct state new drop/]],
     look: [get('pc', '[2001:db8:7:1::80]', TIMED_OUT), ['pc', 'ip -6 neigh', /2001:db8:7:1::80 dev eth0 +(FAILED|INCOMPLETE)/], list('server', /icmp type echo-request drop # handle \d+\n\t\tmeta l4proto ipv6-icmp drop # handle \d+\n/), ['server', OUTSIDE, NO_TABLE]],

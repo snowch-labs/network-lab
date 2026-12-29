@@ -1,0 +1,50 @@
+# A printer without paper: the example of lesson 15.2.
+#
+#   pc ---- lan ---- printer      paper listens at TCP port 9100
+#   10.0.1.10        10.0.1.90
+#
+# The program on the printer opens each connection and reads nothing. It has little room (rcvbuf), so the recording is short.
+# /srv/pc.pcap on the pc is the recording. The window scale is off, so win is a number of bytes.
+version: 1
+name: window-printer
+title: No paper
+description: A pc that sends a long document to a printer without paper.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_window_scaling'
+  paper:
+    description: >-
+      waits for documents at port 9100. Without paper it reads nothing of them. When /srv/paper.txt says yes, it starts to read
+    start: "mkdir -p /run/bin /run/reader; ln -sf $(command -v socat) /run/bin/paper; ln -sf $(command -v dash) /run/reader/paper; setsid /run/bin/paper TCP4-LISTEN:9100,reuseaddr,fork,rcvbuf=4096 EXEC:'/run/reader/paper /etc/lab/paper',nofork >/dev/null 2>&1 </dev/null &"
+    stop: 'pkill -x paper'
+    check: 'ss -lnt "sport = :9100" | grep -q LISTEN'
+  document:
+    description: sends one long document, and records the packets
+    start: |-
+      ethtool -K eth0 tso off gso off >/dev/null; setsid tcpdump -n -U -Z root -w /srv/pc.pcap tcp >/dev/null 2>&1 </dev/null & sleep 1
+      setsid sh -c "head -c 60000 /dev/zero | socat -u - TCP4:10.0.1.90:9100" >/dev/null 2>&1 </dev/null & sleep 4
+    stop: 'pkill socat; pkill tcpdump'
+    check: 'ss -tn "dport = :9100" | grep -q ESTAB'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "one network"}
+
+hosts:
+  printer:
+    description: has no paper
+    networks: {lan: 10.0.1.90}
+    services: [plain-tcp, paper]
+    private_dirs: [/srv]
+    files:
+      /srv/paper.txt: {content: "no\n"}
+      /etc/lab/paper: {content: "exec >/dev/null; until grep -q yes /srv/paper.txt; do sleep 1 <&-; done; exec cat > /srv/printed.txt\n"}
+  pc:
+    description: sends a document
+    networks: {lan: 10.0.1.10}
+    services: [plain-tcp, document]
+    private_dirs: [/srv]

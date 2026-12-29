@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>28.2 A server that rack 1 has not met · Chapter 28 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=4ed01b17774a">
+<link rel="stylesheet" href="../../shell/app-status.css?v=4ed01b17774a">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=4ed01b17774a">
+<link rel="stylesheet" href="../../network-lab.css?v=4ed01b17774a">
+<script src="../../theme.js?v=4ed01b17774a"></script>
+<script src="../machine/libv86.js?v=4ed01b17774a"></script>
+<script type="module" src="lesson.mjs?v=4ed01b17774a"></script>
+<script type="module" src="../../app.mjs?v=4ed01b17774a"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/vxlan-evpn/">Chapter 28: VXLAN with EVPN</a> <span>Lesson 2 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="vxlan-evpn-2">
+<h1 aria-describedby="lesson-place">28.2 A server that rack 1 has not met</h1>
+<div class="intro">
+<p>The server and the printer are in rack 2. They send each other something every few seconds. The pc in rack 1 has been quiet so far, and nothing that the two others sent was meant for it.</p><p>Each leaf is also a switch, and its table says at which port a hardware address is (4.2). The server's address ends in 14, and the printer's in 1e. leaf1 has the cable to spine1 at <code>eth1</code>. Its tunnel is <code>vxlan10</code>.</p><p>The command shows the table of leaf1.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The server and the printer talk to each other</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 316" role="img" aria-label="A spine and two leaves. leaf1 has the address 10.255.0.1, and its cable to spine1 is at eth1. leaf2 has 10.255.0.2. The pc, 10.0.5.10, with a hardware address that ends in 0a, is at eth0 of leaf1. The server, 10.0.5.20, ending in 14, is at eth0 of leaf2, and the printer, 10.0.5.30, ending in 1e, at eth2."><line class="net-wire" x1="206" y1="60" x2="88" y2="134"/><line class="net-wire" x1="206" y1="60" x2="306" y2="134"/><line class="net-wire" x1="88" y1="174" x2="88" y2="228"/><line class="net-wire" x1="306" y1="174" x2="246" y2="228"/><line class="net-wire" x1="306" y1="174" x2="360" y2="228"/><rect class="net-box" x="160" y="20" width="92" height="40" rx="8"/><text class="net-name" x="206" y="46" text-anchor="middle">spine1</text><rect class="net-box" x="42" y="134" width="92" height="40" rx="8"/><text class="net-name" x="88" y="160" text-anchor="middle">leaf1</text><rect class="net-box" x="260" y="134" width="92" height="40" rx="8"/><text class="net-name" x="306" y="160" text-anchor="middle">leaf2</text><rect class="net-box" x="42" y="228" width="92" height="40" rx="8"/><text class="net-name" x="88" y="254" text-anchor="middle">pc</text><text class="net-addr" x="88" y="286" text-anchor="middle">10.0.5.10</text><text class="net-addr" x="88" y="304" text-anchor="middle">…:0a</text><rect class="net-box" x="200" y="228" width="92" height="40" rx="8"/><text class="net-name" x="246" y="254" text-anchor="middle">server</text><text class="net-addr" x="246" y="286" text-anchor="middle">10.0.5.20</text><text class="net-addr" x="246" y="304" text-anchor="middle">…:14</text><rect class="net-box" x="314" y="228" width="92" height="40" rx="8"/><text class="net-name" x="360" y="254" text-anchor="middle">printer</text><text class="net-addr" x="360" y="286" text-anchor="middle">10.0.5.30</text><text class="net-addr" x="360" y="304" text-anchor="middle">…:1e</text><text class="net-addr" x="96" y="192" text-anchor="start">10.255.0.1</text><text class="net-addr" x="322" y="128" text-anchor="start">10.255.0.2</text><text class="net-label" x="100" y="114" text-anchor="end">eth1</text><text class="net-label" x="80" y="192" text-anchor="end">eth0</text><text class="net-label" x="300" y="106" text-anchor="start">eth1</text><text class="net-label" x="266" y="192" text-anchor="end">eth0</text><text class="net-label" x="346" y="192" text-anchor="start">eth2</text></svg>
+<pre class="net-command code-form"><span class="net-on">on leaf1:</span> bridge fdb show dynamic</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="A">
+<p><span class="lesson-question" id="question">What does leaf1 know about the server and the printer?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>Both are at the tunnel: <em>…:14 dev vxlan10</em> and <em>…:1e dev vxlan10</em></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Both are at the cable: <em>…:14 dev eth1</em> and <em>…:1e dev eth1</em></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Neither is in the table</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was right.</strong> leaf2 has told leaf1 about both hosts, over BGP. So leaf1 knows that they are behind the tunnel before anybody in rack 1 needs them.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The packets of the tunnel do use this cable. But <code>eth1</code> is not a port of the switch. For the switch, both hosts are at the tunnel. It knows that because leaf2 has told leaf1 about them, over BGP.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> In chapter 4, a switch learned an address only from a frame. Here leaf2 has told leaf1 about both hosts, over BGP. So leaf1 knows that they are behind the tunnel before anybody in rack 1 needs them.</template>
+<template data-feedback=""><strong>The answer is A.</strong> leaf2 has told leaf1 about both hosts, over BGP. So leaf1 knows that they are behind the tunnel before anybody in rack 1 needs them.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on leaf1, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">02:00:00:00:00:14 dev vxlan10 extern_learn master br10
+02:00:00:00:00:1e dev vxlan10 extern_learn master br10</pre><p>The word <code>extern_learn</code> says that the switch did not learn this itself. A program has put it in. Here this program is BIRD.</p><ol>
+<li>leaf2 learned both addresses from the frames of its hosts, as in lesson 4.2.</li>
+<li>BIRD on leaf2 read them in the table, and announced them: this hardware address is behind 10.255.0.2.</li>
+<li>spine1 passed the news on. It does not use it itself: it still sends every packet by the address of the leaf. BIRD on leaf1 wrote both addresses into the table there.</li>
+</ol><p>Until now, BGP has told routers about networks. The part of BGP that tells switches about hardware addresses is called <strong>EVPN</strong>, <em>Ethernet virtual private network</em>.</p><h3>Which leaf is it?</h3><p>On leaf1, this shows what the tunnel knows:</p><pre class="code-block code-form">bridge fdb show dev vxlan10</pre><pre class="output output-fixed">00:00:00:00:00:00 dst 10.255.0.2 self extern_learn permanent
+02:00:00:00:00:14 dst 10.255.0.2 self extern_learn permanent
+02:00:00:00:00:1e dst 10.255.0.2 self extern_learn permanent</pre><p>The page leaves out the lines without <code>dst</code>. After this word stands the leaf that gets the outer packet.</p><p>The line with the zeros is for broadcasts, and for frames to an address that nobody has announced. For these, there is one such line for each other leaf, and each of these leaves gets a copy. So an ARP question still gets to every rack.</p><p>Without EVPN, somebody would have to type all these lines, on each leaf, and again for every new host.</p><p><strong>The news itself</strong> is in a list of its own in BIRD. On leaf1:</p><pre class="code-block code-form">birdc show route table evpntab</pre><pre class="output output-fixed">evpn mac 10.255.0.2:10 0 02:00:00:00:00:14 * unicast [spine1 09:42:35.334] * (100/?) [AS65002i]
+	via 10.0.11.1 on eth1 mpls 10
+evpn imet 10.255.0.2:10 0 10.255.0.2  [spine1 09:42:35.334 from 10.0.11.1] * (100) [AS65002i]</pre><p>The page shows two of the entries. The one with <em>mac</em> is about one host: first the leaf that announces it, 10.255.0.2, and then the hardware address. The one with <em>imet</em> is about the leaf itself. It asks for a copy of each broadcast.</p><h3>How does a leaf know which network the news is about?</h3><p>On each leaf, a small file is about this network:</p><pre class="code-block code-form">cat /etc/bird/net10.conf</pre><pre class="output output-fixed">vni 10;
+route target (rt, 65000, 10);</pre><p>The first line is the number of the tunnel. The second one is the <strong>route target</strong>, a mark that the leaf puts on all its news about this network. A leaf takes only news that has its own mark. So many networks can use one fabric, and their news does not mix. Here, the first number is the same on every leaf, and the second one is that of the network. Every leaf with hosts in this network needs the same mark.</p><h3>Watch for</h3><p>A host that never sends anything is not in any table, and nobody announces it. A broadcast still gets to it, and when it answers, its leaf learns it.</p>
+<p class="takeaway"><strong>Remember:</strong> a leaf learns its own hosts from their frames, and the hosts of other leaves from BGP.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt>self</dt><dd>The line belongs to the tunnel, and not to the switch that the tunnel is a port of.</dd>
+<dt>permanent</dt><dd>The line does not go away by itself after some time. A line without <code>dst</code> that ends like this is the port's own address.</dd>
+<dt>extern_learn without dst</dt><dd>The same host in the table of the switch, as in the first output of this lesson.</dd>
+<dt>evpn mac</dt><dd>MAC address is another name for a hardware address (2.2).</dd>
+<dt>imet</dt><dd><em>Inclusive multicast Ethernet tag</em>, the name of this entry in the standard.</dd>
+<dt>10.255.0.2:10</dt><dd>Who announces this, and for which network. So when two leaves announce one host, there are two entries.</dd>
+<dt>0</dt><dd>A number for VLANs inside the network. It is not used here.</dd>
+<dt><code>*</code></dt><dd>After a hardware address: the IP address of the host could stand here, and is not given. After the brackets: the best way, as in 17.3.</dd>
+<dt>(100/?)</dt><dd>The 100 is how much BIRD prefers BGP to other sources (18.3). After the slash stands how far it is to the leaf, which BIRD does not know here.</dd>
+<dt>mpls 10</dt><dd>The number of the network once more. The field is older than VXLAN, and has its name from another kind of tunnel.</dd>
+<dt>unicast, [spine1 …], (100), [AS65002i]</dt><dd>As in 18.3: an ordinary route, from the session with spine1, how much BIRD prefers BGP, and the AS that it comes from.</dd>
+<dt>via 10.0.11.1 on eth1</dt><dd>The next switch on the way to that leaf: spine1.</dd>
+<dt>from 10.0.11.1</dt><dd>The neighbour that sent this entry: spine1.</dd>
+<dt>[net10 …], (120)</dt><dd>This entry comes from this leaf itself.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, ping the server:<pre class="code-block code-form">ping -c 1 10.0.5.20</pre><p>Then look at the table of leaf2. The pc's address ends in 0a. At which port is it, and at which ports are the two others?</p><pre class="code-block code-form">bridge fdb show dynamic</pre></li>
+<li>On leaf1, look at the news again. Which entry is about the pc? What stands in its brackets?<pre class="code-block code-form">birdc show route table evpntab</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 298" role="img" aria-label="A spine and three leaves. spine1 has a cable to each leaf. leaf1 has the address 10.255.7.1, leaf2 has 10.255.7.2, and leaf3 has 10.255.7.3 in the plan. The pc, 10.7.5.10, is behind leaf1. The server, 10.7.5.20, is behind leaf3."><line class="net-wire" x1="206" y1="60" x2="58" y2="134"/><line class="net-wire" x1="206" y1="60" x2="206" y2="134"/><line class="net-wire" x1="206" y1="60" x2="354" y2="134"/><line class="net-wire" x1="58" y1="174" x2="58" y2="228"/><line class="net-wire" x1="354" y1="174" x2="354" y2="228"/><rect class="net-box" x="160" y="20" width="92" height="40" rx="8"/><text class="net-name" x="206" y="46" text-anchor="middle">spine1</text><rect class="net-box" x="12" y="134" width="92" height="40" rx="8"/><text class="net-name" x="58" y="160" text-anchor="middle">leaf1</text><rect class="net-box" x="160" y="134" width="92" height="40" rx="8"/><text class="net-name" x="206" y="160" text-anchor="middle">leaf2</text><rect class="net-box" x="308" y="134" width="92" height="40" rx="8"/><text class="net-name" x="354" y="160" text-anchor="middle">leaf3</text><rect class="net-box" x="12" y="228" width="92" height="40" rx="8"/><text class="net-name" x="58" y="254" text-anchor="middle">pc</text><text class="net-addr" x="58" y="286" text-anchor="middle">10.7.5.10</text><rect class="net-box" x="308" y="228" width="92" height="40" rx="8"/><text class="net-name" x="354" y="254" text-anchor="middle">server</text><text class="net-addr" x="354" y="286" text-anchor="middle">10.7.5.20</text><text class="net-addr" x="66" y="192" text-anchor="start">10.255.7.1</text><text class="net-addr" x="214" y="192" text-anchor="start">10.255.7.2</text><text class="net-addr" x="346" y="212" text-anchor="end">10.255.7.3</text><text class="net-label" x="206" y="254" text-anchor="middle">rack 2 is empty</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> Again the pc in rack 1 gets no reply from the server in rack 3. This time every leaf has its address, and spine1 has a route to each of them. BGP is up everywhere.</p><p>The number of this network is 20. By the plan, it is also the second number of the route target, on every leaf.</p><p><strong>Should work:</strong> the pc gets a reply from 10.7.5.20. Every leaf has both others in its table, and the numbers are those of the plan.</p>
+<ol class="step-how">
+<li>On leaf1, look at the lines that begin with zeros. Which leaf is missing?<pre class="code-block code-form">bridge fdb show dev vxlan20</pre></li>
+<li>Read this file on leaf1, and on the leaf that is missing. What is not the same?<pre class="code-block code-form">cat /etc/bird/net20.conf</pre></li>
+<li>Change the number that is wrong. Let BIRD read the file again, and then begin anew with this network:<pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/net20.conf</pre><pre class="code-block code-form">birdc configure</pre><pre class="code-block code-form">birdc restart net20</pre><p>In BIRD, this network is called net20, and BIRD says <em>net20: restarted</em>. The last command is needed because this version of BIRD does not change its <em>imet</em> entry by itself.</p></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 28.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/vxlan-evpn/">Back to Chapter 28</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bridge.8","anchor":"bridge-fdb-forwarding-database-management","note":"bridge fdb shows the table of a switch: which hardware address is at which port."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs. This page is about version 2.0.12."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../28-1/">28.1 One network in two racks</a><a rel="next" href="../28-3/">28.3 A machine moves to rack 2</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The switches and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator, and BIRD 2.20.1, which is newer. Each switch and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../bird-evpn/NOTICE.txt">Licence and source of BIRD 2.20.1</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

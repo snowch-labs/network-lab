@@ -33,7 +33,7 @@ something about the work itself, add it here in the same pull request.
   idea, and write it under "Decisions" in the document. Do not stop to ask.
 - **A new package** is one that Debian 12 has under a free licence that allows passing it on. Follow the shared licensing checklist, and keep
   `packages.txt`, `NOTICE.txt` and the manual set (`manuals/build.sh`, `manuals/check.py`) in step. If the rights to something are not
-  clear, choose another program.
+  clear, choose another program. Chapter 28 has the one exception: see "Programs for one chapter only" below.
 - **What is not decided here:** a change of the shared repository, of the shared scenario format or of the shared shell. Find a way
   inside this repository. If there is none, leave that part out, say so in the document, and open an issue.
 
@@ -47,6 +47,7 @@ something about the work itself, add it here in the same pull request.
   often do. In a task, part 2 stands below part 1, so it must not name the answer of part 1. The learner can open the Manuals panel before the guess, so its notes
   must not answer the question.
 - **The example does not run again** after the learner changed the network in Try it.
+- **The mend is made on the wrong host, and Check passes.** Every host has an eth0. A program, a rule or a stopped sender on the host that should be dropped looks like the right answer, so check that this host is as it was.
 - **Right ways to type a word are refused** in the task: capitals, quotation marks, the word in a whole command.
 - **A step needs two commands at once.** The page runs one command at a time: while tcpdump runs on one host, the learner cannot ping from another. Let a service or a
   fault of the scenario send the packets in the background, and say so in the text. The bench does not show this mistake; the browser test does.
@@ -70,18 +71,22 @@ something about the work itself, add it here in the same pull request.
   `ldd` first: one library can be larger than the guest. Its settings that are the same in every lab go into `spike/v86/guest/etc/`.
 - The page's terminal has one line and no editor. A learner changes a file with `sed -i s/OLD/NEW/ FILE` (8.2) or `echo LINE > FILE` (8.3), without quotation marks, which are hard to type on a phone.
   The file has to be in a folder of `private_dirs`: `sed -i` cannot replace a file that is mounted by itself.
+- **Programs for one chapter only** need no new machine: the page can put a file of the site into the running machine, as chapter 26 does with its C compiler (`site/programs.mjs`, `tools` in `lab.mjs`; the file and its licences are in a folder of `site/`).
+  A steps file that exports `tools = true` has them too, and one that exports `tools = "FOLDER"` has those of another folder, such as `bpf-tools` with bpftool and the BPF programs of chapters 30 and 31.
+  Chapter 28's BIRD 2.20.1 is the one program that is not a package of Debian 12, because Debian 12's BIRD has no EVPN, and FRR, which has it, does not fit into the guest. It is built from Debian's own source package, and the site has the source beside it. A page can have a field for a file of a host (`site/file-field.mjs`, `files` in `lesson-form.mjs`).
 - **A program that listens for UDP:** `lab-listen NAME ADDRESS PORT [ANSWER [WORD]]` in a service of the scenario (`spike/v86/guest/lesson/lab-listen`, and `scenarios/ports-*`). It writes what it gets into `/srv/NAME.txt`, so the host needs `/srv` in its
   `private_dirs`. A loop in a service runs in a shell of its own: write `\$` for the variables in it.
 - **The services of a scenario start host by host.** One that waits for the routes of others has to be on the host that starts last.
-- **Programs for one chapter only** need no new machine: the page can put a file of the site into the running machine, as chapter 26 does with its C compiler (`site/programs.mjs`, `tools` in `lab.mjs`; the file and its licences are in a folder of `site/`).
-  A steps file that exports `tools = true` has them too. A page can have a field for a file of a host (`site/file-field.mjs`, `files` in `lesson-form.mjs`).
+- **A BPF program** needs a source in `spike/v86/guest/bpf/` and a new `site/bpf-tools/` (`spike/v86/guest/build-bpf-tools.sh`). A host of a scenario needs the service `bpf-ready`, as in `scenarios/bpf-*`. A program at a cgroup stays when its
+  network goes away, so that service takes off older ones. All hosts share one kernel, so `bpftool` shows the maps of every host.
+  The map of an XDP program goes away a moment after its network. So a service that finds a map by its name waits until no older one is left, as in `scenarios/xdp-one-address`.
 - A steps file can export `before`, and the bench then builds a network once for all its sections.
 - **IPv6 in a scenario:** the shared format knows IPv4 only, and a service's variables take no colon. Give the host a file `/etc/lab/ipv6` and the service `ipv6`, as in `scenarios/ip6-*`: one line for each
   address, route or hardware address, and one for forwarding.
 - **Where the learner traces,** set `net.ipv4.icmp_ratelimit` to 0 on every host that answers, the server too: Linux limits how often a host sends ICMP errors, so a second trace soon after the first
   one shows stars. Run the trace several times in a row in the steps file. Where the way back is another one, set `net.ipv4.icmp_errors_use_inbound_ifaddr` to 1 on
   the routers, or the trace shows an address that is not on the way. Leave the limit as it is where a lesson needs *Destination Net Unreachable* (see chapter 7 in the plan).
-- `lab.bin.gz` is 39.8 million bytes (38 MB on the page) since chapter 24. A new machine changes the size in `site/app.mjs` and `site/how-it-works/` too. A pull request with a new machine commits it once, at the end. The site stays under 60 MB.
+- `lab.bin.gz` is 39.8 million bytes (38 MB on the page) since chapter 24. A new machine changes the size in `site/app.mjs` and `site/how-it-works/` too. A pull request with a new machine commits it once, at the end. The site stays under 60 MiB, which is 62.9 million bytes (`build.py`).
 - `lab.bin.gz`, `files.sha256`, the size in `machine.mjs`, the build time in `NOTICE.txt`, `packages.txt` and `LICENCES-guest.txt` come from one build of the
   newest main. `coursesnap.mjs` prints the command for `files.sha256`.
 - Four emulators at once run at less than half speed. Long runs go in the background.

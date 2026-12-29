@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>30.1 A counter at the door · Chapter 30 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a3127321c653">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a3127321c653">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=a3127321c653">
+<link rel="stylesheet" href="../../network-lab.css?v=a3127321c653">
+<script src="../../theme.js?v=a3127321c653"></script>
+<script src="../machine/libv86.js?v=a3127321c653"></script>
+<script type="module" src="lesson.mjs?v=a3127321c653"></script>
+<script type="module" src="../../app.mjs?v=a3127321c653"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ebpf-observe/">Chapter 30: Watching the network with eBPF</a> <span>Lesson 1 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ebpf-observe-1">
+<h1 aria-describedby="lesson-place">30.1 A counter at the door</h1>
+<div class="intro">
+<p>tcpdump shows you each packet. Today you count them, with a small program inside the kernel. Such a program is called an <strong>eBPF program</strong>.</p><p>The program <code>count</code> looks at one packet, and at the protocol that it carries. Then it adds 1 to the number of that protocol, and is done. Its numbers are in a table with the name <em>packets</em>.</p><p>It is attached on the cafe, at eth0, for the packets that come in.</p><p>The pc now sends three pings to the cafe, and gets three answers. After that, you ask the cafe for the table.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The pc, and the cafe with a program at eth0</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Two hosts on the network lan. The pc has 10.0.1.10. The cafe has 10.0.1.80, and the program count at its interface eth0."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">lan</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">cafe</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.80</text><text class="net-label" x="354" y="108" text-anchor="middle">count, at eth0</text></svg>
+<pre class="net-command code-form"><span class="net-on">on cafe:</span> bpftool map dump name packets</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">How many packets of ping does the table have?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>0</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>3</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>6</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The program is not a command that somebody has to keep running. The kernel runs it for each packet that comes in at eth0, whether anybody looks or not. It counted the three questions.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The kernel ran the program for each packet that came in at eth0: the three questions of the pc. The three answers went out, and the program is not attached there.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The cafe did send three answers. But they went out, and the program is attached only for the packets that come in. It counted the three questions.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The kernel ran the program for each packet that came in at eth0: the three questions of the pc. The three answers went out, and the program is not attached there.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The pc sends its three pings first. Then the command runs on the cafe, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">[{
+        "key": 1,
+        "value": 3
+    }
+]</pre><h3>The kernel runs it for each packet</h3><p>The program is attached to a place in the kernel. Such a place is called a <strong>hook</strong>. Each time a packet passes the hook, the kernel runs the program once, from its first line to its last. No command has to run for that, and nobody has to start one.</p><p>This hook is at eth0, and it has a direction: the packets that come in.</p><h3>A map keeps the numbers</h3><p>After each packet the program ends, and forgets everything. What is to stay, it writes into a <strong>map</strong>: a table in the kernel. The program writes the map, and <code>bpftool</code> reads it.</p><div class="table-box"><table>
+<thead><tr><th>In the output</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td><em>key</em></td><td>What the entry is about. Here it is the number of the protocol: 1 is ICMP, 6 is TCP, and 17 is UDP.</td></tr>
+<tr><td><em>value</em></td><td>What the program has noted. Here it is the number of packets.</td></tr>
+</tbody>
+</table></div><p>The three pings are one entry: ICMP, 3 packets.</p><h3>Attach it</h3><p>This command put the program there:</p><pre class="code-block code-form">tc filter add dev eth0 ingress bpf da obj /srv/count.o</pre><div class="table-box"><table>
+<thead><tr><th>Word</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>dev eth0</em></td><td>The interface.</td></tr>
+<tr><td><em>ingress</em></td><td>The packets that come in. For those that go out, it is <em>egress</em>.</td></tr>
+<tr><td><em>obj</em></td><td>The file with the program. It was written in C, and a compiler made this file.</td></tr>
+</tbody>
+</table></div><h3>Why the kernel lets it in</h3><p>A mistake inside the kernel can stop the whole machine. So the kernel checks a program before it takes it. The part that does this is the <strong>verifier</strong>. It makes sure that the program comes to its end, and reads only what it may read. A program that does not pass is not loaded.</p><h3>Watch for</h3><p>A program sees only what passes its own hook. When a number looks wrong, ask first where the program is attached, and for which direction.</p>
+<p class="takeaway"><strong>Remember:</strong> The kernel runs an eBPF program each time something passes its hook, and a map keeps what the program found.</p>
+</div>
+<details class="step-more"><summary>Show the program</summary>
+<p>This is the part that counts. The whole file is <code>/srv/count.c</code> on each host.</p><div class="lesson-code"><div class="editor"><pre class="code-block">int count(struct __sk_buff *packet)
+{
+  __u32 protocol = 0;
+  __u64 one = 1, *n;
+
+  if (packet-&gt;protocol !=
+      bpf_htons(ETH_P_IP))
+    return TC_ACT_UNSPEC;
+  bpf_skb_load_bytes(packet, 23,
+                     &amp;protocol, 1);
+
+  n = bpf_map_lookup_elem(&amp;packets,
+                          &amp;protocol);
+  if (n)
+    __sync_fetch_and_add(n, 1);
+  else
+    bpf_map_update_elem(&amp;packets,
+      &amp;protocol, &amp;one, BPF_ANY);
+  return TC_ACT_UNSPEC;
+}</pre></div></div><dl class="flag-list">
+<dt><code>packet</code></dt><dd>The packet that passes the hook. When it is not IPv4, such as ARP, the program ends at once.</dd>
+<dt><code>bpf_skb_load_bytes</code></dt><dd>Copies a part of the packet: here one byte, number 23. There the IPv4 header has the protocol.</dd>
+<dt><code>bpf_map_lookup_elem</code></dt><dd>Looks for the entry of this protocol in the map.</dd>
+<dt><code>__sync_fetch_and_add</code></dt><dd>The entry is there: adds 1.</dd>
+<dt><code>bpf_map_update_elem</code></dt><dd>The entry is not there: makes it, with a 1.</dd>
+<dt><code>TC_ACT_UNSPEC</code></dt><dd>The program has no wish for this packet, so the packet goes on its way.</dd>
+</dl>
+</details>
+<details class="step-more"><summary>What do all the other words mean?</summary>
+<dl class="flag-list">
+<dt>the brackets and commas</dt><dd>bpftool prints a map as JSON, a form that other programs can read too.</dd>
+<dt><code>tc</code></dt><dd>The command for what an interface does with its packets.</dd>
+<dt><em>filter</em>, <em>bpf</em></dt><dd>A filter looks at each packet, and this one is a BPF program.</dd>
+<dt><em>da</em>, <em>direct-action</em></dt><dd>The program itself says what happens to the packet. This one lets every packet go on. The word <em>da</em> is the short form.</dd>
+<dt><em>protocol all</em></dt><dd>The program gets the packets of every protocol.</dd>
+<dt><em>pref 49152</em></dt><dd>The place in the row when an interface has several filters. <code>tc</code> chose the number.</dd>
+<dt><em>chain 0</em>, <em>handle 0x1</em></dt><dd>Filters can stand in groups, and 0 is the usual one. The handle is the number of the filter in it.</dd>
+<dt><em>count.o:[classifier]</em></dt><dd>The file, and the part of the file that the program was in.</dd>
+<dt><em>not_in_hw</em></dt><dd>The kernel runs the program, and not the network card.</dd>
+<dt><em>id</em> and <em>name</em></dt><dd>The number that the kernel gave to the program, and its name.</dd>
+<dt><em>tag</em></dt><dd>A fingerprint of the program. The same program has the same tag.</dd>
+<dt><em>type hash</em>, <em>elements</em>, <em>flags 0</em></dt><dd>With two maps of one name, bpftool prints this for each. A hash is a table that finds an entry by its key, the elements are the entries, and no flag is set.</dd>
+</dl><p>The hosts of this lab share one kernel, so <code>bpftool</code> shows the same map on every host. On real machines, each has a kernel and maps of its own.</p>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, send two more pings:<pre class="code-block code-form">ping -c 2 10.0.1.80</pre></li>
+<li>On the cafe, look at the map again. The number has grown by 2:<pre class="code-block code-form">bpftool map dump name packets</pre></li>
+<li>See where the program is attached:<pre class="code-block code-form">tc filter show dev eth0 ingress</pre><p>The closed list above has all the words.</p></li>
+<li>Attach it a second time, for the packets that go out:<pre class="code-block code-form">tc filter add dev eth0 egress bpf da obj /srv/count.o</pre></li>
+<li>On the pc, ping again. Then look on the cafe:<pre class="code-block code-form">ping -c 2 10.0.1.80</pre><pre class="code-block code-form">bpftool map dump name packets</pre><p>Now there are two maps. Each time the program is attached like this, it gets a map of its own.</p></li>
+<li>Take the second one away again:<pre class="code-block code-form">tc filter del dev eth0 egress</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The market. The shop counts packets at eth0</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Two hosts on the network market. The customer has 10.7.1.10. The shop has 10.7.1.80, and the program count at its interface eth0."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">market</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">customer</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">shop</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.80</text><text class="net-label" x="354" y="108" text-anchor="middle">count, at eth0</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A market. The shop is closed today, and no program listens there. All the same, the customer sends an order every second, with UDP to port 6001. The owner wants to know how many orders come. The program <code>count</code> is there for this, but its map has no entry for UDP.</p><p><strong>Should work:</strong> the map of the shop counts the orders that come in, and nothing that goes out.</p>
+<ol class="step-how">
+<li>On the shop, look at the map. Which protocol does it count?<pre class="code-block code-form">bpftool map dump name packets</pre></li>
+<li>See some of the packets that come and go:<pre class="code-block code-form">tcpdump -n -c 4 udp or icmp</pre></li>
+<li>Find out where the program is attached:<pre class="code-block code-form">tc filter show dev eth0 ingress</pre><pre class="code-block code-form">tc filter show dev eth0 egress</pre><p>One of them prints nothing.</p></li>
+<li>On the shop, take the program away there, and attach it at the right place. The file is <code>/srv/count.o</code>.</li>
+</ol>
+<p>Then choose <strong>Check</strong>. It watches the network for some seconds.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 30.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/ebpf-observe/">Back to Chapter 30</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tc-bpf.8","anchor":"description","note":"Programs that the kernel runs for the packets of an interface."},{"page":"bpftool-map.8","anchor":"map-commands","note":"What bpftool can do with a map."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/ebpf-observe/">Chapter 30 lessons</a><a rel="next" href="../30-2/">30.2 Two orders from one pc</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../bpf-tools/NOTICE.txt">Licences of bpftool and the programs</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

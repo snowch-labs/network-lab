@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>30.2 Two orders from one pc · Chapter 30 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=ab5c53558505">
+<link rel="stylesheet" href="../../shell/app-status.css?v=ab5c53558505">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=ab5c53558505">
+<link rel="stylesheet" href="../../network-lab.css?v=ab5c53558505">
+<script src="../../theme.js?v=ab5c53558505"></script>
+<script src="../machine/libv86.js?v=ab5c53558505"></script>
+<script type="module" src="lesson.mjs?v=ab5c53558505"></script>
+<script type="module" src="../../app.mjs?v=ab5c53558505"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ebpf-observe/">Chapter 30: Watching the network with eBPF</a> <span>Lesson 2 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ebpf-observe-2">
+<h1 aria-describedby="lesson-place">30.2 Two orders from one pc</h1>
+<div class="intro">
+<p>A program can hang at other places than an interface. This one is called <code>see_connects</code>. It is on the pc, and notes the TCP connections of the pc by address and port. Its map has the name <em>connects</em>.</p><p>The cafe takes orders at port 5001. At port 5002 nobody listens. The pc has a small program, <code>/srv/order</code>, that sends an order to a port of the cafe. When it fails, it says nothing.</p><p>The pc now orders once at port 5001 and once at port 5002. After that, you look at the map.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The pc with a program in its kernel, and the cafe</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Two hosts on the network lan. The pc has 10.0.1.10, and the program see_connects in its kernel. The cafe has 10.0.1.80, and takes orders at TCP port 5001."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">lan</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><text class="net-label" x="58" y="108" text-anchor="middle">see_connects</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">cafe</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.80</text><text class="net-label" x="354" y="108" text-anchor="middle">orders: 5001</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> bpftool map dump name connects</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which ports does the map have?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>Only 5001</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>5001 and 5002</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>None</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> A connection that fails begins like any other: a program asks the kernel for it. At that moment the kernel ran <code>see_connects</code>. So port 5002 is there too, with <em>tried</em> 1 and <em>opened</em> 0.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> A program has to ask the kernel for each connection, and at that moment the kernel ran <code>see_connects</code>. For port 5002 the map has <em>tried</em> 1 and <em>opened</em> 0, because the cafe refused.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The program did not say anything, and it did not have to. It asked the kernel for two connections, and each time the kernel ran <code>see_connects</code>. Port 5002 has <em>tried</em> 1 and <em>opened</em> 0.</template>
+<template data-feedback=""><strong>The answer is B.</strong> A program has to ask the kernel for each connection, and at that moment the kernel ran <code>see_connects</code>. For port 5002 the map has <em>tried</em> 1 and <em>opened</em> 0, because the cafe refused.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The pc sends its two orders first. Then the command runs on the pc, in the network in the picture. The two ports can stand in either order.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">[{
+        "key": {
+            "address": [10,0,1,80
+            ],
+            "port": 5001
+        },
+        "value": {
+            "tried": 1,
+            "opened": 1
+        }
+    },{
+        "key": {
+            "address": [10,0,1,80
+            ],
+            "port": 5002
+        },
+        "value": {
+            "tried": 1,
+            "opened": 0
+        }
+    }
+]</pre><h3>Every program has to ask the kernel</h3><p>A program cannot open a connection itself. It asks the kernel, and there <code>see_connects</code> looks on. The kernel runs it when it begins to open a connection, and again if the connection opens. You do not have to change the program for this, or stop it, and it does not notice.</p><h3>Read the map</h3><p>Here a key has two parts, the address and the port of the other end. The value has two numbers:</p><div class="table-box"><table>
+<thead><tr><th>In the output</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td><em>tried</em></td><td>How often the kernel began to open a connection.</td></tr>
+<tr><td><em>opened</em></td><td>How often the connection opened.</td></tr>
+</tbody>
+</table></div><p>So the two orders look like this:</p><div class="table-box table-tight"><table>
+<thead><tr><th>Entry</th><th><em>tried</em></th><th><em>opened</em></th><th>What happened</th></tr></thead>
+<tbody>
+<tr><td>10.0.1.80, port 5001</td><td>1</td><td>1</td><td>The cafe took the order.</td></tr>
+<tr><td>10.0.1.80, port 5002</td><td>1</td><td>0</td><td>The cafe refused, because nobody listens there.</td></tr>
+</tbody>
+</table></div><p>An entry where <em>tried</em> grows and <em>opened</em> does not is a program that fails again and again. You find it here even when it tells nobody.</p><h3>Load it, then attach it</h3><p>This hook is not at an interface. Linux keeps its programs in groups, called control groups, or <strong>cgroups</strong>. The group at the top is <code>/sys/fs/cgroup</code>, and every program of the machine is in it. A program for the kernel that is attached to this group sees the connections of them all.</p><p>It takes two steps. The first one loads the program: the verifier checks it, and it gets a name under <code>/sys/fs/bpf</code>:</p><pre class="code-block code-form">bpftool prog load /srv/connects.o /sys/fs/bpf/connects</pre><p>The second one attaches it:</p><pre class="code-block code-form">bpftool cgroup attach /sys/fs/cgroup sock_ops pinned /sys/fs/bpf/connects</pre><div class="table-box"><table>
+<thead><tr><th>Word</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>sock_ops</em></td><td>The kind of hook: what happens to a connection.</td></tr>
+<tr><td><em>pinned</em></td><td>The program that was loaded under this name.</td></tr>
+</tbody>
+</table></div><p>In 30.1, one command of <code>tc</code> did both.</p><h3>Watch for</h3><p>The map says that a connection did not open. It does not say why. For that you still need tcpdump, or a look at the other host.</p><p>The program sees a connection when the kernel begins it. Without a route to the address, the kernel does not even begin, and there is no entry. This program also leaves out IPv6.</p>
+<p class="takeaway"><strong>Remember:</strong> The kernel sees each connection that it begins, also one that fails and that nobody speaks of.</p>
+</div>
+<details class="step-more"><summary>Show the program</summary>
+<p>This is the part that counts. The whole file is <code>/srv/connects.c</code> on each host.</p><div class="lesson-code"><div class="editor"><pre class="code-block">/* ... */
+if (event-&gt;op !=
+      BPF_SOCK_OPS_TCP_CONNECT_CB &amp;&amp;
+    event-&gt;op !=
+BPF_SOCK_OPS_ACTIVE_ESTABLISHED_CB)
+  return 1;
+
+__builtin_memcpy(to.address,
+                 &amp;address, 4);
+to.port =
+  bpf_ntohl(event-&gt;remote_port);
+bpf_map_update_elem(&amp;connects,
+  &amp;to, &amp;none, BPF_NOEXIST);
+seen = bpf_map_lookup_elem(
+         &amp;connects, &amp;to);
+if (!seen)
+  return 1;
+if (event-&gt;op ==
+      BPF_SOCK_OPS_TCP_CONNECT_CB)
+  __sync_fetch_and_add(
+    &amp;seen-&gt;tried, 1);
+else
+  __sync_fetch_and_add(
+    &amp;seen-&gt;opened, 1);
+return 1;</pre></div></div><dl class="flag-list">
+<dt><em>op</em></dt><dd>Why the kernel runs the program now. The hook has many reasons, and this program wants two: a program asks for a connection, and a connection has opened. For all others it ends at once.</dd>
+<dt><code>to</code></dt><dd>The key: the address and the port of the other end.</dd>
+<dt><code>BPF_NOEXIST</code></dt><dd>Makes a new entry with two zeros, but only when there is none yet.</dd>
+<dt><code>return</code></dt><dd>Gives the kernel a number back. 1 means that all is well.</dd>
+</dl>
+</details>
+<details class="step-more"><summary>What do all the other words mean?</summary>
+<p>For the group, bpftool prints one line for each program that is attached:</p><dl class="flag-list">
+<dt><em>ID</em></dt><dd>The number of the program.</dd>
+<dt><em>AttachType</em></dt><dd>The kind of hook, here <em>cgroup_sock_ops</em>.</dd>
+<dt><em>AttachFlags</em></dt><dd>Rules for groups inside this group. There are none.</dd>
+<dt><em>Name</em></dt><dd>The name of the program.</dd>
+<dt><em>failed to find valid kernel BTF</em></dt><dd>A note of <code>libbpf</code>, the library inside bpftool. This kernel has no list of its own types. Some programs need one, and those of this chapter do not. Nothing is wrong.</dd>
+</dl><p>For the program, it prints this:</p><dl class="flag-list">
+<dt><em>6: sock_ops</em></dt><dd>The number of the program, and its kind.</dd>
+<dt><em>tag</em></dt><dd>A fingerprint of the program.</dd>
+<dt><em>gpl</em></dt><dd>The program may be used under the GPL, a free licence. The kernel gives some of its functions only to such programs.</dd>
+<dt><em>loaded_at</em>, <em>uid 0</em></dt><dd>When it was loaded, and by whom. 0 is the user root.</dd>
+<dt><em>xlated 416B</em></dt><dd>The length of the program inside the kernel, in bytes.</dd>
+<dt><em>not jited</em></dt><dd>The kernel reads its instructions one by one. Most machines turn them into machine code first, which is faster.</dd>
+<dt><em>memlock 4096B</em></dt><dd>The memory that the program takes.</dd>
+<dt><em>map_ids</em></dt><dd>The numbers of its maps.</dd>
+<dt><em>btf_id</em></dt><dd>The number of its own list of types. From there bpftool knows the names <em>tried</em> and <em>opened</em>.</dd>
+</dl><p>When something does not work, or when the program is loaded twice:</p><dl class="flag-list">
+<dt><em>failed to pin program</em></dt><dd>The name under <code>/sys/fs/bpf</code> is taken: a program was loaded there before. A warning about <em>strict mode</em> and <em>--legacy</em> follows, and does not matter here.</dd>
+<dt><em>bpf obj get</em>, <em>No such file or directory</em></dt><dd>No program was loaded under this name on this host.</dd>
+<dt><em>id</em>, <em>type hash</em>, <em>flags 0</em>, <em>elements</em></dt><dd>A program that is loaded twice has two maps, and bpftool prints this for each: its number, its kind (a table that finds an entry by its key), no flags, and its entries.</dd>
+</dl><p>The hosts of this lab share one kernel, and one group at the top. So the map also gets the connections that other hosts of the lab ask for. On real machines, each kernel sees only its own.</p>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, order once more at port 5001:<pre class="code-block code-form">/srv/order 5001</pre></li>
+<li>Look at the map again. Both numbers of port 5001 have grown:<pre class="code-block code-form">bpftool map dump name connects</pre></li>
+<li>See what is attached to the group at the top:<pre class="code-block code-form">bpftool cgroup show /sys/fs/cgroup</pre></li>
+<li>Look at the program itself. It has the same number:<pre class="code-block code-form">bpftool prog show name see_connects</pre><p>The closed list above has all the words of both.</p></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Two hosts on the network shop. The till has 10.7.1.10. The stock has 10.7.1.80, and listens at TCP port 6001."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">shop</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">till</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">stock</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.80</text><text class="net-label" x="354" y="108" text-anchor="middle">listens: 6001</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A shop. Every two seconds the till opens a connection to the stock, and that works. Somebody wanted to count these connections with <code>see_connects</code>. But the map <em>connects</em> on the till stays empty: bpftool prints only <em>[]</em>.</p><p><strong>Should work:</strong> the map counts the connections of the till.</p>
+<ol class="step-how">
+<li>On the till, look at the map:<pre class="code-block code-form">bpftool map dump name connects</pre></li>
+<li>Does the kernel have the program?<pre class="code-block code-form">bpftool prog show name see_connects</pre></li>
+<li>Is the program attached?<pre class="code-block code-form">bpftool cgroup show /sys/fs/cgroup</pre></li>
+<li>Do what is missing. Step 3 of this lesson has the commands, and here the names are the same.<p>When bpftool says <em>failed to pin program</em>, the name is taken: the program is loaded already. The warning after it does not matter here.</p></li>
+</ol>
+<p>Then choose <strong>Check</strong>. It watches the network for some seconds.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 30.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/ebpf-observe/">Back to Chapter 30</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bpftool-cgroup.8","anchor":"cgroup-commands","note":"What bpftool can do with programs at a group."},{"page":"bpftool-prog.8","anchor":"prog-commands","note":"What bpftool can do with programs."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../30-1/">30.1 A counter at the door</a><a rel="next" href="../30-3/">30.3 A ping of 100 milliseconds</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../bpf-tools/NOTICE.txt">Licences of bpftool and the programs</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

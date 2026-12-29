@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>15.1 Three links to the server · Chapter 15 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=b4adc218a1f7">
+<link rel="stylesheet" href="../../shell/app-status.css?v=b4adc218a1f7">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=b4adc218a1f7">
+<link rel="stylesheet" href="../../network-lab.css?v=b4adc218a1f7">
+<script src="../../theme.js?v=b4adc218a1f7"></script>
+<script src="../machine/libv86.js?v=b4adc218a1f7"></script>
+<script type="module" src="lesson.mjs?v=b4adc218a1f7"></script>
+<script type="module" src="../../app.mjs?v=b4adc218a1f7"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tcp-throughput/">Chapter 15: Throughput and congestion control</a> <span>Lesson 1 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tcp-throughput-1">
+<h1 aria-describedby="lesson-place">15.1 Three links to the server</h1>
+<div class="intro">
+<p>A link carries only so many bits per second. <strong>Mbit/s</strong> means a million bits per second, and eight bits make one byte.</p><p>The program <em>iperf3</em> measures a path: for three seconds it sends as much as it can over one TCP connection, and counts what arrives. On the server, another iperf3 waits for it.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Three links, and how fast each one is</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 118" role="img" aria-label="Four in a line. The pc has 10.0.1.10. The link from it to r1 carries 20 Mbit/s. r1 has 10.0.1.1 and 10.0.2.1. The link from r1 to r2 carries 5 Mbit/s. r2 has 10.0.2.2 and 10.0.3.1. The link from r2 to the server carries 10 Mbit/s. The server has 10.0.3.80."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">20</text><text class="net-label" x="132" y="62" text-anchor="middle">Mbit/s</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">5</text><text class="net-label" x="280" y="62" text-anchor="middle">Mbit/s</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">10</text><text class="net-label" x="428" y="62" text-anchor="middle">Mbit/s</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.3.1</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">server</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.0.3.80</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> iperf3 -c 10.0.3.80 -t 3</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">About how much does iperf3 measure from the pc to the server?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>About 20 Mbit/s</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>About 12 Mbit/s</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>About 5 Mbit/s</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The pc could send 20, but r1 passes on only 5. What does not fit into the slowest link has to wait, and TCP slows down.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> Fast links do not make up for a slow one. Everything has to go through each of the three, so the slowest decides: a bit less than 5.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> Everything has to go through each of the three links, so the slowest one decides.</template>
+<template data-feedback=""><strong>The answer is C.</strong> Everything has to go through each of the three links, so the slowest one decides.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture. It takes about four seconds.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed has-output" tabindex="0">Connecting to host 10.0.3.80, port 5201
+[  5] local 10.0.1.10 port 54070 connected to 10.0.3.80 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec   802 KBytes  6.56 Mbits/sec    5   46.7 KBytes
+[  5]   1.00-2.01   sec   457 KBytes  3.72 Mbits/sec    0   60.8 KBytes
+[  5]   2.01-3.00   sec   642 KBytes  5.28 Mbits/sec    1   50.9 KBytes
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-3.00   sec  1.86 MBytes  5.19 Mbits/sec    6             sender
+[  5]   0.00-3.09   sec  1.66 MBytes  4.51 Mbits/sec                  receiver
+
+iperf Done.</pre><h3>The last line counts</h3><p>The line with <em>receiver</em> says what has arrived at the server. In this run it was 1.66 MBytes in 3.09 seconds, and that makes 4.51 Mbit/s. This number is the <strong>throughput</strong>: what arrives, divided by the time.</p><h3>The line with <em>sender</em> is a little higher</h3><p>It counts what the pc has given to its kernel. Some of that was still on the way at the end. For the same reason the first second looks faster than the others.</p><h3>The slowest link decides</h3><p>The pc could send four times as fast. But r1 can pass on only 5 Mbit/s, and the packets that come too fast wait there in a queue. When the queue is full, r1 throws packets away. The pc notices this and slows down (15.4).</p><h3>Why less than 5?</h3><p>The link also carries the headers of Ethernet, IP and TCP, and iperf3 does not count them. They take about 5 of 100 bytes. Then there are the packets that r1 threw away, and that went out again.</p><h3>Bits or bytes?</h3><p>Providers sell bits per second. A browser that loads a file shows bytes per second. So on a line with 80 Mbit/s, a download shows at most 10 megabytes per second, and nothing is wrong.</p><h3>Your numbers differ a little</h3><p>On a computer the last line has 4.5 to 4.8, and on a slow phone it can have 3 to 4. The hosts of this lab run in your browser. Their links are slow on purpose, so that the link decides and not your device.</p><h3>Watch for</h3><p>A measurement tells you about the whole path. It does not say which link is the slow one.</p>
+<p class="takeaway"><strong>Remember:</strong> throughput is what arrives per second, and the slowest link on the way decides it.</p>
+</div>
+<details class="step-more"><summary>What do the other words in the output mean?</summary>
+<dl class="flag-list">
+<dt><code>-c</code>, <code>-t</code></dt><dd>The address of the server, and for how many seconds to send.</dd>
+<dt><em>port 5201</em></dt><dd>The port where iperf3 waits, if nobody says otherwise.</dd>
+<dt><em>[  5]</em></dt><dd>The number that iperf3 gives to the connection.</dd>
+<dt><em>Interval</em></dt><dd>From which second to which second. The first lines are for one second each, the last two for the whole run.</dd>
+<dt><em>Transfer</em></dt><dd>How much text went over in this time. A KByte is 1024 bytes here, and a MByte 1024 of these.</dd>
+<dt><em>Bitrate</em></dt><dd>The same per second, in bits. <em>Kbits/sec</em> are thousands, and <em>Mbits/sec</em> millions.</dd>
+<dt><em>Retr</em></dt><dd>How many packets TCP has sent again (14.2).</dd>
+<dt><em>Cwnd</em></dt><dd>How much the sender lets be on its way at one time. 15.4 comes back to it.</dd>
+<dt><em>iperf Done.</em></dt><dd>The run is over, and nothing went wrong.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one. All of it goes on the pc.</p>
+<ol>
+<li>Measure only the way to r2. Which links are on it?<pre class="code-block code-form">iperf3 -c 10.0.2.2 -t 3</pre></li>
+<li>Measure only the first link:<pre class="code-block code-form">iperf3 -c 10.0.1.1 -t 3</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix. The office carries 20 Mbit/s, and the line 10.</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 560 118" role="img" aria-label="Four in a line. The pc has 10.7.1.10 in the office, which carries 20 Mbit/s. r1 has 10.7.1.1 there and 10.7.2.1 on the line, which carries 10 Mbit/s. r2 has 10.7.2.2 on the line and 10.7.3.1 in the hall. The server has 10.7.3.80 in the hall."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">office</text><text class="net-label" x="132" y="62" text-anchor="middle">20</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">line</text><text class="net-label" x="280" y="62" text-anchor="middle">10</text><line class="net-wire" x1="400" y1="44" x2="456" y2="44"/><text class="net-label" x="428" y="34" text-anchor="middle">hall</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="456" y="24" width="92" height="40" rx="8"/><text class="net-name" x="502" y="50" text-anchor="middle">server</text><text class="net-addr" x="502" y="88" text-anchor="middle">10.7.3.80</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The office pays for a line with 10 Mbit/s. But since last week, copies from the pc to the server crawl. The provider has measured the line, and says that it is fine.</p>
+<p>Linux can hold back what leaves an interface. r1 and r2 use this for the line, because more than 10 Mbit/s would not fit into it. Somebody has tried out something else too, and forgot it.</p>
+<p><strong>Should work:</strong> the pc gets more than 8 Mbit/s to the server. On a slow phone the first run can show only 3. The line keeps its limit of 10 Mbit/s in both directions.</p>
+<ol class="step-how">
+<li>On the pc, measure the way to r1, to r2 and to the server: 10.7.1.1, 10.7.2.2 and 10.7.3.80. After which host does it get slow?<pre class="code-block code-form">iperf3 -c ADDRESS -t 3</pre></li>
+<li>Look at the router that sends into the slow part. <em>tbf</em> is the part of Linux that holds packets back, and behind <em>rate</em> stands how much gets through:<pre class="code-block code-form">tc qdisc show</pre><details class="step-more"><summary>What do the other words in the line mean?</summary>
+<dl class="flag-list">
+<dt><code>qdisc</code>, <code>root</code>, <em>refcnt</em></dt><dd>You know them from 14.1.</dd>
+<dt><em>tbf</em></dt><dd>Short for <em>token bucket filter</em>. Chapter 25 is about it.</dd>
+<dt><em>burst 10Kb</em></dt><dd>How many bytes may leave at once.</dd>
+<dt><em>lat 100ms</em></dt><dd>How long a packet may wait. If it would take longer, the packet is thrown away.</dd>
+</dl>
+</details></li>
+<li>Take the forgotten limit away:<pre class="code-block code-form">tc qdisc del dev INTERFACE root</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>. It measures, so it takes a few seconds.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 15.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/tcp-throughput/">Back to Chapter 15</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"iperf3.1","anchor":"client-specific-options","note":"What -c and -t do."},{"page":"tc.8","anchor":"synopsis","note":"The command that shows and changes what happens to packets that leave an interface."},{"page":"tc-tbf.8","anchor":"description","note":"The part of Linux that holds packets back."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/tcp-throughput/">Chapter 15 lessons</a><a rel="next" href="../15-2/">15.2 A printer without paper</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

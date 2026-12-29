@@ -1,0 +1,115 @@
+# A library with a side to the street and a side to the staff: the network to fix in lesson 31.1.
+#
+#   passer ---- street ---- library ---- staff ---- desk
+#   10.7.1.66        10.7.1.1   10.7.2.1       10.7.2.20
+#                        eth0   eth1
+#
+# The library should drop ICMP from the street. The fault: no_icmp is at eth1, so it drops the pings of the staff.
+version: 1
+name: xdp-wrong-side
+title: A program at the other door
+description: A library between the street and its staff, with an XDP program.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bpf-ready:
+    description: >-
+      makes this host ready for programs in the kernel - the place for their names (bpf), the groups of programs (cgroup2), and
+      the two hooks of each interface (clsact). A program on a cgroup stays when a network goes away, so older ones are taken off
+    start: |-
+      mount -t bpf bpf /sys/fs/bpf && mount -t cgroup2 cgroup2 /sys/fs/cgroup || exit 1
+      for id in $(bpftool cgroup show /sys/fs/cgroup 2>/dev/null | sed -n "s/^\([0-9][0-9]*\) .*sock_ops.*/\1/p"); do bpftool cgroup detach /sys/fs/cgroup sock_ops id $id; done
+      for i in /sys/class/net/eth*; do tc qdisc add dev ${i##*/} clsact || exit 1; done
+    stop: 'true'
+    check: 'tc qdisc show dev eth0 | grep -q clsact && grep -q " /sys/fs/cgroup " /proc/mounts'
+  no-icmp:
+    description: the program no_icmp at the side of the street
+    start: 'ip link set dev eth0 xdp obj /srv/no-icmp.o sec xdp'
+    stop: 'ip link set dev eth0 xdp off'
+    check: 'ip link show dev eth0 | grep -q no_icmp'
+  website:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  street: {subnet: 10.7.1.0/24, description: "the street"}
+  staff: {subnet: 10.7.2.0/24, description: "the network of the staff"}
+
+hosts:
+  library:
+    description: a web server with a side to the street and a side to the staff
+    networks: {street: 10.7.1.1, staff: 10.7.2.1}
+    services: [bpf-ready, no-icmp, website]
+    files:
+      /srv/www/index.html: {content: "Welcome to the library.\n"}
+  passer:
+    description: somebody in the street
+    networks: {street: 10.7.1.66}
+    services: [gives-up-soon]
+  desk:
+    description: a pc of the staff
+    networks: {staff: 10.7.2.20}
+    services: [gives-up-soon]
+
+faults:
+  at-the-staff-side:
+    description: the program is at the side of the staff
+    apply:
+      - {host: library, run: "ip link set dev eth0 xdp off && ip link set dev eth1 xdp obj /srv/no-icmp.o sec xdp"}
+    revert:
+      - {host: library, run: "ip link set dev eth1 xdp off && ip link set dev eth0 xdp obj /srv/no-icmp.o sec xdp"}
+
+checks:
+  staff-gets-answers:
+    description: the pc of the staff gets answers from the library
+    host: desk
+    run: ping -c 1 -W 2 10.7.2.1 || ping -c 2 -W 2 10.7.2.1
+    timeout: 60
+    expect: {contains: "bytes from"}
+  street-gets-none:
+    description: pings from the street get no answer
+    host: passer
+    run: |-
+      [ -z "$(ping -c 2 -i 0.3 -W 1 10.7.1.1 | grep 'bytes from')" ]
+    timeout: 60
+    expect: {status: 0}
+  street-gets-the-page:
+    description: the page still goes to the street
+    host: passer
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.1
+    timeout: 60
+    expect: {contains: "Welcome to the library."}
+  nothing-at-the-passer:
+    description: the passer has no program of its own
+    host: passer
+    run: |-
+      [ -z "$(ip link show dev eth0 | grep prog/xdp)" ]
+    expect: {status: 0}
+  program-at-the-street:
+    description: no_icmp is at the side of the street
+    host: library
+    run: ip link show dev eth0
+    expect: {contains: "name no_icmp "}
+  program-at-the-staff:
+    description: no_icmp is at the side of the staff
+    host: library
+    run: ip link show dev eth1
+    expect: {contains: "name no_icmp "}
+  other-at-the-street:
+    description: drop_blocked is at the side of the street
+    host: library
+    run: ip link show dev eth0
+    expect: {contains: "name drop_blocked "}
+  other-at-the-staff:
+    description: drop_blocked is at the side of the staff
+    host: library
+    run: ip link show dev eth1
+    expect: {contains: "name drop_blocked "}

@@ -1,0 +1,45 @@
+# A cafe with a program that drops the packets of some senders: the example of lesson 31.2.
+#
+#   pc, 10.0.1.10 ----+
+#                     +---- lan ---- cafe, 10.0.1.80     drop_blocked, at eth0, with an empty map
+#   guest, 10.0.1.66 -+
+#
+version: 1
+name: xdp-one-address
+title: A list of senders
+description: A pc, a guest, and a cafe with the program drop_blocked.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bpf-ready:
+    description: >-
+      makes this host ready for programs in the kernel - the place for their names (bpf), the groups of programs (cgroup2), and
+      the two hooks of each interface (clsact). A program on a cgroup stays when a network goes away, so older ones are taken off
+    start: |-
+      mount -t bpf bpf /sys/fs/bpf && mount -t cgroup2 cgroup2 /sys/fs/cgroup || exit 1
+      for id in $(bpftool cgroup show /sys/fs/cgroup 2>/dev/null | sed -n "s/^\([0-9][0-9]*\) .*sock_ops.*/\1/p"); do bpftool cgroup detach /sys/fs/cgroup sock_ops id $id; done
+      for i in /sys/class/net/eth*; do tc qdisc add dev ${i##*/} clsact || exit 1; done
+    stop: 'true'
+    check: 'tc qdisc show dev eth0 | grep -q clsact && grep -q " /sys/fs/cgroup " /proc/mounts'
+  blocks:
+    description: the program drop_blocked at eth0, with an empty map. The map of an earlier network goes first, because bpftool finds a map by its name
+    start: |-
+      for i in $(seq 100); do bpftool map show name blocked 2>/dev/null | grep -q blocked || break; sleep 0.2; done
+      ip link set dev eth0 xdp obj /srv/blocked.o sec xdp || exit 1
+    stop: 'ip link set dev eth0 xdp off'
+    check: 'ip link show dev eth0 | grep -q drop_blocked'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the cafe"}
+
+hosts:
+  pc:
+    description: a host that nobody blocks
+    networks: {lan: 10.0.1.10}
+  guest:
+    description: the host whose address goes into the map
+    networks: {lan: 10.0.1.66}
+  cafe:
+    description: its kernel drops the packets of the senders in a map
+    networks: {lan: 10.0.1.80}
+    services: [bpf-ready, blocks]

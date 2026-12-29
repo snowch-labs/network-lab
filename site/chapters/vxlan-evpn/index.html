@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 28: VXLAN with EVPN · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=5698d5cc28e6">
+<link rel="stylesheet" href="../../shell/app-status.css?v=5698d5cc28e6">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=5698d5cc28e6">
+<link rel="stylesheet" href="../../network-lab.css?v=5698d5cc28e6">
+<script src="../../theme.js?v=5698d5cc28e6"></script>
+<script type="module" src="../../app.mjs?v=5698d5cc28e6"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 28: VXLAN with EVPN</h1>
+<p class="lead">Let one network reach over several racks, and find out what each switch knows about the hosts in the others.</p>
+<p>This chapter is optional. You need Parts 1 and 2, chapters 17 to 19 of Part 4, lesson 24.3, and chapter 27.</p>
+<p>All three lessons and the chapter task are online.</p>
+<ol class="lessons">
+<li data-lesson="vxlan-evpn-1"><a href="../../lessons/28-1/"><span class="tick" aria-hidden="true"></span><span class="n">28.1</span> <span class="what"><span class="name">One network in two racks</span> <span class="objective">Look at the routes of the switch in the middle.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="vxlan-evpn-2"><a href="../../lessons/28-2/"><span class="tick" aria-hidden="true"></span><span class="n">28.2</span> <span class="what"><span class="name">A server that rack 1 has not met</span> <span class="objective">Read the table of a switch before anybody there has used the other rack.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="vxlan-evpn-3"><a href="../../lessons/28-3/"><span class="tick" aria-hidden="true"></span><span class="n">28.3</span> <span class="what"><span class="name">A machine moves to rack 2</span> <span class="objective">Read the same table after a host has gone to another rack.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="vxlan-evpn-task"><a href="../../lessons/28-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">A third rack</span> <span class="objective">Bring a new rack into the network, and find a word in the manual.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The switches run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator, and BIRD 2.20.1, which is newer. Each switch is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../bird-evpn/NOTICE.txt">Licence and source of BIRD 2.20.1</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
