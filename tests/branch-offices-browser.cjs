@@ -120,10 +120,10 @@ async function project(browser, label, log) {
 
   // Step 2, on the network that the learner set up
   check(/10\.30\.4\.254\/25/.test(await run('stock', 'ip addr')), 'the addresses of step 1 are still there');
-  await press(/desk does not know a way to the shop through its own router yet/, 'step 2: nobody in the depot knows a way');
+  await press(/desk does not know the way to every host of the shop yet/, 'step 2: nobody in the depot knows a way');
   await run('desk', 'ip route add default via 10.30.4.129');
   await run('stock', 'ip route add default via 10.30.4.129');
-  await press(/r2 has no right way for them yet/, 'step 2: r2 comes next');
+  await press(/r2 does not have the right way for all of them yet/, 'step 2: r2 comes next');
   // A reload builds the start of step 2 again: the addresses are there, and the routes are gone.
   await page.reload();
   await running(2);
@@ -166,10 +166,10 @@ async function project(browser, label, log) {
   await press(/this one is for packets to r1 itself/, 'step 4: a rule in the wrong list');
   await run('r1', 'nft flush chain ip guard incoming');
   await run('r1', 'nft add rule ip guard passing ip saddr 10.30.4.20 oifname eth2 drop');
-  await press(/The answers of the tablet are packets from the tablet too/, 'step 4: the answers are stopped too');
+  await press(/A rule that stops everything from it stops these as well/, 'step 4: the answers are stopped too');
   check(await page.locator('.lesson-try').count() === 1, 'the answer of step 4 is there after three wrong Checks');
   await reset(4);
-  check(!/answers of the tablet/.test(await text('[data-fix-feedback]')) && await page.locator('.lesson-try').isVisible(), 'after Reset network the old hint is gone, and the answer is there');
+  check(!/stops these as well/.test(await text('[data-fix-feedback]')) && await page.locator('.lesson-try').isVisible(), 'after Reset network the old hint is gone, and the answer is there');
   await run('r1', 'nft add rule ip guard passing ip saddr 10.30.4.20 oifname eth2 ct state new drop');
   await press(/no rule counts the packets that it stops/, 'step 4: the rule does not count');
   await run('r1', 'man nft');

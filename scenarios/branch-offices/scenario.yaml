@@ -367,48 +367,48 @@ checks:
     run: >-
       ip route
     expect: {regex: "^default via 203\\.0\\.113\\.1 dev eth1"}
-  r2-knows-the-way-to-the-shop:
-    description: >-
-      used to choose a hint - r2 sends packets for the shop to r1
-    host: r2
-    run: >-
-      ip route get 10.30.4.10
-    expect: {contains: "via 10.30.4.65 "}
   desk-knows-the-way-to-the-shop:
     description: >-
-      used to choose a hint - desk sends packets for the shop to r2
+      desk sends packets for every part of the shop to r2 (prints the addresses that go elsewhere)
     host: desk
     run: >-
-      ip route get 10.30.4.10
-    expect: {contains: "via 10.30.4.129 "}
+      for a in 10.30.4.10 10.30.4.20 10.30.4.62; do ip route get $a 2>/dev/null | grep -q 'via 10.30.4.129 ' || echo $a; done
+    expect: {stdout: ""}
   stock-knows-the-way-to-the-shop:
     description: >-
-      used to choose a hint - stock sends packets for the shop to r2
+      stock sends packets for every part of the shop to r2 (prints the addresses that go elsewhere)
     host: stock
     run: >-
-      ip route get 10.30.4.10
-    expect: {contains: "via 10.30.4.129 "}
-  r2-knows-the-way-out:
+      for a in 10.30.4.10 10.30.4.20 10.30.4.62; do ip route get $a 2>/dev/null | grep -q 'via 10.30.4.129 ' || echo $a; done
+    expect: {stdout: ""}
+  r2-knows-the-way-to-the-shop:
     description: >-
-      used to choose a hint - r2 sends packets for the internet to r1
+      r2 sends packets for every part of the shop to r1 (prints the addresses that go elsewhere)
     host: r2
     run: >-
-      ip route get 203.0.113.1
-    expect: {contains: "via 10.30.4.65 "}
+      for a in 10.30.4.10 10.30.4.20 10.30.4.62; do ip route get $a 2>/dev/null | grep -q 'via 10.30.4.65 ' || echo $a; done
+    expect: {stdout: ""}
   desk-knows-the-way-out:
     description: >-
-      used to choose a hint - desk sends packets for the internet to r2
+      desk sends packets for the internet to r2, also those for other addresses than the one of the page (prints the addresses that go elsewhere)
     host: desk
     run: >-
-      ip route get 203.0.113.1
-    expect: {contains: "via 10.30.4.129 "}
+      for a in 203.0.113.1 198.51.100.7 192.0.2.7; do ip route get $a 2>/dev/null | grep -q 'via 10.30.4.129 ' || echo $a; done
+    expect: {stdout: ""}
   stock-knows-the-way-out:
     description: >-
-      used to choose a hint - stock sends packets for the internet to r2
+      stock sends packets for the internet to r2, also those for other addresses than the one of the page (prints the addresses that go elsewhere)
     host: stock
     run: >-
-      ip route get 203.0.113.1
-    expect: {contains: "via 10.30.4.129 "}
+      for a in 203.0.113.1 198.51.100.7 192.0.2.7; do ip route get $a 2>/dev/null | grep -q 'via 10.30.4.129 ' || echo $a; done
+    expect: {stdout: ""}
+  r2-knows-the-way-out:
+    description: >-
+      r2 sends packets for the internet to r1, also those for other addresses than the one of the page (prints the addresses that go elsewhere)
+    host: r2
+    run: >-
+      for a in 203.0.113.1 198.51.100.7 192.0.2.7; do ip route get $a 2>/dev/null | grep -q 'via 10.30.4.65 ' || echo $a; done
+    expect: {stdout: ""}
   r1-passes-packets-on:
     description: >-
       r1 passes packets on, as at first
@@ -512,7 +512,7 @@ checks:
       r1 puts in another address only for packets to the internet (prints the other rules)
     host: r1
     run: >-
-      nft list ruleset | grep -E 'masquerade|snat' | grep -vE 'oif(name)? ("eth1"|!= [{] "eth0", "eth2" [}])|ip daddr (203\.0\.113\.|!= 10\.)'; true
+      nft list ruleset | grep -E 'masquerade|snat' | grep -vE 'oif(name)? ("eth1"|!= [{] "eth0", "eth2" [}])|ip daddr (203\.0\.113\.|!= 10\.(0\.0\.0/8|30\.0\.0/16|30\.4\.0/24) )'; true
     expect: {stdout: ""}
   r2-translates-nothing:
     description: >-
@@ -521,19 +521,20 @@ checks:
     run: >-
       nft list ruleset | grep -E 'masquerade|snat|dnat|redirect'; true
     expect: {stdout: ""}
-  r1-has-the-rule-for-the-depot:
+  tablet-gets-no-reply:
     description: >-
-      used to choose a hint - a rule of r1 for the internet fits the depot
-    host: r1
-    run: >-
-      nft list ruleset | grep -E 'masquerade|snat' | grep -vE 'ip saddr 10\.30\.4\.(0/26|0/25|10|20) '
-    expect: {contains: "eth1"}
-  tablet-is-stopped:
-    description: >-
-      the tablet gets nothing from desk and stock, whatever it asks for (prints what it gets)
+      the tablet gets no reply to its pings from desk and stock (prints who replies)
     host: tablet
     run: >-
-      (ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.30.4.130 >/dev/null 2>&1 && echo desk) & (ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.30.4.254 >/dev/null 2>&1 && echo stock) & timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.4.130:9100 2>/dev/null & timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.4.254 2>/dev/null & wait
+      (ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.30.4.130 >/dev/null 2>&1 && echo desk) & (ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.30.4.254 >/dev/null 2>&1 && echo stock) & wait
+    timeout: 30
+    expect: {stdout: ""}
+  tablet-gets-no-page:
+    description: >-
+      the tablet gets no page from desk and stock, also not at a port that the text does not name (prints what it gets)
+    host: tablet
+    run: >-
+      timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.4.130:9100 2>/dev/null & timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.4.254 2>/dev/null & wait
     timeout: 30
     expect: {stdout: ""}
   desk-reads-the-tablet:
@@ -546,24 +547,31 @@ checks:
     expect: {stdout: "Tablet: the sound is off."}
   r1-notes-its-count:
     description: >-
-      writes down how many packets the rules of r1 have counted. Run it before tablet-is-stopped
+      writes down how many packets the rules of r1 have counted. Run it before tablet-gets-no-reply
     host: r1
     run: >-
-      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r1-count-before; cat /tmp/r1-count-before
+      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r1-count-0; cat /tmp/r1-count-0
     expect: {regex: '^[0-9]+$'}
-  r1-counts-the-tablet:
+  r1-counts-the-pings:
     description: >-
-      r1 has counted packets since r1-notes-its-count. Run it after tablet-is-stopped
+      r1 has counted packets since r1-notes-its-count. Run it after tablet-gets-no-reply
     host: r1
     run: >-
-      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r1-count-after; [ $(cat /tmp/r1-count-after) -gt $(cat /tmp/r1-count-before) ]
+      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r1-count-1; [ $(cat /tmp/r1-count-1) -gt $(cat /tmp/r1-count-0) ]
+    expect: {status: 0}
+  r1-counts-the-pages:
+    description: >-
+      r1 has counted packets since r1-counts-the-pings. Run it after tablet-gets-no-page
+    host: r1
+    run: >-
+      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r1-count-2; [ $(cat /tmp/r1-count-2) -gt $(cat /tmp/r1-count-1) ]
     expect: {status: 0}
   r1-counts-others:
     description: >-
-      used to choose a hint - r1 has counted packets since r1-counts-the-tablet, and the tablet was not stopped in this time. Run it last
+      used to choose a hint - r1 has counted packets since r1-counts-the-pages, and the tablet was not stopped in this time. Run it last
     host: r1
     run: >-
-      [ $(nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}') -gt $(cat /tmp/r1-count-after) ]
+      [ $(nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}') -gt $(cat /tmp/r1-count-2) ]
     expect: {status: 0}
   r1-rule-for-itself:
     description: >-
@@ -574,24 +582,31 @@ checks:
     expect: {regex: '(drop|reject)'}
   r2-notes-its-count:
     description: >-
-      writes down how many packets the rules of r2 have counted. Run it before tablet-is-stopped
+      writes down how many packets the rules of r2 have counted. Run it before tablet-gets-no-reply
     host: r2
     run: >-
-      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r2-count-before; cat /tmp/r2-count-before
+      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r2-count-0; cat /tmp/r2-count-0
     expect: {regex: '^[0-9]+$'}
-  r2-counts-the-tablet:
+  r2-counts-the-pings:
     description: >-
-      r2 has counted packets since r2-notes-its-count. Run it after tablet-is-stopped
+      r2 has counted packets since r2-notes-its-count. Run it after tablet-gets-no-reply
     host: r2
     run: >-
-      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r2-count-after; [ $(cat /tmp/r2-count-after) -gt $(cat /tmp/r2-count-before) ]
+      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r2-count-1; [ $(cat /tmp/r2-count-1) -gt $(cat /tmp/r2-count-0) ]
+    expect: {status: 0}
+  r2-counts-the-pages:
+    description: >-
+      r2 has counted packets since r2-counts-the-pings. Run it after tablet-gets-no-page
+    host: r2
+    run: >-
+      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r2-count-2; [ $(cat /tmp/r2-count-2) -gt $(cat /tmp/r2-count-1) ]
     expect: {status: 0}
   r2-counts-others:
     description: >-
-      used to choose a hint - r2 has counted packets since r2-counts-the-tablet, and the tablet was not stopped in this time. Run it last
+      used to choose a hint - r2 has counted packets since r2-counts-the-pages, and the tablet was not stopped in this time. Run it last
     host: r2
     run: >-
-      [ $(nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}') -gt $(cat /tmp/r2-count-after) ]
+      [ $(nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}') -gt $(cat /tmp/r2-count-2) ]
     expect: {status: 0}
   r2-rule-for-itself:
     description: >-
