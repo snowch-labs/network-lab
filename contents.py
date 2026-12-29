@@ -51,7 +51,7 @@ LEAD = ('Each lab is a small network of real Linux routers, running in your brow
         'You type real commands, find out why a packet does not arrive, and mend it.')
 # The question of a new learner, and the page that answers it (site/how-it-works/).
 HOW = ('how-it-works/', 'How can I run a whole network in a browser tab?')
-FACTS = ('Real Linux routers', 'Nothing to install', 'No sign-up', 'Works on a phone')
+FACTS = ('Real Linux routers', 'Nothing to install', 'No sign-up', 'Works on a phone', 'Works offline once saved')
 
 
 def require(condition, message):

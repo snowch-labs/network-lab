@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: dd8802bb3b5ed35d2e881672f672af83ff5e6b15
+          ref: 7d5628ea73d6bf43537918123d883511ecd403a8
           path: .work/shared
           persist-credentials: false
       - name: Verify inputs, the shell copies and the home page
@@ -53,6 +53,7 @@ jobs:
         run: |
           sha256sum --check pages.sha256
           python3 -B build.py verify
+          node site/shell/course-files.mjs .work/web/network-lab --no-runtime --check
       # Last, when the digest in pages.sha256 is known to be this build's.
       - name: Choose the browser tests, one job for each
         id: tests
@@ -87,7 +88,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: dd8802bb3b5ed35d2e881672f672af83ff5e6b15
+          ref: 7d5628ea73d6bf43537918123d883511ecd403a8
           path: .work/shared
           persist-credentials: false
       - name: Install the shared project's locked browser harness
@@ -121,7 +122,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: dd8802bb3b5ed35d2e881672f672af83ff5e6b15
+          ref: 7d5628ea73d6bf43537918123d883511ecd403a8
           path: .work/shared
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
