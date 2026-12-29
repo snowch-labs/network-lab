@@ -581,13 +581,23 @@ bridge, with NAT to the outside and one published port: what a container runtime
 
 ### 22. Namespaces, veth and bridges
 
+New commands: `ip netns`, `ip netns add NAME`, `ip netns exec NAME COMMAND` and `ip netns del NAME` (22.1), `ip link add NAME type veth peer name NAME`, `ip link set INTERFACE netns NAME` and `ip link del INTERFACE` (22.2), `ip link add NAME type bridge` and `ip addr add` on a bridge (22.3), `ip -n NAME`,
+`ip link add NAME type veth peer name NAME netns NAME`, `ip link set INTERFACE master SWITCH up`, `sh FILE`, `cat -n FILE` and `sed -i 5s/OLD/NEW/ FILE` (22.4). New words: network namespace (22.1), veth pair, peer (22.2). In the output of ip and bridge: `qdisc noop` (22.1), the number after the @, `link-netnsid`, `link-netns` and
+`M-DOWN` (22.2), `mode DEFAULT` (22.1), `state disabled` (22.3). New messages: *File exists* (22.4). The word `pids` is the answer of the task's manual question. **Online**, from [chapters/namespaces.md](chapters/namespaces.md).
+
+Relies on: interfaces and `ip addr add` (1.1), ping and its messages (1.2, 1.4), loopback and `ip link set` (1.3), `ip link` (1.4), reading a manual page (2.1), a prefix (3.1), a switch, its ports, `bridge link` and `ip link set … master` (4.1), routes (5.1, 5.2), `cat` and `sed -i` (8.2), address translation (9.1),
+and `wget -qO - ADDRESS` (9.3). Nothing of chapters 12 to 21.
+
+Tried in the guest: a host of a lab can make namespaces, cables and bridges of its own, because each host has its own `/run`. So every network of this chapter has one host, box, and the learner makes the others on it. They go with box, also when a program still runs in them. `ip` takes some short names for words of its own: an interface
+cannot be called a or b, for example.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 22.1 A host is a namespace | `ip netns` and what a namespace has of its own | A namespace with no loopback up |
-| 22.2 A cable is a veth pair | Two ends, two namespaces | One end is in the wrong namespace |
-| 22.3 A switch is a bridge | Plug veth ends into a bridge | A veth end not attached to the bridge |
-| 22.4 How this course builds its labs | Read a scenario's `up.sh` | Find the line that leaves one host off the network |
-| Task | Build a two-host network from nothing | |
+| 22.1 Inside a new namespace | A namespace has interfaces, addresses and routes of its own. A new one has only a loopback, and it is off | One of two namespaces with a web page has its loopback off, as in 1.3, and now the learner knows why |
+| 22.2 A cable with two ends | A veth pair is a cable, and each end is in one namespace at a time. An end that moves loses its address and is off | One end is in the wrong namespace: move it, and set it up again |
+| 22.3 A switch of your own | A bridge is a switch that you make. The host that it is on joins the network only when the bridge has an address | The end of one cable is in no switch, and off |
+| 22.4 How this course builds its labs | The lines of the real `up.sh` of lesson 1.2, and what each one does | A line that was copied names the wrong host: find it, mend the file, and build the network again |
+| Task | Build a two-host network from nothing: two namespaces, a switch and two cables. Then find in the manual how to see which programs run in a namespace | |
 
 ### 23. VLANs and trunks
 

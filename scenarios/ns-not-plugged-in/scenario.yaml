@@ -1,0 +1,85 @@
+# The fix step of lesson 22.3: the namespaces laptop, printer and camera on the switch home. The camera's end on box is not in the
+# switch, and is off, as a new one is.
+# The hosts of this chapter are namespaces that are made on the host box, as a learner makes them. box has a /run of its own,
+# so its namespaces are there and nowhere else. They go with box, also when the learner has made more.
+version: 1
+name: ns-not-plugged-in
+title: A host beside the switch
+description: Three namespaces and a switch. One cable is not plugged in.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  # The shared format gives every host a cable. In this chapter box makes its own, so this one goes. down.sh takes no notice.
+  no-cable:
+    description: takes eth0 away, so that box has only what is made on it
+    start: 'ip link del eth0'
+    stop: 'true'
+    check: '! ip link show dev eth0 >/dev/null 2>&1'
+  switched:
+    description: >-
+      makes the switch {{switch}} on box, and one namespace for each NAME/ADDRESS, with eth0 in it. The other end of its cable is
+      v-NAME on box, a port of the switch
+    vars:
+      switch: {default: sw}
+      hosts: {default: [web/10.0.3.10]}
+    start: |-
+      ip link add {{switch}} type bridge && ip link set {{switch}} up || exit 1
+      for h in {{hosts}}; do n=${h%/*}; ip netns add $n && ip -n $n link set lo up &&
+      ip link add v-$n type veth peer name eth0 netns $n && ip link set v-$n master {{switch}} up &&
+      ip -n $n addr add ${h#*/}/24 dev eth0 && ip -n $n link set eth0 up || exit 1; done
+    stop: 'for h in {{hosts}}; do ip netns del ${h%/*}; done; ip link del {{switch}}'
+    check: 'for h in {{hosts}}; do bridge link show dev v-${h%/*} | grep -q "master {{switch}} state forwarding" || exit 1; done'
+
+networks:
+  cable: {subnet: 10.255.0.0/30, description: "goes when the services start"}
+
+hosts:
+  box:
+    description: the host that the switch and the namespaces are made on
+    networks: {cable: 10.255.0.1}
+    services: [no-cable, {name: switched, vars: {switch: home, hosts: [laptop/10.7.3.10, printer/10.7.3.20, camera/10.7.3.30]}}]
+
+faults:
+  camera-not-plugged-in:
+    description: v-camera, the end of the camera's cable on box, is in no switch, and is off
+    apply:
+      - {host: box, run: "ip link set v-camera nomaster down"}
+    revert:
+      - {host: box, run: "ip link set v-camera master home up"}
+
+checks:
+  laptop-reaches-printer:
+    description: in laptop, the printer replies
+    host: box
+    run: ip -n laptop neigh flush all; ip netns exec laptop ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.20
+    expect: {regex: "1 (packets )?received"}
+  laptop-reaches-camera:
+    description: in laptop, the camera replies
+    host: box
+    run: ip -n laptop neigh flush all; ip netns exec laptop ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.30
+    expect: {regex: "1 (packets )?received"}
+  hosts-are-as-before:
+    description: each namespace has its address on eth0, and eth0 is on (prints those that differ)
+    host: box
+    run: for h in laptop=10.7.3.10 printer=10.7.3.20 camera=10.7.3.30; do ip -n ${h%=*} -4 -o addr show dev eth0 up 2>/dev/null | grep -q "inet ${h#*=}/24 " || echo ${h%=*}; done
+    expect: {stdout: ""}
+  switch-is-on:
+    description: the switch home is there, and on
+    host: box
+    run: ip link show dev home type bridge
+    expect: {regex: "[<,]UP[,>]"}
+  other-ports-on-home:
+    description: v-laptop and v-printer are ports of home, and on (prints those that are not)
+    host: box
+    run: for p in v-laptop v-printer; do bridge link show dev $p 2>/dev/null | grep -q "[<,]UP[,>].* master home " || echo $p; done
+    expect: {stdout: ""}
+  camera-port-on-home:
+    description: used to choose a hint - v-camera is a port of home
+    host: box
+    run: bridge link show dev v-camera
+    expect: {contains: " master home "}
+  camera-port-is-on:
+    description: used to choose a hint - v-camera is on
+    host: box
+    run: ip link show dev v-camera
+    expect: {regex: "[<,]UP[,>]"}

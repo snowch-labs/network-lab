@@ -1,0 +1,135 @@
+# The chapter 22 task: box with nothing on it. The learner makes the namespaces studio and office, and the switch home, as in the
+# picture of the chapter 1 task.
+# The hosts of this chapter are namespaces that are made on the host box, as a learner makes them. box has a /run of its own,
+# so its namespaces are there and nowhere else. They go with box, also when the learner has made more.
+version: 1
+name: ns-task
+title: Nothing yet
+description: A host on which the learner builds two hosts and a switch.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  # The shared format gives every host a cable. In this chapter box makes its own, so this one goes. down.sh takes no notice.
+  no-cable:
+    description: takes eth0 away, so that box has only what is made on it
+    start: 'ip link del eth0'
+    stop: 'true'
+    check: '! ip link show dev eth0 >/dev/null 2>&1'
+
+networks:
+  cable: {subnet: 10.255.0.0/30, description: "goes when the services start"}
+
+hosts:
+  box:
+    description: the host that the learner builds the network on
+    networks: {cable: 10.255.0.1}
+    services: [no-cable]
+
+faults:
+  nothing-built:
+    description: the network of the picture is not there. The scenario begins like this, so there is nothing to break
+    apply:
+      - {host: box, run: "true"}
+    revert:
+      - {host: box, run: "true"}
+
+checks:
+  switch-is-there:
+    description: box has a bridge with the name home
+    host: box
+    run: ip link show dev home type bridge
+    expect: {contains: " home: "}
+  switch-is-on:
+    description: used to choose a hint - home is on
+    host: box
+    run: ip link show dev home
+    expect: {regex: "[<,]UP[,>]"}
+  ports-are-on:
+    description: used to choose a hint - every port of home is on (prints those that are off)
+    host: box
+    run: 'for d in /sys/class/net/home/brif/*; do ip link show dev ${d##*/} | grep -q "[<,]UP[,>]" || echo ${d##*/}; done'
+    expect: {stdout: ""}
+  studio-is-there:
+    description: there is a namespace studio
+    host: box
+    run: ip -n studio link show dev lo
+    expect: {contains: "LOOPBACK"}
+  studio-has-an-end:
+    description: studio has an interface beside its loopback
+    host: box
+    run: ip -n studio -o link show | grep -cv LOOPBACK
+    expect: {regex: "^[1-9]"}
+  studio-is-plugged-in:
+    description: the other end of a cable from studio is a port of the switch home
+    host: box
+    run: >-
+      p=$(ip netns exec studio sh -c 'for d in /sys/class/net/*; do echo $(cat $d/iflink) $(cat $d/ifindex); done'); for d in /sys/class/net/home/brif/*; do
+      [ -e $d ] || continue; n=/sys/class/net/${d##*/}; echo "$p" | grep -qx "$(cat $n/ifindex) $(cat $n/iflink)" && echo in; done; true
+    expect: {contains: "in"}
+  studio-has-its-address:
+    description: studio has 192.168.7.10/24
+    host: box
+    run: "ip -n studio -4 -o addr show | grep -v ': lo '"
+    expect: {contains: "inet 192.168.7.10/24 "}
+  studio-reaches-itself:
+    description: in studio, 127.0.0.1 replies
+    host: box
+    run: ip netns exec studio ping -c 1 -W $LAB_TIMEOUT_SCALE 127.0.0.1
+    expect: {regex: "1 (packets )?received"}
+  studio-reaches-office:
+    description: in studio, 192.168.7.20 replies
+    host: box
+    run: ip -n studio neigh flush all; ip netns exec studio ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 192.168.7.20
+    expect: {regex: "1 (packets )?received"}
+  studio-end-is-on:
+    description: used to choose a hint - the interface with 192.168.7.10 is on
+    host: box
+    run: "ip -n studio -4 -o addr show up | grep -v ': lo '"
+    expect: {contains: "inet 192.168.7.10/"}
+  studio-address-has-no-24:
+    description: used to choose a hint - studio has 192.168.7.10 without its prefix
+    host: box
+    run: "ip -n studio -4 -o addr show | grep -v ': lo '"
+    expect: {contains: "inet 192.168.7.10/32 "}
+  office-is-there:
+    description: there is a namespace office
+    host: box
+    run: ip -n office link show dev lo
+    expect: {contains: "LOOPBACK"}
+  office-has-an-end:
+    description: office has an interface beside its loopback
+    host: box
+    run: ip -n office -o link show | grep -cv LOOPBACK
+    expect: {regex: "^[1-9]"}
+  office-is-plugged-in:
+    description: the other end of a cable from office is a port of the switch home
+    host: box
+    run: >-
+      p=$(ip netns exec office sh -c 'for d in /sys/class/net/*; do echo $(cat $d/iflink) $(cat $d/ifindex); done'); for d in /sys/class/net/home/brif/*; do
+      [ -e $d ] || continue; n=/sys/class/net/${d##*/}; echo "$p" | grep -qx "$(cat $n/ifindex) $(cat $n/iflink)" && echo in; done; true
+    expect: {contains: "in"}
+  office-has-its-address:
+    description: office has 192.168.7.20/24
+    host: box
+    run: "ip -n office -4 -o addr show | grep -v ': lo '"
+    expect: {contains: "inet 192.168.7.20/24 "}
+  office-reaches-itself:
+    description: in office, 127.0.0.1 replies
+    host: box
+    run: ip netns exec office ping -c 1 -W $LAB_TIMEOUT_SCALE 127.0.0.1
+    expect: {regex: "1 (packets )?received"}
+  office-reaches-studio:
+    description: in office, 192.168.7.10 replies
+    host: box
+    run: ip -n office neigh flush all; ip netns exec office ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 192.168.7.10
+    expect: {regex: "1 (packets )?received"}
+  office-end-is-on:
+    description: used to choose a hint - the interface with 192.168.7.20 is on
+    host: box
+    run: "ip -n office -4 -o addr show up | grep -v ': lo '"
+    expect: {contains: "inet 192.168.7.20/"}
+  office-address-has-no-24:
+    description: used to choose a hint - office has 192.168.7.20 without its prefix
+    host: box
+    run: "ip -n office -4 -o addr show | grep -v ': lo '"
+    expect: {contains: "inet 192.168.7.20/32 "}
