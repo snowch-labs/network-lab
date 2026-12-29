@@ -4,7 +4,7 @@ An optional page at the end of Part 6. The page is `site/practice/find-the-fault
 How a practice page works, and why, is in [find-the-fault.md](find-the-fault.md). Here stands what is this page's own. The texts are in `index.html` and `practice-faults.mjs`, and the steps
 file and the browser test read the same data.
 
-**Relies on:** chapters 27 to 29, and what they rely on: chapters 1 to 9, 17 to 19, and lessons 16.1, 16.5 and 24.3. The page says so in its first lines.
+**Relies on:** chapters 27 to 29, and what they rely on: chapters 1 to 9, 17 to 19, and lessons 16.1, 16.5, 16.7 and 24.3. The page says so in its first lines.
 
 **What is new against the pages of Parts 2 and 3:** half of the faults stop nothing. A fabric has two of almost everything, so somebody only notices that the work is not shared.
 
@@ -47,7 +47,7 @@ The page shows the whole plan: addresses, AS numbers, sessions, both small files
 | `web2-number` web2 expected another AS number from leaf2 | session | 29.1 | We pay for two servers, and one of them has nothing to do. Every computer of the office gets its forecast from the other one. |
 | `one-way` leaf1 used only one of its two ways | route | 27.2 | Everything works. But I read the counters of our spines, and one of them carries far more than the other. They should share the work. |
 | `typed-route` Somebody had typed a route on spine1, and it led back to leaf1 | route | 27.3 | Some computers of the office get the forecast, and others get only an error. It is always the same ones. |
-| `same-end` leaf2 had the own address of leaf1 | tunnel | 28.1 | I have a new forecast, and I cannot put it on the servers. The office gets no reply from them in the inner network. The page still opens, with the old forecast. |
+| `same-end` leaf2 had leaf1’s own address | tunnel | 28.1 | I have a new forecast, and I cannot put it on the servers. The office gets no reply from them in the inner network. The page still opens, with the old forecast. |
 | `other-mark` leaf1 had another route target than leaf2 | network | 28.2 | I have a new forecast, and I cannot put it on the servers. The office gets no reply from them in the inner network. The page still opens, with the old forecast. |
 | `port-out` The port of the servers was not in the switch of leaf2 | network | 28.2 | I have a new forecast, and I cannot put it on the servers. The office gets no reply from them in the inner network. The page still opens, with the old forecast. |
 | `longer-prefix` web1 announced only half of the shared network | service | 29.2 | We pay for two servers, and one of them has nothing to do. Every computer of the office gets its forecast from the other one. |
@@ -83,7 +83,7 @@ The page shows the whole plan: addresses, AS numbers, sessions, both small files
 - **Its mend:** spine2: `ip addr del 10.7.22.11/24 dev eth1`; spine2: `ip addr add 10.7.22.1/24 dev eth1`
 - **Another one that passes:** spine2: `ip addr flush dev eth1`; spine2: `ip addr add 10.7.22.1/24 dev eth1`
 - **Refused:** spine2: `ip addr add 10.7.22.1/24 dev eth1`. Hint: spine2 has the address of the plan now. But it still has the wrong one beside it. Take that one away.
-- **Refused:** leaf2: `sed -i s/10.7.22.1/10.7.22.11/ /etc/bird/spine2.conf`; leaf2: `birdc configure`. Hint: Both spines share the work again. But now leaf2 looks for spine2 at an address that is not in the plan. Put the file on leaf2 back, and mend the address on spine2.
+- **Refused:** leaf2: `sed -i s/10.7.22.1/10.7.22.11/ /etc/bird/spine2.conf`; leaf2: `birdc configure`. Hint: Both spines share the work again. But now the file on leaf2 names another address for spine2 than the plan. Put it back, and mend the address on spine2 if you have not done it yet.
 - **Refused:** spine2: `ip addr del 10.7.22.11/24 dev eth1`. No hint of its own: the page lists what does not work, and what the learner has changed.
 
 ### web2 expected another AS number from leaf2
@@ -100,9 +100,9 @@ The page shows the whole plan: addresses, AS numbers, sessions, both small files
 - **Its mend:** web2: `sed -i s/65010/65020/ /etc/bird/leaf2.conf`; web2: `birdc configure`
 - **Another one that passes:** web2: `sed -i s/65010/65020/ /etc/bird/leaf2.conf`; web2: `pkill bird; sleep 1; bird`
 - **Refused:** web2: `sed -i s/65010/65020/ /etc/bird/leaf2.conf`. Hint: The file on web2 has the right numbers now. But BIRD reads a file only when you tell it to. On web2, run *birdc configure*.
-- **Refused:** leaf2: `sed -i s/65020/65010/ /etc/bird/web2.conf`; leaf2: `birdc configure`. Hint: web2 gets visitors again. But now leaf2 does not have the numbers of the plan. Put its file back, and mend the one on web2.
+- **Refused:** leaf2: `sed -i s/65020/65010/ /etc/bird/web2.conf`; leaf2: `birdc configure`. Hint: web2 gets visitors again. But now leaf2 does not have the numbers of the plan. Put its file back, and mend the one on web2 if you have not done it yet.
 - **Refused:** web2: `sed -i s/65010/65020/ /etc/bird/leaf2.conf`; web2: `pkill bird`. Hint: BIRD does not run on web2 now. Type `bird` there to start it. When it says *syntax error*, there is a mistake in a file: mend that line first.
-- **Refused:** leaf2: `sed -i s/65060/65061/ /etc/bird/web2.conf`; web2: `sed -i s/65010/65020/ /etc/bird/leaf2.conf`; web2: `birdc configure`. Hint: web2 gets visitors again. But now leaf2 does not have the numbers of the plan. Put its file back, and mend the one on web2.
+- **Refused:** leaf2: `sed -i s/65060/65061/ /etc/bird/web2.conf`; web2: `sed -i s/65010/65020/ /etc/bird/leaf2.conf`; web2: `birdc configure`. Hint: web2 gets visitors again. But now leaf2 does not have the numbers of the plan. Put its file back, and mend the one on web2 if you have not done it yet.
 
 ### leaf1 used only one of its two ways
 
@@ -138,7 +138,7 @@ The page shows the whole plan: addresses, AS numbers, sessions, both small files
 - **Refused:** spine1: `ip route replace 10.7.50.0/24 via 10.7.12.2`. Hint: All twelve computers get the forecast again. But spine1 still has a route that somebody typed. It stays as it is when a leaf or a cable fails. BIRD has a route for this network too, so leave only that one.
 - **Refused:** leaf1: `ip link set eth1 down`; spine1: `ip route del 10.7.50.0/24 via 10.7.11.2`. No hint of its own: the page lists what does not work, and what the learner has changed.
 
-### leaf2 had the own address of leaf1
+### leaf2 had leaf1’s own address
 
 `same-end`, tunnel, lesson 28.1. Fails with it: `office-reaches-web1`, `office-reaches-web2`, `leaf2-tunnel`, `leaf1-has-a-way-to-leaf2`, `leaf2-has-a-way-to-leaf1`. All other checks pass.
 
@@ -147,7 +147,7 @@ The page shows the whole plan: addresses, AS numbers, sessions, both small files
 - **The last hint:** On `lo`, leaf2 has 10.255.7.1. That is the address of leaf1. The plan gives leaf2 the address 10.255.7.2, with /32. Take the wrong one away, and add the right one.
 - **A short way to find it:**
   1. The page opens, so the way between the racks is good. Only the inner network is cut, and it needs the tunnel between the leaves.
-  2. *ip route* on a spine has no line for 10.255.7.2. So nobody announces the own address of leaf2.
+  2. *ip route* on a spine has no line for 10.255.7.2. So nobody announces leaf2’s own address.
   3. *ip addr* on leaf2 shows 10.255.7.1 on `lo`, the address of leaf1.
 - **Its mend:** leaf2: `ip addr del 10.255.7.1/32 dev lo`; leaf2: `ip addr add 10.255.7.2/32 dev lo`
 - **Another one that passes:** leaf2: `ip addr flush dev lo`; leaf2: `ip addr add 10.255.7.2 dev lo`
@@ -171,6 +171,7 @@ The page shows the whole plan: addresses, AS numbers, sessions, both small files
 - **Refused:** leaf1: `sed -i s/65010/65000/ /etc/bird/net20.conf`; leaf1: `birdc configure`. Hint: The file on leaf1 is right now. But BIRD still uses what it read before. On leaf1, run *birdc configure*, and then *birdc restart net20*.
 - **Refused:** leaf2: `sed -i s/65000/65010/ /etc/bird/net20.conf`; leaf2: `birdc configure`; leaf2: `birdc restart net20`. Hint: Each leaf takes the news of the other now. But the file on leaf1 does not have the route target of the plan, and the next leaf would not fit. Mend leaf1, and put leaf2 back if you have changed it.
 - **Refused:** leaf1: `sed -i s/65010/65000/ /etc/bird/net20.conf`; leaf1: `birdc configure`; leaf1: `birdc restart net20`; leaf2: `ip link set eth3 nomaster`. No hint of its own: the page lists what does not work, and what the learner has changed.
+- **Refused:** leaf2: `sed -i s/65000/65010/ /etc/bird/net20.conf`; leaf1: `sed -i s/65010/65000/ /etc/bird/net20.conf`; leaf1: `birdc configure`; leaf1: `birdc restart net20`. No hint of its own: the page lists what does not work, and what the learner has changed.
 
 ### The port of the servers was not in the switch of leaf2
 
@@ -187,6 +188,7 @@ The page shows the whole plan: addresses, AS numbers, sessions, both small files
 - **Another one that passes:** leaf2: `ip link set dev eth3 master br20 up`
 - **Refused:** leaf2: `ip link set eth3 up`. No hint of its own: the page lists what does not work, and what the learner has changed.
 - **Refused:** leaf2: `ip addr add 10.7.5.1/24 dev eth3`. No hint of its own: the page lists what does not work, and what the learner has changed.
+- **Refused:** leaf2: `ip link set eth3 master br20`; leaf2: `birdc disable net20`. Hint: In BIRD on leaf2, net20 is not up. After a change of a port that can happen. Run *birdc restart net20* there once more.
 
 ### web1 announced only half of the shared network
 
@@ -219,14 +221,14 @@ The page shows the whole plan: addresses, AS numbers, sessions, both small files
   3. BIRD on web2 runs, and announces the shared address. nginx does not run there.
 - **Its mend:** web2: `nginx`
 - **Another one that passes:** web2: `nginx -t`; web2: `nginx; sleep 1; nginx -s reload`
-- **Refused:** web2: `ip addr del 10.7.50.1/24 dev lo`. Hint: Every computer gets the forecast now, because web2 gets no visitors any more. But the plan has two servers. Let web2 announce the shared address again, and give it its page back.
+- **Refused:** web2: `ip addr del 10.7.50.1/24 dev lo`. Hint: Every computer gets the forecast now, because web2 gets no visitors any more. But the plan has two servers. Let web2 announce the shared address again, and start its web server if you have not done it yet.
 - **Refused:** web1: `pkill bird`; web2: `nginx`. Hint: BIRD does not run on web1 now. Type `bird` there to start it. When it says *syntax error*, there is a mistake in a file: mend that line first.
 
 ## Decisions
 
 1. **The smallest fabric that carries the faults:** two spines, two leaves, two servers and one host for the office. A third leaf would need one more BIRD and teach nothing new here. The office and the servers have a
    second card in the inner network, so no more hosts are needed for it.
-2. **EVPN, and not typed tunnel ends.** With them, the route target (28.2) could not be wrong. The seven hosts, six of them with BIRD 2.20.1, leave 16 to 21 of 95 MB available. BIRD with EVPN is the same program on
+2. **EVPN, and not typed tunnel ends.** With them, the route target (28.2) could not be wrong. The seven hosts, six of them with BIRD 2.20.1, leave 16 to 21 of 95 MB available at rest, and 8 to 13 MB while many checks run side by side. So the page has few lanes. BIRD with EVPN is the same program on
    every host, so Linux keeps it in memory once.
 3. **Five faults of ten stop nothing.** The quote then says what somebody counts: the share of the spines, or the work of the servers. *Check* reads the ways in Linux and
    not the counters, because the shares depend on who sends to whom.

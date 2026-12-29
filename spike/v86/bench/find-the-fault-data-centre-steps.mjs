@@ -68,12 +68,14 @@ const {look, sections: faults} = sectionsOf(data, usually, {
     wrong: [{run: [["leaf1", "sed -i s/65010/65000/ /etc/bird/net20.conf"]], hints: {"leaf1-has-the-mark": false}, fails: bad("other-mark"), slip: 0},
       {run: [["leaf1", "sed -i s/65010/65000/ /etc/bird/net20.conf"], read[0]], hints: {"leaf1-has-the-mark": false}, fails: ["leaf1-network", "leaf2-has-the-other-end"], either: [...INNER, "leaf1-has-the-other-end"], slip: 0},
       {run: [["leaf2", "sed -i s/65000/65010/ /etc/bird/net20.conf"], ["leaf2", "birdc configure"], ["leaf2", "birdc restart net20"]], hints: {"leaf1-file-is-right": false, "leaf1-has-the-mark": false}, fails: ["leaf1-network", "leaf2-network"], slip: 1},
-      {run: [["leaf1", "sed -i s/65010/65000/ /etc/bird/net20.conf"], ...read, ["leaf2", "ip link set eth3 nomaster"]], fails: ["leaf2-network", ...INNER]}],
+      {run: [["leaf1", "sed -i s/65010/65000/ /etc/bird/net20.conf"], ...read, ["leaf2", "ip link set eth3 nomaster"]], fails: ["leaf2-network", ...INNER]},
+      {run: [["leaf2", "sed -i s/65000/65010/ /etc/bird/net20.conf"], ["leaf1", "sed -i s/65010/65000/ /etc/bird/net20.conf"], ...read], fails: ["leaf2-network"]}],
     other: [["leaf1", "sed -i s/65010/65000/ /etc/bird/net20.conf"], ...again("leaf1")],
   },
   "port-out": {
     shows: [has("leaf1", ZEROS, "00:00:00:00:00:00 dst 10.255.7.2"), has("leaf2", ZEROS, "00:00:00:00:00:00 dst 10.255.7.1"), ping("web1", "10.7.5.12"), has("leaf2", "bridge link", /^(?=[^]*vxlan20)(?![^]*eth3)/), has("leaf1", "bridge link", /eth3[^]*vxlan20/), ping("office", "10.7.5.12", LOST)],
-    wrong: [{run: [["leaf2", "ip link set eth3 up"]], fails: bad("port-out")}, {run: [["leaf2", "ip addr add 10.7.5.1/24 dev eth3"]], fails: [...bad("port-out"), "leaf2-address"]}],
+    wrong: [{run: [["leaf2", "ip link set eth3 up"]], fails: bad("port-out")}, {run: [["leaf2", "ip addr add 10.7.5.1/24 dev eth3"]], fails: [...bad("port-out"), "leaf2-address"]},
+      {run: [["leaf2", "ip link set eth3 master br20"], ["leaf2", "birdc disable net20"]], hints: {"leaf2-net20-is-up": false}, fails: ["leaf2-network", "leaf1-has-the-other-end", "leaf2-has-the-other-end", ...INNER], slip: 10}],
     other: [["leaf2", "ip link set dev eth3 master br20 up"]],
   },
   "longer-prefix": {

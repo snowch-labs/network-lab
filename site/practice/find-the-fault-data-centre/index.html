@@ -7,14 +7,14 @@
 <title>Practice: Find the fault, in a data centre · Part 6 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=f78b72e5c6b5">
-<link rel="stylesheet" href="../../shell/app-status.css?v=f78b72e5c6b5">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=f78b72e5c6b5">
-<link rel="stylesheet" href="../../network-lab.css?v=f78b72e5c6b5">
-<script src="../../theme.js?v=f78b72e5c6b5"></script>
-<script src="../../lessons/machine/libv86.js?v=f78b72e5c6b5"></script>
-<script type="module" src="page.mjs?v=f78b72e5c6b5"></script>
-<script type="module" src="../../app.mjs?v=f78b72e5c6b5"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a5b3cdb6c983">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a5b3cdb6c983">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=a5b3cdb6c983">
+<link rel="stylesheet" href="../../network-lab.css?v=a5b3cdb6c983">
+<script src="../../theme.js?v=a5b3cdb6c983"></script>
+<script src="../../lessons/machine/libv86.js?v=a5b3cdb6c983"></script>
+<script type="module" src="page.mjs?v=a5b3cdb6c983"></script>
+<script type="module" src="../../app.mjs?v=a5b3cdb6c983"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 6: Data-centre networks</span></p>
@@ -22,7 +22,7 @@
 <h1 aria-describedby="lesson-place">Practice: find the fault, in a data centre</h1>
 <div class="intro">
 <p>A fabric has two of almost everything. So a fault often stops nothing: the other way takes over, and nobody notices what is missing until that one fails too.</p>
-<p>Here, one thing is broken in a small data centre. The page chooses it at random from 10 faults, and all of them are faults that you know from chapters 27 to 29. Some of them stop something, and some do not. There are no points and no clock. The page is optional. It relies on chapters 17 to 19 too, and on lesson 24.3, as those chapters do.</p>
+<p>Here, one thing is broken in a small data centre. The page chooses it at random from 10 faults, and all of them are faults that you know from chapters 27 to 29. Some of them stop something, and some do not. There are no points and no clock. The page is optional. It also needs chapters 1 to 9 and 17 to 19, and lessons 16.1, 16.5, 16.7 and 24.3.</p>
 <p>The page remembers which faults you have found, and which one you are looking for. The network itself lives in this tab only, so after a reload the page builds it again, with the same fault.</p>
 </div>
 <div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
@@ -47,13 +47,13 @@
 <li><strong>office:</strong> stands for twelve computers, 10.7.1.11/24 to 10.7.1.22/24, with a default route to 10.7.1.1.</li>
 <li><strong>Sessions:</strong> each spine has one with each leaf, and leaf2 has one with each server. All routes of the spines and leaves to other networks come from BGP. Nobody has typed one.</li>
 <li><strong>Equally good ways</strong> are all used. So each leaf sends through both spines, and leaf2 shares the visitors out between the two servers.</li>
-<li><strong>The inner network</strong> is 10.7.5.0/24, with the number 20. It is one network in both racks, and the forecasters put new forecasts on the servers through it. The office has 10.7.5.10 there, web1 has 10.7.5.11 and web2 has 10.7.5.12, all on <code>eth1</code>. On each leaf, the switch <code>br20</code> joins two ports: <code>eth3</code>, which leads to the hosts of the rack, and the tunnel <code>vxlan20</code>. The tunnel begins and ends at the own addresses of the leaves. The route target is 65000 and 20 on both leaves.</li>
+<li><strong>The inner network</strong> is 10.7.5.0/24, with the number 20. It is one network in both racks, and the forecasters put new forecasts on the servers through it. The office has 10.7.5.10 there, web1 has 10.7.5.11 and web2 has 10.7.5.12, all on <code>eth1</code>. On each leaf, the switch <code>br20</code> joins two ports: <code>eth3</code>, which leads to the hosts of the rack, and the tunnel <code>vxlan20</code>. The tunnel goes from leaf1’s own address to leaf2’s own address. The route target is 65000 and 20 on both leaves.</li>
 </ul>
 <p>No host has a firewall, and no server has a watch as in <a href="../../lessons/29-3/">lesson 29.3</a>. The files of BIRD are in <code>/etc/bird</code>:</p>
 <ul class="practice-plan">
 <li>On every host with BIRD, one file for each neighbour. This is <code>leaf2.conf</code> on spine1:<pre class="code-block practice-code">local as 65200;
 neighbor 10.7.12.2 as 65020;
-ipv4 { import all; export all; };</pre></li>
+ipv4 { import all; export all; };</pre>The spines and leaves have this last line for each other. Between leaf2 and the servers it is another one, because the servers take no routes. On web1 and web2 it is <em>import none; export all;</em>, and in the two files of leaf2 about them it is <em>import all; export none;</em>.</li>
 <li>On the leaves, <code>ways.conf</code> and <code>net20.conf</code>:<pre class="code-block practice-code">merge paths on;</pre><pre class="code-block practice-code">vni 20;
 route target (rt, 65000, 20);</pre></li>
 </ul>
@@ -71,7 +71,7 @@ ping -c 1 10.7.5.12</pre></li>
 <details class="practice-part" open><summary><h2>The order of checking</h2></summary>
 <p>Begin with what somebody says, and find out which part of the plan it needs. Then go through these points in this order. Tick what is good, so that you know how far you are.</p>
 <ol class="practice-order">
-<li><label><input type="checkbox" data-note="link"> <strong>Link.</strong></label> Is every interface on (<a href="../../lessons/27-3/">lesson 27.3</a>)?</li>
+<li><label><input type="checkbox" data-note="link"> <strong>Link.</strong></label> Is every interface on (<a href="../../lessons/1-4/">lesson 1.4</a>, <a href="../../lessons/27-3/">lesson 27.3</a>)?</li>
 <li><label><input type="checkbox" data-note="address"> <strong>Address.</strong></label> Does each end of a cable have the address of the plan (<a href="../../lessons/27-1/">lesson 27.1</a>)?</li>
 <li><label><input type="checkbox" data-note="session"> <strong>Session.</strong></label> Does each host with BIRD have a session with every neighbour (<a href="../../lessons/27-1/">lesson 27.1</a>, <a href="../../lessons/29-1/">lesson 29.1</a>)? A session needs the right address and the right AS number at both ends.</li>
 <li><label><input type="checkbox" data-note="route"> <strong>Route.</strong></label> Does each leaf use all its equally good ways (<a href="../../lessons/27-2/">lesson 27.2</a>)? Did somebody type a route (<a href="../../lessons/27-3/">lesson 27.3</a>)?</li>
@@ -98,7 +98,7 @@ ping -c 1 10.7.5.12</pre></li>
 </div>
 <p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this practice again</button></p>
 </article>
-<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","note":"Shows whether an interface is on, turns it on or off, and puts it into a switch."},{"page":"ip-address.8","note":"Shows, adds and takes away addresses."},{"page":"ip-route.8","note":"Shows the routes, and adds and takes them away."},{"page":"bird.8","note":"birdc talks to BIRD while BIRD runs. This page is about version 2.0.12."},{"page":"bridge.8","note":"Shows the ports of a switch, and which hardware address is where."},{"page":"ping.8","note":"Asks a host for a reply."},{"page":"traceroute.1","note":"Shows the routers on the way."},{"page":"tcpdump.8","note":"Shows the packets that a host sends and gets."},{"page":"curl.1","note":"Asks a web server for a page, and says what went wrong."},{"page":"nginx.8","note":"The web server: starts it, and looks for mistakes in its settings."}]}</script>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","note":"Shows whether an interface is on, turns it on or off, and puts it into a switch."},{"page":"ip-address.8","note":"Shows, adds and takes away addresses."},{"page":"ip-route.8","note":"Shows the routes, and adds and takes them away."},{"page":"bird.8","note":"birdc talks to BIRD while BIRD runs. The manual is about version 2.0.12, and these hosts run 2.20.1. What it says about birdc holds for both."},{"page":"bridge.8","note":"Shows the ports of a switch, and which hardware address is where."},{"page":"ping.8","note":"Asks a host for a reply."},{"page":"traceroute.1","note":"Shows the routers on the way."},{"page":"tcpdump.8","note":"Shows the packets that a host sends and gets."},{"page":"curl.1","note":"Asks a web server for a page, and says what went wrong."},{"page":"nginx.8","note":"The web server: starts it, and looks for mistakes in its settings."}]}</script>
 <nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../lessons/29-task/">Chapter 29 task: A service in two cities</a><a href="../../">Back to Contents</a></nav>
 </main>
 <footer>

@@ -1430,3 +1430,17 @@ checks:
       ip route get fibmatch 10.7.50.1 | grep -q "via 10.7.2.12 "
     timeout: 30
     expect: {status: 0}
+  leaf1-net20-is-up:
+    description: in BIRD on leaf1, the part about network 20 is up
+    host: leaf1
+    run: |-
+      birdc show protocols net20 | grep -qE "^net20 +EVPN .* up "
+    timeout: 30
+    expect: {status: 0}
+  leaf2-net20-is-up:
+    description: in BIRD on leaf2, the part about network 20 is up
+    host: leaf2
+    run: |-
+      birdc show protocols net20 | grep -qE "^net20 +EVPN .* up "
+    timeout: 30
+    expect: {status: 0}
