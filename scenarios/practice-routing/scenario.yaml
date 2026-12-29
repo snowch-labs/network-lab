@@ -121,7 +121,7 @@ hosts:
           . /etc/lab/me
           nft flush ruleset
           rm -f /etc/bird/*.conf; cp /run/plan/*.conf /etc/bird/
-          if sh /etc/lab/compare link && sh /etc/lab/compare kernel && pgrep -x bird >/dev/null; then birdc configure >/dev/null; exit 0; fi
+          if sh /etc/lab/compare link && sh /etc/lab/compare kernel && birdc show status >/dev/null 2>&1; then birdc configure >/dev/null; exit 0; fi
           pkill -x bird; while pgrep -x bird >/dev/null; do sleep 0.1; done
           ip link set lo up; ip -4 route flush table main
           set -- $ADDR
@@ -197,7 +197,7 @@ hosts:
         content: |
           # filters import|export NEIGHBOUR...: which of some networks the filter in the file about each neighbour lets through, a line for each. A second
           # BIRD, which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
-          way=$1; shift; k=0; mkdir -p /run/ask.$$; cd /run/ask.$$ || exit 1
+          way=$1; shift; k=0; mkdir -p /run/ask; cd /run/ask || exit 1
           nets='1.0/24 1.0/25 1.128/25 1.10/32 3.0/24 3.0/25 3.128/25 3.10/32 4.0/24 4.0/25 4.128/25 4.10/32 0.0/16 12.0/24 21.0/24 23.0/24 24.0/24 34.0/24 99.0/24'
           {
             echo 'router id 9.9.9.9; log "/dev/null" all; protocol device { } protocol static { ipv4; route 0.0.0.0/0 blackhole;'
@@ -215,12 +215,13 @@ hosts:
               echo "filter asked$k { $f }"
             done
           } >asked.conf
+          # One that a timeout has left behind would keep a new one from starting.
+          pkill -KILL -f '^bird -c asked[.]conf '; rm -f asked.ctl
           if bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1; then
             for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^20 of 20' && break; sleep 0.1; done
             for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
             kill $(cat asked.pid)
           fi
-          cd /; rm -r /run/ask.$$
       /etc/lab/fits:
         content: |
           # fits WANT...: one word for each line that comes in. =A,B: exactly these networks. +A,B: these, and others may be there. -A: +, but no part of A,
@@ -240,7 +241,7 @@ hosts:
         content: |
           # read-files: true when BIRD can read its files, and has read them after the last change of one of them. When no BIRD runs, only the first.
           bird -p >/dev/null 2>&1 || exit 1
-          pgrep -x bird >/dev/null || exit 0
+          birdc show status >/dev/null 2>&1 || exit 0
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
           [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
       /etc/lab/settled:
@@ -360,7 +361,7 @@ hosts:
           . /etc/lab/me
           nft flush ruleset
           rm -f /etc/bird/*.conf; cp /run/plan/*.conf /etc/bird/
-          if sh /etc/lab/compare link && sh /etc/lab/compare kernel && pgrep -x bird >/dev/null; then birdc configure >/dev/null; exit 0; fi
+          if sh /etc/lab/compare link && sh /etc/lab/compare kernel && birdc show status >/dev/null 2>&1; then birdc configure >/dev/null; exit 0; fi
           pkill -x bird; while pgrep -x bird >/dev/null; do sleep 0.1; done
           ip link set lo up; ip -4 route flush table main
           set -- $ADDR
@@ -436,7 +437,7 @@ hosts:
         content: |
           # filters import|export NEIGHBOUR...: which of some networks the filter in the file about each neighbour lets through, a line for each. A second
           # BIRD, which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
-          way=$1; shift; k=0; mkdir -p /run/ask.$$; cd /run/ask.$$ || exit 1
+          way=$1; shift; k=0; mkdir -p /run/ask; cd /run/ask || exit 1
           nets='1.0/24 1.0/25 1.128/25 1.10/32 3.0/24 3.0/25 3.128/25 3.10/32 4.0/24 4.0/25 4.128/25 4.10/32 0.0/16 12.0/24 21.0/24 23.0/24 24.0/24 34.0/24 99.0/24'
           {
             echo 'router id 9.9.9.9; log "/dev/null" all; protocol device { } protocol static { ipv4; route 0.0.0.0/0 blackhole;'
@@ -454,12 +455,13 @@ hosts:
               echo "filter asked$k { $f }"
             done
           } >asked.conf
+          # One that a timeout has left behind would keep a new one from starting.
+          pkill -KILL -f '^bird -c asked[.]conf '; rm -f asked.ctl
           if bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1; then
             for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^20 of 20' && break; sleep 0.1; done
             for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
             kill $(cat asked.pid)
           fi
-          cd /; rm -r /run/ask.$$
       /etc/lab/fits:
         content: |
           # fits WANT...: one word for each line that comes in. =A,B: exactly these networks. +A,B: these, and others may be there. -A: +, but no part of A,
@@ -479,7 +481,7 @@ hosts:
         content: |
           # read-files: true when BIRD can read its files, and has read them after the last change of one of them. When no BIRD runs, only the first.
           bird -p >/dev/null 2>&1 || exit 1
-          pgrep -x bird >/dev/null || exit 0
+          birdc show status >/dev/null 2>&1 || exit 0
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
           [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
       /etc/lab/settled:
@@ -621,7 +623,7 @@ hosts:
           . /etc/lab/me
           nft flush ruleset
           rm -f /etc/bird/*.conf; cp /run/plan/*.conf /etc/bird/
-          if sh /etc/lab/compare link && sh /etc/lab/compare kernel && pgrep -x bird >/dev/null; then birdc configure >/dev/null; exit 0; fi
+          if sh /etc/lab/compare link && sh /etc/lab/compare kernel && birdc show status >/dev/null 2>&1; then birdc configure >/dev/null; exit 0; fi
           pkill -x bird; while pgrep -x bird >/dev/null; do sleep 0.1; done
           ip link set lo up; ip -4 route flush table main
           set -- $ADDR
@@ -697,7 +699,7 @@ hosts:
         content: |
           # filters import|export NEIGHBOUR...: which of some networks the filter in the file about each neighbour lets through, a line for each. A second
           # BIRD, which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
-          way=$1; shift; k=0; mkdir -p /run/ask.$$; cd /run/ask.$$ || exit 1
+          way=$1; shift; k=0; mkdir -p /run/ask; cd /run/ask || exit 1
           nets='1.0/24 1.0/25 1.128/25 1.10/32 3.0/24 3.0/25 3.128/25 3.10/32 4.0/24 4.0/25 4.128/25 4.10/32 0.0/16 12.0/24 21.0/24 23.0/24 24.0/24 34.0/24 99.0/24'
           {
             echo 'router id 9.9.9.9; log "/dev/null" all; protocol device { } protocol static { ipv4; route 0.0.0.0/0 blackhole;'
@@ -715,12 +717,13 @@ hosts:
               echo "filter asked$k { $f }"
             done
           } >asked.conf
+          # One that a timeout has left behind would keep a new one from starting.
+          pkill -KILL -f '^bird -c asked[.]conf '; rm -f asked.ctl
           if bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1; then
             for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^20 of 20' && break; sleep 0.1; done
             for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
             kill $(cat asked.pid)
           fi
-          cd /; rm -r /run/ask.$$
       /etc/lab/fits:
         content: |
           # fits WANT...: one word for each line that comes in. =A,B: exactly these networks. +A,B: these, and others may be there. -A: +, but no part of A,
@@ -740,7 +743,7 @@ hosts:
         content: |
           # read-files: true when BIRD can read its files, and has read them after the last change of one of them. When no BIRD runs, only the first.
           bird -p >/dev/null 2>&1 || exit 1
-          pgrep -x bird >/dev/null || exit 0
+          birdc show status >/dev/null 2>&1 || exit 0
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
           [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
       /etc/lab/settled:
@@ -828,7 +831,7 @@ hosts:
           . /etc/lab/me
           nft flush ruleset
           rm -f /etc/bird/*.conf; cp /run/plan/*.conf /etc/bird/
-          if sh /etc/lab/compare link && sh /etc/lab/compare kernel && pgrep -x bird >/dev/null; then birdc configure >/dev/null; exit 0; fi
+          if sh /etc/lab/compare link && sh /etc/lab/compare kernel && birdc show status >/dev/null 2>&1; then birdc configure >/dev/null; exit 0; fi
           pkill -x bird; while pgrep -x bird >/dev/null; do sleep 0.1; done
           ip link set lo up; ip -4 route flush table main
           set -- $ADDR
@@ -904,7 +907,7 @@ hosts:
         content: |
           # read-files: true when BIRD can read its files, and has read them after the last change of one of them. When no BIRD runs, only the first.
           bird -p >/dev/null 2>&1 || exit 1
-          pgrep -x bird >/dev/null || exit 0
+          birdc show status >/dev/null 2>&1 || exit 0
           last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
           [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
       /etc/lab/settled:
@@ -1538,7 +1541,7 @@ checks:
     description: BIRD runs on r1
     host: r1
     run: |-
-      pgrep -x bird
+      birdc show status | grep -q "up and running"
     timeout: 60
     expect: {status: 0}
   r1-files:
@@ -1552,7 +1555,7 @@ checks:
     description: BIRD runs on r2
     host: r2
     run: |-
-      pgrep -x bird
+      birdc show status | grep -q "up and running"
     timeout: 60
     expect: {status: 0}
   r2-files:
@@ -1566,7 +1569,7 @@ checks:
     description: BIRD runs on r3
     host: r3
     run: |-
-      pgrep -x bird
+      birdc show status | grep -q "up and running"
     timeout: 60
     expect: {status: 0}
   r3-files:
@@ -1580,7 +1583,7 @@ checks:
     description: BIRD runs on r4
     host: r4
     run: |-
-      pgrep -x bird
+      birdc show status | grep -q "up and running"
     timeout: 60
     expect: {status: 0}
   r4-files:
