@@ -554,7 +554,8 @@ node bench/first-network.mjs --steps ./count-and-drop-steps.mjs "2 drop"
 - **bpf-cc and clang** The reviewer ran 2900 random programs and about 450 short ones through both compilers, and compared what they do with the same packets. About 65 more went to the verifier of a newer kernel (6.18). The random ones showed no difference. The faults that the
   short ones showed were mended. What stays: C that bpf-cc refuses with a message, such as `switch`, a comma or `static`, and the place that is worked out twice (decision 13). Clang 14 also takes the three files of the page, as they are and completed.
 
-`tests/count-and-drop-browser.cjs` does all four steps in Chromium at 390 px light and 1200 px dark.
+`tests/count-and-drop-browser.cjs` does all four steps in Chromium at 390 px light and 1200 px dark. It also passes with the browser's processor at a third of its
+speed (`SLOW=3`), beside the two browsers of the small office's test.
 
 **Not verified**
 
