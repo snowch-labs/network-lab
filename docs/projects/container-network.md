@@ -531,3 +531,41 @@ exchanges the addresses. box has no interface with the number 2: see 22.3, "Deci
 | `nft` | Shows and changes the rules for packets. | `man nft` | [nft(8)](https://manpages.debian.org/bookworm/nftables/nft.8.en.html) |
 | `ss` | Shows where programs listen. | `man ss` | [ss(8)](https://manpages.debian.org/bookworm/iproute2/ss.8.en.html) |
 | `tcpdump` | Shows the packets that a host sends and gets. | `man tcpdump` | [tcpdump(8)](https://manpages.debian.org/bookworm/tcpdump/tcpdump.8.en.html) |
+
+---
+
+## What I verified
+
+In the course's own machine (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), with this scenario:
+
+```sh
+cd spike/v86 && node bench/server.mjs web 8086 &
+node bench/first-network.mjs --steps ./container-network-steps.mjs
+```
+
+It runs every command of the answers and every state below, and each of its expectations held. The hints were also printed for every one of these states with the page's own code, and read one by one.
+
+- **Step 1** The answer line by line. Another order, other names, 172.18.0.254, and a cable that is moved in. Refused: two addresses; `/16`; no prefix; the first and the last address of the network; the
+  address of box; an address outside the network; 172.18.0.1 on a port, or without `/24`; `eth1` in the switch, or off.
+- **Step 2** With the file, and by hand. Two names in one line of the list, and two lines. Refused: the name in the list of box, or also in that of mail; a wrong address; the last word of `run.sh` left out; one address twice; two switches.
+- **Step 3** Each missing part alone. Accepted: `snat to 192.0.2.10`, a rule for the source network, one for the destination network, and a route for 192.0.2.0/24 only. Refused: a rule for the side of the containers; `masquerade` or `snat` for everything; a route on the
+  laptop; the table taken away. The command of Hint 3 goes on in the background, and tcpdump on the laptop shows 172.18.0.2.
+- **Step 4** Accepted: `ip daddr`, and `iifname eth1` with `oifname lo` in *output*. Refused: the web server on box, or with another folder; no port at the end of the rule; every port; a rule that catches the laptop's port 8080, from mail or from box; `iifname` in *output*, which nft takes
+  without a word; a rule for mail above the right one. 127.0.0.1:8080 says *Connection refused*.
+- **Step 5** Accepted: new rules and a new line; the old addresses with their default routes. Refused: the new rule below the old one; the rules without the name; both addresses at once; a web server in db.
+- **All steps with other names and addresses,** also through `begin-5`. After the network was built again, nothing of the learner was left. Building the start of step 5 takes 7 seconds on this computer, and its checks 5 to 10.
+
+**In the browser:** `tests/container-network-browser.cjs` does all five steps at 390 px light and 1200 px dark, side by side, also with the page's processor slowed to a third.
+
+**The manual page.** Read in the course's own set, ip-netns(8), under DESCRIPTION: "you would name it /etc/netns/myvpn/resolv.conf".
+
+**Docker.** Read in Docker's own documentation (the repository docker/docs, `content/manuals/engine/network/`), and in the source of Docker 27.5.1 (moby/moby):
+
+- `docker0`, a free address for each container, its default route, the setting `net.ipv4.ip_forward` and the masquerade rule: `_index.md`, `drivers/bridge.md` and `packet-filtering-firewalls.md`.
+- `-p 8080:80`: `port-publishing.md`. The rule in *OUTPUT* leaves out 127.0.0.1: `libnetwork/iptables/iptables.go`. *Use userland proxy for loopback traffic*: `cmd/dockerd/config_unix.go`.
+- Names in a network that somebody makes: `drivers/bridge.md`. The file `/etc/hosts` is written again after a restart: `links.md`.
+
+**Not verified**
+
+- Nothing was compared with a running Docker, and nothing was run on a real phone. No learner has tried the text.
+- The links to manpages.debian.org: this session's network does not allow that host.
