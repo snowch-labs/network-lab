@@ -7,14 +7,14 @@
 <title>25.2 Limiting a rate · Chapter 25 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=3f82430cb147">
-<link rel="stylesheet" href="../../shell/app-status.css?v=3f82430cb147">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=3f82430cb147">
-<link rel="stylesheet" href="../../network-lab.css?v=3f82430cb147">
-<script src="../../theme.js?v=3f82430cb147"></script>
-<script src="../machine/libv86.js?v=3f82430cb147"></script>
-<script type="module" src="lesson.mjs?v=3f82430cb147"></script>
-<script type="module" src="../../app.mjs?v=3f82430cb147"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=1d49f962768a">
+<link rel="stylesheet" href="../../shell/app-status.css?v=1d49f962768a">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=1d49f962768a">
+<link rel="stylesheet" href="../../network-lab.css?v=1d49f962768a">
+<script src="../../theme.js?v=1d49f962768a"></script>
+<script src="../machine/libv86.js?v=1d49f962768a"></script>
+<script type="module" src="lesson.mjs?v=1d49f962768a"></script>
+<script type="module" src="../../app.mjs?v=1d49f962768a"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/traffic-control/">Chapter 25: Traffic control</a> <span>Lesson 2 of 3</span></p>
@@ -123,10 +123,10 @@ iperf Done.</pre><h3>The line that ends in <em>receiver</em> has the answer</h3>
 <svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="The guest has 10.7.4.10 on the network cafe. r1 is there with eth0 and 10.7.4.1, and on the network net with eth1 and 10.7.5.1. The server has 10.7.5.10 on net."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">guest</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.4.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.4.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.5.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.5.10</text><text class="net-label" x="132" y="34" text-anchor="middle">cafe</text><text class="net-label" x="280" y="34" text-anchor="middle">net</text><text class="net-label" x="157" y="60" text-anchor="end">eth0</text><text class="net-label" x="255" y="60" text-anchor="start">eth1</text></svg>
 </figure>
 </div>
-<p data-fix-goal><strong>This is another network.</strong> In a café, somebody has set a limit on r1, so that the guests together leave room on the line for others. It does not work: a guest who loads a film still loads as fast as before.</p><p><strong>Should work:</strong> the guest loads at most 2 Mbit per second, and there is no limit on what the guest sends.</p><ol class="step-how">
+<p data-fix-goal><strong>This is another network.</strong> In a café, somebody has set a limit on r1, so that the guests together leave room on the line for others. It does not work: a guest who loads a film still loads as fast as before.</p><p><strong>Should work:</strong> the guest loads at most 1 Mbit per second, and there is no limit on what the guest sends.</p><ol class="step-how">
 <li>On the guest, measure both directions, first loading and then sending:<pre class="code-block code-form">iperf3 -c 10.7.5.10 -t 3 -R</pre><pre class="code-block code-form">iperf3 -c 10.7.5.10 -t 3</pre></li>
 <li>On r1, look for the limit:<pre class="code-block code-form">tc qdisc show</pre></li>
-<li>On r1, take it away where it is wrong, and set it where it belongs:<pre class="code-block code-form">tc qdisc del dev INTERFACE root</pre><pre class="code-block code-form">tc qdisc replace dev INTERFACE root tbf rate 2mbit burst 10kb latency 100ms</pre></li>
+<li>On r1, take it away where it is wrong, and set it where it belongs:<pre class="code-block code-form">tc qdisc del dev INTERFACE root</pre><pre class="code-block code-form">tc qdisc replace dev INTERFACE root tbf rate 1mbit burst 10kb latency 100ms</pre></li>
 </ol><p>Then choose <strong>Check</strong>.</p>
 <div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
 <div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>

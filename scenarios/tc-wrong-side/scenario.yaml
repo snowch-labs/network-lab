@@ -17,8 +17,8 @@ services:
     stop: 'pkill iperf3'
     check: 'ss -lnt "sport = :5201" | grep -q LISTEN'
   limit:
-    description: r1 sends at most 2 Mbit per second to the guests
-    start: 'tc qdisc replace dev eth0 root tbf rate 2mbit burst 10kb latency 100ms'
+    description: r1 sends at most 1 Mbit per second to the guests
+    start: 'tc qdisc replace dev eth0 root tbf rate 1mbit burst 10kb latency 100ms'
     stop: 'tc qdisc del dev eth0 root'
     check: 'tc qdisc show dev eth0 | grep -q tbf'
 
@@ -46,9 +46,9 @@ faults:
   limit-on-eth1:
     description: the limit is on the interface to the server
     apply:
-      - {host: r1, run: "tc qdisc del dev eth0 root && tc qdisc replace dev eth1 root tbf rate 2mbit burst 10kb latency 100ms"}
+      - {host: r1, run: "tc qdisc del dev eth0 root && tc qdisc replace dev eth1 root tbf rate 1mbit burst 10kb latency 100ms"}
     revert:
-      - {host: r1, run: "tc qdisc del dev eth1 root && tc qdisc replace dev eth0 root tbf rate 2mbit burst 10kb latency 100ms"}
+      - {host: r1, run: "tc qdisc del dev eth1 root && tc qdisc replace dev eth0 root tbf rate 1mbit burst 10kb latency 100ms"}
 
 checks:
   guest-reaches-server:
@@ -58,10 +58,10 @@ checks:
     timeout: 60
     expect: {regex: "[1-3] (packets )?received"}
   downloads-are-limited:
-    description: r1 sends at most 2 Mbit per second out of eth0
+    description: r1 sends at most 1 Mbit per second out of eth0
     host: r1
     run: tc qdisc show dev eth0
-    expect: {regex: "rate 2Mbit"}
+    expect: {regex: "rate 1Mbit"}
   uploads-are-free:
     description: r1 has no limit at eth1 (prints it if there is one)
     host: r1
@@ -78,15 +78,15 @@ checks:
     run: tc qdisc show dev eth0 | grep -v noqueue || true
     expect: {stdout: ""}
   download-is-measured:
-    description: the guest loads with 0.5 to 3 Mbit per second, for two seconds
+    description: the guest loads with 0.3 to 1.7 Mbit per second, for two seconds
     host: guest
     run: >-
       for i in 1 2 3; do r=$(timeout $((6 * LAB_TIMEOUT_SCALE)) iperf3 -c 10.7.5.10 -R -t 2 -f k | awk '/receiver/ {print int($7)}'); [ -n "$r" ] && break; sleep 1; done;
-      if [ "${r:-0}" -lt 500 ]; then echo slow; elif [ "$r" -gt 3000 ]; then echo fast; else echo limited; fi
+      if [ "${r:-0}" -lt 300 ]; then echo slow; elif [ "$r" -gt 1700 ]; then echo fast; else echo limited; fi
     timeout: 90
     expect: {stdout: "limited"}
   eth0-has-another-rate:
-    description: used to choose a hint - a limit is on eth0 of r1, with another rate than 2 Mbit
+    description: used to choose a hint - a limit is on eth0 of r1, with another rate than 1 Mbit
     host: r1
-    run: tc qdisc show dev eth0 | grep -v 'rate 2Mbit' | grep -c 'rate ' || true
+    run: tc qdisc show dev eth0 | grep -v 'rate 1Mbit' | grep -c 'rate ' || true
     expect: {stdout: "1"}

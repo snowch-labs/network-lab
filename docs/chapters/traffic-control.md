@@ -369,7 +369,7 @@ Picture: yes, with the names of both interfaces of r1. It does not mark the limi
 
 > In a café, somebody has set a limit on r1, so that the guests together leave room on the line for others. It does not work: a guest who loads a film still loads as fast as before.
 >
-> **Should work:** the guest loads at most 2 Mbit per second, and there is no limit on what the guest sends.
+> **Should work:** the guest loads at most 1 Mbit per second, and there is no limit on what the guest sends.
 >
 > 1. On the guest, measure both directions, first loading and then sending:
 >
@@ -394,7 +394,7 @@ Picture: yes, with the names of both interfaces of r1. It does not mark the limi
 >    ```
 >
 >    ```text
->    tc qdisc replace dev INTERFACE root tbf rate 2mbit burst 10kb latency 100ms
+>    tc qdisc replace dev INTERFACE root tbf rate 1mbit burst 10kb latency 100ms
 >    ```
 >
 > Then choose **Check**.
@@ -403,7 +403,7 @@ The tabs are guest, r1 and server.
 
 | Check | Must |
 |---|---|
-| `downloads-are-limited`, `uploads-are-free`, `download-is-measured` | pass. The first two read the settings on r1, and the third one loads for two seconds and takes 0.5 to 3 Mbit per second |
+| `downloads-are-limited`, `uploads-are-free`, `download-is-measured` | pass. The first two read the settings on r1, and the third one loads for two seconds and takes 0.3 to 1.7 Mbit per second |
 | `guest-reaches-server`, `hosts-are-free`, `server-is-free` | pass (they were right) |
 | `eth0-has-another-rate` | not needed to pass; it only chooses a hint |
 
@@ -412,15 +412,15 @@ Hints:
 | Result | Hint |
 |---|---|
 | `hosts-are-free` or `server-is-free` fails | The guest (the server) has a setting of tc now, and at first it had none. Take it away there. The limit belongs on r1, for all guests together. |
-| `downloads-are-limited` fails, `eth0-has-another-rate` passes | On r1, `eth0` has a limit now, but not one of 2 Mbit per second. Look at *rate* in the line that tc prints. In tc, `mbit` means megabits, and `mbps` is eight times as much. |
+| `downloads-are-limited` fails, `eth0-has-another-rate` passes | On r1, `eth0` has a limit now, but not one of 1 Mbit per second. Look at *rate* in the line that tc prints. In tc, `mbit` means megabits, and `mbps` is eight times as much. |
 | `downloads-are-limited` and `uploads-are-free` fail, first or second wrong check | On r1, the limit is at `eth1`. Which packets leave r1 there: those that the guest loads, or those that the guest sends? |
 | `downloads-are-limited` fails, `uploads-are-free` passes, first or second wrong check | There is no limit at `eth1` any more, so the guest sends freely. What the guest loads has no limit yet. At which interface does it leave r1? |
-| `downloads-are-limited` fails, later wrong checks | What the guest loads leaves r1 at `eth0`. Set the limit of 2 Mbit there. If there is still one at `eth1`, take it away. |
+| `downloads-are-limited` fails, later wrong checks | What the guest loads leaves r1 at `eth0`. Set the limit of 1 Mbit there. If there is still one at `eth1`, take it away. |
 | `uploads-are-free` fails | The guest loads with a limit now. But the old limit is still at `eth1`, and holds back what the guest sends. Take it away. |
 | `guest-reaches-server` fails | The limit is in the right place, but large packets do not get through. Look at *burst* in the line that tc prints. A packet can have 1514 bytes, and the bucket has to be larger than that. |
 | Any other result | The settings look right, but the measurement did not. Choose **Check** once more. If that does not help, choose **Reset network**. |
 
-Done: "Lesson 25.2 done. The guest loads at most 2 Mbit per second, and sends without a limit."
+Done: "Lesson 25.2 done. The guest loads at most 1 Mbit per second, and sends without a limit."
 
 Answer (shown after three wrong checks):
 
@@ -428,7 +428,7 @@ Answer (shown after three wrong checks):
 >
 > ```sh
 > tc qdisc del dev eth1 root
-> tc qdisc replace dev eth0 root tbf rate 2mbit burst 10kb latency 100ms
+> tc qdisc replace dev eth0 root tbf rate 1mbit burst 10kb latency 100ms
 > ```
 >
 > If the first command says *Cannot delete qdisc with handle of zero*, the limit is gone from there already.
@@ -437,7 +437,7 @@ Why this fix step is not the example: the example has no router. There the learn
 
 ### Decisions for 25.2
 
-1. **The rate is 0.5 Mbit,** so that the limit and the speed without a limit are far apart also on a slow phone. With a quarter of the speed, and other machines running beside it, the emulated hosts still reached 3 Mbit per second.
+1. **The rates are 0.5 and 1 Mbit,** so that the limit and the speed without a limit are far apart also on a slow phone. With a quarter of the speed, and other machines running beside it, the emulated hosts still reached 3 Mbit per second.
 2. **Nobody has to believe the number.** The question asks only for "many times faster", because each device has its own.
 3. **The check does not measure what the guest sends.** Without a limit, that is the speed of the phone. So it reads the setting there.
 4. **netem with a rate passes as well.** It does what the task asks, and 25.1 has taught it.

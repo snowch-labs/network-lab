@@ -22,13 +22,13 @@ mountLesson({
     chips: ['iperf3 -c 10.7.5.10 -t 3 -R', 'iperf3 -c 10.7.5.10 -t 3', 'tc qdisc show'],
     checks: ['downloads-are-limited', 'uploads-are-free', 'download-is-measured', 'guest-reaches-server', 'hosts-are-free', 'server-is-free'],
     hintChecks: ['eth0-has-another-rate'],
-    notYet: 'Not fixed yet: the guest should load at most 2 Mbit per second, and send without a limit.',
+    notYet: 'Not fixed yet: the guest should load at most 1 Mbit per second, and send without a limit.',
     hint(ok, wrong) {
       for (const [key, name] of [['hosts-are-free', 'The guest'], ['server-is-free', 'The server']])
         if (!ok[key]) return `<p>${name} has a setting of tc now, and at first it had none. Take it away there. The limit belongs on r1, for all guests together.</p>`;
       if (!ok['downloads-are-limited']) {
-        if (ok['eth0-has-another-rate']) return '<p>On r1, <code>eth0</code> has a limit now, but not one of 2 Mbit per second. Look at <em>rate</em> in the line that tc prints. In tc, <code>mbit</code> means megabits, and <code>mbps</code> is eight times as much.</p>';
-        if (wrong >= 3) return '<p>What the guest loads leaves r1 at <code>eth0</code>. Set the limit of 2 Mbit there. If there is still one at <code>eth1</code>, take it away.</p>';
+        if (ok['eth0-has-another-rate']) return '<p>On r1, <code>eth0</code> has a limit now, but not one of 1 Mbit per second. Look at <em>rate</em> in the line that tc prints. In tc, <code>mbit</code> means megabits, and <code>mbps</code> is eight times as much.</p>';
+        if (wrong >= 3) return '<p>What the guest loads leaves r1 at <code>eth0</code>. Set the limit of 1 Mbit there. If there is still one at <code>eth1</code>, take it away.</p>';
         if (!ok['uploads-are-free']) return '<p>On r1, the limit is at <code>eth1</code>. Which packets leave r1 there: those that the guest loads, or those that the guest sends?</p>';
         return '<p>There is no limit at <code>eth1</code> any more, so the guest sends freely. What the guest loads has no limit yet. At which interface does it leave r1?</p>';
       }
@@ -36,7 +36,7 @@ mountLesson({
       if (!ok['guest-reaches-server']) return '<p>The limit is in the right place, but large packets do not get through. Look at <em>burst</em> in the line that tc prints. A packet can have 1514 bytes, and the bucket has to be larger than that.</p>';
       return `<p>The settings look right, but the measurement did not. Choose <strong>Check</strong> once more. If that does not help, ${RESET}.</p>`;
     },
-    answer: `<p>What the guest loads leaves r1 at <code>eth0</code>. On r1:</p>${block('tc qdisc del dev eth1 root', 'tc qdisc replace dev eth0 root tbf rate 2mbit burst 10kb latency 100ms')}<p>If the first command says <em>Cannot delete qdisc with handle of zero</em>, the limit is gone from there already.</p>`,
-    passed: 'The guest loads at most 2 Mbit per second, and sends without a limit.',
+    answer: `<p>What the guest loads leaves r1 at <code>eth0</code>. On r1:</p>${block('tc qdisc del dev eth1 root', 'tc qdisc replace dev eth0 root tbf rate 1mbit burst 10kb latency 100ms')}<p>If the first command says <em>Cannot delete qdisc with handle of zero</em>, the limit is gone from there already.</p>`,
+    passed: 'The guest loads at most 1 Mbit per second, and sends without a limit.',
   },
 });

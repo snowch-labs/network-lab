@@ -41,13 +41,13 @@ export const sections = {
     ["on laptop 'kill -- -$(cat /run/sends.pid)'; sleep 2"], on("pc", `ping -c 5 ${SERVER}`, between(0, 60)),
   ],
   "25.1-fix": [
-    up("tc-full-queue", "long-queues"), checks(Q), on("desk", "ping -c 5 10.7.3.10", between(300, 900)),
+    up("tc-full-queue", "long-queues"), only("full-queue-is-short=fail line-down-is-as-fast=pass line-up-is-as-fast=pass empty-queue-is-short=fail full-queue-is-too-short=fail full-queue-was-changed=fail"), on("desk", "ping -c 5 10.7.3.10", between(300, 900)),
     on("r1", "tc -s qdisc show dev eth1", /limit 1000 rate 2Mbit *\n[^\n]*\(dropped 0,[^\n]*\n backlog \d+b [0-3]p /), on("r2", "tc -s qdisc show dev eth0", /limit 1000 rate 2Mbit *\n[^\n]*\(dropped 0,[^\n]*\n backlog \w+b \d\dp /),
     ...quiet("r2", netem("eth0", "rate 2mbit limit 10")), checks(OKQ), on("desk", "ping -c 5 10.7.3.10", between(1, 200)), on("tablet", "ss -tn state established dport = :5202", "10.7.3.10:5202"),
   ],
   "25.1-more": [
     up("tc-full-queue", "long-queues"), ...everywhere(["desk", "tablet", "r1", "r2", "server"], [`ping -c 5 ${SERVER}`, "tc -s qdisc show dev eth1", netem("eth1", "rate 1mbit limit 10"), `ping -c 10 ${SERVER}`]), only("full-queue-is-short=fail line-down-is-as-fast=pass line-up-is-as-fast=fail"),
-    ...quiet("r1", netem("eth1", "rate 2mbit limit 10")), checks(but(Q, "empty-queue-is-short")),
+    ...quiet("r1", netem("eth1", "rate 2mbit limit 10")), only("full-queue-is-short=fail line-down-is-as-fast=pass line-up-is-as-fast=pass empty-queue-is-short=pass"),
     // The rate stays when a command does not name it, and it goes with the setting.
     ...quiet("r2", netem("eth0", "limit 20")), only("full-queue-is-short=fail full-queue-was-changed=pass"), ...quiet("r2", netem("eth0", "limit 10")), on("r2", "tc qdisc show dev eth0", /limit 10 rate 2Mbit/), checks(but(OKQ, "empty-queue-is-short")),
     ...quiet("r2", del("eth0")), checks(but(Q, "desk-waits-little", "line-down-is-as-fast", "empty-queue-is-short")), ...quiet("r2", netem("eth0", "limit 1 rate 2mbit")), on("r2", "tc qdisc show dev eth0", /limit 1 rate 2Mbit/),
@@ -61,16 +61,16 @@ export const sections = {
     ...quiet("pc", tbf("eth0", "500kbit", "1kb")), on("pc", "ping -c 2 -i 0.3 -W 1 10.0.3.20", "2 received"), on("pc", "ping -c 2 -i 0.3 -W 1 -s 1400 10.0.3.20", "0 received"),
   ],
   "25.2-fix": [
-    up("tc-wrong-side", "limit-on-eth1"), checks(W), on("guest", "iperf3 -c 10.7.5.10 -t 3 -R", speed(5, 9999)), on("guest", "iperf3 -c 10.7.5.10 -t 3", speed(1, 3)),
-    on("r1", "tc qdisc show", /^qdisc noqueue 0: dev lo root refcnt 2 *\nqdisc noqueue 0: dev eth0 root refcnt 2 *\nqdisc tbf \w+: dev eth1 root refcnt 2 rate 2Mbit burst 10Kb lat 100ms *$/),
-    ...quiet("r1", del("eth1")), checks(but(W, "uploads-are-free")), ...quiet("r1", tbf("eth0", "2mbit")), checks(OKW), on("guest", "iperf3 -c 10.7.5.10 -t 3 -R", speed(1, 3)),
+    up("tc-wrong-side", "limit-on-eth1"), checks(W), on("guest", "iperf3 -c 10.7.5.10 -t 3 -R", speed(2, 9999)), on("guest", "iperf3 -c 10.7.5.10 -t 3", speed(0.3, 1.7)),
+    on("r1", "tc qdisc show", /^qdisc noqueue 0: dev lo root refcnt 2 *\nqdisc noqueue 0: dev eth0 root refcnt 2 *\nqdisc tbf \w+: dev eth1 root refcnt 2 rate 1Mbit burst 10Kb lat 100ms *$/),
+    ...quiet("r1", del("eth1")), checks(but(W, "uploads-are-free")), ...quiet("r1", tbf("eth0", "1mbit")), checks(OKW), on("guest", "iperf3 -c 10.7.5.10 -t 3 -R", speed(0.3, 1.7)),
   ],
   "25.2-more": [
     up("tc-wrong-side", "limit-on-eth1"), ...everywhere(["r1"], ["iperf3 -c 10.0.3.20 -t 3 -R", tbf("eth0", "500kbit")]), only("downloads-are-limited=fail uploads-are-free=fail eth0-has-another-rate=pass"),
-    ...quiet("r1", tbf("eth0", "2mbps")), checks(but(W, "eth0-has-another-rate")), ...quiet("r1", tbf("eth0", "2mbit")), checks(but(OKW, "uploads-are-free")),
-    ...quiet("r1", del("eth1"), tbf("eth0", "2mbit", "1kb")), checks(but(OKW, "guest-reaches-server", "download-is-measured")), ...quiet("r1", netem("eth0", "rate 2mbit")), checks(OKW),
+    ...quiet("r1", tbf("eth0", "1mbps")), checks(but(W, "eth0-has-another-rate")), ...quiet("r1", tbf("eth0", "1mbit")), checks(but(OKW, "uploads-are-free")),
+    ...quiet("r1", del("eth1"), tbf("eth0", "1mbit", "1kb")), checks(but(OKW, "guest-reaches-server", "download-is-measured")), ...quiet("r1", netem("eth0", "rate 1mbit")), checks(OKW),
     // A limit on the server, or on the guest, in place of r1.
-    ...quiet("r1", del("eth0")), ...quiet("server", tbf("eth0", "2mbit")), checks(but(OKW, "downloads-are-limited", "server-is-free")), ...quiet("server", del("eth0")), ...quiet("guest", tbf("eth0", "2mbit")), checks(but(W, "uploads-are-free", "hosts-are-free")),
+    ...quiet("r1", del("eth0")), ...quiet("server", tbf("eth0", "1mbit")), checks(but(OKW, "downloads-are-limited", "server-is-free")), ...quiet("server", del("eth0")), ...quiet("guest", tbf("eth0", "1mbit")), checks(but(W, "uploads-are-free", "hosts-are-free")),
   ],
   "25.3": [
     up("tc-far-away"), on("pc", "ping -c 15 -i 0.3 10.0.4.20", between(200, 480)), on("pc", "tc qdisc show dev eth0", /^qdisc netem 8001: root refcnt 2 limit 1000 delay 300ms  100ms *$/),
