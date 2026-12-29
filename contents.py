@@ -46,7 +46,7 @@ PLAN = Path(__file__).parent/'plan.json'
 HEADING = 'Learn how networks work by building them'
 LEAD = ('Each lab is a small network of real Linux routers, running in your browser, on a phone too. '
         'You type real commands, find out why a packet does not arrive, and mend it.')
-STATUS = 'The course is being written. Chapters 1 to 9 are online so far; the rest is planned.'
+STATUS = 'The course is being written. Chapters 1 to 10 are online so far; the rest is planned.'
 # The question of a new learner, and the page that answers it (site/how-it-works/).
 HOW = ('how-it-works/', 'How can I run a whole network in a browser tab?')
 FACTS = ('Real Linux routers', 'Nothing to install', 'No sign-up', 'Works on a phone')
@@ -247,7 +247,7 @@ def main_html(found, plan=None):
 # order, then "## Chapter N task: Title". So a title on the page cannot drift from the
 # text. The line under each title is the page's own (it says what the lesson asks
 # without giving the answer away), and every lesson must have one.
-CHAPTER_TEXTS = {'first-network': 'docs/chapters/first-network.md', 'ethernet-arp': 'docs/chapters/ethernet-arp.md', 'subnets': 'docs/chapters/subnets.md', 'switches': 'docs/chapters/switches.md', 'routers': 'docs/chapters/routers.md', 'routing-tables': 'docs/chapters/routing-tables.md', 'icmp-mtu': 'docs/chapters/icmp-mtu.md', 'dhcp-dns': 'docs/chapters/dhcp-dns.md', 'nat': 'docs/chapters/nat.md'}
+CHAPTER_TEXTS = {'first-network': 'docs/chapters/first-network.md', 'ethernet-arp': 'docs/chapters/ethernet-arp.md', 'subnets': 'docs/chapters/subnets.md', 'switches': 'docs/chapters/switches.md', 'routers': 'docs/chapters/routers.md', 'routing-tables': 'docs/chapters/routing-tables.md', 'icmp-mtu': 'docs/chapters/icmp-mtu.md', 'dhcp-dns': 'docs/chapters/dhcp-dns.md', 'nat': 'docs/chapters/nat.md', 'firewalls': 'docs/chapters/firewalls.md'}
 LESSONS_START, LESSONS_END = '<ol class="lessons">', '</ol>'
 
 

@@ -1562,7 +1562,7 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./ipv6-steps.mjs
 ```
 
-Each of its STEPS steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+Each of its 302 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
 one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines. The numbers behind *@if* and after *id*, handles, times and seconds change from run to run.
 
 **The example is not the answer (issue #20).** For 11.1 to 11.7, the steps file runs the example's commands and the Try it commands on

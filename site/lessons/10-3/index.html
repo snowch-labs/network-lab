@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>10.3 An office that lets nobody in · Chapter 10 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=239e4b33edc3">
+<link rel="stylesheet" href="../../shell/app-status.css?v=239e4b33edc3">
+<link rel="stylesheet" href="../../network-lab.css?v=239e4b33edc3">
+<script src="../../theme.js?v=239e4b33edc3"></script>
+<script src="../machine/libv86.js?v=239e4b33edc3"></script>
+<script type="module" src="lesson.mjs?v=239e4b33edc3"></script>
+<script type="module" src="../../app.mjs?v=239e4b33edc3"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/firewalls/">Chapter 10: Firewalls</a> <span>Lesson 3 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="firewalls-3">
+<h1 aria-describedby="lesson-place">10.3 An office that lets nobody in</h1>
+<div class="intro">
+<p>r1 stands between an office and the network of another firm. The office may use everything there. Nobody there may start anything in the office. So r1 has this list for the packets that it passes on:</p><pre class="output output-fixed">table ip guard {
+  chain passing {
+    type filter hook forward priority filter; policy drop;
+    iifname "eth0" accept
+  }
+}</pre><p>The rule accepts what comes in through eth0, from the office. <em>policy drop</em> means that r1 drops the rest.</p>
+<p>The pc asks web, in the other network, for its page.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">An office, its router, and a web server of another firm</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Three in a line. The pc has 10.0.1.10 in the office. r1 has 10.0.1.1 there, on its interface eth0, and 10.0.2.1 on the partner's network, on eth1. web has 10.0.2.80 there."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.80</text><text class="net-label" x="132" y="34" text-anchor="middle">office</text><text class="net-label" x="280" y="34" text-anchor="middle">partner</text><text class="net-label" x="156" y="60" text-anchor="end">eth0</text><text class="net-label" x="256" y="60" text-anchor="start">eth1</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> wget -qO - 10.0.2.80</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does wget print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">Welcome to the printing house.</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">wget: can't connect to remote host (10.0.2.80): Connection refused</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">wget: can't connect to remote host (10.0.2.80): Connection timed out</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The pc's packet gets to web, and web answers. But the answer comes in through eth1. No rule accepts it, so r1 drops it.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> A firewall that drops says nothing. The pc's packet gets to web, and web answers. The answer comes in through eth1. No rule accepts it, so r1 drops it.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The pc's packet gets to web, and web answers. But the answer comes in through eth1. No rule accepts it, so r1 drops it.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The pc's packet gets to web, and web answers. But the answer comes in through eth1. No rule accepts it, so r1 drops it.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">wget: can't connect to remote host (10.0.2.80): Connection timed out</pre><p>The pc also pings web every few seconds, and tcpdump on r1 shows one of these pings:</p><pre class="output output-fixed">eth0  In  IP 10.0.1.10 &gt; 10.0.2.80: ICMP echo request, id 31, seq 1, length 64
+eth1  Out IP 10.0.1.10 &gt; 10.0.2.80: ICMP echo request, id 31, seq 1, length 64
+eth1  In  IP 10.0.2.80 &gt; 10.0.1.10: ICMP echo reply, id 31, seq 1, length 64</pre><p>The reply comes in, and a fourth line is missing: it never goes out through eth0. When a packet comes in, tcpdump sees it before the firewall does. When one goes out, tcpdump sees it only after the firewall has let it pass. So a packet that you see coming in can still be dropped.</p><h3>A rule for everything from eth1 would be wrong</h3><p>Then the other firm could start conversations with the office. A rule for packets that come from port 80 would be no better: a sender has a port too, and can choose which one.</p><h3>r1 can tell the two apart</h3><p>For address translation it keeps a note about each conversation (9.2). A firewall can use the same notes. This is called <strong>connection tracking</strong>, <em>ct</em> for short. This rule asks for the <strong>state</strong> of the packet's conversation:</p><pre class="code-block code-form">nft add rule ip guard passing ct state established,related accept</pre><div class="table-box"><table>
+<thead><tr><th>State</th><th>The packet</th></tr></thead>
+<tbody>
+<tr><td>new</td><td>begins a conversation</td></tr>
+<tr><td>established</td><td>belongs to one that r1 knows, as a reply does</td></tr>
+<tr><td>related</td><td>begins something that such a conversation causes. An ICMP message about one of its packets is the most common one, such as <em>Frag needed</em> in 7.4</td></tr>
+</tbody>
+</table></div><p>With this rule the office gets its answers. A packet from outside that begins something is <em>new</em>, and <em>policy drop</em> still stops it.</p><p><strong>Almost every firewall has this rule,</strong> and most have it at the top: nearly all packets belong to a conversation that is already there.</p><h3>Watch for</h3><p>A firewall that drops an answer looks like a server that does not answer. In both cases wget says <em>Connection timed out</em>.</p>
+<p class="takeaway"><strong>Remember:</strong> a reply is a packet of its own, and a rule for the state <em>established</em> lets it in.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On r1, watch one of the pc's pings. Which packet comes in and does not go out?<pre class="code-block code-form">tcpdump -n -i any -c 3 icmp</pre></li>
+<li>On r1, add the rule. Then ask web again from the pc.<pre class="code-block code-form">nft add rule ip guard passing ct state established,related accept</pre><pre class="code-block code-form">wget -qO - 10.0.2.80</pre></li>
+<li>Now begin on the other side: ping the pc from web. Does it get a reply?<pre class="code-block code-form">ping -c 1 10.0.1.10</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="Three hosts on one network. The supplier has 10.7.1.20, the customer has 10.7.1.50, and the shop has 10.7.1.80."><line class="net-wire" x1="104" y1="50" x2="174" y2="96"/><line class="net-wire" x1="104" y1="180" x2="174" y2="122"/><line class="net-wire" x1="228" y1="109" x2="308" y2="109"/><rect class="net-switch" x="160" y="95" width="68" height="28" rx="14"/><text class="net-label" x="194" y="114" text-anchor="middle">lan</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">supplier</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.20</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">customer</text><text class="net-addr" x="58" y="224" text-anchor="middle">10.7.1.50</text><rect class="net-box" x="308" y="89" width="92" height="40" rx="8"/><text class="net-name" x="354" y="115" text-anchor="middle">shop</text><text class="net-addr" x="354" y="153" text-anchor="middle">10.7.1.80</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The shop has a firewall of its own. Customers get its page at port 80. The page for the staff is at port 8080, and nobody else may have it.</p>
+<p>The shop itself asks its supplier for the prices, and gets no answer.</p>
+<p><strong>Should work:</strong> on the shop, this prints the supplier's page with the prices:</p><pre class="code-block code-form">wget -qO - 10.7.1.20</pre><p>The customer and the supplier get only the page at port 80, whatever port they send from.</p>
+<ol class="step-how">
+<li>The shop pings the supplier every few seconds. On the shop, watch two packets. Does the reply come back?<pre class="code-block code-form">tcpdump -n -c 2 icmp</pre></li>
+<li>On the shop, look at the list:<pre class="code-block code-form">nft list ruleset</pre></li>
+<li>Add a rule that lets in the answers, and nothing else:<pre class="code-block code-form">nft add rule ip TABLE CHAIN RULE</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 10.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/firewalls/">Back to Chapter 10</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"nft.8","anchor":"rules","note":"nft add rule adds a rule to a list."},{"page":"nft.8","anchor":"ruleset","note":"nft list ruleset shows all rules on this host."},{"page":"tcpdump.8","anchor":"description","note":"tcpdump -n -i any -c 3 icmp shows three packets on all interfaces, and for each one where it came in or went out."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../10-2/">10.2 Two rules for one host</a><a rel="next" href="../10-4/">10.4 Only what is on the list</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
