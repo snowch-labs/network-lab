@@ -25,7 +25,7 @@ const other = `<p>Something else changed. ${RESET}, and do this step again.</p>`
 // The way from the file to the interface, from its beginning. null when the program of the file is at eth0.
 function onTheWay(ok, name, more = '') {
   if (!ok[`${name}-compiles`]) return `<p>The compiler does not take the file. On the server, compile it and read what it says. After the name of the file stands the number of the line:</p>${block(compile(name))}`;
-  if (!ok[`${name}-is-taken`]) return `<p>The file compiles, but the verifier refuses the program. On the server, attach it and read the end of the list that it prints.${name === 'count' ? '' : ' The part “When the verifier says no” of this step explains them.'}</p>`;
+  if (!ok[`${name}-is-taken`]) return `<p>The file compiles, but the verifier refuses the program. On the server, attach it and read the end of the list that it prints.${name === 'count' ? '' : ' The part “When the verifier says no” of this step explains it.'}</p>`;
   if (!ok['a-program-is-at-eth0'] && name === 'drop' && ok['the-kernel-refuses-none']) return `<p>The server does not refuse packets for port 161 any more, but tcpdump still sees them. So something drops them later than XDP does. Attach your program at <code>eth0</code>:</p>${block(attach(name))}`;
   if (!ok['a-program-is-at-eth0']) return `<p>No XDP program is at <code>eth0</code> of the server. Compile the file, and attach it:</p>${block(attach(name))}`;
   if (!ok[`${name}-is-loaded`]) return `<p>The program at <code>eth0</code> is not the one that your file makes. Compile the file again. Then take the old program away, and attach the new one.${more} If you loaded the old one with <em>xdpgeneric</em>, use that word here too:</p>${block(OFF)}`;

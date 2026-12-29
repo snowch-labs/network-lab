@@ -155,7 +155,7 @@ async function project(browser, label, log) {
   await fits('the closed parts of step 2');
   await shot('2-verifier');
   await use(2, 'drop', [[GAP2, 'if (ip->protocol == IPPROTO_UDP)\n    return XDP_DROP;']]);
-  await press(/Nobody gets the time any more/, 'step 2: every UDP packet');
+  await press(/Not every visitor gets the time/, 'step 2: every UDP packet');
   // A reload builds the start of step 2 again. The field still has the learner's text, and it is not saved on the new host.
   await page.reload();
   await running(2);

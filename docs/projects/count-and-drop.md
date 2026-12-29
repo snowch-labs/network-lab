@@ -256,7 +256,7 @@ Hints after a wrong Check:
 | `drop-is-loaded` passes, `a-senders-port-does-not-count` fails | One visitor got no answer: its own port was 161. A sender can have any port. Look only at the port that the packet is sent to. |
 | One of these four fails, and `drop-is-loaded` too | Some visitors get no answer any more, and the program at eth0 is not the one that your file makes. Take it away, or choose **Reset network**. |
 | `drop-compiles` fails | As `count-compiles`, with `drop` |
-| `drop-is-taken` fails | The file compiles, but the verifier refuses the program. Attach it, and read the end of the list that it prints. The part above, "When the verifier says no", explains them. |
+| `drop-is-taken` fails | The file compiles, but the verifier refuses the program. Attach it, and read the end of the list that it prints. The part above, "When the verifier says no", explains it. |
 | `a-program-is-at-eth0` fails and `the-kernel-refuses-none` passes | The server does not refuse packets for port 161 any more, but tcpdump still sees them. So something drops them later than XDP does. Attach your program at eth0. |
 | `a-program-is-at-eth0` fails | No XDP program is at eth0 of the server. Attach yours: `ip link set dev eth0 xdp obj /srv/drop.o sec xdp` |
 | `drop-is-loaded` fails | As `count-is-loaded`, with `drop` |

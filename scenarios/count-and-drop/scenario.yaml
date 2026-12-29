@@ -108,7 +108,7 @@ hosts:
           tag=$(bpftool prog show pinned /sys/fs/bpf/same | sed -n 's/.* tag \([0-9a-f]*\).*/\1/p')
           rm -f /sys/fs/bpf/same
           # Its maps go a moment later, and until then a name would fit two of them.
-          for i in $(seq 50); do [ "$(bpftool map show | grep -cE " name (ports|closed) ")" -le 1 ] && break; sleep 0.1; done
+          for i in $(seq 15); do [ "$(bpftool map show | grep -cE " name (ports|closed) ")" -le 1 ] && break; sleep 0.2; done
           ip link show dev eth0 | grep -q " tag $tag"
       /srv/packet.h:
         content: |
@@ -486,11 +486,12 @@ checks:
     run: '/etc/lab/map closed | grep -vE "^(161|69) "'
     expect: {status: 0}
   counts-what-it-drops:
-    description: the numbers of both ports in the map closed grow
+    description: the numbers of both ports in the map closed grow. It looks four times at most, so that a slow computer is not busy with it for minutes
     host: server
     run: |-
-      n() { /etc/lab/map closed | awk -v p=$1 '$1 == p {print $2}'; }; for p in 161 69; do a=$(n $p); [ "$a" ] || exit 1; for i in $(seq 40); do [ "$(n $p)" -gt "$a" ] && continue 2; a=$(n $p); sleep 0.25; done; exit 1; done
-    timeout: 90
+      n() { /etc/lab/map closed | grep -E "^(161|69) " | sort; }; n >/run/a; [ "$(wc -l < /run/a)" = 2 ] || exit 1
+      for i in 1 2 3 4; do sleep 2; n >/run/b; [ "$(paste -d" " /run/a /run/b | awk '$4 > $2' | wc -l)" = 2 ] && exit 0; done; exit 1
+    timeout: 60
     expect: {status: 0}
   script-keeps-the-numbers:
     description: >-
