@@ -10,7 +10,7 @@ const OSPF = ["r1-has-its-neighbours", "r3-has-its-neighbours", "r1-spares-the-o
 const SESSIONS = each(["r1", "r2", "r3", "r5"], "has-its-sessions");
 const INSIDE = each(NORTH, "names-its-inside-neighbours"), NAMES = [...INSIDE, "r2-names-r4", "r3-names-r5", ...each(ENDS, "names-its-neighbours")];
 const EAST = ["north-goes-through-east", "south-goes-through-east"], WAYS = [...EAST, "r3-spares-the-satellite", "south-has-the-spare-ways"];
-const TELLS = each(OUTER, "tells-the-right-networks"), GUARDS = each(OUTER, "guards-its-doors"), TAKES = each(OUTER, "takes-the-others");
+const TELLS = ["r4-keeps-its-numbers", ...each(OUTER, "tells-the-right-networks")], GUARDS = each(OUTER, "guards-its-doors"), TAKES = each(OUTER, "takes-the-others");
 const HEARS = ["r4-hears-r5", "r5-hears-r4"], ASKS = each(ENDS, "asks-for-bfd"), TIMES = ["notices-within-a-second", "sends-at-most-five", "forgives-one-packet"].flatMap(name => each(ENDS, name));
 const COPIES = ["copies-stay-off-the-satellite", "others-may-use-the-satellite", "copies-arrive"], REACH = ["pc-reaches-server", "archive-reaches-server"];
 // The checks of a step in the order in which the page runs them: those that wait come first. All have to pass, but for the second list, which only
@@ -20,7 +20,7 @@ export const STEPS = {
   2: [[...SESSIONS, ...OSPF, ...usual(ROUTERS), ...NAMES, ...REACH, "pc-reaches-archive"], []],
   3: [[...SESSIONS, ...OSPF, ...usual(ROUTERS), ...NAMES, ...TELLS, ...WAYS, ...REACH], []],
   4: [[...SESSIONS, "false-route-is-gone", ...OSPF, ...usual(ROUTERS), ...NAMES, ...TELLS, ...GUARDS, ...TAKES, ...WAYS, "pc-reaches-r1", ...REACH], []],
-  5: [[...HEARS, ...SESSIONS, ...OSPF, ...usual(ROUTERS), ...NAMES, ...each(OUTER, "filters-are-right"), ...ASKS, ...TIMES, ...COPIES, ...WAYS, ...REACH], []],
+  5: [[...HEARS, ...SESSIONS, ...OSPF, ...usual(ROUTERS), ...NAMES, "r4-keeps-its-numbers", ...each(OUTER, "filters-are-right"), ...ASKS, ...TIMES, ...COPIES, ...WAYS, ...REACH], []],
 };
 // A router whose new files BIRD cannot read, or has not read. The checks that wait do not wait for it, and fail.
 const OF = {r1: ["r1-has-its-sessions", "r1-has-its-neighbours", "r1-spares-the-old-line"], r2: ["r2-has-its-sessions"], r3: ["r3-has-its-sessions", "r3-has-its-neighbours", "r3-spares-the-old-line"], r4: [], r5: ["r5-has-its-sessions"]};
@@ -97,6 +97,14 @@ export const sections = {
     set("r2", "r4.conf", "s/7.4.0/7.5.0/"), set("r3", "r5.conf", "s/7.5.0/7.4.0/"), configure("r2", "r3"),
     set("r5", "r3.conf", "s/7.5.0/7.1.0/"), configure("r5"), check(3, off("r5-tells-the-right-networks", "r3-spares-the-satellite")), set("r5", "r3.conf", "s/7.1.0/7.5.0/"), configure("r5"),
   ],
+  "3 refused ways": [
+    // The way over the satellite refused in place of a lower number, at both ends. Then another number on r4, which does nothing until an emergency.
+    sh(...UP3, "done-3"), ["sleep 5"], set("r3", "r5.conf", "5s/accept/reject/"), configure("r3"), check(3, off("r3-spares-the-satellite")), set("r3", "r5.conf", "5s/reject/accept/"), configure("r3"),
+    set("r5", "r3.conf", "5s/accept/reject/"), configure("r5"), check(3, off("south-has-the-spare-ways")), set("r5", "r3.conf", "5s/reject/accept/"), configure("r5"),
+    set("r4", "r2.conf", "s/100/200/"), configure("r4"), check(3, off("r4-keeps-its-numbers")), set("r4", "r2.conf", "s/200/100/"), configure("r4"), check(3),
+    // r2 takes only what belongs to East and South. That is right, and then the false route does not get in: begin-4 says so, and the page builds step 4 anew.
+    [`on r2 "sed -i '5s|accept|if net ~ [ 10.7.4.0/24, 10.7.5.0/24 ] then accept|' /etc/bird/r4.conf"`], configure("r2"), check(3), ["sh /root/scn/three-networks/faults/begin-4.apply.sh; echo ended with $?", /ended with [1-9]/],
+  ],
   "3 the satellite off": [
     // That is no way to spare it, and a typed route is no way either.
     sh(...UP3, "done-3"), cmd("r5", "ip link set eth1 down"), ["sleep 11"], check(3, off("r3-has-its-sessions", "r5-has-its-sessions", "r3-spares-the-satellite", "south-has-the-spare-ways")), cmd("r5", "ip link set eth1 up"), SETTLE, check(3),
@@ -119,7 +127,7 @@ export const sections = {
     set("r2", "r4.conf", "5s/7.4.0/7.1.0/", "5s/~/=/"), configure("r2"), check(4, off("false-route-is-gone", "r2-guards-its-doors", ...EAST, "pc-reaches-r1", "pc-reaches-server")),
     set("r2", "r4.conf", "5s/=/~/"), configure("r2"), check(4),
     // A filter written in another way passes too.
-    [`on r2 "printf '%s\\n' 'local as 65010;' 'neighbor 10.7.24.4 as 65020;' 'default bgp_local_pref 300;' 'ipv4 { import where net !~ [ 10.7.1.0/24+ ]; export filter { if net ~ [ 10.7.1.0/24, 10.7.5.0/24 ] then accept; reject; }; };' 'hold time 9;' > /etc/bird/r4.conf"`], configure("r2"), check(4),
+    [`on r2 "printf '%s\\n' 'local as 65010;' 'neighbor 10.7.24.4 as 65020;' 'default bgp_local_pref 300;' 'ipv4 { import filter { if net ~ [ 10.7.1.0/24+ ] then reject; accept; }; export filter { if net ~ [ 10.7.1.0/24, 10.7.5.0/24 ] then accept; reject; }; };' 'hold time 9;' > /etc/bird/r4.conf"`], configure("r2"), check(4),
   ],
   "4 to 5": [
     sh(...UP5), ["sleep 3"], check(5, off(...HEARS, ...ASKS, ...TIMES, "copies-stay-off-the-satellite", ...unfilled(...ENDS))),
@@ -145,9 +153,9 @@ export const sections = {
     sh(...UP5), cmd("r3", "ip rule add from 10.7.4.20 to 10.7.5.0/24 unreachable"), ...ENDS.map(host => set(host, "bfd.conf", "s/TIME/400/", "s/COUNT/3/")), set("r4", "r5.conf", "s/off/on/"), set("r5", "r4.conf", "s/off/on/"), configure(...ENDS),
     check(5, off("r4-notices-within-a-second", "r5-notices-within-a-second")),
     ...ENDS.map(host => set(host, "bfd.conf", "s/400/100/")), configure(...ENDS), ["sleep 3"], check(5, off("r4-sends-at-most-five", "r5-sends-at-most-five")),
-    ...ENDS.map(host => set(host, "bfd.conf", "s/100/900/", "s/3;/1;/")), configure(...ENDS), ["sleep 3"], check(5, off("r4-forgives-one-packet", "r5-forgives-one-packet")),
-    ...ENDS.map(host => set(host, "bfd.conf", "s/900/200/", "s/1;/5;/")), configure(...ENDS), ["sleep 3"], check(5),
-    ...ENDS.map(host => set(host, "bfd.conf", "s/200/500/", "s/5;/2;/")), configure(...ENDS), ["sleep 3"], check(5),
+    ...ENDS.map(host => set(host, "bfd.conf", "s/100/900/", "s/3/1/")), configure(...ENDS), ["sleep 3"], check(5, off("r4-forgives-one-packet", "r5-forgives-one-packet")),
+    ...ENDS.map(host => set(host, "bfd.conf", "s/900/200/", "s/1/5/")), configure(...ENDS), ["sleep 3"], check(5),
+    ...ENDS.map(host => set(host, "bfd.conf", "s/5/2/", "s/200/500/")), configure(...ENDS), ["sleep 3"], check(5),
   ],
   "5 the rule": [
     // Rules that are not right: to the copies in place of from them, all of East, on the wrong router. Then the other two types that refuse.

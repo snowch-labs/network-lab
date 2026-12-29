@@ -1070,6 +1070,13 @@ checks:
       [ "$(sh /etc/lab/filters export /etc/bird/r3.conf /etc/bird/r4.conf | sort -u)" = 10.7.5.0/24 ]
     timeout: 20
     expect: {status: 0}
+  r4-keeps-its-numbers:
+    description: r4 has the same local preference for both neighbours, as at the start. With another one, it would not go back to the radio link after an emergency
+    host: r4
+    run: |-
+      [ $(cat /etc/bird/r2.conf /etc/bird/r5.conf | grep -Ec '^ *default +bgp_local_pref +100 *;') = 2 ]
+    timeout: 20
+    expect: {status: 0}
   r2-guards-its-doors:
     description: every filter for what comes in from another network refuses the network of North with all its parts
     host: r2

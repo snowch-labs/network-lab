@@ -17,7 +17,7 @@ const JOINED = ['r1-has-its-neighbours', 'r3-has-its-neighbours'], SPARES = ['r1
 const SESSIONS = each(['r1', 'r2', 'r3', 'r5'], 'has-its-sessions');
 const NAMES = [...each(NORTH, 'names-its-inside-neighbours'), 'r2-names-r4', 'r3-names-r5', ...each(ENDS, 'names-its-neighbours')];
 const WAYS = ['north-goes-through-east', 'south-goes-through-east', 'r3-spares-the-satellite', 'south-has-the-spare-ways'];
-const TELLS = each(OUTER, 'tells-the-right-networks'), DOORS = [...each(OUTER, 'takes-the-others'), ...each(OUTER, 'guards-its-doors')];
+const TELLS = ['r4-keeps-its-numbers', ...each(OUTER, 'tells-the-right-networks')], DOORS = [...each(OUTER, 'takes-the-others'), ...each(OUTER, 'guards-its-doors')];
 const BFD = ['asks-for-bfd', 'notices-within-a-second', 'sends-at-most-five', 'forgives-one-packet'].flatMap(name => each(ENDS, name));
 const COPIES = ['copies-stay-off-the-satellite', 'others-may-use-the-satellite', 'copies-arrive'];
 const REACH = ['pc-reaches-server', 'archive-reaches-server'];
@@ -51,6 +51,7 @@ function sessions(ok) {
   return p(`The files name the right neighbours, but a session is not up. Count to ten, and ${CHECK}. If that does not help, a line between two routers may be off. Turn it on again, or ${RESET}.`);
 }
 function announced(ok) {
+  if (!ok['r4-keeps-its-numbers']) return changed('r4', 'a local preference');
   if (!ok['r4-tells-the-right-networks']) return changed('r4', 'a filter for what goes out');
   if (!ok['r2-tells-the-right-networks']) return p('On r2, look at the filter for what goes out to r4. Which networks may East reach through North? The filter should let these out, and nothing else.');
   if (!ok['r3-tells-the-right-networks']) return p('On r3, look at the filter for what goes out to r5. Which networks may South reach through North? The filter should let these out, and nothing else.');
@@ -58,9 +59,10 @@ function announced(ok) {
   return null;
 }
 function ways(ok) {
-  if (!ok['r3-spares-the-satellite'] || !ok['north-goes-through-east']) return p('What North sends to South should take the way through East, and the way over the satellite should be ready behind it. What decides before the length of the path? Which router of North hears of the way through East, and which one of the way over the satellite?');
+  if (!ok['north-goes-through-east']) return p('What North sends to South should take the way through East. What decides before the length of the path? Which router of North hears of the way through East, and which one of the way over the satellite?');
+  if (!ok['r3-spares-the-satellite']) return p(`What the pc sends goes through East now. But r3 has no way over the satellite behind that. On r3, look at the filter for what comes in from r5: a way that is refused cannot take over. If the filter takes everything, count to ten, and ${CHECK}.`);
   if (!ok['south-goes-through-east']) return p('North\'s packets to South go through East now. But the replies come back over the satellite. North cannot decide that. Which router can?');
-  if (!ok['south-has-the-spare-ways']) return p(`r5 does not have every way over the satellite any more. South needs them in an emergency. Count to ten, and ${CHECK}. If that does not help, ${RESET}.`);
+  if (!ok['south-has-the-spare-ways']) return p(`On r5, a way over the satellite is missing, and South needs it in an emergency. Look at the filter for what comes in from r3: a way that is refused cannot take over. If the filter takes everything, count to ten, and ${CHECK}.`);
   return null;
 }
 function doors(ok) {
@@ -136,16 +138,16 @@ mountProject({
         if (open && !ok['pc-reaches-r1']) return p('The pc does not reach r1, although they are on one network. On r1, look at the routes. Two of them fit the address of the pc. Which one wins, and from which AS does it come?');
         return trouble(ok, ROUTERS) ?? doors(ok) ?? inside(ok) ?? announced(ok) ?? sessions(ok) ?? ways(ok) ?? wait('Every door is closed. But a host does not reach another one yet.');
       },
-      passed: p('<strong>Step 4 is done.</strong> r4 still announces half of North\'s network, but North does not take it any more. The same mistake cannot cut East or South off from their own hosts either.'),
+      passed: p('<strong>Step 4 is done.</strong> North does not take a false route to its own network any more, whoever announces it. The same mistake cannot cut East or South off from their own hosts either.'),
       answer: p('r4 announces 10.7.1.0/25, the lower half of North\'s network, and r2 believed it. Each network refuses its own addresses at all its doors. On r2:', block('sed -i s/OWN/10.7.1.0/ /etc/bird/r4.conf\nbirdc configure'), 'On r3:', block('sed -i s/OWN/10.7.1.0/ /etc/bird/r5.conf\nbirdc configure'), 'On r4:', block('sed -i s/OWN/10.7.4.0/ /etc/bird/r2.conf\nsed -i s/OWN/10.7.4.0/ /etc/bird/r5.conf\nbirdc configure'), 'On r5:', block('sed -i s/OWN/10.7.5.0/ /etc/bird/r3.conf\nsed -i s/OWN/10.7.5.0/ /etc/bird/r4.conf\nbirdc configure'), 'If you have changed something else before, choose <strong>Reset network</strong> first.'),
     },
     {
       begin: 'begin-5', start: TO_5,
       hosts: HOSTS, chips: ['birdc show bfd sessions', 'birdc configure', 'man ip-rule'],
-      checks: ['r4-hears-r5', 'r5-hears-r4', ...SESSIONS, ...OSPF, ...usual(ROUTERS), ...NAMES, ...each(OUTER, 'filters-are-right'), ...BFD, ...COPIES, ...WAYS, ...REACH],
+      checks: ['r4-hears-r5', 'r5-hears-r4', ...SESSIONS, ...OSPF, ...usual(ROUTERS), ...NAMES, 'r4-keeps-its-numbers', ...each(OUTER, 'filters-are-right'), ...BFD, ...COPIES, ...WAYS, ...REACH],
       hint(ok, wrong) {
         const silent = ENDS.find(host => !ok[`${host}-asks-for-bfd`]), all = name => ENDS.every(host => ok[`${host}-${name}`]), filter = OUTER.find(host => !ok[`${host}-filters-are-right`]);
-        const before = trouble(ok, ROUTERS) ?? inside(ok) ?? (filter ? changed(filter, 'a filter') : null);
+        const before = trouble(ok, ROUTERS) ?? inside(ok) ?? (!ok['r4-keeps-its-numbers'] ? changed('r4', 'a local preference') : filter ? changed(filter, 'a filter') : null);
         if (before) return before;
         if (silent) return p(`On ${silent}, the session with ${silent === 'r4' ? 'r5' : 'r4'} does not ask for BFD. Both ends of a line have to ask for it.`);
         if (!ok['r4-hears-r5'] || !ok['r5-hears-r4'] || !['notices-within-a-second', 'sends-at-most-five', 'forgives-one-packet'].some(name => ok[`r4-${name}`] || ok[`r5-${name}`])) return p(`Both ends ask for BFD, but they do not hear each other yet. If the line has just been broken, wait until it works again, and ${CHECK}. If that does not help, look at the addresses of r4 and r5. The file for BFD has to name the interface whose address begins with 10.7.45.`);
