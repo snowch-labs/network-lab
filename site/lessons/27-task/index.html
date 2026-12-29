@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task A second spine · Chapter 27 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=96ac652113f5">
+<link rel="stylesheet" href="../../shell/app-status.css?v=96ac652113f5">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=96ac652113f5">
+<link rel="stylesheet" href="../../network-lab.css?v=96ac652113f5">
+<script src="../../theme.js?v=96ac652113f5"></script>
+<script src="../machine/libv86.js?v=96ac652113f5"></script>
+<script type="module" src="lesson.mjs?v=96ac652113f5"></script>
+<script type="module" src="../../app.mjs?v=96ac652113f5"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/spine-leaf/">Chapter 27: Spine and leaf</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="spine-leaf-task">
+<h1 aria-describedby="lesson-place">Task A second spine</h1>
+<div class="intro">
+<p>This fabric had only one spine, spine1. Today spine2 was put in, and somebody set up the three leaves for it, late in the evening. Tomorrow spine1 is switched off for a repair. Before that, every leaf needs both ways to the other racks.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The fabric with its second spine</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 272" role="img" aria-label="Two spines and three leaves. Each spine has a cable to each leaf: six cables, and no others. spine1 and spine2 are AS 65200. leaf1 is AS 65010, with rack 1, 10.7.1.0/24. leaf2 is AS 65020, with rack 2, 10.7.2.0/24. leaf3 is AS 65030, with rack 3, 10.7.3.0/24."><line class="net-wire" x1="124" y1="68" x2="58" y2="160"/><line class="net-wire" x1="124" y1="68" x2="206" y2="160"/><line class="net-wire" x1="124" y1="68" x2="354" y2="160"/><line class="net-wire" x1="288" y1="68" x2="58" y2="160"/><line class="net-wire" x1="288" y1="68" x2="206" y2="160"/><line class="net-wire" x1="288" y1="68" x2="354" y2="160"/><rect class="net-box" x="78" y="28" width="92" height="40" rx="8"/><text class="net-name" x="124" y="54" text-anchor="middle">spine1</text><text class="net-addr" x="124" y="20" text-anchor="middle">AS 65200</text><rect class="net-box" x="242" y="28" width="92" height="40" rx="8"/><text class="net-name" x="288" y="54" text-anchor="middle">spine2</text><text class="net-addr" x="288" y="20" text-anchor="middle">AS 65200</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">leaf1</text><text class="net-addr" x="58" y="218" text-anchor="middle">AS 65010</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">leaf2</text><text class="net-addr" x="206" y="218" text-anchor="middle">AS 65020</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">leaf3</text><text class="net-addr" x="354" y="218" text-anchor="middle">AS 65030</text><text class="net-label" x="58" y="238" text-anchor="middle">rack 1</text><text class="net-addr" x="58" y="258" text-anchor="middle">10.7.1.0/24</text><text class="net-label" x="206" y="238" text-anchor="middle">rack 2</text><text class="net-addr" x="206" y="258" text-anchor="middle">10.7.2.0/24</text><text class="net-label" x="354" y="238" text-anchor="middle">rack 3</text><text class="net-addr" x="354" y="258" text-anchor="middle">10.7.3.0/24</text></svg>
+</figure>
+<h2 id="task-goal">The plan</h2>
+<div class="table-box"><table>
+<tbody>
+<tr><td>AS number of both spines</td><td>65200</td></tr>
+<tr><td>AS numbers of leaf1, leaf2 and leaf3</td><td>65010, 65020 and 65030</td></tr>
+<tr><td>Network of a rack</td><td>10.7.1.0/24 for rack 1, and so on. The leaf has .1</td></tr>
+<tr><td>Network of a cable</td><td>10.7.13.0/24 between spine1 and leaf3: first the spine, then the leaf. The spine has .1, and the leaf has .2</td></tr>
+<tr><td>Interfaces of a leaf</td><td>eth0 to its rack, eth1 to spine1, eth2 to spine2</td></tr>
+</tbody>
+</table></div><p>Both spines are right as they are. Each leaf has at least one mistake.</p>
+<h2>Part 1: get every leaf ready</h2>
+<p data-fix-goal><strong>Done when:</strong> both spines have a session with all three leaves. Each leaf has two ways to each of the other racks, all from BGP, and the addresses and numbers are those of the plan.</p>
+<h3>Where to look</h3>
+<ul>
+<li>Sessions, addresses and numbers: <a href="../27-1/">27.1 Five switches for three racks</a></li>
+<li>The two ways of a leaf: <a href="../27-2/">27.2 Two ways, three packets</a></li>
+<li>Routes that do not come from BGP: <a href="../27-3/">27.3 A spine loses one cable</a></li>
+</ul>
+<p>On each leaf, the files about the spines are <code>/etc/bird/spine1.conf</code> and <code>/etc/bird/spine2.conf</code>. What <em>Bad peer AS</em> means is in lesson 18.1. If you want to begin again, choose <strong>Reset network</strong>.</p>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Get every leaf ready">
+<h2>The switches</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find a word in the manual</h2>
+<p>On leaf1, this asks Linux for the way to rack 3:</p><pre class="code-block code-form">ip route get 10.7.3.1</pre><p>It prints only one way: the one that Linux takes for this packet. With one more word after <em>get</em>, it prints the whole route from the list, with every way that is in it.</p><p><strong>Which word is it?</strong> Type it as the manual writes it.</p><p>The answer is in the manual page of ip route, in the section about <code>get</code>:</p><pre class="code-block code-form">man ip-route</pre>
+<form class="term-form"><label for="question-word">The word</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 27 done.</strong> You have brought a second spine into use, and you can read which ways a leaf has.</p><a class="button primary" href="../../chapters/spine-leaf/">Back to Chapter 27</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-route.8","anchor":"description-ip-6","note":"The word that part 2 asks for stands in this section."},{"page":"ip-address.8","anchor":"description","note":"ip addr shows, adds and takes away the addresses of a host."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../27-3/">27.3 A spine loses one cable</a><a rel="next" href="../../chapters/spine-leaf/">Chapter 27 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The switches and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each switch and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
