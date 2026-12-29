@@ -1,0 +1,55 @@
+# A router that rejects: the example of lesson 13.4.
+#
+#   pc ---- lan-a ---- r1 ---- lan-b ---- web
+#   10.0.1.10   10.0.1.1  10.0.2.1        10.0.2.80
+version: 1
+name: tcp-reject
+title: A rule with reject
+description: A pc, a router with one rule, and a web server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  website:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  firewall:
+    description: one rule for port 80
+    start: "nft add table ip guard && nft add chain ip guard passing '{ type filter hook forward priority 0; }' && nft add rule ip guard passing tcp dport 80 reject"
+    stop: 'nft delete table ip guard'
+    check: 'nft list table ip guard'
+  gives-up-soon:
+    description: >-
+      a program that gets no answer when it opens a connection gives up after three seconds, not after more than two minutes
+    start: 'echo 1 > /proc/sys/net/ipv4/tcp_syn_retries'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+
+networks:
+  lan-a: {subnet: 10.0.1.0/24, description: "the network of the pc"}
+  lan-b: {subnet: 10.0.2.0/24, description: "the network of the web server"}
+
+hosts:
+  pc:
+    description: asks for the page
+    networks: {lan-a: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [plain-tcp, gives-up-soon]
+  r1:
+    description: a router with a firewall
+    networks: {lan-a: 10.0.1.1, lan-b: 10.0.2.1}
+    forwarding: true
+    services: [plain-tcp, firewall]
+  web:
+    description: has one page
+    networks: {lan-b: 10.0.2.80}
+    gateway: 10.0.2.1
+    services: [plain-tcp, website]
+    files:
+      /srv/www/index.html: {content: "Welcome to the library.\n"}

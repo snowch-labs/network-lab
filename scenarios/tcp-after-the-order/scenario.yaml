@@ -1,0 +1,60 @@
+# What stays of a connection when both ends have closed it: the example of lesson 13.3.
+#
+#   pc     10.0.1.10 --+
+#   cafe   10.0.1.80 --+-- lan     bar listens at TCP port 5002 on cafe, music at 5003 on radio
+#   radio  10.0.1.90 --+
+#
+# The pc orders from the bar every 25 seconds. The cafe has one connection to the radio that stays open.
+version: 1
+name: tcp-after-the-order
+title: After the order
+description: A pc that orders tea, a cafe whose bar answers, and a radio that the cafe listens to.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  bar:
+    description: a program that answers an order over TCP at port 5002
+    start: "mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/bar; setsid /run/bin/bar TCP4-LISTEN:5002,reuseaddr,fork EXEC:'sh /etc/lab/bar' >/dev/null 2>&1 </dev/null &"
+    stop: 'pkill -x bar'
+    check: 'ss -lnt "sport = :5002" | grep -q LISTEN'
+  music:
+    description: a program that sends one byte of music every ten seconds to whoever is connected to port 5003
+    start: "mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/music; setsid /run/bin/music TCP4-LISTEN:5003,reuseaddr,fork EXEC:'sh /etc/lab/music' >/dev/null 2>&1 </dev/null &"
+    stop: 'pkill -x music'
+    check: 'ss -lnt "sport = :5003" | grep -q LISTEN'
+  player:
+    description: keeps a connection to the radio open
+    start: "mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/player; setsid /run/bin/player -u TCP4:10.0.1.90:5003,retry=30 OPEN:/dev/null >/dev/null 2>&1 </dev/null &"
+    stop: 'pkill -x player'
+    check: 'ss -tn "dport = :5003" | grep -q ESTAB'
+  orders:
+    description: sends an order every 25 seconds, each time over a new connection
+    start: 'setsid sh -c "while :; do echo tea | nc -N -w 2 10.0.1.80 5002; sleep 25; done" >/dev/null 2>&1 </dev/null & echo $! >/run/orders.pid'
+    stop: 'kill $(cat /run/orders.pid)'
+    check: 'kill -0 $(cat /run/orders.pid)'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the cafe"}
+
+hosts:
+  radio:
+    description: sends music
+    networks: {lan: 10.0.1.90}
+    services: [plain-tcp, music]
+    files:
+      /etc/lab/music: {content: "while echo; do sleep 10; done\n"}
+  cafe:
+    description: the computer on which the bar listens
+    networks: {lan: 10.0.1.80}
+    services: [plain-tcp, bar, player]
+    files:
+      /etc/lab/bar: {content: "read x; echo 'Bar: I have it.'; cat >/dev/null\n"}
+  pc:
+    description: sends the orders
+    networks: {lan: 10.0.1.10}
+    services: [plain-tcp, orders]

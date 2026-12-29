@@ -1,0 +1,42 @@
+# A pc that orders from a program over TCP: the example of lesson 13.1.
+#
+#   pc    10.0.1.10 --+-- lan      kitchen listens at TCP port 5001
+#   cafe  10.0.1.80 --+
+#
+# The pc sends one order every four seconds, because the learner watches with tcpdump and cannot send at the same time.
+version: 1
+name: tcp-first-order
+title: An order over TCP
+description: A pc that sends an order every four seconds, and a cafe whose kitchen writes it down.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  kitchen:
+    description: a program that writes down the orders that come over TCP to port 5001
+    start: 'mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/kitchen; setsid /run/bin/kitchen -u TCP4-LISTEN:5001,reuseaddr,fork OPEN:/srv/kitchen.txt,creat,append >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x kitchen'
+    check: 'ss -lnt "sport = :5001" | grep -q LISTEN'
+  orders:
+    description: sends an order every four seconds, each time over a new connection
+    start: 'setsid sh -c "while :; do echo soup | nc -N -w 2 10.0.1.80 5001; sleep 4; done" >/dev/null 2>&1 </dev/null & echo $! >/run/orders.pid'
+    stop: 'kill $(cat /run/orders.pid)'
+    check: 'kill -0 $(cat /run/orders.pid)'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the cafe"}
+
+hosts:
+  cafe:
+    description: the computer on which the kitchen listens
+    networks: {lan: 10.0.1.80}
+    services: [plain-tcp, kitchen]
+    private_dirs: [/srv]
+  pc:
+    description: sends the orders
+    networks: {lan: 10.0.1.10}
+    services: [plain-tcp, orders]
