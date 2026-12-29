@@ -5,6 +5,8 @@ name: Course site
 # reviewed inventory, the shared course style, and the lesson in a real browser.
 on:
   pull_request:
+    # ready_for_review too: marking a draft ready runs the check that the shared commit is on shared's main.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
