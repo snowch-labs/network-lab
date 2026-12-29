@@ -84,11 +84,12 @@ hosts:
           }
       /etc/lab/list:
         content: |
-          # The program behind /list: it works for three seconds, and then sends the list.
+          # The program behind /list: it works for three seconds, and then sends the list. No endless program with a pipe here, such as
+          # yes: socat lets its programs ignore a broken pipe, so one of them would go on for ever after each request.
           while read -r line; do [ ${#line} -le 1 ] && break; done
           sleep 3
-          printf 'HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 240000\r\n\r\n'
-          yes 'A film of the archive, 1931' | head -c 240000
+          printf 'HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 224000\r\n\r\n'
+          awk 'BEGIN {for (i = 0; i < 8000; i++) print "A film of the archive, 1931"}'
   r2:
     description: a router of the provider, with a relay
     networks: {link-2: 10.7.2.2, link-3: 10.7.3.1}
