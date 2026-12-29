@@ -413,7 +413,7 @@ Why this fix step is not the example: in the example you are told which program 
 1. **The title** says who has the trouble, and not what TCP does. The plan's "A receiver that says stop" is the answer.
 2. **The window scale is off here,** as in chapters 13 and 14, so that *win* is a number of bytes and goes down before the eyes of the learner. Every other network of this chapter has it on.
 3. **2920 bytes of room,** so that the whole story has a dozen lines.
-4. **The studio opens a stuck connection again after 8 seconds.** Otherwise its questions would come up to two minutes apart, and thirty packets could show nothing of them.
+4. **The studio opens a stuck connection again after 4 seconds.** Otherwise its questions would come up to two minutes apart, and thirty packets could show nothing of them. On the store the process of a given-up connection ends after 10 seconds, so that they do not pile up.
 5. **The program hangs for good.** The learner stops it, as in 13.3. There a program does not close, and here it does not read: ss shows both, in two different columns.
 
 ---

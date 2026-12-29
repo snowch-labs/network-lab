@@ -4,7 +4,7 @@
 #   10.7.1.10         10.7.1.1  10.7.2.1       10.7.2.80
 #
 # The studio sends a little to each program, again and again. The fault: the program films hangs. It keeps its connection open and
-# reads nothing, so its window goes to 0. The studio gives a connection up when nothing moves for 8 seconds, and opens it again, so
+# reads nothing, so its window goes to 0. The studio gives a connection up when nothing moves for 4 seconds, and opens it again, so
 # that somebody who runs tcpdump does not wait long. When somebody stops films, it starts again and reads.
 version: 1
 name: window-studio
@@ -53,8 +53,9 @@ hosts:
           echo $! >/run/program-$1.pid
       /etc/lab/reader:
         content: |
-          # Reads what comes and counts it in /srv/NAME.txt. With HANG=yes it reads nothing.
-          exec >/dev/null; while [ "$HANG" ]; do sleep 1 <&-; done
+          # Reads what comes and counts it in /srv/NAME.txt. With HANG=yes it reads nothing, and ends after 10 seconds,
+          # so that connections which the studio has given up do not pile up.
+          exec >/dev/null; while [ "$HANG" ]; do sleep 10 <&-; exit; done
           while read -r a n x; do echo "$(date +%T <&-) $a $n" > /srv/$NAME.txt; done
   r1:
     description: the router between the studio and the cellar
@@ -69,9 +70,9 @@ hosts:
     files:
       /etc/lab/upload:
         content: |
-          # upload PORT: one connection. When nothing moves for 8 seconds, it is given up, and opened again.
+          # upload PORT: one connection. When nothing moves for 4 seconds, it is given up, and opened again.
           t=$(printf '%0988d' 0 | tr 0 x)
-          while :; do (i=1000; while [ $i -lt 100000 ]; do printf 'piece %s %s\n' $i $t; i=$((i + 1)); [ $i -lt 1004 ] || sleep 1; done) | socat -u -T 8 - TCP4:10.7.2.80:$1,sndbuf=4096,retry=5; sleep 1; done
+          while :; do (i=1000; while [ $i -lt 100000 ]; do printf 'piece %s %s\n' $i $t; i=$((i + 1)); [ $i -lt 1004 ] || sleep 1; done) | socat -u -T 4 - TCP4:10.7.2.80:$1,sndbuf=4096,retry=5; sleep 1; done
 
 faults:
   films-hangs:
