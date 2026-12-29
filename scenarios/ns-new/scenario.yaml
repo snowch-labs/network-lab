@@ -1,0 +1,31 @@
+# The example of lesson 22.1: box is on the network office, and has one new namespace, web.
+# The hosts of this chapter are namespaces that are made on the host box, as a learner makes them. box has a /run of its own,
+# so its namespaces are there and nowhere else. They go with box, also when the learner has made more.
+version: 1
+name: ns-new
+title: A new namespace
+description: A host with a network, and a new network namespace on it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  new-namespace:
+    description: makes the namespace web, and nothing in it
+    start: 'ip netns add web'
+    stop: 'ip netns del web'
+    check: '[ -e /run/netns/web ]'
+
+networks:
+  office: {subnet: 10.0.1.0/24, description: "the network of box"}
+
+hosts:
+  box:
+    description: the host that the namespace is made on
+    networks: {office: 10.0.1.10}
+    services: [new-namespace]
+
+checks:
+  box-reaches-itself:
+    description: box gets a reply from 127.0.0.1
+    host: box
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 127.0.0.1
+    expect: {regex: "1 (packets )?received"}

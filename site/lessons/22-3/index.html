@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>22.3 A switch of your own · Chapter 22 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=6a05560acabe">
+<link rel="stylesheet" href="../../shell/app-status.css?v=6a05560acabe">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=6a05560acabe">
+<link rel="stylesheet" href="../../network-lab.css?v=6a05560acabe">
+<script src="../../theme.js?v=6a05560acabe"></script>
+<script src="../machine/libv86.js?v=6a05560acabe"></script>
+<script type="module" src="lesson.mjs?v=6a05560acabe"></script>
+<script type="module" src="../../app.mjs?v=6a05560acabe"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/namespaces/">Chapter 22: Namespaces, veth and bridges</a> <span>Lesson 3 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="namespaces-3">
+<h1 aria-describedby="lesson-place">22.3 A switch of your own</h1>
+<div class="intro">
+<p>A cable joins two namespaces. For more of them you need a switch, and Linux calls it a <strong>bridge</strong> (4.1). On box, somebody has made one with the name sw, and has turned it on:</p><pre class="code-block code-form">ip link add sw type bridge</pre><pre class="code-block code-form">ip link set sw up</pre><p>There are two namespaces, web and mail. Each has a cable, with <code>eth0</code> as the end inside. The ends on box, v-web and v-mail, are ports of the switch and are on, as for web here:</p><pre class="code-block code-form">ip link set v-web master sw</pre><pre class="code-block code-form">ip link set v-web up</pre><p>web and mail reach each other. box is on no other network, and nobody has given sw an address: a switch needs none (4.1). Now box pings web.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two namespaces and a switch, all on box</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 180" role="img" aria-label="box holds two namespaces, web with 10.0.3.10 and mail with 10.0.3.20, and a switch called sw. The cable of web ends at v-web and that of mail at v-mail, both ports of the switch."><rect class="net-switch" x="6" y="6" width="400" height="168" rx="12"/><text class="net-name" x="22" y="30">box</text><line class="net-wire" x1="136" y1="72" x2="236" y2="72"/><line class="net-wire" x1="236" y1="72" x2="320" y2="105"/><rect class="net-box" x="22" y="44" width="114" height="56" rx="8"/><text class="net-name" x="79" y="68" text-anchor="middle">web</text><text class="net-addr" x="79" y="88" text-anchor="middle">10.0.3.10</text><text class="net-label" x="142" y="64" text-anchor="start">v-web</text><line class="net-wire" x1="136" y1="132" x2="236" y2="132"/><line class="net-wire" x1="236" y1="132" x2="320" y2="105"/><rect class="net-box" x="22" y="104" width="114" height="56" rx="8"/><text class="net-name" x="79" y="128" text-anchor="middle">mail</text><text class="net-addr" x="79" y="148" text-anchor="middle">10.0.3.20</text><text class="net-label" x="142" y="124" text-anchor="start">v-mail</text><rect class="net-switch" x="300" y="91" width="88" height="28" rx="14"/><text class="net-label" x="344" y="110" text-anchor="middle">sw</text></svg>
+<pre class="net-command code-form"><span class="net-on">on box:</span> ping -c 1 10.0.3.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does ping print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">64 bytes from 10.0.3.10: … ttl=64</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">Destination Host Unreachable</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">ping: connect: Network is unreachable</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The switch is on box, but box is not one of the hosts on it. It has no address in this network and no route to it, so ping cannot even begin.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> This message comes from a host that asks for the other one and hears nothing. box does not get that far: it has no address in this network and no route to it.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The switch is on box, but box is not one of the hosts on it. It has no address in this network and no route to it.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The switch is on box, but box is not one of the hosts on it. It has no address in this network and no route to it.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on box, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">ping: connect: Network is unreachable</pre><p>A switch passes frames between its ports. box only holds it, as a cupboard holds a switch in an office. The cupboard has no address.</p><h3>But box can join</h3><p>A bridge is also an interface of the host that it is on. With an address on it, box is one more host on this network:</p><pre class="code-block code-form">ip addr add 10.0.3.1/24 dev sw</pre><p>Now box has a route to 10.0.3.0/24, through sw, and web replies. The switch still needs no address. This one is for box.</p><p>Containers work like this. Docker makes a bridge, <em>docker0</em>, and gives it an address. Each container has a cable to it, and uses this address as its router. The host then passes the packets on (chapter 5), and translates the addresses (chapter 9).</p><p><strong>To plug a namespace in,</strong> make a cable, put one end into the namespace, and make the other one a port. This command from 4.1 does the last step:</p><pre class="code-block code-form">ip link set INTERFACE master SWITCH</pre><p>Then turn on everything: the port, the switch, and the end inside. <em>bridge link</em> shows a port that is not ready:</p><pre class="output output-fixed">4: v-web@if2: &lt;BROADCAST,MULTICAST&gt; mtu 1500 master sw state disabled priority 32 cost 2</pre><p>The words <em>state disabled</em> mean that the port passes nothing: it is off, or the switch is, or the other end of its cable is. In the last case <code>NO-CARRIER</code> stands there too.</p><h3>Watch for</h3><ul>
+<li>The list of <em>bridge link</em> has only ports. An end that is in no switch is missing there, and nothing warns you. With <em>ip link</em> you see it, without the word <em>master</em>.</li>
+<li>box has no default gateway. Most computers have one. There the ping would go to the router, and simply get no reply.</li>
+</ul><p class="takeaway"><strong>Remember:</strong> a bridge is a switch. The host that it is on joins the network only when the bridge has an address.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Type a command on box, or tap one.</p>
+<ol>
+<li>Let box join, and ping again:<pre class="code-block code-form">ip addr add 10.0.3.1/24 dev sw</pre><pre class="code-block code-form">ping -c 1 10.0.3.10</pre></li>
+<li>Turn the switch off, and look at its ports. Does web still reply to mail?<pre class="code-block code-form">ip link set sw down</pre><pre class="code-block code-form">bridge link</pre><pre class="code-block code-form">ip netns exec mail ping -c 1 10.0.3.10</pre></li>
+<li>Turn it on again:<pre class="code-block code-form">ip link set sw up</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">How it should be</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 248" role="img" aria-label="The plan. box holds three namespaces: laptop with 10.7.3.10, printer with 10.7.3.20 and camera with 10.7.3.30. Their cables end at v-laptop, v-printer and v-camera, all three ports of the switch home."><rect class="net-switch" x="6" y="6" width="400" height="236" rx="12"/><text class="net-name" x="22" y="30">box</text><line class="net-wire" x1="136" y1="72" x2="236" y2="72"/><line class="net-wire" x1="236" y1="72" x2="320" y2="139"/><rect class="net-box" x="22" y="44" width="114" height="56" rx="8"/><text class="net-name" x="79" y="68" text-anchor="middle">laptop</text><text class="net-addr" x="79" y="88" text-anchor="middle">10.7.3.10</text><text class="net-label" x="142" y="64" text-anchor="start">v-laptop</text><line class="net-wire" x1="136" y1="134.667" x2="236" y2="134.667"/><line class="net-wire" x1="236" y1="134.667" x2="320" y2="139"/><rect class="net-box" x="22" y="106.667" width="114" height="56" rx="8"/><text class="net-name" x="79" y="130.667" text-anchor="middle">printer</text><text class="net-addr" x="79" y="150.667" text-anchor="middle">10.7.3.20</text><text class="net-label" x="142" y="126.667" text-anchor="start">v-printer</text><line class="net-wire" x1="136" y1="197.333" x2="236" y2="197.333"/><line class="net-wire" x1="236" y1="197.333" x2="320" y2="139"/><rect class="net-box" x="22" y="169.333" width="114" height="56" rx="8"/><text class="net-name" x="79" y="193.333" text-anchor="middle">camera</text><text class="net-addr" x="79" y="213.333" text-anchor="middle">10.7.3.30</text><text class="net-label" x="142" y="189.333" text-anchor="start">v-camera</text><rect class="net-switch" x="300" y="125" width="88" height="28" rx="14"/><text class="net-label" x="344" y="144" text-anchor="middle">home</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The switch home should join three namespaces: laptop, printer and camera. Each one has its cable, with <code>eth0</code> inside and the other end on box. The addresses are right. But somebody has not finished the work, and the camera does not reply.</p><p><strong>Should work:</strong> in laptop, the printer and the camera reply to ping.</p><ol class="step-how">
+<li>Look at the ports of the switch. Which end from the picture is missing?<pre class="code-block code-form">bridge link</pre></li>
+<li>Look at this end:<pre class="code-block code-form">ip link show dev INTERFACE</pre></li>
+<li>Finish the work. There are two things to do on box.</li>
+</ol><p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 22.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/namespaces/">Back to Chapter 22</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","anchor":"BRIDGE","note":"ip link add NAME type bridge makes a switch."},{"page":"bridge.8","anchor":"link","note":"bridge link lists the ports of the switches on this host."},{"page":"ip-netns.8","anchor":"description","note":"ip netns exec runs a command in a namespace."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../22-2/">22.2 A cable with two ends</a><a rel="next" href="../22-4/">22.4 How this course builds its labs</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
