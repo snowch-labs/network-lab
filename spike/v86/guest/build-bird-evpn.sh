@@ -11,8 +11,8 @@ set -e
 # SID is the time of the Release file of Debian sid when the source was fetched from deb.debian.org. snapshot.debian.org could
 # not be reached then, so nobody has seen its copy of that time. The digests below decide.
 VERSION=2.20.1-1 SID=20261229T081055Z
-# --disable-client: without birdc, which needs GNU readline, under the GPL version 3 or later, while a part of BIRD is under
-# version 2 only. The light client birdcl, which is always built, needs neither readline nor ncurses. The learner types its name as birdc.
+# --disable-client: without birdc, which needs GNU readline and ncurses. The light client birdcl, which is always built, needs
+# only the C library. The learner types its name as birdc.
 OPTIONS="--prefix=/usr --sysconfdir=/etc/bird --runstatedir=/run/bird --localstatedir=/var --disable-libssh --disable-client --with-protocols=bgp,bridge,evpn,l3vpn,ospf,static,pipe"
 cat > /tmp/sums <<SUMS
 80c67e430b8776b8293d5f143865303e6b7f42dc8b14c7993dc26c4eb6526fb2  bird2_2.20.1-1.dsc
@@ -57,9 +57,10 @@ mkdir -p /tools/bin; cp bird /tools/bin/; cp birdcl /tools/bin/birdc
   echo "name is birdc, was not built: it needs GNU readline, and this one does not."
   echo
   echo "BIRD Internet Routing Daemon: GNU GPL version 2 or later. By Debian's copyright file, one part (lib/printf.c) is under"
-  echo "version 2 only, one (lib/heap.h) under the GNU LGPL version 2 or later, and one (lib/md5.c) in the public domain. So the"
-  echo "program as a whole is under version 2. lib/blake2*: CC0 1.0, one of the licences that these files offer. The copyright"
-  echo "file, as Debian has it, and the texts of the GPL and the LGPL are in LICENCES.txt in this folder."
+  echo "version 2 only, one (lib/heap.h) under the GNU LGPL version 2 or later, and one (lib/md5.c) in the public domain. So"
+  echo "bird as a whole is under version 2. birdcl has none of these parts, and is under version 2 or later. lib/blake2*, in bird:"
+  echo "CC0 1.0, one of the licences that these files offer. The copyright file, as Debian has it, and the texts of the GPL and"
+  echo "the LGPL are in LICENCES.txt in this folder."
   echo
   echo "The complete source is in the folder source/ beside this file: Debian's source package bird2 $VERSION, unchanged,"
   echo "as Debian sid had it at $SID, and build-bird-evpn.sh, which built the program from it. Debian's patches in it"
