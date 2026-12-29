@@ -52,11 +52,12 @@ const {look, sections: faults} = sectionsOf(typed, USUAL, {
     shows: [page("guest", TIMEOUT), page("desk", "Welcome to the museum."), ping("guest", WEB), ["gate", "timeout 20 tcpdump -n -i any -c 2 host 10.7.2.36 and tcp port 80 2>&1", /^(?=[^]*eth1 +In +IP 10\.7\.2\.36\.\d+ > 10\.7\.1\.80\.80: Flags \[S\])(?![^]*eth0 +Out)/], ["gate", "nft list ruleset", "tcp dport 8000 counter packets 0 bytes 0 accept"]],
     wrong: [{run: [["gate", "nft add rule ip wall passing ip saddr 10.7.2.36 accept"]], hints: {"gate-rules": false}, fails: ["staff-page-is-closed", ...RULES], slip: 0},
       {run: [["gate", "nft add rule ip wall passing tcp dport 80 counter accept"]], hints: {"gate-rules": false}, fails: ["gate-keeps-8000-closed"], slip: 2},
+      {run: [["gate", "nft add rule ip wall passing iifname eth0 tcp dport 80 accept"]], hints: {"gate-rules": false}, fails: [...PAGES, ...RULES]},
       {run: [["gate", "nft add rule ip wall passing ip saddr 10.7.2.36 tcp dport 80 accept"]], hints: {"gate-rules": false}, fails: RULES, slip: 1},
       {run: [["gate", "nft add rule ip wall passing ip saddr 10.7.2.36 accept"], ["web", "nft add table ip t; nft add chain ip t in '{ type filter hook input priority 0; }'; nft add rule ip t in tcp dport 8080 drop"]], hints: {"gate-rules": false}, fails: ["desk-opens-the-staff-page", "web-has-no-rules", ...RULES], slip: 1},
       {run: [["gate", "nft delete table ip wall"]], hints: {"gate-rules": false}, fails: ["staff-page-is-closed", "gate-protects", "gate-lets-answers-in", "gate-opens-the-pages"], slip: at("page-rule", 0)},
       {run: [OFF], hints: {...NONE, "gate-rules": false}, fails: [...PAGES, ...RULES, "gate-has-the-program", "gate-drops-the-robot"], slip: at("page-rule", 3)}],
-    other: [["gate", "nft insert rule ip wall passing iifname eth1 tcp dport 80 accept"], ["gate", `nft delete rule ip wall passing handle ${HANDLE}`]],
+    other: [["gate", "nft insert rule ip wall passing iifname eth1 ip saddr 10.7.2.0/24 tcp dport 80 accept"], ["gate", `nft delete rule ip wall passing handle ${HANDLE}`]],
   },
   "web-no-way-back": {
     shows: [page("guest", TIMEOUT), page("desk", "Welcome to the museum."), ["web", "sleep 4; tail -n 1 /srv/book.txt", "10.7.2.36: I like the big clock"], ["web", "timeout 20 tcpdump -n -c 2 host 10.7.2.36 and tcp 2>&1", /^(?=[^]*10\.7\.2\.36\.\d+ > 10\.7\.1\.80\.80: Flags \[S\])(?![^]*10\.7\.1\.80\.80 >)/], ["web", "ip route", /^(?![^]*default)/]],

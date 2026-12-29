@@ -121,11 +121,12 @@ The texts of the page are in its `index.html`, and those of its faults in its `p
   2. *tcpdump -n -i any* on gate shows its packets for port 80 come in at `eth1`, and not go out at `eth0`. So they get past XDP, and gate drops them later.
   3. *nft list ruleset* on gate has a rule for port 8000, with *packets 0*, and the plan says 80.
 - **Its mend:** gate: `nft -a list ruleset`; gate: `nft delete rule ip wall passing handle NUMBER`; gate: `nft add rule ip wall passing tcp dport 80 counter accept`
-- **Another one that passes:** gate: `nft insert rule ip wall passing iifname eth1 tcp dport 80 accept`; gate: `nft delete rule ip wall passing handle $(nft -a list ruleset | sed -n 's/.*dport 8000 .* handle //p')`
+- **Another one that passes:** gate: `nft insert rule ip wall passing iifname eth1 ip saddr 10.7.2.0/24 tcp dport 80 accept`; gate: `nft delete rule ip wall passing handle $(nft -a list ruleset | sed -n 's/.*dport 8000 .* handle //p')`
 - **Refused:** gate: `nft add rule ip wall passing ip saddr 10.7.2.36 accept`. Hint: The pages open again. But your rule lets in more than that: the guest gets the page for the staff now. Take your rule away, and let in only TCP port 80.
 - **Refused:** gate: `nft add rule ip wall passing tcp dport 80 counter accept`. Hint: The pages open again. But the rule for port 8000 is still there, and the plan has none. *nft -a list ruleset* shows its handle.
-- **Refused:** gate: `nft add rule ip wall passing ip saddr 10.7.2.36 tcp dport 80 accept`. Hint: The guest gets the pages again. But no rule lets everybody in the street open them, and they are for everybody. The rule of the plan names TCP port 80, and no sender.
-- **Refused:** gate: `nft add rule ip wall passing ip saddr 10.7.2.36 accept`; web: `nft add table ip t; nft add chain ip t in '{ type filter hook input priority 0; }'; nft add rule ip t in tcp dport 8080 drop`. Hint: The guest gets the pages again. But no rule lets everybody in the street open them, and they are for everybody. The rule of the plan names TCP port 80, and no sender.
+- **Refused:** gate: `nft add rule ip wall passing iifname eth0 tcp dport 80 accept`. No hint of its own: the page lists what does not work, and what the learner has changed.
+- **Refused:** gate: `nft add rule ip wall passing ip saddr 10.7.2.36 tcp dport 80 accept`. Hint: The guest gets the pages again. But gate has no rule that opens TCP port 80, and only that port, for the whole street. Compare your rule with the plan.
+- **Refused:** gate: `nft add rule ip wall passing ip saddr 10.7.2.36 accept`; web: `nft add table ip t; nft add chain ip t in '{ type filter hook input priority 0; }'; nft add rule ip t in tcp dport 8080 drop`. Hint: The guest gets the pages again. But gate has no rule that opens TCP port 80, and only that port, for the whole street. Compare your rule with the plan.
 - **Refused:** gate: `nft delete table ip wall`. Hint: The page does not find the list of the plan on gate, with policy drop. Without it, the firewall can let in what nobody has allowed. Choose **Reset network**.
 - **Refused:** gate: `ip link set dev eth1 xdp off`. Hint: drop_blocked is not at `eth1` of gate now, and the plan has it there. A program that is loaded begins with an empty map. So load it, and then write the address of the robot into its map.
 
@@ -138,7 +139,7 @@ The texts of the page are in its `index.html`, and those of its faults in its `p
 - **The last hint:** web has no default route. The packets of the guest arrive, and web does not know where to send its answers.
 - **A short way to find it:**
   1. New messages of the guest come into the guest book. They need no answer. So the way to web is good, and nothing drops the messages.
-  2. *tcpdump* on web shows that its requests for the pages arrive too, and that no answer leaves.
+  2. *tcpdump* on web shows that the requests of the guest for the pages arrive too, and that no answer leaves.
   3. *ip route* on web has no default route.
 - **Its mend:** web: `ip route add default via 10.7.1.1`
 - **Another one that passes:** web: `ip route add 10.7.2.0/24 via 10.7.1.1`; web: `ip route add default via 10.7.1.1 dev eth0`
@@ -194,7 +195,8 @@ The texts of the page are in its `index.html`, and those of its faults in its `p
 9. **`as-planned`, and not `rebuild`.** Taking all programs off the interfaces and waiting until their maps are gone is faster than a build. gate is the last host in it, because its services wait until no map named *blocked* or *packets* is left.
 10. **The whole plan is checked,** also what no fault touches: the MTU of gate, web and the guest, that the other hosts have no rules and no program at their interface, and that the desk still opens the page for the staff. Otherwise something that a
    learner tried first and left behind would pass, although the page says that it finds nothing else that is broken.
-11. **The rule for port 8000 has to go.** Nobody listens there, but the plan has no such rule. The rule for port 80 may be written in many ways. It may not name a sender.
+11. **The rule for port 8000 has to go.** Nobody listens there, but the plan has no such rule. The rule for port 80 may be written in many ways. It has to be for the whole street, and not for one sender.
+    More rules on gate that only drop, such as one for the robot, are allowed once the map is right: they open nothing.
 12. **The rules have counters** where 31.3 taught them, on the two rules for ports. Hint compares the rules without the numbers (`nft -s`).
 
 ## What I verified

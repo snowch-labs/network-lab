@@ -700,16 +700,16 @@ checks:
       nft list chain ip wall passing
     expect: {regex: "ct (state (!= new|.*established.*)|direction reply) (counter .*)?accept"}
   gate-opens-the-pages:
-    description: a rule on gate lets in TCP port 80, whoever the sender is
+    description: a rule on gate lets in TCP port 80 from the whole street
     host: gate
     run: |-
-      nft list chain ip wall passing | grep accept | grep -v saddr | grep -qE "tcp dport (80|\{ (.*, )?80(, .*)? \}) " && echo yes
+      nft -s list chain ip wall passing | grep accept | sed "s|ip saddr 10.7.2.0/24 ||" | grep -vE 'saddr|iifname "eth0"' | grep -qE "tcp dport (80|\{ (.*, )?80(, .*)? \}) " && echo yes
     expect: {stdout: "yes"}
   gate-keeps-8000-closed:
     description: no rule on gate lets in port 8000, where nobody listens
     host: gate
     run: |-
-      nft list chain ip wall passing | grep accept | grep -cw 8000; true
+      nft -s list chain ip wall passing | grep accept | grep -cw 8000; true
     expect: {stdout: "0"}
   # These only choose a hint.
   gate-rules:
