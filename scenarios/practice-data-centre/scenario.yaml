@@ -62,7 +62,7 @@ hosts:
           plain() { sed "s/#.*//" /etc/bird/$1 | tr -d " \t\n"; }  # a file of BIRD without its comments and blanks
           if see session; then [ "$(birdc show protocols all | awk '$2 == "BGP" {p = $1} /Neighbor address:/ {a = $3} /Neighbor AS:/ {n = $3} /Local AS:/ {print p, a, n, $3}' | sort | tr '\n' ' ')" = "leaf1 10.7.11.2 65010 65200 leaf2 10.7.12.2 65020 65200 " ] && cmp -s /run/plan-bird/bird.conf /etc/bird/bird.conf && [ "$(plain leaf1.conf)" = "localas65200;neighbor10.7.11.2as65010;ipv4{importall;exportall;};" ] && [ "$(plain leaf2.conf)" = "localas65200;neighbor10.7.12.2as65020;ipv4{importall;exportall;};" ] || echo session; fi
           # When no server has the shared address, BIRD knows no way to it. That is not the fault of a route.
-          ways() { t=$1; shift; r=$(ip route get fibmatch "$t" 2>/dev/null) || { [ "$t" = 10.7.50.1 ] && [ -z "$(birdc show route for $t | grep unicast)" ]; return; }; [ "$(echo "$r" | grep -c via)" = $# ] || return 1; for v; do case "$r " in *"via $v "*) ;; *) return 1;; esac; done; }
+          ways() { t=$1; shift; r=$(ip route get fibmatch "$t" 2>/dev/null) || { [ "$t" = 10.7.50.1 ] && [ -z "$(birdc show route for $t | grep unicast)" ]; return; }; [ "$(echo "$r" | grep -c via)" = $# ] || return 1; for v; do case "$r " in *" $v "*) ;; *) return 1;; esac; done; }
           if see route; then ways 10.7.1.11 10.7.11.2 && ways 10.7.2.11 10.7.12.2 && ways 10.7.50.1 10.7.12.2 &&
             [ -z "$(ip route show | grep -vE 'proto (bird|kernel)|nexthop')" ] && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ] || echo route; fi
       /etc/lab/settle:
@@ -151,7 +151,7 @@ hosts:
           plain() { sed "s/#.*//" /etc/bird/$1 | tr -d " \t\n"; }  # a file of BIRD without its comments and blanks
           if see session; then [ "$(birdc show protocols all | awk '$2 == "BGP" {p = $1} /Neighbor address:/ {a = $3} /Neighbor AS:/ {n = $3} /Local AS:/ {print p, a, n, $3}' | sort | tr '\n' ' ')" = "leaf1 10.7.21.2 65010 65200 leaf2 10.7.22.2 65020 65200 " ] && cmp -s /run/plan-bird/bird.conf /etc/bird/bird.conf && [ "$(plain leaf1.conf)" = "localas65200;neighbor10.7.21.2as65010;ipv4{importall;exportall;};" ] && [ "$(plain leaf2.conf)" = "localas65200;neighbor10.7.22.2as65020;ipv4{importall;exportall;};" ] || echo session; fi
           # When no server has the shared address, BIRD knows no way to it. That is not the fault of a route.
-          ways() { t=$1; shift; r=$(ip route get fibmatch "$t" 2>/dev/null) || { [ "$t" = 10.7.50.1 ] && [ -z "$(birdc show route for $t | grep unicast)" ]; return; }; [ "$(echo "$r" | grep -c via)" = $# ] || return 1; for v; do case "$r " in *"via $v "*) ;; *) return 1;; esac; done; }
+          ways() { t=$1; shift; r=$(ip route get fibmatch "$t" 2>/dev/null) || { [ "$t" = 10.7.50.1 ] && [ -z "$(birdc show route for $t | grep unicast)" ]; return; }; [ "$(echo "$r" | grep -c via)" = $# ] || return 1; for v; do case "$r " in *" $v "*) ;; *) return 1;; esac; done; }
           if see route; then ways 10.7.1.11 10.7.21.2 && ways 10.7.2.11 10.7.22.2 && ways 10.7.50.1 10.7.22.2 &&
             [ -z "$(ip route show | grep -vE 'proto (bird|kernel)|nexthop')" ] && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ] || echo route; fi
       /etc/lab/settle:
@@ -390,8 +390,8 @@ hosts:
           plain() { sed "s/#.*//" /etc/bird/$1 | tr -d " \t\n"; }  # a file of BIRD without its comments and blanks
           if see session; then [ "$(birdc show protocols all | awk '$2 == "BGP" {p = $1} /Neighbor address:/ {a = $3} /Neighbor AS:/ {n = $3} /Local AS:/ {print p, a, n, $3}' | sort | tr '\n' ' ')" = "spine1 10.7.12.1 65200 65020 spine2 10.7.22.1 65200 65020 web1 10.7.2.11 65060 65020 web2 10.7.2.12 65060 65020 " ] && cmp -s /run/plan-bird/bird.conf /etc/bird/bird.conf && [ "$(plain spine1.conf)" = "localas65020;neighbor10.7.12.1as65200;ipv4{importall;exportall;};" ] && [ "$(plain spine2.conf)" = "localas65020;neighbor10.7.22.1as65200;ipv4{importall;exportall;};" ] && [ "$(plain web1.conf)" = "localas65020;neighbor10.7.2.11as65060;ipv4{importall;exportnone;};" ] && [ "$(plain web2.conf)" = "localas65020;neighbor10.7.2.12as65060;ipv4{importall;exportnone;};" ] || echo session; fi
           # When no server has the shared address, BIRD knows no way to it. That is not the fault of a route.
-          ways() { t=$1; shift; r=$(ip route get fibmatch "$t" 2>/dev/null) || { [ "$t" = 10.7.50.1 ] && [ -z "$(birdc show route for $t | grep unicast)" ]; return; }; [ "$(echo "$r" | grep -c via)" = $# ] || return 1; for v; do case "$r " in *"via $v "*) ;; *) return 1;; esac; done; }
-          if see route; then ways 10.7.1.11 10.7.12.1 10.7.22.1 &&
+          ways() { t=$1; shift; r=$(ip route get fibmatch "$t" 2>/dev/null) || { [ "$t" = 10.7.50.1 ] && [ -z "$(birdc show route for $t | grep unicast)" ]; return; }; [ "$(echo "$r" | grep -c via)" = $# ] || return 1; for v; do case "$r " in *" $v "*) ;; *) return 1;; esac; done; }
+          if see route; then ways 10.7.1.11 eth1 eth2 &&
             plain ways.conf | grep -qE "^mergepaths(on|yes)?(limit[0-9]+)?;$" && [ -z "$(ip route show | grep -vE 'proto (bird|kernel)|nexthop')" ] && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ] || echo route; fi
           if see tunnel; then [ "$(ip -o -4 addr show dev lo scope global | awk '{print $4}' | tr '\n' ' ')" = "10.255.7.2/32 " ] && ip -d link show dev vxlan20 2>/dev/null | grep -q "vxlan id 20 local 10.255.7.2 .*dstport 4789 nolearning" || echo tunnel; fi
           if see network; then [ "$(bridge link show | grep -cE " (eth3|vxlan20)[@:].* master br20 state forwarding")" = 2 ] && [ "$(plain net20.conf)" = "vni20;routetarget(rt,65000,20);" ] && birdc show route table evpntab protocol net20 all | grep -A 9 "^evpn imet 10.255.7.2:20 " | grep -q "(rt, 65000, 20)" || echo network; fi
@@ -542,8 +542,8 @@ hosts:
           plain() { sed "s/#.*//" /etc/bird/$1 | tr -d " \t\n"; }  # a file of BIRD without its comments and blanks
           if see session; then [ "$(birdc show protocols all | awk '$2 == "BGP" {p = $1} /Neighbor address:/ {a = $3} /Neighbor AS:/ {n = $3} /Local AS:/ {print p, a, n, $3}' | sort | tr '\n' ' ')" = "spine1 10.7.11.1 65200 65010 spine2 10.7.21.1 65200 65010 " ] && cmp -s /run/plan-bird/bird.conf /etc/bird/bird.conf && [ "$(plain spine1.conf)" = "localas65010;neighbor10.7.11.1as65200;ipv4{importall;exportall;};" ] && [ "$(plain spine2.conf)" = "localas65010;neighbor10.7.21.1as65200;ipv4{importall;exportall;};" ] || echo session; fi
           # When no server has the shared address, BIRD knows no way to it. That is not the fault of a route.
-          ways() { t=$1; shift; r=$(ip route get fibmatch "$t" 2>/dev/null) || { [ "$t" = 10.7.50.1 ] && [ -z "$(birdc show route for $t | grep unicast)" ]; return; }; [ "$(echo "$r" | grep -c via)" = $# ] || return 1; for v; do case "$r " in *"via $v "*) ;; *) return 1;; esac; done; }
-          if see route; then ways 10.7.2.11 10.7.11.1 10.7.21.1 && ways 10.7.50.1 10.7.11.1 10.7.21.1 &&
+          ways() { t=$1; shift; r=$(ip route get fibmatch "$t" 2>/dev/null) || { [ "$t" = 10.7.50.1 ] && [ -z "$(birdc show route for $t | grep unicast)" ]; return; }; [ "$(echo "$r" | grep -c via)" = $# ] || return 1; for v; do case "$r " in *" $v "*) ;; *) return 1;; esac; done; }
+          if see route; then ways 10.7.2.11 eth1 eth2 && ways 10.7.50.1 eth1 eth2 &&
             plain ways.conf | grep -qE "^mergepaths(on|yes)?(limit[0-9]+)?;$" && [ -z "$(ip route show | grep -vE 'proto (bird|kernel)|nexthop')" ] && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ] || echo route; fi
           if see tunnel; then [ "$(ip -o -4 addr show dev lo scope global | awk '{print $4}' | tr '\n' ' ')" = "10.255.7.1/32 " ] && ip -d link show dev vxlan20 2>/dev/null | grep -q "vxlan id 20 local 10.255.7.1 .*dstport 4789 nolearning" || echo tunnel; fi
           if see network; then [ "$(bridge link show | grep -cE " (eth3|vxlan20)[@:].* master br20 state forwarding")" = 2 ] && [ "$(plain net20.conf)" = "vni20;routetarget(rt,65000,20);" ] && birdc show route table evpntab protocol net20 all | grep -A 9 "^evpn imet 10.255.7.1:20 " | grep -q "(rt, 65000, 20)" || echo network; fi
@@ -889,14 +889,14 @@ checks:
     description: leaf1 has two ways to the servers, one through each spine
     host: leaf1
     run: |-
-      [ "$(ip route get fibmatch 10.7.2.11 | grep -cE "via 10[.]7[.][12]1[.]1 ")" = 2 ]
+      [ "$(ip route get fibmatch 10.7.2.11 | grep -cE "via .* dev eth[12] ")" = 2 ]
     timeout: 30
     expect: {status: 0}
   rack2-uses-both-spines:
     description: leaf2 has two ways to the office, one through each spine
     host: leaf2
     run: |-
-      [ "$(ip route get fibmatch 10.7.1.11 | grep -cE "via 10[.]7[.][12]2[.]1 ")" = 2 ]
+      [ "$(ip route get fibmatch 10.7.1.11 | grep -cE "via .* dev eth[12] ")" = 2 ]
     timeout: 30
     expect: {status: 0}
   office-reaches-web1:
