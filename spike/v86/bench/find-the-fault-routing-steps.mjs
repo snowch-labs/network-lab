@@ -88,7 +88,7 @@ export const cases = {
   "one-sided": {
     shows: [["r2", "birdc show bfd sessions", /10\.7\.24\.4 +eth3 +Down/], ["r4", "birdc show bfd sessions", /^(?![^]*10\.7\.24\.2)/], ["r4", "cat /etc/bird/r2.conf", "bfd off;"]],
     wrong: [{run: file("r2", "r4", "'s/time 9/time 3/'"), hints: {"hold-time-is-shorter": true}, fails: ["r4-ready", "r2-ready"], slip: slip("one-sided", "does not allow less than 3")},
-      {run: file("r2", "r4", "s/on;/off;/"), hints: {"r2-watches-r4": false}, fails: ["r4-ready", "r2-ready"], slip: slip("one-sided", "it was right")}],
+      {run: file("r2", "r4", "s/on/off/"), hints: {"r2-watches-r4": false}, fails: ["r4-ready", "r2-ready"], slip: slip("one-sided", "it was right")}],
     other: [["r4", "sed -i /off/d /etc/bird/r2.conf"], ["r4", "echo 'bfd on;' >> /etc/bird/r2.conf"], ["r4", CONFIGURE]],
   },
 };

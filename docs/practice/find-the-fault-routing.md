@@ -251,7 +251,7 @@ From the user to the server over r3 and r4 only.
 - **Its mend:** r4: `sed -i s/off/on/ /etc/bird/r2.conf`; r4: `birdc configure`
 - **Another one that passes:** r4: `sed -i /off/d /etc/bird/r2.conf`; r4: `echo 'bfd on;' >> /etc/bird/r2.conf`; r4: `birdc configure`
 - **Refused:** r2: `sed -i 's/time 9/time 3/' /etc/bird/r4.conf`; r2: `birdc configure`. Hint: The hold time is shorter now. But BGP does not allow less than 3 seconds, and the plan says two at most. That needs BFD, on both routers.
-- **Refused:** r2: `sed -i s/on;/off;/ /etc/bird/r4.conf`; r2: `birdc configure`. Hint: r2 does not use BFD with r4 any more, and it was right. Now nobody watches the line. Both routers need *bfd on*.
+- **Refused:** r2: `sed -i s/on/off/ /etc/bird/r4.conf`; r2: `birdc configure`. Hint: r2 does not use BFD with r4 any more, and it was right. Now nobody watches the line. Both routers need *bfd on*.
 
 <!-- end of the faults -->
 ## Decisions
