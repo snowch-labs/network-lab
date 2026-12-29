@@ -86,7 +86,7 @@ IP address                Interface  State      Since         Interval  Timeout
 <tr><td><code>Interval</code></td><td>The time between two packets, in seconds.</td></tr>
 <tr><td><code>Timeout</code></td><td>After this time without a packet, the neighbour is gone.</td></tr>
 </tbody>
-</table></div><p>While a session is <em>Down</em>, a router sends only one packet a second, and the timeout is 0.000. That is normal, and nobody has to change it. In the second line, <em>bfd1</em> is BIRD's name for its BFD part.</p><p><strong>Two files make this work.</strong> The times are in a file for BFD, on both routers:</p><pre class="code-block code-form">cat /etc/bird/bfd.conf</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="The file">interface "eth1" { interval 200 ms; multiplier 3; };</pre><div class="table-box"><table>
+</table></div><p>While a session is <em>Down</em>, a router sends only one packet a second, and the timeout is 0.000. That is normal, and nobody has to change it. In the second line, <em>bfd1</em> is BIRD's name for its BFD part.</p><p><strong>Two files make this work.</strong> The times are in a file for BFD, on both routers:</p><pre class="code-block code-form">cat /etc/bird/bfd.conf</pre><pre class="output output-fixed">interface "eth1" { interval 200 ms; multiplier 3; };</pre><div class="table-box"><table>
 <thead><tr><th>Words</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><em>interval 200 ms</em></td><td>Send a packet every 200 milliseconds, which is 0.2 seconds.</td></tr>
