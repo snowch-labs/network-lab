@@ -350,7 +350,7 @@ step at the end: is the program there, does it listen, and does it read what arr
 ### 12. Ports and UDP
 
 New commands: `echo TEXT | nc -u -w 1 ADDRESS PORT` and `tcpdump -n udp` (12.1), `ss -lun`, `ss -lunp`, `ss -ltn` and `dig +short` (12.2), `nft add rule ip TABLE CHAIN udp dport PORT accept` (12.3), and tcpdump's filter words `host`, `port`, `src`, `dst`, `and`, `or` and `not` (12.4).
-New words: port in full, UDP (12.1), to listen (12.2), filter (12.4). In the output of ss: `UNCONN`, `LISTEN`, `Recv-Q`, `Send-Q`, `Local Address:Port`, `Peer Address:Port` and `users:` (12.2). New messages: `communications error to ADDRESS#53: connection refused` (12.2) and the same with
+New words: port in full, UDP (12.1), to listen (12.2), filter (12.4). In the output of ss: `UNCONN`, `LISTEN`, `Recv-Q`, `Send-Q`, `Local Address:Port`, `Peer Address:Port`, `Process` and `users:` (12.2). New messages: `communications error to ADDRESS#53: connection refused` (12.2) and the same with
 `timed out` (12.3) of dig, and `udp port N unreachable` of tcpdump (12.2). The word `portrange` is the answer of the task's manual question. **Drafted:** [chapters/ports-udp.md](chapters/ports-udp.md).
 
 Relies on: loopback (1.3), reading a manual page (2.1), tcpdump (2.2, 2.4), ICMP messages and `Destination Port Unreachable` (7.1), `cat`, `sed -i` and `pkill` (8.2), `dig`, `dnsmasq` and `echo LINE > FILE` (8.3), `dig @SERVER NAME` (8.4), `nft flush chain` (9.1), `tcpdump -i any` (9.2), `wget -qO - ADDRESS`, `tcpdump -q`, ports in one paragraph,

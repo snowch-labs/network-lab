@@ -88,6 +88,12 @@ checks:
     run: if echo hello | nc -u -w $LAB_TIMEOUT_SCALE 10.7.3.80 6002 | grep -q .; then echo open; else echo closed; fi
     timeout: 60
     expect: {stdout: "closed"}
+  setup-is-closed-to-the-freezer:
+    description: the freezer gets no answer from the program setup
+    host: freezer
+    run: if echo hello | nc -u -w $LAB_TIMEOUT_SCALE 10.7.3.80 6002 | grep -q .; then echo open; else echo closed; fi
+    timeout: 60
+    expect: {stdout: "closed"}
   logger-has-both-programs:
     description: both programs wait on the logger
     host: logger
@@ -99,10 +105,10 @@ checks:
     run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.80
     expect: {regex: "1 (packets )?received"}
   r1-is-as-it-was:
-    description: r1 drops what its list does not name, and lets UDP port 6001 through
+    description: r1 drops what its list does not name, and lets answers and UDP port 6001 through
     host: r1
-    run: nft list chain ip shield transit | grep -c -e "policy drop" -e "udp dport 6001 accept"
-    expect: {stdout: "2"}
+    run: l=$(nft list chain ip shield transit); echo "$l" | grep "policy drop" && echo "$l" | grep "established" && echo "$l" | grep "udp dport 6001 accept"
+    expect: {status: 0}
   r2-drops-the-rest:
     description: r2 drops what its list does not name
     host: r2

@@ -109,7 +109,7 @@ Bar: I have it.
 > |---|---|---|
 > | 53 | Names (8.3) | UDP and TCP |
 > | 67 and 68 | DHCP: the server and the host that asks (8.1) | UDP |
-> | 80 and 443 | Web pages, and web pages over HTTPS (chapter 16) | TCP |
+> | 80 and 443 | Web pages, and web pages over HTTPS (chapter 16) | Mostly TCP |
 > | 22 | SSH, a terminal on another host | TCP |
 > | 123 | NTP, the right time | UDP |
 >
@@ -246,11 +246,11 @@ Text before the choices:
 > ns is a name server. The pc asks it for names, and gets its answers. A program that waits at a port is said to **listen** there. ss shows which ones do. On ns, *ss -lun* prints this:
 >
 > ```text
-> State  Recv-Q Send-Q Local Address:Port Peer Address:Port
+> State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
 > UNCONN 0      0          10.0.1.53:53        0.0.0.0:*
 > ```
 >
-> Look at the column *Local Address:Port*. The number after the colon is the port: 53, for questions about names.
+> The first address in the second line is the *Local Address:Port*. There the program listens. The number after the colon is the port: 53, for questions about names.
 >
 > Somebody on ns itself asks for a name, at 127.0.0.1. With `+short`, dig prints only the answer.
 
@@ -328,8 +328,9 @@ Output (verified):
 > |---|---|
 > | `UNCONN` | Not connected: the program takes messages from everybody. With TCP the word is *LISTEN*. Chapter 13 has the other states. |
 > | `Recv-Q` | Bytes that have arrived, and that the program has not read yet. |
-> | `Send-Q` | Bytes that the program has sent, and that still wait on this host. |
+> | `Send-Q` | For UDP, bytes that the program has sent, and that still wait on this host. |
 > | `Peer Address:Port` | The other side. `0.0.0.0:*` means any address and any port. |
+> | `Process` | The program, when you ask for it with `p`. Otherwise this column is empty. |
 > | `users:(("dnsmasq",pid=24,fd=4))` | The name of the program, its number on this host, and the number that the program itself uses for this port. |
 
 ### Try it (optional)
@@ -410,7 +411,7 @@ Hints:
 | `dnsmasq-runs` fails | The name server does not run on ns. Start it with `dnsmasq`. If it does not start, it says why: often the file has an address that ns does not have. |
 | `pc-gets-the-address` or `ns-gets-the-address` fails, `file-has-the-office` and `file-has-itself` pass | The file is right now, but the program still has the old settings. Stop it with `pkill dnsmasq`, and start it again. |
 | `ns-gets-the-address` fails, `pc-gets-the-address` passes | The pc gets the address now, and ns itself does not. It asks at 127.0.0.1, and nobody listens there any more, as in the example. The line can have two addresses. |
-| `file-has-the-office` fails, first or second wrong check | On ns, look at the column *Local Address:Port* of ss. The pc asks at 10.7.1.53. Does anybody listen there? |
+| `file-has-the-office` fails, first or second wrong check | On ns, look at the first address in the line of *dnsmasq* that ss prints. The pc asks at 10.7.1.53. Does anybody listen there? |
 | The same, later wrong checks | The program listens only at 127.0.0.1, so nobody but ns can ask. The line with *listen-address* needs the address of ns in the office as well: 127.0.0.1, a comma, and 10.7.1.53. |
 | Any other result | The file has the address in the office, and 127.0.0.1 is missing there. It needs both, with a comma between them. Then stop the program, and start it again. |
 
@@ -435,7 +436,7 @@ Why this fix step is not the example: here it is the other way round. The host r
 3. **A real name server** in place of a program made for the lesson. Name servers have this very setting, and several listen only at 127.0.0.1 when they are new. dig also says something when nobody listens, and nc does not.
 4. **Both addresses have to work** in the fix step. So the learner needs what the example showed, and thinks about each address.
 5. **`0.0.0.0` is accepted,** and so is a file without the line: ns then listens at every address.
-6. **ss without its empty columns.** The text before the guess shows ss's table with fewer spaces. On the page a long line wraps.
+6. **ss without its empty columns.** The text before the guess shows ss's table with fewer spaces. On the page a long line wraps, so the text speaks of the first address in the line, and not of a column.
 
 ---
 
@@ -492,7 +493,9 @@ Output (verified): none.
 
 > **nc prints the same when the alarm arrives: nothing.** The program *alarm* writes messages down and does not answer. So the shop cannot tell the two cases apart.
 >
-> **UDP sends a message and forgets it.** It does not ask whether the message has arrived, and it does not send it again. The message can be lost in many places: at a firewall, on a link with too much to do, or at a port where nobody listens.
+> **UDP sends a message and forgets it.** It does not ask whether the message has arrived, and it does not send it again. The message can be lost in many places: at a firewall, for example, or on a link with too much to do.
+>
+> **And when nobody listens?** Then the guard does send the message *Destination Port Unreachable* back, as in 12.2. dig prints it, and nc does not. So nc is silent in this case too.
 >
 > **To find out, look at the other end.** On the guard, the file `/srv/alarm.txt` is still empty. On r1, tcpdump on all interfaces shows the message coming in, and no line for eth1:
 >
@@ -500,7 +503,7 @@ Output (verified): none.
 > eth0  In  IP 10.0.1.10.48552 > 10.0.2.80.5001: UDP, length 5
 > ```
 >
-> **A program that has to know asks for an answer.** dig does that. When no answer comes within five seconds, it asks again, three times in all, and then says so:
+> **A program that has to know asks for an answer.** dig does that. It waits five seconds for an answer, and asks three times in all. If r1 dropped questions about names too, dig would print this after each try:
 >
 > ```text
 > ;; communications error to 10.0.2.80#53: timed out
@@ -532,7 +535,7 @@ Output (verified): none.
 >    cat /srv/alarm.txt
 >    ```
 >
-> 3. On the guard, stop the program. Send the alarm once more from the shop. Does it say now that nobody listens?
+> 3. On the guard, stop the program. Send the alarm once more from the shop. Does nc say now that nobody listens?
 >
 >    ```sh
 >    pkill alarm
@@ -580,7 +583,7 @@ The terminal starts on r1.
 | Check | Must |
 |---|---|
 | `readings-arrive` | pass |
-| `setup-is-closed`, `logger-has-both-programs`, `freezer-reaches-the-logger`, `r1-is-as-it-was`, `r2-drops-the-rest` | pass (they were right) |
+| `setup-is-closed`, `setup-is-closed-to-the-freezer`, `logger-has-both-programs`, `freezer-reaches-the-logger`, `r1-is-as-it-was`, `r2-drops-the-rest` | pass (they were right) |
 | `rule-for-udp` | not needed to pass; it only chooses a hint |
 
 Hints:
@@ -591,7 +594,7 @@ Hints:
 | `r1-is-as-it-was` fails | The list on r1 is not as it was, and it was right: the messages went out of r1. Choose **Reset network**, and look at r2. |
 | `r2-drops-the-rest` fails | r2 does not drop the rest any more. Choose **Reset network**, and add one rule to its list. |
 | `freezer-reaches-the-logger` fails | Pings do not get through r2 any more, and at first they did. Choose **Reset network**, and add one rule to its list. |
-| `setup-is-closed` fails | The program *setup* answers people outside the office now. A rule on r2 lets in more than the readings. Choose **Reset network**, and add a rule that names UDP and the port of the readings. |
+| `setup-is-closed` or `setup-is-closed-to-the-freezer` fails | The program *setup* answers people outside the office now. A rule on a router lets in more than the readings. Choose **Reset network**, and add a rule that names UDP and the port of the readings. |
 | `rule-for-udp` passes | r2 has a rule for this port of UDP now, but it does not let the readings through. They come in through eth0, from 10.7.1.20. Does the rule name something else, or does one above it drop them? If you do not find it, choose **Reset network**. |
 | Any other result, first or second wrong check | The messages go out of r1, and come into r2. There they stop. Compare the lists of the two routers, line by line. |
 | Any other result, later wrong checks | r2 accepts *tcp dport 6001*, and the readings are UDP. A rule for TCP does not fit them, although the port is the same. The rule that r2 needs stands in the list of r1. |
@@ -614,7 +617,7 @@ Why this fix step is not the example: in the example a rule drops the message. H
 2. **The firewall is in the text.** The question is not whether the message arrives, but what the sender sees. Since chapter 9 the learner has seen *Connection timed out* after a dropped packet, so A is what most expect.
 3. **A rule for TCP in place of UDP.** The plan says "messages vanish at a firewall". This is a common way to make that happen, it uses that TCP and UDP count their ports separately (12.1), and 10.4 had the plain missing rule already.
 4. **Two routers, and the rule on one of them is right.** So the learner can find the rule by comparing.
-5. **The second program** makes "accept everything" wrong. The check asks from r1, because r1's own list does not filter what r1 sends.
+5. **The second program** makes "accept everything" wrong. The checks ask from the freezer and from r1, because r1's own list does not filter what r1 sends.
 
 ---
 
@@ -750,7 +753,7 @@ server  10.7.1.80 ──┘
 > 2. Write a filter that leaves out what you know, or that shows only what comes from till-3. To which port does its UDP message go?
 >
 >    ```text
->    tcpdump -n -c 3 FILTER
+>    tcpdump -n -q -c 3 FILTER
 >    ```
 >
 > 3. Let *sales* listen there too:
@@ -775,7 +778,7 @@ Hints:
 |---|---|
 | `sales-waits-at-6001`, `roses-arrive` or `server-has-names-and-prices` fails | Something that worked on the server does not work any more. Choose **Reset network**, and change only the file for the second port. |
 | `file-has-a-port` fails, first or second wrong check | till-3 has the address 10.7.1.30, and its sales are UDP. Which filter shows only packets that come from this address, and only UDP? The words are in the table of this lesson. |
-| The same, later wrong checks | This filter leaves out all other UDP on the line: `tcpdump -n -c 3 udp and not port 6001 and not port 53`. The port that you need stands after the address of the server, 10.7.1.80. Write it into the file. |
+| The same, later wrong checks | This filter leaves out all other UDP on the line: `tcpdump -n -q -c 3 udp and not port 6001 and not port 53`. The port that you need stands after the address of the server, 10.7.1.80. Write it into the file. |
 | `file-has-the-tills-port` fails | The file has a port, but till-3 does not send to it. Look at one of its lines again. The number after 10.7.1.30 is the till's own port, and it is new each time. You need the one after 10.7.1.80. |
 | Any other result | The port in the file is right, but no sale of till-3 has come yet. Wait a few seconds, and choose **Check** again. If it stays so, choose **Reset network**. |
 
@@ -786,7 +789,7 @@ Answer (shown after three wrong checks):
 > This filter shows only the packets of till-3 that are UDP:
 >
 > ```sh
-> tcpdump -n -c 3 src host 10.7.1.30 and udp
+> tcpdump -n -q -c 3 src host 10.7.1.30 and udp
 > ```
 >
 > They go to port 6014. Let *sales* listen there too:
@@ -952,7 +955,7 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./ports-udp-steps.mjs
 ```
 
-Each of its 182 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+Each of its 206 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
 one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines. A sender's own port, the numbers after *pid* and times change from run to run.
 
 **The example is not the answer (issue #20).** For 12.1 to 12.4, the steps file runs the example's commands and the Try it commands on
@@ -962,10 +965,10 @@ every host of the network to fix, and then the checks. The network was still bro
   a port; the door's file changed; the program *climate* stopped.
 - **12.2** dig is refused three times at 127.0.0.1, and gets the address at 10.0.1.53, also on ns itself. tcpdump shows *udp port 5353 unreachable* for a question to a port where nobody listens. Accepted: both addresses, `0.0.0.0`, and a file without the line. Refused: the address in the office alone; the right file with the old program; an address that ns does not have,
   with which dnsmasq does not start. Without `pkill`, dnsmasq says *Address already in use*.
-- **12.3** nc prints nothing when r1 drops the message, when the message arrives, and when nobody listens. dig prints *timed out* three times in 15 seconds when its question is dropped. In the network to fix, the readings go out of r1, come into r2, and stop. Accepted: the rule for UDP, also only for the freezer. Refused: a rule for all of UDP or for everything; one for eth1; the
+- **12.3** nc prints nothing when r1 drops the message, when the message arrives, and when nobody listens. dig prints *timed out* three times, in a little more than 15 seconds, when its question is dropped. In the network to fix, the readings go out of r1, come into r2, and stop. Accepted: the rule for UDP, also only for the freezer, and also when r1 got the same rule a second time. Refused: a rule for all of UDP or for everything; one for eth1; the
   table deleted; r1's list emptied.
 - **12.4** The sale and its answer; with `dst port`, sales of both tills; with `not port`, pings. Two filters show only the packets of till-3, and `icmp and host 10.7.1.30` shows port 6014 too. Accepted: 6014 in the file, also with the word *port* in front, and a rule with `redirect`. Refused: 6041; 6001; the program stopped.
-- **Task** Accepted: the address in the yard or `0.0.0.0`, the rule for port 6077, and *open* from the desk. Refused: the gate opened from the depot itself or from r1; another word; the file changed without stopping the program; a rule for all of UDP, which opens the camera; r1's list emptied; an address that the depot does not have. `portrange 6000-6099` shows the message of the shed and its answer.
+- **Task** Accepted: the address in the yard or `0.0.0.0`, the rule for port 6077, and *open* from the desk. Refused: the gate opened from the depot itself or from r1; another word; the file changed without stopping the program; a rule for all of UDP, which opens the camera; r1's list emptied, or written again without the rule for answers; an address that the depot does not have. `portrange 6000-6099` shows the message of the shed and its answer.
 
 **Memory.** With the largest network of the chapter up (12.4, with four hosts and all their traffic), `free` shows 25 of 95 MB available.
 

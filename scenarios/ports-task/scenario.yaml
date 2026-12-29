@@ -109,10 +109,10 @@ checks:
     run: ss -Hlunp | grep -c -e ':6021 .*"lights"' -e ':6044 .*"camera"'
     expect: {stdout: "2"}
   r1-drops-the-rest:
-    description: r1 drops what its list does not name, and lets the messages about the lights through
+    description: r1 drops what its list does not name, and lets answers and the messages about the lights through
     host: r1
-    run: nft list chain ip shield transit | grep -c -e "policy drop" -e "udp dport 6021 accept"
-    expect: {stdout: "2"}
+    run: l=$(nft list chain ip shield transit); echo "$l" | grep "policy drop" && echo "$l" | grep "established" && echo "$l" | grep "udp dport 6021 accept"
+    expect: {status: 0}
   gate-waits-in-the-yard:
     description: the program gate waits at an address that others can reach
     host: depot

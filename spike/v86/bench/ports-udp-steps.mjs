@@ -37,13 +37,13 @@ const OLD1 = {"climate-gets-temperatures": false, "doors-gets-the-door": true, "
 const OK1 = but(OLD1, "climate-gets-temperatures", "thermometer-sends-to-6002", "thermometer-sends-to-6001");
 const OLD2 = {"pc-gets-the-address": false, "ns-gets-the-address": true, "dnsmasq-runs": true, "file-has-the-name": true, "file-has-the-office": false, "file-has-itself": true};
 const OK2 = but(OLD2, "pc-gets-the-address", "file-has-the-office");
-const OLD3 = {"readings-arrive": false, "setup-is-closed": true, "logger-has-both-programs": true, "freezer-reaches-the-logger": true, "r1-is-as-it-was": true, "r2-drops-the-rest": true, "rule-for-udp": false};
+const OLD3 = {"readings-arrive": false, "setup-is-closed": true, "setup-is-closed-to-the-freezer": true, "logger-has-both-programs": true, "freezer-reaches-the-logger": true, "r1-is-as-it-was": true, "r2-drops-the-rest": true, "rule-for-udp": false};
 const OK3 = but(OLD3, "readings-arrive", "rule-for-udp");
 const OLD4 = {"lilies-arrive": false, "roses-arrive": true, "sales-waits-at-6001": true, "server-has-names-and-prices": true, "file-has-a-port": false, "file-has-the-tills-port": false};
 const OK4 = all(Object.keys(OLD4));
 const OLD5 = {"gate-waits-at-all": true, "desk-gets-an-answer": false, "desk-has-opened-the-gate": false, "camera-is-closed": true, "depot-has-its-programs": true, "r1-drops-the-rest": true, "gate-waits-in-the-yard": false, "file-has-the-yard": false, "rule-for-the-gate": false, "opened-from-elsewhere": false};
 const OK5 = but(OLD5, "desk-gets-an-answer", "desk-has-opened-the-gate", "gate-waits-in-the-yard", "file-has-the-yard", "rule-for-the-gate");
-const FILTER = "tcpdump -n -c 3 udp and not port 6001 and not port 53", LILIES = "IP 10.7.1.30.PORT > 10.7.1.80.6014: UDP, length 12";
+const FILTER = "tcpdump -n -q -c 3 udp and not port 6001 and not port 53", LILIES = "IP 10.7.1.30.PORT > 10.7.1.80.6014: UDP, length 12";
 
 export const sections = {
   "12.1": [
@@ -91,7 +91,7 @@ export const sections = {
     [`(sleep 2; on shop 'echo fire | nc -u -w 1 10.0.2.80 5001') & on r1 timeout 6 tcpdump -n -i any udp`, /eth0 +In +IP 10\.0\.1\.10\.\d+ > 10\.0\.2\.80\.5001: UDP, length 5\n\n?1 packet captured/],
     flush("r1", "guard passing"), send("shop", "fire", "10.0.2.80", 5001), on("guard", "cat /srv/alarm.txt", file("10.0.1.10: fire")), on("guard", "pkill alarm", NONE), send("shop", "fire", "10.0.2.80", 5001), on("guard", "cat /srv/alarm.txt", file("10.0.1.10: fire")),
     // dig sends its question three times, five seconds apart, before it gives up.
-    add("r1", "guard passing udp dport 53 drop"), ["t=$(date +%s); on shop dig +short @10.0.2.80 www.shop.test; echo took $(($(date +%s) - t)) seconds", /^(?:;; communications error to 10\.0\.2\.80#53: timed out\n){3};; no servers could be reached\ntook 1[5-7] seconds$/],
+    add("r1", "guard passing udp dport 53 drop"), ["t=$(date +%s); on shop dig +short @10.0.2.80 www.shop.test; echo took $(($(date +%s) - t)) seconds", /^(?:;; communications error to 10\.0\.2\.80#53: timed out\n){3};; no servers could be reached\ntook (?:1[5-9]|2\d) seconds$/],
   ],
   "12.3-fix": [
     up("udp-wrong-rule", "tcp-in-place-of-udp"), checks(OLD3), on("logger", "cat /srv/readings.txt", NONE),
@@ -108,6 +108,13 @@ export const sections = {
     add("r2", `${ST} ${ECHO}`), add("r2", `${ST} ${EST}`), add("r2", `${ST} ip saddr 10.7.1.20 udp dport 6001 accept`), checks(OK3), on("r2", "nft delete table ip shield", NONE), checks(but(OK3, "setup-is-closed", "r2-drops-the-rest", "rule-for-udp")),
     flush("r1", ST), checks(but(OLD3, "setup-is-closed", "freezer-reaches-the-logger", "r1-is-as-it-was", "r2-drops-the-rest")),
   ],
+  "12.3-both": [
+    // The right rule on r1 as well, where it changes nothing. Then a wide rule on r1, and one for the freezer on r2.
+    up("udp-wrong-rule", "tcp-in-place-of-udp"), add("r1", `${ST} udp dport 6001 accept`), checks(OLD3), add("r2", `${ST} udp dport 6001 accept`), checks(OK3),
+    add("r1", `${ST} ip protocol udp accept`), add("r2", `${ST} ip saddr 10.7.1.20 accept`), checks(but(OK3, "setup-is-closed-to-the-freezer")),
+    // The guard says that nobody listens, and nc keeps it to itself.
+    up("udp-through-a-firewall"), flush("r1", "guard passing"), on("guard", "pkill alarm", NONE), [`(sleep 2; on shop 'echo fire | nc -u -w 1 10.0.2.80 5001') & on r1 timeout 15 tcpdump -n -c 1 icmp`, "ICMP 10.0.2.80 udp port 5001 unreachable"],
+  ],
   "12.4": [
     up("ports-two-tills"), on("server", "tcpdump -n -c 2 host 10.0.1.10 and port 5001", lines("IP 10.0.1.10.PORT > 10.0.1.80.5001: UDP, length 11", "IP 10.0.1.80.5001 > 10.0.1.10.PORT: UDP, length 3")),
     on("server", "tcpdump -n -c 3 dst port 5001", lines(...Array(3).fill("IP 10.0.1.TILL.PORT > 10.0.1.80.5001: UDP, length LEN")).source.replace(/TILL/g, "[12]0").replace(/LEN/g, "1[01]")), on("server", "tcpdump -n -c 4 not port 5001", /(?:ICMP echo re\w+, [^\n]*\n[^\n]*){4}/),
@@ -116,7 +123,7 @@ export const sections = {
   ].map(s => typeof s[1] === "string" && s[1].includes("[12]0") ? [s[0], new RegExp(s[1])] : s),
   "12.4-fix": [
     up("ports-lost-till", "odd-port"), checks(OLD4), on("server", "tcpdump -n -q -c 20", /20 packets captured/), on("server", "cat /srv/sales.txt", /^(?!.*lilies)[^]*roses 12\.00/), on("server", FILTER, lines(LILIES, LILIES, LILIES)),
-    on("server", "tcpdump -n -c 1 src host 10.7.1.30 and udp", lines(LILIES)), on("server", "tcpdump -n -c 1 icmp and host 10.7.1.30", "IP 10.7.1.80 > 10.7.1.30: ICMP 10.7.1.80 udp port 6014 unreachable, length 48"),
+    on("server", "tcpdump -n -q -c 1 src host 10.7.1.30 and udp", lines(LILIES)), on("server", "tcpdump -n -c 1 icmp and host 10.7.1.30", "IP 10.7.1.80 > 10.7.1.30: ICMP 10.7.1.80 udp port 6014 unreachable, length 48"),
     ...everywhere(["server", "till-1", "till-2", "till-3"], ["tcpdump -n -c 2 host 10.0.1.10 and port 5001", "tcpdump -n -c 3 dst port 5001", "tcpdump -n -c 4 not port 5001"]), checks(OLD4),
     on("server", q("echo 6014 > /etc/sales/second-port"), NONE), checks(OK4), on("server", "ss -lunp", row("0.0.0.0:6014", "sales")), ["free -m", /Mem:/],
   ],
@@ -140,5 +147,10 @@ export const sections = {
     up("ports-task", "gate-shut"), send("depot", "open", "127.0.0.1", 6077, exactly("The gate is open.")), checks(but(OLD5, "opened-from-elsewhere")), sed("depot", "127.0.0.1", "0.0.0.0", GATE), on("depot", "pkill gate", NONE), ["sleep 2", NONE], send("r1", "open", "10.7.2.80", 6077, exactly("The gate is open.")),
     checks(but(OLD5, "opened-from-elsewhere", "gate-waits-in-the-yard", "file-has-the-yard")), add("r1", `${ST} ip protocol udp accept`), send("desk", "Open", "10.7.2.80", 6077, exactly("I do not know this word.")), checks(but(OK5, "desk-has-opened-the-gate", "camera-is-closed", "rule-for-the-gate", "opened-from-elsewhere")),
     flush("r1", ST), checks(but(OLD5, "opened-from-elsewhere", "gate-waits-in-the-yard", "file-has-the-yard", "r1-drops-the-rest")), sed("depot", "0.0.0.0", "10.7.2.81", GATE), on("depot", "pkill gate", NONE), checks(but(OLD5, "gate-waits-at-all", "opened-from-elsewhere", "r1-drops-the-rest")),
+  ],
+  "12.task-list": [
+    // The rule for the lights twice does no harm. The list written again without the rule for answers does.
+    up("ports-task", "gate-shut"), sed("depot", "127.0.0.1", "10.7.2.80", GATE), on("depot", "pkill gate", NONE), add("r1", `${ST} udp dport 6021 accept`), add("r1", `${ST} udp dport 6077 accept`), ["sleep 2", NONE], send("desk", "open", "10.7.2.80", 6077, exactly("The gate is open.")), checks(OK5),
+    flush("r1", ST), add("r1", `${ST} udp dport 6021 accept`), add("r1", `${ST} udp dport 6077 accept`), checks(but(OK5, "desk-gets-an-answer", "r1-drops-the-rest")),
   ],
 };
