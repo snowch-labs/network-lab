@@ -46,7 +46,7 @@ Picture: yes. In step 1, db and mail are drawn with a broken line, and db has no
 
 > node1 and node2 are two machines on one link. Each has a switch of its own, the bridge `br0`, and a network for its containers. The containers are namespaces, as in chapter 22.
 >
-> web and shop are ready. db and mail are not. db has only its loopback. mail has a cable to the bridge, and nobody has set up its interface. Join both to the bridge of their machine. Each gets one address, and no other:
+> web and shop are ready. db and mail are not. db has only its loopback. mail has a cable to the bridge, and nobody has set up its interface. Finish both, so that each is on the network of its machine. Each gets one address, and no other:
 >
 > | Container | On | Address |
 > |---|---|---|
@@ -80,13 +80,14 @@ Closed hints, and what else is closed on the page:
 | `NODE-has-no-address-too-many` | pass: the machine itself has no address of the containers but that of `br0` |
 | `NODE-is-as-it-was` | pass: the address on the link, in no bridge, `br0` with its address, forwarding on, no rule of nftables, and the first container with its address, its route and a reply from `br0` |
 | `db-is-plugged-in`, `db-has-its-address`, `db-has-a-way-out`, `db-reaches-web`, and the same four for mail | pass |
-| `-has-an-end`, `-has-the-right-one`, `-has-no-prefix`, `-end-is-on`, `-ports-are-on` of db and mail | not needed to pass; they only choose a hint |
+| `-has-an-end`, `-has-the-right-one`, `-has-a-taken-address`, `-has-no-prefix`, `-end-is-on`, `-ports-are-on` of db and mail | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check:
 
 | Result | Hint |
 |---|---|
 | `NODE-has-no-address-too-many` fails | The machine itself has an address of the containers. Take it away |
+| `db-has-a-taken-address` passes | db has the address of web or of `br0`. Take it away |
 | `NODE-is-as-it-was` fails | Something that was right at the start has changed. **Reset network** |
 | `db-has-an-end` fails | db has no cable yet, and where its two ends belong |
 | `db-is-plugged-in` fails | The other end is not a port of `br0`: compare with that of web |
@@ -332,7 +333,7 @@ Closed hints, and what else is closed on the page:
 | `NODE-keeps-its-tunnel` | pass: `vxlan1` is on, with its number, addresses and port, and learns nothing |
 | `NODE-routes-into-the-tunnel` | pass: one route, and its next router is the other end of the tunnel |
 | `NODE-knows-the-neighbour` | pass: a fixed entry with the hardware address of the other end |
-| `NODE-knows-the-machine` | pass: the table of `vxlan1` has this hardware address with the other machine's address on the link. Permanent, static or dynamic, all are right |
+| `NODE-knows-the-machine` | pass: the table of `vxlan1` has this hardware address with the other machine's address on the link. Permanent, static or dynamic, all are right. Another port is not |
 | `NODE-has-any-route`, `NODE-has-a-fixed-neighbour`, `NODE-has-an-entry`, `NODE-sends-all-to-one` | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check:
@@ -367,7 +368,7 @@ Passed:
 >
 > What should I see?
 >
-> Each packet has two lines. The first one is the outer packet, from 192.168.10.1 to 192.168.10.2 or back, to port 4789. The second one is that of the containers, inside. And ping says *Frag needed*, with an MTU of 1450: the tunnel has less room than the link.
+> Each packet has two lines. The first one is the outer packet, from 192.168.10.1 to 192.168.10.2 or back, to port 4789. The second one is that of the containers, inside. And ping says *Frag needed*, or the second time *message too long*, with an MTU of 1450: the tunnel has less room than the link.
 
 Answer (shown after three wrong Checks):
 
@@ -536,6 +537,8 @@ Done: "Project done. You joined the containers of two machines with routes, with
 9. **The last question joins two observations:** the addresses on the link, and the largest packet. Choice C names the mistake that BGP carries the packets.
 10. **A route with *dev* alone is refused** in step 4, though chapter 24 writes the routes of its tunnels like that. With it, each container would need a neighbour entry and a line in the table of its own. The text asks for *via*.
 11. **The pings of web begin with step 3.** Linux limits its message *Destination Net Unreachable*, so in step 2 they would take away the learner's own.
+
+12. **A file for BIRD that the learner changed before step 5 stays** when the step begins, and a reload brings the form back. BIRD does not run in either case, and every hint fits both.
 
 ## Manuals panel for this project
 
