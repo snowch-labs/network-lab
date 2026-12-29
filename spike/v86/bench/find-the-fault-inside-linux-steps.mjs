@@ -123,5 +123,5 @@ export const sections = {
       ["workshop", "ip addr flush dev eth0; tc qdisc add dev eth0 root netem loss 100%"], ["desk", "ip link add link eth0 name eth0.20 type vlan id 20; ip addr add 10.30.20.1/24 dev eth0"], ["guest", "nft add table ip mine; nft add chain ip mine all '{ type filter hook output priority 0; policy drop; }'"]],
     ].flat().map(([host, command]) => [`on ${host} "${command.replace(/[$"`]/g, "\\$&")}"`]).concat([["sh /root/scn/practice-inside-linux/faults/as-planned.apply.sh", "applied"]], look(),
       [["on box ip netns; on box ip -o link; on desk ip -o link", /^(?![^]*(mine|a1|eth0\.20|mtu 1000))/]]),
-  "rebuild": [["lab-up practice-inside-linux last-years-key", "LAB-UP practice-inside-linux last-years-key"], ...look(data.faults.find(({key}) => key === "last-years-key").bad)],
+  "rebuild": [["lab-up practice-inside-linux last-years-key", "LAB-UP practice-inside-linux last-years-key"], ...look(data.faults.find(({key}) => key === "last-years-key").bad, {"r2-has-its-key": false})],
 };
