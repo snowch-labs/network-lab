@@ -491,4 +491,29 @@ A question for names from the neighbour's port 53 is remembered by the router fo
 
 ## What I verified
 
-VERIFIED
+In the course's own guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), the machine of the site as it is. This runs every
+command below, takes the checks and the hints from the page's own `project-steps.mjs`, and compares what the page says:
+
+```sh
+node bench/first-network.mjs --steps ./home-router-steps.mjs
+```
+
+It has 28 sections with 103 Checks, and each gave the expected answer. The answer that the page shows after three wrong Checks passes in every step.
+
+- **Step 1** Accepted: the four commands in another order, the setting through its file, `0.0.0.0/0` in place of *default*. Refused: an address on the wrong side, `/16`, two addresses, the neighbour as the gateway, no forwarding.
+- **Step 2** Accepted: the printer by its hardware address or by its name, with or without a name and a time without end; two files in place of one; lines that name the router as gateway and server; the printer asking first. Refused: an address typed on either
+  host; another range; a second range for the printer alone; a wrong hardware address, also the laptop's; another gateway; the printer's line taken away after the printer got its address. Two lines for 192.168.8.20 stop dnsmasq with *duplicate dhcp-host IP address*.
+- **Step 3** Accepted: `host-record`, `address=/…/` and `/etc/hosts` for the printer; `server` for all names, or for those that end in *test*. Refused: *www.news.test* typed into the settings; two addresses for the printer; the lines of step 2 lost with one `>`; the provider's server handed out to the
+  laptop; the router as its own server.
+- **Step 4** Accepted: `masquerade` or `snat to` for `eth1`, and a rule for the addresses of the house. Refused: a rule for `eth0`, for every interface, for one host, for one port and for one address outside.
+- **Step 5** At first, the neighbour gets both pages, and a reply from the printer. Accepted: the four rules; one rule that drops what is *new*; everything but the house and the replies; `!= { established, related }`. Refused: a drop without a rule for replies, or above it; a drop for the house or for `lo`; *established* without *related*, in either
+  list; one list only; single ports; single addresses; port 53 or 80 of a sender; one protocol of the provider; the table deleted.
+- **The build** takes 19 seconds for the start of step 1, and 26 for that of step 5, on this computer. With all of it running, `free` shows 20 of 95 MB available.
+- **The page.** `tests/home-router-browser.cjs` does all five steps at 390 px light and 1200 px dark, also with the browser's processor at a third of its speed and the test of the small office beside it.
+
+**The manual page.** dnsmasq(8) in the course's own set says of the setting: "This allows a machine with a particular hardware address to be always allocated the same hostname, IP address and lease time."
+
+**Not verified**
+
+- That many boxes of providers run Linux, and which programs OpenWrt uses, are common knowledge, not measurements. The page has no link to OpenWrt.
+- Nothing was run on a real phone. No learner has tried the text.
