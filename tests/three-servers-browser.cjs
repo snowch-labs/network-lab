@@ -139,7 +139,8 @@ async function project(browser, label, log) {
   await press(/BIRD does not run on web1 yet/, 'step 3: BIRD does not run');
   for (const web of WEB) await run(web, 'bird');
   await page.waitForTimeout(10_000 * SLOW);
-  await press(/it uses only one of them/, 'step 3: one way only');
+  // This is the third wrong Check, so the hint names the file.
+  await press(/The word has to be on, in small letters/, 'step 3: one way only');
   await run('router', 'sed -i s/off/on/ /etc/bird/ways.conf');
   await press(/BIRD reads a file only when you tell it to/, 'step 3: the file is changed, and BIRD does not know');
   await run('router', 'birdc configure', /Reconfigur/);
