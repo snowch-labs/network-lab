@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>24.2 What the provider can read · Chapter 24 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=07864f338484">
+<link rel="stylesheet" href="../../shell/app-status.css?v=07864f338484">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=07864f338484">
+<link rel="stylesheet" href="../../network-lab.css?v=07864f338484">
+<script src="../../theme.js?v=07864f338484"></script>
+<script src="../machine/libv86.js?v=07864f338484"></script>
+<script type="module" src="lesson.mjs?v=07864f338484"></script>
+<script type="module" src="../../app.mjs?v=07864f338484"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tunnels/">Chapter 24: Tunnels</a> <span>Lesson 2 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tunnels-2">
+<h1 aria-describedby="lesson-place">24.2 What the provider can read</h1>
+<div class="intro">
+<p>The two offices of 24.1 have a new tunnel, made with <strong>WireGuard</strong>. Nobody on the way should be able to read what goes through it, so WireGuard encrypts it. For that, each router has two keys:</p><ul>
+<li>a <strong>private key</strong>, which never leaves the router</li>
+<li>a <strong>public key</strong>, which is made from the private one, and which everybody may see</li>
+</ul><p>r1 knows the public key of r2, and r2 knows that of r1. With these keys the two routers prove who they are, and only they can read what goes through the tunnel.</p><p>The pc pings the server every two seconds again, and isp watches.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two offices, and the provider between them</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 264" role="img" aria-label="A line of five. The pc in the north has 10.0.1.10. r1 has 10.0.1.1 in the north, and 203.0.113.2 on the line to isp. isp has 203.0.113.1 there, and 198.51.100.1 on the line to r2. r2 has 198.51.100.2 there, and 10.0.2.1 in the south. The server in the south has 10.0.2.20."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><line class="net-wire" x1="252" y1="180" x2="308" y2="180"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">203.0.113.2</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">isp</text><text class="net-addr" x="354" y="88" text-anchor="middle">203.0.113.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">198.51.100.1</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">r2</text><text class="net-addr" x="354" y="224" text-anchor="middle">198.51.100.2</text><text class="net-addr" x="354" y="244" text-anchor="middle">10.0.2.1</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">server</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.0.2.20</text><text class="net-label" x="132" y="34" text-anchor="middle">north</text><text class="net-label" x="280" y="34" text-anchor="middle">line</text><text class="net-label" x="346" y="142" text-anchor="end">line</text><text class="net-label" x="280" y="170" text-anchor="middle">south</text></svg>
+<pre class="net-command code-form"><span class="net-on">on isp:</span> tcpdump -n -c 2 ip</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does isp see of a ping?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">IP 203.0.113.2 &gt; 198.51.100.2: … IP 10.0.1.10 &gt; 10.0.2.20: encrypted, length 64</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">IP 203.0.113.2.51820 &gt; 198.51.100.2.51820: UDP, length 128</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">IP 10.0.1.10 &gt; 10.0.2.20: encrypted, length 64</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> WireGuard encrypts the whole inner packet, with its addresses. isp sees only that r1 sends something to r2.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> WireGuard encrypts the whole inner packet, with its addresses. isp sees only that r1 sends something to r2.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> isp has no route to 10.0.2.20, so the packet needs outer addresses here too. And WireGuard encrypts the whole inner packet, with its addresses.</template>
+<template data-feedback=""><strong>The answer is B.</strong> WireGuard encrypts the whole inner packet, with its addresses. isp sees only that r1 sends something to r2.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on isp, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+08:31:15.654499 IP 203.0.113.2.51820 &gt; 198.51.100.2.51820: UDP, length 128
+08:31:15.657000 IP 198.51.100.2.51820 &gt; 203.0.113.2.51820: UDP, length 128
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel</pre><h3>The outer packet is an ordinary UDP message</h3><p>From port 51820 of r1 to port 51820 of r2. Nobody on the way can read its content. The provider still learns something: which two routers talk, when, and how much.</p><p>If your run shows the lengths 148 and 92, you have met the <strong>handshake</strong>. In it, the two routers prove who they are and agree on a key for the next minutes. They do it again every two minutes while there is something to send.</p><h3>To see a WireGuard tunnel</h3><p>On r1:</p><pre class="code-block code-form">wg show</pre><pre class="output output-fixed">interface: wg0
+  public key: dWg2k6qm4GFcckFc0jiIUsMzvij92uBnHWl0/sR8ZwY=
+  private key: (hidden)
+  listening port: 51820
+
+peer: eviuLM04IIWQDfL/A41gp6RAhe9gCBEclWPBtVepOWg=
+  endpoint: 198.51.100.2:51820
+  allowed ips: 10.0.2.0/24
+  latest handshake: 2 seconds ago
+  transfer: 532 B received, 476 B sent</pre><p>The first part is about r1 itself. Then comes a part for each <strong>peer</strong>, a router or host at the other end:</p><div class="table-box"><table>
+<thead><tr><th>Line</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>peer</td><td>The public key of the other end. It is the peer's name here</td></tr>
+<tr><td>endpoint</td><td>The address and port where the encrypted packets go</td></tr>
+<tr><td>allowed ips</td><td>The addresses that this peer may have inside the tunnel</td></tr>
+<tr><td>latest handshake</td><td>When the two last agreed on a key. Without this line, they never have</td></tr>
+<tr><td>transfer</td><td>How many bytes came and went. <em>B</em> is bytes, <em>KiB</em> is 1024 bytes</td></tr>
+</tbody>
+</table></div><h3>The line <em>allowed ips</em> works in both directions</h3><p>When r1 sends a packet into <code>wg0</code>, it goes to the peer that may have its destination address. When a packet comes out of the tunnel, its sender has to be an address that the peer may have. Otherwise WireGuard drops it.</p><h3>To make such a tunnel</h3><p>r1 first needs its keys. The first command makes a private key and writes it into a file. The second one reads the file and prints the public key, for the other side:</p><pre class="code-block code-form">wg genkey &gt; /etc/wireguard/private.key</pre><pre class="code-block code-form">wg pubkey &lt; /etc/wireguard/private.key</pre><p>Then come the interface and its key, the peer, and the route:</p><pre class="code-block code-form">ip link add wg0 type wireguard</pre><pre class="code-block code-form">wg set wg0 private-key /etc/wireguard/private.key listen-port 51820</pre><pre class="code-block code-form">wg set wg0 peer KEY endpoint 198.51.100.2:51820 allowed-ips 10.0.2.0/24</pre><pre class="code-block code-form">ip link set wg0 up</pre><pre class="code-block code-form">ip route add 10.0.2.0/24 dev wg0</pre><p><strong>VPN</strong> means <em>virtual private network</em>: a private network over lines that others can watch. WireGuard is one way to make one.</p><h3>Watch for</h3><p>WireGuard says nothing to a stranger. When a key is wrong, no error comes back, and the other side looks as if it were off. The sign is a missing handshake.</p>
+<p class="takeaway"><strong>Remember:</strong> WireGuard encrypts the whole inner packet, and its list of allowed addresses says which packets a peer may get and send.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt>private key: (hidden)</dt><dd>wg does not show it, so that nobody near you can read it.</dd>
+<dt>link-type RAW (Raw IP)</dt><dd>tcpdump on <code>wg0</code> prints this. This tunnel carries bare packets, without the frames of Ethernet.</dd>
+<dt>length 128</dt><dd>The ping has 84 bytes. WireGuard rounds this up to 96, and adds 32 of its own.</dd>
+<dt>mtu 1420</dt><dd><em>ip link</em> shows this for <code>wg0</code>. The rest is for the outer headers.</dd>
+<dt>link/none</dt><dd><em>ip link</em> shows this too. The interface has no hardware address.</dd>
+<dt>Required key not available</dt><dd>ping says this on the router itself, when no peer may have the address.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On r1, look at the tunnel. How long ago was the last handshake?<pre class="code-block code-form">wg show</pre></li>
+<li>On r1, watch the tunnel's own interface. What can you read here, before it is encrypted?<pre class="code-block code-form">tcpdump -n -i wg0 -c 2</pre></li>
+<li>On r2, look at the same tunnel from the other end. Which key is now the one of the peer?<pre class="code-block code-form">wg show</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 384" role="img" aria-label="The pc in the town hall has 10.7.1.10. r1 has 10.7.1.1 there, and 203.0.113.7 on the line to isp. isp has 203.0.113.1 there, and 198.51.100.1 on the line to r2. r2 has 198.51.100.80 there, 10.7.2.1 in the office and 10.7.3.1 in the archive. The server in the office has 10.7.2.20. store in the archive has 10.7.3.30."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><line class="net-wire" x1="252" y1="180" x2="308" y2="180"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">203.0.113.7</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">isp</text><text class="net-addr" x="354" y="88" text-anchor="middle">203.0.113.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">198.51.100.1</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">r2</text><text class="net-addr" x="354" y="224" text-anchor="middle">198.51.100.80</text><text class="net-addr" x="354" y="244" text-anchor="middle">10.7.2.1</text><text class="net-addr" x="354" y="264" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">server</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.7.2.20</text><rect class="net-box" x="308" y="300" width="92" height="40" rx="8"/><text class="net-name" x="354" y="326" text-anchor="middle">store</text><text class="net-addr" x="354" y="364" text-anchor="middle">10.7.3.30</text><text class="net-label" x="132" y="34" text-anchor="middle">hall</text><text class="net-label" x="280" y="34" text-anchor="middle">line</text><text class="net-label" x="346" y="142" text-anchor="end">line</text><text class="net-label" x="280" y="170" text-anchor="middle">office</text><line class="net-wire" x1="354" y1="270" x2="354" y2="300"/><text class="net-label" x="346" y="290" text-anchor="end">archive</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A town hall has a WireGuard tunnel to its second building. Two networks are there: the office, and since this week the archive. The pc in the hall gets replies from the server in the office, and none from store, the host of the archive.</p><p><strong>Should work:</strong> the pc gets replies from 10.7.2.20 and from 10.7.3.30. r1 takes nothing else from r2.</p>
+<ol class="step-how">
+<li>Ping both hosts from the pc. Who sends the message?<pre class="code-block code-form">ping -c 1 10.7.2.20</pre><pre class="code-block code-form">ping -c 1 10.7.3.30</pre></li>
+<li>On that router, look at the routes, and at the tunnel:<pre class="code-block code-form">ip route</pre><pre class="code-block code-form">wg show</pre></li>
+<li>Mend the tunnel there. The command names the peer by its public key. Tap it below the terminal, and add the rest:<pre class="code-block code-form">wg set wg0 peer KEY allowed-ips NETWORK,NETWORK</pre><p>This list takes the place of the old one. There is a comma between the networks, and no space.</p></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 24.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/tunnels/">Back to Chapter 24</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tcpdump.8","anchor":"options","note":"Prints packets as they pass. -c ends it after so many, and -i names an interface."},{"page":"wg.8","note":"wg show lists the WireGuard tunnels of this host, and wg set changes one."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../24-1/">24.1 Two offices and a provider</a><a rel="next" href="../24-3/">24.3 One network in two buildings</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
