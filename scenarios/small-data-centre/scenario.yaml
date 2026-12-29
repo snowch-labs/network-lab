@@ -235,6 +235,33 @@ hosts:
           cd /etc/bird && mkdir -p /run/bird && cp bird.conf /run/bird/all || exit 1
           sed '/^protocol bgp leaf2/,/^}/d' /run/bird/all > bird.conf; bird; code=$?
           cat /run/bird/all > bird.conf; exit $code
+      /etc/lab/old/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as leaf1.conf.
+          router id 10.255.6.101;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          protocol device { scan time 1; }
+          protocol kernel {
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp leaf1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf1.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+          protocol bgp leaf2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf2.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
       /etc/lab/old/leaf1.conf:
         content: |
           local as 65100;

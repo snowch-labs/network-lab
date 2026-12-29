@@ -27,8 +27,8 @@ class Said extends RegExp {
 const check = (n, want = true, tries = 1) => { const {first = [], checks, hintChecks = []} = steps[n - 1]; return [`LAB_TIMEOUT_SCALE=2 lab-check ${[...first, ...checks, ...hintChecks].join(" ")}`, new Said(n, want, tries)]; };
 const on = (host, command, want) => [`on ${host} "${command}"`, want];
 const quiet = (host, ...commands) => on(host, commands.join("; ") + " >/dev/null 2>&1; true", /^$/);
-// The commands of the page's answer to a step, on each host, up to the sentence that begins with If. Again says whether BIRD runs already.
-const blocks = n => [...steps[n - 1].answer.split(/<p>If /)[0].matchAll(/On (\w+)(?:, and then on (\w+))?:<\/p><pre[^>]*>([^<]*)<\/pre>/g)].flatMap(([, a, b, lines]) => [a, b].filter(Boolean).map(host => quiet(host, ...lines.split("\n"))));
+// The commands of the page's answer to a step, on each host, up to the sentence that begins with If you or If BIRD.
+const blocks = n => [...steps[n - 1].answer.split(/<p>If you |<p>If BIRD /)[0].matchAll(/On (\w+)(?:, and then on (\w+))?:<\/p><pre[^>]*>([^<]*)<\/pre>/g)].flatMap(([, a, b, lines]) => [a, b].filter(Boolean).map(host => quiet(host, ...lines.split("\n"))));
 const answer = n => { const list = blocks(n); if (!list.length) throw new Error(`No answer in step ${n}`); return list; };
 const AT = {1: "", 2: "done-1 begin-2", 3: "done-1 begin-2 done-2", 4: "done-1 begin-2 done-2 done-3", 5: "done-1 begin-2 done-2 done-3 done-4 begin-5"};
 const start = n => [`lab-up small-data-centre ${AT[n]}`, `LAB-UP small-data-centre ${AT[n]}`.trim()];
@@ -84,7 +84,7 @@ export const sections = {
     ["on leaf2 sh /etc/rack/tunnel 30 10.6.12.2"], check(2, "does not begin at the right address"), check(2, "has to begin at 10.255.6.2", 3),
     ["on leaf2 sh /etc/rack/tunnel 30 10.255.6.2"], check(2, "still has a word in capitals"),
     sed("leaf2", "s/VNI/30/", "shop.conf"), sed("leaf2", "s/TARGET/20/", "shop.conf"), ...configure("leaf2"), wait(2), check(2, "does not say the same as the one on leaf1"),
-    sed("leaf2", "s/20)/30)/", "shop.conf"), check(2, "do not know each other"),
+    sed("leaf2", "s/20/30/", "shop.conf"), check(2, "do not know each other"),
     ...configure("leaf2"), check(2), ["on web1 ping -c 2 10.6.5.12", "2 received"], ["on spine1 ip route", /^(?![^]*10\.6\.5)/], ["on leaf1 bridge fdb show dev vxlan0", /00:00:00:00:00:00 dst 10\.255\.6\.2 self extern_learn permanent/],
   ],
   "2 answer, and what must stay": [
@@ -92,7 +92,7 @@ export const sections = {
     // Something else that was right.
     quiet("leaf2", "ip link set eth0 nomaster"), check(2, "On leaf2, an address, an interface or a route"), quiet("leaf2", "ip link set eth0 master br0"), check(2),
     quiet("web2", "ip addr add 10.6.5.13/24 dev eth0"), check(2, "On web2, an address"), quiet("web2", "ip addr del 10.6.5.13/24 dev eth0"),
-    sed("leaf1", "s/30)/20)/", "shop.conf"), check(2, "The tunnel on leaf1, or its file about the shop"), sed("leaf1", "s/20)/30)/", "shop.conf"), quiet("leaf2", "pkill bird"), check(2, "BIRD does not run on leaf2"), quiet("leaf2", "bird"), wait(6), check(2),
+    sed("leaf1", "2s/30/20/", "shop.conf"), check(2, "The tunnel on leaf1, or its file about the shop"), sed("leaf1", "s/20/30/", "shop.conf"), quiet("leaf2", "pkill bird"), check(2, "BIRD does not run on leaf2"), quiet("leaf2", "bird"), wait(6), check(2),
   ],
   "2 other ways": [
     // The file first and the tunnel after it. A tunnel by hand, without the file. One with remote, which needs no BGP.
@@ -114,8 +114,8 @@ export const sections = {
     quiet("leaf1", "ip route add 10.6.50.1 via 10.6.5.11", "ip route add 10.6.50.1 via 10.6.5.12 metric 3"), check(3, "exactly one route to 10.6.50.1"), quiet("leaf1", "ip route del 10.6.50.1", "ip route del 10.6.50.1"),
     ...answer(3), check(3), [VISITORS, /^\s*\d+ web1\n\s*\d+ web2$/], ["on leaf1 ip route show 10.6.50.1", /nexthop via 10\.6\.5\.11 dev br0 weight 1 *\n\s+nexthop via 10\.6\.5\.12 dev br0 weight 3/],
     // Other right ways: the same shares in other numbers and order, and the way three times.
-    quiet("leaf1", "ip route replace 10.6.50.1/32 nexthop via 10.6.5.12 dev br0 weight 30 nexthop via 10.6.5.11 dev br0 weight 10"), check(3),
-    quiet("leaf1", "ip route del 10.6.50.1", "ip route add 10.6.50.1 nexthop via 10.6.5.11 nexthop via 10.6.5.12 nexthop via 10.6.5.12 nexthop via 10.6.5.12"), check(3),
+    quiet("leaf1", "ip route replace 10.6.50.1/32 nexthop via 10.6.5.12 dev br0 weight 30 nexthop via 10.6.5.11 dev br0 weight 10"), check(3), [VISITORS, /^\s*\d+ web1\n\s*\d+ web2$/],
+    quiet("leaf1", "ip route del 10.6.50.1", "ip route add 10.6.50.1 nexthop via 10.6.5.11 nexthop via 10.6.5.12 nexthop via 10.6.5.12 nexthop via 10.6.5.12"), check(3), [VISITORS, /^\s*\d+ web1\n\s*\d+ web2$/],
     // The shop's address given to leaf1, a second page server gone, the tunnel gone.
     quiet("leaf1", "ip addr add 10.6.50.1/32 dev lo"), check(3, "On leaf1, an address"), quiet("leaf1", "ip addr del 10.6.50.1/32 dev lo"), quiet("web1", "pkill httpd"), check(3, "On web1, an address, a route or the web server"), quiet("web1", "httpd -h /srv/www"), check(3),
     quiet("leaf2", "ip link set vxlan0 down"), check(3, "The tunnel on leaf2 is not as it was after step 2"),
@@ -146,6 +146,12 @@ export const sections = {
     start(4), on("leaf1", `echo default bgp_local_pref 50\\; >> ${BIRD}spine1.conf; birdc configure`, /Reconfigur/), on("leaf2", `echo default bgp_local_pref 50\\; >> ${BIRD}spine1.conf; birdc configure`, /Reconfigur/), check(4),
     // This way still serves when spine1 is the only spine.
     fault("begin-5"), ...answer(5), check(5),
+  ],
+  "4 more on spine1": [
+    // The news about hosts stopped too, in BIRD's own file on spine1. The new machine has the old copy of that file.
+    start(4), quiet("spine1", `sed -i 's/evpn { import all; export all;/evpn { import all; export none;/' ${BIRD}bird.conf`, `sed -i 5s/all/none/ ${BIRD}leaf1.conf ${BIRD}leaf2.conf`), ...configure("spine1"), wait(1), check(4),
+    fault("begin-5"), ...answer(5), check(5),
+    sed("spine1", "4s/all/none/", "leaf2.conf"), ...configure("spine1"), wait(1), check(5, "does not tell leaf1 the way to leaf2"),
   ],
   "4 filters, and too much": [
     start(4), quiet("spine1", `sed -i '5s/export all/export filter { reject; }/' ${BIRD}leaf1.conf ${BIRD}leaf2.conf`), ...configure("spine1"), check(4),

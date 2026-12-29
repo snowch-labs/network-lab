@@ -73,13 +73,13 @@ mountProject({
         return `<p>All the numbers are right, but a leaf does not have two ways to the other one yet. ${AGAIN}</p>`;
       },
       passed: '<p><strong>Step 1 is done.</strong> Rack 2 is a part of the fabric. On leaf1, nobody had to change anything.</p><p>With the number of leaf1 on leaf2, all sessions would be up too. But a router refuses news that has its own number in the path, so the two leaves would never hear of each other.</p>',
-      answer: `<p>leaf2 can have any number from 65002 to 65099. Here it is 65002. On leaf2:</p>${block('sed -i s/MY-AS/65002/ /etc/bird/spine*.conf\nsed -i s/THEIR-AS/65100/ /etc/bird/spine*.conf\nbird')}<p>On spine1, and then on spine2:</p>${block('sed -i s/THEIR-AS/65002/ /etc/bird/leaf2.conf\nbirdc configure')}<p>If BIRD runs on leaf2 already, use <em>birdc configure</em> there too.</p>`,
+      answer: `<p>leaf2 can have any number from 65002 to 65099. Here it is 65002. On leaf2:</p>${block('sed -i s/MY-AS/65002/ /etc/bird/spine*.conf\nsed -i s/THEIR-AS/65100/ /etc/bird/spine*.conf\nbird')}<p>On spine1, and then on spine2:</p>${block('sed -i s/THEIR-AS/65002/ /etc/bird/leaf2.conf\nbirdc configure')}<p>If you have changed one of these files before, choose <strong>Reset network</strong> first.</p>`,
     },
     {
       begin: 'begin-2', start: TO_2,
       hosts: ['web1', 'leaf1', 'leaf2', 'web2'], chips: ['ping -c 2 10.6.5.12', 'bridge fdb show dev vxlan0'],
-      checks: [...asItWas([...SPINES, ...LEAVES]), ...each('has-both-ways', LEAVES), ...STRETCHED, 'web1-reaches-web2', 'every-visitor-gets-a-page'],
-      hintChecks: [...each('runs-bird', LEAVES), ...each('files-are-whole', LEAVES), 'leaf1-shop-file-is-right', 'leaf2-has-a-tunnel', 'leaf2-tunnel-has-the-number', 'leaf2-tunnel-begins-at-lo', 'leaf2-shop-form-is-filled', 'leaf2-shop-file-is-right'],
+      checks: [...asItWas([...SPINES, ...LEAVES]), ...each('has-both-ways', LEAVES), ...STRETCHED, 'leaf1-shop-file-is-right', 'web1-reaches-web2', 'every-visitor-gets-a-page'],
+      hintChecks: [...each('runs-bird', LEAVES), ...each('files-are-whole', LEAVES), 'leaf2-has-a-tunnel', 'leaf2-tunnel-has-the-number', 'leaf2-tunnel-begins-at-lo', 'leaf2-shop-form-is-filled', 'leaf2-shop-file-is-right'],
       hint(ok, wrong) {
         const before = changed(ok, [...SPINES, ...LEAVES]);
         if (before) return before;
@@ -98,8 +98,8 @@ mountProject({
         if (LEAVES.some(leaf => !ok[`${leaf}-has-both-ways`])) return `<p>The leaves do not have two ways to each other any more. ${AGAIN}</p>`;
         return `<p>Everything on leaf2 is right. But web1 gets no reply yet, or a visitor gets no page. ${AGAIN}</p>`;
       },
-      passed: '<p><strong>Step 2 is done.</strong> web1 and web2 are in one network, although two leaves and a spine stand between them. The spines know nothing of 10.6.5.0/24. They only pass packets on from leaf to leaf.</p>',
-      answer: `<p>The number of the network is 30, twice. On leaf2:</p>${block('sh /etc/rack/tunnel 30 10.255.6.2\nsed -i s/VNI/30/ /etc/bird/shop.conf\nsed -i s/TARGET/30/ /etc/bird/shop.conf\nbirdc configure')}<p>If the file has another number in the place of one of the words, put this number after the <em>s/</em>. If that is not enough, use this too:</p>${block('birdc restart shop')}`,
+      passed: '<p><strong>Step 2 is done.</strong> web1 and web2 are in one network, although two leaves and a spine stand between them. The spines have no route to 10.6.5.0/24. They pass on the news of the leaves, and the packets from leaf to leaf.</p>',
+      answer: `<p>The number of the network is 30, twice. On leaf2:</p>${block('sh /etc/rack/tunnel 30 10.255.6.2\nsed -i s/VNI/30/ /etc/bird/shop.conf\nsed -i s/TARGET/30/ /etc/bird/shop.conf\nbirdc configure')}<p>If you have changed the file before, choose <strong>Reset network</strong> first.</p>`,
     },
     {
       start: TO_3,
@@ -131,7 +131,7 @@ mountProject({
       hint(ok, wrong) {
         const before = changed(ok, [...SPINES, ...LEAVES]) ?? torn(ok);
         if (before) return before;
-        if (!ok['spine1-runs-bird']) return `<p>BIRD does not run on spine1 any more, and its routes went with it. A packet that comes to spine1 now is lost. Start BIRD there again, and stop only the use of spine1:</p>${block('bird')}`;
+        if (!ok['spine1-runs-bird']) return `<p>BIRD does not run on spine1 any more, and its routes went with it. A packet that comes to spine1 now is lost. Start BIRD there again:</p>${block('bird')}<p>Then find a way in which BIRD goes on running, and the leaves still do not use spine1.</p>`;
         const stopped = bird(ok, [...SPINES, ...LEAVES]);
         if (stopped) return stopped;
         const silent = LEAVES.find(leaf => !ok[`spine1-waits-for-${leaf}`]);
@@ -168,7 +168,7 @@ mountProject({
         if (!ok['spine1-waits-for-leaf1']) return `<p>spine1 has no session with leaf1 any more. It had one at the start of this step. ${AGAIN}</p>`;
         if (!ok['spine1-waits-for-leaf2']) return `<p>spine1 has no session with leaf2 yet. Compare the number in the file on spine1 with the one that leaf2 has for itself.</p>${reread('spine1')}`;
         const mute = LEAVES.find(leaf => !ok[`spine1-tells-${leaf}`]), deaf = LEAVES.find(leaf => !ok[`${leaf}-hears-from-spine1`]);
-        if (mute) return `<p>spine1 has a session with both leaves. But it does not tell ${mute} the way to ${other(mute)}. Either the file on spine1 about ${mute} does not let it out, or ${other(mute)} keeps its own address from spine1. spine1 has to be in full use now.</p>`;
+        if (mute) return `<p>spine1 has a session with both leaves. But it does not tell ${mute} the way to ${other(mute)}. Look at <em>import</em> and <em>export</em> in both files on spine1, and in the file about spine1 on ${other(mute)}. spine1 has to be in full use now.</p>`;
         if (deaf) return `<p>spine1 tells ${deaf} the way, but BIRD on ${deaf} does not take it. In step 4 you took spine1 out of use. On ${deaf}, that is still so: look at its file about spine1. Then let BIRD read it with <em>birdc configure</em>.</p>`;
         const lost = apart(ok);
         if (lost) return lost;
@@ -184,8 +184,8 @@ mountProject({
         answer: '<p>It is B. Every page that came was from web1. web1 is in rack 1, behind leaf1, where the visitors come in. So no spine is on this way.</p>',
         right: '<p><strong>Right.</strong> web1 is behind leaf1, where the visitors come in. Only the way to web2 leads through a spine.</p>',
       },
-      passed: '<p><strong>Step 5 is done.</strong> The shop works, with one spine. When spine2 is back, each leaf uses both again, and nobody has to change anything for it.</p><p>spine1 was on, and still not ready. Nobody noticed, because spine2 did all the work. So after a repair, compare the sessions and the routes with those from before, while the other spine still works.</p>',
-      answer: `<p>spine1 does not know the number of leaf2. If leaf2 has 65002, use this on spine1:</p>${block('sed -i s/THEIR-AS/65002/ /etc/bird/leaf2.conf\nbirdc configure')}<p>If leaf2 has another number, take that one. This shows it on leaf2:</p>${block('cat /etc/bird/spine1.conf')}<p>If you changed a file on a leaf in step 4, change it back there too. Or choose <strong>Reset network</strong>: then leaf2 has 65002, and the leaves are as after step 3.</p>`,
+      passed: '<p><strong>Step 5 is done.</strong> The shop works, with one spine. When spine2 has power again, BGP brings it back into use by itself.</p><p>spine1 was on, and still not ready. Nobody noticed, because spine2 did all the work. So after a repair, compare the sessions and the routes with those from before, while the other spine still works.</p>',
+      answer: `<p>spine1 does not know the number of leaf2. leaf2 knows it. On leaf2:</p>${block('cat /etc/bird/spine1.conf')}<p>If it is not 65002, put yours in its place here. On spine1:</p>${block('sed -i s/THEIR-AS/65002/ /etc/bird/leaf2.conf\nbirdc configure')}<p>If you have changed this file before, or a file on a leaf in step 4, choose <strong>Reset network</strong> first. Then leaf2 has 65002, and the leaves are as after step 3.</p>`,
     },
   ],
 });
