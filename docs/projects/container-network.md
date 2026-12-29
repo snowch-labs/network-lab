@@ -90,7 +90,7 @@ Hints after a wrong Check:
 | `switch-is-there` fails | There is no switch on box yet. |
 | `web-is-there` fails | There is no namespace with the name web yet. |
 | `switch-has-its-address` fails, `address-is-elsewhere` passes | box has 172.18.0.1, but not as an address of the switch with `/24`. Look at `ip addr`: on which interface is it, and with which prefix? Take it away there, and give it to the switch. |
-| `switch-has-its-address` fails | box is not on the network of the containers yet. It joins when its switch has the address 172.18.0.1, with `/24`. |
+| `switch-has-its-address` fails | box is not on the network of the containers. It joins when its switch has the address 172.18.0.1, with `/24`. |
 | `web-has-an-end` fails | web has only its loopback. It needs one end of a cable. |
 | `web-is-plugged-in` fails | web has an end of a cable, but the other end is not in a switch on box. `bridge link` lists the ends that are. |
 | `web-has-any-address` fails | web is plugged in, but the end of the cable in web has no address yet. |
@@ -194,7 +194,8 @@ Closed hints:
 | The hint checks of step 1 for each of the three, and `box-knows-db`, `web-has-a-list` | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check. The rows of step 1 come first, for web, db and mail in turn, with these differences: when a part of web or of the switch is
-missing, the hint adds that it was right after step 1, and when nothing of db is there, the hint names the file. Then:
+missing, the hint adds that it was right after step 1, and when nothing of db is there, the hint names the file. When nothing at all is there: "Nothing of step 1 is there any more. Choose **Reset network**." The row for
+`addresses-differ` stands before that for `HOST-reaches-box`. Then:
 
 | Result | Hint |
 |---|---|
@@ -210,7 +211,7 @@ there, all containers find each other by name. For this, Docker has a small name
 
 Answer:
 
-> On box, with the names and addresses of the last answer:
+> On box, with the name of your switch in place of br0. If web already has one of these addresses, choose another free one:
 >
 > ```sh
 > sh /lab/run.sh db 172.18.0.3 br0
@@ -223,6 +224,8 @@ Answer:
 > mkdir /etc/netns/web
 > echo 172.18.0.3 db > /etc/netns/web/hosts
 > ```
+>
+> If db has another address, write that one.
 
 ---
 
@@ -328,7 +331,7 @@ Answer:
 
 Nothing changes when the step begins.
 
-Picture: that of step 3, with an arrow from the laptop to port 8080 of box. It does not show where the arrow goes on.
+Picture: that of step 3, with the words *port 8080* where the cable of the laptop meets box. It does not show where the packets go on.
 
 > web should now have a web page for visitors. The page is in the folder `/srv/web`. This starts a web server with it, at port 80 of the host or namespace where the command
 > runs. It goes on in the background:
@@ -384,7 +387,7 @@ Hints after a wrong Check:
 |---|---|
 | A check of step 3 fails | As in step 3. For the page of the laptop: HOST does not get the page of the laptop at port 80 any more, and it did after step 3. A new rule catches these packets, or the one in *postrouting* has changed. For forwarding: box does not pass packets on any more. It did after step 3. |
 | `only-web-gives-a-page` fails | A web server runs in the wrong place: on box itself, in db or in mail. Only web may have one. This stops all of them. Then start the one in web again: `pkill httpd` |
-| `web-gives-its-page` fails | web does not give the page at port 80. The program has to run in the namespace web, with the folder `/srv/web`. This shows whether a program listens there: `ip netns exec web ss -ltn` |
+| `web-gives-its-page` fails | web does not give the page at port 80. The program has to run in the namespace web, with the folder `/srv/web`. This shows whether a program listens there: `ip netns exec web ss -ltn` If one runs there with another folder, stop it first: `pkill httpd` |
 | `containers-get-port-8080` fails | When mail asks the laptop for the page at port 8080 of 192.0.2.50, it does not get it: your rule catches these packets too. Empty *prerouting*, and add a rule that is only for packets to 192.0.2.10, or for those that come in through `eth1`. |
 | `box-gets-port-8080` fails | When box asks the laptop for the page at port 8080 of 192.0.2.50, it does not get it: your rule in *output* catches these packets too. Empty this list, and add a rule that is only for packets to 192.0.2.10. |
 | `other-ports-stay-closed` fails | The laptop gets the page at a port that is not 8080. The rule in *prerouting* has to name port 8080, and no other. |
@@ -463,7 +466,7 @@ Hints after a wrong Check:
 | `box-gets-the-page` fails, `own-rule-names-db` and `own-rule-names-web` pass | As the first of these rows, for *output* |
 | `box-gets-the-page` fails, `own-rule-names-db` passes | The laptop gets the page again. box itself does not: its own rule, in *output*, still has the old address. |
 | `laptop-gets-the-page` or `box-gets-the-page` fails | As in step 4 |
-| `db-leads-to-web` passes | The page is back. But in web, the name db leads to web itself. The address in web's list of names is old too. |
+| `db-leads-to-web` passes | The page is back. But in web, the name db leads to web itself. The address in web's list of names is old too. Only one line there may have the name db. |
 | `web-knows-db` fails | The page is back. But in web, the name db does not lead to db. Compare the address in web's list of names with the one that db has. |
 | `only-web-knows-db` fails | Only web may know the name db, but box or mail knows it too. The list belongs to web alone. Put this right, or choose **Reset network**. |
 
