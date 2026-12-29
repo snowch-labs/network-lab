@@ -91,6 +91,11 @@ licences = (SITE / "lessons/machine/LICENCES-guest.txt").read_text()
 for row in (ROOT / "spike/v86/guest/packages.txt").read_text().splitlines():
     if row and not row.startswith("#") and "= {} {} (source package {} {}) =".format(*row.split()) not in licences:
         fail.append(f"lessons/machine/LICENCES-guest.txt does not have the copyright file of {row.split()[0]}")
+# The network that is up in the saved state stays in the machine, and the page never sends it. So a change of its
+# scenario needs a new machine: files.sha256 pins the compiled network that the state was saved with.
+start = re.search(r"start: '([a-z0-9-]+)'", (SITE / "lessons/machine/machine.mjs").read_text())[1]
+if f"  ../../networks/{start}.tar.gz\n" not in (SITE / "lessons/machine/files.sha256").read_text():
+    fail.append(f"lessons/machine/files.sha256 does not pin networks/{start}.tar.gz, the network of the saved state")
 # The size that the download shows is the size of its file.
 size = (SITE / "lessons/machine/lab.bin.gz").stat().st_size
 if f"bytes: {size}," not in (SITE / "lessons/machine/machine.mjs").read_text():

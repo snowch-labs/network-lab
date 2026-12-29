@@ -178,5 +178,6 @@ export function mountProject({id, name, machine, scenario, steps}) {
   // A first visit begins with the introduction, and a later one at the learner's step.
   list.open(String(at + 1), {scroll: at > 0});
   lab.ready().then(running => running && lab.useNetwork(network(at)));
+  lab.expect([network(at)]);
   lab.boot();
 }

@@ -4,7 +4,8 @@ and the shared shell copies.
     python3 -B build.py            # check the inputs, then build .work/web/network-lab
     python3 -B build.py preflight  # only check the inputs
     python3 -B build.py verify     # check the inputs and the built site again
-    python3 -B build.py seal       # after a change of site/: write the pins again
+    python3 -B build.py seal       # after a change of site/ or scenarios/: write the compiled networks
+                                   # (networks.mjs) and the pins again
 
 The build downloads nothing and changes nothing: it copies site/ byte for byte, and
 the manual set (manuals/: the pages, their search data, notices, licences and sources)
@@ -15,6 +16,7 @@ from pathlib import Path
 import hashlib
 import re
 import shutil
+import subprocess
 import sys
 
 SHARED = Path('.work/shared')
@@ -80,10 +82,22 @@ def input_digests():
     return {name: digest(path) for name, path in sorted(inputs().items())}
 
 
-def version():
-    """The version of the course's styles and scripts: twelve signs, the same for all of them."""
-    known = ''.join(f'{sha}  {name}\n' for name, sha in files(COURSE).items() if name.endswith(('.css', '.js', '.mjs')))
-    return hashlib.sha256(known.encode()).hexdigest()[:12]
+def versions():
+    """{page: the version of the styles and scripts that it can use}, twelve signs. A lesson's or a project's own
+    scripts count only for its own page, so a new chapter leaves the other pages as they are."""
+    scripts = {name: sha for name, sha in files(COURSE).items() if name.endswith(('.css', '.js', '.mjs'))}
+
+    def own(name):
+        """The lesson's or project's folder that a file is in, or None for one that all pages share."""
+        parts = Path(name).parts
+        return parts[:2] if len(parts) > 2 and parts[0] in ('lessons', 'projects') and parts[1] != 'machine' else None
+
+    marks = {}
+    for page in sorted(COURSE.rglob('*.html')):
+        folder = own(page.relative_to(COURSE).as_posix())
+        known = ''.join(f'{sha}  {name}\n' for name, sha in scripts.items() if own(name) in (None, folder))
+        marks[page] = hashlib.sha256(known.encode()).hexdigest()[:12]
+    return marks
 
 
 def with_version(text, mark):
@@ -95,8 +109,8 @@ def with_version(text, mark):
 
 def seal():
     """Write the pins again after a change of the course."""
-    mark = version()
-    for page in COURSE.rglob('*.html'):
+    subprocess.run(['node', 'networks.mjs'], check=True)
+    for page, mark in versions().items():
         page.write_text(with_version(page.read_text(), mark))
     Path('course.sha256').write_text(''.join(f'{sha}  {name}\n' for name, sha in input_digests().items()))
     shutil.rmtree('.work/web', ignore_errors=True)
@@ -136,7 +150,6 @@ def pins_spaces(path):
 
 def preflight():
     """The shared checkout is at REV and every input matches its reviewed pin."""
-    import subprocess
     rev = subprocess.check_output(['git', '-C', SHARED, 'rev-parse', 'HEAD'], text=True).strip()
     require(rev == REV, 'Unexpected shared revision')
     for path, sha in pins(Path('shared.sha256')).items():
@@ -145,8 +158,7 @@ def preflight():
     check_shell(pins(Path('shell.sha256')))
     require(Path('LICENSE').read_bytes() == (COURSE/'LICENSE.txt').read_bytes(), 'Shipped course licence differs from repository licence')
     check_machines()
-    mark = version()
-    for page in COURSE.rglob('*.html'):
+    for page, mark in versions().items():
         text = page.read_text()
         require(text == with_version(text, mark), f'{page} names another version of the styles and scripts. Run build.py seal')
     require(input_digests() == pins(Path('course.sha256')), 'Unreviewed course files. Run build.py seal and review the change')

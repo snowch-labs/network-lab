@@ -21,11 +21,11 @@ something about the work itself, add it here in the same pull request.
 - **`scenarios/`:** a network for each example and each fix step, in the shared format, which does not change.
 - **`spike/v86/bench/FOLDER-steps.mjs`:** every quoted command, run in the real guest, with what it must print; each fix, each wrong
   answer that a hint names, and other right answers; and the commands of the example and of Try it on the network to fix, which must not mend it.
-- **The pages:** `site/chapters/FOLDER/`, `site/lessons/N-M/` and `N-task/`, on `lesson-form.mjs`. `CHAPTER_TEXTS` and `STATUS` in
-  `contents.py`.
-- **`tests/chapterN-browser.cjs`:** every lesson and the task at 390 px light and 1200 px dark. CI runs each `tests/*-browser.cjs` in a
-  job of its own, so the workflow needs no change. Give the test a port that no other test has.
-- **The plan and the README:** the chapter is online, its new commands and what it relies on.
+- **The pages:** `site/chapters/FOLDER/`, `site/lessons/N-M/` and `N-task/`, on `lesson-form.mjs`. A `lesson.mjs` names its networks by
+  their scenarios, and that is all: `build.py seal` compiles them into `site/networks/`, and the page puts them into the machine.
+- **`tests/chapterN-browser.cjs`:** every lesson and the task at 390 px light and 1200 px dark. CI finds each `tests/*-browser.cjs` by
+  itself, so the workflow needs no change. The port of the test is 8160 + N for a chapter from 12 on, so that no two have the same.
+- **The plan:** the chapter's own section of `course-plan.md`: its new commands and what it relies on. The README, the home page and `contents.py` find the chapter by its files.
 
 ## Decide it yourself
 
@@ -59,34 +59,54 @@ something about the work itself, add it here in the same pull request.
 
 ## The guest and the machine
 
-- "Rebuilding the v86 image" in `spike/README.md`. Start `dockerd` first, and run `npm install` in `.work/shared/platform/scenario`. The build
-  takes about two minutes.
+- **Most chapters need no new machine.** The networks are not in it. Copy nothing and build nothing: the steps file runs on the site's own machine, with the
+  scenarios as they are now: `cd spike/v86`, `node bench/server.mjs web 8086 &`, `node bench/first-network.mjs --steps ./FOLDER-steps.mjs`. Do not run
+  `coursesnap.mjs`, and do not commit `lab.bin.gz`.
+- **A new machine is needed** for a new program, a new kernel module, or a change of `init-min`, `guest/lesson/` or `guest/etc/`, and when the scenario `first-loopback` changes,
+  because that network is up in the saved state. Such a pull request builds the machine from the newest main, so that no program of another chapter is lost, and
+  builds it again when another new machine reached main first. Say in the pull request's first line that it has one: two of them cannot be ready side by side.
+- To build it: "Rebuilding the v86 image" in `spike/README.md`. Start `dockerd` first. The build takes about two minutes.
 - **A new program goes into `/sw.img`:** add it to the list in `build-min.sh` that says `stow`. The guest's files are in its memory, and only that image is compressed. Look at
   `ldd` first: one library can be larger than the guest. Its settings that are the same in every lab go into `spike/v86/guest/etc/`.
 - The page's terminal has one line and no editor. A learner changes a file with `sed -i s/OLD/NEW/ FILE` (8.2) or `echo LINE > FILE` (8.3), without quotation marks, which are hard to type on a phone.
   The file has to be in a folder of `private_dirs`: `sed -i` cannot replace a file that is mounted by itself.
-- To try a scenario without a build, compile it and append it to `initrd-min.img` as a second cpio archive: Linux unpacks both. A steps
-  file can export `before`, and the bench then builds a network once for all its sections.
+- A steps file can export `before`, and the bench then builds a network once for all its sections.
 - **IPv6 in a scenario:** the shared format knows IPv4 only, and a service's variables take no colon. Give the host a file `/etc/lab/ipv6` and the service `ipv6`, as in `scenarios/ip6-*`: one line for each
   address, route or hardware address, and one for forwarding.
-- `lab.bin.gz` is 35 MB since chapter 8. Commit it once in a chapter, at the end. The site stays under 60 MB.
+- `lab.bin.gz` is 35 MB since chapter 8. A pull request with a new machine commits it once, at the end. The site stays under 60 MB.
 - `lab.bin.gz`, `files.sha256`, the size in `machine.mjs`, the build time in `NOTICE.txt`, `packages.txt` and `LICENCES-guest.txt` come from one build of the
-  newest main, with every scenario in it.
+  newest main. `coursesnap.mjs` prints the command for `files.sha256`.
 - Four emulators at once run at less than half speed. Long runs go in the background.
 - Playwright: `export NODE_PATH=$(npm root -g)`.
 
-## Two pull requests, and who merges
+## One pull request for each chapter, and who merges
 
-1. **The text:** document, scenarios, steps file, plan. No page goes online.
-2. **The pages:** pages, machine, browser test.
+A chapter is one pull request: document, scenarios, steps, pages and browser test, written and reviewed together. Several chapters can be written side by
+side. Open it with `gh api` (REST). It has a progress note in its body, kept up to date, so that another session can go on from it. After every
+change of `site/` or `scenarios/`: `python3 -B contents.py && python3 -B build.py seal`.
 
-Open them with `gh api` (REST). Each has a progress note in its body, kept up to date, so that another session can go on from it. After every
-change of `site/`: `python3 -B contents.py && python3 -B build.py seal`. When main moved, merge main into the branch, take main's side in
-`course.sha256`, `pages.sha256` and the `?v=` marks, and seal again.
+Change only the chapter's own files. A mend of `site/*.mjs`, the styles, the shell, `build.py`, `contents.py` or another chapter goes into a pull request of its own: it runs every test, and
+every other branch has to take it in. Chapters come online in any order. A chapter links to a later one only when that one is online.
+
+**When main moved:** commit, then `python3 -B merge_main.py`. It merges main, makes these files again, and commits:
+
+| File | Why two chapters both change it | What the script does |
+|---|---|---|
+| `course.sha256`, `pages.sha256` | Digests of the whole site | Takes main's, and `build.py seal` writes them again |
+| `site/index.html`, `site/course.json` | The list of chapters and their counts | Takes main's, and `contents.py` writes them again |
+| `site/networks/*.tar.gz` | Only when both changed one scenario | Takes main's, and `build.py seal` compiles them again |
+| `?v=` marks | Only when a shared script or style changed | Leaves them out of the merge, and `build.py seal` writes them again |
+
+What both sides wrote by hand it names, and leaves to you: resolve it, `git add`, `python3 -B merge_main.py --continue`. In `docs/course-plan.md` keep both
+chapters' changes. For `lessons/machine/`, `packages.txt` and the other files of a machine, take main's side and build the machine again. The digest files always conflict, on purpose: a chapter that is merged was
+tested with everything that is on main.
+
+**CI** runs the chapter's own browser test and one other chapter's, or all of them when something shared changed. The run's summary says which, and why. Main then deploys the
+tested site without testing it again.
 
 A pull request is ready when:
 
-- `build.py` preflight, build and verify, `tests/site_test.py`, `manuals/check.py` and the course-style check pass;
+- `build.py` preflight, build and verify, `node networks.mjs --check`, `tests/site_test.py`, `manuals/check.py` and the course-style check pass;
 - the steps file and the chapter's browser test pass, and you have looked at the screenshots;
 - a separate reviewer agent, which did not write the chapter, has read it and approves after its findings are mended;
 - CI is green at its head.

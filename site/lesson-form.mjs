@@ -174,6 +174,7 @@ export function mountTask({id, name, machine, fix, question}) {
   if (question) mountQuestion(record, save, question, show);
   show();
   lab.ready().then(running => running && lab.useNetwork(fix.network));
+  lab.expect([fix.network]);
   lab.boot();
 }
 
@@ -353,5 +354,6 @@ export function mountLesson({id, name, machine, right, example, fix, noun = 'hos
   steps.open(['read', 'run', 'why', 'fix'].includes(record.step) ? record.step : 'read');
   // The network of the step that is open is ready before the learner needs it.
   lab.ready().then(running => running && lab.useNetwork(record.step === 'fix' ? fix.network : example.network));
+  lab.expect([example.network, fix.network]);
   lab.boot();
 }

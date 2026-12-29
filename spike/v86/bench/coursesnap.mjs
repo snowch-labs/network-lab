@@ -2,11 +2,14 @@
 // first-loopback up and no fault. The examples of 1.1 to 1.4 all have this network (pc-a and
 // pc-b on net1); every other network is built in the running guest with lab-up.
 // Usage: node bench/server.mjs web 8086 &   node bench/coursesnap.mjs FILE.gz [STATE]
+// It prints the command that writes files.sha256, which also pins that network: the page never sends it, because the
+// state has it.
 // STATE, a saved state in web/ (such as a copy of an earlier site/lessons/machine/lab.bin.gz), starts from that
 // machine in place of booting the image, so that both states hold the same build of the guest.
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import zlib from "node:zlib";
+import { putNetworks } from "./networks.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const file = process.argv[2] || "out/lab.bin.gz", from = process.argv[3];
 const browser = await chromium.launch(), page = await browser.newPage();
@@ -26,6 +29,7 @@ async function sh(cmd) {
   console.log(out.slice(0, out.indexOf("\x1eE" + id)));
   return out;
 }
+await putNetworks(page, ["first-loopback"]);
 const up = await sh("dmesg -n 1; t0=$(date +%s%N); lab-up first-loopback; echo ms=$(( ($(date +%s%N) - t0) / 1000000 ))");
 const check = await sh("on pc-a ping -c 1 10.0.1.20; lab-check pc-a-reaches-itself; free -m | head -2");
 if (!/LAB-UP first-loopback/.test(up) || !/1 received/.test(check)) throw new Error("the network is not up");
@@ -40,4 +44,5 @@ const b64 = await page.evaluate(async () => {
 const state = Buffer.from(b64, "base64");
 fs.writeFileSync(file, zlib.gzipSync(state, { level: 9 }));
 console.log("saved", file, state.length, "bytes,", fs.statSync(file).size, "gzipped");
+console.log("In site/lessons/machine: sha256sum lab.bin.gz libv86.js v86.wasm seabios.bin vgabios.bin ../../networks/first-loopback.tar.gz > files.sha256");
 await browser.close();

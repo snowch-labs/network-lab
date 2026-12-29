@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read   # browser_tests.py looks up which sites green runs have tested
 concurrency:
   group: site-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -19,32 +20,30 @@ jobs:
     timeout-minutes: 10
     outputs:
       tests: ${{ steps.tests.outputs.names }}
+      key: ${{ steps.tests.outputs.key }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 2   # the commit that a pull request is merged into, for browser_tests.py
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
           ref: dd8802bb3b5ed35d2e881672f672af83ff5e6b15
           path: .work/shared
           persist-credentials: false
-      - name: List the browser tests, one job for each
-        id: tests
-        run: |
-          set -eu
-          names=$(cd tests && ls ./*-browser.cjs | sed 's#^\./##; s#-browser\.cjs$##' | jq -Rnc '[inputs]')
-          test "$(echo "$names" | jq length)" -gt 0
-          echo "names=$names" >> "$GITHUB_OUTPUT"
       - name: Verify inputs, the shell copies and the home page
         run: |
           python3 -B build.py preflight
           python3 -B tests/site_test.py
+          python3 -B tests/ci_test.py
           python3 -B manuals/check.py
       - name: Check that every script parses
         run: |
           set -eu
-          for f in site/*.mjs site/*.js site/shell/*.mjs site/lessons/*/*.mjs site/projects/*/*.mjs tests/*.cjs; do node --check "$f"; done
+          for f in *.mjs site/*.mjs site/*.js site/shell/*.mjs site/lessons/*/*.mjs site/projects/*/*.mjs tests/*.cjs; do node --check "$f"; done
+      - name: Check that the compiled networks are those of the scenarios
+        run: node networks.mjs --check
       - name: Build the course site
         run: python3 -B build.py
       - name: Check that the pages keep the shared course style
@@ -54,6 +53,12 @@ jobs:
         run: |
           sha256sum --check pages.sha256
           python3 -B build.py verify
+      # Last, when the digest in pages.sha256 is known to be this build's.
+      - name: Choose the browser tests, one job for each
+        id: tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B browser_tests.py plan
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
@@ -63,11 +68,12 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
-  # Every chapter and project in a real browser, at phone and desktop widths, light and dark: guess, run, terminal
+  # The chapters and projects that browser_tests.py chose, in a real browser, at phone and desktop widths, light and dark: guess, run, terminal
   # tabs, Stop, Check with its hints, the fix, the done mark. Each tests/NAME-browser.cjs has a job of its own, and
   # they run side by side on the same built site. A new test file needs no change here.
   browser:
     needs: check
+    if: needs.check.outputs.tests != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -100,8 +106,12 @@ jobs:
       - name: Verify the tested bytes
         run: python3 -B build.py verify
   # One result for all of them, and the tested bytes for the deploy.
+  # A run whose site was tested before, or that changes nothing a browser test sees, has no browser job.
   tested:
-    needs: browser
+    needs: [check, browser]
+    if: >-
+      !cancelled() && needs.check.result == 'success' &&
+      (needs.browser.result == 'success' || needs.browser.result == 'skipped' && needs.check.outputs.tests == '[]')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -125,6 +135,19 @@ jobs:
             echo "Course $(git rev-parse HEAD)"
             sha256sum .work/SHA256SUMS
           } >> "$GITHUB_STEP_SUMMARY"
+      # What a later run looks for before it leaves tests out.
+      - name: Write down what was tested
+        env:
+          KEY: ${{ needs.check.outputs.key }}
+        run: |
+          test -n "$KEY"
+          cp pages.sha256 "$RUNNER_TEMP/tested.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-${{ needs.check.outputs.key }}
+          path: ${{ runner.temp }}/tested.sha256
+          if-no-files-found: error
+          retention-days: 90
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -132,7 +155,9 @@ jobs:
           retention-days: 1
   deploy:
     needs: tested
-    if: github.repository == 'snowch-labs/network-lab' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: >-
+      !cancelled() && needs.tested.result == 'success' && github.repository == 'snowch-labs/network-lab' &&
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:

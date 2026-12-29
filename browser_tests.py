@@ -1,0 +1,160 @@
+"""Which browser tests a run of CI needs: python3 -B browser_tests.py plan (in .github/workflows/pages.yml).
+
+The whole set of tests takes many machines for many minutes, and other pull requests wait for them. So:
+
+- A site that a green run has tested, with the same tests, is not tested again. This is how main deploys what the
+  pull request tested, and how a pull request goes on after a change of its documents only.
+- A pull request that changes only the pages, networks and tests of some chapters or projects runs the tests of
+  those, and of one chapter that it does not change. The commit that it is merged into must have been tested.
+- Everything else runs every test: site/*.mjs, the styles, the shell, the machine, the manual set, the build, the workflow,
+  and any file that is not known here.
+
+What was tested is known by its key: a digest of pages.sha256 (the digest of the built site, which CI has compared with the
+build), of the tests, of this script and of the workflow. The job "tested" uploads a file named tested-KEY after every
+test that the run needed has passed. A key counts when a successful run of this workflow, in this repository and not in a
+fork, has it. When anything cannot be found out, the key does not count and every test runs.
+"""
+from pathlib import Path
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+WORKFLOW = '.github/workflows/pages.yml'
+KEYED = ('pages.sha256', 'tests', 'browser_tests.py', WORKFLOW)
+# Lists and pins that are made from other files. build.py preflight, contents.py --check and networks.mjs --check
+# refuse one that does not fit its sources, so a change of one says nothing by itself.
+MADE = {'course.sha256', 'pages.sha256', 'site/course.json', 'site/course-files.json'}
+# Files that are not in the site and that no browser test reads. tests/site_test.py and tests/ci_test.py run in every check.
+APART = re.compile(r'(docs|spike|prototype)/|(README\.md|LICENSE|\.gitignore|plan\.json|merge_main\.py|tests/(site|ci)_test\.py)$')
+# Tests beside tests/chapterN-browser.cjs that are about a chapter.
+MORE = {5: ['lesson']}
+
+
+def git(*args):
+    return subprocess.check_output(['git', *args], text=True)
+
+
+def content(revision, path):
+    """A file at a revision, or None."""
+    done = subprocess.run(['git', 'show', f'{revision}:{path}'], capture_output=True)
+    return done.stdout if done.returncode == 0 else None
+
+
+def key(revision):
+    return hashlib.sha256(git('ls-tree', '-r', revision, '--', *KEYED).encode()).hexdigest()
+
+
+def plain(path, data):
+    """A page without what is made from other files: the ?v= marks, and the home page's <main> (contents.py)."""
+    if data is None or not path.endswith('.html'):
+        return data
+    text = re.sub(r'\?v=\w+"', '"', data.decode())
+    if path == 'site/index.html':
+        text = re.sub(r'<main .*</main>', '', text, flags=re.S)
+    return text
+
+
+def select(changed, tests, folders, uses, pick=0):
+    """(tests to run, why). changed: the paths that differ. tests: every test's name. folders: {chapter's folder: number}.
+    uses: {scenario: the tests' subjects, chapter numbers or projects' names, whose pages name it}."""
+    subjects, sent = set(), False
+    for path in sorted(changed):
+        if path in MADE or APART.match(path):
+            continue
+        if match := re.match(r'site/lessons/(\d+)-(?:\d+|task)/', path):
+            subjects.add(int(match[1]))
+        elif (match := re.match(r'site/chapters/([^/]+)/', path)) and match[1] in folders:
+            subjects.add(folders[match[1]])
+        elif match := re.match(r'site/projects/([^/]+)/', path):
+            subjects.add(match[1])
+        elif match := re.match(r'(?:scenarios/([^/]+)/|site/networks/([^/]+)\.tar\.gz$)', path):
+            subjects |= uses.get(match[1] or match[2], set())
+            sent = True
+        elif match := re.match(r'tests/(.+)-browser\.cjs$', path):
+            name = match[1]
+            chapter = re.fullmatch(r'chapter(\d+)', name)
+            subjects.add(int(chapter[1]) if chapter else name)
+        else:
+            return tests, f'every test: {path} is shared'
+    if not subjects and not sent:
+        return [], 'none: nothing that a browser test sees has changed'
+    # tests/networks-browser.cjs puts every network into the guest.
+    wanted = {'networks'} & set(tests) if sent else set()
+    for subject in subjects:
+        names = [f'chapter{subject}', *MORE.get(subject, [])] if isinstance(subject, int) else [subject]
+        found = [name for name in names if name in tests]
+        # A test that this change deletes has nothing to run; pages without any test do not pass by themselves.
+        if not found and (isinstance(subject, int) or Path('site/projects', subject).is_dir()):
+            return tests, f'every test: {subject} has no test of its own'
+        wanted |= set(found)
+    others = subjects and [name for name in tests if re.fullmatch(r'chapter\d+', name) and name not in wanted]
+    if others:
+        wanted.add(others[pick % len(others)])
+    return [name for name in tests if name in wanted], 'the changed chapters and projects, and one other chapter'
+
+
+def scenario_uses():
+    """{scenario: {chapter number or project}}, from the names in the pages' own scripts."""
+    uses = {}
+    for script in [*Path('site/lessons').glob('*-*/*.mjs'), *Path('site/projects').glob('*/*.mjs')]:
+        folder = script.parent.name
+        subject = int(folder.split('-')[0]) if script.parts[1] == 'lessons' else folder
+        for name in set(re.findall(r"'([a-z0-9-]+)'", script.read_text())):
+            uses.setdefault(name, set()).add(subject)
+    return uses
+
+
+def api(path):
+    return json.loads(subprocess.check_output(['gh', 'api', path], text=True))
+
+
+def tested(wanted):
+    """The address of a successful run of this repository's own that tested the key, or None."""
+    try:
+        repo = os.environ['GITHUB_REPOSITORY']
+        for artifact in api(f'repos/{repo}/actions/artifacts?name=tested-{wanted}&per_page=20')['artifacts']:
+            run = api(f'repos/{repo}/actions/runs/{artifact["workflow_run"]["id"]}')
+            if (artifact['name'] == f'tested-{wanted}' and run['conclusion'] == 'success' and run['path'].split('@')[0] == WORKFLOW
+                    and (run['head_repository'] or {}).get('id') == run['repository']['id']):
+                return run['html_url']
+    except (KeyError, ValueError, TypeError, subprocess.CalledProcessError) as error:
+        print('Could not look up what was tested:', error, file=sys.stderr)
+    return None
+
+
+def plan():
+    event = os.environ.get('GITHUB_EVENT_NAME')
+    tests = sorted(path.name.removesuffix('-browser.cjs') for path in Path('tests').glob('*-browser.cjs'))
+    if not tests:
+        raise SystemExit('No browser tests')
+    mine = key('HEAD')
+    if event == 'workflow_dispatch':
+        return mine, tests, 'every test: started by hand'
+    if run := tested(mine):
+        return mine, [], f'none: {run} tested this site with these tests'
+    if event != 'pull_request':
+        return mine, tests, 'every test: no green run has tested this site'
+    # The checked commit is the merge of the pull request into its base, HEAD^1.
+    base = tested(key('HEAD^1'))
+    if not base:
+        return mine, tests, 'every test: no green run has tested the commit that this is merged into'
+    names = git('diff', '--no-renames', '--name-only', '-z', 'HEAD^1', 'HEAD').split('\0')[:-1]
+    changed = {path for path in names if plain(path, content('HEAD^1', path)) != plain(path, content('HEAD', path))}
+    chapters = [chapter['folder'] for part in json.loads(Path('plan.json').read_text())['parts'] for chapter in part['chapters']]
+    chosen, why = select(changed, tests, {folder: number for number, folder in enumerate(chapters, 1)}, scenario_uses(), int(mine, 16))
+    return mine, chosen, f'{why}. {base} tested the commit that this is merged into'
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] != ['plan']:
+        raise SystemExit('Use browser_tests.py plan')
+    mine, chosen, why = plan()
+    lines = f'Browser tests: {", ".join(chosen) or "none"}\n\nWhy: {why}\n\nKey: {mine}\n'
+    print(lines)
+    for name, text in (('GITHUB_OUTPUT', f'names={json.dumps(chosen)}\nkey={mine}\n'), ('GITHUB_STEP_SUMMARY', lines)):
+        if os.environ.get(name):
+            with open(os.environ[name], 'a') as out:
+                out.write(text)
