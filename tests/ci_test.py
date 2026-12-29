@@ -5,7 +5,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import browser_tests as ci
 
-ALL = ['chapter1', 'chapter2', 'chapter5', 'chapter13', 'lesson', 'networks', 'offline', 'small-office']
+ALL = ['chapter1', 'chapter2', 'chapter5', 'chapter13', 'lesson', 'networks', 'offline', 'small-office', 'find-the-fault']
 FOLDERS = {'first-network': 1, 'ethernet-arp': 2, 'routers': 5, 'tcp': 13}
 USES = {'tcp-task': {13}, 'both': {1, 'small-office'}}
 MACHINE = 'site/lessons/machine/lab.bin.gz'
@@ -16,6 +16,7 @@ CASES = [
       'spike/v86/bench/tcp-steps.mjs', ci.LIST], {'chapter13', 'networks', 'lesson', 'chapter1'}),
     (['site/lessons/5-4/index.html'], {'chapter5', 'lesson', 'networks', 'chapter1'}),
     (['site/projects/small-office/index.html'], {'small-office', 'chapter1'}),
+    (['site/practice/find-the-fault/faults.mjs', 'tests/find-the-fault-browser.cjs', 'docs/writing-a-project.md'], {'find-the-fault', 'chapter1'}),
     # The home page's list, or the plan that it comes from, never goes online unread.
     ([ci.LIST, 'pages.sha256'], {'lesson'}),
     (['plan.json'], {'lesson'}),
@@ -25,7 +26,7 @@ CASES = [
     (['docs/writing-a-chapter.md', 'README.md', 'spike/v86/guest/build-min.sh'], set()),
     (['tests/lesson-browser.cjs'], {'lesson', 'chapter1'}),
     # Shared, or not known: everything.
-    *(([path, 'site/lessons/13-1/index.html'], set(ALL)) for path in (MACHINE, 'site/lab.mjs', 'site/programs.mjs', 'site/file-field.mjs', 'site/c-tools/c-tools.tar.gz', 'site/network-lab.css', 'site/shell/course-parts.css', 'site/index.html',
+    *(([path, 'site/lessons/13-1/index.html'], set(ALL)) for path in (MACHINE, 'site/lab.mjs', 'site/programs.mjs', 'site/project.mjs', 'site/practice.mjs', 'site/nft-modules/nft-modules.tar.gz', 'site/file-field.mjs', 'site/c-tools/c-tools.tar.gz', 'site/network-lab.css', 'site/shell/course-parts.css', 'site/index.html',
       'site/how-it-works/index.html', 'site/manuals/index.html', 'manuals/index.json', 'build.py', 'contents.py', 'networks.mjs', 'browser_tests.py', 'tests/serve.cjs', ci.WORKFLOW, 'shared.sha256', 'new.txt')),
     # A chapter without a browser test does not pass by itself.
     (['site/lessons/7-1/index.html'], set(ALL)),
