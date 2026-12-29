@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 24: Tunnels · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=7e68ed89e46f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=7e68ed89e46f">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=7e68ed89e46f">
+<link rel="stylesheet" href="../../network-lab.css?v=7e68ed89e46f">
+<script src="../../theme.js?v=7e68ed89e46f"></script>
+<script type="module" src="../../app.mjs?v=7e68ed89e46f"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 24: Tunnels</h1>
+<p class="lead">Join two places over a network that somebody else runs, with GRE, WireGuard, VXLAN and SSH.</p>
+<p>All four lessons and the chapter task are online.</p>
+<ol class="lessons">
+<li data-lesson="tunnels-1"><a href="../../lessons/24-1/"><span class="tick" aria-hidden="true"></span><span class="n">24.1</span> <span class="what"><span class="name">Two offices and a provider</span> <span class="objective">Watch a ping between two offices from the router of the provider.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="tunnels-2"><a href="../../lessons/24-2/"><span class="tick" aria-hidden="true"></span><span class="n">24.2</span> <span class="what"><span class="name">What the provider can read</span> <span class="objective">Watch the line between two offices whose routers have keys.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="tunnels-3"><a href="../../lessons/24-3/"><span class="tick" aria-hidden="true"></span><span class="n">24.3</span> <span class="what"><span class="name">One network in two buildings</span> <span class="objective">List the way to a printer that has moved to a second building.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="tunnels-4"><a href="../../lessons/24-4/"><span class="tick" aria-hidden="true"></span><span class="n">24.4</span> <span class="what"><span class="name">A tunnel for one port</span> <span class="objective">Ask for a web page at a port where ssh listens.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="tunnels-task"><a href="../../lessons/24-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Join two sites with WireGuard</span> <span class="objective">Make one end of an encrypted tunnel, and find a word in the manual.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

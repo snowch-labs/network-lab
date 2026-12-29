@@ -1,0 +1,101 @@
+# Two routers in a group, and a printer that is not in it: the example of lesson 17.1.
+#
+#   pc ----+
+#   r1 ----+---- printer
+#   r2 ----+
+#
+# r1 and r2 run OSPF, so they have joined the group 224.0.0.5. The routers here choose no speaker among them (priority 0), so that they are in one group only.
+version: 1
+name: ospf-one-packet
+title: One packet for a group
+description: A pc, a printer and two routers on one network. The routers are in the group 224.0.0.5.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bird:
+    description: >-
+      speaks OSPF. Its settings are in /etc/bird/bird.conf, and the lines about the router's interfaces in a short file of
+      their own, /etc/bird/ospf.conf, which the learner reads and changes. With the setting, a router answers traceroute
+      from the address where the packet came in, also when its answer goes back another way
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  answers-groups:
+    description: >-
+      the host replies to pings for a group that it is in. Linux ignores such pings by default. IPv6 is
+      off here, because a new host sends messages of its own with it, and tcpdump should show only the hellos
+    start: 'sysctl -qw net.ipv4.icmp_echo_ignore_broadcasts=0 net.ipv6.conf.all.disable_ipv6=1'
+    stop: 'sysctl -qw net.ipv4.icmp_echo_ignore_broadcasts=1 net.ipv6.conf.all.disable_ipv6=0'
+    check: 'sysctl -n net.ipv4.icmp_echo_ignore_broadcasts | grep -qx 0'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "one network"}
+
+hosts:
+  r1:
+    description: runs OSPF, so it is in the group
+    networks: {lan: 10.0.1.1}
+    forwarding: true
+    services: [bird, answers-groups]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { priority 0; hello 1; dead 4; };
+  r2:
+    description: runs OSPF, so it is in the group
+    networks: {lan: 10.0.1.2}
+    forwarding: true
+    services: [bird, answers-groups]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { priority 0; hello 1; dead 4; };
+  printer:
+    description: is not in the group
+    networks: {lan: 10.0.1.20}
+    gateway: 10.0.1.1
+    services: [answers-groups]
+  pc:
+    description: asks the group
+    networks: {lan: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [answers-groups]
+
+checks:
+  both-routers-reply:
+    description: r1 and r2 reply to one ping for the group, and nobody else
+    host: pc
+    run: "ping -c 2 224.0.0.5 | sed -n 's/^64 bytes from \\([^:]*\\): icmp_seq=1 .*/\\1/p' | sort | tr '\\n' ' '"
+    timeout: 20
+    expect: {contains: "10.0.1.1 10.0.1.2 "}

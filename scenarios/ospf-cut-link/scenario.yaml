@@ -1,0 +1,184 @@
+# Two ways to a server, and a link that fails: the example of lesson 17.4.
+#
+#              +-- link12 -- r2 -- link24 --+
+#              |   cost 10        cost 10   |
+#   pc --- r1 -+                            +- r4 --- server
+#   10.0.1.10  |                            |         10.0.4.10
+#              +-- link13 -- r3 -- link34 --+
+#                  cost 30        cost 30
+#
+# The fault link-off turns r2's side of link24 off. When the fault is in place, r1 and r4 have learned of it.
+version: 1
+name: ospf-cut-link
+title: A link fails far away
+description: The link between r2 and r4 is off. r1 has two working links of its own.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  answers-every-trace:
+    description: >-
+      the host answers every packet of a traceroute. Linux limits how many ICMP errors it sends to one host in a short time,
+      so a second trace soon after the first one would show stars although nothing is wrong
+    start: 'sysctl -qw net.ipv4.icmp_ratelimit=0'
+    stop: 'sysctl -qw net.ipv4.icmp_ratelimit=1000'
+    check: 'sysctl -n net.ipv4.icmp_ratelimit | grep -qx 0'
+  bird:
+    description: >-
+      speaks OSPF. Its settings are in /etc/bird/bird.conf, and the lines about the router's interfaces in a short file of
+      their own, /etc/bird/ospf.conf, which the learner reads and changes. With the setting, a router answers traceroute
+      from the address where the packet came in, also when its answer goes back another way
+    private_dirs: [/etc/bird]
+    start: 'sysctl -qw net.ipv4.icmp_errors_use_inbound_ifaddr=1; mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  routes-are-there:
+    description: the network is ready when the routers have told each other everything, so that the way there and back works
+    start: 'true'
+    stop: 'true'
+    check: 'ping -c 1 -W 1 10.0.4.10 >/dev/null && traceroute -n -q 1 -w 1 10.0.4.10 | grep -q " 10.0.24.4 "'
+
+networks:
+  lan1: {subnet: 10.0.1.0/24, description: "the pc's network"}
+  link12: {subnet: 10.0.12.0/24, description: "link between r1 and r2"}
+  link24: {subnet: 10.0.24.0/24, description: "link between r2 and r4"}
+  link13: {subnet: 10.0.13.0/24, description: "link between r1 and r3"}
+  link34: {subnet: 10.0.34.0/24, description: "link between r3 and r4"}
+  lan4: {subnet: 10.0.4.0/24, description: "the server's network"}
+
+hosts:
+  r1:
+    description: the pc's gateway
+    networks: {lan1: 10.0.1.1, link12: 10.0.12.1, link13: 10.0.13.1}
+    forwarding: true
+    services: [answers-every-trace, bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { stub; };
+          interface "eth1" { type ptp; cost 10; hello 1; dead 4; };
+          interface "eth2" { type ptp; cost 30; hello 1; dead 4; };
+  r2:
+    description: is on the way with the low costs
+    networks: {link12: 10.0.12.2, link24: 10.0.24.2}
+    forwarding: true
+    services: [answers-every-trace, bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { type ptp; cost 10; hello 1; dead 4; };
+          interface "eth1" { type ptp; cost 10; hello 1; dead 4; };
+  r3:
+    description: is on the way with the high costs
+    networks: {link13: 10.0.13.3, link34: 10.0.34.3}
+    forwarding: true
+    services: [answers-every-trace, bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 3.3.3.3;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { type ptp; cost 30; hello 1; dead 4; };
+          interface "eth1" { type ptp; cost 30; hello 1; dead 4; };
+  r4:
+    description: the server's gateway
+    networks: {link24: 10.0.24.4, link34: 10.0.34.4, lan4: 10.0.4.1}
+    forwarding: true
+    services: [answers-every-trace, bird]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about its interfaces are in ospf.conf.
+          router id 4.4.4.4;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { type ptp; cost 10; hello 1; dead 4; };
+          interface "eth1" { type ptp; cost 30; hello 1; dead 4; };
+          interface "eth2" { stub; };
+  server:
+    description: is behind r4
+    networks: {lan4: 10.0.4.10}
+    gateway: 10.0.4.1
+    services: [answers-every-trace]
+  pc:
+    description: is behind r1
+    networks: {lan1: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [answers-every-trace, routes-are-there]
+
+faults:
+  link-off:
+    description: the link between r2 and r4 is off
+    apply:
+      - {host: r2, run: "ip link set eth1 down"}
+      - {host: r1, run: "for i in $(seq 100); do ip route get 10.0.4.10 | grep -q 10.0.13.3 && exit 0; sleep 0.2; done; exit 1"}
+      - {host: r4, run: "for i in $(seq 100); do ip route get 10.0.1.10 | grep -q 10.0.34.3 && exit 0; sleep 0.2; done; exit 1"}
+    revert:
+      - {host: r2, run: "ip link set eth1 up"}
+
+checks:
+  pc-goes-through-r3:
+    description: the packets of the pc go through r3
+    host: pc
+    run: "for i in 1 2 3; do [ \"$(traceroute -n -q 1 -w 1 -m 8 10.0.4.10 | awk 'NR > 1 {print $2}' | tr '\\n' ' ')\" = '10.0.1.1 10.0.13.3 10.0.34.4 10.0.4.10 ' ] && exit 0; sleep 1; done; exit 1"
+    timeout: 30
+    expect: {status: 0}
+  pc-goes-through-r2:
+    description: the packets of the pc go through r2
+    host: pc
+    run: "for i in 1 2 3; do [ \"$(traceroute -n -q 1 -w 1 -m 8 10.0.4.10 | awk 'NR > 1 {print $2}' | tr '\\n' ' ')\" = '10.0.1.1 10.0.12.2 10.0.24.4 10.0.4.10 ' ] && exit 0; sleep 1; done; exit 1"
+    timeout: 30
+    expect: {status: 0}

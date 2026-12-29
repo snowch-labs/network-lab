@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>11.2 Hosts that nobody gave an address · Chapter 11 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=9b1a33de5cbd">
+<link rel="stylesheet" href="../../shell/app-status.css?v=9b1a33de5cbd">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=9b1a33de5cbd">
+<link rel="stylesheet" href="../../network-lab.css?v=9b1a33de5cbd">
+<script src="../../theme.js?v=9b1a33de5cbd"></script>
+<script src="../machine/libv86.js?v=9b1a33de5cbd"></script>
+<script type="module" src="lesson.mjs?v=9b1a33de5cbd"></script>
+<script type="module" src="../../app.mjs?v=9b1a33de5cbd"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ipv6/">Chapter 11: IPv6</a> <span>Lesson 2 of 7</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ipv6-2">
+<h1 aria-describedby="lesson-place">11.2 Hosts that nobody gave an address</h1>
+<div class="intro">
+<p>Nobody has given these three hosts an address. Linux has made an IPv6 address for each of their interfaces by itself. The one of the server is fe80::aff:fe00:280.</p>
+<p>The pc pings the server at this address.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">A pc on two networks</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 98" role="img" aria-label="A pc on two networks. Its interface eth0 is on net1, with a printer. Its interface eth1 is on net2, with a server that has fe80::aff:fe00:280."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">printer</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">pc</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-label" x="132" y="34" text-anchor="middle">net1</text><text class="net-label" x="280" y="34" text-anchor="middle">net2</text><text class="net-label" x="156" y="60" text-anchor="end">eth0</text><text class="net-label" x="256" y="60" text-anchor="start">eth1</text><text class="net-addr" x="400" y="88" text-anchor="end">fe80::aff:fe00:280</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> ping -c 1 fe80::aff:fe00:280</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does ping print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">64 bytes from fe80::aff:fe00:280: icmp_seq=1 ttl=64 time=2.6 ms</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">From fe80::aff:fe00:110%eth0 icmp_seq=1 Destination unreachable: Address unreachable</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">ping: connect: Network is unreachable</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> Addresses that begin with <em>fe80</em> are on every link, so the address does not say on which side of the pc the server is. The pc asked through eth0, and nobody there has this address.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> Addresses that begin with <em>fe80</em> are on every link, so the address does not say on which side of the pc the server is. The pc asked through eth0, and nobody there has this address.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The pc has an address too, made by itself, and it did send something. But addresses that begin with <em>fe80</em> are on every link. The pc asked through eth0, and nobody there has this address.</template>
+<template data-feedback=""><strong>The answer is B.</strong> Addresses that begin with <em>fe80</em> are on every link, so the address does not say on which side of the pc the server is. The pc asked through eth0, and nobody there has this address.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING fe80::aff:fe00:280(fe80::aff:fe00:280) 56 data bytes
+From fe80::aff:fe00:110%eth0 icmp_seq=1 Destination unreachable: Address unreachable
+
+--- fe80::aff:fe00:280 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 3ms</pre><p>The second line comes from the pc itself. <em>Address unreachable</em> means that it asked for the server's hardware address, and nobody answered. With IPv4, ping says <em>Destination Host Unreachable</em> in the same case.</p>
+<h3>Say which interface</h3>
+<p>Put a percent sign and the name of the interface after the address:</p>
+<pre class="code-block code-form">ping -c 1 fe80::aff:fe00:280%eth1</pre>
+<pre class="output output-fixed">64 bytes from fe80::aff:fe00:280%eth1: icmp_seq=1 ttl=64 time=2.60 ms</pre>
+<h3>Such an address is called link-local</h3>
+<p>It begins with <em>fe80</em>. Linux makes one for every interface that is on, also when nobody has set up anything. It works only on its own link: a router does not pass a packet with such an address on.</p>
+<p>So each network that a host is on has the same first half, fe80::/64. Without the name of an interface, the pc takes the first one, eth0. A host with one interface has no choice to make, and you can leave the percent sign out.</p>
+<h3>Where does the second half come from?</h3>
+<p>Here, Linux builds it from the hardware address. The server has 02:00:0a:00:02:80, and you find most of it in <em>aff:fe00:280</em>. Many systems take random digits in its place, because a hardware address tells which device it is.</p>
+<h3>What is it good for?</h3>
+<p>Neighbours can talk before anybody has set them up. You will see it at work in the next lessons: routers use it when they speak to the hosts on their link.</p>
+<h3>Watch for</h3>
+<p>The name after the percent sign is that of your own interface, not of the other host's.</p>
+<p class="takeaway"><strong>Remember:</strong> every interface has an address that begins with <em>fe80</em>, and it works only on its own link.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>Ping the server through the right interface:
+<pre class="code-block code-form">ping -c 1 fe80::aff:fe00:280%eth1</pre></li>
+<li>Look at the pc's own addresses. How many has it made?
+<pre class="code-block code-form">ip -6 addr</pre></li>
+<li>The printer has the address fe80::aff:fe00:120. Which interface do you name for it?
+<pre class="code-block code-form">ping -c 1 fe80::aff:fe00:120%INTERFACE</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="A pc on two networks. Its interface eth0 is on the office network, with a camera that has fe80::aff:fe07:130. Its interface eth1 is on the storage network, with a store that has fe80::aff:fe07:280."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">camera</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">pc</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">store</text><text class="net-label" x="132" y="34" text-anchor="middle">office</text><text class="net-label" x="280" y="34" text-anchor="middle">storage</text><text class="net-label" x="156" y="60" text-anchor="end">eth0</text><text class="net-label" x="256" y="60" text-anchor="start">eth1</text><text class="net-addr" x="12" y="88" text-anchor="start">fe80::aff:fe07:130</text><text class="net-addr" x="400" y="108" text-anchor="end">fe80::aff:fe07:280</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> Every night, the pc copies its files to the store. The program that does it reads the address of the store from the file <code>/etc/backup/target</code>. Last night it said that the store does not answer. But the store is on, and its address in the file is right.</p>
+<p><strong>Should work:</strong> the store replies at what stands in the file. The file has one line.</p>
+<ol class="step-how">
+<li>On the pc, read the file:
+<pre class="code-block code-form">cat /etc/backup/target</pre></li>
+<li>Ping the store through each interface of the pc:
+<pre class="code-block code-form">ping -c 1 fe80::aff:fe07:280%INTERFACE</pre></li>
+<li>Write the line that works into the file:
+<pre class="code-block code-form">echo ADDRESS%INTERFACE &gt; /etc/backup/target</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 11.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/ipv6/">Back to Chapter 11</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-address.8","anchor":"description","note":"ip addr with -6 shows the IPv6 addresses of this host."},{"page":"ping.8","anchor":"c","note":"ping -c 1 sends one request."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../11-1/">11.1 Read an IPv6 address</a><a rel="next" href="../11-3/">11.3 The first packet to a server</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
