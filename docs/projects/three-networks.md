@@ -548,6 +548,8 @@ Answer (shown after three wrong Checks):
 12. **A stricter filter in step 3 is right too.** When r2 takes only the networks of East and South, the false route of step 4 cannot get in. `begin-4` waits for it, ends with an error, and
     the page builds step 4 from nothing, with the course's own files. The step works, but this learner's filter is gone.
 
+13. **The checks do not keep the answers of the filters.** It was tried: all Checks together were about 12 percent quicker, the first Check of step 3 was slower, and two versions of it accepted a wrong filter.
+
 ## Manuals panel
 
 bird(8), ip-route(8), ip-rule(8), traceroute(1) and ping(8). The note of ip-rule says only that step 5 needs a rule.
@@ -572,7 +574,7 @@ node bench/first-network.mjs --steps ./three-networks-steps.mjs
 - **Every check of every step,** at its start, with the right answer, with other right ones, and with wrong ones. Each expected result, pass or fail, came.
 - **Step 1** Accepted: 100, and 21 against 10 and 10. Refused: one cost everywhere, 20 (both ways are used), one end only, and the old line turned off.
 - **Step 2** Accepted: BIRD started again in place of `birdc configure`. Refused: a number of another network for the neighbours inside, and the wrong one for South. With the line between r1 and r2 off, the sessions inside stay up over the old line.
-- **Step 3** Accepted: a higher number for the way through East, or a lower one for the satellite. Refused: North's number alone; the neighbour's own network in a filter; a network of North announced by South; the satellite turned off, or its routes refused; a typed route; another number on r4.
+- **Step 3** Accepted: a higher number for the way through East, or a lower one for the satellite. Refused: North's number alone; the neighbour's own network in a filter; a network of North announced by South; the satellite turned off, or its routes refused; a typed route; another number on r4; a filter that lets everything out, with a right one in a comment above it.
 - **Step 4** Accepted: a filter written in another way. Refused: the wrong network at a door, and *=* in place of *~*.
 - **Step 5** Accepted: 200 and 5, 300 and 3, 500 and 2, and each of the three types of rule. Refused: 400 and 3, 100 and 3, 900 and 1, BFD at one end, a rule about where packets go, one for all of East, and one on r4.
 - **The emergency:** with 300 and 3, 10 of 70 pings were lost when the link fell silent, ten pings in a second. Without BFD, 92 of 150 were lost. The copies got *Packet filtered* from r3, and all other packets to South went over the satellite. When the link worked again, everything went back.

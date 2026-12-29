@@ -101,6 +101,11 @@ export const sections = {
     // The way over the satellite refused in place of a lower number, at both ends. Then another number on r4, which may do nothing until an emergency.
     sh(...UP3, "done-3"), ["sleep 5"], set("r3", "r5.conf", "5s/accept/reject/"), configure("r3"), check(3, off("r3-spares-the-satellite")), set("r3", "r5.conf", "5s/reject/accept/"), configure("r3"),
     set("r5", "r3.conf", "5s/accept/reject/"), configure("r5"), check(3, off("south-has-the-spare-ways")), set("r5", "r3.conf", "5s/reject/accept/"), configure("r5"),
+    // A comment that has a filter in it, above one that lets everything out, does not hide it. A comment at a right filter changes nothing, and begin-4 finds its place.
+    [`on r5 "sed -i '4s|^|# ipv4 { import all; export where net = 10.7.5.0/24; };\\\\n|; 8s/reject/accept/' /etc/bird/r4.conf"`], configure("r5"), ["on r5 cat -n /etc/bird/r4.conf", /4\t# ipv4 \{ import all; export where net = 10\.7\.5\.0\/24; \};\n +5\tipv4 \{ import filter \{[^]*9\t  accept;/], check(3, off("r5-tells-the-right-networks")),
+    [`on r5 "sed -i '4d; 5s|$| # take everything|; 9s/accept/reject/' /etc/bird/r4.conf"`], configure("r5"), ["on r5 cat -n /etc/bird/r4.conf", /4\tipv4 \{ import filter \{ # take everything\n[^]*8\t  reject;/], check(3),
+    // A run of the filters that was cut off leaves its BIRD behind. The next run ends it.
+    ["on r5 'sh /etc/lab/filters export /etc/bird/r4.conf; cd /run; bird -c asked.conf -s asked.ctl -P asked.pid; echo left $(pgrep bird | wc -l); sh /etc/lab/filters export /etc/bird/r3.conf; echo now $(pgrep bird | wc -l)'", /left 2\n[^]*10\.7\.5\.0\/24\n[^]*now 1$/],
     set("r4", "r2.conf", "s/100/200/"), configure("r4"), check(3, {...off("r4-keeps-its-numbers"), ...either("north-goes-through-east", "r3-spares-the-satellite")}), set("r4", "r2.conf", "s/200/100/"), configure("r4"), check(3),
     // r2 takes only what belongs to East and South. That is right, and then the false route does not get in: begin-4 says so, and the page builds step 4 anew.
     [`on r2 "sed -i '5s|accept|if net ~ [ 10.7.4.0/24, 10.7.5.0/24 ] then accept|' /etc/bird/r4.conf"`], configure("r2"), check(3), ["sh /root/scn/three-networks/faults/begin-4.apply.sh; echo ended with $?", /ended with [1-9]/],
