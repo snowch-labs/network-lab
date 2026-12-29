@@ -4,8 +4,8 @@ import { mountTask } from '../../lesson-form.mjs';
 import { machine } from '../machine/machine.mjs';
 
 // What was typed, without quotation marks, a prompt, a full stop and the rest of the command.
-const plain = typed => typed.replace(/["'`<>\u00ab\u00bb\u2018\u2019\u201c\u201d]/g, '').replace(/[\u2013\u2014\u2212]/g, '-').replace(/[.;:!]$/, '').replace(/^[\w-]*# ?/, '')
-  .replace(/^(?:the )?(?:option )?(?:is )?/, '').replace(/^(?:sudo )?bridge /, '').replace(/ vlan\b.*$/, '').trim();
+const plain = typed => typed.replace(/["'`<>[\]\u00ab\u00bb\u2018\u2019\u201c\u201d]/g, '').replace(/[\u2013\u2014\u2212]/g, '-').replace(/[.;:!]$/, '').replace(/^\S*[#$] ?/, '')
+  .replace(/^(?:the |it )?(?:option )?(?:is )?/, '').replace(/^(?:sudo )?bridge /, '').replace(/ vlan\b.*$/, '').trim();
 const when = pattern => ({test: typed => pattern.test(plain(typed))});
 
 // The hints of one host, in the order of the work.

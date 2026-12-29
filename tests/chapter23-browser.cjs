@@ -175,7 +175,7 @@ async function word(page, check) {
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
   for (const [typed, want] of [['-d', /settings of each VLAN/], ['--details', /settings of each VLAN/], ['show', /It is a command/], ['bridge -j vlan', /how the output looks/], ['monitor', /in the place of vlan/], ['-x', /about the traffic of each VLAN/], ['bridge vlan show', /It is a command/],
     ['-s', RIGHT], ['s', RIGHT], ['-S', RIGHT], ['-stats', RIGHT], ['-stat', RIGHT], ['--statistics', RIGHT], ['\u2014statistics', RIGHT], ['"-statistics"', RIGHT], ['\u201c-s\u201d', RIGHT], ['-s.', RIGHT], ['statistics', RIGHT], ['bridge -s vlan', RIGHT], ['bridge -statistics vlan show', RIGHT],
-    ['switch# bridge -s vlan show dev eth3', RIGHT], ['sudo bridge -s vlan', RIGHT], ['the option is -s', RIGHT], ['-statistics', RIGHT]]) {
+    ['switch# bridge -s vlan show dev eth3', RIGHT], ['sudo bridge -s vlan', RIGHT], ['the option is -s', RIGHT], ['it is -s', RIGHT], ['-s[tatistics]', RIGHT], ['root@switch:~# bridge -s vlan', RIGHT], ['$ bridge -s vlan', RIGHT], ['-statistics', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');
     check(want.test(await page.locator('[data-question-feedback]').textContent()), `the word ${typed} gets its own reply`);

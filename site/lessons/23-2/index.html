@@ -41,7 +41,7 @@
 <fieldset class="lesson-choices" data-choices aria-labelledby="question">
 <label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">vlan 10, … 10.0.1.10 &gt; 10.0.1.30: ICMP echo request</code></span></label>
 <label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Nothing: tcpdump waits</span></label>
-<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">10.0.1.10 &gt; 10.0.1.30: ICMP echo request</code>, without a VLAN</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>The same line without a VLAN: <code class="choice-output">10.0.1.10 &gt; 10.0.1.30: ICMP echo request</code></span></label>
 </fieldset>
 <template data-feedback="A"><strong>Your guess was not right.</strong> The tag is there only for the way between the switches. switch-2 takes it out before it sends the frame on to pc-c.</template>
 <template data-feedback="B"><strong>Your guess was not right.</strong> The frame does have a tag on the cable between the switches. But switch-2 takes it out, so pc-c gets an ordinary frame.</template>

@@ -22,7 +22,7 @@ Commands this chapter teaches, in order: `bridge vlan`, `bridge vlan add … pvi
 Each lesson's idea in one sentence:
 
 - **23.1** A VLAN is a number on the ports of a switch, and frames stay between ports with the same number.
-- **23.2** On a cable that carries several VLANs, each frame has a tag with its number, and the switches put it in and take it out.
+- **23.2** On a cable that carries several VLANs, frames carry a tag with the number of their VLAN, and the switches put it in and take it out.
 - **23.3** Between VLANs packets need a router, and one cable is enough when the router has an interface for each VLAN.
 
 How to read this draft: quoted text (`>`) is what the learner reads. In the tables and the "Should work" lines, a command
@@ -161,6 +161,8 @@ eth2              10 PVID Egress Untagged
 >    bridge fdb show dynamic
 >    ```
 >
+>    They are *vlan 10*. The switch learns the addresses for each VLAN by itself.
+>
 > 2. Put the port of pc-b in VLAN 10, and look at the list. How many VLANs does it have now?
 >
 >    ```sh
@@ -178,7 +180,7 @@ eth2              10 PVID Egress Untagged
 >    ping -c 1 10.0.1.20
 >    ```
 
-For the reviewer: the new words are `vlan 10`, and the page says so under step 1: "The switch learns the addresses for each VLAN by itself." In 2, eth1 has two lines, `10 PVID Egress Untagged` and `20 Egress Untagged`. In 3 pc-b replies.
+For the reviewer: in 2, eth1 has two lines, `10 PVID Egress Untagged` and `20 Egress Untagged`. In 3 pc-b replies.
 
 ### Fix the network and check it (scenario `vlan-wrong-number`, fault `server-in-phones`)
 
@@ -188,7 +190,7 @@ phone   10.23.40.10 ── eth1 ┤ switch
 server  10.23.30.20 ── eth2 ┘
 ```
 
-The caption gives the plan: "The plan: desk and server in VLAN 30, phone in VLAN 40".
+The picture has the VLAN of each host under its address. The caption says: "The plan: the port of each host, and the VLAN where the host belongs".
 
 > An office has its computers in VLAN 30 and its phones in VLAN 40. The addresses are right. The server is new, and since somebody plugged it in, the desk gets no reply from it.
 >
@@ -288,7 +290,7 @@ tcpdump -e -n -c 1 icmp
 |---|---|---|
 | A | `vlan 10, … 10.0.1.10 > 10.0.1.30: ICMP echo request` | "The tag is in the frame now, so it goes all the way." |
 | B | Nothing: tcpdump waits | "pc-c knows nothing of VLANs, so it cannot take a frame with a tag." |
-| C (answer) | `10.0.1.10 > 10.0.1.30: ICMP echo request`, without a VLAN | — |
+| C (answer) | The same line without a VLAN: `10.0.1.10 > 10.0.1.30: ICMP echo request` | — |
 
 Feedback after the run:
 
@@ -450,7 +452,7 @@ Why this fix step is not the example: the example's commands name VLAN 20, which
 2. **The title.** "A trunk carries them all" uses the new word before it is explained.
 3. **One word for one kind of port.** The other kind, for a host, is often called an *access port*. The lesson does not need the word, and the commands do not use it.
 4. **PVID has its place here.** In 23.1 it would have to speak of tags, which the learner does not know there.
-5. **Tags at both ends or at neither.** A VLAN without a tag on a trunk is common on real switches. The lesson leaves it out, and the check takes it when it is right at both ends.
+5. **Tags at both ends or at neither.** A VLAN without a tag on a trunk is common on real switches. The lesson only says that it exists, and the check takes it when it is right at both ends.
 
 ---
 
@@ -643,7 +645,7 @@ Answer (shown after three wrong checks):
 >
 > If a command says *File exists*, you have done that part already.
 
-Why this fix step is not the example: the example's commands only look, and those in the explanation make the interface for VLAN 10, which this office does not have.
+Why this fix step is not the example: the example's commands only look, and those in the explanation have placeholders. So the learner has to find the number and the address.
 
 ### Decisions for 23.3
 

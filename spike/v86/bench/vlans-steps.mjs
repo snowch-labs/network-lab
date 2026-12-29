@@ -155,6 +155,8 @@ export const sections = {
     ...on("r1", "ip link del eth0.50", ...add50), checks(G3),
     up("vlan-no-interface", "no-interface-for-50"), ...on("r1", "ip addr add 10.23.50.1/24 dev eth0"), checks(some(B3, {"r1-address-50-elsewhere": true})),
     ...on("r1", ...add50), partly([...F3, ...H3], {"r1-vlan-50-has-address": true, "r1-address-50-elsewhere": true, "desk-reaches-camera": false}), ...on("r1", "ip addr del 10.23.50.1/24 dev eth0"), checks(G3),
+  ],
+  "23.3-address": [
     // The camera's own address on r1: r1 answers the pings, and the camera is still alone.
     up("vlan-no-interface", "no-interface-for-50"), ...on("r1", add50[0], "ip addr add 10.23.50.10/24 dev eth0.50", add50[2]), checks(some(B3, {"desk-reaches-camera": true, "phone-reaches-camera": true, "r1-has-vlan-50": true, "r1-name-50-is-taken": true, "r1-vlan-50-is-on": true, "r1-has-camera-address": true})),
     ...on("r1", "ip addr del 10.23.50.10/24 dev eth0.50", add50[1]), checks(G3),
