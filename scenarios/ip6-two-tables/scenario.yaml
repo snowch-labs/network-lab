@@ -1,0 +1,76 @@
+# A pc with IPv4 and IPv6, a router and a web server: the example of lesson 11.4.
+#
+#   pc ---- net1 ---- r1 ---- net2 ---- web
+#   10.0.1.10         .1  .1            10.0.2.80
+#   2001:db8:0:1::10  ::1 ::1           2001:db8:0:2::80
+#
+# The pc has a default gateway for IPv4 only.
+version: 1
+name: ip6-two-tables
+title: To another network
+description: A pc, a router and a web server, each with an IPv4 and an IPv6 address.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv6:
+    description: >-
+      sets up IPv6 from /etc/lab/ipv6, because the scenario format knows IPv4 only. Each line of the file is one setting -
+      mac INTERFACE ADDRESS, address INTERFACE ADDRESS/PREFIX, route NETWORK GATEWAY, or forwarding. A host does not first
+      ask whether another one has the same address, so a new address works at once. Turning an interface off and on for a
+      new hardware address takes away the routes, so the IPv4 gateway is put back
+    start: |-
+      cd /proc/sys/net/ipv6/conf; for i in all eth*; do echo 0 > $i/accept_dad; echo 0 > $i/router_solicitations; done
+      while read -r what where value; do
+        case $what in
+          mac) g=$(ip -4 route show default); ip link set $where down; ip link set $where address $value; ip link set $where up; [ -z "$g" ] || ip route replace $g;;
+          address) ip addr add $value dev $where;;
+          route) ip -6 route add $where via $value;;
+          forwarding) echo 1 > /proc/sys/net/ipv6/conf/all/forwarding;;
+        esac || exit 1
+      done < /etc/lab/ipv6
+    stop: 'ip -6 addr flush scope global'
+    check: 'for a in $(sed -n "s/^address [^ ]* //p" /etc/lab/ipv6); do ip addr show | grep -qF " $a " || exit 1; done'
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "the pc's network, 2001:db8:0:1::/64"}
+  net2: {subnet: 10.0.2.0/24, description: "the web server's network, 2001:db8:0:2::/64"}
+
+hosts:
+  pc:
+    description: has a gateway for IPv4 only
+    networks: {net1: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          address eth0 2001:db8:0:1::10/64
+  r1:
+    description: joins the two networks
+    networks: {net1: 10.0.1.1, net2: 10.0.2.1}
+    forwarding: true
+    services: [ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          forwarding
+          address eth0 2001:db8:0:1::1/64
+          address eth1 2001:db8:0:2::1/64
+  web:
+    description: a web server behind r1
+    networks: {net2: 10.0.2.80}
+    gateway: 10.0.2.1
+    services: [ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          address eth0 2001:db8:0:2::80/64
+          route default 2001:db8:0:2::1
+
+checks:
+  pc-reaches-web-with-ipv4:
+    description: the pc gets a reply from the web server's IPv4 address
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.2.80
+    timeout: 30
+    expect: {regex: "1 (packets )?received"}

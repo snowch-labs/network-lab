@@ -1,0 +1,240 @@
+# Two branch offices that have IPv4 only: the task of chapter 11.
+#
+#   pc-a ---- office-a ---- r1 ---- line ---- r2 ---- office-b ---- pc-b
+#   10.7.1.10       10.7.1.1  10.7.2.1  10.7.2.2  10.7.3.1       10.7.3.10
+#
+# The plan for IPv6: office-a 2001:db8:70:a::/64, line 2001:db8:70:c::/64, office-b 2001:db8:70:b::/64. The routers
+# announce the network of their office as soon as they have an address there. The fault takes everything of IPv6 away.
+version: 1
+name: ip6-task
+title: Give two offices IPv6
+description: Two offices, each with a pc and a router, and a line between the routers.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv6:
+    description: >-
+      sets up IPv6 from /etc/lab/ipv6, because the scenario format knows IPv4 only. Each line of the file is one setting -
+      mac INTERFACE ADDRESS, address INTERFACE ADDRESS/PREFIX, route NETWORK GATEWAY, or forwarding. A host does not first
+      ask whether another one has the same address, so a new address works at once. Turning an interface off and on for a
+      new hardware address takes away the routes, so the IPv4 gateway is put back
+    start: |-
+      cd /proc/sys/net/ipv6/conf; for i in all eth*; do echo 0 > $i/accept_dad; echo 1 > $i/router_solicitations; done
+      while read -r what where value; do
+        case $what in
+          mac) g=$(ip -4 route show default); ip link set $where down; ip link set $where address $value; ip link set $where up; [ -z "$g" ] || ip route replace $g;;
+          address) ip addr add $value dev $where;;
+          route) ip -6 route add $where via $value;;
+          forwarding) echo 1 > /proc/sys/net/ipv6/conf/all/forwarding;;
+        esac || exit 1
+      done < /etc/lab/ipv6
+    stop: 'ip -6 addr flush scope global'
+    check: 'for a in $(sed -n "s/^address [^ ]* //p" /etc/lab/ipv6); do ip addr show | grep -qF " $a " || exit 1; done'
+  announces:
+    description: >-
+      tells the hosts on eth0 every few seconds which network they are on, and that this host is a router. BIRD takes the
+      network from the address of the interface. The addresses that hosts make from it last only 20 seconds without a new
+      announcement, so that a mistake does not stay for hours
+    start: 'mkdir -p /run/bird && bird >/dev/null 2>&1'
+    stop: 'pkill bird'
+    check: 'pgrep bird'
+  has-made-its-address:
+    description: the scenario is ready when the router's announcement has reached this host
+    start: 'true'
+    stop: 'true'
+    check: 'ip -6 addr show scope global | grep -q dynamic'
+
+networks:
+  office-a: {subnet: 10.7.1.0/24, description: "the first office, 2001:db8:70:a::/64"}
+  line: {subnet: 10.7.2.0/24, description: "between the routers, 2001:db8:70:c::/64"}
+  office-b: {subnet: 10.7.3.0/24, description: "the second office, 2001:db8:70:b::/64"}
+
+hosts:
+  r1:
+    description: the router of the first office
+    networks: {office-a: 10.7.1.1, line: 10.7.2.1}
+    forwarding: true
+    services: [ipv6, announces]
+    routes: [{to: 10.7.3.0/24, via: 10.7.2.2}]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          mac eth0 02:00:0a:07:01:01
+          forwarding
+          address eth0 2001:db8:70:a::1/64
+          address eth1 2001:db8:70:c::1/64
+          route 2001:db8:70:b::/64 2001:db8:70:c::2
+      /etc/bird/bird.conf:
+        content: |
+          # Sends router announcements for the network of eth0.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol radv {
+            interface "eth0" {
+              min ra interval 3;
+              max ra interval 4;
+              prefix ::/0 { valid lifetime 20; preferred lifetime 10; };
+            };
+          }
+  r2:
+    description: the router of the second office
+    networks: {line: 10.7.2.2, office-b: 10.7.3.1}
+    forwarding: true
+    services: [ipv6, announces]
+    routes: [{to: 10.7.1.0/24, via: 10.7.2.1}]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          mac eth1 02:00:0a:07:03:01
+          forwarding
+          address eth0 2001:db8:70:c::2/64
+          address eth1 2001:db8:70:b::1/64
+          route 2001:db8:70:a::/64 2001:db8:70:c::1
+      /etc/bird/bird.conf:
+        content: |
+          # Sends router announcements for the network of eth1.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol radv {
+            interface "eth1" {
+              min ra interval 3;
+              max ra interval 4;
+              prefix ::/0 { valid lifetime 20; preferred lifetime 10; };
+            };
+          }
+  pc-a:
+    description: a pc in the first office
+    networks: {office-a: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [ipv6, has-made-its-address]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          mac eth0 02:00:0a:07:01:10
+  pc-b:
+    description: a pc in the second office
+    networks: {office-b: 10.7.3.10}
+    gateway: 10.7.3.1
+    services: [ipv6, has-made-its-address]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          mac eth0 02:00:0a:07:03:10
+
+faults:
+  only-ipv4:
+    description: nobody has set up IPv6 yet - the routers have no global address, no route and pass nothing on
+    apply:
+      - {host: r1, run: "ip -6 addr flush scope global; ip -6 route flush proto boot; echo 0 > /proc/sys/net/ipv6/conf/all/forwarding"}
+      - {host: r2, run: "ip -6 addr flush scope global; ip -6 route flush proto boot; echo 0 > /proc/sys/net/ipv6/conf/all/forwarding"}
+      - {host: pc-a, run: "ip -6 addr flush scope global"}
+      - {host: pc-b, run: "ip -6 addr flush scope global"}
+    revert:
+      - {host: pc-b, run: "true"}
+      - {host: pc-a, run: "true"}
+      - {host: r2, run: "ip addr add 2001:db8:70:c::2/64 dev eth0 && ip addr add 2001:db8:70:b::1/64 dev eth1 && echo 1 > /proc/sys/net/ipv6/conf/all/forwarding && ip route add 2001:db8:70:a::/64 via 2001:db8:70:c::1"}
+      - {host: r1, run: "ip addr add 2001:db8:70:a::1/64 dev eth0 && ip addr add 2001:db8:70:c::1/64 dev eth1 && echo 1 > /proc/sys/net/ipv6/conf/all/forwarding && ip route add 2001:db8:70:b::/64 via 2001:db8:70:c::2"}
+
+checks:
+  pc-a-has-made-an-address:
+    description: pc-a has made itself an address in its office's network; this waits for an announcement
+    host: pc-a
+    run: for n in $(seq 1 12); do ip -6 addr show dev eth0 | grep -q "inet6 2001:db8:70:a:.* dynamic" && break; sleep 0.5; done; ip -6 addr show dev eth0
+    timeout: 30
+    expect: {regex: "inet6 2001:db8:70:a:[^ ]* scope global [a-z ]*dynamic"}
+  pc-b-has-made-an-address:
+    description: pc-b has made itself an address in its office's network; this waits for an announcement
+    host: pc-b
+    run: for n in $(seq 1 12); do ip -6 addr show dev eth0 | grep -q "inet6 2001:db8:70:b:.* dynamic" && break; sleep 0.5; done; ip -6 addr show dev eth0
+    timeout: 30
+    expect: {regex: "inet6 2001:db8:70:b:[^ ]* scope global [a-z ]*dynamic"}
+  pc-a-reaches-pc-b:
+    description: pc-a gets a reply from the address that pc-b makes from its hardware address
+    host: pc-a
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 2001:db8:70:b:0:aff:fe07:310
+    timeout: 30
+    expect: {regex: "1 (packets )?received"}
+  offices-reach-each-other:
+    description: r1's address in its office gets a reply from r2's address in the other office, so the routes are for whole networks
+    host: r1
+    run: ping -I 2001:db8:70:a::1 -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 2001:db8:70:b::1
+    timeout: 30
+    expect: {regex: "1 (packets )?received"}
+  r1-has-its-office-address:
+    description: r1 has its address in the first office
+    host: r1
+    run: ip -6 addr show dev eth0
+    expect: {contains: "inet6 2001:db8:70:a::1/64 "}
+  r1-has-its-line-address:
+    description: r1 has its address on the line
+    host: r1
+    run: ip -6 addr show dev eth1
+    expect: {contains: "inet6 2001:db8:70:c::1/64 "}
+  r2-has-its-line-address:
+    description: r2 has its address on the line
+    host: r2
+    run: ip -6 addr show dev eth0
+    expect: {contains: "inet6 2001:db8:70:c::2/64 "}
+  r2-has-its-office-address:
+    description: r2 has its address in the second office
+    host: r2
+    run: ip -6 addr show dev eth1
+    expect: {contains: "inet6 2001:db8:70:b::1/64 "}
+  r1-has-no-other-address:
+    description: r1 has no address beside these two
+    host: r1
+    run: '! ip -6 -o addr show scope global | grep -vE ''eth0 +inet6 2001:db8:70:a::1/|eth1 +inet6 2001:db8:70:c::1/'''
+    expect: {status: 0}
+  r2-has-no-other-address:
+    description: r2 has no address beside these two
+    host: r2
+    run: '! ip -6 -o addr show scope global | grep -vE ''eth0 +inet6 2001:db8:70:c::2/|eth1 +inet6 2001:db8:70:b::1/'''
+    expect: {status: 0}
+  r1-forwards:
+    description: r1 passes IPv6 packets on
+    host: r1
+    run: cat /proc/sys/net/ipv6/conf/all/forwarding
+    expect: {stdout: "1"}
+  r2-forwards:
+    description: r2 passes IPv6 packets on
+    host: r2
+    run: cat /proc/sys/net/ipv6/conf/all/forwarding
+    expect: {stdout: "1"}
+  r1-knows-office-b:
+    description: r1's route to the second office leads to r2
+    host: r1
+    run: ip -6 route get 2001:db8:70:b::1
+    expect: {regex: "via (2001:db8:70:c::2|fe80:[^ ]*) dev eth1"}
+  r2-knows-office-a:
+    description: r2's route to the first office leads to r1
+    host: r2
+    run: ip -6 route get 2001:db8:70:a::1
+    expect: {regex: "via (2001:db8:70:c::1|fe80:[^ ]*) dev eth0"}
+  r1-announces:
+    description: the program that sends the announcements runs on r1
+    host: r1
+    run: pgrep bird
+    expect: {status: 0}
+  r2-announces:
+    description: and on r2
+    host: r2
+    run: pgrep bird
+    expect: {status: 0}
+  pc-a-has-nothing-by-hand:
+    description: pc-a has only addresses that it made itself
+    host: pc-a
+    run: '! ip -6 addr show scope global | grep inet6 | grep -v dynamic'
+    expect: {status: 0}
+  pc-b-has-nothing-by-hand:
+    description: and so has pc-b
+    host: pc-b
+    run: '! ip -6 addr show scope global | grep inet6 | grep -v dynamic'
+    expect: {status: 0}
+  ipv4-works:
+    description: pc-a still gets a reply from pc-b with IPv4
+    host: pc-a
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.10
+    timeout: 30
+    expect: {regex: "1 (packets )?received"}

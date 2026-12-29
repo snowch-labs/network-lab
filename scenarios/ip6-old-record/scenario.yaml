@@ -1,0 +1,142 @@
+# The fix step of lesson 11.6: web's name leads to an IPv6 address that it does not have any more.
+#
+#   pc ------|---- net1 ---- r1 ---- net2 ---- web, www.shop.test
+#   server --|               .1  .1            10.7.2.80
+#   10.7.1.10, .2            ::1 ::1           2001:db8:7:2::80, once 2001:db8:7:9::80
+#   2001:db8:7:1::10
+version: 1
+name: ip6-old-record
+title: A shop that some cannot reach
+description: A pc, the server that it asks for names, a router, and a web server with an IPv4 and an IPv6 address.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  ipv6:
+    description: >-
+      sets up IPv6 from /etc/lab/ipv6, because the scenario format knows IPv4 only. Each line of the file is one setting -
+      mac INTERFACE ADDRESS, address INTERFACE ADDRESS/PREFIX, route NETWORK GATEWAY, or forwarding. A host does not first
+      ask whether another one has the same address, so a new address works at once. Turning an interface off and on for a
+      new hardware address takes away the routes, so the IPv4 gateway is put back
+    start: |-
+      cd /proc/sys/net/ipv6/conf; for i in all eth*; do echo 0 > $i/accept_dad; echo 0 > $i/router_solicitations; done
+      while read -r what where value; do
+        case $what in
+          mac) g=$(ip -4 route show default); ip link set $where down; ip link set $where address $value; ip link set $where up; [ -z "$g" ] || ip route replace $g;;
+          address) ip addr add $value dev $where;;
+          route) ip -6 route add $where via $value;;
+          forwarding) echo 1 > /proc/sys/net/ipv6/conf/all/forwarding;;
+        esac || exit 1
+      done < /etc/lab/ipv6
+    stop: 'ip -6 addr flush scope global'
+    check: 'for a in $(sed -n "s/^address [^ ]* //p" /etc/lab/ipv6); do ip addr show | grep -qF " $a " || exit 1; done'
+  dnsmasq:
+    description: answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "the pc's network, 2001:db8:7:1::/64"}
+  net2: {subnet: 10.7.2.0/24, description: "the web server's network, 2001:db8:7:2::/64"}
+
+hosts:
+  server:
+    description: answers questions about names
+    networks: {net1: 10.7.1.2}
+    gateway: 10.7.1.1
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/office.conf:
+        content: |
+          host-record=www.shop.test,10.7.2.80,2001:db8:7:2::80,300
+          local=/shop.test/
+  r1:
+    description: joins the two networks
+    networks: {net1: 10.7.1.1, net2: 10.7.2.1}
+    forwarding: true
+    services: [ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          forwarding
+          address eth0 2001:db8:7:1::1/64
+          address eth1 2001:db8:7:2::1/64
+  web:
+    description: the host that www.shop.test is the name of
+    networks: {net2: 10.7.2.80}
+    gateway: 10.7.2.1
+    services: [ipv6]
+    files:
+      /etc/lab/ipv6:
+        content: |
+          address eth0 2001:db8:7:2::80/64
+          route default 2001:db8:7:2::1
+  pc:
+    description: has an IPv4 and an IPv6 address
+    networks: {net1: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [ipv6]
+    resolver: 10.7.1.2
+    files:
+      /etc/lab/ipv6:
+        content: |
+          address eth0 2001:db8:7:1::10/64
+          route default 2001:db8:7:1::1
+
+faults:
+  old-record:
+    description: the server's file has the IPv6 address that web had before
+    apply:
+      - {host: server, run: "kill $(cat /run/dnsmasq.pid) && while pgrep dnsmasq >/dev/null; do sleep 0.1; done; sed -i s/7:2::80/7:9::80/ /etc/dnsmasq.d/office.conf; dnsmasq"}
+    revert:
+      - {host: server, run: "kill $(cat /run/dnsmasq.pid) && while pgrep dnsmasq >/dev/null; do sleep 0.1; done; sed -i s/7:9::80/7:2::80/ /etc/dnsmasq.d/office.conf; dnsmasq"}
+
+checks:
+  pc-learns-the-ipv6-address:
+    description: the pc learns web's IPv6 address, and no other
+    host: pc
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) www.shop.test AAAA
+    expect: {stdout: "2001:db8:7:2::80"}
+  pc-learns-the-ipv4-address:
+    description: and web's IPv4 address
+    host: pc
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) www.shop.test A
+    expect: {stdout: "10.7.2.80"}
+  name-leads-to-web:
+    description: the pc gets a reply from the name with IPv6
+    host: pc
+    run: ping -6 -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) www.shop.test
+    timeout: 30
+    expect: {regex: "1 (packets )?received"}
+  file-has-the-ipv6-address:
+    description: used to choose a hint - the server's file has web's IPv6 address in the line of the name
+    host: server
+    run: cat /etc/dnsmasq.d/office.conf
+    expect: {regex: "^host-record=www.shop.test,.*2001:db8:7:2::80(,|$)"}
+  file-has-the-old-address:
+    description: used to choose a hint - the server's file still has the old address
+    host: server
+    run: cat /etc/dnsmasq.d/office.conf
+    expect: {contains: "2001:db8:7:9::80"}
+  file-has-the-ipv4-address:
+    description: used to choose a hint - the server's file has web's IPv4 address
+    host: server
+    run: cat /etc/dnsmasq.d/office.conf
+    expect: {regex: "^host-record=www.shop.test,.*10.7.2.80(,|$)"}
+  server-runs:
+    description: the server for names runs
+    host: server
+    run: pgrep dnsmasq
+    expect: {status: 0}
+  web-replies-with-ipv6:
+    description: the pc gets a reply from web's IPv6 address
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 2001:db8:7:2::80
+    timeout: 30
+    expect: {regex: "1 (packets )?received"}
+  web-has-one-address:
+    description: web has only its own IPv6 address
+    host: web
+    run: ip -6 -o addr show scope global | wc -l
+    expect: {stdout: "1"}
