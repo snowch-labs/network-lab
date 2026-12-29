@@ -95,6 +95,11 @@ checks:
     host: board
     run: cat /etc/board/board.conf
     expect: {regex: "^url=http://[a-z0-9]"}
+  file-has-one-page:
+    description: the file of the display has only one line with url=
+    host: board
+    run: grep -c ^url= /etc/board/board.conf
+    expect: {stdout: "1"}
   file-as-it-was:
     description: the file still names www.station.test
     host: board

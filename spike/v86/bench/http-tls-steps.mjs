@@ -27,23 +27,23 @@ const FAILED = (at, port) => new RegExp(`^curl: \\(7\\) Failed to connect to ${e
 const TLS = "/etc/nginx/tls", CONF = "/etc/nginx/conf.d", BOARD = "/etc/board/board.conf", RC = "/root/.curlrc";
 const request = (host, key, names, out) => on(host, `openssl req -new -key ${TLS}/${key}.key -subj /CN=${names[0]} -addext subjectAltName=${names.map(n => "DNS:" + n).join(",")} -out ${out}`, NONE);
 const signs = (host, from, to, name, more = "-copy_extensions copy -days 90") => on(host, `openssl x509 -req -in ${from} -CA /ca/ca.crt -CAkey /ca/ca.key ${more} -out ${to}`, exactly(`Certificate request self-signature ok\nsubject=CN = ${name}`));
-const WEB = "dst port 80 and greater 100";
+const WEB = "dst port 80 and greater 60";
 
-const OLD1 = {"screen-shows-the-trains": false, "display-asks": true, "sites-as-they-were": true, "file-has-a-page": true, "file-as-it-was": true, "file-names-the-trains": false};
+const OLD1 = {"screen-shows-the-trains": false, "display-asks": true, "sites-as-they-were": true, "file-has-a-page": true, "file-has-one-page": true, "file-as-it-was": true, "file-names-the-trains": false};
 const OK1 = but(OLD1, "screen-shows-the-trains", "file-as-it-was", "file-names-the-trains");
 const OLD2 = {"pc-gets-the-page": false, "pc-reaches-web": true, "web-listens-at-80": false, "a-web-server-runs": true, "file-has-80": false, "file-is-right": true, "settings-are-there": true};
 const OK2 = all(Object.keys(OLD2));
-const OLD3 = {"pc-gets-the-page": false, "pc-trusts-only-the-ca": true, "web-listens": true, "settings-are-there": true, "settings-are-right": true, "file-names-test": true, "file-names-mail": false, "file-names-www": false};
+const OLD3 = {"pc-gets-the-page": false, "pc-trusts-only-the-ca": true, "web-listens": true, "settings-are-there": true, "settings-are-right": true, "file-names-test": true, "test-signs-itself": true, "file-names-mail": false, "file-names-www": false};
 const OK3 = but(OLD3, "pc-gets-the-page", "file-names-test", "file-names-www");
-const OLD4 = {"pc-gets-the-page": false, "pc-trusts-only-the-ca": true, "web-listens": true, "file-is-a-certificate": true, "file-has-days-left": false, "file-has-the-name": true, "file-is-signed": true, "settings-are-there": true, "request-is-there": true};
+const OLD4 = {"pc-gets-the-page": false, "pc-trusts-only-the-ca": true, "web-listens": true, "file-is-a-certificate": true, "file-has-days-left": false, "file-has-the-name": true, "file-is-signed": true, "settings-are-there": true, "request-is-there": true, "sent-with-the-name": true, "settings-name-the-file": true, "clock-is-right": true};
 const OK4 = all(Object.keys(OLD4));
 const OLD5 = {"every-request-is-answered": false, "both-share-the-work": false, "proxy-names-both": true, "proxy-listens": true, "web-1-answers": true, "web-2-answers": false};
 const OK5 = all(Object.keys(OLD5));
 const OLD6 = {"pc-gets-the-files": false, "pc-asks-files-itself": false, "pc-gets-the-weather": true, "file-names-the-proxy": true, "file-has-an-exception": false, "proxy-runs": true, "files-listens": true};
 const OK6 = all(Object.keys(OLD6));
-const OLD7 = {"visitor-gets-the-tickets": false, "start-page-sends-on": true, "r1-as-it-was": true, "visitor-as-it-was": true, "web-answers": true, "settings-are-there": true, "settings-are-right": true, "sends-to-the-inside": true, "file-names-the-inside": true, "sends-to-r1": false, "sends-to-port-8080": false};
+const OLD7 = {"visitor-gets-the-tickets": false, "start-page-sends-on": true, "r1-as-it-was": true, "visitor-as-it-was": true, "web-answers": true, "a-web-server-runs": true, "settings-are-there": true, "settings-are-right": true, "sends-to-the-inside": true, "file-names-the-inside": true, "sends-to-r1": false, "sends-to-port-8080": false};
 const OK7 = but(OLD7, "visitor-gets-the-tickets", "sends-to-the-inside", "file-names-the-inside", "sends-to-r1", "sends-to-port-8080");
-const OLD8 = {"pc-gets-the-page": false, "ca-signed-it": false, "ca-key-stays": true, "web-key-stays": true, "ca-has-a-key": false, "ca-has-a-certificate": false, "a-request-is-there": false, "a-certificate-is-there": false, "web-has-its-certificate": false, "certificate-has-the-name": false, "settings-are-there": true, "web-listens": false, "pc-trusts-the-ca": false};
+const OLD8 = {"pc-gets-the-page": false, "ca-signed-it": false, "ca-key-stays": true, "web-key-stays": true, "ca-has-a-key": false, "ca-has-a-certificate": false, "a-request-is-there": false, "a-certificate-is-there": false, "web-has-its-certificate": false, "certificate-has-the-name": false, "sent-with-the-name": false, "settings-are-there": true, "web-listens": false, "pc-trusts-the-ca": false};
 const OK8 = all(Object.keys(OLD8));
 const MUSEUM = `${CONF}/museum.conf`, SHOP = `${CONF}/shop.conf`, SCHOOL = `${CONF}/school.conf`;
 const cakey = on("pc", "openssl ecparam -name prime256v1 -genkey -noout -out /ca/ca.key", NONE), cacert = on("pc", "openssl req -x509 -key /ca/ca.key -subj /CN=Club-CA -days 365 -out /ca/ca.crt", NONE);
@@ -65,7 +65,7 @@ export const sections = {
   ],
   "16.1-more": [
     // Another site, a name that nobody knows, the address, no page at all, a name with a port, a changed web, and the display stopped.
-    up("http-wrong-name", "asks-for-another-name"), sed("board", "www.station", "lost.station", BOARD), checks(but(OLD1, "file-as-it-was")), sed("board", "lost.station", "train.station", BOARD), checks(but(OLD1, "file-as-it-was")), on("board", "sleep 3; cat /srv/screen.txt", exactly("No page.")),
+    up("http-wrong-name", "asks-for-another-name"), on("board", `echo url=http://trains.station.test/ >> ${BOARD}`, NONE), checks(but(OLD1, "file-has-one-page")), on("board", `sed -i /trains/d ${BOARD}`, NONE), sed("board", "www.station", "lost.station", BOARD), checks(but(OLD1, "file-as-it-was")), sed("board", "lost.station", "train.station", BOARD), checks(but(OLD1, "file-as-it-was")), on("board", "sleep 3; cat /srv/screen.txt", exactly("No page.")),
     sed("board", "train.station.test", "10.7.1.80", BOARD), checks(but(OLD1, "file-as-it-was")), sed("board", "http", "https", BOARD), checks(but(OLD1, "file-as-it-was", "file-has-a-page")),
     on("board", `echo url=http://trains.station.test:80/index.html > ${BOARD}`, NONE), checks(OK1), sed("web", "canteen.station.test", "www.station.test", `${CONF}/sites.conf`), reload("web"), checks(OK1),
     sed("web", "trains.station.test", "x.station.test", `${CONF}/sites.conf`), reload("web"), checks(but(OK1, "screen-shows-the-trains", "sites-as-they-were")), on("board", "kill $(cat /run/screen.pid)", NONE), checks(but(OK1, "screen-shows-the-trains", "sites-as-they-were", "display-asks")),
@@ -76,7 +76,7 @@ export const sections = {
     on("web", `tcpdump -n -A -c 1 ${WEB}`, /GET \/ HTTP\/1\.1\nHost: www\.shop\.test\nUser-Agent: curl\/7\.88\.1\nAccept: \*\/\*/),
     on("r1", `tcpdump -n -e -i eth0 -c 1 ${WEB}`, /length 131: 10\.0\.1\.10\.\d+ > 10\.0\.2\.80\.80: /), on("r1", `tcpdump -n -e -i eth1 -c 1 ${WEB}`, /length 131: 10\.0\.1\.10\.\d+ > 10\.0\.2\.80\.80: /), on("pc", "ip neigh", /^10\.0\.1\.1 dev eth0 lladdr [0-9a-f:]{17} \w+ *$/),
     // The sender's hardware address in web's frames is r1's.
-    ["a=$(on r1 cat /sys/class/net/eth1/address); on web timeout 9 tcpdump -n -e -c 1 dst port 80 and greater 100 2>/dev/null | grep -c \"$a >\"", /^1$/],
+    ["a=$(on r1 cat /sys/class/net/eth1/address); on web timeout 9 tcpdump -n -e -c 1 dst port 80 and greater 60 2>/dev/null | grep -c \"$a >\"", /^1$/],
   ],
   "16.2-fix": [
     up("http-page-not-loading", "listens-at-8080"), checks(OLD2), on("pc", "ping -c 1 www.school.test", "1 received"), on("pc", "ip neigh", /10\.7\.1\.1 dev eth0 lladdr/), on("pc", "curl http://www.school.test", FAILED("www.school.test", 80)),
@@ -107,7 +107,8 @@ export const sections = {
     // The certificate for mail, a file that is not there, test.crt on the pc's list, nginx stopped.
     up("tls-wrong-certificate", "sends-the-test-certificate"), sed("web", "test.crt", "mail.crt", SHOP), reload("web"), checks(but(OLD3, "file-names-test", "file-names-mail")), on("pc", "curl https://www.shop.test", NAME("www.shop.test")),
     sed("web", "mail.crt", "wwww.crt", SHOP), checks(but(OLD3, "file-names-test", "settings-are-right")), on("web", "nginx -t", /cannot load certificate "\/etc\/nginx\/tls\/wwww\.crt"/), sed("web", "wwww.crt", "www.crt", SHOP), kill("web"), checks(but(OK3, "pc-gets-the-page", "web-listens")), start("web"), checks(OK3),
-    on("pc", "echo x >> /etc/ssl/certs/ca-certificates.crt", NONE), checks(but(OK3, "pc-trusts-only-the-ca")), empty("web", SHOP), reload("web"), checks(but(OK3, "pc-gets-the-page", "pc-trusts-only-the-ca", "web-listens", "settings-are-there", "file-names-www")),
+    up("tls-wrong-certificate", "sends-the-test-certificate"), on("web", `cp ${TLS}/www.crt ${TLS}/test.crt`, NONE), checks(but(OLD3, "test-signs-itself")), reload("web"), checks(but(OLD3, "pc-gets-the-page", "test-signs-itself")), sed("web", "test.crt", "www.crt", SHOP), reload("web"), checks(but(OK3, "test-signs-itself")),
+    on("pc", "echo x >> /etc/ssl/certs/ca-certificates.crt", NONE), checks(but(OK3, "pc-trusts-only-the-ca", "test-signs-itself")), empty("web", SHOP), reload("web"), checks(but(OK3, "test-signs-itself", "pc-gets-the-page", "pc-trusts-only-the-ca", "web-listens", "settings-are-there", "file-names-www")),
   ],
   "16.4": [
     up("tls-other-name"), on("pc", "curl https://museum.test", NAME("museum.test")), curl("pc", "https://www.museum.test", "Welcome to the museum."), request("web", "web", ["museum.test", "www.museum.test"], `${TLS}/web.csr`), signs("web", `${TLS}/web.csr`, `${TLS}/web.crt`, "museum.test"), reload("web"),
@@ -122,18 +123,25 @@ export const sections = {
   ],
   "16.4-more": [
     // No names, another name, a certificate that signs itself, no certificate, nginx stopped.
-    up("tls-ended", "certificate-has-ended"), signs("web", `${TLS}/tickets.csr`, `${TLS}/tickets.crt`, "tickets.zoo.test", "-days 90"), checks(but(OLD4, "file-has-days-left", "file-has-the-name")), reload("web"), checks(but(OK4, "file-has-the-name")),
-    request("web", "tickets", ["zoo.test"], "/run/zoo.csr"), signs("web", "/run/zoo.csr", `${TLS}/tickets.crt`, "zoo.test"), reload("web"), checks(but(OLD4, "file-has-days-left", "file-has-the-name")),
+    up("tls-ended", "certificate-has-ended"), signs("web", `${TLS}/tickets.csr`, `${TLS}/tickets.crt`, "tickets.zoo.test", "-days 90"), checks(but(OLD4, "file-has-days-left", "file-has-the-name")), reload("web"), checks(but(OK4, "file-has-the-name", "sent-with-the-name")),
+    // Then a good file that nginx has not read yet: the page comes, and what web sends has no name.
+    signs("web", `${TLS}/tickets.csr`, `${TLS}/tickets.crt`, "tickets.zoo.test"), curl("pc", "https://tickets.zoo.test", "Two tickets for the zoo?"), checks(but(OK4, "sent-with-the-name")), reload("web"), checks(OK4),
+    request("web", "tickets", ["zoo.test"], "/run/zoo.csr"), signs("web", "/run/zoo.csr", `${TLS}/tickets.crt`, "zoo.test"), reload("web"), checks(but(OLD4, "file-has-days-left", "file-has-the-name", "sent-with-the-name")),
     on("web", `openssl req -x509 -key ${TLS}/tickets.key -subj /CN=tickets.zoo.test -addext subjectAltName=DNS:tickets.zoo.test -days 90 -out ${TLS}/tickets.crt`, NONE), reload("web"), checks(but(OK4, "pc-gets-the-page", "file-is-signed")),
-    on("web", `cat ${TLS}/tickets.csr > ${TLS}/tickets.crt`, NONE), checks(but(OLD4, "file-is-a-certificate", "file-has-the-name", "file-is-signed")), signs("web", `${TLS}/tickets.csr`, `${TLS}/tickets.crt`, "tickets.zoo.test"), kill("web"), checks(but(OK4, "pc-gets-the-page", "web-listens")), start("web"), checks(OK4),
+    on("web", `cat ${TLS}/tickets.csr > ${TLS}/tickets.crt`, NONE), checks(but(OK4, "pc-gets-the-page", "file-is-a-certificate", "file-has-days-left", "file-has-the-name", "file-is-signed")), signs("web", `${TLS}/tickets.csr`, `${TLS}/tickets.crt`, "tickets.zoo.test"), kill("web"), checks(but(OK4, "pc-gets-the-page", "web-listens", "sent-with-the-name")), start("web"), checks(OK4),
     // The request overwritten with the certificate.
     up("tls-ended", "certificate-has-ended"), signs("web", `${TLS}/tickets.csr`, `${TLS}/tickets.csr`, "tickets.zoo.test"), checks(but(OLD4, "request-is-there")),
+    // A new request without the name, the key overwritten, another file in the settings, and the clock.
+    up("tls-ended", "certificate-has-ended"), on("web", `openssl req -new -key ${TLS}/tickets.key -subj /CN=tickets.zoo.test -out ${TLS}/tickets.csr`, NONE), signs("web", `${TLS}/tickets.csr`, `${TLS}/tickets.crt`, "tickets.zoo.test"), reload("web"), checks(but(OK4, "file-has-the-name", "sent-with-the-name", "request-is-there")),
+    up("tls-ended", "certificate-has-ended"), signs("web", `${TLS}/tickets.csr`, `${TLS}/new.crt`, "tickets.zoo.test"), sed("web", "tickets.crt", "new.crt", `${CONF}/tickets.conf`), checks(but(OLD4, "settings-name-the-file")), reload("web"), checks(but(OLD4, "pc-gets-the-page", "settings-name-the-file")),
+    on("web", `cp ${TLS}/tickets.crt ${TLS}/tickets.key`, NONE), checks(but(OLD4, "pc-gets-the-page", "settings-name-the-file", "request-is-there", "file-is-a-certificate")),
+    ["t=$(date +%s); on web date -s 2025-03-01 >/dev/null; on pc curl https://tickets.zoo.test; LAB_TIMEOUT_SCALE=2 lab-check clock-is-right; date -s @$t >/dev/null; LAB_TIMEOUT_SCALE=2 lab-check clock-is-right", /certificate is not yet valid[^]*clock-is-right=fail\nLAB-CHECK clock-is-right=pass/],
   ],
   "16.5": [
     up("proxy-two-servers"), curl("visitor", "http://www.shop.test", "Hello, 10.0.1.1. This is web-1."), curl("visitor", "http://www.shop.test", "Hello, 10.0.1.1. This is web-2."), curl("visitor", "http://www.shop.test", "Hello, 10.0.1.1. This is web-1."),
     on("web-1", "cat /var/log/nginx/access.log", exactly("10.0.1.1 \"GET / HTTP/1.0\" 200\n10.0.1.1 \"GET / HTTP/1.0\" 200")), on("proxy", "cat /var/log/nginx/access.log", exactly(Array(3).fill("203.0.113.50 \"GET / HTTP/1.1\" 200").join("\n"))),
-    [`(sleep 1; for i in 1 2; do on visitor curl -s http://www.shop.test; done >/dev/null) & on web-1 timeout 9 tcpdump -n -A -c 1 ${WEB}`, /GET \/ HTTP\/1\.0\nHost: www\.shop\.test\nX-Forwarded-For: 203\.0\.113\.50\nConnection: close\nUser-Agent: curl\/7\.88\.1\nAccept: \*\/\*/],
     on("proxy", `cat ${CONF}/proxy.conf`, exactly("upstream shop {\n  server 10.0.1.81 max_fails=0;\n  server 10.0.1.82 max_fails=0;\n}\nserver {\n  listen 80;\n  server_name www.shop.test;\n  location / {\n    proxy_pass http://shop;\n    proxy_next_upstream off;\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-For $remote_addr;\n  }\n}")),
+    [`(sleep 1; for i in 1 2; do on visitor curl -s http://www.shop.test; done >/dev/null) & on web-1 timeout 9 tcpdump -n -A -c 1 dst port 80 and greater 100`, /GET \/ HTTP\/1\.0\nHost: www\.shop\.test\nX-Forwarded-For: 203\.0\.113\.50\nConnection: close\nUser-Agent: curl\/7\.88\.1\nAccept: \*\/\*/],
   ],
   "16.5-fix": [
     up("proxy-every-second", "one-server-is-off"), checks(OLD5), curl("visitor", "http://www.tickets.test", "Tickets for tonight, from web-1."), on("visitor", "curl http://www.tickets.test", /<title>502 Bad Gateway<\/title>[^]*nginx\/1\.22\.1/), curl("proxy", "http://10.7.1.81", "Tickets for tonight, from web-1."), on("proxy", "curl http://10.7.1.82", FAILED("10.7.1.82", 80)), on("web-2", "ss -ltn", /^State[^\n]*$/),
@@ -172,17 +180,18 @@ export const sections = {
     sed("web", "10.7.1.80", "203.0.113.7:8080", MUSEUM), checks(but(OLD7, "file-names-the-inside")), reload("web"), checks(OK7), curl("visitor", "-L http://203.0.113.7:8080", "Tickets for the museum: 6 euros."),
   ],
   "16.7-more": [
-    // No port, another router's address, a path only, no redirect, a route on the visitor, a second forward.
+    // nginx at another port, no port, another router's address, a path only, no redirect, a route on the visitor, a second forward.
+    up("redirect-to-inside", "names-its-own-address"), sed("web", "80", "8080", MUSEUM), reload("web"), checks(but(OLD7, "start-page-sends-on", "web-answers", "sends-to-the-inside")),
     up("redirect-to-inside", "names-its-own-address"), sed("web", "10.7.1.80", "203.0.113.7", MUSEUM), reload("web"), checks(but(OK7, "visitor-gets-the-tickets", "sends-to-port-8080")), on("visitor", "curl -L http://203.0.113.7:8080", FAILED("203.0.113.7", 80)),
     sed("web", "203.0.113.7", "203.0.113.2:8080", MUSEUM), reload("web"), checks(but(OK7, "visitor-gets-the-tickets", "sends-to-r1", "sends-to-port-8080")), sed("web", "http:..203.0.113.2:8080", "", MUSEUM), reload("web"), checks(but(OK7, "visitor-gets-the-tickets", "sends-to-port-8080")),
     [`on web "sed -i 's/301.*/404;/' ${MUSEUM}"`, NONE], reload("web"), checks(but(OK7, "visitor-gets-the-tickets", "start-page-sends-on", "sends-to-r1", "sends-to-port-8080")),
-    up("redirect-to-inside", "names-its-own-address"), on("visitor", "ip route add 10.7.1.0/24 via 203.0.113.7", NONE), checks(but(OLD7, "visitor-gets-the-tickets", "visitor-as-it-was")), kill("web"), checks(but(OLD7, "visitor-as-it-was", "start-page-sends-on", "web-answers", "sends-to-the-inside")), start("web"),
+    up("redirect-to-inside", "names-its-own-address"), on("visitor", "ip route add 10.7.1.0/24 via 203.0.113.7", NONE), checks(but(OLD7, "visitor-gets-the-tickets", "visitor-as-it-was")), kill("web"), checks(but(OLD7, "visitor-as-it-was", "start-page-sends-on", "web-answers", "a-web-server-runs", "sends-to-the-inside")), start("web"),
     on("visitor", "ip route del 10.7.1.0/24", NONE), on("r1", "nft add rule ip nat prerouting iifname eth1 tcp dport 80 dnat to 10.7.1.80:80", NONE), checks(but(OLD7, "r1-as-it-was")), empty("web", MUSEUM), reload("web"), checks(but(OLD7, "r1-as-it-was", "start-page-sends-on", "web-answers", "settings-are-there", "sends-to-the-inside", "file-names-the-inside")),
   ],
   "16-task": [
     up("tls-own-ca", "no-certificate-yet"), checks(OLD8), on("pc", "curl https://www.club.test", FAILED("www.club.test", 443)), on("web", "nginx", /cannot load certificate "\/etc\/nginx\/tls\/www\.crt"/),
     cakey, checks(but(OLD8, "ca-has-a-key")), cacert, checks(but(OLD8, "ca-has-a-key", "ca-has-a-certificate")), stick[0], checks(but(OLD8, "ca-has-a-key", "ca-has-a-certificate", "a-request-is-there")), stick[1],
-    checks(but(OLD8, "ca-has-a-key", "ca-has-a-certificate", "a-request-is-there", "a-certificate-is-there")), brings, checks(but(OK8, "pc-gets-the-page", "ca-signed-it", "web-listens", "pc-trusts-the-ca")), start("web"), checks(but(OK8, "pc-gets-the-page", "pc-trusts-the-ca")), trust, checks(OK8),
+    checks(but(OLD8, "ca-has-a-key", "ca-has-a-certificate", "a-request-is-there", "a-certificate-is-there")), brings, checks(but(OK8, "pc-gets-the-page", "ca-signed-it", "sent-with-the-name", "web-listens", "pc-trusts-the-ca")), start("web"), checks(but(OK8, "pc-gets-the-page", "pc-trusts-the-ca")), trust, checks(OK8),
     curl("pc", "https://www.club.test", "Welcome to the chess club."), on("web", `openssl x509 -noout -checkend 604800 -in ${TLS}/www.crt`, exactly("Certificate will not expire")),
   ],
   "16-task-more": [
@@ -190,6 +199,9 @@ export const sections = {
     up("tls-own-ca", "no-certificate-yet"), cakey, cacert, on("pc", "cp /ca/ca.key /stick/ca.key", NONE), checks(but(OLD8, "ca-key-stays", "ca-has-a-key", "ca-has-a-certificate")), on("pc", "rm /stick/ca.key", NONE),
     ...stick, brings, start("web"), trust, checks(OK8), cakey, checks(but(OK8, "ca-has-a-certificate")),
     on("web", `openssl req -x509 -key ${TLS}/www.key -subj /CN=www.club.test -addext subjectAltName=DNS:www.club.test -days 90 -out ${TLS}/www.crt`, NONE), reload("web"), on("web", `cp ${TLS}/www.crt /stick/self.crt`, NONE), on("pc", "cat /stick/self.crt >> /etc/ssl/certs/ca-certificates.crt", NONE), cacert, checks(but(OK8, "ca-signed-it", "pc-trusts-the-ca")),
-    on("web", `mv ${TLS}/www.key /stick/www.key`, NONE), checks({...all(Object.keys(OLD8), false), "pc-gets-the-page": true, "ca-key-stays": true, "ca-has-a-key": true, "ca-has-a-certificate": true, "certificate-has-the-name": true, "settings-are-there": true, "web-listens": true}),
+    on("web", `mv ${TLS}/www.key /stick/www.key`, NONE), checks({...all(Object.keys(OLD8), false), "pc-gets-the-page": true, "ca-key-stays": true, "ca-has-a-key": true, "ca-has-a-certificate": true, "certificate-has-the-name": true, "sent-with-the-name": true, "settings-are-there": true, "web-listens": true}),
+    // A certificate without the name, then a good one that nginx has not read.
+    up("tls-own-ca", "no-certificate-yet"), cakey, cacert, trust, on("web", `openssl req -new -key ${TLS}/www.key -subj /CN=www.club.test -out /stick/www.csr`, NONE), stick[1], brings, start("web"), curl("pc", "https://www.club.test", "Welcome to the chess club."), checks(but(OK8, "certificate-has-the-name", "sent-with-the-name")),
+    ...stick, brings, checks(but(OK8, "sent-with-the-name")), reload("web"), checks(OK8),
   ],
 };

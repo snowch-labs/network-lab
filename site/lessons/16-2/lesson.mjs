@@ -9,9 +9,9 @@ mountLesson({
   right: 'C',
   example: {
     network: ['http-four-layers', 'the network of the example'], hosts: ['web', 'r1', 'pc'], host: 'web',
-    command: 'tcpdump -n -e -c 1 dst port 80 and greater 100',
+    command: 'tcpdump -n -e -c 1 dst port 80 and greater 60',
     ran: /, length 131: 10\.0\.1\.10\.\d+ > 10\.0\.2\.80\.80: [^\n]*, length 77: HTTP: GET \/ HTTP\/1\.1/,
-    chips: ['tcpdump -n -e -c 1 dst port 80 and greater 100', 'tcpdump -n -A -c 1 dst port 80 and greater 100', 'tcpdump -n -e -i eth0 -c 1 dst port 80 and greater 100', 'tcpdump -n -e -i eth1 -c 1 dst port 80 and greater 100', 'ip neigh'],
+    chips: ['tcpdump -n -e -c 1 dst port 80 and greater 60', 'tcpdump -n -A -c 1 dst port 80 and greater 60', 'tcpdump -n -e -i eth0 -c 1 dst port 80 and greater 60', 'tcpdump -n -e -i eth1 -c 1 dst port 80 and greater 60', 'ip neigh'],
   },
   fix: {
     network: ['http-page-not-loading', 'the network to fix', 'listens-at-8080'], hosts: ['pc', 'r1', 'web'],

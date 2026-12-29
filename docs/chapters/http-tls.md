@@ -246,7 +246,7 @@ The terminal starts on board.
 | Check | Must |
 |---|---|
 | `screen-shows-the-trains`, `display-asks`, `sites-as-they-were` | pass |
-| `file-has-a-page`, `file-as-it-was`, `file-names-the-trains` | not needed to pass; they only choose a hint |
+| `file-has-a-page`, `file-has-one-page`, `file-as-it-was`, `file-names-the-trains` | not needed to pass; they only choose a hint |
 
 Hints:
 
@@ -255,6 +255,7 @@ Hints:
 | `display-asks` fails | The program of the display does not run any more, and at first it did. Choose **Reset network**, and change only the settings of board. |
 | `sites-as-they-were` fails | web does not give its sites as it did at first, and other visitors need them. Choose **Reset network**, and change only the settings of board. |
 | `file-has-a-page` fails | The settings of board have no page any more. They need one line, with *url=http://* and the name of a site. If the file is lost, choose **Reset network**. |
+| `file-has-one-page` fails | The settings of board have more than one line with *url=* now. The display reads only the first one, so the right name has to stand there. Change this line, or choose **Reset network**. |
 | `file-names-the-trains` passes | The settings name the right site now, but the display does not show it yet. Wait a few seconds, and choose **Check** again. If it stays so, choose **Reset network**, and change only this name. |
 | `file-as-it-was` passes, first or second wrong check | On web, each site has its name after *server_name*. Is the name in the settings of board one of them? |
 | The same, later wrong checks | No site on web has the name www.station.test. So nginx gives its first site, and that is the canteen. The site with the trains is trains.station.test. |
@@ -297,12 +298,12 @@ Text before the choices:
 
 > The pc asks web for a page every three seconds. One of these requests has 77 bytes of text, and it travels in one frame.
 >
-> tcpdump on web shows one such frame. With `-e` it prints the hardware addresses too, and right after them the length of the whole frame. The last words, *greater 100*, leave out the short packets that only open and close the connection.
+> tcpdump on web shows one such frame. With `-e` it prints the hardware addresses too, and right after them the length of the whole frame. The last words, *greater 60*, leave out the short packets that only open and close the connection.
 
 The command, on web:
 
 ```sh
-tcpdump -n -e -c 1 dst port 80 and greater 100
+tcpdump -n -e -c 1 dst port 80 and greater 60
 ```
 
 ### Prediction
@@ -378,7 +379,7 @@ Output (verified):
 > | `Flags [P.]` | A packet with text. Chapter 13 has the flags. |
 > | `seq and ack` | How TCP counts its bytes. Chapter 13 explains them. |
 > | `win` | How many bytes the sender of this packet has room for (chapter 13). |
-> | `greater 100` | In the filter: only packets of 100 bytes or more. |
+> | `greater 60` | In the filter: only packets of 60 bytes or more. |
 > | `dst port 80` | In the filter: only packets to port 80 (12.4). |
 
 ### Try it (optional)
@@ -388,14 +389,14 @@ Output (verified):
 > 1. On web, let tcpdump print the packet as text. The signs before *GET* are the headers of IP and TCP, read as if they were letters:
 >
 >    ```sh
->    tcpdump -n -A -c 1 dst port 80 and greater 100
+>    tcpdump -n -A -c 1 dst port 80 and greater 60
 >    ```
 >
 > 2. On r1, look at a request that comes in, and then at one that goes out. Which addresses change on the way, and which stay?
 >
 >    ```sh
->    tcpdump -n -e -i eth0 -c 1 dst port 80 and greater 100
->    tcpdump -n -e -i eth1 -c 1 dst port 80 and greater 100
+>    tcpdump -n -e -i eth0 -c 1 dst port 80 and greater 60
+>    tcpdump -n -e -i eth1 -c 1 dst port 80 and greater 60
 >    ```
 >
 > 3. On the pc, look at the neighbours. Is web one of them?
@@ -619,7 +620,7 @@ curl: (60) SSL certificate problem: self-signed certificate
 >    curl https://www.bank.test
 >    ```
 >
-> 3. On the pc, look at the chain of the real bank. It stands near the top of a long output:
+> 3. On the pc, look at the chain of the real bank. It stands near the top of a long output. You need only the part *Certificate chain*: the rest describes the connection, and the course does not go through it:
 >
 >    ```sh
 >    echo | openssl s_client -connect www.bank.test:443
@@ -672,7 +673,7 @@ The terminal starts on pc.
 | Check | Must |
 |---|---|
 | `pc-gets-the-page`, `pc-trusts-only-the-ca` | pass |
-| `web-listens`, `settings-are-there`, `settings-are-right`, `file-names-test`, `file-names-mail`, `file-names-www` | not needed to pass; they only choose a hint |
+| `web-listens`, `settings-are-there`, `settings-are-right`, `file-names-test`, `test-signs-itself`, `file-names-mail`, `file-names-www` | not needed to pass; they only choose a hint |
 
 Hints:
 
@@ -681,9 +682,10 @@ Hints:
 | `pc-trusts-only-the-ca` fails | The list of CAs on the pc changed. The shop cannot do that for all its customers. Choose **Reset network**, and change only web. |
 | `settings-are-right` fails | nginx cannot use its settings now. This command says why. Often a file has another name than the settings say. `nginx -t` |
 | `settings-are-there` fails | The settings of nginx on web have no line with *listen* any more. Without it, nginx serves nothing. Choose **Reset network**, and change only the name of the certificate. |
-| `web-listens` fails | No program listens at port 443 of web. Start nginx: `nginx` |
+| `web-listens` fails | No program listens at port 443 of web. Start nginx. If that does not help, choose **Reset network**. `nginx` |
 | `file-names-www` passes | The settings name the right certificate now, but nginx may still send the old one. Tell it to read its settings again. If that does not help, choose **Reset network**. `nginx -s reload` |
 | `file-names-mail` passes | A CA has signed this certificate, but it is for the name mail.shop.test. The customers ask for www.shop.test. |
+| `file-names-test` passes, `test-signs-itself` fails | There is another certificate in test.crt now. nginx may still send the old one: let it read its files again. If that does not help, choose **Reset network**, and put the right file into the settings. `nginx -s reload` |
 | `file-names-test` passes, first or second wrong check | The settings name test.crt. On web, compare its subject with its issuer. Then look at the other two certificates in the same way. |
 | The same, later wrong checks | Somebody made test.crt for a test: its key has signed it itself. www.crt has the name of the shop too, and a CA has signed it. Put it into the settings, and let nginx read them again. |
 | Any other result | The settings name none of the three certificates now. After *ssl_certificate* stands the folder with one of the files in it. If the file is lost, choose **Reset network**. |
@@ -877,22 +879,24 @@ The terminal starts on pc.
 
 | Check | Must |
 |---|---|
-| `pc-gets-the-page`, `pc-trusts-only-the-ca`, `file-has-the-name` | pass |
-| `web-listens`, `settings-are-there`, `request-is-there`, `file-is-a-certificate`, `file-has-days-left`, `file-is-signed` | not needed to pass; they only choose a hint |
+| `pc-gets-the-page`, `pc-trusts-only-the-ca`, `sent-with-the-name` | pass |
+| `clock-is-right`, `web-listens`, `settings-are-there`, `settings-name-the-file`, `request-is-there`, `file-is-a-certificate`, `file-has-days-left`, `file-has-the-name`, `file-is-signed` | not needed to pass; they only choose a hint |
 
 Hints:
 
 | Result | Hint |
 |---|---|
 | `pc-trusts-only-the-ca` fails | The list of CAs on the pc changed. The zoo cannot do that for all its customers. Choose **Reset network**, and change only web. |
-| `request-is-there` fails, and tickets.crt has no new certificate | The file tickets.csr does not hold the request of web any more. Choose **Reset network**. Then read the request from tickets.csr, and write the certificate into tickets.crt. |
+| `clock-is-right` fails | Somebody has set the clock of the lab, and all its hosts have the same one. No certificate can pass now. Load this page again: then the clock is right. |
+| `settings-name-the-file` fails | The settings of nginx name another certificate than tickets.crt now. Perhaps nginx has not read them yet. If this does not help, choose **Reset network**, and write the new certificate into tickets.crt. `nginx -s reload` |
+| `request-is-there` fails, and tickets.crt has no right certificate | The request tickets.csr does not fit the key and the name of web any more. One of the files was overwritten. Choose **Reset network**. Then read the request from tickets.csr, and write the certificate into tickets.crt. |
 | `file-is-a-certificate` fails | The file tickets.crt has no certificate for the key of web now. Sign the request tickets.csr again, and write the result into tickets.crt. If a key is lost, choose **Reset network**. |
 | `file-is-signed` fails | The CA in the folder `/ca` has not signed what is in tickets.crt now. Sign the request again, with the certificate and the key of this CA. |
 | `file-has-days-left` fails, first or second wrong check | The error on the pc says which test failed. On web, compare the line *notAfter* with today's date. |
 | The same, later wrong checks | The certificate ended on 1 April 2025. web needs a new one. Its request is still there, so let the CA sign it once more. The result has to go into the file that nginx uses, tickets.crt. |
-| `file-has-the-name` fails | The new certificate does not have the name tickets.zoo.test under *Subject Alternative Name*. The request tickets.csr has it. Sign this one, with *-copy_extensions copy*. |
+| `file-has-the-name` fails | The new certificate does not have the name tickets.zoo.test under *Subject Alternative Name*. The request tickets.csr has it. Sign this one, with *-copy_extensions copy*, and let nginx read the new certificate. |
 | `settings-are-there` fails | The settings of nginx on web have no line with *listen* any more. Without it, nginx serves nothing. Choose **Reset network**, and change only the certificate. |
-| `web-listens` fails | The new certificate is there, but no program listens at port 443 of web. Start nginx: `nginx` |
+| `web-listens` fails | The new certificate is there, but no program listens at port 443 of web. Start nginx. If that does not help, choose **Reset network**. `nginx` |
 | Any other result | The new certificate is there, but nginx has read the old one, and still sends it. Tell it to read its files again. If that does not help, choose **Reset network**. `nginx -s reload` |
 
 Done: "Lesson 16.4 done. web sends a new certificate. This one ends too, so a program should renew it in time."
@@ -1499,7 +1503,7 @@ The terminal starts on visitor.
 | Check | Must |
 |---|---|
 | `visitor-gets-the-tickets`, `start-page-sends-on`, `r1-as-it-was`, `visitor-as-it-was` | pass |
-| `web-answers`, `settings-are-there`, `settings-are-right`, `sends-to-the-inside`, `file-names-the-inside`, `sends-to-r1`, `sends-to-port-8080` | not needed to pass; they only choose a hint |
+| `web-answers`, `a-web-server-runs`, `settings-are-there`, `settings-are-right`, `sends-to-the-inside`, `file-names-the-inside`, `sends-to-r1`, `sends-to-port-8080` | not needed to pass; they only choose a hint |
 
 Hints:
 
@@ -1508,6 +1512,7 @@ Hints:
 | `r1-as-it-was` or `visitor-as-it-was` fails | The rules on r1 or the routes on the visitor changed, and they were right. Choose **Reset network**, and change only the settings of web. |
 | `settings-are-right` fails | nginx cannot read its settings now. This command names the line. If the file is lost, choose **Reset network**. `nginx -t` |
 | `settings-are-there` fails | The settings of nginx on web have no line with *listen* any more. Without it, nginx serves nothing. Choose **Reset network**, and change only the address. |
+| `web-answers` fails, `a-web-server-runs` passes | nginx runs on web, but visitors get no answer. r1 sends them to port 80 of web, so nginx has to listen there. Choose **Reset network**, and change only the address in the line with *return*. |
 | `web-answers` fails | web does not answer visitors any more, and at first it did. Start nginx there: `nginx` |
 | `start-page-sends-on` fails | The start page does not send visitors to */tickets/* any more. Choose **Reset network**, and change only the address in this line. |
 | `sends-to-the-inside` passes, `file-names-the-inside` fails | The settings changed, but nginx still has the old ones. Tell it to read them again: `nginx -s reload` |
@@ -1606,8 +1611,8 @@ The terminal starts on the pc. The task has two parts.
 
 | Check | Must |
 |---|---|
-| `pc-gets-the-page`, `ca-signed-it`, `certificate-has-the-name`, `ca-key-stays`, `web-key-stays` | pass |
-| `ca-has-a-key`, `ca-has-a-certificate`, `a-request-is-there`, `a-certificate-is-there`, `web-has-its-certificate`, `settings-are-there`, `web-listens`, `pc-trusts-the-ca` | not needed to pass; they only choose a hint |
+| `pc-gets-the-page`, `ca-signed-it`, `sent-with-the-name`, `ca-key-stays`, `web-key-stays` | pass |
+| `ca-has-a-key`, `ca-has-a-certificate`, `a-request-is-there`, `a-certificate-is-there`, `web-has-its-certificate`, `certificate-has-the-name`, `settings-are-there`, `web-listens`, `pc-trusts-the-ca` | not needed to pass; they only choose a hint |
 
 Hints:
 
@@ -1620,9 +1625,9 @@ Hints:
 | No request, and no certificate for web | The CA is ready. There is no request for the key of web on the stick yet. Make it on web, with `/etc/nginx/tls/www.key`, and write it to a file in `/stick`. |
 | A request, and no certificate | The request is on the stick. On the pc, let the CA sign it, and write the certificate to the stick. |
 | A certificate on the stick, and `web-has-its-certificate` fails | The certificate is on the stick. nginx looks for it in `/etc/nginx/tls/www.crt`. Copy it there, on web. |
-| `certificate-has-the-name` fails | The certificate on web does not have the name www.club.test under *subjectAltName*. The request needs *-addext* with it, and the CA has to sign with *-copy_extensions copy*. Then copy the new certificate to web. |
+| `certificate-has-the-name` fails | The certificate on web does not have the name www.club.test under *subjectAltName*. The request needs *-addext* with it, and the CA has to sign with *-copy_extensions copy*. Then copy the new certificate to web, and let nginx read it. |
 | `settings-are-there` fails | The settings of nginx on web have no line with *listen* any more. Without it, nginx serves nothing. Choose **Reset network**, and change only what the steps say. |
-| `web-listens` fails | The certificate is in its place, but no program listens at port 443 of web. Start nginx: `nginx` |
+| `web-listens` fails | The certificate is in its place, but no program listens at port 443 of web. Start nginx. If that does not help, choose **Reset network**. `nginx` |
 | `ca-signed-it` fails | web sends a certificate that the CA in `/ca` has not signed. Perhaps the CA got a new key later, or nginx still has an older file. Sign the request again, copy the certificate to web, and let nginx read it: `nginx -s reload` |
 | `pc-trusts-the-ca` fails | web sends its certificate, but the pc does not trust the CA that signed it. Put the CA on the list of the pc, with the last command. |
 | Any other result | Every file is in its place. nginx may still have an older certificate: let it read its files again. If that does not help, choose **Reset network**, and do the steps in their order. `nginx -s reload` |

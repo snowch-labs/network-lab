@@ -21,7 +21,7 @@ const has = (host, command, text) => [host, command, new RegExp(esc(text))], rel
 const sed = (host, from, to, file) => quiet(host, `sed -i s/${from}/${to}/ ${file}`);
 const SELF = 'curl: (60) SSL certificate problem: self-signed certificate', NAME = name => `curl: (60) SSL: no alternative certificate subject name matches target host name '${name}'`;
 const REFUSED = (at, port) => new RegExp(`curl: \\(7\\) Failed to connect to ${esc(at)} port ${port} after \\d+ ms: Couldn't connect to server\\n$`);
-const TLS = '/etc/nginx/tls', CONF = '/etc/nginx/conf.d', WEB = 'dst port 80 and greater 100';
+const TLS = '/etc/nginx/tls', CONF = '/etc/nginx/conf.d', WEB = 'dst port 80 and greater 60';
 const request = (host, key, names, out) => quiet(host, `openssl req -new -key ${TLS}/${key}.key -subj /CN=${names[0]} -addext subjectAltName=${names.map(name => 'DNS:' + name).join(',')} -out ${out}`);
 const signs = (host, from, to) => has(host, `openssl x509 -req -in ${from} -CA /ca/ca.crt -CAkey /ca/ca.key -copy_extensions copy -days 90 -out ${to}`, 'Certificate request self-signature ok');
 const LESSONS = {

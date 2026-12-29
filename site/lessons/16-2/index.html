@@ -22,7 +22,7 @@
 <h1 aria-describedby="lesson-place">16.2 One request, four layers</h1>
 <div class="intro">
 <p>The pc asks web for a page every three seconds. One of these requests has 77 bytes of text, and it travels in one frame.</p>
-<p>tcpdump on web shows one such frame. With <code>-e</code> it prints the hardware addresses too, and right after them the length of the whole frame. The last words, <em>greater 100</em>, leave out the short packets that only open and close the connection.</p>
+<p>tcpdump on web shows one such frame. With <code>-e</code> it prints the hardware addresses too, and right after them the length of the whole frame. The last words, <em>greater 60</em>, leave out the short packets that only open and close the connection.</p>
 </div>
 <div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
 <div class="lesson-form is-steps">
@@ -34,7 +34,7 @@
 <figure class="net-figure" data-net="example">
 <figcaption class="net-caption">A web page through a router</figcaption>
 <svg class="net-picture net-3" viewBox="0 0 412 122" role="img" aria-label="Three in a line. The pc has 10.0.1.10 on the network lan. r1 has 10.0.1.1 there, and 10.0.2.1 on the network servers. The web server web has 10.0.2.80."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">lan</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">servers</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.2.80</text></svg>
-<pre class="net-command code-form"><span class="net-on">on web:</span> tcpdump -n -e -c 1 dst port 80 and greater 100</pre>
+<pre class="net-command code-form"><span class="net-on">on web:</span> tcpdump -n -e -c 1 dst port 80 and greater 60</pre>
 </figure>
 </div>
 <div class="lesson-predict" data-predict data-answer="C">
@@ -116,7 +116,7 @@
 <dt>Flags [P.]</dt><dd>A packet with text. Chapter 13 has the flags.</dd>
 <dt>seq and ack</dt><dd>How TCP counts its bytes. Chapter 13 explains them.</dd>
 <dt>win</dt><dd>How many bytes the sender of this packet has room for (chapter 13).</dd>
-<dt>greater 100</dt><dd>In the filter: only packets of 100 bytes or more.</dd>
+<dt>greater 60</dt><dd>In the filter: only packets of 60 bytes or more.</dd>
 <dt>dst port 80</dt><dd>In the filter: only packets to port 80 (12.4).</dd>
 </dl>
 </details>
@@ -124,8 +124,8 @@
 <summary>Try it (optional)</summary>
 <p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
 <ol>
-<li>On web, let tcpdump print the packet as text. The signs before <em>GET</em> are the headers of IP and TCP, read as if they were letters:<pre class="code-block code-form">tcpdump -n -A -c 1 dst port 80 and greater 100</pre></li>
-<li>On r1, look at a request that comes in, and then at one that goes out. Which addresses change on the way, and which stay?<pre class="code-block code-form">tcpdump -n -e -i eth0 -c 1 dst port 80 and greater 100</pre><pre class="code-block code-form">tcpdump -n -e -i eth1 -c 1 dst port 80 and greater 100</pre></li>
+<li>On web, let tcpdump print the packet as text. The signs before <em>GET</em> are the headers of IP and TCP, read as if they were letters:<pre class="code-block code-form">tcpdump -n -A -c 1 dst port 80 and greater 60</pre></li>
+<li>On r1, look at a request that comes in, and then at one that goes out. Which addresses change on the way, and which stay?<pre class="code-block code-form">tcpdump -n -e -i eth0 -c 1 dst port 80 and greater 60</pre><pre class="code-block code-form">tcpdump -n -e -i eth1 -c 1 dst port 80 and greater 60</pre></li>
 <li>On the pc, look at the neighbours. Is web one of them?<pre class="code-block code-form">ip neigh</pre></li>
 </ol>
 <div class="step-slot" data-slot="why"></div>

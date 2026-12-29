@@ -17,12 +17,13 @@ mountLesson({
     network: ['redirect-to-inside', 'the network to fix', 'names-its-own-address'], hosts: ['visitor', 'r1', 'web'],
     chips: ['curl -L http://203.0.113.7:8080', 'curl -v http://203.0.113.7:8080', 'cat /etc/nginx/conf.d/museum.conf', 'nft list ruleset', 'nginx -s reload'],
     checks: ['visitor-gets-the-tickets', 'start-page-sends-on', 'r1-as-it-was', 'visitor-as-it-was'],
-    hintChecks: ['web-answers', 'settings-are-there', 'settings-are-right', 'sends-to-the-inside', 'file-names-the-inside', 'sends-to-r1', 'sends-to-port-8080'],
+    hintChecks: ['web-answers', 'a-web-server-runs', 'settings-are-there', 'settings-are-right', 'sends-to-the-inside', 'file-names-the-inside', 'sends-to-r1', 'sends-to-port-8080'],
     notYet: 'Not fixed yet: the visitor does not get to the tickets, or something changed that was right.',
     hint(ok, wrong) {
       if (!ok['r1-as-it-was'] || !ok['visitor-as-it-was']) return `<p>The rules on r1 or the routes on the visitor changed, and they were right. Choose <strong>Reset network</strong>, and change only the settings of web.</p>`;
       if (!ok['settings-are-right']) return `<p>nginx cannot read its settings now. This command names the line. If the file is lost, choose <strong>Reset network</strong>.</p><pre class="code-block code-form">nginx -t</pre>`;
       if (!ok['settings-are-there']) return `<p>The settings of nginx on web have no line with <em>listen</em> any more. Without it, nginx serves nothing. Choose <strong>Reset network</strong>, and change only the address.</p>`;
+      if (!ok['web-answers'] && ok['a-web-server-runs']) return `<p>nginx runs on web, but visitors get no answer. r1 sends them to port 80 of web, so nginx has to listen there. Choose <strong>Reset network</strong>, and change only the address in the line with <em>return</em>.</p>`;
       if (!ok['web-answers']) return `<p>web does not answer visitors any more, and at first it did. Start nginx there:</p><pre class="code-block code-form">nginx</pre>`;
       if (!ok['start-page-sends-on']) return `<p>The start page does not send visitors to <em>/tickets/</em> any more. Choose <strong>Reset network</strong>, and change only the address in this line.</p>`;
       if (ok['sends-to-the-inside'] && !ok['file-names-the-inside']) return `<p>The settings changed, but nginx still has the old ones. Tell it to read them again:</p><pre class="code-block code-form">nginx -s reload</pre>`;

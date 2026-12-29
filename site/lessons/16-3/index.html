@@ -117,7 +117,7 @@
 <ol>
 <li>On the pc, turn the test off with <code>-k</code>, and see what a user in a hurry gets:<pre class="code-block code-form">curl -k https://www.bank.test</pre></li>
 <li>On the pc, ask the honest name server from now on, and try again:<pre class="code-block code-form">echo nameserver 10.0.1.53 &gt; /etc/resolv.conf</pre><pre class="code-block code-form">curl https://www.bank.test</pre></li>
-<li>On the pc, look at the chain of the real bank. It stands near the top of a long output:<pre class="code-block code-form">echo | openssl s_client -connect www.bank.test:443</pre></li>
+<li>On the pc, look at the chain of the real bank. It stands near the top of a long output. You need only the part <em>Certificate chain</em>: the rest describes the connection, and the course does not go through it:<pre class="code-block code-form">echo | openssl s_client -connect www.bank.test:443</pre></li>
 </ol>
 <div class="step-slot" data-slot="why"></div>
 <div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
@@ -155,7 +155,7 @@
 </ol>
 </div>
 </article>
-<script type="application/json" data-lesson-manuals>{"pages":[{"page":"curl.1","anchor":"k","note":"curl with -k does not test the certificate."},{"page":"openssl-x509.1","anchor":"subject","note":"openssl x509 with -subject and -issuer prints two parts of a certificate."},{"page":"openssl-s_client.1","anchor":"connect","note":"openssl s_client with -connect opens a TLS connection and shows it."}]}</script>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"curl.1","anchor":"k","note":"curl with -k does not test the certificate."},{"page":"openssl-x509.1","anchor":"subject","note":"openssl x509 with -subject and -issuer prints two parts of a certificate."}]}</script>
 <nav class="pager" aria-label="Previous and next"><a rel="prev" href="../16-2/">16.2 One request, four layers</a><a rel="next" href="../16-4/">16.4 When the check fails</a></nav>
 </main>
 <footer>

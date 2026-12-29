@@ -90,6 +90,11 @@ checks:
     host: web
     run: cat /etc/nginx/conf.d/shop.conf
     expect: {regex: "ssl_certificate +/etc/nginx/tls/test.crt;"}
+  test-signs-itself:
+    description: the certificate in test.crt is still the one that its own key has signed
+    host: web
+    run: s=$(openssl x509 -noout -subject -in /etc/nginx/tls/test.crt) && [ "${s#subject=}" = "$(openssl x509 -noout -issuer -in /etc/nginx/tls/test.crt | sed s/^issuer=//)" ]
+    expect: {status: 0}
   file-names-mail:
     description: the settings name mail.crt
     host: web

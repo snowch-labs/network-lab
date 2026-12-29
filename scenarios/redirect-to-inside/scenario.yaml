@@ -93,6 +93,11 @@ checks:
     run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s http://203.0.113.7:8080 >/dev/null
     timeout: 60
     expect: {status: 0}
+  a-web-server-runs:
+    description: nginx runs on web
+    host: web
+    run: pgrep nginx
+    expect: {status: 0}
   settings-are-there:
     description: the settings of nginx on this host still have a line with listen
     host: web

@@ -10,8 +10,8 @@ mountTask({
   fix: {
     network: ['tls-own-ca', 'the network of the club', 'no-certificate-yet'], hosts: ['pc', 'web'],
     chips: ['openssl ecparam -name prime256v1 -genkey -noout -out /ca/ca.key', 'openssl req -x509 -key /ca/ca.key -subj /CN=Club-CA -days 365 -out /ca/ca.crt', 'cat /ca/ca.crt >> /etc/ssl/certs/ca-certificates.crt', 'ls /stick', 'cat /etc/nginx/conf.d/club.conf', 'nginx', 'curl https://www.club.test', 'man x509'],
-    checks: ['pc-gets-the-page', 'ca-signed-it', 'certificate-has-the-name', 'ca-key-stays', 'web-key-stays'],
-    hintChecks: ['ca-has-a-key', 'ca-has-a-certificate', 'a-request-is-there', 'a-certificate-is-there', 'web-has-its-certificate', 'settings-are-there', 'web-listens', 'pc-trusts-the-ca'],
+    checks: ['pc-gets-the-page', 'ca-signed-it', 'sent-with-the-name', 'ca-key-stays', 'web-key-stays'],
+    hintChecks: ['ca-has-a-key', 'ca-has-a-certificate', 'a-request-is-there', 'a-certificate-is-there', 'web-has-its-certificate', 'certificate-has-the-name', 'settings-are-there', 'web-listens', 'pc-trusts-the-ca'],
     notYet: 'Not done yet: the pc does not get the page over HTTPS, or something is not right with the certificate or a key.',
     hint(ok) {
       if (!ok['web-key-stays']) return `<p>The key of web is not in its place any more, or a copy of it is on the stick. A key never leaves its host. Choose <strong>Reset network</strong>, and send only the request.</p>`;
@@ -21,9 +21,9 @@ mountTask({
       if (!ok['web-has-its-certificate'] && !ok['a-certificate-is-there'] && !ok['a-request-is-there']) return `<p>The CA is ready. There is no request for the key of web on the stick yet. Make it on web, with <code>/etc/nginx/tls/www.key</code>, and write it to a file in <code>/stick</code>.</p>`;
       if (!ok['web-has-its-certificate'] && !ok['a-certificate-is-there']) return `<p>The request is on the stick. On the pc, let the CA sign it, and write the certificate to the stick.</p>`;
       if (!ok['web-has-its-certificate']) return `<p>The certificate is on the stick. nginx looks for it in <code>/etc/nginx/tls/www.crt</code>. Copy it there, on web.</p>`;
-      if (!ok['certificate-has-the-name']) return `<p>The certificate on web does not have the name www.club.test under <em>subjectAltName</em>. The request needs <em>-addext</em> with it, and the CA has to sign with <em>-copy_extensions copy</em>. Then copy the new certificate to web.</p>`;
+      if (!ok['certificate-has-the-name']) return `<p>The certificate on web does not have the name www.club.test under <em>subjectAltName</em>. The request needs <em>-addext</em> with it, and the CA has to sign with <em>-copy_extensions copy</em>. Then copy the new certificate to web, and let nginx read it.</p>`;
       if (!ok['settings-are-there']) return `<p>The settings of nginx on web have no line with <em>listen</em> any more. Without it, nginx serves nothing. Choose <strong>Reset network</strong>, and change only what the steps say.</p>`;
-      if (!ok['web-listens']) return `<p>The certificate is in its place, but no program listens at port 443 of web. Start nginx:</p><pre class="code-block code-form">nginx</pre>`;
+      if (!ok['web-listens']) return `<p>The certificate is in its place, but no program listens at port 443 of web. Start nginx. If that does not help, choose <strong>Reset network</strong>.</p><pre class="code-block code-form">nginx</pre>`;
       if (!ok['ca-signed-it']) return `<p>web sends a certificate that the CA in <code>/ca</code> has not signed. Perhaps the CA got a new key later, or nginx still has an older file. Sign the request again, copy the certificate to web, and let nginx read it:</p><pre class="code-block code-form">nginx -s reload</pre>`;
       if (!ok['pc-trusts-the-ca']) return `<p>web sends its certificate, but the pc does not trust the CA that signed it. Put the CA on the list of the pc, with the last command.</p>`;
       return `<p>Every file is in its place. nginx may still have an older certificate: let it read its files again. If that does not help, choose <strong>Reset network</strong>, and do the steps in their order.</p><pre class="code-block code-form">nginx -s reload</pre>`;

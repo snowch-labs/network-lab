@@ -114,6 +114,12 @@ checks:
     host: web
     run: openssl x509 -in /etc/nginx/tls/www.crt -noout -ext subjectAltName
     expect: {regex: "DNS:www\\.club\\.test(,|\\s|$)"}
+  sent-with-the-name:
+    description: the certificate that web sends has the name www.club.test as subjectAltName
+    host: pc
+    run: echo | timeout $((3 * LAB_TIMEOUT_SCALE)) openssl s_client -connect 10.7.1.80:443 -servername www.club.test 2>/dev/null | openssl x509 -noout -ext subjectAltName
+    timeout: 60
+    expect: {regex: "DNS:www\\.club\\.test(,|\\s|$)"}
   web-listens:
     description: a program on web listens at port 443
     host: web
