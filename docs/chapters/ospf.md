@@ -227,7 +227,7 @@ Why this fix step is not the example: in the example everybody who should be in 
 2. **The router joins because its program starts.** A command that joins a group by hand is rare, and leads to a host that is in the group and reads nothing. `ip -4 maddr` shows the group either way.
 3. **The choices are in words.** The order of the replies changes, so an output with two lines could be right and look wrong.
 4. **On these networks no router speaks for the others** (priority 0 in their files, which the lesson does not show). Otherwise two of them would also be in the group 224.0.0.6, and the lists would need one more word.
-5. **Setting `net.ipv4.icmp_echo_ignore_broadcasts`** is 0 on every host, the printer too. So the printer is silent because it has not joined, and not because of the setting.
+5. **Setting `net.ipv4.icmp_echo_ignore_broadcasts`** is 0 on every host, the printer too. So the printer is silent because it has not joined, and not because of the setting. IPv6 is off on these hosts: a new host sends a few messages with it, and in Try it the learner could see one in place of a hello.
 
 ---
 
@@ -303,7 +303,7 @@ Output (verified):
 > 2.2.2.2     	  1	Full/PtP  	 3.179	eth1       10.0.12.2
 > ```
 >
-> The neighbour is r2. The first line is BIRD's greeting, and *ospf1* is BIRD's name for its OSPF part.
+> The neighbour is r2. The first line is BIRD's greeting, and *ospf1* is BIRD's name for its OSPF part. The table is wide, so on a phone the terminal breaks its lines. The values still come in the order of the columns.
 >
 > | Column | Meaning |
 > |---|---|

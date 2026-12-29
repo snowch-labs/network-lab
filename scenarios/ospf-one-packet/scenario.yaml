@@ -22,9 +22,11 @@ services:
     stop: 'pkill bird'
     check: 'birdc show status | grep -q "up and running"'
   answers-groups:
-    description: the host replies to pings for a group that it is in. Linux ignores such pings by default
-    start: 'sysctl -qw net.ipv4.icmp_echo_ignore_broadcasts=0'
-    stop: 'sysctl -qw net.ipv4.icmp_echo_ignore_broadcasts=1'
+    description: >-
+      the host replies to pings for a group that it is in. Linux ignores such pings by default. IPv6 is
+      off here, because a new host sends messages of its own with it, and tcpdump should show only the hellos
+    start: 'sysctl -qw net.ipv4.icmp_echo_ignore_broadcasts=0 net.ipv6.conf.all.disable_ipv6=1'
+    stop: 'sysctl -qw net.ipv4.icmp_echo_ignore_broadcasts=1 net.ipv6.conf.all.disable_ipv6=0'
     check: 'sysctl -n net.ipv4.icmp_echo_ignore_broadcasts | grep -qx 0'
 
 networks:

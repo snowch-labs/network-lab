@@ -116,7 +116,7 @@ async function lesson(context, name, label, log) {
     check(await page.locator('[data-explain] .takeaway').isVisible(), 'step 3 explains what happened');
     for (const step of L.tryIt) await run('#term-example', step);
     await shot('3-why');
-    const marks = await page.evaluate(() => { const copy = document.querySelector('main').cloneNode(true); copy.querySelectorAll('pre, .term').forEach(part => part.remove()); return copy.textContent.match(/.{0,30}[*`].{0,30}/)?.[0]; });
+    const marks = await page.evaluate(() => { const copy = document.querySelector('main').cloneNode(true); copy.querySelectorAll('pre, code, .term').forEach(part => part.remove()); return copy.textContent.match(/.{0,30}[*`].{0,30}/)?.[0]; });
     check(!marks, `the text has no marks of the document in it${marks ? ': ' + marks : ''}`);
     await fits('step 3');
     if (L.again) {

@@ -77,10 +77,10 @@
 <li>Every second, each router sends a hello out of the interfaces that lead to other routers. Two routers that hear each other become <strong>neighbours</strong>.</li>
 <li>Each router describes itself: these are my networks, and these are my neighbours. It gives this description to its neighbours, and they pass it on unchanged.</li>
 <li>So every router ends up with the same descriptions. Together they are a map of the whole network. Each router looks for its own ways in this map, and gives them to Linux as routes.</li>
-</ol><p><strong>To talk to BIRD while it runs,</strong> use <code>birdc</code>. The <em>c</em> is for <em>control</em>. This shows the neighbours of r1:</p><pre class="code-block code-form">birdc show ospf neighbors</pre><pre class="output output-fixed">BIRD 2.0.12 ready.
+</ol><p><strong>To talk to BIRD while it runs,</strong> use <code>birdc</code>. The <em>c</em> is for <em>control</em>. This shows the neighbours of r1:</p><pre class="code-block code-form">birdc show ospf neighbors</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="The neighbours of r1">BIRD 2.0.12 ready.
 ospf1:
 Router ID   	Pri	     State     	DTime	Interface  Router IP
-2.2.2.2     	  1	Full/PtP  	 3.179	eth1       10.0.12.2</pre><p>The neighbour is r2. The first line is BIRD's greeting, and <em>ospf1</em> is BIRD's name for its OSPF part.</p><div class="table-box"><table>
+2.2.2.2     	  1	Full/PtP  	 3.179	eth1       10.0.12.2</pre><p>The neighbour is r2. The first line is BIRD's greeting, and <em>ospf1</em> is BIRD's name for its OSPF part. The table is wide, so on a phone the terminal breaks its lines. The values still come in the order of the columns.</p><div class="table-box"><table>
 <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><em>Router ID</em></td><td>The name of the router in OSPF. It looks like an address, but nobody sends packets to it. In this course r1 is 1.1.1.1, r2 is 2.2.2.2, and so on.</td></tr>
