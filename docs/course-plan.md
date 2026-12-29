@@ -791,8 +791,9 @@ Three of them are near other pages, and differ like this:
 
 To settle before they are written:
 
-- **A home router from nothing:** the step for the manual is in `man dnsmasq`. The guest has `dnsmasq`
-  since chapter 8, and so has the manual set. No lesson says how to give one host always the same address.
+- **A home router from nothing:** written, from [projects/home-router.md](projects/home-router.md). The step for the manual is `dhcp-host` in
+  `man dnsmasq`. The guest needed nothing new. In the last step a neighbour at the same provider gets in through the
+  router, which shows that address translation is no firewall.
 - **One address, many programs:** written, in [projects/many-programs.md](projects/many-programs.md). Its two kernel modules, `nft_numgen` (shares
   connections out) and `nft_hash` (keeps a client with one program), come with the page, from `site/nft-modules/`, so it needs no new
   machine. The client is on another network than the programs, or the replies would go around the translation.

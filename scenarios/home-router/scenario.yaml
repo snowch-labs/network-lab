@@ -1,0 +1,446 @@
+# The first project of "Rebuild real systems", "A home router from nothing" (docs/projects/home-router.md): one router that
+# becomes a home router in five steps.
+#
+#   laptop, printer ---- home ---- router ---- line ---- isp ---- far ---- web, www.news.test
+#   from DHCP                eth0        eth1    |     203.0.113.1       198.51.100.80
+#   192.168.8.100-199, .20   192.168.8.1  203.0.113.20
+#                                            neighbour, 203.0.113.66
+#
+# After up.sh nothing is set up in the house: this is the start of step 1. done-N is what the learner does in step N, so step 3
+# begins after done-1 and done-2: `lab-up home-router done-1 done-2`. Only step 5 changes something when it begins: begin-5.
+version: 1
+name: home-router
+title: A home router from nothing
+description: A router with nothing set up, a laptop and a printer at home, the provider, a web server far away, and a neighbour.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-host:
+    description: >-
+      no IPv6, no limit on ICMP errors, and a program that gets no answer when it opens a connection gives up after three
+      seconds, not after more than two minutes
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 net.ipv4.icmp_ratelimit=0 net.ipv4.tcp_syn_retries=1
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/tcp_syn_retries'
+  new-router:
+    description: the router as it comes out of its box. It has no address, and an empty list for address translation
+    private_dirs: [/etc/dnsmasq.d]
+    start: |-
+      ip addr flush dev eth0; ip addr flush dev eth1; : > /etc/resolv.conf
+      nft add table ip nat && nft add chain ip nat postrouting '{ type nat hook postrouting priority srcnat; policy accept; }'
+    stop: 'pkill dnsmasq; nft delete table ip nat'
+    check: 'nft list chain ip nat postrouting'
+  no-address:
+    description: the host has nothing set, as after it was switched on. mac gives it a hardware address that is always the same
+    vars:
+      mac: {default: none}
+    private_dirs: [/var/lib/dhcp]
+    start: |-
+      ip addr flush dev eth0; : > /etc/resolv.conf
+      [ {{mac}} = none ] || ip link set eth0 address "$(echo {{mac}} | tr - :)"
+    stop: 'dhclient -r eth0'
+    check: 'ip link show dev eth0 | grep -q "state UP"'
+  names:
+    description: the provider's server for names. It knows the names of the internet
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+  page:
+    description: a small web server at port 80, with one page
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+
+  print-jobs:
+    description: the printer takes print jobs at port 631
+    start: 'httpd -h /srv/www -p 631'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :631" | grep -q LISTEN'
+
+networks:
+  home: {subnet: 192.168.8.0/24, description: "the network of the house"}
+  line: {subnet: 203.0.113.0/24, description: "the provider's network. The router and the neighbour are both on it"}
+  far: {subnet: 198.51.100.0/24, description: "a network on the internet"}
+
+hosts:
+  isp:
+    description: the provider's router, and its server for names. It has no route to the house
+    networks: {line: 203.0.113.1, far: 198.51.100.1}
+    forwarding: true
+    services: [plain-host, names]
+    files:
+      /etc/dnsmasq.d/names.conf:
+        content: |
+          host-record=www.news.test,198.51.100.80,300
+          address=/weather.test/198.51.100.81
+          local=/test/
+  web:
+    description: a web server on the internet, www.news.test
+    networks: {far: 198.51.100.80}
+    gateway: 198.51.100.1
+    services: [plain-host, page]
+    files:
+      /srv/www/index.html: {content: "News of the day.\n"}
+  router:
+    description: the box that becomes a home router. eth0 is the house, and eth1 the line to the provider
+    networks: {home: 192.168.8.1, line: 203.0.113.20}
+    services: [plain-host, new-router, page]
+    files:
+      /srv/www/index.html: {content: "Settings of the router.\n"}
+  laptop:
+    description: a host at home
+    networks: {home: 192.168.8.50}
+    services: [plain-host, no-address]
+  printer:
+    description: the printer at home, with a page of its own
+    networks: {home: 192.168.8.51}
+    services: [plain-host, {name: no-address, vars: {mac: 5a-10-00-00-00-20}}, page, print-jobs]
+    files:
+      /srv/www/index.html: {content: "The printer is ready.\n"}
+  neighbour:
+    description: another customer of the same provider
+    networks: {line: 203.0.113.66}
+    gateway: 203.0.113.1
+    services: [plain-host]
+
+faults:
+  done-1:
+    description: the router has its two addresses and a default route, and forwards
+    apply:
+      - {host: router, run: "ip addr add 192.168.8.1/24 dev eth0 && ip addr add 203.0.113.20/24 dev eth1 && ip route add default via 203.0.113.1 && sysctl -qw net.ipv4.ip_forward=1"}
+    revert:
+      - {host: router, run: "sysctl -qw net.ipv4.ip_forward=0; ip addr flush dev eth0; ip addr flush dev eth1"}
+  done-2:
+    description: dnsmasq runs on the router, the laptop has an address from the range, and the printer has its own
+    apply:
+      - {host: router, run: "printf 'dhcp-range=192.168.8.100,192.168.8.199,1h\ndhcp-host=5a:10:00:00:00:20,192.168.8.20\n' > /etc/dnsmasq.d/home.conf && dnsmasq"}
+      - {host: laptop, run: "dhclient eth0"}
+      - {host: printer, run: "dhclient eth0"}
+    revert:
+      - {host: laptop, run: "dhclient -r eth0"}
+      - {host: printer, run: "dhclient -r eth0"}
+      - {host: router, run: "pkill dnsmasq; rm -f /etc/dnsmasq.d/home.conf"}
+  done-3:
+    description: the router knows the printer's name, and asks the provider's server for all others
+    apply:
+      - {host: router, run: "printf 'host-record=printer.home.test,192.168.8.20\nserver=203.0.113.1\n' >> /etc/dnsmasq.d/home.conf && pkill dnsmasq; while pgrep dnsmasq >/dev/null; do sleep 0.1; done; dnsmasq"}
+    revert:
+      - {host: router, run: "sed -i '/^host-record=/d;/^server=/d' /etc/dnsmasq.d/home.conf && pkill dnsmasq; while pgrep dnsmasq >/dev/null; do sleep 0.1; done; dnsmasq"}
+  done-4:
+    description: the router puts its own address into what leaves through eth1
+    apply:
+      - {host: router, run: "nft add rule ip nat postrouting oifname eth1 masquerade"}
+    revert:
+      - {host: router, run: "nft flush chain ip nat postrouting"}
+  begin-5:
+    description: >-
+      the neighbour has a route to the house, and the router has two empty lists, incoming and passing, that accept everything
+    apply:
+      - host: router
+        run: >-
+          nft add table ip guard &&
+          nft add chain ip guard incoming '{ type filter hook input priority filter; policy accept; }' &&
+          nft add chain ip guard passing '{ type filter hook forward priority filter; policy accept; }'
+      - {host: neighbour, run: "ip route replace 192.168.8.0/24 via 203.0.113.20"}
+    revert:
+      - {host: neighbour, run: "ip route del 192.168.8.0/24"}
+      - {host: router, run: "nft delete table ip guard"}
+  done-5:
+    description: only replies come in through eth1
+    apply:
+      - {host: router, run: "for c in incoming passing; do nft add rule ip guard $c iifname eth1 ct state established,related accept && nft add rule ip guard $c iifname eth1 drop || exit 1; done"}
+    revert:
+      - {host: router, run: "nft flush chain ip guard incoming && nft flush chain ip guard passing"}
+
+checks:
+  names-settled:
+    description: >-
+      runs first. Waits until a dnsmasq that was just started answers on the router, for up to 10 seconds, and not at all
+      when none runs
+    host: router
+    run: for i in 1 2 3 4 5 6 7 8 9 10; do pgrep dnsmasq >/dev/null || break; ss -lnu "sport = :53" | grep -q UNCONN && break; sleep 1; done; echo ready
+    timeout: 30
+    expect: {stdout: "ready"}
+
+  # Step 1. router-is-set-up is all of it in one, for the later steps.
+  home-address:
+    description: eth0 of the router has 192.168.8.1/24
+    host: router
+    run: ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {regex: '^192\.168\.8\.1/24$'}
+  outside-address:
+    description: eth1 of the router has 203.0.113.20/24
+    host: router
+    run: ip -4 -o addr show dev eth1 | awk '{print $4}'
+    expect: {regex: '^203\.0\.113\.20/24$'}
+  no-other-address:
+    description: each of the two interfaces has at most one address
+    host: router
+    run: for i in eth0 eth1; do ip -4 -o addr show dev $i | wc -l; done | grep -vx '[01]'
+    expect: {status: 1}
+  address-on-wrong-side:
+    description: used to choose a hint - eth0 has the address of the line, or eth1 the one of the house
+    host: router
+    run: ip -4 -o addr show | awk '{print $2, $4}'
+    expect: {regex: '^(eth0 203\.0\.113\.20/|eth1 192\.168\.8\.1/)'}
+  default-route:
+    description: the router sends what it has no other route for to the provider
+    host: router
+    run: ip route show default
+    expect: {regex: '^default via 203\.0\.113\.1 dev eth1'}
+  forwards:
+    description: the router passes packets on
+    host: router
+    run: cat /proc/sys/net/ipv4/ip_forward
+    expect: {stdout: "1"}
+  router-reaches-web:
+    description: the router gets a reply from the web server far away
+    host: router
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 198.51.100.80
+    timeout: 60
+    expect: {regex: "1 (packets )?received"}
+  router-is-set-up:
+    description: the router has both addresses and no other, its default route, and forwarding, as after step 1
+    host: router
+    run: >-
+      echo $(ip -4 -o addr show dev eth0 | awk '{print $4}') $(ip -4 -o addr show dev eth1 | awk '{print $4}')
+      $(ip route show default | awk '{print $3}') $(cat /proc/sys/net/ipv4/ip_forward)
+    expect: {stdout: "192.168.8.1/24 203.0.113.20/24 203.0.113.1 1"}
+
+  # Step 2
+  dnsmasq-runs:
+    description: used to choose a hint - dnsmasq runs on the router
+    host: router
+    run: pgrep dnsmasq
+    expect: {status: 0}
+  range-is-right:
+    description: every range in the router's settings goes from 192.168.8.100 to 192.168.8.199 (prints those that do not)
+    host: router
+    run: cat /etc/dnsmasq.d/*.conf 2>/dev/null | grep '^ *dhcp-range' | grep -v static | grep -vE '[=,]192\.168\.8\.100,192\.168\.8\.199(,|$)'; true
+    expect: {stdout: ""}
+  has-a-range:
+    description: used to choose a hint - the router's settings have a range
+    host: router
+    run: cat /etc/dnsmasq.d/*.conf
+    expect: {regex: '^ *dhcp-range *='}
+  settings-name-the-20:
+    description: used to choose a hint - the router's settings have 192.168.8.20 in a line that is not a range or a name
+    host: router
+    run: cat /etc/dnsmasq.d/*.conf | grep -vE '^ *(#|dhcp-range|host-record|address)'
+    expect: {regex: '192\.168\.8\.20(,|$)'}
+  laptop-has-a-lease:
+    description: >-
+      the laptop has an address between 192.168.8.100 and 192.168.8.199, and it is the one that dhclient got. An address
+      without an end is not marked dynamic, so the word does not count
+    host: laptop
+    run: >-
+      a=$(sed -n 's/^ *fixed-address \(.*\);/\1/p' /var/lib/dhcp/dhclient.leases | tail -n 1); pgrep dhclient >/dev/null && ip -4 -o addr show dev eth0 | grep -q " $a/24 " && echo $a
+    expect: {regex: '^192\.168\.8\.1[0-9][0-9]$'}
+  laptop-has-the-20:
+    description: used to choose a hint - the laptop has the printer's address
+    host: laptop
+    run: ip -4 addr show dev eth0
+    expect: {contains: 'inet 192.168.8.20/'}
+  laptop-has-an-address:
+    description: used to choose a hint - the laptop has an address
+    host: laptop
+    run: ip -4 addr show dev eth0
+    expect: {contains: 'inet '}
+  laptop-uses-the-router:
+    description: the laptop has the router as its gateway, and asks it for names
+    host: laptop
+    run: echo $(ip route show default | awk '{print $3}') $(grep ^nameserver /etc/resolv.conf)
+    expect: {stdout: "192.168.8.1 nameserver 192.168.8.1"}
+  printer-has-its-lease:
+    description: >-
+      the printer has 192.168.8.20, and it is the one that dhclient got
+    host: printer
+    run: >-
+      a=$(sed -n 's/^ *fixed-address \(.*\);/\1/p' /var/lib/dhcp/dhclient.leases | tail -n 1); pgrep dhclient >/dev/null && ip -4 -o addr show dev eth0 | grep -q " $a/24 " && echo $a
+    expect: {stdout: "192.168.8.20"}
+  printer-has-an-address:
+    description: used to choose a hint - the printer has an address
+    host: printer
+    run: ip -4 addr show dev eth0
+    expect: {contains: 'inet '}
+  printer-has-a-lease:
+    description: >-
+      used to choose a hint - the printer has some address that dhclient got
+    host: printer
+    run: >-
+      a=$(sed -n 's/^ *fixed-address \(.*\);/\1/p' /var/lib/dhcp/dhclient.leases | tail -n 1); pgrep dhclient >/dev/null && ip -4 -o addr show dev eth0 | grep -q " $a/24 " && echo $a
+    expect: {contains: "."}
+  printer-uses-the-router:
+    description: the printer has the router as its gateway, and asks it for names
+    host: printer
+    run: echo $(ip route show default | awk '{print $3}') $(grep ^nameserver /etc/resolv.conf)
+    expect: {stdout: "192.168.8.1 nameserver 192.168.8.1"}
+  printer-always-gets-it:
+    description: >-
+      a printer that gives its address back and asks again gets 192.168.8.20 again. The questions change nothing on the
+      printer: a small program asks in its place
+    host: printer
+    run: |
+      printf '#!/bin/sh\n[ "$1" = bound ] && echo "$ip"\n' > /run/told && chmod +x /run/told
+      ask() { udhcpc -i eth0 -C -f -n -q -t 3 -T $((LAB_TIMEOUT_SCALE / 2 + 1)) -x hostname:printer -s /run/told "$@" 2>/dev/null; }
+      ask -R || exit 1
+      if pgrep dhclient >/dev/null; then ask; else ask -R; fi
+    timeout: 60
+    expect: {stdout: "192.168.8.20\n192.168.8.20"}
+
+  # Step 3
+  names-the-printer:
+    description: the router gives the address of printer.home.test
+    host: laptop
+    run: dig +short +tries=2 +time=$((LAB_TIMEOUT_SCALE / 2 + 2)) @192.168.8.1 printer.home.test
+    timeout: 90
+    expect: {stdout: "192.168.8.20"}
+  names-the-news:
+    description: the router gives the address of www.news.test
+    host: laptop
+    run: dig +short +tries=2 +time=$((LAB_TIMEOUT_SCALE / 2 + 2)) @192.168.8.1 www.news.test
+    timeout: 90
+    expect: {stdout: "198.51.100.80"}
+  names-all-others:
+    description: the router gives the address of a name that nobody has asked it for before, so it asks the provider's server
+    host: laptop
+    run: dig +short +tries=2 +time=$((LAB_TIMEOUT_SCALE / 2 + 2)) @192.168.8.1 n$(date +%s).weather.test
+    timeout: 90
+    expect: {stdout: "198.51.100.81"}
+  printer-has-two-addresses:
+    description: used to choose a hint - the router gives more than one address for printer.home.test
+    host: laptop
+    run: dig +short +tries=2 +time=$((LAB_TIMEOUT_SCALE / 2 + 2)) @192.168.8.1 printer.home.test | grep -c '^[0-9]'
+    timeout: 90
+    expect: {regex: '^[2-9]'}
+  settings-name-the-printer:
+    description: used to choose a hint - the router's settings have the name of the printer with its address
+    host: router
+    run: cat /etc/dnsmasq.d/*.conf
+    expect: {regex: '^(host-record=printer\.home\.test,192\.168\.8\.20|address=/printer\.home\.test/192\.168\.8\.20)(,|$)'}
+  settings-name-the-provider:
+    description: used to choose a hint - the router's settings name the provider's server for names
+    host: router
+    run: cat /etc/dnsmasq.d/*.conf
+    expect: {regex: '^server=203\.0\.113\.1(#53)?$'}
+
+  # Step 4
+  laptop-gets-the-news:
+    description: the laptop gets the page of www.news.test by its name
+    host: laptop
+    run: timeout $((4 * LAB_TIMEOUT_SCALE)) wget -qO - www.news.test
+    timeout: 90
+    expect: {stdout: "News of the day."}
+  printer-gets-the-news:
+    description: the printer gets it too, so every host of the house does
+    host: printer
+    run: timeout $((4 * LAB_TIMEOUT_SCALE)) wget -qO - www.news.test
+    timeout: 90
+    expect: {stdout: "News of the day."}
+  laptop-pings-out:
+    description: the laptop gets a reply from two hosts outside, so the rule is not for one host or one port only (prints those that did not reply)
+    host: laptop
+    run: for a in 198.51.100.80 203.0.113.1; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) $a >/dev/null 2>&1 || echo $a & done; wait
+    timeout: 60
+    expect: {stdout: ""}
+  only-outside-changed:
+    description: no rule changes the source address of packets that go into the house (prints such rules)
+    host: router
+    run: nft list ruleset | grep -E "masquerade|snat to" | grep -vE "oif(name)? (\"eth1\"|!= \"eth0\")|iif(name)? \"eth0\"|ip saddr 192\.168\.|ip daddr != 192\.168\."; true
+    expect: {stdout: ""}
+  rule-for-outside:
+    description: used to choose a hint - a rule changes the source address of what leaves through eth1
+    host: router
+    run: nft list ruleset
+    expect: {regex: 'oif(name)? "eth1" .*(masquerade|snat to 203\.0\.113\.20)'}
+
+  # Step 5: what the house needs
+  laptop-gets-the-settings:
+    description: the laptop gets the router's own page
+    host: laptop
+    run: timeout $((4 * LAB_TIMEOUT_SCALE)) wget -qO - 192.168.8.1
+    timeout: 90
+    expect: {stdout: "Settings of the router."}
+  router-reaches-itself:
+    description: the router gets its own page at 127.0.0.1
+    host: router
+    run: timeout $((4 * LAB_TIMEOUT_SCALE)) wget -qO - 127.0.0.1
+    timeout: 90
+    expect: {stdout: "Settings of the router."}
+  laptop-hears-of-errors:
+    description: the laptop gets the message of the provider's router about a packet that went through too many routers
+    host: laptop
+    run: ping -c 1 -t 2 -W $((2 * LAB_TIMEOUT_SCALE)) 198.51.100.80; true
+    timeout: 60
+    expect: {regex: "From 203\\.0\\.113\\.1 .*Time to live exceeded"}
+  router-hears-of-errors:
+    description: the router itself gets such a message about its own packet too
+    host: router
+    run: ping -c 1 -t 1 -W $((2 * LAB_TIMEOUT_SCALE)) 198.51.100.80; true
+    timeout: 60
+    expect: {regex: "From 203\\.0\\.113\\.1 .*Time to live exceeded"}
+  no-rule-for-a-sender-port:
+    description: no rule lets in what comes from a port of a sender outside, whatever the state (prints such rules)
+    host: router
+    run: nft list table ip guard | grep accept | grep sport | grep -vE 'iif(name)? "(eth0|lo)"|ct state (!= new|(established|related)(,(established|related))*|\{ (established|related)(, (established|related))* \}) |ct direction reply'; true
+    expect: {stdout: ""}
+  # What nobody outside gets. These run several questions at the same time, and print what got an answer.
+  outside-reaches-the-router:
+    description: the neighbour gets no page, no name and no reply to a ping from the router (prints what it gets)
+    host: neighbour
+    run: |
+      { ping -c 1 -W 4 203.0.113.20 | grep -q ' 1 received\| 1 packets received' && echo ping; } &
+      { timeout 10 wget -qO - 203.0.113.20 | grep -q . && echo page; } &
+      { dig +tries=1 +time=4 @203.0.113.20 printer.home.test | grep -q status: && echo names; } &
+      { dig +tcp +tries=1 +time=4 @203.0.113.20 printer.home.test | grep -q status: && echo names-by-tcp; } &
+      wait
+    timeout: 60
+    expect: {stdout: ""}
+  outside-reaches-the-house:
+    description: the neighbour gets no page and no reply to a ping from the printer (prints what it gets)
+    host: neighbour
+    run: |
+      { ping -c 1 -W 4 192.168.8.20 | grep -q ' 1 received\| 1 packets received' && echo ping; } &
+      { timeout 10 wget -qO - 192.168.8.20 | grep -q . && echo page; } &
+      { timeout 10 wget -qO - 192.168.8.20:631 | grep -q . && echo print-jobs; } &
+      wait
+    timeout: 60
+    expect: {stdout: ""}
+  a-port-opens-no-door:
+    description: the neighbour gets nothing when it sends from the port of a server for names or of a web server (prints what it gets)
+    host: neighbour
+    # The router remembers a question for names for up to two minutes, and takes the same one again for a part of that conversation. So
+    # each check asks from another address. For wget, the kernel gets only port 80 to choose from. Without the first number, a
+    # connection that has ended would keep the port for a minute.
+    run: |
+      a=203.0.113.$((100 + $(date +%s) % 150)); ip addr add $a/24 dev eth0
+      p=/proc/sys/net/ipv4; echo 0 > $p/tcp_max_tw_buckets; echo 80 > $p/ip_unprivileged_port_start; echo 80 80 > $p/ip_local_port_range
+      { dig -b $a#53 +tries=1 +time=4 @203.0.113.20 printer.home.test | grep -q status: && echo names; } &
+      { timeout 10 wget -qO - 203.0.113.20 | grep -q . && echo page; } &
+      { timeout 10 wget -qO - 192.168.8.20 | grep -q . && echo printer; } &
+      wait
+      echo 32768 60999 > $p/ip_local_port_range; echo 1024 > $p/ip_unprivileged_port_start; ip addr del $a/24 dev eth0
+    timeout: 60
+    expect: {stdout: ""}
+  nor-does-the-provider:
+    description: >-
+      the provider's router gets nothing from the router or the printer either, so the rules are not only for the neighbour (prints what
+      it gets). It has a route to the house only while this runs
+    host: isp
+    run: |
+      ip route add 192.168.8.0/24 via 203.0.113.20
+      { ping -c 1 -W 4 192.168.8.20 | grep -q ' 1 received\| 1 packets received' && echo printer; } &
+      { ping -c 1 -W 4 203.0.113.20 | grep -q ' 1 received\| 1 packets received' && echo ping; } &
+      { timeout 10 wget -qO - 203.0.113.20 | grep -q . && echo page; } &
+      { dig +tries=1 +time=4 @203.0.113.20 printer.home.test | grep -q status: && echo names; } &
+      wait
+      ip route del 192.168.8.0/24
+    timeout: 60
+    expect: {stdout: ""}
+  lists-are-there:
+    description: used to choose a hint - the router still has both lists of the table guard
+    host: router
+    run: nft list chain ip guard incoming && nft list chain ip guard passing
+    expect: {status: 0}
