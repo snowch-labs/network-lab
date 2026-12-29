@@ -167,7 +167,7 @@ async function word(page, check) {
   const RIGHT = /^Right: redirect\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
   for (const [typed, want] of [['dnat', /the word of a port forward/], ['dnat to :8000', /the word of a port forward/], ['snat', /where a packet comes from/], ['Masquerade', /where a packet comes from/], ['tproxy', /hands a packet to a program/], ['fwd', /another interface/], ['the word redirect', /^Almost.*Type it alone/], ['forward', /four words/], ['redirected', /four words/],
-    ['REDIRECT', RIGHT], ['"redirect"', RIGHT], ['\u201credirect\u201d', RIGHT], ['redirect.', RIGHT], ['redirect to', RIGHT], ['redirect to :8000', RIGHT], ['redirect to :PORT_SPEC', RIGHT], ['tcp dport 81 redirect to :8000', RIGHT], ['nft add rule ip nat prerouting iifname eth1 tcp dport 81 redirect to :8000', RIGHT], ['redirect', RIGHT]]) {
+    ['REDIRECT', RIGHT], ['"redirect"', RIGHT], ['\u201credirect\u201d', RIGHT], ['redirect.', RIGHT], ['redirect to', RIGHT], ['`redirect`', RIGHT], ['redirect [to :PORT_SPEC]', RIGHT], ['iifname eth1 tcp dport 81 redirect to :8000', RIGHT], ['redirect to :8000', RIGHT], ['redirect to :PORT_SPEC', RIGHT], ['tcp dport 81 redirect to :8000', RIGHT], ['nft add rule ip nat prerouting iifname eth1 tcp dport 81 redirect to :8000', RIGHT], ['redirect', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');
     check(want.test(await page.locator('[data-question-feedback]').textContent()), `the word ${typed} gets its own reply`);

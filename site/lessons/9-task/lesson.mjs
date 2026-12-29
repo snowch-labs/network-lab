@@ -41,7 +41,7 @@ mountTask({
   },
   question: {
     // The word alone, with a port behind it, or in a whole rule.
-    accept: /^["'\u2018\u2019\u201c\u201d]?(?:(?:nft )?add rule .* |tcp dport \S+ )?redirect(?: to(?: ?:? ?\d+| :port(?:_spec)?)?)?["'\u2018\u2019\u201c\u201d]?\.?["'\u2018\u2019\u201c\u201d]?$/,
+    accept: /^["'`\u2018\u2019\u201c\u201d]?(?:(?:nft )?(?:add|insert) rule .* |(?:iifname \S+ )?tcp dport \S+ )?redirect(?: to(?: ?:? ?\d+| :port(?:_spec)?)?| \[to :port_spec\](?: \[flags\])?)?["'`\u2018\u2019\u201c\u201d]?\.?["'`\u2018\u2019\u201c\u201d]?$/,
     replies: [
       [/\bredirect\b/, '<p><strong>Almost.</strong> The right word is in there. Type it alone.</p>'],
       [/\bdnat\b/, '<p><strong>Not this one.</strong> That is the word of a port forward. Look for its special form, which always takes the host\'s own address.</p>'],
