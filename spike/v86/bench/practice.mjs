@@ -1,5 +1,6 @@
 // The sections of a practice page's steps file, such as find-the-fault-steps.mjs, made from the page's own data: one section for each fault, for first-network.mjs --steps. Each begins on the network without a fault, and proves
-//   - the fault: which checks it makes fail, and that all others pass (came: what the hint checks say, where it is not the usual)
+//   - the fault: which checks it makes fail, and that all others pass (came: what the hint checks say, where it is not the usual;
+//     either: checks that can pass or fail by chance while the fault is there)
 //   - what the page says about how to find it (shows: [host, command, what it prints])
 //   - wrong mends ({run: [[host, command]...], fails, hints, slip, either}): the checks after it, and which hint of the page fits (its
 //     place in the slips of the fault, then of the page; none without slip)
@@ -33,11 +34,11 @@ export function sectionsOf(data, usually, cases) {
   const warm = [look()[0][0]], sections = {};
   for (const {key, bad, slips: own, mend} of data.faults) {
     const slips = [...own, ...common];
-    const {came = {}, shows, number, wrong, other} = cases[key], back = [fault("as-planned"), fault(key)];
+    const {came = {}, shows, number, wrong, other, either: loose} = cases[key], back = [fault("as-planned"), fault(key)];
     // What the page would say to a learner who has mended nothing must not be a hint for a wrong mend: it would tell where the fault is.
     const early = slips.find(([when]) => when.every(fits({...usually, ...came}, bad)));
     if (early) throw new Error(`${key}: a hint for a wrong mend fits before any mend: ${early[1]}`);
-    const list = [warm, fault(key), ...look(bad, came), ...shows.map(type)];
+    const list = [warm, fault(key), ...look(bad, came, loose), ...shows.map(type)];
     for (const {run, fails, hints = {}, slip = -1, either} of wrong) {
       const chosen = slips.indexOf([...common, ...own].find(([when]) => when.every(fits({...usually, ...hints}, fails))));
       if (chosen !== slip) throw new Error(`${key}: the page gives hint ${chosen} and not ${slip} after ${run.at(-1)[1]}`);
