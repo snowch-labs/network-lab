@@ -512,6 +512,6 @@ In the site's own machine, with `spike/v86/bench/branch-offices-steps.mjs`. Each
   which only one counts. nft refuses *drop counter* with an error.
 - **Step 5:** an empty list, the rule taken away by its handle, the table deleted, and `nft flush ruleset` on r2 pass. So does a counter that the learner added on r2 to look for the fault. Refused: stock opened for r2, an exception for the till on r2, and the rule on r2 with the other interface.
 - **Something right taken away** is refused: forwarding on r1, the rules of stock, the rule of step 3 in steps 4 and 5.
-- **`tests/branch-offices-browser.cjs`:** all five steps at 390 px light and 1200 px dark, with the hints of the wrong answers that it tries, beside four other emulators@@SLOW@@. Looked at: the screenshots of both widths.
+- **`tests/branch-offices-browser.cjs`:** all five steps at 390 px light and 1200 px dark, with the hints of the wrong answers that it tries, beside four other emulators, and again with the browser's processor at a third of its speed. Looked at: the screenshots of both widths.
 
 Not tried: a real phone, and Firefox or Safari.
