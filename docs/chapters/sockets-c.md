@@ -153,7 +153,7 @@ sendto gave back 5
 > | `#include` | Tells the compiler where the calls and names are described that the program uses. |
 > | `main` | The program begins here. |
 > | the 0 in `socket` and in `sendto` | Nothing special is wanted. |
-> | *sin_family*, *sin_port*, *sin_addr* | The boxes of the form: the kind of address, the port, and the address itself. |
+> | *sin_family*, *sin_port*, *sin_addr.s_addr* | The boxes of the form: the kind of address, the port, and the address itself. |
 > | *to = {0}* | Makes the whole form empty before it is filled in. |
 > | the last two lines of `sendto` | They say where the form is (`&`) and how long it is (`sizeof`). `sendto` takes forms for other kinds of networks too, so C wants the part in brackets. |
 > | *%d* | Here `printf` puts the number. |
@@ -1188,7 +1188,7 @@ Hints:
 | `server-program-is-from-the-file` fails | The file of the server is newer than its program, or was never compiled. On the server: `tcc -o /srv/answer /srv/answer.c` |
 | `old-program-runs` passes | The new server is there, but the old one still runs. On the server, stop it, and the new one starts by itself: `pkill answer` |
 | `server-listens` and `server-calls-listen` fail | The program of the server does not call `listen`. After `bind` it has to, or the kernel opens no connection for it. |
-| `server-listens-elsewhere` passes | The server listens, but not at port 6001. Look at the line with the port, and at `htons`. |
+| `server-listens-elsewhere` passes | The server listens, but not at port 6001. Look at the line with the port, and at `htons`. If they are right, look at `bind`: without it, or when it fails and the program goes on, the kernel chooses a port by itself. |
 | `server-listens` fails | The program of the server is compiled, but nobody listens at port 6001. On the server, start it yourself and see what it says. It needs `bind` with an address of the server, and then `listen`. `/srv/answer` |
 | `server-listens-for-the-pc` fails | The server listens at port 6001, but at an address where the pc does not reach it. Look at *Local Address*, and give `bind` the address 0.0.0.0, or that of the server. `ss -ltnp` |
 | `server-answers` fails | The server listens, but a client that sends a line gets nothing back. After `accept` it has to read, write, and close, and all three with the socket that `accept` gave back. |
@@ -1357,7 +1357,7 @@ No page is new. The pages of tcc, strace and the single calls, such as bind(2), 
   | tcc in the machine, `/sw.img` | about 0.8 MB more for every lesson | the same as below | Works, but needs a new machine, and every lesson gets bigger. |
   | tcc in a file of its own | 0.8 MB for this chapter only | 1.0 s, 2.0 to 2.8 s | Chosen. It takes 2 to 3 MB of the guest's memory. |
 
-- **How it gets into a machine that was restored.** The serial line carries about 65 KB in a second, and 16 KB when the browser is slowed down: most of a minute for this file. So the page writes it into a gap in the machine's memory, 64 KB at a time, and the guest reads it from `/dev/mem`. That takes about 3 s, and 5 s slowed down, and unpacking 1.6 and 5 s. The gap is 0xd0000 to 0xdffff: the BIOS begins above it, and Linux uses nothing below 1 MB. The page looks first whether the gap is empty, and empties it again. gzip's checksum tells whether the file is whole, and if not, it goes over the serial line. `site/programs.mjs` does it, and `site/lab.mjs` calls it before the first network when a page asks for it.
+- **How it gets into a machine that was restored.** The serial line carries about 65 KB in a second, and 16 KB when the browser is slowed down: most of a minute for this file. So the page writes it into a gap in the machine's memory, 64 KB at a time, and the guest reads it from `/dev/mem`. That takes about 3 s, and 5 s slowed down, and unpacking 1.6 and 5 s. The gap is 0xd0000 to 0xdffff: the BIOS begins above it, and Linux does not use this part. The page looks first whether the gap is empty, and empties it again. gzip's checksum tells whether the file is whole, and if not, it goes over the serial line. `site/programs.mjs` does it, and `site/lab.mjs` calls it before the first network when a page asks for it.
 - **The field** is `site/file-field.mjs`. `site/lesson-form.mjs` has a few lines for it, which do nothing on a page without one.
 - **nc and socat** come with the machine of chapter 12.
 - **A program that starts by itself** is a loop in a service. tcc puts a new file in the place of the old one, so a program that runs can be compiled again, and the old one goes on until somebody stops it.
@@ -1373,16 +1373,16 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./sockets-c-steps.mjs
 ```
 
-@RESULT@ The page leaves out the times at the front of tcpdump's lines, except in 26.4, and some spaces of ss and strace. A sender's own port, long sequence numbers and times change from run to run.
+Each of its 259 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines, except in 26.4, and some spaces of ss and strace. A sender's own port, long sequence numbers and times change from run to run.
 
 **The example is not the answer (issue #20).** For 26.1 to 26.4, the steps file runs the example's commands and the Try it commands on
 the hosts of the network to fix, and then the checks. The network was still broken each time, also after the unchanged program was compiled again.
 
 - **26.1** Accepted: `htons`, `ntohs`, and 28951 without a call. Refused, each with its own hint: `htonl`; a missing semicolon; port 6002; the right file with the old program.
-- **26.2** Accepted: 10.7.1.80 and 0.0.0.0. Refused: 127.0.0.1; port 6002; the right file with the old program; the old address given to the server.
+- **26.2** Accepted: 10.7.1.80 and 0.0.0.0. Refused: 127.0.0.1; port 6002; the right file with the old program; the old address given to the server; a slip in the address; another answer.
 - **26.3** The three connections of the till, and the refusal of the second. Accepted: 6002 in the line of *stock*. Refused: 6021 and 6001 there; another line changed; lines lost; a program of the server stopped.
 - **26.4** The 50 orders in pieces took more than two seconds each time, and in one piece less than one. The wait in the recording is about 40 ms. Accepted: `TCP_NODELAY` on *c*, or on *s* before `listen` hands it on; one `write`. Refused: the option with 0; one `write` with 8 or 10 bytes in place of 9; the right file with the old program; another answer.
-- **Task** Accepted: `write` and `read`, `send` and `recv`, `write` and `printf` to print; `bind` with 0.0.0.0 and with 10.7.1.80. Refused, each with its own hint: a server at 127.0.0.1, one that serves one client, one that says nothing, one that never closes, one that does not call `listen`, one at another port; accepted also a server that sends the line back, and one that counts its clients; a client that goes to another address, sends no end of line, or prints nothing.
+- **Task** Accepted: `write` and `read`, `send` and `recv`, `write` and `printf` to print; `bind` with 0.0.0.0 and with 10.7.1.80; a client that reads byte by byte; a server that sends the line back, and one that counts its clients. Refused, each with its own hint: a server at 127.0.0.1, one that serves one client, one that says nothing, one that never closes, one that does not call `listen`, one at another port; a client that goes to another address, sends no end of line, or prints nothing.
 
 **The manual page.** ip(7) says: "INADDR_ANY (0.0.0.0) means any address for binding".
 

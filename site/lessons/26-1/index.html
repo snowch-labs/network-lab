@@ -7,14 +7,14 @@
 <title>26.1 An order from a program in C · Chapter 26 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=962824504769">
-<link rel="stylesheet" href="../../shell/app-status.css?v=962824504769">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=962824504769">
-<link rel="stylesheet" href="../../network-lab.css?v=962824504769">
-<script src="../../theme.js?v=962824504769"></script>
-<script src="../machine/libv86.js?v=962824504769"></script>
-<script type="module" src="lesson.mjs?v=962824504769"></script>
-<script type="module" src="../../app.mjs?v=962824504769"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a9dbb1aa08be">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a9dbb1aa08be">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=a9dbb1aa08be">
+<link rel="stylesheet" href="../../network-lab.css?v=a9dbb1aa08be">
+<script src="../../theme.js?v=a9dbb1aa08be"></script>
+<script src="../machine/libv86.js?v=a9dbb1aa08be"></script>
+<script type="module" src="lesson.mjs?v=a9dbb1aa08be"></script>
+<script type="module" src="../../app.mjs?v=a9dbb1aa08be"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/sockets-c/">Chapter 26: Sockets from C</a> <span>Lesson 1 of 4</span></p>
@@ -106,7 +106,7 @@ int main(void)
 <dt><code>#include</code></dt><dd>Tells the compiler where the calls and names are described that the program uses.</dd>
 <dt><code>main</code></dt><dd>The program begins here.</dd>
 <dt>the 0 in <code>socket</code> and in <code>sendto</code></dt><dd>Nothing special is wanted.</dd>
-<dt><em>sin_family</em>, <em>sin_port</em>, <em>sin_addr</em></dt><dd>The boxes of the form: the kind of address, the port, and the address itself.</dd>
+<dt><em>sin_family</em>, <em>sin_port</em>, <em>sin_addr.s_addr</em></dt><dd>The boxes of the form: the kind of address, the port, and the address itself.</dd>
 <dt><em>to = {0}</em></dt><dd>Makes the whole form empty before it is filled in.</dd>
 <dt>the last two lines of <code>sendto</code></dt><dd>They say where the form is (<code>&amp;</code>) and how long it is (<code>sizeof</code>). <code>sendto</code> takes forms for other kinds of networks too, so C wants the part in brackets.</dd>
 <dt><em>%d</em></dt><dd>Here <code>printf</code> puts the number.</dd>

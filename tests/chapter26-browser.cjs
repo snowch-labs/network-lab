@@ -240,6 +240,25 @@ async function manual(browser, log) {
   await context.close();
 }
 
+// When something is in the gap of the memory, the compiler comes over the serial line, and the lesson works the same.
+async function otherWay(browser, log) {
+  const context = await browser.newContext({serviceWorkers: 'block'}), page = await context.newPage();
+  let changed = false;
+  await page.route('**/programs.mjs*', async route => {
+    const answer = await route.fetch(), text = await answer.text(), other = text.replace('GAP = 0xd0000', 'GAP = 0xf0000');
+    changed = other !== text;
+    await route.fulfill({response: answer, body: other});
+  });
+  await page.goto(BASE + 'lessons/26-1/');
+  await page.waitForFunction(() => /Loading the C compiler/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 2 * MINUTE});
+  await page.waitForFunction(() => /are running: the network of the example/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 4 * MINUTE});
+  await page.click('[data-go-run]');
+  await page.waitForFunction(() => /sendto gave back 5/.test(document.querySelector('[data-output]').textContent), null, {timeout: MINUTE});
+  if (!changed) throw new Error('the compiler did not have to take the other way');
+  log.push('  ok the compiler also comes over the serial line');
+  await context.close();
+}
+
 // After the chapters before it the course goes on with 26.1.
 async function onward(browser, log) {
   const context = await browser.newContext(), page = await context.newPage();
@@ -263,7 +282,7 @@ async function onward(browser, log) {
   for (const label of runs.length ? runs : ['390-light', '1200-dark']) {
     const [width, theme] = label.split('-'), log = [label];
     const context = await browser.newContext({viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme});
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(browser, log), () => onward(browser, log)])];
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(browser, log), () => onward(browser, log), () => otherWay(browser, log)])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });

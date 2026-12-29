@@ -31,11 +31,16 @@ async function throughGap(bytes, file, {shell, write}) {
   return true;
 }
 
-// Over the serial line, in lines, because a terminal takes no line of more than 4095 signs. The last sign ends the file.
+// Over the serial line, in pieces, because the emulator gets slow when much text waits in the line. Each piece goes in lines,
+// because a terminal takes no line of more than 4095 signs, and the last sign ends it.
 async function overSerial(bytes, file, {shell, send}) {
-  let text = '';
-  for (let at = 0; at < bytes.length; at += 750) text += btoa(String.fromCharCode(...bytes.subarray(at, at + 750))) + '\n';
-  await shell(`base64 -d > ${file}`, null, () => send(text + '\x04'));
+  await shell(`: > ${file}`);
+  for (let at = 0; at < bytes.length; at += 30000) {
+    const piece = bytes.subarray(at, at + 30000);
+    let text = '';
+    for (let line = 0; line < piece.length; line += 750) text += btoa(String.fromCharCode(...piece.subarray(line, line + 750))) + '\n';
+    await shell(`base64 -d >> ${file}`, null, () => send(text + '\x04'));
+  }
 }
 
 export function programs(folder, name) {

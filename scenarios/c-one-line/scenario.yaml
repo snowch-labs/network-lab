@@ -96,7 +96,7 @@ checks:
     description: it answers the next client too, and closes each connection itself, because nc ends only then
     host: pc
     run: |-
-      sleep 0.5; for i in 1 2; do a=$(echo hello | timeout $((3 * LAB_TIMEOUT_SCALE)) nc -N 10.7.1.80 6001 2>/dev/null; [ $? = 0 ] && echo closed); case "$a" in closed|'') exit 1;; *closed) ;; *) exit 1;; esac; done
+      sleep 0.5; for i in 1 2; do a=$(echo hello | timeout $((3 * LAB_TIMEOUT_SCALE)) nc -N 10.7.1.80 6001 2>/dev/null; [ $? = 0 ] && echo =END=); case "$a" in =END=|'') exit 1;; *=END=) ;; *) exit 1;; esac; done
     timeout: 60
     expect: {status: 0}
   client-prints-the-answer:
@@ -104,7 +104,7 @@ checks:
     host: pc
     run: |-
       t=$(timeout $((3 * LAB_TIMEOUT_SCALE)) strace -s 4096 -e trace=read,recv,recvfrom,write /srv/ask 2>&1 >/dev/null </dev/null)
-      got=$(printf '%s\n' "$t" | sed -nE 's/^(read|recv|recvfrom)\(([3-9]|[1-9][0-9]+), "(.+)", .*/\3/p' | grep -v '^\\177ELF' | tail -n 1 | sed -E 's/(\\n|\\0)+$//')
+      got=$(printf '%s\n' "$t" | sed -nE 's/^(read|recv|recvfrom)\(([3-9]|[1-9][0-9]+), "(.+)", .*/\3/p' | grep -v '^\\177ELF' | tr -d '\n' | sed -E 's/(\\n|\\0)+$//')
       said=$(printf '%s\n' "$t" | sed -nE 's/^write\(1, "(.*)", .*/\1/p' | tr -d '\n')
       [ -n "$got" ] || exit 1; case "$said" in *"$got"*) ;; *) exit 1;; esac
     timeout: 60
