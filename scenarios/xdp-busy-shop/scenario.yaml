@@ -1,0 +1,150 @@
+# A shop with two interfaces, and one host that sends too much: the task of chapter 31.
+#
+#   desk, 10.7.1.20 ---- office ---- 10.7.1.80  shop  10.7.2.80 ---- street ---- ann, 10.7.2.31
+#                                        eth0   eth1                       +---- ben, 10.7.2.32
+#                                                                          +---- cleo, 10.7.2.33
+#
+# desk, ann and cleo send a ping every two seconds. The fault: ben sends ten a second, and nothing stops that.
+version: 1
+name: xdp-busy-shop
+title: A shop with too many pings
+description: A shop between its office and the street, with four hosts that send pings.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bpf-ready:
+    description: >-
+      makes this host ready for programs in the kernel - the place for their names (bpf), the groups of programs (cgroup2), and
+      the two hooks of each interface (clsact). A program on a cgroup stays when a network goes away, so older ones are taken off
+    start: |-
+      mount -t bpf bpf /sys/fs/bpf && mount -t cgroup2 cgroup2 /sys/fs/cgroup || exit 1
+      for id in $(bpftool cgroup show /sys/fs/cgroup 2>/dev/null | sed -n "s/^\([0-9][0-9]*\) .*sock_ops.*/\1/p"); do bpftool cgroup detach /sys/fs/cgroup sock_ops id $id; done
+      for i in /sys/class/net/eth*; do tc qdisc add dev ${i##*/} clsact || exit 1; done
+    stop: 'true'
+    check: 'tc qdisc show dev eth0 | grep -q clsact && grep -q " /sys/fs/cgroup " /proc/mounts'
+  no-old-map:
+    description: waits until the map of an earlier network is gone, because bpftool finds a map by its name
+    start: 'for i in $(seq 100); do bpftool map show name blocked 2>/dev/null | grep -q blocked || break; sleep 0.2; done'
+    stop: 'true'
+    check: 'true'
+  blocks:
+    description: the program drop_blocked at the side of the street, and the address of ben in its map
+    start: 'ip link set dev eth1 xdp obj /srv/blocked.o sec xdp && bpftool map update name blocked key 10 7 2 32 value 0 0 0 0'
+    stop: 'ip link set dev eth1 xdp off'
+    check: 'ip link show dev eth1 | grep -q drop_blocked'
+  visits:
+    description: sends a ping to the shop every two seconds
+    start: 'setsid ping -i 2 10.7.2.80 >/dev/null 2>&1 </dev/null & echo $! >/run/visits.pid'
+    stop: 'kill $(cat /run/visits.pid)'
+    check: 'kill -0 $(cat /run/visits.pid)'
+  calls:
+    description: sends a ping to the shop every two seconds, from the office
+    start: 'setsid ping -i 2 10.7.1.80 >/dev/null 2>&1 </dev/null & echo $! >/run/calls.pid'
+    stop: 'kill $(cat /run/calls.pid)'
+    check: 'kill -0 $(cat /run/calls.pid)'
+  flood:
+    description: sends ten pings a second to the shop
+    start: 'setsid ping -i 0.1 10.7.2.80 >/dev/null 2>&1 </dev/null & echo $! >/run/flood.pid'
+    stop: 'kill $(cat /run/flood.pid)'
+    check: 'kill -0 $(cat /run/flood.pid)'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the office"}
+  street: {subnet: 10.7.2.0/24, description: "the street"}
+
+hosts:
+  shop:
+    description: has a side to the office and a side to the street
+    networks: {office: 10.7.1.80, street: 10.7.2.80}
+    services: [bpf-ready, no-old-map, blocks]
+  desk:
+    description: a pc in the office
+    networks: {office: 10.7.1.20}
+    services: [calls]
+  ann:
+    description: a host in the street
+    networks: {street: 10.7.2.31}
+    services: [visits]
+  ben:
+    description: a host in the street
+    networks: {street: 10.7.2.32}
+    services: [flood]
+  cleo:
+    description: a host in the street
+    networks: {street: 10.7.2.33}
+    services: [visits]
+
+faults:
+  no-program:
+    description: the shop has no program, and takes every ping
+    apply:
+      - {host: shop, run: "ip link set dev eth1 xdp off"}
+    revert:
+      - {host: shop, run: "ip link set dev eth1 xdp obj /srv/blocked.o sec xdp && bpftool map update name blocked key 10 7 2 32 value 0 0 0 0"}
+
+checks:
+  tcpdump-sees-none:
+    description: in three seconds, tcpdump on the shop sees no packet of ben
+    host: shop
+    run: |-
+      [ -z "$(timeout -s INT $((3 * LAB_TIMEOUT_SCALE)) tcpdump -n -i eth1 -c 1 icmp and src host 10.7.2.32 2>/dev/null)" ]
+    timeout: 60
+    expect: {status: 0}
+  desk-gets-answers:
+    description: the pc in the office gets answers
+    host: desk
+    run: ping -c 1 -W 2 10.7.1.80 || ping -c 2 -W 2 10.7.1.80
+    timeout: 60
+    expect: {contains: "bytes from"}
+  ann-gets-answers:
+    description: ann gets answers
+    host: ann
+    run: ping -c 1 -W 2 10.7.2.80 || ping -c 2 -W 2 10.7.2.80
+    timeout: 60
+    expect: {contains: "bytes from"}
+  cleo-gets-answers:
+    description: cleo gets answers
+    host: cleo
+    run: ping -c 1 -W 2 10.7.2.80 || ping -c 2 -W 2 10.7.2.80
+    timeout: 60
+    expect: {contains: "bytes from"}
+  program-at-eth0:
+    description: drop_blocked is at eth0 of the shop
+    host: shop
+    run: ip link show dev eth0
+    expect: {contains: "name drop_blocked "}
+  program-at-eth1:
+    description: drop_blocked is at eth1 of the shop
+    host: shop
+    run: ip link show dev eth1
+    expect: {contains: "name drop_blocked "}
+  other-at-eth0:
+    description: no_icmp is at eth0 of the shop
+    host: shop
+    run: ip link show dev eth0
+    expect: {contains: "name no_icmp "}
+  other-at-eth1:
+    description: no_icmp is at eth1 of the shop
+    host: shop
+    run: ip link show dev eth1
+    expect: {contains: "name no_icmp "}
+  ben-in-the-map:
+    description: the map at eth1 has the address of ben
+    host: shop
+    run: |-
+      id=$(ip link show dev eth1 | sed -n 's/.*prog.xdp id \([0-9]*\) name drop_blocked.*/\1/p'); [ "$id" ] || exit 1
+      map=$(bpftool prog show id $id | sed -n 's/.*map_ids \([0-9]*\).*/\1/p')
+      bpftool -j map dump id $map | grep -o '"address":\[[0-9,]*\]' | tr -dc '0-9,\n'
+    expect: {regex: "(^|\\n)10,7,2,32(\\n|$)"}
+  ben-gets-none:
+    description: ben gets no answer
+    host: ben
+    run: |-
+      [ -z "$(ping -c 2 -i 0.3 -W 1 10.7.2.80 | grep 'bytes from')" ]
+    timeout: 60
+    expect: {status: 0}
+  flood-goes-on:
+    description: ben still sends
+    host: ben
+    run: kill -0 $(cat /run/flood.pid)
+    expect: {status: 0}

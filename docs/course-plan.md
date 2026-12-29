@@ -742,12 +742,18 @@ New commands: `bpftool map dump`, `tc filter show`, `tc filter add … bpf da ob
 
 ### 31. Dropping packets early with XDP
 
-| Lessons |
-|---|
-| Load an XDP program · Drop by address · Compare with nftables |
+The text is in [chapters/xdp.md](chapters/xdp.md). Relies on chapter 30 (programs, hooks and maps), and on 7.4, 9.2 and 10.1 (nft), 10.3 (the list of conversations), 2.2 (tcpdump), 5.5 (`ping -W`), 7.3 (*Frag needed*) and 9.1 (NAT).
+New commands: `ip link set dev INTERFACE xdp obj FILE sec xdp`, `ip link set dev INTERFACE xdp off` (31.1), `bpftool map update`, `bpftool map delete` (31.2), `man ip-link` (task). 31.3 has none.
 
-Tried by hand in the guest on 2026-12-29: `ip link set dev eth0 xdpgeneric obj FILE sec xdp` loads a program, and `xdpgeneric off` takes it away. A program with a map of addresses dropped the pings of one host, and counted them. An
-address goes into the map with `bpftool map update name MAP key 10 0 1 10 value 0 0 0 0 0 0 0 0`. The difference to nftables in speed was not measured yet.
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 31.1 A ping from the cafe | An XDP program gives a verdict on each packet that comes in at its interface, and knows nothing of who asked. So a host that drops ICMP gets no answers to its own pings | The program is at the wrong one of two interfaces, and drops the pings of the staff |
+| 31.2 One more address | The program asks its map again for each packet, so a new address counts at once, and nobody loads the program again | The address stands in the map back to front |
+| 31.3 Two visitors | XDP comes before tcpdump and nft, so what it drops, neither of them sees | The firewall accepts a customer, and the map of an XDP program has it too |
+| Task | Four hosts send pings, and one sends far too many: find it and its interface, and drop it before tcpdump sees it. Then find in the manual the option that puts a new program in the place of the old one | |
+
+The titles of the first plan were *Load an XDP program*, *Drop by address* and *Compare with nftables*. The speed was measured on 2026-12-29, and this lab has no difference that would stand for a real network card. So 31.3
+compares the order in which the two see a packet. The driver of the lab's cables runs XDP programs itself, so the lessons use the word `xdp`, and need no `xdpgeneric`.
 
 ## Rebuild real systems (optional)
 

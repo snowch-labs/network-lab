@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>31.1 A ping from the cafe · Chapter 31 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=578a58345c62">
+<link rel="stylesheet" href="../../shell/app-status.css?v=578a58345c62">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=578a58345c62">
+<link rel="stylesheet" href="../../network-lab.css?v=578a58345c62">
+<script src="../../theme.js?v=578a58345c62"></script>
+<script src="../machine/libv86.js?v=578a58345c62"></script>
+<script type="module" src="lesson.mjs?v=578a58345c62"></script>
+<script type="module" src="../../app.mjs?v=578a58345c62"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/xdp/">Chapter 31: Dropping packets early with XDP</a> <span>Lesson 1 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="xdp-1">
+<h1 aria-describedby="lesson-place">31.1 A ping from the cafe</h1>
+<div class="intro">
+<p>In chapter 30, programs in the kernel looked at packets and counted them. This one also decides what happens to them.</p><p>The program is called <code>no_icmp</code>. It is attached on the cafe, at eth0, for the packets that come in. When a packet carries ICMP, the program drops it. All others go on.</p><p>The pc has no such program, and answers pings as usual. Now the cafe pings the pc three times. The option <code>-W</code> makes ping wait one second at most for an answer.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The pc, and the cafe with a program at eth0</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Two hosts on the network lan. The pc has 10.0.1.10. The cafe has 10.0.1.80, and the program no_icmp at its interface eth0."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">lan</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">cafe</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.80</text><text class="net-label" x="354" y="108" text-anchor="middle">no_icmp, at eth0</text></svg>
+<pre class="net-command code-form"><span class="net-on">on cafe:</span> ping -c 3 -W 1 10.0.1.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does ping on the cafe say at the end?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>3 received</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>0 received</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>An error, <em>Operation not permitted</em></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The three pings did go out, and the pc answered each of them. But an answer is a packet that comes in at eth0, and it carries ICMP too. The program dropped all three.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The three pings went out, and the pc answered. But the answers come in at eth0, and they carry ICMP too. The program dropped all three.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The program is only for packets that come in, so it did not stop ping from sending. The pc answered. But the answers come in at eth0, they carry ICMP too, and the program dropped all three.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The three pings went out, and the pc answered. But the answers come in at eth0, and they carry ICMP too. The program dropped all three.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The cafe has its program at eth0. The command runs there, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING 10.0.1.10 (10.0.1.10) 56(84) bytes of data.
+
+--- 10.0.1.10 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2032ms</pre><h3>An answer comes in too</h3><div class="table-box"><table>
+<thead><tr><th>Packet</th><th>At eth0 of the cafe</th><th>What the program does</th></tr></thead>
+<tbody>
+<tr><td>The question</td><td>goes out</td><td>It does not run: it is only for packets that come in.</td></tr>
+<tr><td>The answer of the pc</td><td>comes in</td><td>It runs, finds ICMP, and drops the packet.</td></tr>
+</tbody>
+</table></div><p>The program does not know that the cafe has asked for this answer. It looks at one packet, decides, and forgets it. A firewall can keep a list of conversations, as in 10.3. This program has nothing like that.</p><h3>XDP: the hook at the interface</h3><p>The hook of this program is called <strong>XDP</strong>, short for <em>eXpress Data Path</em>. It is for packets that come in, and it is the first place in the kernel where a program can look at them.</p><p>For each packet, the program gives back its <strong>verdict</strong>:</p><div class="table-box"><table>
+<thead><tr><th>Verdict</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td><code>XDP_PASS</code></td><td>The packet goes on its way through the kernel.</td></tr>
+<tr><td><code>XDP_DROP</code></td><td>The packet ends here. Nobody is told, so the sender hears nothing.</td></tr>
+</tbody>
+</table></div><p>There are a few others, which this chapter does not need.</p><h3>Put it there, and take it away</h3><p>This command loaded the program and attached it, in one step:</p><pre class="code-block code-form">ip link set dev eth0 xdp obj /srv/no-icmp.o sec xdp</pre><div class="table-box"><table>
+<thead><tr><th>Word</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>xdp</em></td><td>The hook.</td></tr>
+<tr><td><em>obj</em></td><td>The file with the program.</td></tr>
+<tr><td><em>sec xdp</em></td><td>The part of the file that has the program. Programs for this hook usually stand in a part with this name.</td></tr>
+</tbody>
+</table></div><p>This shows whether an interface has a program:</p><pre class="code-block code-form">ip link show dev eth0</pre><p>When it has one, the last line begins with <em>prog/xdp</em> and has the name of the program. And this takes the program away:</p><pre class="code-block code-form">ip link set dev eth0 xdp off</pre><h3>Watch for</h3><p>ICMP is more than ping. A router also uses it to say that a packet is too big (7.4). A host with this program does not hear that either, so some connections would get stuck. Dropping only the questions of ping would be safer.</p>
+<p class="takeaway"><strong>Remember:</strong> An XDP program gives a verdict on each packet that comes in at its interface, and looks at nothing but that packet.</p>
+</div>
+<details class="step-more"><summary>Show the program</summary>
+<p>This is the part that decides. The whole file is <code>/srv/no-icmp.c</code> on each host.</p><div class="lesson-code"><div class="editor"><pre class="code-block">SEC("xdp")
+int no_icmp(struct xdp_md *packet)
+{
+  void *start =
+    (void *)(long)packet-&gt;data;
+  void *end =
+    (void *)(long)packet-&gt;data_end;
+  struct ethhdr *eth = start;
+  struct iphdr *ip =
+    start + sizeof *eth;
+
+  if ((void *)(ip + 1) &gt; end)
+    return XDP_PASS;
+  if (eth-&gt;h_proto !=
+      bpf_htons(ETH_P_IP))
+    return XDP_PASS;
+
+  if (ip-&gt;protocol == IPPROTO_ICMP)
+    return XDP_DROP;
+  return XDP_PASS;
+}</pre></div></div><dl class="flag-list">
+<dt><code>SEC</code></dt><dd>The part of the file that this program goes into. The command names it with <em>sec xdp</em>.</dd>
+<dt><code>start</code>, <code>end</code></dt><dd>Where the bytes of the packet begin and end.</dd>
+<dt><code>eth</code>, <code>ip</code></dt><dd>The Ethernet header, and the IPv4 header after it.</dd>
+<dt><em>ip + 1</em></dt><dd>The end of the IPv4 header. A packet that is too short for it goes on. Without this line, the verifier would not take the program: it could read bytes that are not there.</dd>
+<dt><code>h_proto</code></dt><dd>What the Ethernet frame carries. When it is not IPv4, such as ARP, the packet goes on.</dd>
+</dl>
+</details>
+<details class="step-more"><summary>What do all the other words mean?</summary>
+<p>For an interface with an XDP program, <code>ip</code> prints these words:</p><dl class="flag-list">
+<dt><em>xdp</em>, after <em>mtu 1500</em></dt><dd>There is a program at this interface, and its driver runs it. The driver is the part of the kernel for one kind of network card.</dd>
+<dt><em>xdpgeneric</em></dt><dd>Stands there in place of <em>xdp</em> when the driver cannot do that. Then the kernel runs the program itself, a little later. You can also write this word in the command, in place of <em>xdp</em>. Then it needs the same word to take the program away: with <em>xdp off</em>, it stays, and <code>ip</code> does not say so.</dd>
+<dt><em>prog/xdp id 30</em></dt><dd>The number that the kernel gave to the program.</dd>
+<dt><em>name no_icmp</em></dt><dd>The name of the program.</dd>
+<dt><em>tag</em></dt><dd>A fingerprint of the program. The same program has the same tag.</dd>
+<dt><em>eth0@if23</em>, <em>link-netnsid 0</em></dt><dd>The cables of this lab are made of software. This is the other end of the cable.</dd>
+<dt><em>mode DEFAULT</em></dt><dd>A setting that this chapter does not need.</dd>
+<dt>the other words</dt><dd><em>UP</em> and <em>LOWER_UP</em> are in 1.4, and <em>lo</em> is the host itself (1.3). The rest is in the closed list of 1.1.</dd>
+</dl><p>When something does not work:</p><dl class="flag-list">
+<dt><em>XDP program already attached</em></dt><dd>An interface has room for one XDP program. Take the old one away first.</dd>
+<dt><em>Native and generic XDP can't be active at the same time</em></dt><dd>The old program was loaded with the other one of the two words, <em>xdp</em> and <em>xdpgeneric</em>. Take it away with the word that it was loaded with.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the cafe, look at the interface. Its last line names the program:<pre class="code-block code-form">ip link show dev eth0</pre><p>The closed list above explains the words, or says where they are.</p></li>
+<li>Take the program away:<pre class="code-block code-form">ip link set dev eth0 xdp off</pre></li>
+<li>Ping the pc again. Now all three answers come:<pre class="code-block code-form">ping -c 3 -W 1 10.0.1.10</pre></li>
+<li>Put the program back:<pre class="code-block code-form">ip link set dev eth0 xdp obj /srv/no-icmp.o sec xdp</pre></li>
+<li>On the pc, ping the cafe. This time the question is the packet that is dropped:<pre class="code-block code-form">ping -c 3 -W 1 10.0.1.80</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The library, between the street and its staff</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 124" role="img" aria-label="Three hosts in a line. The passer has 10.7.1.66 on the network street. The library has 10.7.1.1 there, at eth0, and 10.7.2.1 on the network staff, at eth1. The desk has 10.7.2.20 on the network staff."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">passer</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.66</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">library</text><text class="net-addr" x="164" y="88" text-anchor="middle">10.7.1.1</text><text class="net-label" x="164" y="108" text-anchor="middle">eth0</text><text class="net-addr" x="248" y="88" text-anchor="middle">10.7.2.1</text><text class="net-label" x="248" y="108" text-anchor="middle">eth1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">desk</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.20</text><text class="net-label" x="132" y="34" text-anchor="middle">street</text><text class="net-label" x="280" y="34" text-anchor="middle">staff</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A library with a web page. Its eth0 is on the side of the street, and its eth1 on the side of the staff. People in the street send it far too many pings, so it got the program <code>no_icmp</code>. But now the pc at the desk gets no answers, and the passer in the street still gets them.</p><p><strong>Should work:</strong> the desk gets answers from the library, and pings from the street get none. The street still gets the page.</p>
+<ol class="step-how">
+<li>On the desk, ping the library:<pre class="code-block code-form">ping -c 2 -W 1 10.7.2.1</pre></li>
+<li>On the passer, do the same from the street:<pre class="code-block code-form">ping -c 2 -W 1 10.7.1.1</pre></li>
+<li>On the library, look at all its interfaces:<pre class="code-block code-form">ip link show</pre></li>
+<li>On the library, mend it. Step 3 of this lesson has the two commands. The file is <code>/srv/no-icmp.o</code>.</li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 31.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/xdp/">Back to Chapter 31</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","anchor":"ip-link-set-change-device-attributes","note":"Settings of an interface, and the programs at it."},{"page":"ping.8","anchor":"description","note":"The command that sends the pings."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/xdp/">Chapter 31 lessons</a><a rel="next" href="../31-2/">31.2 One more address</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../bpf-tools/NOTICE.txt">Licences of bpftool and the programs</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

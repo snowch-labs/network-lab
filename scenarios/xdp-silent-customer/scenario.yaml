@@ -1,0 +1,108 @@
+# A shop whose firewall accepts a customer that never gets through: the network to fix in lesson 31.3.
+#
+#   customer, 10.7.1.20 --+
+#                         +---- market ---- shop, 10.7.1.80     drop_blocked at eth0, and nft
+#   noisy, 10.7.1.66 -----+
+#
+# Both send a ping every second. The fault: the customer is in the map too, beside noisy.
+version: 1
+name: xdp-silent-customer
+title: A customer without an answer
+description: A shop with a firewall, a customer, and a host that should stay out.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bpf-ready:
+    description: >-
+      makes this host ready for programs in the kernel - the place for their names (bpf), the groups of programs (cgroup2), and
+      the two hooks of each interface (clsact). A program on a cgroup stays when a network goes away, so older ones are taken off
+    start: |-
+      mount -t bpf bpf /sys/fs/bpf && mount -t cgroup2 cgroup2 /sys/fs/cgroup || exit 1
+      for id in $(bpftool cgroup show /sys/fs/cgroup 2>/dev/null | sed -n "s/^\([0-9][0-9]*\) .*sock_ops.*/\1/p"); do bpftool cgroup detach /sys/fs/cgroup sock_ops id $id; done
+      for i in /sys/class/net/eth*; do tc qdisc add dev ${i##*/} clsact || exit 1; done
+    stop: 'true'
+    check: 'tc qdisc show dev eth0 | grep -q clsact && grep -q " /sys/fs/cgroup " /proc/mounts'
+  blocks:
+    description: the program drop_blocked at eth0, and the addresses in its map. The map of an earlier network goes first, because bpftool finds a map by its name
+    start: |-
+      for i in $(seq 100); do bpftool map show name blocked 2>/dev/null | grep -q blocked || break; sleep 0.2; done
+      ip link set dev eth0 xdp obj /srv/blocked.o sec xdp || exit 1
+      bpftool map update name blocked key 10 7 1 66 value 0 0 0 0 || exit 1
+    stop: 'ip link set dev eth0 xdp off'
+    check: 'ip link show dev eth0 | grep -q drop_blocked'
+  firewall:
+    description: a firewall of nft, with a counter in each rule
+    start: "nft add table ip guard && nft add chain ip guard incoming '{ type filter hook input priority 0; policy accept; }' && nft add rule ip guard incoming ip saddr 10.7.1.20 counter accept"
+    stop: 'nft delete table ip guard'
+    check: 'nft list table ip guard'
+  visits:
+    description: sends a ping to the shop every second
+    start: 'setsid ping -i 1 10.7.1.80 >/dev/null 2>&1 </dev/null & echo $! >/run/visits.pid'
+    stop: 'kill $(cat /run/visits.pid)'
+    check: 'kill -0 $(cat /run/visits.pid)'
+
+networks:
+  market: {subnet: 10.7.1.0/24, description: "the network of the shop"}
+
+hosts:
+  customer:
+    description: a host that the shop should answer
+    networks: {market: 10.7.1.20}
+    services: [visits]
+  noisy:
+    description: a host that should stay out
+    networks: {market: 10.7.1.66}
+    services: [visits]
+  shop:
+    description: has a firewall, and a program at eth0
+    networks: {market: 10.7.1.80}
+    services: [bpf-ready, blocks, firewall]
+
+faults:
+  customer-in-the-map:
+    description: the customer's address is in the map too
+    apply:
+      - {host: shop, run: "bpftool map update name blocked key 10 7 1 20 value 0 0 0 0"}
+      # A ping that came before the fault is not to stand in the counter.
+      - {host: shop, run: "nft flush chain ip guard incoming && nft add rule ip guard incoming ip saddr 10.7.1.20 counter accept"}
+    revert:
+      - {host: shop, run: "bpftool map delete name blocked key 10 7 1 20"}
+
+checks:
+  customer-gets-answers:
+    description: the customer gets answers from the shop
+    host: customer
+    run: ping -c 1 -W 2 10.7.1.80 || ping -c 2 -W 2 10.7.1.80
+    timeout: 60
+    expect: {contains: "bytes from"}
+  noisy-gets-none:
+    description: noisy gets no answer from the shop
+    host: noisy
+    run: |-
+      [ -z "$(ping -c 2 -i 0.3 -W 1 10.7.1.80 | grep 'bytes from')" ]
+    timeout: 60
+    expect: {status: 0}
+  noisy-as-before:
+    description: the interface of noisy is on, and has no program
+    host: noisy
+    run: |-
+      ip link show dev eth0 | grep -q 'state UP' && [ -z "$(ip link show dev eth0 | grep prog/xdp)" ]
+    expect: {status: 0}
+  other-at-eth0:
+    description: no_icmp is at eth0 of the shop
+    host: shop
+    run: ip link show dev eth0
+    expect: {contains: "name no_icmp "}
+  customer-in-the-map:
+    description: the map has the address of the customer
+    host: shop
+    run: |-
+      id=$(ip link show dev eth0 | sed -n 's/.*prog.xdp id \([0-9]*\) name drop_blocked.*/\1/p'); [ "$id" ] || exit 1
+      map=$(bpftool prog show id $id | sed -n 's/.*map_ids \([0-9]*\).*/\1/p')
+      bpftool -j map dump id $map | grep -o '"address":\[[0-9,]*\]' | tr -dc '0-9,\n'
+    expect: {regex: "(^|\\n)10,7,1,20(\\n|$)"}
+  program-at-eth0:
+    description: drop_blocked is at eth0 of the shop
+    host: shop
+    run: ip link show dev eth0
+    expect: {contains: "name drop_blocked "}

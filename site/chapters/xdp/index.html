@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 31: Dropping packets early with XDP · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=2b38cae2bc88">
+<link rel="stylesheet" href="../../shell/app-status.css?v=2b38cae2bc88">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=2b38cae2bc88">
+<link rel="stylesheet" href="../../network-lab.css?v=2b38cae2bc88">
+<script src="../../theme.js?v=2b38cae2bc88"></script>
+<script type="module" src="../../app.mjs?v=2b38cae2bc88"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 31: Dropping packets early with XDP</h1>
+<p class="lead">Drop packets with a small program at the interface, and compare it with a firewall.</p>
+<p>All three lessons and the chapter task are online.</p>
+<ol class="lessons">
+<li data-lesson="xdp-1"><a href="../../lessons/31-1/"><span class="tick" aria-hidden="true"></span><span class="n">31.1</span> <span class="what"><span class="name">A ping from the cafe</span> <span class="objective">Ping from a host whose kernel drops pings.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="xdp-2"><a href="../../lessons/31-2/"><span class="tick" aria-hidden="true"></span><span class="n">31.2</span> <span class="what"><span class="name">One more address</span> <span class="objective">Write an address into the map of a program that runs.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="xdp-3"><a href="../../lessons/31-3/"><span class="tick" aria-hidden="true"></span><span class="n">31.3</span> <span class="what"><span class="name">Two visitors</span> <span class="objective">Drop two visitors in two ways, and watch with tcpdump.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="xdp-task"><a href="../../lessons/31-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Too many pings</span> <span class="objective">Find the host that sends far too much, and stop it early.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../bpf-tools/NOTICE.txt">Licences of bpftool and the programs</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
