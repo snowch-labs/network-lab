@@ -7,8 +7,8 @@
 # recording of a message that did not get through: the first try and four more. When somebody writes a whole number into
 # /etc/hut/radio-on, the hut sends the message again over a new connection, and tells the valley the number in a packet to UDP
 # port 9 one second before. The valley waits for the message, and so many seconds later its radio goes on, for one second. It cannot
-# do so before the fourth second,
-# because an earlier number would catch one of the tries that the recording shows. /srv/last.pcap is the recording of that.
+# do so before the fourth second, because an earlier number would catch one of the tries that the recording shows.
+# /srv/last.pcap is the recording of that.
 version: 1
 name: loss-radio-hour
 title: One second of radio

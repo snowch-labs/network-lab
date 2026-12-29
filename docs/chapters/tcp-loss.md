@@ -708,7 +708,7 @@ No page is new. The notes in the panel do not answer the question of their lesso
 - **Nothing new.** netem is in the kernel's modules since chapter 1, and socat came with chapter 12.
 - **A packet that is lost the same way each time:** `ct original packets N drop` in a rule of nft, with `net.netfilter.nf_conntrack_acct` at 1. The kernel counts the packets of each connection, and the packet that comes again has a higher number, so it gets through.
 - **netem and ARP:** netem loses ARP too. After one good ping, `ip neigh change ADDRESS dev INTERFACE nud permanent` keeps the hardware address.
-- **`ss -ti`** shows *retrans:0/1* for the connection of 14.2: nothing is on its way again now, and one packet has been sent again so far. In 14.3 it shows *backoff:4* and *retrans:1/4*. No lesson here uses it.
+- **`ss -ti`** shows *retrans:0/1* for the connection of 14.2: nothing is on its way again now, and one packet has been sent again so far. In 14.3, after four more tries, it shows *backoff:4* and *retrans:1/4*. No lesson here uses it.
 - **A socat that starts a program for a UDP packet** ends it after half a second. The program has to start a session of its own (`setsid`).
 
 ---
