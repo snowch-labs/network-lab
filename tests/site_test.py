@@ -109,6 +109,10 @@ with tarfile.open(SITE / "bpf-tools/bpf-tools.tar.gz") as archive:
 written = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sources.glob("*.c")}
 if packed != pinned or written != {name: digest for name, digest in pinned.items() if name.endswith(".c")} or {name[:-2] for name in pinned if name.endswith(".o")} != {name[:-2] for name in written}:
     fail.append("site/bpf-tools/ was not built from spike/v86/guest/bpf/: run build-bpf-tools.sh")
+# The two modules of nftables fit the kernel of the machine only: their notice names the same package as packages.txt.
+kernel = re.search(r"^linux-image-.*$", (ROOT / "spike/v86/guest/packages.txt").read_text(), re.M)[0]
+if f"  {kernel}\n" not in (SITE / "nft-modules/NOTICE.txt").read_text():
+    fail.append("site/nft-modules/ is for another kernel than the machine's: run build-nft-modules.sh")
 # Every network, fault and check that a lesson on lesson-form.mjs names is in the scenarios.
 # The network to fix is the last one that the lesson names, and the checks are its checks.
 for page in sorted(SITE.glob("lessons/*/lesson.mjs")):
