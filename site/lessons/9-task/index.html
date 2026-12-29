@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task Connect a new office · Chapter 9 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=32a4765c5831">
+<link rel="stylesheet" href="../../shell/app-status.css?v=32a4765c5831">
+<link rel="stylesheet" href="../../network-lab.css?v=32a4765c5831">
+<script src="../../theme.js?v=32a4765c5831"></script>
+<script src="../machine/libv86.js?v=32a4765c5831"></script>
+<script type="module" src="lesson.mjs?v=32a4765c5831"></script>
+<script type="module" src="../../app.mjs?v=32a4765c5831"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/nat/">Chapter 9: Address translation</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="nat-task">
+<h1 aria-describedby="lesson-place">Task Connect a new office</h1>
+<div class="intro">
+<p>A new office with a line to the internet. All hosts have their addresses, and the pc knows its gateway. The people there want to use the internet, and to show their web page to visitors.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The office, its provider, and a visitor on the internet</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 256" role="img" aria-label="The pc with 10.7.1.10 and the web server web with 10.7.1.80 are on the office's network. web's page is at port 8080. r1 has 10.7.1.1 there, and 203.0.113.2 on the line to isp. isp has 203.0.113.1 there, and 198.51.100.1 on another network, where the visitor has 198.51.100.50."><line class="net-wire" x1="104" y1="50" x2="174" y2="96"/><line class="net-wire" x1="104" y1="180" x2="174" y2="122"/><line class="net-wire" x1="308" y1="50" x2="214" y2="96"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><rect class="net-switch" x="160" y="95" width="68" height="28" rx="14"/><text class="net-label" x="194" y="114" text-anchor="middle">office</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">web</text><text class="net-addr" x="58" y="224" text-anchor="middle">10.7.1.80</text><text class="net-label" x="58" y="244" text-anchor="middle">page at port 8080</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r1</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">203.0.113.2</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">isp</text><text class="net-addr" x="354" y="224" text-anchor="middle">203.0.113.1</text><text class="net-addr" x="354" y="244" text-anchor="middle">198.51.100.1</text><text class="net-label" x="346" y="142" text-anchor="end">line</text><line class="net-wire" x1="252" y1="180" x2="308" y2="180"/><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">visitor</text><text class="net-addr" x="206" y="224" text-anchor="middle">198.51.100.50</text><text class="net-label" x="280" y="170" text-anchor="middle">far</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: out, and in</h2>
+<ul data-fix-goal>
+<li>r1 does not know the way to the internet yet. Its provider's router is isp.</li>
+<li>r1 forwards packets, and it has a table <em>nat</em> with the lists <em>prerouting</em> and <em>postrouting</em>. Both are empty.</li>
+<li>web's page is at port 8080 of web. Visitors ask for it at 203.0.113.2, without naming a port.</li>
+</ul>
+<p><strong>Done when:</strong> the pc and the visitor get each other's page. On the pc, this prints <em>Greetings from far away.</em></p><pre class="code-block code-form">wget -qO - 198.51.100.50</pre><p>On the visitor, this prints <em>Welcome to the bookshop.</em></p><pre class="code-block code-form">wget -qO - 203.0.113.2</pre><p>isp and the visitor belong to others, so leave them as they are.</p>
+<h3>Where to look</h3>
+<ul>
+<li>A way to the internet is a default route: <a href="../5-2/">5.2 The default gateway</a></li>
+<li>The rule for what goes out: <a href="../9-1/">9.1 Can the office reach the internet?</a></li>
+<li>The rule for visitors, and what web needs to answer if a request times out: <a href="../9-3/">9.3 A visitor asks for the office's web page</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Set the network up">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find a word in the manual</h2>
+<p>r1 has a page of its own, at port 8000. Visitors should get it at port 81 as well. One kind of rule is made for this: it always sends a packet to the router itself, whatever address the router has, and can change the port.</p>
+<p><strong>Which word stands in the rule, where a port forward has <code>dnat</code>?</strong> Type it as the manual writes it.</p>
+<p>The answer is in the manual page for nft. Search it for <code>NAT STATEMENTS</code>:</p>
+<pre class="code-block code-form">man nft</pre>
+<form class="term-form"><label for="question-word">The word</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 9 done.</strong> You connected an office through one address, in both directions.</p><a class="button primary" href="../../chapters/nat/">Back to Chapter 9</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"nft.8","anchor":"rules","note":"How a rule is written, and what can stand in it. The word that part 2 asks for is further down in this page."},{"page":"nft.8","anchor":"chains","note":"nft flush chain ip TABLE CHAIN takes all rules out of a list."},{"page":"ip-route.8","anchor":"examples","note":"ip route add default via ADDRESS sets the way to every network that has no route of its own."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../9-3/">9.3 A visitor asks for the office's web page</a><a rel="next" href="../../chapters/nat/">Chapter 9 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

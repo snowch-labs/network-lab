@@ -362,7 +362,7 @@ PING 203.0.113.80 (203.0.113.80) 56(84) bytes of data.
 
 > The lesson is done when you mend the network in the last step.
 >
-> 1. On web, take the table away that blocks the office:
+> 1. On web, take away the table that blocks an address:
 >
 >    ```sh
 >    nft delete table ip guard
@@ -557,13 +557,14 @@ wget: can't connect to remote host (203.0.113.2): Connection refused
 >
 > Remember: a port forward sends what comes in for one port to one host inside, and changes the destination address.
 
-> **What do the options mean?** (closed on the page)
+> **What do the options and the other words mean?** (closed on the page)
 >
-> | Option | Meaning |
+> | Word | Meaning |
 > |---|---|
 > | `wget -q` | *Quiet*: print nothing about the work itself. |
 > | `wget -O -` | *Output*: write the page to the screen, for which the dash stands, and not into a file. `-qO -` is both options in one. |
 > | `tcpdump -q` | *Quiet* too: print less about each packet. |
+> | `priority dstnat` | In the list of r1: the usual place for a list that changes the destination. *dstnat* is short for *destination NAT*. |
 
 ### Try it (optional)
 

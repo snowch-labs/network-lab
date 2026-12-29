@@ -278,7 +278,7 @@ use for the number of routers left to pass. 8.5 says that the two are different.
 New commands: `nft add rule ip nat postrouting oifname … masquerade` and `nft flush chain ip TABLE CHAIN` (9.1), `tcpdump -i any` and `nft add rule ip TABLE CHAIN ip saddr ADDRESS accept`
 (9.2), `wget -qO - ADDRESS`, `nft add rule ip nat prerouting iifname … tcp dport … dnat to …` and `tcpdump -q` (9.3). New words: private address, address translation or NAT, source address and
 destination address (9.1), port forward (9.3). New messages: `Connection refused` and `Connection timed out` of wget (9.3). The word `redirect` of nft is the answer of the task's manual question.
-**Drafted:** [chapters/nat.md](chapters/nat.md).
+**Online**, from [chapters/nat.md](chapters/nat.md).
 
 Relies on: `ip addr` (1.1), ping and its output (1.2), reading a manual page (2.1), tcpdump (2.2, 2.4), `ip route` (5.1), the default gateway and `ip route add` (5.2), a route back (5.5), the message
 `Destination Net Unreachable` (6.1, 7.1), and a firewall with its table, chain and rule, `nft list ruleset` and `nft delete table` (7.4).
