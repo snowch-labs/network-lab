@@ -514,12 +514,22 @@ the `MULTICAST` in the output of `ip addr`, which 1.4 leaves for later.
 
 ### 20. BGP policy
 
+New commands: `cat -n FILE` and `sed -i 5s/OLD/NEW/ FILE`, for one line only (20.1), `birdc show route` (20.3). New words: filter, rule and policy (20.1), route leak (20.2), hijack and RPKI (20.3). In the file for BIRD: `import filter`, `accept`, `reject`, `if net = NETWORK then` and `bgp_local_pref = NUMBER` (20.1), `export filter` (20.2), `net ~ NETWORK`, for a network and all its parts (20.3).
+The option `-I` of ping is the answer of the task's manual question.
+**Online**, from [chapters/bgp-policy.md](chapters/bgp-policy.md).
+
+Relies on: ping (1.2), smaller subnets (3.2), `traceroute` (5.3), the longest prefix (6.1), *Destination Net Unreachable* (6.1, 7.1), `cat` and `sed -i` (8.2), rules that are read from the top (10.1), and chapters 17 to 19.
+Nothing of chapters 12 to 16.
+
+Tried in the guest: a change of a filter keeps the session up, and counts within about a second. BIRD lists the networks in no fixed order. A network that a router announces without having it is a `protocol static` route to an interface in BIRD's own file; with `export where gw != ::` Linux does not get it.
+Linux limits how often a router says that it has no route, so traceroute prints `*` there, and ping is the better command.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 20.1 Filtering what you accept | Import filters | A neighbour's bad route is accepted |
-| 20.2 Filtering what you announce | Export filters | A network announces routes it learned from another provider (a route leak) |
-| 20.3 Taking over someone's prefix | A more specific announcement wins | Find the hijack |
-| Task | Write the policy for a network with two providers | |
+| 20.1 A filter with two rules | Import filters: the first *accept* or *reject* that fits decides | The last rule lets everything in, and a neighbour announces a network that is not its own |
+| 20.2 A firm between two providers | Export filters: a firm announces only its own networks | A network announces routes it learned from another provider (a route leak) |
+| 20.3 Half of a network | A more specific announcement wins, whatever the paths and the numbers are | Find the hijack, and refuse it |
+| Task | Write the policy for a network with two providers. Then find in the manual the option of ping that chooses the address of the sender | |
 
 ### 21. Failure and convergence
 
