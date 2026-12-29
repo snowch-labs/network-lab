@@ -530,7 +530,7 @@ The course has all these pages already. No note names a port, or the word that s
 
 ## In the guest
 
-The page puts two files into the running machine: `site/bpf-tools/` of chapters 30 and 31, for bpftool, and `site/bpf-cc/` (25 KB) with the compiler and the clock. Both are built in a container
+The page puts two files into the running machine: `site/bpf-tools/` of chapters 30 and 31, for bpftool, and `site/bpf-cc/` (27 KB) with the compiler and the clock. Both are built in a container
 (`spike/v86/guest/build-bpf-cc.sh`), and `tests/site_test.py` compares the archive with the sources. The machine stays as it is, and no other page loads the second file.
 
 `bpf-cc` reads whole numbers, pointers, arrays, structs, unions, bit fields, `if`, loops, maps with `__uint` and `__type`, and seven of the kernel’s helpers. It has the names of the kernel's headers in itself, and passes over an `#include` with `<` and `>`. It does not know `switch`, functions of the learner's own, or global variables, and its message says so.
@@ -551,7 +551,8 @@ node bench/first-network.mjs --steps ./count-and-drop-steps.mjs "2 drop"
 - **Step 4** Refused: the script as it is, `any`, `exist`, a mistyped word, the word on a line of its own without a sign before it, a list with one port. Accepted: *noexist* after the value or before it, and a script that looks first whether the entry is there.
 - **The build** of step 4 from nothing took 15 s beside three other guests, and gives the same results of the checks as going there step by step.
 - **The clock** answered 500 of 500 questions, five at a time, in four guests side by side.
-- **bpf-cc and clang** The reviewer ran more than 2000 random programs and about 240 short ones through both compilers and compared what they do with the same packets. What differed was mended. Clang 14 also takes the three files of the page, as they are and completed.
+- **bpf-cc and clang** The reviewer ran 2900 random programs and about 450 short ones through both compilers, and compared what they do with the same packets. About 65 more went to the verifier of a newer kernel (6.18). The random ones showed no difference. The faults that the
+  short ones showed were mended. What stays: C that bpf-cc refuses with a message, such as `switch`, a comma or `static`, and the place that is worked out twice (decision 13). Clang 14 also takes the three files of the page, as they are and completed.
 
 `tests/count-and-drop-browser.cjs` does all four steps in Chromium at 390 px light and 1200 px dark.
 
