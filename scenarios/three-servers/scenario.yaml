@@ -1,0 +1,644 @@
+# The project "One address, three servers" (docs/projects/three-servers.md): one address that moves with ARP, and then belongs
+# to three servers at once with BGP.
+#
+#   visitors ------------------ router ------------ web1, web2, web3
+#   10.9.9.11 to .22            eth0 10.9.1.1       10.9.1.11, .12, .13
+#   and the company, 10.9.9.50  eth1 10.9.9.1       the address of the service: 10.9.1.100
+#
+# After up.sh no host has 10.9.1.100: this is the start of step 1. For every later step, begin-N is what changes when the
+# step begins, and done-N is what the learner does in it. So step 3 begins after done-1, begin-2, done-2 and begin-3, in
+# this order: `lab-up three-servers done-1 begin-2 done-2 begin-3`. A learner who goes on in the page gets only begin-N, on
+# the network as it is.
+version: 1
+name: three-servers
+title: One address, three servers
+description: Three web servers and one address, which moves with ARP and is then announced with BGP.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  quiet:
+    description: this host has no IPv6, so nothing of it is in the outputs, and it sends every ICMP error (chapter 7)
+    start: 'sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 net.ipv4.icmp_ratelimit=0'
+    stop: 'true'
+    check: 'true'
+  bird-is-set-up:
+    description: >-
+      BIRD has its files here, and does not run yet. The learner starts it on a server in step 3, with `bird`. On the router it
+      starts when step 3 begins. The settings are in /etc/bird/bird.conf. The lines about a neighbour are in a file with its name,
+      and /etc/bird/ways.conf on the router says whether equally good ways are all used
+    private_dirs: [/etc/bird]
+    start: 'mkdir -p /run/bird'
+    stop: 'pkill bird || true'
+    check: '[ -d /run/bird ]'
+  website:
+    description: nginx, with one page that greets who asks, and says which server this is. It ends each connection after one page
+    private_dirs: [/etc/nginx/conf.d]
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  many:
+    description: this host has the addresses of twelve visitors, and the one of a company
+    start: 'for i in $(seq 12 22) 50; do ip addr add 10.9.9.$i/24 dev eth0; done'
+    stop: 'true'
+    check: '[ $(ip -4 -o addr show dev eth0 | wc -l) = 13 ]'
+
+networks:
+  servers: {subnet: 10.9.1.0/24, description: "the network of the servers"}
+  users: {subnet: 10.9.9.0/24, description: "the network of the visitors"}
+
+hosts:
+  web1:
+    description: server 1 of 3
+    networks: {servers: 10.9.1.11}
+    gateway: 10.9.1.1
+    services: [quiet, website, bird-is-set-up]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this server. The lines about the router are in router.conf.
+          router id 10.0.0.101;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "lo";
+          }
+          protocol bgp to_router {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 30;
+            include "/etc/bird/router.conf";
+          }
+      /etc/bird/router.conf:
+        content: |
+          local as 65050;
+          neighbor 10.9.1.1 as 65001;
+          ipv4 { import none; export all; };
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            keepalive_timeout 0;
+            return 200 "Hello, $remote_addr. This is web1.\n";
+          }
+  web2:
+    description: server 2 of 3
+    networks: {servers: 10.9.1.12}
+    gateway: 10.9.1.1
+    services: [quiet, website, bird-is-set-up]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this server. The lines about the router are in router.conf.
+          router id 10.0.0.102;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "lo";
+          }
+          protocol bgp to_router {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 30;
+            include "/etc/bird/router.conf";
+          }
+      /etc/bird/router.conf:
+        content: |
+          local as 65050;
+          neighbor 10.9.1.1 as 65001;
+          ipv4 { import none; export all; };
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            keepalive_timeout 0;
+            return 200 "Hello, $remote_addr. This is web2.\n";
+          }
+  web3:
+    description: server 3 of 3
+    networks: {servers: 10.9.1.13}
+    gateway: 10.9.1.1
+    services: [quiet, website, bird-is-set-up]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this server. The lines about the router are in router.conf.
+          router id 10.0.0.103;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "lo";
+          }
+          protocol bgp to_router {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 30;
+            include "/etc/bird/router.conf";
+          }
+      /etc/bird/router.conf:
+        content: |
+          local as 65050;
+          neighbor 10.9.1.1 as 65001;
+          ipv4 { import none; export all; };
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            keepalive_timeout 0;
+            return 200 "Hello, $remote_addr. This is web3.\n";
+          }
+  router:
+    description: joins the servers and the visitors
+    networks: {servers: 10.9.1.1, users: 10.9.9.1}
+    forwarding: true
+    services: [quiet, bird-is-set-up]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines about a server are in a file with its name, such as web1.conf.
+          router id 10.0.0.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            include "/etc/bird/ways.conf";
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp web1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 30;
+            include "/etc/bird/web1.conf";
+          }
+          protocol bgp web2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 30;
+            include "/etc/bird/web2.conf";
+          }
+          protocol bgp web3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 30;
+            include "/etc/bird/web3.conf";
+          }
+      /etc/bird/ways.conf:
+        content: |
+          merge paths off;
+      /etc/bird/web1.conf:
+        content: |
+          local as 65001;
+          neighbor 10.9.1.11 as 65050;
+          ipv4 { import all; export none; };
+      /etc/bird/web2.conf:
+        content: |
+          local as 65001;
+          neighbor 10.9.1.12 as 65050;
+          ipv4 { import all; export none; };
+      /etc/bird/web3.conf:
+        content: |
+          local as 65001;
+          neighbor 10.9.1.13 as 65050;
+          ipv4 { import all; export none; };
+  visitors:
+    description: stands for twelve visitors, and for a company whose people all come from one address (step 5)
+    networks: {users: 10.9.9.11}
+    gateway: 10.9.9.1
+    services: [quiet, many]
+    files:
+      /etc/visitors:
+        content: |
+          interface = 10.9.9.11
+          connect-timeout = 1
+          url = http://10.9.1.100
+          next
+          interface = 10.9.9.12
+          connect-timeout = 1
+          url = http://10.9.1.100
+          next
+          interface = 10.9.9.13
+          connect-timeout = 1
+          url = http://10.9.1.100
+          next
+          interface = 10.9.9.14
+          connect-timeout = 1
+          url = http://10.9.1.100
+          next
+          interface = 10.9.9.15
+          connect-timeout = 1
+          url = http://10.9.1.100
+          next
+          interface = 10.9.9.16
+          connect-timeout = 1
+          url = http://10.9.1.100
+          next
+          interface = 10.9.9.17
+          connect-timeout = 1
+          url = http://10.9.1.100
+          next
+          interface = 10.9.9.18
+          connect-timeout = 1
+          url = http://10.9.1.100
+          next
+          interface = 10.9.9.19
+          connect-timeout = 1
+          url = http://10.9.1.100
+          next
+          interface = 10.9.9.20
+          connect-timeout = 1
+          url = http://10.9.1.100
+          next
+          interface = 10.9.9.21
+          connect-timeout = 1
+          url = http://10.9.1.100
+          next
+          interface = 10.9.9.22
+          connect-timeout = 1
+          url = http://10.9.1.100
+      /etc/company:
+        content: |
+          interface = 10.9.9.50
+          connect-timeout = 1
+          url = http://10.9.1.100/[1-16]
+
+faults:
+  done-1:
+    description: web1 has the address
+    apply:
+      - {host: web1, run: "ip addr add 10.9.1.100/24 dev eth0"}
+    revert:
+      - {host: web1, run: "ip addr del 10.9.1.100/24 dev eth0"}
+  begin-2:
+    description: >-
+      web1 loses its power. The router knows web1's hardware address for 10.9.1.100, and keeps what it knows for an hour or
+      more. From now on it writes down each ARP message that is about this address
+    apply:
+      - host: router
+        run: >-
+          sysctl -qw net.ipv4.neigh.eth0.base_reachable_time_ms=7200000; ip neigh flush to 10.9.1.100 dev eth0;
+          for i in 1 2 3 4 5; do ping -c 1 -W 2 10.9.1.100 >/dev/null 2>&1 && break; done;
+          set -- $(ip neigh show 10.9.1.100 dev eth0); ip neigh replace 10.9.1.100 lladdr $3 dev eth0 nud reachable
+      - {host: web1, run: "ip link set eth0 down"}
+      - host: router
+        run: >-
+          setsid tcpdump -e -n -l -i eth0 'arp[24:4] = 0x0a090164' >/run/heard 2>/run/hears </dev/null & echo $! >/run/hears.pid;
+          for i in 1 2 3 4 5 6 7 8 9 10; do grep -q listening /run/hears && break; sleep 0.5; done
+    revert:
+      - {host: router, run: "kill $(cat /run/hears.pid); sysctl -qw net.ipv4.neigh.eth0.base_reachable_time_ms=30000"}
+      - {host: web1, run: "ip link set eth0 up; ip route replace default via 10.9.1.1"}
+  done-2:
+    description: web2 has the address, and has announced it
+    apply:
+      - {host: web2, run: "ip addr add 10.9.1.100/24 dev eth0 && arping -q -U -c 2 -I eth0 10.9.1.100"}
+    revert:
+      - {host: web2, run: "ip addr del 10.9.1.100/24 dev eth0"}
+  begin-3:
+    description: >-
+      web1 is repaired. It has started again, so it lost the address that somebody had typed. The router keeps what it learns from ARP for
+      half a minute again, and BIRD runs on it
+    apply:
+      - host: web1
+        run: >-
+          for d in eth0 lo; do ip -4 -o addr show dev $d | awk '$4 ~ "^10[.]9[.]1[.]100/" {print $4}' | while read a; do ip addr del $a dev $d; done; done;
+          ip link set eth0 up; ip route replace default via 10.9.1.1
+      - {host: router, run: "kill $(cat /run/hears.pid 2>/dev/null) 2>/dev/null; rm -f /run/hears.pid; sysctl -qw net.ipv4.neigh.eth0.base_reachable_time_ms=30000; pgrep -x bird >/dev/null || bird"}
+    revert:
+      - {host: router, run: "pkill bird"}
+  done-3:
+    description: each server has the address on lo and announces it, and the router uses all three ways. Waits until it does
+    apply:
+      - {host: web1, run: "ip addr add 10.9.1.100/32 dev lo && bird"}
+      - {host: web2, run: "ip addr del 10.9.1.100/24 dev eth0; ip addr add 10.9.1.100/32 dev lo && bird"}
+      - {host: web3, run: "ip addr add 10.9.1.100/32 dev lo && bird"}
+      - {host: router, run: "sed -i s/off/on/ /etc/bird/ways.conf && birdc configure >/dev/null; for i in $(seq 40); do [ $(ip route show 10.9.1.100 proto bird | grep -c nexthop) = 3 ] && break; sleep 0.5; done"}
+    revert:
+      - {host: router, run: "sed -i s/on/off/ /etc/bird/ways.conf && birdc configure >/dev/null"}
+  begin-4:
+    description: >-
+      nothing that the learner sees changes. When eth0 of a server goes off and on again, the server gets its default route back by itself,
+      so the learner can do the experiment more than once
+    apply:
+      - host: web1
+        run: >-
+          [ -e /run/way-out.pid ] || { setsid sh -c 'while :; do sleep 2; ip route add default via 10.9.1.1; done' >/dev/null 2>&1 </dev/null & echo $! >/run/way-out.pid; }
+      - host: web2
+        run: >-
+          [ -e /run/way-out.pid ] || { setsid sh -c 'while :; do sleep 2; ip route add default via 10.9.1.1; done' >/dev/null 2>&1 </dev/null & echo $! >/run/way-out.pid; }
+      - host: web3
+        run: >-
+          [ -e /run/way-out.pid ] || { setsid sh -c 'while :; do sleep 2; ip route add default via 10.9.1.1; done' >/dev/null 2>&1 </dev/null & echo $! >/run/way-out.pid; }
+    revert:
+      - {host: web1, run: "kill -- -$(cat /run/way-out.pid); rm -f /run/way-out.pid"}
+      - {host: web2, run: "kill -- -$(cat /run/way-out.pid); rm -f /run/way-out.pid"}
+      - {host: web3, run: "kill -- -$(cat /run/way-out.pid); rm -f /run/way-out.pid"}
+  done-4:
+    description: eth0 of web3 is off
+    apply:
+      - {host: web3, run: "ip link set eth0 down"}
+    revert:
+      - {host: web3, run: "ip link set eth0 up; ip route replace default via 10.9.1.1"}
+  begin-5:
+    description: >-
+      the server that was off is back. Every session starts anew, so none of them waits for its old one to run out. Waits until the router
+      has the three ways again
+    apply:
+      - host: web1
+        run: >-
+          ip link set eth0 up; ip route replace default via 10.9.1.1; ip addr replace 10.9.1.100/32 dev lo;
+          if pgrep -x bird >/dev/null; then birdc restart to_router >/dev/null; else bird; fi
+      - host: web2
+        run: >-
+          ip link set eth0 up; ip route replace default via 10.9.1.1; ip addr replace 10.9.1.100/32 dev lo;
+          if pgrep -x bird >/dev/null; then birdc restart to_router >/dev/null; else bird; fi
+      - host: web3
+        run: >-
+          ip link set eth0 up; ip route replace default via 10.9.1.1; ip addr replace 10.9.1.100/32 dev lo;
+          if pgrep -x bird >/dev/null; then birdc restart to_router >/dev/null; else bird; fi
+      - host: router
+        run: >-
+          for n in web1 web2 web3; do birdc restart $n >/dev/null; done; sleep 1;
+          for i in $(seq 60); do [ $(ip route show 10.9.1.100 proto bird | grep -c nexthop) = 3 ] && break; sleep 0.5; done
+    revert:
+      - {host: router, run: "true"}
+  done-5:
+    description: the router looks at the ports too
+    apply:
+      - {host: router, run: "sysctl -qw net.ipv4.fib_multipath_hash_policy=1"}
+    revert:
+      - {host: router, run: "sysctl -qw net.ipv4.fib_multipath_hash_policy=0"}
+
+checks:
+  web1-sends-every-page:
+    description: each of the twelve visitors gets the page of web1 (prints the first that does not)
+    host: visitors
+    run: >-
+      for i in $(seq 11 22); do curl -s --interface 10.9.9.$i --connect-timeout 4 -m 8 http://10.9.1.100 | grep -q "This is web1[.]" || { echo 10.9.9.$i; exit 1; }; done
+    timeout: 20
+    expect: {status: 0}
+  web2-sends-every-page:
+    description: each of the twelve visitors gets the page of web2 (prints the first that does not)
+    host: visitors
+    run: >-
+      for i in $(seq 11 22); do curl -s --interface 10.9.9.$i --connect-timeout 4 -m 8 http://10.9.1.100 | grep -q "This is web2[.]" || { echo 10.9.9.$i; exit 1; }; done
+    timeout: 20
+    expect: {status: 0}
+  web1-has-the-address:
+    description: web1 has 10.9.1.100, on any interface
+    host: web1
+    run: >-
+      ip -4 -o addr show | grep -q " 10[.]9[.]1[.]100/"
+    timeout: 20
+    expect: {status: 0}
+  web1-has-it-not:
+    description: web1 does not have 10.9.1.100
+    host: web1
+    run: >-
+      [ -z "$(ip -4 -o addr show to 10.9.1.100)" ]
+    timeout: 20
+    expect: {status: 0}
+  web1-has-it-on-lo:
+    description: web1 has 10.9.1.100/32 on lo
+    host: web1
+    run: >-
+      ip -4 -o addr show dev lo | grep -q " 10[.]9[.]1[.]100/32 "
+    timeout: 20
+    expect: {status: 0}
+  web1-has-no-network-on-lo:
+    description: web1 has no address on lo with a whole network. With one, it would take every address of this network for its own
+    host: web1
+    run: >-
+      ip -4 -o addr show dev lo | awk '$4 !~ "^127[.]" && $4 !~ "/32$" {n++} END {exit n > 0}'
+    timeout: 20
+    expect: {status: 0}
+  web1-has-its-own:
+    description: eth0 of web1 still has its own address
+    host: web1
+    run: >-
+      ip -4 -o addr show dev eth0 | grep -q " 10.9.1.11/24 "
+    timeout: 20
+    expect: {status: 0}
+  web1-eth0-on:
+    description: eth0 of web1 is on
+    host: web1
+    run: >-
+      ip -o link show dev eth0 | grep -Eq "<([A-Z_-]+,)*UP[,>]"
+    timeout: 20
+    expect: {status: 0}
+  web1-page-runs:
+    description: the web server on web1 runs
+    host: web1
+    run: >-
+      curl -s -m 8 http://127.0.0.1 | grep -q "This is"
+    timeout: 20
+    expect: {status: 0}
+  web1-runs-bird:
+    description: used to choose a hint - BIRD runs on web1
+    host: web1
+    run: >-
+      pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  web2-has-the-address:
+    description: web2 has 10.9.1.100, on any interface
+    host: web2
+    run: >-
+      ip -4 -o addr show | grep -q " 10[.]9[.]1[.]100/"
+    timeout: 20
+    expect: {status: 0}
+  web2-has-it-not:
+    description: web2 does not have 10.9.1.100
+    host: web2
+    run: >-
+      [ -z "$(ip -4 -o addr show to 10.9.1.100)" ]
+    timeout: 20
+    expect: {status: 0}
+  web2-has-it-on-lo:
+    description: web2 has 10.9.1.100/32 on lo
+    host: web2
+    run: >-
+      ip -4 -o addr show dev lo | grep -q " 10[.]9[.]1[.]100/32 "
+    timeout: 20
+    expect: {status: 0}
+  web2-has-no-network-on-lo:
+    description: web2 has no address on lo with a whole network. With one, it would take every address of this network for its own
+    host: web2
+    run: >-
+      ip -4 -o addr show dev lo | awk '$4 !~ "^127[.]" && $4 !~ "/32$" {n++} END {exit n > 0}'
+    timeout: 20
+    expect: {status: 0}
+  web2-has-its-own:
+    description: eth0 of web2 still has its own address
+    host: web2
+    run: >-
+      ip -4 -o addr show dev eth0 | grep -q " 10.9.1.12/24 "
+    timeout: 20
+    expect: {status: 0}
+  web2-eth0-on:
+    description: eth0 of web2 is on
+    host: web2
+    run: >-
+      ip -o link show dev eth0 | grep -Eq "<([A-Z_-]+,)*UP[,>]"
+    timeout: 20
+    expect: {status: 0}
+  web2-page-runs:
+    description: the web server on web2 runs
+    host: web2
+    run: >-
+      curl -s -m 8 http://127.0.0.1 | grep -q "This is"
+    timeout: 20
+    expect: {status: 0}
+  web2-runs-bird:
+    description: used to choose a hint - BIRD runs on web2
+    host: web2
+    run: >-
+      pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  web3-has-the-address:
+    description: web3 has 10.9.1.100, on any interface
+    host: web3
+    run: >-
+      ip -4 -o addr show | grep -q " 10[.]9[.]1[.]100/"
+    timeout: 20
+    expect: {status: 0}
+  web3-has-it-not:
+    description: web3 does not have 10.9.1.100
+    host: web3
+    run: >-
+      [ -z "$(ip -4 -o addr show to 10.9.1.100)" ]
+    timeout: 20
+    expect: {status: 0}
+  web3-has-it-on-lo:
+    description: web3 has 10.9.1.100/32 on lo
+    host: web3
+    run: >-
+      ip -4 -o addr show dev lo | grep -q " 10[.]9[.]1[.]100/32 "
+    timeout: 20
+    expect: {status: 0}
+  web3-has-no-network-on-lo:
+    description: web3 has no address on lo with a whole network. With one, it would take every address of this network for its own
+    host: web3
+    run: >-
+      ip -4 -o addr show dev lo | awk '$4 !~ "^127[.]" && $4 !~ "/32$" {n++} END {exit n > 0}'
+    timeout: 20
+    expect: {status: 0}
+  web3-has-its-own:
+    description: eth0 of web3 still has its own address
+    host: web3
+    run: >-
+      ip -4 -o addr show dev eth0 | grep -q " 10.9.1.13/24 "
+    timeout: 20
+    expect: {status: 0}
+  web3-eth0-on:
+    description: eth0 of web3 is on
+    host: web3
+    run: >-
+      ip -o link show dev eth0 | grep -Eq "<([A-Z_-]+,)*UP[,>]"
+    timeout: 20
+    expect: {status: 0}
+  web3-page-runs:
+    description: the web server on web3 runs
+    host: web3
+    run: >-
+      curl -s -m 8 http://127.0.0.1 | grep -q "This is"
+    timeout: 20
+    expect: {status: 0}
+  web3-runs-bird:
+    description: used to choose a hint - BIRD runs on web3
+    host: web3
+    run: >-
+      pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  router-runs-bird:
+    description: used to choose a hint - BIRD runs on the router
+    host: router
+    run: >-
+      pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  router-has-it-not:
+    description: the router does not have 10.9.1.100
+    host: router
+    run: >-
+      [ -z "$(ip -4 -o addr show to 10.9.1.100)" ]
+    timeout: 20
+    expect: {status: 0}
+  visitors-have-it-not:
+    description: visitors does not have 10.9.1.100
+    host: visitors
+    run: >-
+      [ -z "$(ip -4 -o addr show to 10.9.1.100)" ]
+    timeout: 20
+    expect: {status: 0}
+  nobody-typed-on-the-router:
+    description: no route and no hardware address on the router was typed
+    host: router
+    run: >-
+      [ -z "$(ip route show proto boot)$(ip route show proto static)$(ip neigh show nud permanent)" ]
+    timeout: 20
+    expect: {status: 0}
+  router-heard-it:
+    description: the router heard who has 10.9.1.100 now from the server itself, and did not have to ask everybody (somebody had taken its entry away)
+    host: router
+    run: >-
+      grep -q 'who-has 10[.]9[.]1[.]100 .*tell 10[.]9[.]1[.]100,\|Reply 10[.]9[.]1[.]100 is-at' /run/heard || [ -z "$(grep '> ff:ff:ff:ff:ff:ff' /run/heard)" ]
+    timeout: 20
+    expect: {status: 0}
+  every-visitor-gets-a-page:
+    description: each of the twelve visitors gets a page (prints the first that does not)
+    host: visitors
+    run: >-
+      for i in $(seq 11 22); do curl -s --interface 10.9.9.$i --connect-timeout 4 -m 8 http://10.9.1.100 | grep -q "This is web" || { echo 10.9.9.$i; exit 1; }; done
+    timeout: 20
+    expect: {status: 0}
+  router-has-three-ways:
+    description: BIRD gave the router a way to 10.9.1.100 through each server. Waits up to 12 seconds for sessions that start
+    host: router
+    run: >-
+      for i in $(seq 24); do [ $(ip route show 10.9.1.100 proto bird | grep -cE 'nexthop via 10[.]9[.]1[.]1[123] ') = 3 ] && exit 0; pgrep -x bird >/dev/null || exit 1; sleep 0.5; done; exit 1
+    timeout: 30
+    expect: {status: 0}
+  router-has-three-sessions:
+    description: used to choose a hint - all three servers announce 10.9.1.100 to the router
+    host: router
+    run: >-
+      [ $(birdc show route for 10.9.1.100 | grep -c 'via 10[.]9[.]1[.]1[123] ') = 3 ]
+    timeout: 20
+    expect: {status: 0}
+  router-merges:
+    description: used to choose a hint - the file on the router lets it use every equally good way
+    host: router
+    run: >-
+      grep -qE '^ *merge paths( on| yes)?( limit [0-9]+)? *;' /etc/bird/ways.conf
+    timeout: 20
+    expect: {status: 0}
+  router-has-two-ways:
+    description: the router has a way to 10.9.1.100 through two servers, and both reply. When exactly one server does not reply, it waits up to 45 seconds until the way to it has gone
+    host: router
+    run: >-
+      live=; for n in 1 2 3; do ping -c 1 -W 2 10.9.1.1$n >/dev/null 2>&1 && live="$live $n"; done; set -- $live; [ $# = 2 ] || exit 1;
+      for i in $(seq 45); do r=$(ip route show 10.9.1.100 proto bird); [ $(echo "$r" | grep -c nexthop) = 2 ] && echo "$r" | grep -q "via 10.9.1.1$1 " && echo "$r" | grep -q "via 10.9.1.1$2 " && exit 0; sleep 1; done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  company-gets-two-servers:
+    description: 24 connections from the one address of the company get to more than one server
+    host: visitors
+    run: >-
+      [ $(curl -s --interface 10.9.9.50 --connect-timeout 4 -m 40 'http://10.9.1.100/[1-24]' | grep -o 'web[123]' | sort -u | wc -l) -ge 2 ]
+    timeout: 45
+    expect: {status: 0}
+  router-setting-changed:
+    description: used to choose a hint - the setting on the router that picks between equally good ways is not 0 any more
+    host: router
+    run: >-
+      [ "$(sysctl -n net.ipv4.fib_multipath_hash_policy)" != 0 ]
+    timeout: 20
+    expect: {status: 0}
