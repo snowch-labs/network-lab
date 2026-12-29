@@ -40,7 +40,7 @@ const LESSONS = {
     untouched: /Compare the lists of the two routers/, wrong: [quiet('r2', 'nft add rule ip shield transit ip protocol udp accept')], wrongHint: /A rule on a router lets in more than the readings/, reset: true,
     fix: [quiet('r2', 'nft add rule ip shield transit udp dport 6001 accept')]},
   '12-4': {id: 'ports-udp-4', wrongGuess: 'A', right: 'C', run: /(?=[^]* 10\.0\.1\.10\.\d+ > 10\.0\.1\.80\.5001: )[^]* 10\.0\.1\.80\.5001 > 10\.0\.1\.10\.\d+: /, again: true,
-    tryIt: [['server', 'tcpdump -n -c 3 dst port 5001', /(?:IP 10\.0\.1\.[12]0\.\d+ > 10\.0\.1\.80\.5001: UDP[^]*){3}/], ['server', 'tcpdump -n -c 4 not port 5001', /ICMP echo re/], ['server', 'tcpdump -n -c 2 src host 10.0.1.20 and udp', packets(...Array(2).fill('IP 10.0.1.20.PORT > 10.0.1.80.5001: UDP, length 10'))]],
+    tryIt: [['server', 'tcpdump -n -c 3 dst port 5001', /(?:IP 10\.0\.1\.[12]0\.\d+ > 10\.0\.1\.80\.5001: UDP[^]*){3}/], ['server', 'tcpdump -n -c 4 not port 5001', /^(?![^]*\.5001)[^]*4 packets captured/], ['server', 'tcpdump -n -c 2 src host 10.0.1.20 and udp', packets(...Array(2).fill('IP 10.0.1.20.PORT > 10.0.1.80.5001: UDP, length 10'))]],
     look: [['server', 'tcpdump -n -q -c 20', /20 packets captured/], ['server', 'tcpdump -n -q -c 2 src host 10.7.1.30 and udp', packets(LILIES, LILIES)], ['server', 'tcpdump -n -q -c 3 udp and not port 6001 and not port 53', packets(LILIES, LILIES, LILIES)]],
     untouched: /Which filter shows only packets that come from this address/, wrong: [quiet('server', 'echo 6041 > /etc/sales/second-port')], wrongHint: /till-3 does not send to it/,
     fix: [quiet('server', 'echo 6014 > /etc/sales/second-port')]},
@@ -126,18 +126,6 @@ async function lesson(context, name, label, log) {
       check(L.run.test(await text('[data-output]')) && await page.locator('[data-verdict]').isVisible(), 'a second run after Try it prints the same');
       await page.click('#step-3');
     }
-    if (L.putBack) {
-      // Try it mended the network. The next run says so, and the page offers the network as the lesson gave it.
-      await page.click('#step-2');
-      await page.click('[data-run]');
-      const back = page.getByRole('button', {name: 'Put the network back, and run again'});
-      await back.waitFor({timeout: MINUTE});
-      check(!await page.locator('[data-verdict]').isVisible(), 'a run after Try it says that the network has changed');
-      await back.click();
-      await page.waitForFunction(() => !document.querySelector('[data-run]').disabled && !document.querySelector('[data-verdict]').hidden, null, {timeout: 2 * MINUTE});
-      check(L.run.test(await text('[data-output]')), 'with the network put back, the run prints the same again');
-      await page.click('#step-3');
-    }
     await page.click('[data-go-fix]');
     check(await page.locator('[data-net=fix]').isVisible(), 'the fix step shows its network');
   } else {
@@ -172,8 +160,8 @@ async function lesson(context, name, label, log) {
 async function word(page, check) {
   const RIGHT = /^Right: portrange\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
-  for (const [typed, want] of [['port', /^Not this one.*takes one port/], ['port range', /^Almost.*one word/], ['port-range', /^Almost.*one word/], ['portranges', /^Almost/], ['port 6000-6099', /takes one port/], ['net', /all addresses of a network/], ['range', /begins like/], ['less', /size of a packet/], ['host', /a few entries below/], ['not', /a few entries below/], ['I think it is portrange', /^Almost.*Type it alone/], ['- '.repeat(40) + 'x', /a few entries below/],
-    ['Portrange', RIGHT], ['PORTRANGE', RIGHT], ['"portrange"', RIGHT], ['\u201cportrange\u201d', RIGHT], ['portrange.', RIGHT], ['the word portrange', RIGHT], ['portrange 6000-6099', RIGHT], ['portrange 6000\u20136099', RIGHT], ['portrange 6000 - 6099', RIGHT], ['dst portrange 6000-6099', RIGHT], ['udp portrange 6000-6099', RIGHT], ['udp dst portrange', RIGHT], ['src or dst portrange', RIGHT],
+  for (const [typed, want] of [['port', /^Not this one.*takes one port/], ['port range', /^Almost.*one word/], ['port-range', /^Almost.*one word/], ['port_range', /^Almost.*one word/], ['portranges', /^Almost/], ['port 6000-6099', /takes one port/], ['net', /all addresses of a network/], ['range', /begins like/], ['less', /size of a packet/], ['host', /a few entries below/], ['not', /a few entries below/], ['I think it is portrange', /^Almost.*Type it alone/], ['- '.repeat(40) + 'x', /a few entries below/],
+    ['Portrange', RIGHT], ['PORTRANGE', RIGHT], ['"portrange"', RIGHT], ['\u201cportrange\u201d', RIGHT], ['portrange.', RIGHT], ['portrange,', RIGHT], ['(portrange)', RIGHT], ['the word is portrange', RIGHT], ['portrange port1-port2', RIGHT], ['portrange6000-6099', RIGHT], ['tcpdump -ni any portrange 6000-6099', RIGHT], ['$ tcpdump portrange 6000-6099', RIGHT], ['the word portrange', RIGHT], ['portrange 6000-6099', RIGHT], ['portrange 6000\u20136099', RIGHT], ['portrange 6000 - 6099', RIGHT], ['dst portrange 6000-6099', RIGHT], ['udp portrange 6000-6099', RIGHT], ['udp dst portrange', RIGHT], ['src or dst portrange', RIGHT],
     ['tcpdump portrange 6000-6099', RIGHT], ['tcpdump -n -c 2 portrange 6000-6099', RIGHT], ['depot# tcpdump -n -i any -c2 portrange 6000-6099', RIGHT], ['sudo tcpdump -n portrange 6000-6099', RIGHT], ['portrange', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');

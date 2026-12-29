@@ -6,9 +6,9 @@ const block = (...commands) => commands.map(command => `<pre class="code-block c
 const RESET = 'choose <strong>Reset network</strong>';
 
 // What was typed, without quotation marks, a prompt, tcpdump and its options, or words around it. Any dash counts as one.
-const plain = typed => typed.replace(/["'`<>\u00ab\u00bb\u2018\u2019\u201c\u201d]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/ ?- ?(?=\d)/g, '-')
-  .replace(/[.;:!]$/, '').replace(/^[\w-]*# ?/, '').replace(/^(?:sudo )?(?:\S*\/)?tcpdump(?: -(?:c ?\d+|i ?\w+|[nqev]+))* /, '')
-  .replace(/^(?:use |with )?(?:the )?(?:word |filter )?/, '').trim();
+const plain = typed => typed.replace(/["'`<>\u00ab\u00bb\u2018\u2019\u201c\u201d]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[()]/g, '').replace(/ ?- ?(?=\d)/g, '-')
+  .replace(/[.,;:!?]$/, '').replace(/^(?:[\w-]*#|\$) ?/, '').replace(/^(?:sudo )?(?:\S*\/)?tcpdump(?: -(?:c ?\d+|i ?\w+|[nqev]+(?:i ?\w+|c ?\d+)?))* /, '')
+  .replace(/^(?:use |with )?(?:the )?(?:(?:word|filter) (?:is )?)?/, '').trim();
 const when = pattern => ({test: typed => pattern.test(plain(typed))});
 
 mountTask({
@@ -40,10 +40,10 @@ mountTask({
   },
   question: {
     // The word alone, with what may stand before and after it in a filter, or in a whole command.
-    accept: when(/^(?:(?:tcp|udp) )?(?:(?:src|dst|src or dst) )?portrange(?: \d+-\d+)?$/),
+    accept: when(/^(?:(?:tcp|udp) )?(?:(?:src|dst|src or dst) )?portrange ?(?:\d+-\d+|port1-port2|portnamenum1-portnamenum2)?$/),
     replies: [
-      [when(/\bport[ -]range|\bportranges\b/), '<p><strong>Almost.</strong> The manual writes it as one word, without an <em>s</em>.</p>'],
-      [when(/\bportrange\b/), '<p><strong>Almost.</strong> The right word is in there. Type it alone.</p>'],
+      [when(/\bport[ _-]range|\bportranges\b/), '<p><strong>Almost.</strong> The manual writes it as one word, without an <em>s</em>.</p>'],
+      [when(/\bportrange(?![a-z])/), '<p><strong>Almost.</strong> The right word is in there. Type it alone.</p>'],
       [when(/^(?:(?:src|dst) )?ports?\b/), '<p><strong>Not this one.</strong> It takes one port. Look a little further down in the manual.</p>'],
       [when(/^(?:(?:src|dst) )?net\b/), '<p><strong>Not this one.</strong> It fits all addresses of a network. You need the word for ports.</p>'],
       [when(/^(?:less|greater|len)\b/), '<p><strong>Not this one.</strong> It is about the size of a packet. You need the word for ports.</p>'],
