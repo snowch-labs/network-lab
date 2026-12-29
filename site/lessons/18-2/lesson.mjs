@@ -16,7 +16,7 @@ mountLesson({
   fix: {
     network: ['bgp-wrong-address', 'the network to fix', 'wrong-address'], hosts: ['pc', 'r1', 'r2', 'server'],
     chips: ['birdc show protocols', 'cat /etc/bird/bgp.conf', 'birdc configure', 'ping -c 1 10.7.2.10'],
-    checks: ['session-is-up', 'pc-reaches-server', 'r1-names-r2', 'r2-keeps-its-address', 'r2-keeps-its-file', 'nobody-typed-a-route-on-r1', 'nobody-typed-a-route-on-r2'],
+    checks: ['session-is-up', 'pc-reaches-server', 'r1-names-r2', 'r1-keeps-its-number', 'r2-keeps-its-address', 'r2-keeps-its-file', 'nobody-typed-a-route-on-r1', 'nobody-typed-a-route-on-r2'],
     hintChecks: ['r1-runs-bird', 'r2-runs-bird'],
     notYet: 'Not fixed yet: r1 and r2 have no session with the addresses in the picture, or the pc gets no reply from the server.',
     hint(ok, wrong) {
@@ -24,6 +24,7 @@ mountLesson({
       if (!ok['nobody-typed-a-route-on-r1'] || !ok['nobody-typed-a-route-on-r2']) return '<p>A router has a route that somebody typed. It should come from the neighbour, over the session. Choose <strong>Reset network</strong>, and change only the file.</p>';
       if (!ok['r2-keeps-its-address']) return '<p>r2 has not just the address in the picture on its link to r1. It was right before. Choose <strong>Reset network</strong>, and change only the file that is wrong.</p>';
       if (!ok['r2-keeps-its-file']) return '<p>The file on r2 was right, and it has changed. Choose <strong>Reset network</strong>, and look at the messages on both routers again.</p>';
+      if (!ok['r1-keeps-its-number']) return '<p>The first line of the file on r1 was right, and it has changed. r1 is AS 65010. Choose <strong>Reset network</strong>, and change only what is wrong.</p>';
       if (ok['r1-names-r2']) return '<p>Both files are right now. But BIRD reads a file only when you tell it to. On r1, run this:</p><pre class="code-block code-form">birdc configure</pre><p>If you have done that, count to five and choose <strong>Check</strong> again. If that does not help, choose <strong>Reset network</strong>.</p>';
       if (wrong < 3) return '<p>At the start, one router said <em>No route to host</em>: it calls an address, and nobody answers there. Which address is in its file, and which one is in the picture?</p>';
       return '<p>In the picture, r2 is at 10.7.12.2. At the start, the file on r1 looked for it at 10.7.12.20.</p>';

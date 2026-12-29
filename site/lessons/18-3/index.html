@@ -7,14 +7,14 @@
 <title>18.3 Only one router announces · Chapter 18 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=9e40957d7e7c">
-<link rel="stylesheet" href="../../shell/app-status.css?v=9e40957d7e7c">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=9e40957d7e7c">
-<link rel="stylesheet" href="../../network-lab.css?v=9e40957d7e7c">
-<script src="../../theme.js?v=9e40957d7e7c"></script>
-<script src="../machine/libv86.js?v=9e40957d7e7c"></script>
-<script type="module" src="lesson.mjs?v=9e40957d7e7c"></script>
-<script type="module" src="../../app.mjs?v=9e40957d7e7c"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=b5edf876e0f6">
+<link rel="stylesheet" href="../../shell/app-status.css?v=b5edf876e0f6">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=b5edf876e0f6">
+<link rel="stylesheet" href="../../network-lab.css?v=b5edf876e0f6">
+<script src="../../theme.js?v=b5edf876e0f6"></script>
+<script src="../machine/libv86.js?v=b5edf876e0f6"></script>
+<script type="module" src="lesson.mjs?v=b5edf876e0f6"></script>
+<script type="module" src="../../app.mjs?v=b5edf876e0f6"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/bgp-sessions/">Chapter 18: BGP sessions</a> <span>Lesson 3 of 3</span></p>
@@ -82,10 +82,10 @@ ipv4 { import all; export none; };</pre><div class="table-box"><table>
 <tr><td><em>import all</em></td><td>Take every route that the neighbour announces.</td></tr>
 <tr><td><em>export none</em></td><td>Announce nothing to the neighbour.</td></tr>
 </tbody>
-</table></div><p>On r1, the last line says <em>export all</em>: announce every route that BIRD has. BIRD on r1 has one of its own, for the network of eth0. In both words, look from BIRD: <em>import</em> is what comes in, and <em>export</em> is what goes out.</p><p><strong>To see what a router announces,</strong> ask it for the routes that it exports. The name at the end is that of the session. On r1:</p><pre class="code-block code-form">birdc show route export r2</pre><pre class="output output-fixed">BIRD 2.0.12 ready.
+</table></div><p>On r1, the last line says <em>export all</em>: announce every route that BIRD has. BIRD on r1 has one of its own, for the network of eth0. In both words, look from BIRD: <em>import</em> is what comes in, and <em>export</em> is what goes out.</p><p><strong>To see what a router announces,</strong> ask it for the routes that it exports. The name at the end is that of the session. On r1:</p><pre class="code-block code-form">birdc show route export r2</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="What birdc prints">BIRD 2.0.12 ready.
 Table master4:
 10.0.1.0/24          unicast [direct1 05:12:39.858] * (240)
-	dev eth0</pre><p><strong>To see what a router has got</strong> from a neighbour, put <code>protocol</code> in place of <code>export</code>. On r2:</p><pre class="code-block code-form">birdc show route protocol r1</pre><pre class="output output-fixed">BIRD 2.0.12 ready.
+	dev eth0</pre><p><strong>To see what a router has got</strong> from a neighbour, put <code>protocol</code> in place of <code>export</code>. On r2:</p><pre class="code-block code-form">birdc show route protocol r1</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="What birdc prints">BIRD 2.0.12 ready.
 Table master4:
 10.0.1.0/24          unicast [r1 05:12:43.105] * (100) [AS65001i]
 	via 10.0.12.1 on eth1</pre><p>When there is nothing to show, only the greeting comes: <em>BIRD 2.0.12 ready.</em></p><h3>Watch for</h3><p><em>export all</em> is fine while a router has one neighbour. With more, it also passes on what others have announced. Chapter 20 is about saying exactly what goes out.</p>
@@ -99,8 +99,8 @@ Table master4:
 <tr><td><code>r1</code>, and a time</td><td>BIRD has it from the session with r1, since this time.</td></tr>
 <tr><td><code>*</code></td><td>The best route for this network.</td></tr>
 <tr><td><code>240</code>, <code>100</code></td><td>How much BIRD prefers routes of this kind. The higher number wins when a network has routes of both kinds.</td></tr>
-<tr><td><code>AS65001</code></td><td>The network that the route comes from. Chapter 19 begins with this.</td></tr>
-<tr><td><code>i</code></td><td>The owner of that network has put the route into BGP. You can pass over it.</td></tr>
+<tr><td><code>AS65001</code></td><td>The AS that the route comes from. Chapter 19 begins with this.</td></tr>
+<tr><td><code>i</code></td><td>The owner of that AS has put the route into BGP. You can pass over it.</td></tr>
 </tbody>
 </table></div>
 </details>
@@ -113,7 +113,7 @@ Table master4:
 <li>From the pc, ping the server. Why does the pc get an answer, and from whom?<pre class="code-block code-form">ping -c 3 -W 1 10.0.2.10</pre></li>
 <li>On r2, look at what it announces:<pre class="code-block code-form">birdc show route export r1</pre></li>
 <li>On r2, let it announce its network, and let BIRD read the file:<pre class="code-block code-form">sed -i s/none/all/ /etc/bird/bgp.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
-<li>Count to three, and ping the pc from the server again. Which new route does r1 have?<pre class="code-block code-form">ip route</pre></li>
+<li>Count to three, and ping the pc from the server again. On r1, which route is new?<pre class="code-block code-form">ip route</pre></li>
 </ol>
 <div class="step-slot" data-slot="why"></div>
 <div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>

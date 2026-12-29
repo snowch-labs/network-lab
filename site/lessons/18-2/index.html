@@ -7,14 +7,14 @@
 <title>18.2 The session is Active · Chapter 18 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=5322396bf088">
-<link rel="stylesheet" href="../../shell/app-status.css?v=5322396bf088">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=5322396bf088">
-<link rel="stylesheet" href="../../network-lab.css?v=5322396bf088">
-<script src="../../theme.js?v=5322396bf088"></script>
-<script src="../machine/libv86.js?v=5322396bf088"></script>
-<script type="module" src="lesson.mjs?v=5322396bf088"></script>
-<script type="module" src="../../app.mjs?v=5322396bf088"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=135b08698193">
+<link rel="stylesheet" href="../../shell/app-status.css?v=135b08698193">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=135b08698193">
+<link rel="stylesheet" href="../../network-lab.css?v=135b08698193">
+<script src="../../theme.js?v=135b08698193"></script>
+<script src="../machine/libv86.js?v=135b08698193"></script>
+<script type="module" src="lesson.mjs?v=135b08698193"></script>
+<script type="module" src="../../app.mjs?v=135b08698193"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/bgp-sessions/">Chapter 18: BGP sessions</a> <span>Lesson 2 of 3</span></p>
@@ -74,22 +74,23 @@
 From 10.0.1.1 icmp_seq=1 Destination Net Unreachable
 
 --- 10.0.2.10 ping statistics ---
-1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms</pre><p>The answer comes from 10.0.1.1, which is r1. It has no route to 10.0.2.0/24, because it could learn it only from r2.</p><p>This is the session on r1:</p><pre class="code-block code-form">birdc show protocols</pre><pre class="output output-fixed">r2         BGP        ---        start  05:12:59.822  Active        Socket: Connection refused</pre><p>The page leaves out the lines above it. In the column <em>State</em>, <em>start</em> means: not up yet. The next word says how far r1 has got:</p><div class="table-box"><table>
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms</pre><p>The answer comes from 10.0.1.1, which is r1. It has no route to 10.0.2.0/24, because it could learn it only from r2.</p><p>This is the session on r1:</p><pre class="code-block code-form">birdc show protocols</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="What birdc prints">r2         BGP        ---        start  05:12:59.822  Active        Socket: Connection refused</pre><p>The page leaves out the lines above it. In the column <em>State</em>, <em>start</em> means: not up yet. The next word says how far r1 has got:</p><div class="table-box"><table>
 <thead><tr><th>Word</th><th>What the router is doing</th></tr></thead>
 <tbody>
-<tr><td><em>Idle</em></td><td>Nothing for the moment. Its own link is off, or it waits a little after an error.</td></tr>
+<tr><td><em>Idle</em></td><td>It does not call. Its own link is off, or it waits a little after an error. When <em>Idle</em> stays and there is no message, look at the address in the file: it is this router's own, or on none of its networks.</td></tr>
 <tr><td><em>Connect</em></td><td>It has called the neighbour, and waits for an answer.</td></tr>
-<tr><td><em>Active</em></td><td>The last call failed. It will call again soon, and it takes a call from the neighbour.</td></tr>
+<tr><td><em>Active</em></td><td>It is between two calls. It will call again soon, and it takes a call from the neighbour.</td></tr>
 <tr><td><em>OpenSent</em>, <em>OpenConfirm</em></td><td>They are connected, and compare their numbers. This is over so fast that you rarely see it.</td></tr>
 <tr><td><em>Established</em></td><td>The session is up. Only now do they tell each other about their networks.</td></tr>
 </tbody>
-</table></div><p>A session that does not come up goes round between the first three words. In this lab, BIRD calls every second or two. Without this setting it can wait for two minutes.</p><p><strong>The message says why the last call failed:</strong></p><div class="table-box"><table>
+</table></div><p>A session that does not come up goes round between the first three words. In this lab, BIRD calls every second or two. Without these settings it can wait for some minutes.</p><p><strong>The message says why there is no session:</strong></p><div class="table-box"><table>
 <thead><tr><th>Message</th><th>What it means</th></tr></thead>
 <tbody>
 <tr><td><em>Socket: Connection refused</em></td><td>A host has this address, but no program there waits for BGP.</td></tr>
 <tr><td><em>Socket: No route to host</em></td><td>Nobody on the link answers for this address.</td></tr>
 <tr><td><em>Socket: Connection closed</em> or <em>Connection reset by peer</em></td><td>A program answered and hung up. Does the neighbour's file have the address of this router?</td></tr>
 <tr><td><em>Error: Neighbor lost</em></td><td>The router's own link is off.</td></tr>
+<tr><td><em>BGP Error:</em> and more words</td><td>This router ended the session, and this is its reason.</td></tr>
 <tr><td><em>Received:</em> and more words</td><td>The neighbour ended the session, and this is its reason.</td></tr>
 </tbody>
 </table></div><p>Here r1 says <em>Connection refused</em>. r2 is there, but BIRD does not run on it.</p><h3>Watch for</h3><p>The message stays until the next one comes, so it can be some seconds old.</p>
@@ -100,7 +101,7 @@ From 10.0.1.1 icmp_seq=1 Destination Net Unreachable
 <p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
 <ol>
 <li>On r2, ask BIRD about the session:<pre class="code-block code-form">birdc show protocols</pre><p>birdc finds no BIRD to talk to, so BIRD does not run on r2.</p></li>
-<li>On r1, turn the link to r2 off, look at the session, and turn the link on again. Which word is it now?<pre class="code-block code-form">ip link set eth1 down</pre><pre class="code-block code-form">birdc show protocols</pre><pre class="code-block code-form">ip link set eth1 up</pre></li>
+<li>On r1, turn the link to r2 off, look at the session, and turn the link on again. Which word does r1 say while the link is off?<pre class="code-block code-form">ip link set eth1 down</pre><pre class="code-block code-form">birdc show protocols</pre><pre class="code-block code-form">ip link set eth1 up</pre></li>
 <li>On r2, start BIRD. Count to five, and look at r1 once more. Does the ping from the pc get through now?<pre class="code-block code-form">bird</pre></li>
 </ol>
 <div class="step-slot" data-slot="why"></div>

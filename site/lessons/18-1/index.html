@@ -7,21 +7,21 @@
 <title>18.1 Three firms at one exchange · Chapter 18 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=d69a06d8f468">
-<link rel="stylesheet" href="../../shell/app-status.css?v=d69a06d8f468">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=d69a06d8f468">
-<link rel="stylesheet" href="../../network-lab.css?v=d69a06d8f468">
-<script src="../../theme.js?v=d69a06d8f468"></script>
-<script src="../machine/libv86.js?v=d69a06d8f468"></script>
-<script type="module" src="lesson.mjs?v=d69a06d8f468"></script>
-<script type="module" src="../../app.mjs?v=d69a06d8f468"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=6ea8a19f9c21">
+<link rel="stylesheet" href="../../shell/app-status.css?v=6ea8a19f9c21">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=6ea8a19f9c21">
+<link rel="stylesheet" href="../../network-lab.css?v=6ea8a19f9c21">
+<script src="../../theme.js?v=6ea8a19f9c21"></script>
+<script src="../machine/libv86.js?v=6ea8a19f9c21"></script>
+<script type="module" src="lesson.mjs?v=6ea8a19f9c21"></script>
+<script type="module" src="../../app.mjs?v=6ea8a19f9c21"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/bgp-sessions/">Chapter 18: BGP sessions</a> <span>Lesson 1 of 3</span></p>
 <article id="lesson" class="lab-lesson" data-lesson="bgp-sessions-1">
 <h1 aria-describedby="lesson-place">18.1 Three firms at one exchange</h1>
 <div class="intro">
-<p>Three firms have put a router each on one network, an exchange, where firms join their networks. BIRD speaks <strong>BGP</strong> on all three. In this language, routers of different owners tell each other about their networks.</p><p>Each network of one owner has a number, its <strong>AS number</strong>. The file of each router names one neighbour: r1 names r2, r2 names r1, and r3 names r1. The command asks r1 what its BIRD is doing.</p>
+<p>Three firms have put a router each on one network, an exchange, where firms join their networks. BIRD speaks <strong>BGP</strong> on all three. In this language, routers of different owners tell each other about their networks.</p><p>All the networks that one owner runs count as one, and have one number: the <strong>AS number</strong>. The file of each router names one neighbour: r1 names r2, r2 names r1, and r3 names r1. The command asks r1 what its BIRD is doing.</p>
 </div>
 <div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The routers start when the page has loaded. They need JavaScript.</span></div>
 <div class="lesson-form is-steps">
@@ -37,13 +37,13 @@
 </figure>
 </div>
 <div class="lesson-predict" data-predict data-answer="B">
-<p><span class="lesson-question" id="question">With which routers does r1 exchange routes?</span></p>
+<p><span class="lesson-question" id="question">Which routers tell r1 about their networks?</span></p>
 <fieldset class="lesson-choices" data-choices aria-labelledby="question">
 <label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>r2 and r3</span></label>
 <label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Only r2</span></label>
 <label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Neither of them</span></label>
 </fieldset>
-<template data-feedback="A"><strong>Your guess was not right.</strong> The list has no line for r3. r3 names r1, but r1 does not name r3. BGP needs both.</template>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The list has no line for r3. r3 names r1, but r1 does not name r3, and cuts it off.</template>
 <template data-feedback="B"><strong>Your guess was right.</strong> r1 names r2, and r2 names r1. r3 names r1, but r1 does not name r3, so there is no line for it.</template>
 <template data-feedback="C"><strong>Your guess was not right.</strong> BGP is made for networks with different numbers. r1 and r2 name each other, and the line for r2 says <em>Established</em>.</template>
 <template data-feedback=""><strong>The answer is B.</strong> r1 names r2, and r2 names r1. r3 names r1, but r1 does not name r3, so there is no line for it.</template>
@@ -70,12 +70,12 @@
 <div class="step-body">
 <div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
-<p>This is the output of one run:</p><pre class="output output-fixed">BIRD 2.0.12 ready.
+<p>This is the output of one run:</p><pre class="output has-output output-fixed" tabindex="0" aria-label="What birdc prints">BIRD 2.0.12 ready.
 Name       Proto      Table      State  Since         Info
 device1    Device     ---        up     05:12:54.631
 direct1    Direct     ---        up     05:12:54.631
 kernel1    Kernel     master4    up     05:12:54.631
-r2         BGP        ---        up     05:12:55.616  Established</pre><p>The last line is the one to read. r1 has a BGP <strong>session</strong> with r2: the two are connected, and tell each other about their networks. <em>Established</em> means that the session is up.</p><p><strong>An autonomous system,</strong> AS for short, is a network that one owner runs: a firm, a university, an internet provider. The internet is made of many thousands of them. Each has a number that nobody else has. The numbers in this course, from 64512 to 65534, are for private use and for labs.</p><p><strong>Why BGP does not look for neighbours.</strong> Inside its own network, an owner is glad when routers find each other. Between owners it is different: who joins whom is a decision, and often a contract. So a person writes the neighbour into the file. On r1:</p><pre class="code-block code-form">cat /etc/bird/bgp.conf</pre><pre class="output output-fixed">local as 65001;
+r2         BGP        ---        up     05:12:55.616  Established</pre><p>The last line is the one to read. r1 has a BGP <strong>session</strong> with r2: the two are connected, and tell each other about their networks. <em>Established</em> means that the session is up. The table is wide, so on a phone the terminal breaks its lines. The values still come in the order of the columns.</p><p><strong>An autonomous system,</strong> AS for short, is all the networks that one owner runs together: a firm, a university, an internet provider. The internet is made of many thousands of these systems. Each has a number that nobody else has. The numbers in this course, from 64512 to 65534, are for private use and for labs.</p><p><strong>Why BGP does not look for neighbours.</strong> Inside its own network, an owner is glad when routers find each other. Between owners it is different: who joins whom is a decision, and often a contract. So a person writes the neighbour into the file. On r1:</p><pre class="code-block code-form">cat /etc/bird/bgp.conf</pre><pre class="output output-fixed">local as 65001;
 neighbor 10.0.9.2 as 65002;</pre><p>The first line is r1's own number. The second says where the neighbour is, and which number it has. The other settings are in BIRD's main file, which takes in this one.</p><p><strong>How a session starts:</strong></p><ol>
 <li>Each router calls the address of its neighbour. A BGP session runs over TCP, which connects two programs, and BIRD waits for calls at port 179. A call from an address that is not in the file is cut off.</li>
 <li>Each says its own AS number. The other one compares it with its file.</li>

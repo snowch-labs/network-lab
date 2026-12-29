@@ -7,14 +7,14 @@
 <title>Task A firm and its provider · Chapter 18 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=3922a23fba8a">
-<link rel="stylesheet" href="../../shell/app-status.css?v=3922a23fba8a">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=3922a23fba8a">
-<link rel="stylesheet" href="../../network-lab.css?v=3922a23fba8a">
-<script src="../../theme.js?v=3922a23fba8a"></script>
-<script src="../machine/libv86.js?v=3922a23fba8a"></script>
-<script type="module" src="lesson.mjs?v=3922a23fba8a"></script>
-<script type="module" src="../../app.mjs?v=3922a23fba8a"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=4f8910909d2e">
+<link rel="stylesheet" href="../../shell/app-status.css?v=4f8910909d2e">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=4f8910909d2e">
+<link rel="stylesheet" href="../../network-lab.css?v=4f8910909d2e">
+<script src="../../theme.js?v=4f8910909d2e"></script>
+<script src="../machine/libv86.js?v=4f8910909d2e"></script>
+<script type="module" src="lesson.mjs?v=4f8910909d2e"></script>
+<script type="module" src="../../app.mjs?v=4f8910909d2e"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/bgp-sessions/">Chapter 18: BGP sessions</a> <span>Chapter task</span></p>
@@ -31,7 +31,7 @@
 <svg class="net-picture net-3" viewBox="0 0 412 224" role="img" aria-label="Four in a line: the pc, r1, r2 and the server. The pc has 10.7.1.10. r1 is the router of the firm, with 10.7.12.1 on eth1, towards r2. r2 is the router of the provider, with 10.7.12.2 on eth1, towards r1. The server is behind eth0 of r2, and has 10.7.2.10."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="116" x2="354" y2="150"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><rect class="net-box" x="308" y="150" width="92" height="40" rx="8"/><text class="net-name" x="354" y="176" text-anchor="middle">server</text><text class="net-addr" x="354" y="214" text-anchor="middle">10.7.2.10</text><text class="net-label" x="206" y="88" text-anchor="middle">the firm</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.12.1</text><text class="net-label" x="354" y="88" text-anchor="middle">the provider</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.12.2</text><text class="net-label" x="156" y="60" text-anchor="end">eth0</text><text class="net-label" x="256" y="60" text-anchor="start">eth1</text><text class="net-label" x="304" y="34" text-anchor="end">eth1</text><text class="net-label" x="362" y="132" text-anchor="start">eth0</text></svg>
 </figure>
 <h2 id="task-goal">Part 1: join the two networks</h2>
-<p data-fix-goal>On r1, the file is still an empty form, and BIRD does not run. Put the right values in the place of the words in capitals. On r2, BIRD runs. Somebody has copied its file from that of another customer.</p><p>This is the form, the file <code>/etc/bird/bgp.conf</code> on r1:</p><pre class="output output-fixed">local as MY-AS;
+<p data-fix-goal>On r1, the file is still an empty form, and BIRD does not run. Put the right values in the place of the words in capitals. On r2, BIRD runs, and somebody at the provider has already filled in its file.</p><p>This is the form, the file <code>/etc/bird/bgp.conf</code> on r1:</p><pre class="output output-fixed">local as MY-AS;
 neighbor THEIR-ADDRESS as THEIR-AS;
 ipv4 { import all; export none; };</pre><p>This is the plan:</p><div class="table-box"><table>
 <thead><tr><th></th><th>The firm, r1</th><th>The provider, r2</th></tr></thead>
