@@ -177,7 +177,7 @@ new one.
 ### 5. Routers and forwarding
 
 New commands: `ip route` (5.1), `ip route add` and `ip route replace` (5.2), `traceroute` (5.3), `sysctl`
-(5.4). **Drafted:** [chapters/routers.md](chapters/routers.md).
+(5.4). **Online**, from [chapters/routers.md](chapters/routers.md).
 
 Relies on: addresses, `ip addr` and `ip addr add` (1.1), ping and its output, including `ttl` (1.2), a
 link that is down (1.4), reading a manual page (2.1), tcpdump (2.4), prefixes and "same subnet or
@@ -377,7 +377,7 @@ New words: connection, flags, SYN, ACK, reset (13.1), sequence number (13.2), st
 Relies on: reading a manual page (2.1), tcpdump (2.2, 2.4), `sysctl` (5.4), ICMP messages (7.1), headers and the MTU (7.3), `cat`, `sed -i` and `pkill` (8.2), `echo LINE > FILE` (8.3), `nft flush chain` (9.1), `wget -qO - ADDRESS`, `Connection refused` and `Connection timed out` (9.3), `nft -a list ruleset` and `nft delete rule` (10.1),
 `nft insert rule` (10.2), connection state (10.3), `policy drop` (10.4), `nc` and a sender's own port (12.1), `ss -ltnp` and its columns (12.2), and tcpdump's filters (12.4).
 
-Tried in the guest: whoever starts tcpdump in the middle of a connection gets other numbers, so 13.2 reads recordings. Time stamps, selective acknowledgement and the window scale are off in these networks, or the lines of tcpdump would be too long for a phone. Lessons that need one of them (chapters 14 and 15) turn it on.
+Tried in the guest: whoever starts tcpdump in the middle of a connection gets other numbers, so 13.2 reads recordings. Time stamps, selective acknowledgement and the window scale are off in these networks, or the lines of tcpdump would be too long for a phone. They stay on in chapter 15, but not in 15.2.
 socat turns keepalive on (`keepalive,keepidle=N,keepintvl=N,keepcnt=N`), and each host has its own `nf_conntrack_tcp_timeout_established`, which can be five seconds. With `nf_conntrack_tcp_loose` at 0, a firewall does not pick a connection up in its middle.
 
 | Lesson | The idea | Fix step |
