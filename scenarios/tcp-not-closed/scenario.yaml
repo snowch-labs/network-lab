@@ -1,0 +1,98 @@
+# A program that never closes its connections: the network to fix in lesson 13.3.
+#
+#   kiosk    10.7.1.10 --+
+#   kitchen  10.7.1.20 --+-- hall      seats listens at TCP port 6001, prices at 6002 and snacks at 6003
+#   server   10.7.1.80 --+
+#
+# seats can serve three connections at a time. The fault: the seats that runs is an old one, which does not close a connection
+# when the kiosk has closed it. The mended program is there, and runs as soon as somebody stops the old one.
+version: 1
+name: tcp-not-closed
+title: The kiosk waits
+description: A cinema with a server that has three programs, a kiosk, and the screen in the kitchen.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  seats:
+    description: >-
+      tells how many seats are free, at port 6001, to at most three at a time. When somebody stops it, it starts again.
+      While /run/old-seats is there, it does not close its connections
+    start: |-
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/seats; setsid sh -c "while :; do HOLD=0; [ -e /run/old-seats ] && HOLD=100000; rm -f /run/old-seats; export HOLD; /run/bin/seats -t \$((HOLD + 1)) TCP4-LISTEN:6001,reuseaddr,fork,max-children=3 EXEC:'sh /etc/lab/seats'; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/seats.pid
+    stop: 'kill $(cat /run/seats.pid); pkill -x seats'
+    check: 'ss -lnt "sport = :6001" | grep -q LISTEN'
+  prices:
+    description: tells the price of a ticket, at port 6002. It closes each connection itself, and first
+    start: "mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/prices; setsid /run/bin/prices TCP4-LISTEN:6002,reuseaddr,fork EXEC:'sh /etc/lab/prices' >/dev/null 2>&1 </dev/null &"
+    stop: 'pkill -x prices'
+    check: 'ss -lnt "sport = :6002" | grep -q LISTEN'
+  snacks:
+    description: sends the orders for snacks to the screen in the kitchen, at port 6003
+    start: "mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/snacks; setsid /run/bin/snacks TCP4-LISTEN:6003,reuseaddr,fork EXEC:'sh /etc/lab/snacks' >/dev/null 2>&1 </dev/null &"
+    stop: 'pkill -x snacks'
+    check: 'ss -lnt "sport = :6003" | grep -q LISTEN'
+  screen:
+    description: keeps one connection to the program snacks open, and does not open another one
+    start: "mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/screen; setsid /run/bin/screen -u TCP4:10.7.1.80:6003,retry=30 OPEN:/dev/null >/dev/null 2>&1 </dev/null &"
+    stop: 'pkill -x screen'
+    check: 'ss -tn "dport = :6003" | grep -q ESTAB'
+  asks-for-prices:
+    description: asks for the price of a ticket every 20 seconds
+    start: 'setsid sh -c "while :; do echo ticket | nc -w 2 10.7.1.80 6002; sleep 20; done" >/dev/null 2>&1 </dev/null & echo $! >/run/prices.pid'
+    stop: 'kill $(cat /run/prices.pid)'
+    check: 'kill -0 $(cat /run/prices.pid)'
+
+networks:
+  hall: {subnet: 10.7.1.0/24, description: "the network of the cinema"}
+
+hosts:
+  server:
+    description: has the three programs
+    networks: {hall: 10.7.1.80}
+    services: [plain-tcp, seats, prices, snacks]
+    files:
+      /etc/lab/seats: {content: "read x; echo 'Seats: 40 free.'; cat >/dev/null; sleep $HOLD\n"}
+      /etc/lab/prices: {content: "read x; echo 'Ticket: 9.00'\n"}
+      /etc/lab/snacks: {content: "while echo popcorn; do sleep 5; done\n"}
+  kiosk:
+    description: sells tickets
+    networks: {hall: 10.7.1.10}
+    services: [plain-tcp, asks-for-prices]
+  kitchen:
+    description: has a screen with the orders for snacks
+    networks: {hall: 10.7.1.20}
+    services: [plain-tcp, screen]
+
+faults:
+  never-closes:
+    description: an old version of seats runs, which does not close its connections, and three of them have piled up
+    apply:
+      - {host: server, run: "touch /run/old-seats; pkill -x seats; sleep 1.5"}
+      - {host: kiosk, run: "for i in 1 2 3; do echo seats | nc -N -w 1 10.7.1.80 6001 >/dev/null; done"}
+    revert:
+      - {host: server, run: "pkill -x seats; sleep 1.5"}
+
+checks:
+  kiosk-gets-the-seats:
+    description: the kiosk learns how many seats are free. After somebody has stopped the program, it needs a moment
+    host: kiosk
+    run: |-
+      for i in $(seq $((2 * LAB_TIMEOUT_SCALE))); do a=$(echo seats | nc -N -w 2 10.7.1.80 6001); [ -n "$a" ] && break; sleep 1; done; echo "$a"
+    timeout: 60
+    expect: {stdout: "Seats: 40 free."}
+  kiosk-gets-the-price:
+    description: the kiosk still learns the price of a ticket
+    host: kiosk
+    run: echo ticket | nc -w $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.80 6002
+    timeout: 60
+    expect: {stdout: "Ticket: 9.00"}
+  kitchen-is-connected:
+    description: the screen in the kitchen still has its connection
+    host: kitchen
+    run: ss -Htn "dport = :6003"
+    expect: {contains: "ESTAB"}

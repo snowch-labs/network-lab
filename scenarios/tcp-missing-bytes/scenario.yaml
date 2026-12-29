@@ -1,0 +1,104 @@
+# A weather buoy whose last message does not arrive: the network to fix in lesson 13.2.
+#
+#   buoy ---- sea ---- r1 ---- shore ---- station
+#   10.7.1.10     10.7.1.1  10.7.2.1     10.7.2.80      weather listens at TCP port 6001
+#
+# r1 drops every packet of more than 100 bytes and says nothing. The buoy has sent three messages over one connection, and the
+# third one is too long. /srv/buoy.pcap on the buoy is the recording of that connection. The buoy can send its text again from the
+# byte in /etc/buoy/from on, in short pieces, and the station puts these behind the two messages that it has.
+version: 1
+name: tcp-missing-bytes
+title: The end of the weather report is missing
+description: A buoy that sends its weather report to a station, through a router that drops long packets.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  weather:
+    description: >-
+      writes what comes over the first connection into /srv/weather.txt. What comes over a later one goes behind the first two messages
+    start: |-
+      : > /srv/weather.txt; mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/weather; setsid /run/bin/weather TCP4-LISTEN:6001,reuseaddr,fork SYSTEM:"sed -i 3\,99d /srv/weather.txt; cat >> /srv/weather.txt" >/dev/null 2>&1 </dev/null &
+    stop: 'pkill -x weather'
+    check: 'ss -lnt "sport = :6001" | grep -q LISTEN'
+  long-packets:
+    description: drops every packet of more than 100 bytes
+    start: "nft add table ip phone && nft add chain ip phone line '{ type filter hook forward priority 0; }' && nft add rule ip phone line meta length gt 100 drop"
+    stop: 'nft delete table ip phone'
+    check: 'nft list table ip phone'
+  report:
+    description: >-
+      sends the three messages once, and records the packets. Then it waits for a number in /etc/buoy/from, and sends the text again from that byte on
+    start: |-
+      echo 2 > /proc/sys/net/ipv4/tcp_retries2; setsid tcpdump -n -U -Z root -w /srv/buoy.pcap tcp port 6001 >/dev/null 2>&1 </dev/null & sleep 1
+      (sed -n 1p /srv/report.txt; sleep 0.5; sed -n 2p /srv/report.txt; sleep 0.5; sed -n 3p /srv/report.txt; sleep 3) | timeout 4 nc 10.7.2.80 6001; pkill tcpdump
+      setsid sh -c "old=; while sleep 1; do n=\$(sed 's/[^0-9].*//' /etc/buoy/from | head -n 1); [ \"\$n\" = \"\$old\" ] && continue; old=\$n; [ -n \"\$n\" ] && [ \"\$n\" -gt 0 ] && tail -c +\$n /srv/report.txt | socat -u -b 40 - TCP4:10.7.2.80:6001,nodelay; done" >/dev/null 2>&1 </dev/null & echo $! >/run/report.pid
+    stop: 'kill $(cat /run/report.pid)'
+    check: 'kill -0 $(cat /run/report.pid)'
+
+networks:
+  sea: {subnet: 10.7.1.0/24, description: "the radio link to the buoy"}
+  shore: {subnet: 10.7.2.0/24, description: "the network of the station"}
+
+hosts:
+  station:
+    description: collects the weather reports
+    networks: {shore: 10.7.2.80}
+    gateway: 10.7.2.1
+    services: [plain-tcp, weather]
+    private_dirs: [/srv]
+  r1:
+    description: a router of the phone company
+    networks: {sea: 10.7.1.1, shore: 10.7.2.1}
+    forwarding: true
+    services: [plain-tcp, long-packets]
+  buoy:
+    description: measures the weather
+    networks: {sea: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [plain-tcp, report]
+    private_dirs: [/srv, /etc/buoy]
+    files:
+      /etc/buoy/from: {content: "none\n"}
+      /srv/report.txt: {content: "wind 12 from the west\nwaves 2 metres\nwater 9 degrees, air 7 degrees, rain in the morning, fog in the evening, clear at night\n"}
+
+faults:
+  last-message-lost:
+    description: the station has only the first two messages. The network is built with this fault
+    apply:
+      - {host: buoy, run: "echo none > /etc/buoy/from"}
+    revert:
+      - {host: buoy, run: "echo 38 > /etc/buoy/from; sleep 3"}
+
+checks:
+  report-is-whole:
+    description: the station has every byte of the report once
+    host: station
+    run: |-
+      for i in $(seq $((2 * LAB_TIMEOUT_SCALE))); do [ "$(cat /srv/weather.txt)" = "$(printf 'wind 12 from the west\nwaves 2 metres\nwater 9 degrees, air 7 degrees, rain in the morning, fog in the evening, clear at night')" ] && echo whole && exit 0; sleep 1; done; exit 1
+    timeout: 60
+    expect: {stdout: "whole"}
+  file-has-a-number:
+    description: the file on the buoy begins with a number
+    host: buoy
+    run: head -n 1 /etc/buoy/from
+    expect: {regex: "^[0-9]"}
+  starts-too-early:
+    description: the number is that of a byte that the station has already
+    host: buoy
+    run: n=$(sed 's/[^0-9].*//' /etc/buoy/from | head -n 1); [ -n "$n" ] && [ "$n" -lt 38 ]
+    expect: {status: 0}
+  is-the-last-one-there:
+    description: the number is that of the last byte that the station has
+    host: buoy
+    run: head -n 1 /etc/buoy/from
+    expect: {regex: "^37([^0-9]|$)"}
+  starts-too-late:
+    description: the number is that of a later byte than the first missing one
+    host: buoy
+    run: n=$(sed 's/[^0-9].*//' /etc/buoy/from | head -n 1); [ -n "$n" ] && [ "$n" -gt 38 ]
+    expect: {status: 0}

@@ -1,0 +1,118 @@
+# A bell that does not reach the phone: the network to fix in lesson 13.5.
+#
+#   phone ---- home ---- r1 ---- street ---- server
+#   10.7.1.10      10.7.1.1  10.7.2.1       10.7.2.80      bell listens at TCP port 6001
+#
+# The app on the phone opens one connection. The server rings over it every ten seconds. r1 lets in only what belongs to a
+# connection that it knows, and it forgets one after five seconds of silence. nf_conntrack_tcp_loose=0: r1 does not learn a
+# connection from a packet in its middle, so a question that comes too late does not help.
+version: 1
+name: tcp-forgotten
+title: Nobody hears the bell
+description: A phone at home, a router with a firewall, and a server that says when somebody rings the bell.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  bell:
+    description: rings over each open connection, for the first time after ten seconds, and then every ten seconds
+    start: "mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/bell; setsid /run/bin/bell TCP4-LISTEN:6001,reuseaddr,fork EXEC:'sh /etc/lab/bell' >/dev/null 2>&1 </dev/null &"
+    stop: 'pkill -x bell'
+    check: 'ss -lnt "sport = :6001" | grep -q LISTEN'
+  app:
+    description: >-
+      keeps a connection to the server open, with the settings in /etc/app/app.conf, and writes down each ring. When somebody stops it, it starts again
+    start: |-
+      mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/app; setsid sh -c "while :; do sh /etc/lab/app; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/app.pid
+    stop: 'kill $(cat /run/app.pid); pkill -x app'
+    check: 'ss -tn "dport = :6001" | grep -q ESTAB'
+  firewall:
+    description: >-
+      lets everything out, and lets in only what belongs to a connection that it knows. It forgets a quiet connection after five seconds
+    start: "nft add table ip shield && nft add chain ip shield transit '{ type filter hook forward priority 0; policy drop; }' && nft add rule ip shield transit ct state established,related accept && nft add rule ip shield transit iifname eth0 ct state new accept && echo 5 > /proc/sys/net/netfilter/nf_conntrack_tcp_timeout_established && echo 0 > /proc/sys/net/netfilter/nf_conntrack_tcp_loose"
+    stop: 'nft delete table ip shield'
+    check: 'nft list table ip shield && grep -qx 5 /proc/sys/net/netfilter/nf_conntrack_tcp_timeout_established'
+
+networks:
+  home: {subnet: 10.7.1.0/24, description: "the network at home"}
+  street: {subnet: 10.7.2.0/24, description: "stands for the internet"}
+
+hosts:
+  server:
+    description: knows when somebody rings the bell
+    networks: {street: 10.7.2.80}
+    gateway: 10.7.2.1
+    services: [plain-tcp, bell]
+    files:
+      /etc/lab/bell: {content: "while sleep 10; do echo Somebody is at the door.; done\n"}
+  r1:
+    description: the router at home, with a firewall
+    networks: {home: 10.7.1.1, street: 10.7.2.1}
+    forwarding: true
+    services: [plain-tcp, firewall]
+  phone:
+    description: has the app
+    networks: {home: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [plain-tcp, app]
+    private_dirs: [/srv, /etc/app]
+    files:
+      /etc/app/app.conf: {content: "# The app reads this file when it starts.\nkeepalive=yes\nidle=3\n"}
+      /etc/lab/app:
+        content: |
+          # Starts the app: one connection to the server, with what app.conf says about keepalive.
+          n=$(sed -n s/^idle=//p /etc/app/app.conf | tr -cd 0-9)
+          o=; grep -qx "keepalive=yes" /etc/app/app.conf && o=",keepalive,keepidle=${n:-7200},keepintvl=${n:-75},keepcnt=3"
+          /run/bin/app -u "TCP4:10.7.2.80:6001,retry=30$o" STDOUT | while read -r m; do echo "$(date +%T) $m" >> /srv/bell.txt; done
+
+faults:
+  silent-app:
+    description: the app does not use keepalive, and would wait a minute before it asks
+    apply:
+      - {host: phone, run: "sed -i -e s/keepalive=yes/keepalive=no/ -e s/idle=3/idle=60/ /etc/app/app.conf; pkill -x app; sleep 1.5; : > /srv/bell.txt"}
+    revert:
+      - {host: phone, run: "sed -i -e s/keepalive=no/keepalive=yes/ -e s/idle=60/idle=3/ /etc/app/app.conf; pkill -x app"}
+
+checks:
+  phone-hears-the-bell:
+    description: a new ring comes to the phone. The server rings after ten seconds of silence
+    host: phone
+    run: |-
+      n=$(wc -l < /srv/bell.txt); for i in $(seq $((7 * LAB_TIMEOUT_SCALE))); do [ "$(wc -l < /srv/bell.txt)" -gt "$n" ] && echo ring && exit 0; sleep 1; done; exit 1
+    timeout: 60
+    expect: {stdout: "ring"}
+  r1-lets-nobody-in:
+    description: a new connection from outside does not get through r1
+    host: r1
+    run: l=$(nft list chain ip shield transit); echo "$l" | grep "policy drop" && ! echo "$l" | grep -v established | grep -v "iifname \"eth0\"" | grep accept
+    expect: {status: 0}
+  r1-forgets-after-five:
+    description: r1 still forgets a connection after five seconds of silence
+    host: r1
+    run: cat /proc/sys/net/netfilter/nf_conntrack_tcp_timeout_established
+    expect: {stdout: "5"}
+  app-runs:
+    description: the app has a connection to the server. After somebody has stopped it, it needs a moment
+    host: phone
+    run: for i in $(seq $((3 * LAB_TIMEOUT_SCALE))); do ss -Htn "dport = :6001" | grep ESTAB && break; sleep 1; done
+    timeout: 60
+    expect: {contains: "ESTAB"}
+  file-says-yes:
+    description: the file turns keepalive on
+    host: phone
+    run: cat /etc/app/app.conf
+    expect: {regex: "^keepalive=yes\\s*$"}
+  file-asks-in-time:
+    description: the time in the file is shorter than five seconds
+    host: phone
+    run: n=$(sed -n s/^idle=//p /etc/app/app.conf | tr -cd 0-9); [ "${n:-99}" -ge 1 ] && [ "${n:-99}" -lt 5 ]
+    expect: {status: 0}
+  app-asks:
+    description: keepalive is on in the connection that the app has now
+    host: phone
+    run: ss -Htno "dport = :6001"
+    expect: {contains: "keepalive"}
