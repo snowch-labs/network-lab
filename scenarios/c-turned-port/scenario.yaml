@@ -67,7 +67,7 @@ faults:
     description: the program writes the port number as the computer keeps it
     apply:
       - {host: sensor, run: "sed -i 's/htons(6001)/6001/' /srv/report.c && tcc -o /srv/report /srv/report.c"}
-      - {host: station, run: ": > /srv/log.txt"}
+      - {host: station, run: "sleep 1; : > /srv/log.txt"}
     revert:
       - {host: sensor, run: "sed -i 's/= 6001/= htons(6001)/' /srv/report.c && tcc -o /srv/report /srv/report.c"}
 
