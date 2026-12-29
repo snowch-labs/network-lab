@@ -371,14 +371,14 @@ checks:
     description: each of the twelve visitors gets the page of web1
     host: visitors
     run: >-
-      set --; for i in $(seq 11 22); do set -- "$@" --next -s --interface 10.9.9.$i --connect-timeout 5 -m 10 http://10.9.1.100; done; [ $(curl -s --fail-early "$@" | grep -c "This is web1[.]") = 12 ]
+      set --; for i in $(seq 11 22); do [ $# = 0 ] || set -- "$@" --next; set -- "$@" -s --interface 10.9.9.$i --connect-timeout 5 -m 10 http://10.9.1.100; done; [ $(curl --fail-early "$@" | grep -c "This is web1[.]") = 12 ]
     timeout: 60
     expect: {status: 0}
   web2-sends-every-page:
     description: each of the twelve visitors gets the page of web2
     host: visitors
     run: >-
-      set --; for i in $(seq 11 22); do set -- "$@" --next -s --interface 10.9.9.$i --connect-timeout 5 -m 10 http://10.9.1.100; done; [ $(curl -s --fail-early "$@" | grep -c "This is web2[.]") = 12 ]
+      set --; for i in $(seq 11 22); do [ $# = 0 ] || set -- "$@" --next; set -- "$@" -s --interface 10.9.9.$i --connect-timeout 5 -m 10 http://10.9.1.100; done; [ $(curl --fail-early "$@" | grep -c "This is web2[.]") = 12 ]
     timeout: 60
     expect: {status: 0}
   web1-has-the-address:
@@ -602,7 +602,7 @@ checks:
     description: each of the twelve visitors gets a page
     host: visitors
     run: >-
-      set --; for i in $(seq 11 22); do set -- "$@" --next -s --interface 10.9.9.$i --connect-timeout 5 -m 10 http://10.9.1.100; done; [ $(curl -s --fail-early "$@" | grep -c "This is web") = 12 ]
+      set --; for i in $(seq 11 22); do [ $# = 0 ] || set -- "$@" --next; set -- "$@" -s --interface 10.9.9.$i --connect-timeout 5 -m 10 http://10.9.1.100; done; [ $(curl --fail-early "$@" | grep -c "This is web") = 12 ]
     timeout: 60
     expect: {status: 0}
   router-has-three-ways:
