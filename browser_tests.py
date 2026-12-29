@@ -4,7 +4,7 @@ The whole set of tests takes many machines for many minutes, and other pull requ
 
 - A site that a green run has tested, with the same tests, is not tested again. This is how main deploys what the
   pull request tested, and how a pull request goes on after a change of its documents only.
-- A pull request that changes only the pages, networks and tests of some chapters or projects runs the tests of
+- A pull request that changes only the pages, networks and tests of some chapters, projects or practice pages runs the tests of
   those, and of one chapter that it does not change. A change of the home page's list also runs the test that reads it. The commit that it is merged into must have been tested.
 - Everything else runs every test: site/*.mjs, the styles, the shell, the machine, the manual set, the build, the workflow,
   and any file that is not known here.
@@ -34,11 +34,11 @@ LIST, HOME = 'site/index.html <main>', 'lesson'
 # Tests beside tests/chapterN-browser.cjs that open a chapter's pages.
 MORE = {1: ['offline'], 2: ['offline'], 5: ['lesson', 'networks']}
 # How long the tests take on GitHub's runners, in minutes, for jobs(). A test that is not here counts as USUAL.
-MINUTES = {'chapter1': 7, 'chapter2': 4, 'chapter3': 3, 'chapter4': 7, 'chapter5': 6, 'chapter6': 5, 'chapter7': 6, 'chapter8': 6, 'chapter9': 5,
-           'chapter10': 11, 'chapter11': 8, 'chapter12': 6, 'chapter13': 6, 'chapter14': 4, 'chapter16': 11, 'chapter17': 12, 'chapter18': 8,
-           'chapter19': 6, 'chapter20': 6, 'chapter21': 16, 'chapter22': 4, 'chapter23': 5, 'chapter24': 6, 'chapter25': 6, 'chapter26': 7,
-           'chapter27': 5, 'chapter29': 6, 'lesson': 2, 'networks': 1, 'offline': 1, 'small-office': 7}
-USUAL, LONG, JOBS = 7, 12, 6
+MINUTES = {'chapter1': 6, 'chapter2': 4, 'chapter3': 4, 'chapter4': 7, 'chapter5': 5, 'chapter6': 5, 'chapter7': 6, 'chapter8': 8, 'chapter9': 5, 'chapter10': 10,
+           'chapter11': 11, 'chapter12': 6, 'chapter13': 6, 'chapter14': 6, 'chapter15': 8, 'chapter16': 7, 'chapter17': 12, 'chapter18': 6, 'chapter19': 8, 'chapter20': 7,
+           'chapter21': 16, 'chapter22': 4, 'chapter23': 5, 'chapter24': 6, 'chapter25': 5, 'chapter26': 7, 'chapter27': 5, 'chapter28': 6, 'chapter29': 7, 'chapter30': 6,
+           'chapter31': 5, 'lesson': 3, 'networks': 1, 'offline': 1, 'small-office': 5}
+USUAL, LONG, JOBS = 7, 12, 8
 
 
 def git(*args):
@@ -67,7 +67,7 @@ def plain(path, data):
 
 def select(changed, tests, folders, uses, pick=0):
     """(tests to run, why). changed: the paths that differ. tests: every test's name. folders: {chapter's folder: number}.
-    uses: {scenario: the tests' subjects, chapter numbers or projects' names, whose pages name it}."""
+    uses: {scenario: the tests' subjects, chapter numbers or the names of projects and practice pages, whose pages name it}."""
     subjects, sent, home = set(), False, False
     for path in sorted(changed):
         if path in MADE or APART.match(path):
@@ -78,7 +78,7 @@ def select(changed, tests, folders, uses, pick=0):
             subjects.add(int(match[1]))
         elif (match := re.match(r'site/chapters/([^/]+)/', path)) and match[1] in folders:
             subjects.add(folders[match[1]])
-        elif match := re.match(r'site/projects/([^/]+)/', path):
+        elif match := re.match(r'site/(?:projects|practice)/([^/]+)/', path):
             subjects.add(match[1])
         elif match := re.match(r'(?:scenarios/([^/]+)/|site/networks/([^/]+)\.tar\.gz$)', path):
             subjects |= uses.get(match[1] or match[2], set())
@@ -101,13 +101,13 @@ def select(changed, tests, folders, uses, pick=0):
         names = [f'chapter{subject}', *MORE.get(subject, [])] if isinstance(subject, int) else [subject]
         found = [name for name in names if name in tests]
         # A test that this change deletes has nothing to run; pages without any test do not pass by themselves.
-        if not found and (isinstance(subject, int) or Path('site/projects', subject).is_dir()):
+        if not found and (isinstance(subject, int) or any(Path('site', kind, subject).is_dir() for kind in ('projects', 'practice'))):
             return tests, f'every test: {subject} has no test of its own'
         wanted |= set(found)
     others = subjects and [name for name in tests if re.fullmatch(r'chapter\d+', name) and name not in wanted]
     if others:
         wanted.add(others[pick % len(others)])
-    return [name for name in tests if name in wanted], 'the changed chapters and projects, and one other chapter'
+    return [name for name in tests if name in wanted], 'the changed chapters, projects and practice pages, and one other chapter'
 
 
 def jobs(chosen):
@@ -123,9 +123,9 @@ def jobs(chosen):
 
 
 def scenario_uses():
-    """{scenario: {chapter number or project}}, from the names in the pages' own scripts."""
+    """{scenario: {chapter number, project or practice page}}, from the names in the pages' own scripts."""
     uses = {}
-    for script in [*Path('site/lessons').glob('*-*/*.mjs'), *Path('site/projects').glob('*/*.mjs')]:
+    for script in [*Path('site/lessons').glob('*-*/*.mjs'), *Path('site/projects').glob('*/*.mjs'), *Path('site/practice').glob('*/*.mjs')]:
         folder = script.parent.name
         subject = int(folder.split('-')[0]) if script.parts[1] == 'lessons' else folder
         for name in set(re.findall(r"['\"`]([a-z0-9-]+)['\"`]", script.read_text())):
@@ -173,7 +173,7 @@ def plan():
         lists = [re.search(r'<main .*</main>', (content(revision, 'site/index.html') or b'').decode(), re.S) for revision in ('HEAD^1', 'HEAD')]
         if not all(lists) or lists[0][0] != lists[1][0]:
             changed.add(LIST)
-    chapters = [chapter['folder'] for part in json.loads(Path('plan.json').read_text())['parts'] for chapter in part['chapters']]
+    chapters = [chapter['folder'] for part in json.loads(Path('plan.json').read_text())['parts'] for chapter in part.get('chapters', [])]
     chosen, why = select(changed, tests, {folder: number for number, folder in enumerate(chapters, 1)}, scenario_uses(), int(mine, 16))
     return mine, chosen, f'{why}. {base} tested the commit that this is merged into'
 

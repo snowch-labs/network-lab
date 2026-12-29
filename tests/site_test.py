@@ -58,14 +58,16 @@ for part in (r"\\036S%s", r"\\036E%s %s", "timeout -s INT 60 on ${host}", "lab-u
         fail.append(f"the lessons' machine code no longer has {part}")
 # No inline code in a lesson's text holds a space or an operator (course design guide). In chapter 1
 # that goes for the feedback and the hints too; words to search a manual for are the exception.
+# The script that each kind of page has of its own.
+MODULES = {"lessons": "lesson.mjs", "projects": "project-steps.mjs", "practice": "practice-faults.mjs"}
 SEARCH = {"addresses to names", "NAT STATEMENTS", "new protocol address", "change the state", "ip route"}
-for page in sorted([*SITE.glob("lessons/*/index.html"), *SITE.glob("projects/*/index.html")]):
+for page in sorted([*SITE.glob("lessons/*/index.html"), *SITE.glob("projects/*/index.html"), *SITE.glob("practice/*/index.html")]):
     text = page.read_text()
     # Lesson 5.4's feedback and hints are older than the rule; they are left as they were.
     if page.parent.name == "5-4":
         text = re.sub(r"<template\b[^>]*>.*?</template>", "", text, flags=re.S)
     else:
-        text += (page.parent / ("lesson.mjs" if page.parent.parent.name == "lessons" else "project-steps.mjs")).read_text()
+        text += (page.parent / MODULES[page.parent.parent.name]).read_text()
     for code in re.findall(r"<code>([^<]*)</code>", text):
         if re.search(r"[ |=()\[\]]", code) and code not in SEARCH:
             fail.append(f"inline code with a space or an operator in {page.relative_to(ROOT)}: {code}")
@@ -109,6 +111,10 @@ with tarfile.open(SITE / "bpf-tools/bpf-tools.tar.gz") as archive:
 written = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sources.glob("*.c")}
 if packed != pinned or written != {name: digest for name, digest in pinned.items() if name.endswith(".c")} or {name[:-2] for name in pinned if name.endswith(".o")} != {name[:-2] for name in written}:
     fail.append("site/bpf-tools/ was not built from spike/v86/guest/bpf/: run build-bpf-tools.sh")
+# The two modules of nftables fit the kernel of the machine only: their notice names the same package as packages.txt.
+kernel = re.search(r"^linux-image-.*$", (ROOT / "spike/v86/guest/packages.txt").read_text(), re.M)[0]
+if f"  {kernel}\n" not in (SITE / "nft-modules/NOTICE.txt").read_text():
+    fail.append("site/nft-modules/ is for another kernel than the machine's: run build-nft-modules.sh")
 # Every network, fault and check that a lesson on lesson-form.mjs names is in the scenarios.
 # The network to fix is the last one that the lesson names, and the checks are its checks.
 for page in sorted(SITE.glob("lessons/*/lesson.mjs")):
@@ -128,32 +134,45 @@ for page in sorted(SITE.glob("lessons/*/lesson.mjs")):
     for key in checks:
         if not re.search(rf"^  {key}:$", scenario, re.M):
             fail.append(f"{page.relative_to(ROOT)} names {key}, which scenario {name} does not have")
-# A project (project.mjs) runs on the lessons' machine. Each step begins with a fault that its scenario has, and
+# A project (project.mjs) and a practice page run on the lessons' machine.
+for page in sorted([*SITE.glob("projects/*/index.html"), *SITE.glob("practice/*/index.html")]):
+    for part in ('<script src="../../lessons/machine/libv86.js', 'href="../../lessons/machine/NOTICE.txt"', 'href="../../lessons/machine/LICENSE-v86.txt"'):
+        if part not in page.read_text():
+            fail.append(f"{page.relative_to(ROOT)} has no {part}")
+# A practice page (practice.mjs) names its scenario, and the faults and checks that it writes out are in it.
+for page in sorted(SITE.glob("practice/*/index.html")):
+    module = (page.parent / "practice-faults.mjs").read_text()
+    known = [(ROOT / "scenarios" / name / "scenario.yaml").read_text() for name in set(re.findall(r"'([a-z0-9-]+)'", module)) if (ROOT / "scenarios" / name / "scenario.yaml").exists()]
+    if not known:
+        fail.append(f"{page.relative_to(ROOT)} names no scenario")
+    for key in [*re.findall(r"\bfault: '([a-z0-9-]+)'", module), *re.findall(r"'([a-z0-9-]+)'", " ".join(re.findall(r"(?:checks|hintChecks): \[([^\]]*)\]", module)))]:
+        if not any(re.search(rf"^  {key}:$", text, re.M) for text in known):
+            fail.append(f"{page.relative_to(ROOT)} names {key}, which none of its scenarios has")
+# Each step of a project begins with a fault that its scenario has, or with no change, and
 # the start of the step is what comes before it: the work on every earlier step, and what each step began with.
 for page in sorted(SITE.glob("projects/*/index.html")):
     name = page.parent.name
     text, module = page.read_text(), (page.parent / "project-steps.mjs").read_text()
-    for part in ('<script src="../../lessons/machine/libv86.js', 'href="../../lessons/machine/NOTICE.txt"', 'href="../../lessons/machine/LICENSE-v86.txt"'):
-        if part not in text:
-            fail.append(f"{page.relative_to(ROOT)} has no {part}")
     if f"scenario: '{name}'," not in module:
         fail.append(f"{page.relative_to(ROOT)} does not run the scenario {name}")
         continue
     faults, checks = (ROOT / "scenarios" / name / "scenario.yaml").read_text().split("\nfaults:\n")[1].split("\nchecks:\n")
     steps = len(re.findall(r'<li class="step" data-step="\d+">', text))
-    begins = re.findall(r"^      begin: '([a-z0-9-]+)', start: ", module, re.M)
-    if not 4 <= steps <= 5 or begins != [f"begin-{n}" for n in range(2, steps + 1)]:
-        fail.append(f"{page.relative_to(ROOT)}: a project has four or five steps, each with its begin-N")
-    for fault in {*re.findall(r"'((?:begin|done)-\d+)'", module), *begins}:
+    begins = re.findall(r"^      (?:begin: '([a-z0-9-]+)', )?start: ", module, re.M)
+    if not 4 <= steps <= 6 or len(begins) != steps or begins[0] or any(begin not in ("", f"begin-{n}") for n, begin in enumerate(begins, 1)):
+        fail.append(f"{page.relative_to(ROOT)}: a project has four to six steps, each with a start, and each after the first with its begin-N or none")
+    if text.count(" data-question ") != len(re.findall(r"^      question: \{", module, re.M)):
+        fail.append(f"{page.relative_to(ROOT)}: a step has a question on the page and none in project-steps.mjs, or the other way round")
+    for fault in {*re.findall(r"'((?:begin|done)-\d+)'", module), *filter(None, begins)}:
         if not re.search(rf"^  {fault}:$", faults, re.M):
             fail.append(f"{page.relative_to(ROOT)} names the fault {fault}, which scenario {name} does not have")
-    # The names that the module writes out; tests/small-office-browser.cjs runs those that it makes with each().
+    # The names that the module writes out; the project's browser test runs those that it makes in another way, as small-office does with each().
     for key in re.findall(r"(?:ok\[)'([a-z0-9-]+)'\]", module):
         if not re.search(rf"^  {key}:$", checks, re.M):
             fail.append(f"{page.relative_to(ROOT)} names the check {key}, which scenario {name} does not have")
 # A lesson's Manuals list names pages and parts of them that the manual set has.
 pages = {page["id"]: {a["id"] for a in page["anchors"]} for page in json.loads((ROOT / "manuals/index.json").read_text())["pages"]}
-for page in [*SITE.rglob("lessons/*/index.html"), *SITE.glob("projects/*/index.html")]:
+for page in [*SITE.rglob("lessons/*/index.html"), *SITE.glob("projects/*/index.html"), *SITE.glob("practice/*/index.html")]:
     found = re.search(r'<script type="application/json" data-lesson-manuals>(.*?)</script>', page.read_text(), re.S)
     if not found:
         fail.append(f"{page.relative_to(ROOT)} has no list of the manual pages it uses")
