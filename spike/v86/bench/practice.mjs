@@ -15,11 +15,13 @@ export function sectionsOf(data, usually, cases) {
   function look(fails = [], hints, either = []) {
     for (const name of fails) if (![...works, ...names].includes(name)) throw new Error(`No check ${name}`);
     const ok = name => !fails.includes(name) && !fails.some(fail => name === hostOf(fail) + "-plan");
-    const lanes = [...data.lanes, [...data.hosts.map(host => host + "-plan"), ...rest]], all = [`( ${lanes.map(lane).join(" & ")} & wait )`, lanes];
+    const lanes = [...data.lanes, [...data.hosts.map(host => host + "-plan"), ...rest]], all = [`r=$( ( ${lanes.map(lane).join(" & ")} & wait ) ); echo "$r"; for c in ${lanes.flat().filter(name => ok(name) && !either.includes(name)).join(" ")}; do case "$r" in *" $c=fail"*) ${lane(["$c"])};; esac; done`, lanes];
     const more = hints || fails.some(hostOf) ? [lane([...names.filter(hostOf), ...data.hintChecks]), [[...names.filter(hostOf), ...data.hintChecks]]] : null;
     const seen = {...usually, ...hints};
-    const line = checks => checks.map(name => `${name}=${data.hintChecks.includes(name) ? name in seen ? seen[name] ? "pass" : "fail" : "(pass|fail)" : either.includes(name) ? "(pass|fail)" : ok(name) ? "pass" : "fail"}`).join(" ");
-    return [all, more].filter(Boolean).map(([command, lines]) => [command, new RegExp("^" + lines.map(checks => `(?=[^]*LAB-CHECK ${line(checks)}(\\n|$))`).join(""))]);
+    const line = checks => checks.map(name => `${name}=${data.hintChecks.includes(name) ? name in seen ? seen[name] ? "pass" : "fail" : "(pass|fail)" : either.includes(name) || ok(name) ? "(pass|fail)" : "fail"}`).join(" ");
+    // What should pass and does not gets a second look alone, as on the page.
+    const passes = checks => checks.filter(name => ok(name) && !either.includes(name) && !data.hintChecks.includes(name)).map(name => `(?=[^]*[ ]${name}=pass)`).join("");
+    return [all, more].filter(Boolean).map(([command, lines]) => [command, new RegExp("^" + passes(lines.flat()) + lines.map(checks => `(?=[^]*LAB-CHECK ${line(checks)}(\\n|$))`).join(""))]);
   }
   const fault = key => [`sh /root/scn/${data.scenario}/faults/${key}.apply.sh`, `fault '${key}' applied`];
   const type = ([host, command, want]) => [`: ${host} - ${command.replace(/[^\w ./:=-]/g, " ")}; on ${host} "$(echo ${Buffer.from(command).toString("base64")} | base64 -d)"`, want];

@@ -339,7 +339,7 @@ hosts:
         content: |
           # rental runs in a loop. When somebody stops it, it starts again after a second, and reads its file.
           kill $(cat /run/rental.pid 2>/dev/null) 2>/dev/null; pkill -x rental; mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/rental
-          setsid sh -c 'while :; do /run/bin/rental TCP4-LISTEN:$(sed -n s/^port=//p /etc/rental/rental.conf | head -n 1),reuseaddr,fork EXEC:"cat /etc/lab/answer"; sleep 1; done' >/dev/null 2>&1 </dev/null &
+          setsid sh -c 'while :; do /run/bin/rental TCP4-LISTEN:$(sed -n s/^port=//p /etc/rental/rental.conf | head -n 1),reuseaddr,fork EXEC:"sh /etc/lab/answer"; sleep 1; done' >/dev/null 2>&1 </dev/null &
           echo $! > /run/rental.pid
           for i in $(seq 100); do ss -Hltnp | grep -q '"rental"' && break; sleep 0.1; done
       /etc/lab/stop-nginx:
@@ -393,10 +393,9 @@ hosts:
           port=8000
       /etc/lab/answer:
         content: |
-          HTTP/1.0 200 OK
-          Content-Type: text/plain
-
-          Rent a bike for a day: 12.00
+          # Reads the request to its empty line first. A program that answers and closes before that resets the connection.
+          while read -r line; do [ "${#line}" -gt 1 ] || break; done
+          printf "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\n\r\nRent a bike for a day: 12.00\n"
       /srv/www/index.html:
         content: |
           Welcome to the bike shop.
