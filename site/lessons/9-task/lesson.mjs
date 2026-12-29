@@ -33,7 +33,7 @@ mountTask({
       if (!ok['rule-is-for-80']) return `<p>The rule names web, but it is not for port 80. That is where wget asks when nobody names a port. Empty the list <em>prerouting</em>, and add the rule again:</p>${EMPTY}`;
       if (!ok['rule-names-port-8080']) return `<p>The rule sends port 80 to web, but not to the port where web's page is. Look at the picture. Empty the list <em>prerouting</em>, and add the rule again:</p>${EMPTY}`;
       if (!ok['web-knows-the-way-back']) return `<p>There is a right rule for visitors now. But their packets still have the visitor's address in them, and web has no route to it. Look at the routes on web. What does a host need to answer somebody outside its own network?</p>${block('ip route')}`;
-      return `<p>A rule sends visitors to web, but an earlier one in the list may fit first. Empty the list <em>prerouting</em>, and add only the right rule. If that does not help, ${RESET}, and do the same steps once more.</p>${EMPTY}`;
+      return `<p>A rule sends visitors to web, but it may name the wrong interface, or an earlier one in the list fits first. Empty the list <em>prerouting</em>, and add only the right rule. If that does not help, ${RESET}, and do the same steps once more.</p>${EMPTY}`;
     },
     answer: `<p>On r1:</p>${block('ip route add default via 203.0.113.1')}${block('nft add rule ip nat postrouting oifname eth1 masquerade')}${block('nft add rule ip nat prerouting iifname eth1 tcp dport 80 dnat to 10.7.1.80:8080')}<p>Then, on web:</p>${block('ip route add default via 10.7.1.1')}`,
     word: 'Right.',
