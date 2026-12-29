@@ -44,8 +44,8 @@ MINUTES = {'chapter1': 6, 'chapter2': 4, 'chapter3': 4, 'chapter4': 7, 'chapter5
            'branch-offices': 7, 'slow-download': 7, 'three-networks': 14, 'container-network': 6, 'home-router': 7, 'many-programs': 6, 'two-machines': 9,
            'three-servers': 9, 'find-the-fault': 7, 'find-the-fault-programs': 10,
            # Not measured yet.
-           'find-the-fault-one-network': 7, 'find-the-fault-routing': 14, 'find-the-fault-inside-linux': 10, 'find-the-fault-data-centre': 14,
-           'find-the-fault-ebpf': 10, 'small-data-centre': 12, 'count-and-drop': 8}
+           'find-the-fault-one-network': 8, 'find-the-fault-routing': 14, 'find-the-fault-inside-linux': 10, 'find-the-fault-data-centre': 14,
+           'find-the-fault-ebpf': 10, 'small-data-centre': 9, 'count-and-drop': 8}
 USUAL, LONG, JOBS = 7, 12, 10
 
 
