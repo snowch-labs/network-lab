@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>6.2 Several routes to one place · Chapter 6 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=5e704cc48d22">
+<link rel="stylesheet" href="../../shell/app-status.css?v=5e704cc48d22">
+<link rel="stylesheet" href="../../network-lab.css?v=5e704cc48d22">
+<script src="../../theme.js?v=5e704cc48d22"></script>
+<script src="../machine/libv86.js?v=5e704cc48d22"></script>
+<script type="module" src="lesson.mjs?v=5e704cc48d22"></script>
+<script type="module" src="../../app.mjs?v=5e704cc48d22"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/routing-tables/">Chapter 6: Routing tables</a> <span>Lesson 2 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="routing-tables-2">
+<h1 aria-describedby="lesson-place">6.2 Several routes to one place</h1>
+<div class="intro">
+<p>r1 has two links, and each leads to the server's network. So it has two routes to the same network. Both have the same prefix, and a number called the <strong>metric</strong>:</p>
+<div class="table-box"><table>
+<thead><tr><th>Route for</th><th>Through</th><th>Metric</th></tr></thead>
+<tbody>
+<tr><td>10.0.2.0/24</td><td>10.0.12.2, r2</td><td>100</td></tr>
+<tr><td>10.0.2.0/24</td><td>10.0.13.3, r3</td><td>200</td></tr>
+</tbody>
+</table></div>
+<p>The command shows the way that packets take to the server. This time it sends three probes for each line.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The routers start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network: two ways from r1 to the server</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 476 240" role="img" aria-label="r1 has two links. net12 leads to r2 at 10.0.12.2, and net13 to r3 at 10.0.13.3. Both r2 and r3 are on net2, where the server has 10.0.2.10."><line class="net-wire" x1="104" y1="106" x2="160" y2="48"/><line class="net-wire" x1="104" y1="126" x2="160" y2="184"/><line class="net-wire" x1="252" y1="44" x2="308" y2="102"/><line class="net-wire" x1="252" y1="184" x2="308" y2="130"/><line class="net-wire" x1="352" y1="116" x2="372" y2="116"/><rect class="net-box" x="12" y="96" width="92" height="40" rx="8"/><text class="net-name" x="58" y="122" text-anchor="middle">r1</text><text class="net-label" x="124" y="70" text-anchor="end">net12</text><text class="net-label" x="124" y="172" text-anchor="end">net13</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r2</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.12.2</text><rect class="net-box" x="160" y="164" width="92" height="40" rx="8"/><text class="net-name" x="206" y="190" text-anchor="middle">r3</text><text class="net-addr" x="206" y="228" text-anchor="middle">10.0.13.3</text><rect class="net-switch" x="284" y="102" width="68" height="28" rx="14"/><text class="net-label" x="318" y="121" text-anchor="middle">net2</text><rect class="net-box" x="372" y="96" width="92" height="40" rx="8"/><text class="net-name" x="418" y="122" text-anchor="middle">server</text><text class="net-addr" x="418" y="160" text-anchor="middle">10.0.2.10</text></svg>
+<pre class="net-command code-form"><span class="net-on">on r1:</span> traceroute -n -w 1 10.0.2.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which router is on line 1? (The times are left out.)</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">1 10.0.13.3</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">1 10.0.12.2</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">1 10.0.12.2 10.0.13.3 10.0.12.2</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The metric is like a cost: the lowest one wins. So r1 uses the route through 10.0.12.2, which is r2.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The metric is like a cost, and the lowest one wins. All three probes went through r2.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> All three probes went through r2. Linux uses only the route with the lowest metric. The other one waits.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The metric is like a cost, and the lowest one wins. All three probes went through r2.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on r1, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run. Your times differ.</p>
+<pre class="output output-fixed">traceroute to 10.0.2.10 (10.0.2.10), 30 hops max, 60 byte packets
+ 1  10.0.12.2  9.901 ms  0.800 ms  0.480 ms
+ 2  10.0.2.10  3.750 ms  5.050 ms  0.900 ms</pre>
+<p>Each line has three times, one for each probe. An address stands there once when all three answers came from it.</p>
+<h3>How Linux chooses a route</h3>
+<ol>
+<li>The longest prefix wins.</li>
+<li>When several routes have the same prefix, the <strong>lowest metric</strong> wins.</li>
+</ol>
+<p>So a metric never helps a route against one with a longer prefix. A route without a metric counts as 0, and comes first.</p>
+<h3>What the second route is for</h3>
+<p>It is a backup. When you turn a link off, Linux takes away every route that uses it. Then the route with metric 200 is the only one left, and packets go through r3.</p>
+<p>Many laptops work like this. They have two default routes, and the one for the cable has a lower metric than the one for Wi-Fi.</p>
+<h3>To change a metric</h3>
+<p>Take the route away, and add it again with the new number. With <code>via</code> you say which one of the two you mean:</p>
+<pre class="code-block code-form">ip route del NETWORK via ADDRESS
+ip route add NETWORK via ADDRESS metric NUMBER</pre>
+<p>For a default route, the word <code>default</code> stands in place of the network.</p>
+<h3>Watch for</h3>
+<ul>
+<li>With <code>replace</code> and another metric, the old route does not change. Linux adds one more, because it takes a route with another metric for another route.</li>
+<li>r1 notices only that its own link is off. When r2 loses its way to the server, r1 goes on sending to r2. Chapter 17 has routers that tell each other about that.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> with the same prefix, the lowest metric wins.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Run these on r1.</p>
+<ol>
+<li>Turn the link to r2 off, and look at the routes. Which ones are gone? Then trace the way again.<pre class="code-block">ip link set eth0 down
+ip route
+traceroute -n -w 1 10.0.2.10</pre></li>
+<li>Turn the link on again. Do both routes through it come back?<pre class="code-block">ip link set eth0 up
+ip route</pre></li>
+<li>Put the missing one back:<pre class="code-block code-form">ip route add 10.0.2.0/24 via 10.0.12.2 metric 100</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-4" viewBox="0 0 476 240" role="img" aria-label="The office&#x27;s router has two links. net21 leads to the router fibre at 10.6.21.2, and net22 to the router mobile at 10.6.22.3. Both are on net9, where the server has 10.6.9.10."><line class="net-wire" x1="104" y1="106" x2="160" y2="48"/><line class="net-wire" x1="104" y1="126" x2="160" y2="184"/><line class="net-wire" x1="252" y1="44" x2="308" y2="102"/><line class="net-wire" x1="252" y1="184" x2="308" y2="130"/><line class="net-wire" x1="352" y1="116" x2="372" y2="116"/><rect class="net-box" x="12" y="96" width="92" height="40" rx="8"/><text class="net-name" x="58" y="122" text-anchor="middle">office</text><text class="net-label" x="124" y="70" text-anchor="end">net21</text><text class="net-label" x="124" y="172" text-anchor="end">net22</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">fibre</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.6.21.2</text><rect class="net-box" x="160" y="164" width="92" height="40" rx="8"/><text class="net-name" x="206" y="190" text-anchor="middle">mobile</text><text class="net-addr" x="206" y="228" text-anchor="middle">10.6.22.3</text><rect class="net-switch" x="284" y="102" width="68" height="28" rx="14"/><text class="net-label" x="318" y="121" text-anchor="middle">net9</text><rect class="net-box" x="372" y="96" width="92" height="40" rx="8"/><text class="net-name" x="418" y="122" text-anchor="middle">server</text><text class="net-addr" x="418" y="160" text-anchor="middle">10.6.9.10</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The router of an office has two links. The fast one goes to the router called fibre, and the one through mobile is only a backup. Every ping works, but everything goes through mobile.</p>
+<p><strong>Should work:</strong> the office sends packets for all other networks to fibre, and still has a default route through mobile as a backup.</p>
+<ol class="step-how">
+<li>On the office's router, trace the way to the server, and look at the routes:<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.6.9.10
+ip route</pre></li>
+<li>Change the metric of one route. The first command takes it away, and the second one adds it again:<pre class="code-block code-form">ip route del default via ADDRESS
+ip route add default via ADDRESS metric NUMBER</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 6.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/routing-tables/">Back to Chapter 6</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-route.8","anchor":"metric","note":"metric NUMBER gives a route its metric. The next entry in the manual has its other name, preference."},{"page":"ip-link.8","note":"ip link set INTERFACE down turns an interface off, and up turns it on."},{"page":"traceroute.1","anchor":"q","note":"Without -q, traceroute sends three probes for each line."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../6-1/">6.1 When several routes fit</a><a rel="next" href="../6-3/">6.3 A packet that nobody can deliver</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

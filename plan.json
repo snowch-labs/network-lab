@@ -48,7 +48,7 @@
     {
      "folder": "routing-tables",
      "title": "Routing tables",
-     "summary": "Choose between routes by prefix length, and find a loop and a missing route back."
+     "summary": "Choose between routes by prefix length and metric, find a loop, and replace several routes with one."
     },
     {
      "folder": "icmp-mtu",
