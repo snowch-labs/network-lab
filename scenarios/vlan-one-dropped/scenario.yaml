@@ -1,0 +1,179 @@
+# The fix step of lesson 23.2: two floors with a switch each, and one cable between them. floor-2 does not take VLAN 40 from it.
+#
+#   desk-1   10.23.30.10  VLAN 30  eth0 ┐                   ┌ eth0  VLAN 30  10.23.30.20  desk-2
+#                                       floor-1 eth2 ---- eth2 floor-2
+#   phone-1  10.23.40.10  VLAN 40  eth1 ┘                   └ eth1  VLAN 40  10.23.40.20  phone-2
+version: 1
+name: vlan-one-dropped
+title: A cable that carries one VLAN of two
+description: Two switches with one cable between them. One of the two VLANs does not get across.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plugged-in:
+    description: >-
+      a host with one cable, to a switch. Every cable is a network of its own in this file, so eth0 gets the
+      host's real address here, and router, if it is not none, is its default gateway. mac is the last number of an easy
+      hardware address; none keeps the one it has
+    vars:
+      address: {default: 10.0.1.10/24}
+      router: {default: none}
+      mac: {default: none}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      [ {{mac}} = none ] || ip link set eth0 address 02:00:00:00:00:{{mac}}
+      ip addr flush dev eth0 && ip addr add {{address}} dev eth0 || exit 1
+      [ {{router}} = none ] || ip route replace default via {{router}}
+    stop: 'ip addr flush dev eth0'
+    check: 'ip addr show dev eth0 | grep -q "inet {{address}} "'
+  switch:
+    description: >-
+      makes a host a switch with VLANs - a bridge that looks at the VLAN of each frame. ports are those of the hosts, as
+      eth0/10 for the port eth0 in VLAN 10. tagged are the VLANs that the port trunk carries with their number in the frame.
+      A port has no VLAN of its own at first (Linux would give each one VLAN 1), so each command that the lesson shows does
+      all that there is to do
+    vars:
+      name: {default: br0}
+      ports: {default: [eth0/10, eth1/20]}
+      trunk: {default: none}
+      tagged: {default: [none]}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link show dev {{name}} >/dev/null 2>&1 || ip link add {{name}} type bridge forward_delay 200 mcast_snooping 0 vlan_filtering 1 vlan_default_pvid 0
+      ip link set {{name}} up
+      for p in {{ports}}; do ip addr flush dev ${p%/*} && ip link set ${p%/*} master {{name}} && bridge vlan add dev ${p%/*} vid ${p#*/} pvid untagged || exit 1; done
+      [ {{trunk}} = none ] || { ip addr flush dev {{trunk}} && ip link set {{trunk}} master {{name}} || exit 1; }
+      for v in {{tagged}}; do [ $v = none ] || bridge vlan add dev {{trunk}} vid $v || exit 1; done
+    stop: 'ip link del {{name}}'
+    check: |-
+      for p in {{ports}} {{trunk}}; do [ $p = none ] || bridge link show dev ${p%/*} | grep -q "master {{name}} state forwarding" || exit 1; done
+
+# Every cable is a network of its own, because the switch is a host here. These addresses go when the services start.
+networks:
+  cable-1: {subnet: 10.255.0.0/30, description: "from desk-1 to floor-1"}
+  cable-2: {subnet: 10.255.1.0/30, description: "from phone-1 to floor-1"}
+  cable-3: {subnet: 10.255.2.0/30, description: "from desk-2 to floor-2"}
+  cable-4: {subnet: 10.255.3.0/30, description: "from phone-2 to floor-2"}
+  cable-5: {subnet: 10.255.4.0/30, description: "between the switches"}
+
+hosts:
+  desk-1:
+    description: in VLAN 30
+    networks: {cable-1: 10.255.0.1}
+    services: [{name: plugged-in, vars: {address: 10.23.30.10/24}}]
+  phone-1:
+    description: in VLAN 40
+    networks: {cable-2: 10.255.1.1}
+    services: [{name: plugged-in, vars: {address: 10.23.40.10/24}}]
+  desk-2:
+    description: in VLAN 30
+    networks: {cable-3: 10.255.2.1}
+    services: [{name: plugged-in, vars: {address: 10.23.30.20/24}}]
+  phone-2:
+    description: in VLAN 40
+    networks: {cable-4: 10.255.3.1}
+    services: [{name: plugged-in, vars: {address: 10.23.40.20/24}}]
+  floor-1:
+    description: the switch of desk-1 and phone-1
+    networks: {cable-1: 10.255.0.2, cable-2: 10.255.1.2, cable-5: 10.255.4.1}
+    services: [{name: switch, vars: {name: br0, ports: [eth0/30, eth1/40], trunk: eth2, tagged: ["30", "40"]}}]
+  floor-2:
+    description: the switch of desk-2 and phone-2
+    networks: {cable-3: 10.255.2.2, cable-4: 10.255.3.2, cable-5: 10.255.4.2}
+    services: [{name: switch, vars: {name: br0, ports: [eth0/30, eth1/40], trunk: eth2, tagged: ["30", "40"]}}]
+
+faults:
+  forty-is-dropped:
+    description: the port eth2 of floor-2 does not have VLAN 40
+    apply:
+      - {host: floor-2, run: "bridge vlan del dev eth2 vid 40"}
+    revert:
+      - {host: floor-2, run: "bridge vlan add dev eth2 vid 40"}
+
+checks:
+  phones-reach-each-other:
+    description: phone-1 gets a reply from phone-2
+    host: phone-1
+    run: ip neigh flush dev eth0; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.23.40.20
+    expect: {regex: "1 (packets )?received"}
+  desks-reach-each-other:
+    description: desk-1 gets a reply from desk-2
+    host: desk-1
+    run: ip neigh flush dev eth0; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.23.30.20
+    expect: {regex: "1 (packets )?received"}
+  host-ports-of-floor-1-unchanged:
+    description: on floor-1, eth0 is in VLAN 30 and eth1 in VLAN 40, and in no other (prints the ports that differ)
+    host: floor-1
+    run: for p in eth0=30 eth1=40; do [ "$(bridge vlan show dev ${p%=*} | sed "1d; s/^${p%=*}//" | tr -d ' \n')" = "${p#*=}PVIDEgressUntagged" ] || echo ${p%=*}; done
+    expect: {stdout: ""}
+  host-ports-of-floor-2-unchanged:
+    description: on floor-2, eth0 is in VLAN 30 and eth1 in VLAN 40, and in no other (prints the ports that differ)
+    host: floor-2
+    run: for p in eth0=30 eth1=40; do [ "$(bridge vlan show dev ${p%=*} | sed "1d; s/^${p%=*}//" | tr -d ' \n')" = "${p#*=}PVIDEgressUntagged" ] || echo ${p%=*}; done
+    expect: {stdout: ""}
+  ports-on-floor-1:
+    description: every port is on the switch, and passes frames (prints those that do not). A port that was just turned on needs four seconds, so this waits for up to 6
+    host: floor-1
+    run: >-
+      for i in 1 2 3 4 5 6; do bad=$(for p in eth0 eth1 eth2; do bridge link show dev $p 2>/dev/null | grep -q " master br0 state forwarding" || echo $p; done);
+      [ -z "$bad" ] && break; sleep 1; done; echo $bad
+    timeout: 20
+    expect: {stdout: ""}
+  ports-on-floor-2:
+    description: every port is on the switch, and passes frames (prints those that do not). A port that was just turned on needs four seconds, so this waits for up to 6
+    host: floor-2
+    run: >-
+      for i in 1 2 3 4 5 6; do bad=$(for p in eth0 eth1 eth2; do bridge link show dev $p 2>/dev/null | grep -q " master br0 state forwarding" || echo $p; done);
+      [ -z "$bad" ] && break; sleep 1; done; echo $bad
+    timeout: 20
+    expect: {stdout: ""}
+  floor-1-looks-at-vlans:
+    description: the switch looks at the VLAN of each frame, as at first
+    host: floor-1
+    run: cat /sys/class/net/br0/bridge/vlan_filtering
+    expect: {stdout: "1"}
+  floor-2-looks-at-vlans:
+    description: the switch looks at the VLAN of each frame, as at first
+    host: floor-2
+    run: cat /sys/class/net/br0/bridge/vlan_filtering
+    expect: {stdout: "1"}
+  desk-1-address-unchanged:
+    description: desk-1 still has 10.23.30.10/24 on eth0, and nothing else
+    host: desk-1
+    run: ip -4 -o addr show dev eth0 up | awk '{print $4}'
+    expect: {stdout: "10.23.30.10/24"}
+  phone-1-address-unchanged:
+    description: phone-1 still has 10.23.40.10/24 on eth0, and nothing else
+    host: phone-1
+    run: ip -4 -o addr show dev eth0 up | awk '{print $4}'
+    expect: {stdout: "10.23.40.10/24"}
+  desk-2-address-unchanged:
+    description: desk-2 still has 10.23.30.20/24 on eth0, and nothing else
+    host: desk-2
+    run: ip -4 -o addr show dev eth0 up | awk '{print $4}'
+    expect: {stdout: "10.23.30.20/24"}
+  phone-2-address-unchanged:
+    description: phone-2 still has 10.23.40.20/24 on eth0, and nothing else
+    host: phone-2
+    run: ip -4 -o addr show dev eth0 up | awk '{print $4}'
+    expect: {stdout: "10.23.40.20/24"}
+  cable-of-floor-1-as-before:
+    description: used to choose a hint - eth2 of floor-1 has VLANs 30 and 40, both with a tag
+    host: floor-1
+    run: echo $(bridge vlan show dev eth2 | sed 1d)
+    expect: {regex: "^eth2 30 40$"}
+  cable-of-floor-2-has-30:
+    description: used to choose a hint - eth2 of floor-2 has VLAN 30 with a tag
+    host: floor-2
+    run: echo $(bridge vlan show dev eth2 | sed 1d)
+    expect: {regex: " 30( [0-9]|$)"}
+  cable-of-floor-2-has-40:
+    description: used to choose a hint - eth2 of floor-2 has VLAN 40
+    host: floor-2
+    run: echo $(bridge vlan show dev eth2 | sed 1d)
+    expect: {regex: " 40( |$)"}
+  floor-2-tags-40:
+    description: used to choose a hint - eth2 of floor-2 has VLAN 40 with a tag
+    host: floor-2
+    run: echo $(bridge vlan show dev eth2 | sed 1d)
+    expect: {regex: " 40( [0-9]|$)"}

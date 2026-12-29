@@ -1,0 +1,105 @@
+# The example network of lesson 23.3: a router with one cable to the switch, and an interface for each VLAN on it.
+#
+#   pc-a  10.0.1.10  VLAN 10  eth0 ┐
+#                                  switch eth2 ---- eth0 r1   eth0.10  10.0.1.1
+#   pc-b  10.0.2.20  VLAN 20  eth1 ┘                          eth0.20  10.0.2.1
+version: 1
+name: vlan-one-cable
+title: A router with one cable
+description: Two hosts in two VLANs on one switch, and a router that has one cable to it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plugged-in:
+    description: >-
+      a host with one cable, to a switch. Every cable is a network of its own in this file, so eth0 gets the
+      host's real address here, and router, if it is not none, is its default gateway. mac is the last number of an easy
+      hardware address; none keeps the one it has
+    vars:
+      address: {default: 10.0.1.10/24}
+      router: {default: none}
+      mac: {default: none}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      [ {{mac}} = none ] || ip link set eth0 address 02:00:00:00:00:{{mac}}
+      ip addr flush dev eth0 && ip addr add {{address}} dev eth0 || exit 1
+      [ {{router}} = none ] || ip route replace default via {{router}}
+    stop: 'ip addr flush dev eth0'
+    check: 'ip addr show dev eth0 | grep -q "inet {{address}} "'
+  switch:
+    description: >-
+      makes a host a switch with VLANs - a bridge that looks at the VLAN of each frame. ports are those of the hosts, as
+      eth0/10 for the port eth0 in VLAN 10. tagged are the VLANs that the port trunk carries with their number in the frame.
+      A port has no VLAN of its own at first (Linux would give each one VLAN 1), so each command that the lesson shows does
+      all that there is to do
+    vars:
+      name: {default: br0}
+      ports: {default: [eth0/10, eth1/20]}
+      trunk: {default: none}
+      tagged: {default: [none]}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link show dev {{name}} >/dev/null 2>&1 || ip link add {{name}} type bridge forward_delay 200 mcast_snooping 0 vlan_filtering 1 vlan_default_pvid 0
+      ip link set {{name}} up
+      for p in {{ports}}; do ip addr flush dev ${p%/*} && ip link set ${p%/*} master {{name}} && bridge vlan add dev ${p%/*} vid ${p#*/} pvid untagged || exit 1; done
+      [ {{trunk}} = none ] || { ip addr flush dev {{trunk}} && ip link set {{trunk}} master {{name}} || exit 1; }
+      for v in {{tagged}}; do [ $v = none ] || bridge vlan add dev {{trunk}} vid $v || exit 1; done
+    stop: 'ip link del {{name}}'
+    check: |-
+      for p in {{ports}} {{trunk}}; do [ $p = none ] || bridge link show dev ${p%/*} | grep -q "master {{name}} state forwarding" || exit 1; done
+  router-on-one-cable:
+    description: >-
+      gives a router one interface for each VLAN on its one cable, eth0. vlans has VLAN/ADDRESS, as 10/10.0.1.1. eth0 itself
+      has no address
+    vars:
+      vlans: {default: [10/10.0.1.1]}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip addr flush dev eth0 || exit 1
+      for v in {{vlans}}; do ip link add link eth0 name eth0.${v%/*} type vlan id ${v%/*} && ip addr add ${v#*/}/24 dev eth0.${v%/*} &&
+      ip link set eth0.${v%/*} up || exit 1; done
+    stop: 'for v in {{vlans}}; do ip link del eth0.${v%/*}; done'
+    check: 'for v in {{vlans}}; do ip addr show dev eth0.${v%/*} up | grep -q "inet ${v#*/}/24 " || exit 1; done'
+
+# Every cable is a network of its own, because the switch is a host here. These addresses go when the services start.
+networks:
+  cable-a: {subnet: 10.255.0.0/30, description: "from pc-a to the switch"}
+  cable-b: {subnet: 10.255.1.0/30, description: "from pc-b to the switch"}
+  cable-r: {subnet: 10.255.2.0/30, description: "from the router to the switch"}
+
+hosts:
+  pc-a:
+    description: has 10.0.1.10/24, in VLAN 10
+    networks: {cable-a: 10.255.0.1}
+    services: [{name: plugged-in, vars: {address: 10.0.1.10/24, router: 10.0.1.1, mac: "0a"}}]
+  pc-b:
+    description: has 10.0.2.20/24, in VLAN 20
+    networks: {cable-b: 10.255.1.1}
+    services: [{name: plugged-in, vars: {address: 10.0.2.20/24, router: 10.0.2.1, mac: "0b"}}]
+  r1:
+    description: the router, with an interface in each VLAN
+    networks: {cable-r: 10.255.2.1}
+    forwarding: true
+    services: [{name: router-on-one-cable, vars: {vlans: [10/10.0.1.1, 20/10.0.2.1]}}]
+  switch:
+    description: joins the three cables
+    networks: {cable-a: 10.255.0.2, cable-b: 10.255.1.2, cable-r: 10.255.2.2}
+    services: [{name: switch, vars: {name: br0, ports: [eth0/10, eth1/20], trunk: eth2, tagged: ["10", "20"]}}]
+
+faults:
+  pc-a-pings:
+    description: not a fault but something to watch - pc-a pings pc-b once every two seconds
+    apply:
+      - host: pc-a
+        run: >-
+          setsid sh -c 'while :; do ping -c 1 -W 2 10.0.2.20; sleep 2; done'
+          >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid
+    revert:
+      - {host: pc-a, run: "kill -- -$(cat /run/pings.pid)"}
+
+checks:
+  pc-a-reaches-pc-b:
+    description: pc-a gets a reply from pc-b
+    host: pc-a
+    run: ip neigh flush dev eth0; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.2.20
+    expect: {regex: "1 (packets )?received"}
