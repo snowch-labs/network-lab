@@ -658,15 +658,31 @@ Tried in the guest: tcc compiles a small program in about a second, and gcc is t
 
 ## Data-centre networks (optional)
 
-Needs validation in the guest first: EVPN (BIRD 3 or FRR), and BGP that installs several paths. Equal-cost paths
-themselves work (tried on 2026-12-28): 16 connections to one address on two servers were split 9 and 7, with
-`net.ipv4.fib_multipath_hash_policy` set to 1. With the default, 0, all connections from one client to one address
-go to the same server. Chapter 27 uses several clients instead, so that this setting stays for the last project of
-the final part.
+Needs validation in the guest first: EVPN (BIRD 3 or FRR), for chapter 28.
+
+### 27. Spine and leaf
+
+New commands: none. New words: rack, leaf, spine and fabric (27.1), equal-cost multipath or ECMP (27.2). New in the output: `nexthop` and `weight 1` in `ip route` (27.2). In the files for BIRD: `merge paths on` and `off`, in `/etc/bird/ways.conf` (27.2).
+The word `fibmatch` of `ip route get` is the answer of the task's manual question. **Online**, from [chapters/spine-leaf.md](chapters/spine-leaf.md).
+
+Relies on: ping (1.2), `ip addr add` (1.1), `ip addr del` (2.1), `ip route` (5.1), `traceroute` (5.3), `ip route get` and `ip route del` (6.1), `metric` (6.2), *Destination Net Unreachable* (6.1, 7.1), `cat`, `sed -i` and `pkill` (8.2), BIRD (chapter 17), and chapters 18 and 19.
+Nothing of chapters 12 to 16 and 20 to 26.
+
+The fabric runs BGP, with an AS number for each leaf and one for both spines, because chapters 28 (EVPN) and 29 (anycast) build on BGP. Tried in the guest: BIRD 2.0.12 gives Linux several BGP ways with `merge paths on` in `protocol kernel`, and `birdc configure` changes it while the sessions stay up.
+Two spines, three leaves, a pc and a server leave 23 of 95 MB free. Where a lesson only reads routes and sessions, the five switches are enough. With Linux's default, all packets between the same two addresses take the same way: 16 connections to one address on two servers
+were split 9 and 7 only with `net.ipv4.fib_multipath_hash_policy` set to 1 (tried on 2026-12-28). That setting stays for the last project of the final part. Which way a pair of addresses gets is the same for every learner, but can change with a new machine, so no question asks for it.
+
+| Lesson | The idea | Fix step |
+|---|---|---|
+| 27.1 Five switches for three racks | Every leaf has a cable to every spine, so from any rack to any other a packet passes a leaf, one spine and a leaf | A leaf has the address of another leaf on one cable, so it has only one way out, and nobody notices: find it from the sessions of the spines |
+| 27.2 Two ways, three packets | A leaf uses all its equally good ways, and the packets between the same two addresses all take the same one | One leaf gives Linux only one of its two ways |
+| 27.3 A spine loses one cable | A spine that cannot reach a rack stops announcing it, and the leaves drop that way for this rack only | A route that somebody typed still leads to the spine that has lost its cable |
+| Task | Get a fabric ready for its second spine: a wrong number, a leaf with one way, a wrong address and an old route. Then find in the manual the word that shows all the ways of a route | |
+
+### 28 and 29
 
 | Chapter | Lessons |
 |---|---|
-| 27. Spine and leaf | Wire a two-spine, three-leaf fabric · Equal-cost paths · A failed spine |
 | 28. VXLAN with EVPN | One network across the fabric · BGP tells each switch where hosts are · A host that moves |
 | 29. Anycast and load balancing | One address on several servers · The nearest one answers · A server that fails |
 
