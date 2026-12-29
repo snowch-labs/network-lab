@@ -16,7 +16,7 @@ apt-get update -qq
 export DEBIAN_FRONTEND=noninteractive
 apt-get install -y -qq --no-install-recommends linux-image-686 kmod busybox-static coreutils \
   iproute2 bird2 tcpdump iperf3 nftables iputils-ping traceroute ethtool procps cpio xz-utils util-linux tini \
-  dnsmasq-base unbound bind9-dnsutils isc-dhcp-client netcat-openbsd wireguard-tools socat openssh-client openssh-server binutils squashfs-tools >/dev/null
+  dnsmasq-base unbound bind9-dnsutils isc-dhcp-client netcat-openbsd wireguard-tools socat openssh-client openssh-server curl openssl nginx-light tinyproxy-bin binutils squashfs-tools >/dev/null
 R=/min; mkdir -p $R/bin $R/lib $R/etc $R/root $R/proc $R/sys $R/dev $R/run $R/tmp $R/var
 ln -s /run $R/var/run   # as in Debian; each host of a lab has a /run of its own
 ln -s bin $R/sbin; ln -s . $R/usr
@@ -27,12 +27,12 @@ for b in dash bash ip bridge tc ss bird birdc tcpdump iperf3 nft ping traceroute
   ldd $p 2>/dev/null | awk '/=>/ {print $3} /ld-linux/ {print $1}' | while read l; do [ -f "$l" ] && echo "$l" >> /tmp/guest-files && cp -Ln "$l" $R/lib/ 2>/dev/null || true; done
 done
 mkdir -p $R/lib/i386-linux-gnu; cp -L /lib/ld-linux.so.2 $R/lib/; for l in $R/lib/*.so*; do ln -sf ../$(basename $l) $R/lib/i386-linux-gnu/; done
-# The programs of chapters 8 and 12 and the libraries that only they need: 26 MB, and the guest's files are in its memory.
+# The programs from chapter 8 on and the libraries that only they need: they are large, and the guest's files are in its memory.
 # So they are in a compressed image, /sw.img, which init mounts at /sw, with a link to each file from its usual place.
 # The kernel then keeps in memory only what is in use.
 SW=/sw-root; mkdir -p $SW/bin $SW/lib
 stow() { cp -L "$1" "$SW/$2/"; rm -f "$R/$2/$(basename "$1")"; ln -s "/sw/$2/$(basename "$1")" "$R/$2/$(basename "$1")"; echo "$1" >> /tmp/guest-files; }
-for b in dnsmasq unbound dig dhclient nc.openbsd wg socat ssh sshd ssh-keygen; do
+for b in dnsmasq unbound dig dhclient nc.openbsd wg socat ssh sshd ssh-keygen curl openssl nginx tinyproxy; do
   p=$(command -v $b); stow "$p" bin
   ldd $p | awk '/=>/ {print $3}' | while read l; do
     n=$(basename "$l"); [ -e "$R/lib/$n" ] || [ -L "$R/lib/$n" ] || [ "${n#libicudata}" != "$n" ] || { stow "$l" lib; ln -sf ../$n $R/lib/i386-linux-gnu/$n; }
@@ -121,6 +121,12 @@ echo 'nobody:x:65534:65534::/nonexistent:/usr/sbin/nologin' >> $R/etc/passwd; ec
 printf 'nogroup:x:65534:\ndip:x:30:\nunbound:x:103:\n' >> $R/etc/group
 # and sshd runs the part that talks to a stranger as this one, in an empty folder
 echo 'sshd:x:104:65534::/run/sshd:/usr/sbin/nologin' >> $R/etc/passwd
+# nginx and tinyproxy give up root for this one (chapter 16). guest/etc/nginx and guest/etc/tinyproxy have
+# their settings, the same in every lab; Debian's nginx.conf needs modules that are not here. A host's sites are in /etc/nginx/conf.d.
+echo 'www-data:x:33:33::/var/www:/usr/sbin/nologin' >> $R/etc/passwd; echo 'www-data:x:33:' >> $R/etc/group
+mkdir -p $R/etc/nginx/conf.d $R/var/lib/nginx $R/var/log/nginx $R/var/www $R/etc/ssl/certs $R/etc/ssl/private $R/lib/ssl; cp /etc/nginx/mime.types $R/etc/nginx/
+cp -L /usr/lib/ssl/openssl.cnf $R/etc/ssl/openssl.cnf; for f in openssl.cnf certs private; do ln -s /etc/ssl/$f $R/lib/ssl/$f; done
+ln -s /etc/ssl/certs/ca-certificates.crt $R/lib/ssl/cert.pem   # openssl reads the same list of CAs as curl
 # only the kernel modules the labs need, with dependencies
 K=$(ls /lib/modules); mkdir -p $R/lib/modules/$K
 for m in veth bridge 8021q vxlan sch_netem sch_prio sch_tbf sch_htb sch_fq tcp_bbr wireguard mpls_router mpls_iptunnel vrf nf_tables nft_chain_nat nft_ct nft_nat nft_masq nft_redir nft_reject_ipv4 nft_reject_ipv6 nft_reject_inet dummy macvlan ipip ip_gre ip6_tunnel tun ifb act_mirred cls_bpf sch_ingress loop squashfs inet_diag tcp_diag; do
@@ -131,7 +137,7 @@ depmod -b $R $K
 cp /src/init-min $R/init; chmod +x $R/init
 mkdir -p $R/root/lab; cp /src/lab/*.sh $R/root/lab/; chmod +x $R/root/lab/*.sh
 mkdir -p $R/root/scn $R/etc/netns   # a page or a bench puts its networks into /root/scn
-cp /src/lesson/on /src/lesson/lab-up /src/lesson/lab-check /src/lesson/lab-listen $R/bin/; chmod +x $R/bin/on $R/bin/lab-up $R/bin/lab-check $R/bin/lab-listen
+cp /src/lesson/on /src/lesson/lab-up /src/lesson/lab-check /src/lesson/lab-listen /src/lesson/lab-cert $R/bin/; chmod +x $R/bin/on $R/bin/lab-up $R/bin/lab-check $R/bin/lab-listen $R/bin/lab-cert
 sed -i 's#^\#!/bin/sh#\#!/bin/sh#' $R/root/lab/*.sh
 du -sh $R; du -sh $R/lib/modules $R/lib $R/bin
 (cd $R && find . | cpio -o -H newc --quiet | xz --check=crc32 --lzma2=preset=9e,dict=1MiB) > /out/initrd-min.img

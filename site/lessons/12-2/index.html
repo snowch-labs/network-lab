@@ -7,14 +7,14 @@
 <title>12.2 Who is listening? · Chapter 12 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=f984f5efac11">
-<link rel="stylesheet" href="../../shell/app-status.css?v=f984f5efac11">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=f984f5efac11">
-<link rel="stylesheet" href="../../network-lab.css?v=f984f5efac11">
-<script src="../../theme.js?v=f984f5efac11"></script>
-<script src="../machine/libv86.js?v=f984f5efac11"></script>
-<script type="module" src="lesson.mjs?v=f984f5efac11"></script>
-<script type="module" src="../../app.mjs?v=f984f5efac11"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=415f31028288">
+<link rel="stylesheet" href="../../shell/app-status.css?v=415f31028288">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=415f31028288">
+<link rel="stylesheet" href="../../network-lab.css?v=415f31028288">
+<script src="../../theme.js?v=415f31028288"></script>
+<script src="../machine/libv86.js?v=415f31028288"></script>
+<script type="module" src="lesson.mjs?v=415f31028288"></script>
+<script type="module" src="../../app.mjs?v=415f31028288"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/ports-udp/">Chapter 12: Ports and UDP</a> <span>Lesson 2 of 4</span></p>
@@ -97,7 +97,7 @@ UNCONN 0      0          10.0.1.53:53        0.0.0.0:*</pre><p>The first address
 <dl class="flag-list">
 <dt><code>UNCONN</code></dt><dd>Not connected: the program takes messages from everybody. With TCP the word is <em>LISTEN</em>. Chapter 13 has the other states.</dd>
 <dt><code>Recv-Q</code></dt><dd>Bytes that have arrived, and that the program has not read yet.</dd>
-<dt><code>Send-Q</code></dt><dd>For UDP, bytes that the program has sent, and that still wait on this host.</dd>
+<dt><code>Send-Q</code></dt><dd>For UDP, bytes that the program has sent, and that still wait on this host. For a TCP program that listens, this is another number: how many new connections may wait until the program takes them.</dd>
 <dt>Peer Address:Port</dt><dd>The other side. <em>0.0.0.0:*</em> means any address and any port.</dd>
 <dt><code>Process</code></dt><dd>The program, when you ask for it with <code>p</code>. Otherwise this column is empty.</dd>
 <dt>users:(("dnsmasq",pid=24,fd=4))</dt><dd>The name of the program, its number on this host, and the number that the program itself uses for this port.</dd>

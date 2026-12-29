@@ -30,7 +30,7 @@ const LESSONS = {
     untouched: /Which program waits there/, wrong: [quiet('thermometer', `sed -i s/6002/6003/ ${THERMO}`)], wrongHint: /names neither of the two ports/,
     fix: [quiet('thermometer', `sed -i s/6003/6001/ ${THERMO}`), ['thermometer', `cat ${THERMO}`, /\nport=6001\n/]]},
   '12-2': {id: 'ports-udp-2', wrongGuess: 'A', right: 'C', run: /^ns# [^\n]*\n(?:;; communications error to 127\.0\.0\.1#53: connection refused\n){3}/, again: true,
-    tryIt: [['pc', 'dig +short @10.0.1.53 www.shop.test', /\n10\.0\.1\.80\n$/], ['ns', 'ss -lunp', listens('10.0.1.53:53', 'dnsmasq')], ['ns', 'ss -ltn', /LISTEN +0 +0 +\*:80 +\*:\*/], ['ns', 'wget -qO - 127.0.0.1', /\nThis is ns\.\n$/]],
+    tryIt: [['pc', 'dig +short @10.0.1.53 www.shop.test', /\n10\.0\.1\.80\n$/], ['ns', 'ss -lunp', listens('10.0.1.53:53', 'dnsmasq')], ['ns', 'ss -ltn', /LISTEN +0 +\d+ +\*:80 +\*:\*/], ['ns', 'wget -qO - 127.0.0.1', /\nThis is ns\.\n$/]],
     look: [['pc', 'dig +short @10.7.1.53 www.office.test', REFUSED('10.7.1.53')], ['ns', 'ss -lunp', listens('127.0.0.1:53', 'dnsmasq')], ['ns', `cat ${NS}`, /\nlisten-address=127\.0\.0\.1\n/]],
     untouched: /Does anybody listen there/, wrong: [quiet('ns', `sed -i s/127.0.0.1/10.7.1.53/ ${NS}`), quiet('ns', 'pkill dnsmasq'), quiet('ns', 'dnsmasq')], wrongHint: /The pc gets the address now, and ns itself does not/,
     fix: [quiet('ns', `sed -i s/10.7.1.53/127.0.0.1,10.7.1.53/ ${NS}`), quiet('ns', 'pkill dnsmasq'), quiet('ns', 'dnsmasq'), ['pc', 'dig +short @10.7.1.53 www.office.test', /\n10\.7\.1\.80\n$/], ['ns', 'dig +short @127.0.0.1 www.office.test', /\n10\.7\.1\.80\n$/]]},

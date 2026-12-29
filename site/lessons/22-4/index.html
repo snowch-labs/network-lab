@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>22.4 How this course builds its labs · Chapter 22 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=883c4bb3c652">
+<link rel="stylesheet" href="../../shell/app-status.css?v=883c4bb3c652">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=883c4bb3c652">
+<link rel="stylesheet" href="../../network-lab.css?v=883c4bb3c652">
+<script src="../../theme.js?v=883c4bb3c652"></script>
+<script src="../machine/libv86.js?v=883c4bb3c652"></script>
+<script type="module" src="lesson.mjs?v=883c4bb3c652"></script>
+<script type="module" src="../../app.mjs?v=883c4bb3c652"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/namespaces/">Chapter 22: Namespaces, veth and bridges</a> <span>Lesson 4 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="namespaces-4">
+<h1 aria-describedby="lesson-place">22.4 How this course builds its labs</h1>
+<div class="intro">
+<p>Each network in this course is built by a file of commands. These are the lines that make the hosts pc-a and pc-b of lesson 1.2, and the network between them:</p><pre class="output output-fixed"># The network net1 is a switch
+ip link add br-net1 type bridge
+ip link set br-net1 up
+# The host pc-a
+ip netns add pc-a
+ip -n pc-a link set lo up
+ip link add v-pc-a-0 type veth peer name eth0 netns pc-a
+ip link set v-pc-a-0 master br-net1 up
+ip -n pc-a addr add 10.0.1.10/24 dev eth0
+ip -n pc-a link set eth0 up
+# The host pc-b
+ip netns add pc-b
+ip -n pc-b link set lo up
+ip link add v-pc-b-0 type veth peer name eth0 netns pc-b
+ip link set v-pc-b-0 master br-net1 up
+ip -n pc-b addr add 10.0.1.20/24 dev eth0
+ip -n pc-b link set eth0 up</pre><p>A line that begins with # is a note for people. Some lines are shorter forms of what you know. For example, <em>ip -n pc-a</em> does the same as <em>ip netns exec pc-a ip</em>.</p><p>On box, somebody has run the file. Before that, box had only <code>lo</code>. Now it lists its interfaces.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The command</figcaption>
+<pre class="net-command code-form"><span class="net-on">on box:</span> ip link</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which interfaces are in the list?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code>lo</code>, <code>br-net1</code>, <code>v-pc-a-0</code>, <code>v-pc-b-0</code> and <code>eth0</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code>lo</code>, <code>br-net1</code>, <code>v-pc-a-0</code> and <code>v-pc-b-0</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code>lo</code> and <code>br-net1</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The words <em>netns pc-a</em> at the end of the line put <code>eth0</code> straight into pc-a. So box has only the other ends, and the switch.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The words <em>netns pc-a</em> at the end of the line put <code>eth0</code> straight into pc-a. So box has the other ends, and the switch.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> Only one end of each cable is in a host. The other end, such as <code>v-pc-a-0</code>, stays on box, where the switch is.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The words <em>netns pc-a</em> at the end of the line put <code>eth0</code> straight into pc-a. So box has the other ends, and the switch.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on box, after the file has built its network.</p>
+<details class="step-more" data-show-network><summary>Show the command</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output has-output output-fixed" tabindex="0" aria-label="The output of the command">1: lo: &lt;LOOPBACK,UP,LOWER_UP&gt; mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+3: br-net1: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 3a:5c:0e:71:b2:94 brd ff:ff:ff:ff:ff:ff
+4: v-pc-a-0@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue master br-net1 state UP mode DEFAULT group default qlen 1000
+    link/ether 5e:27:9b:c0:14:6f brd ff:ff:ff:ff:ff:ff link-netns pc-a
+5: v-pc-b-0@if2: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc noqueue master br-net1 state UP mode DEFAULT group default qlen 1000
+    link/ether 3a:5c:0e:71:b2:94 brd ff:ff:ff:ff:ff:ff link-netns pc-b</pre><h3>Read the part for pc-a again</h3><p>Every line does something that chapter 1 or this chapter has shown:</p><div class="table-box"><table>
+<thead><tr><th>Line</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><em>ip netns add</em></td><td>Makes the host (22.1).</td></tr>
+<tr><td><em>… link set lo up</em></td><td>Turns its loopback on. Nobody else would (22.1).</td></tr>
+<tr><td><em>ip link add … type veth …</em></td><td>Makes a cable, and puts one end into the host at once. It is called <code>eth0</code> there (22.2).</td></tr>
+<tr><td><em>… master br-net1 up</em></td><td>Plugs the other end into the switch and turns it on, in one command (22.3).</td></tr>
+<tr><td><em>… addr add …</em></td><td>Gives the host its address (1.1).</td></tr>
+<tr><td><em>… link set eth0 up</em></td><td>Turns <code>eth0</code> on (1.4).</td></tr>
+</tbody>
+</table></div><h3>These lines are the real ones</h3><p>The course's file for lesson 1.2 has them in this order. The file has more: it starts the programs on the hosts, and waits until everything is ready.</p><h3>What the page does</h3><ul>
+<li>When you choose the tab pc-a, your command runs in the namespace pc-a.</li>
+<li>The <code>@if</code> after <code>eth0</code> in 1.1 was the number of <code>v-pc-a-0</code>, on the machine behind the tabs. No tab shows that machine. box plays its part here.</li>
+<li><strong>Reset network</strong> runs two files. The first one, <em>down.sh</em>, takes the cables, the hosts and the switch away. Then <em>up.sh</em> builds them again.</li>
+</ul><p>Without the first file, the second would fail: <code>ip</code> does not make a thing whose name is taken. It says <em>File exists</em>.</p><h3>Watch for</h3><p>Most commands here print nothing, whether the network is right or not. A wrong name in a line is not an error when a host with that name exists.</p><p class="takeaway"><strong>Remember:</strong> a lab is a short file of commands, and you know all of them now.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Type a command on box, or tap one.</p>
+<ol>
+<li>Look at the file itself. The option <code>-n</code> puts a number in front of each line:<pre class="code-block code-form">cat -n /lab/up.sh</pre></li>
+<li>Look at pc-a from the inside. Which number stands after <code>eth0</code>, and where did you see it?<pre class="code-block code-form">ip -n pc-a link</pre></li>
+<li>Take the network away, look, and build it again. <code>sh</code> runs the commands in a file, one after the other:<pre class="code-block code-form">sh /lab/down.sh</pre><pre class="code-block code-form">ip link</pre><pre class="code-block code-form">sh /lab/up.sh</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">What the file should build</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 248" role="img" aria-label="box holds three namespaces, server with 10.7.4.10, till-1 with 10.7.4.20 and till-2 with 10.7.4.30, all on the switch br-shop."><rect class="net-switch" x="6" y="6" width="400" height="236" rx="12"/><text class="net-name" x="22" y="30">box</text><line class="net-wire" x1="136" y1="72" x2="316" y2="72"/><rect class="net-box" x="22" y="44" width="114" height="56" rx="8"/><text class="net-name" x="79" y="68" text-anchor="middle">server</text><text class="net-addr" x="79" y="88" text-anchor="middle">10.7.4.10</text><text class="net-label" x="142" y="64" text-anchor="start">eth0</text><text class="net-label" x="310" y="64" text-anchor="end">v-server-0</text><line class="net-wire" x1="136" y1="134.667" x2="316" y2="134.667"/><rect class="net-box" x="22" y="106.667" width="114" height="56" rx="8"/><text class="net-name" x="79" y="130.667" text-anchor="middle">till-1</text><text class="net-addr" x="79" y="150.667" text-anchor="middle">10.7.4.20</text><text class="net-label" x="142" y="126.667" text-anchor="start">eth0</text><text class="net-label" x="310" y="126.667" text-anchor="end">v-till-1-0</text><line class="net-wire" x1="136" y1="197.333" x2="316" y2="197.333"/><rect class="net-box" x="22" y="169.333" width="114" height="56" rx="8"/><text class="net-name" x="79" y="193.333" text-anchor="middle">till-2</text><text class="net-addr" x="79" y="213.333" text-anchor="middle">10.7.4.30</text><text class="net-label" x="142" y="189.333" text-anchor="start">eth0</text><text class="net-label" x="310" y="189.333" text-anchor="end">v-till-2-0</text><rect class="net-switch" x="316" y="44" width="78" height="181.333" rx="14"/><text class="net-label" x="355" y="139.667" text-anchor="middle">br-shop</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A shop has a server and two tills, and box builds this network from the file <code>/lab/up.sh</code>. The second till is new. For it, somebody copied the lines of the first till and changed them. Now till-2 gets no reply and gives none.</p><p><strong>Should work:</strong> in server, both tills reply to ping, also after the network was built again from the file.</p><ol class="step-how">
+<li>Read the file. Which line leaves till-2 off the network?<pre class="code-block code-form">cat -n /lab/up.sh</pre></li>
+<li>Mend this line. You know <code>sed</code> from 8.2. With a number in front of the <em>s</em>, it changes only this line. For line 5 it looks like this:<pre class="code-block code-form">sed -i 5s/OLD/NEW/ /lab/up.sh</pre></li>
+<li>Take the network away, and build it again:<pre class="code-block code-form">sh /lab/down.sh</pre><pre class="code-block code-form">sh /lab/up.sh</pre></li>
+</ol><p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 22.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/namespaces/">Back to Chapter 22</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","anchor":"ip-link-add-add-virtual-link","note":"ip link add makes cables and switches."},{"page":"ip.8","anchor":"name","note":"ip -n NAME runs the command in a namespace."},{"page":"ip-netns.8","anchor":"description","note":"ip netns makes, lists and deletes namespaces."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../22-3/">22.3 A switch of your own</a><a rel="next" href="../22-task/">Task Build a two-host network from nothing</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

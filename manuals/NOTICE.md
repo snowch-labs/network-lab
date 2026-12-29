@@ -52,6 +52,7 @@ Each page's notice block gives the date of that, its copyright lines, its licenc
 | socket(7) | manpages 6.03-2 | `Linux-man-pages-1-para` | [Linux-man-pages-1-para.txt](licences/Linux-man-pages-1-para.txt) | [manpages-6.03-2/installed/usr/share/man/man7/socket.7](source/manpages-6.03-2/installed/usr/share/man/man7/socket.7) |
 | arp(7) | manpages 6.03-2 | `Linux-man-pages-1-para` | [Linux-man-pages-1-para.txt](licences/Linux-man-pages-1-para.txt) | [manpages-6.03-2/installed/usr/share/man/man7/arp.7](source/manpages-6.03-2/installed/usr/share/man/man7/arp.7) |
 | ipv6(7) | manpages 6.03-2 | `Linux-man-pages-1-para` | [Linux-man-pages-1-para.txt](licences/Linux-man-pages-1-para.txt) | [manpages-6.03-2/installed/usr/share/man/man7/ipv6.7](source/manpages-6.03-2/installed/usr/share/man/man7/ipv6.7) |
+| keepalived(8) | keepalived 1:2.2.7-1+b2 | `GPL-2.0-or-later` | [GPL-2.0.txt](licences/GPL-2.0.txt) | [keepalived-2.2.7-1/installed/usr/share/man/man8/keepalived.8](source/keepalived-2.2.7-1/installed/usr/share/man/man8/keepalived.8), [keepalived-2.2.7-1/upstream/doc/man/man8/keepalived.8.in](source/keepalived-2.2.7-1/upstream/doc/man/man8/keepalived.8.in) |
 | IP Sysctl (Linux kernel documentation) | linux-image-6.1.0-59-686 6.1.195-1 | `GPL-2.0-only` | [GPL-2.0.txt](licences/GPL-2.0.txt) | [linux-6.1.195-1/Documentation/networking/ip-sysctl.rst](source/linux-6.1.195-1/Documentation/networking/ip-sysctl.rst) |
 
 This product includes software developed by the University of California, Lawrence Berkeley Laboratory and its
