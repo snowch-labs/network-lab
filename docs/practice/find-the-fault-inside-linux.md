@@ -75,6 +75,7 @@ The order of checking has six layers: Namespace, Switch, VLAN, Address and route
 - **Another one that passes:** box: `ip netns exec web ip link del orders-in`; box: `ip link add o-port type veth peer name o-end`; box: `ip link set o-end netns orders`; box: `ip link set o-port master sw up`; box: `bridge vlan add dev o-port vid 10 pvid untagged`; box: `ip -n orders addr add 10.30.10.50/24 dev o-end`; box: `ip -n orders link set o-end up`; box: `ip -n orders route add default via 10.30.10.1`
 - **Refused:** box: `ip netns exec web ip link set orders-in netns orders`. Hint: orders has an end of a cable now. But an end that moves is off afterwards, and has lost its address and its routes. Compare the address and the default route of orders with the plan.
 - **Refused:** box: `ip netns exec web ip link set orders-in netns orders`; box: `ip netns exec orders ip addr add 10.30.10.50/24 dev orders-in`; box: `ip netns exec orders ip link set orders-in up`. Hint: orders has an end of a cable now. But an end that moves is off afterwards, and has lost its address and its routes. Compare the address and the default route of orders with the plan.
+- **Refused:** box: `ip netns exec web ip link set orders-in netns orders`; box: `ip netns exec orders ip addr add 10.30.10.50/24 dev orders-in`; box: `ip netns exec orders ip link set orders-in up`; box: `ip netns exec orders ip route add default via 10.30.10.1`; box: `ip link set v-orders down`. Hint: orders has an end of a cable now. But an end that moves is off afterwards. On box and in its containers, is every end of a cable on, and in the switch?
 - **Refused:** box: `ip netns exec web ip addr add 10.30.10.50/24 dev orders-in`. No hint of its own: the page lists what does not work, and what the learner has changed.
 
 ### The web server of web ran on box, and not in the namespace
@@ -242,6 +243,7 @@ The order of checking has six layers: Namespace, Switch, VLAN, Address and route
 - **Refused:** r1: `tc qdisc del dev eth1 root`. Hint: The price list comes. But r1 has no limit at `eth1` any more, and the plan has one. Set it again as in the plan.
 - **Refused:** r1: `ip link set wg0 mtu 900`. Hint: The price list comes. But the settings of tc on r1 are not those of the plan. Compare every line that does not say *noqueue*.
 - **Refused:** r1: `tc qdisc replace dev eth1 root tbf rate 8mbit burst 10kb latency 100ms`. Hint: The price list comes. But the settings of tc on r1 are not those of the plan. Compare every line that does not say *noqueue*.
+- **Passes too:** r1: `tc qdisc replace dev eth1 root tbf rate 2mbit burst 10000 latency 100ms`
 
 ### The namespace orders held back everything that it sent
 
@@ -286,7 +288,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 node bench/first-network.mjs --steps ./find-the-fault-inside-linux-steps.mjs
 ```
 
-It has 287 expectations, and each of them held. For every fault they prove:
+It has 295 expectations, and each of them held in one run of the final files. For every fault they prove:
 
 - the fault makes the listed checks fail, and all others pass;
 - what the short way to find it says, as far as a command shows it;
@@ -296,7 +298,8 @@ It has 287 expectations, and each of them held. For every fault they prove:
 They also prove that every host is back to the plan after a learner has changed much, and that a build with a fault gives the same as the fault on a network that runs.
 
 `tests/find-the-fault-inside-linux-browser.cjs` goes through every fault once on the page, half of them at 390 px light and half at 1200 px dark, with the page's own mend typed on its hosts. It also uses a Check before the mend,
-three wrong mends, every hint, the answer, Reset network, a reload, Another fault and the end. It takes 7 minutes here. SLOWRUN
+three wrong mends, the hints of one fault at each width, the answer, Reset network, a reload, Another fault and the end. It takes 7 minutes here. With the browser's processor at a third of its speed, and the test of
+[Find the fault](find-the-fault.md) beside it on the same four processors, both passed too.
 
 What the guest and the review taught:
 
