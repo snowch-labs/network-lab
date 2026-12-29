@@ -152,7 +152,7 @@ bound to 10.0.1.100 -- renewal in 1477 seconds.
 > | `LPF` | The way in which this program reads and sends whole frames, so that it needs no address. |
 > | `Socket/fallback` | A second, ordinary way to send. The program uses it when it has an address. |
 > | `port` | The number under which DHCP servers wait for messages. Chapter 12. |
-> | `interval` | If nobody answers, the program asks again after 4 seconds. It chooses the number by chance. |
+> | `interval` | If nobody answers, the program asks again after so many seconds. It chooses the number by chance. |
 > | `bound` | The pc uses this address now. |
 
 ### Try it (optional)
@@ -463,7 +463,7 @@ Hints. PC stands for the first of the two pcs that fits:
 | `server-hands-out-r1` passes, and PC does not use r1 | The server is right now, but PC still has what it was told before. On PC, give the address back with `dhclient -r eth0`, and then ask again. |
 | `server-hands-out-r1` passes, any other result | Something else changed on the way: choose **Reset network**, and mend only the server's settings. |
 | Any other result, first or second wrong check | Both pcs have their settings from the same host. On that host, look at the line with *router* in its file. Which host in the picture has this address, and is it a router? |
-| Any other result, later wrong checks | The line with *router* in the server's file has to give the address of r1 on net1, 10.7.1.1. Change it there, and start the program again. |
+| Any other result, later wrong checks | The server's file needs a line with *router* that gives the address of r1 on net1, 10.7.1.1. Mend it there, and start the program again. |
 
 Done: "Lesson 8.2 done. The server names the right gateway, to these pcs and to every other host that asks."
 
