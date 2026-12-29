@@ -2,9 +2,10 @@
 import { mountTask } from '../../lesson-form.mjs';
 import { machine } from '../machine/machine.mjs';
 
-// What was typed, without quotation marks, a prompt or words around it. A phone can turn a dash into a longer one.
+// What was typed, without quotation marks, a prompt or words around it. Only the capitals of the option itself count. A phone can turn a dash into a longer one.
 const plain = typed => typed.replace(/["'`\u00ab\u00bb\u2018\u2019\u201c\u201d]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-')
-  .replace(/[.;:!]$/, '').replace(/^[\w-]*# ?/, '').replace(/^(?:use |with )?(?:the )?(?:option )?/, '').trim();
+  .replace(/[.;:!]$/, '').replace(/^[\w-]*# ?/, '').replace(/^(?:use |with )?(?:the )?(?:option )?/i, '').replace(/ option$/i, '')
+  .replace(/^(?:sudo )?(?:\S*\/)?(birdc|bird)l?(?= )/i, (all, name) => name.toLowerCase()).trim();
 const when = pattern => ({test: typed => pattern.test(plain(typed))});
 
 mountTask({
@@ -35,7 +36,7 @@ mountTask({
   question: {
     // The option alone, or in a whole command.
     keepCase: true,
-    accept: when(/^(?:(?:[Ss]udo )?(?:\S*\/)?[Bb]irdcl? )?-r(?: (?:show|configure)\b.*)?$/),
+    accept: when(/^(?:birdc )?-r(?: (?:show|configure)\b.*)?$/),
     replies: [
       [when(/^(?:birdc )?r$/i), '<p><strong>Almost.</strong> An option begins with a dash.</p>'],
       [when(/^(?:birdc? )?-p\b/), '<p><strong>Not this one.</strong> It is for <code>bird</code>, which then only looks for mistakes in its file. Look further down, at the options for <code>birdc</code>.</p>'],

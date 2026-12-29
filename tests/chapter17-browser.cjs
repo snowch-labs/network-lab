@@ -173,7 +173,7 @@ async function word(page, check) {
   const RIGHT = /^Right: -r\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
   for (const [typed, want] of [['r', /^Almost.*begins with a dash/], ['-p', /only looks for mistakes/], ['-v', /allows only some commands/], ['birdc r', /^Almost/], ['birdc -s', /allows only some commands/], ['restricted', /Type the option itself/], ['--restricted', /Type the option itself/], ['-x', /two lists of options/], ['bird -c', /two lists of options/], ['-R', /Capitals matter/], ['test', /the second list is for birdc/], ['ping -c 1 10.7.5.10', /the second list is for birdc/],
-    ['\u2013r', RIGHT], ['"-r"', RIGHT], ['-r.', RIGHT], ['the option -r', RIGHT], ['birdc -r', RIGHT], ['sudo birdc -r', RIGHT], ['r1# birdc -r show ospf neighbors', RIGHT], ['-r', RIGHT]]) {
+    ['\u2013r', RIGHT], ['"-r"', RIGHT], ['-r.', RIGHT], ['the option -r', RIGHT], ['The option -r', RIGHT], ['Option -r', RIGHT], ['the -r option', RIGHT], ['BIRDC -r', RIGHT], ['Birdc -r show route', RIGHT], ['sudo /usr/sbin/birdcl -r', RIGHT], ['Use the option -R', /Capitals matter/], ['Birdc -R', /Capitals matter/], ['bird -r', /two lists of options/], ['birdc -r', RIGHT], ['sudo birdc -r', RIGHT], ['r1# birdc -r show ospf neighbors', RIGHT], ['-r', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');
     check(want.test(await page.locator('[data-question-feedback]').textContent()), `the option ${typed} gets its own reply`);
