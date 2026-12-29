@@ -160,6 +160,11 @@ checks:
     host: visitor
     run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.80
     expect: {regex: "1 (packets )?received"}
+  admin-pings-the-server:
+    description: the admin gets a reply to its ping
+    host: admin
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.80
+    expect: {regex: "1 (packets )?received"}
   server-gets-a-page:
     description: the server gets the visitor's page
     host: server
@@ -200,6 +205,14 @@ checks:
     description: the admin does not get the test page at port 8000
     host: admin
     run: if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8000 | grep -q .; then echo open; else echo closed; fi
+    timeout: 90
+    expect: {stdout: "closed"}
+  port-80-opens-no-door:
+    description: nobody gets the page at port 8080 or the test page by asking from port 80
+    host: r2
+    # The kernel gets only this port to choose from. Without the first number, a connection that has ended would keep the
+    # port for a minute, and a second check would find it taken.
+    run: p=/proc/sys/net/ipv4; echo 0 > $p/tcp_max_tw_buckets; echo 80 > $p/ip_unprivileged_port_start; echo 80 80 > $p/ip_local_port_range; if timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8080 | grep -q . || timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80:8000 | grep -q .; then echo open; else echo closed; fi; echo 32768 60999 > $p/ip_local_port_range; echo 1024 > $p/ip_unprivileged_port_start
     timeout: 90
     expect: {stdout: "closed"}
   stranger-gets-no-page:

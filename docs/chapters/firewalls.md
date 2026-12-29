@@ -254,7 +254,7 @@ Hints:
 | `web-has-its-page` or `web-has-its-staff-page` fails | web does not give both of its pages inside any more, and at first it did. Choose **Reset network**, and change only the list on r1. |
 | `list-is-there` fails | r1 has no list *transit* in a table *shield* any more. Choose **Reset network**, and take away only one rule. |
 | `stranger-stays-out` fails | The stranger gets in now. The rule that drops everything from 10.7.1.66 was right. Choose **Reset network**, and take away only the other rule, by its number. |
-| `visitor-gets-the-page` fails, `rule-drops-80` passes, first or second wrong check | The visitor does not get the page for everybody, because a rule on r1 still drops its port. On r1, run `nft -a list ruleset`. Which port does the second rule name, and which page is there? |
+| `visitor-gets-the-page` fails, `rule-drops-80` passes, first or second wrong check | The visitor does not get the page for everybody, because a rule on r1 still drops its port. On r1, run `nft -a list ruleset`. Which rule names the port of the page for everybody? |
 | The same, later wrong checks | The rule *tcp dport 80 drop* is the wrong one. The number after *handle* in its own line is the one to take it away with. |
 | `visitor-gets-the-page` fails | No rule drops only port 80 any more, but the page for everybody still does not get through. Another rule drops too much. Choose **Reset network**, and take away only the wrong rule. |
 | `rule-drops-8080` fails | The visitor gets the page for everybody now, and the page for the staff too. No rule drops port 8080 yet. Add one to the list *transit* in the table *shield*. |
@@ -264,7 +264,7 @@ Done: "Lesson 10.1 done. Visitors get their page, and the page for the staff is 
 
 Answer (shown after three wrong checks):
 
-> The second rule dropped port 80, where the page for everybody is. On r1, find its number:
+> The rule *tcp dport 80 drop* stopped the page for everybody. On r1, find its number:
 >
 > ```sh
 > nft -a list ruleset
@@ -304,7 +304,7 @@ Picture: yes. It has the address of the kiosk, which one of the rules names.
 
 Text before the choices:
 
-> web has a firewall of its own, with one list for packets to web itself. Its first rule was made for all visitors of the page. Today somebody added the second one, to keep the kiosk out, 10.0.1.66:
+> web has a firewall of its own, with one list for packets to web itself. Its first rule was made for all visitors of the page. Today somebody added the second one, to keep out the kiosk, 10.0.1.66:
 >
 > ```text
 > table ip guard {
@@ -447,7 +447,7 @@ Hints:
 |---|---|
 | `web-has-both-pages` fails | The program with the page for the office does not run on web any more. Choose **Reset network**, and change only the list. |
 | `list-is-there` fails | web has no list *entry* in a table *door* any more. Choose **Reset network**, and move only one rule. |
-| `laptop-stays-out` fails, `rule-for-the-laptop` passes | The laptop gets in now. It has an address of the office, so the rule for the office fits it too, and stands above the one that drops the laptop. The rule for the laptop has to come first. |
+| `laptop-stays-out` fails, `rule-for-the-laptop` passes | The laptop gets in now. A rule that accepts its packets stands above the one that drops the laptop. The laptop has an address of the office, so a rule for the office fits it too. The rule for the laptop has to come first. |
 | `laptop-stays-out` fails | The laptop gets in now, because the rule that dropped it is gone. Choose **Reset network**, and move only one of the other two rules. |
 | `visitor-stays-out` fails, `rule-for-the-rest` fails | The visitor gets the page for the office now, because no rule drops port 8080 for the rest. Put `tcp dport 8080 drop` back, below the rule for the office. |
 | `visitor-stays-out` fails | The visitor gets the page for the office now. A rule that accepts more than the office stands above the one that drops port 8080. Choose **Reset network**, and move only one rule. |
@@ -460,7 +460,7 @@ Done: "Lesson 10.2 done. The laptop, then the office, then the rest: each packet
 
 Answer (shown after three wrong checks):
 
-> The rule that drops port 8080 stood above the one for the office. On web, find its number:
+> The rule that drops port 8080 stood above the one for the office. If you have changed other rules, choose **Reset network** first. On web, find its number:
 >
 > ```sh
 > nft -a list ruleset
@@ -552,9 +552,9 @@ wget: can't connect to remote host (10.0.2.80): Connection timed out
 > eth1  In  IP 10.0.2.80 > 10.0.1.10: ICMP echo reply, id 31, seq 1, length 64
 > ```
 >
-> The reply comes in, and a fourth line is missing: it never goes out through eth0. tcpdump sees a packet before the firewall does. So a packet that you see coming in can still be dropped.
+> The reply comes in, and a fourth line is missing: it never goes out through eth0. When a packet comes in, tcpdump sees it before the firewall does. When one goes out, tcpdump sees it only after the firewall has let it pass. So a packet that you see coming in can still be dropped.
 >
-> **A rule for everything from eth1 would be wrong.** Then the other firm could start conversations with the office.
+> **A rule for everything from eth1 would be wrong.** Then the other firm could start conversations with the office. A rule for packets that come from port 80 would be no better: a sender has a port too, and can choose which one.
 >
 > **r1 can tell the two apart.** For address translation it keeps a note about each conversation (9.2). A firewall can use the same notes. This is called **connection tracking**, *ct* for short. This rule asks for the **state** of the packet's conversation:
 >
@@ -567,8 +567,6 @@ wget: can't connect to remote host (10.0.2.80): Connection timed out
 > | `new` | begins a conversation |
 > | `established` | belongs to one that r1 knows, as a reply does |
 > | `related` | begins something that such a conversation causes. An ICMP message about one of its packets is the most common one, such as *Frag needed* in 7.4 |
->
-> Write no space after the comma.
 >
 > With this rule the office gets its answers. A packet from outside that begins something is *new*, and *policy drop* still stops it.
 >
@@ -645,7 +643,8 @@ The terminal starts on the shop.
 | Check | Must |
 |---|---|
 | `shop-gets-the-prices` | pass |
-| `rule-for-answers` | pass: a rule asks for the state, *established* or *not new* |
+| `rule-for-answers` | pass: a rule asks for the state, *established* or *not new*, or for the direction *reply* |
+| `no-rule-for-the-supplier` | pass: no rule lets in what the supplier sends, or what comes from a port, whatever its state |
 | `customer-gets-the-page`, `customer-stays-out`, `supplier-stays-out`, `port-80-opens-no-door`, `supplier-has-its-page`, `list-is-there` | pass (they were right) |
 
 Hints:
@@ -658,9 +657,10 @@ Hints:
 | `supplier-stays-out` fails | The supplier gets the page for the staff now. A rule that names its address lets in everything that it sends, not only answers. Empty the list with `nft flush chain ip door entry`. Then add the rule for port 80, and one for the state. |
 | `port-80-opens-no-door` fails | The prices come in, but so does everybody who sends from port 80, and a sender can choose that port. Empty the list with `nft flush chain ip door entry`. Then add the rule for port 80, and one for the state. |
 | `customer-gets-the-page` fails | The customer does not get the shop's page any more. The rule for port 80 was right: add `tcp dport 80 accept` again. |
-| `shop-gets-the-prices` passes | The prices come in, but the rule does not ask whether the shop has begun the conversation. The supplier could begin one too. Use a rule for the state. |
-| `rule-for-answers` passes | A rule for answers is there. Something else changed on the way: choose **Reset network**, and add only this one rule. |
-| Any other result, first or second wrong check | tcpdump shows that the reply comes back to the shop. But the list accepts only packets to port 80, and an answer to the shop goes to another port. What do all answers have in common, and how does a rule ask for it? |
+| `no-rule-for-the-supplier` fails | A rule in the list names the supplier, or the port that packets come from, and does not ask who has begun. The supplier could begin a conversation too, and get the page for the staff. Empty the list with `nft flush chain ip door entry`. Then add the rule for port 80, and one for the state. |
+| `shop-gets-the-prices` passes | The prices come in, but no rule asks for the state of the conversation. So something gets in that nobody asked for. Empty the list with `nft flush chain ip door entry`. Then add the rule for port 80, and one for the state. |
+| `rule-for-answers` passes | A rule for the state is there, but the answers do not get in. It names something more, which they do not have, or a rule above it drops them. Empty the list with `nft flush chain ip door entry`. Then add the rule for port 80, and one for the state. |
+| Any other result, first or second wrong check | tcpdump shows that the reply comes back to the shop. The list has a rule for port 80, but an answer to the shop goes to another port. What do all answers have in common, and how does a rule ask for it? |
 | Any other result, later wrong checks | The table is *door*, and the list is *entry*. The rule asks for the state *established,related*, as in the example. |
 
 Done: "Lesson 10.3 done. The shop hears the answers that it asked for, and still nobody else gets in."
@@ -679,10 +679,10 @@ Why this fix step is not the example: here the host that asks has the firewall i
 
 1. **The title.** "Replies and connection state" says what is wrong. The new one says what the office wants.
 2. **The request passes, and the answer does not.** That a wrong rule says nothing about the answer is what surprises people. So the example accepts the request in so many words.
-3. **tcpdump sees a packet before the firewall.** Without this sentence, the learner sees the reply and looks for the fault somewhere else. The fix step uses it on the host itself.
+3. **tcpdump sees a packet that comes in before the firewall does.** Without this sentence, the learner sees the reply and looks for the fault somewhere else. The fix step uses it on the host itself.
 4. **`related` is taught with *Frag needed*,** the message of 7.4. The task needs it.
 5. **The two usual shortcuts are refused:** a rule for the supplier's address, and one for packets from port 80. The check asks for the staff's page from port 80, to see whether that door is open.
-6. **A rule that joins both shortcuts is refused too,** by the text of the list and not by a test: the supplier alone could use this door, and its port 80 is taken by its web server.
+6. **A rule that joins both shortcuts is refused too,** also when the right rule stands beside it. The check reads the list for that: the supplier alone could use this door, and its port 80 is taken by its web server.
 
 ---
 
@@ -711,7 +711,7 @@ Text before the choices:
 > }
 > ```
 >
-> Visitors get web's page at port 80. web has a second page at port 8080, with the state of its programs. That one is only for web itself: no visitor gets it.
+> Visitors get web's page at port 80. web has a second page at port 8080, which says whether its programs run. That one is only for web itself: no visitor gets it.
 >
 > A program on web reads this second page, at 127.0.0.1.
 
@@ -817,7 +817,7 @@ monitor ──── net1 ──── r1 ──── net2 ──── server
 >
 > **Should work:** the monitor gets a reply from 10.7.2.80. The page for the staff at port 8080 stays closed to it.
 >
-> 1. On the server, watch for the pings. If no line comes in ten seconds, choose **Stop**.
+> 1. On the server, watch for the pings. If no line with *ICMP* comes in ten seconds, choose **Stop**.
 >
 >    ```sh
 >    tcpdump -n -c 1 icmp
@@ -854,9 +854,9 @@ Hints:
 | `list-is-there` fails | r1 does not drop the rest any more. Choose **Reset network**, and add one rule to its list. |
 | `staff-page-is-closed` fails | The monitor gets the page for the staff now. A rule on r1 lets in more than pings. Choose **Reset network**, and add a rule that names only the pings. |
 | `monitor-gets-the-page` fails | The page at port 80 does not get through r1 any more, and at first it did. Choose **Reset network**, and add only one rule. |
-| `rule-for-pings` passes | r1 has a rule for pings now. Something else changed on the way: choose **Reset network**, and add only this one rule. |
+| `rule-for-pings` passes | r1 has a rule for pings now, but it does not let the monitor's ping through. This ping comes in through eth0, from 10.7.1.10. Does the rule name something else, or does one above it drop the ping? If you do not find it, choose **Reset network**, and add only the rule from the table of this lesson. |
 | Any other result, first or second wrong check | Follow the ping. On the server, tcpdump shows none. On r1, each ping comes in through eth0, and there is no line for eth1. Which host drops it, and does its list have a rule that fits a ping? |
-| Any other result, later wrong checks | r1 drops the pings. Its list names answers and port 80. The table is *shield*, the list is *transit*, and the rule for pings is in the table of this lesson. |
+| Any other result, later wrong checks | r1 drops the pings. No rule in its list fits an echo request, which is what ping sends. The table is *shield*, the list is *transit*, and the rule for pings is in the table of this lesson. |
 
 Done: "Lesson 10.4 done. The monitor sees the server again, and the page for the staff stays closed."
 
@@ -913,8 +913,8 @@ The terminal starts on the server. The task has two parts.
 
 | Check | Must |
 |---|---|
-| `visitor-gets-the-page`, `visitor-gets-the-timetable`, `visitor-pings-the-server`, `server-gets-a-page`, `admin-gets-the-page`, `admin-gets-the-admin-page` | pass |
-| `only-the-admin`, `nor-the-office`, `test-page-is-closed`, `stranger-gets-no-page`, `stranger-gets-no-reply` | pass: they do at first, because the server lets nobody in |
+| `visitor-gets-the-page`, `visitor-gets-the-timetable`, `visitor-pings-the-server`, `admin-pings-the-server`, `server-gets-a-page`, `admin-gets-the-page`, `admin-gets-the-admin-page` | pass |
+| `only-the-admin`, `nor-the-office`, `test-page-is-closed`, `port-80-opens-no-door`, `stranger-gets-no-page`, `stranger-gets-no-reply` | pass: they do at first, because the server lets nobody in |
 | `server-reaches-itself`, `server-has-its-pages`, `list-is-there` | pass (they were right) |
 | `rule-for-the-stranger` | not needed to pass; it only chooses a hint |
 
@@ -924,14 +924,15 @@ Hints:
 |---|---|
 | `server-has-its-pages` fails | The program with the page for the admin does not run on the server any more. Choose **Reset network**, and change only the list. |
 | `list-is-there` fails | The list *incoming* does not drop the rest any more. Choose **Reset network**, and add rules to the list that is there. |
-| `server-reaches-itself` fails | The server does not reach itself any more. The first rule did that: put `iifname lo accept` back. |
+| `server-reaches-itself` fails | The server does not reach itself any more. The rule `iifname lo accept` did that. Put it back, and at the top, so that no rule above it drops something. |
 | `stranger-gets-no-page` or `stranger-gets-no-reply` fails, `rule-for-the-stranger` passes | The stranger still gets something. A rule for this address is there, but another one above it lets the packets in. Take the rule for the stranger away, and insert it at the top. |
 | `stranger-gets-no-page` or `stranger-gets-no-reply` fails | The stranger gets something from the server. Add a rule that drops everything from 10.7.3.66, and put it above the ones that let everybody in. |
-| `test-page-is-closed` fails | The admin gets the test page at port 8000 too. A rule accepts more than the task says. Look for one without a port. |
+| `test-page-is-closed` fails | The admin gets the test page at port 8000 too. A rule accepts more than the task says. Look for one without a port, or with too many. |
 | `only-the-admin` or `nor-the-office` fails | Not only the admin gets the page at port 8080. The rule for it has to name the admin's address as well as the port. |
+| `port-80-opens-no-door` fails | Whoever sends from port 80 gets the page at port 8080 or the test page, and a sender can choose that port. Take the rule with *sport* away, and use one for the state, as in 10.3. |
 | `visitor-gets-the-page` or `admin-gets-the-page` fails | Not everybody gets the page at port 80 yet. Which rule lets everybody in at one port? If you have it, look for one above it that drops too much. |
-| `visitor-pings-the-server` fails | The page is open to everybody now. But the visitor's ping gets no reply. The rule for pings is in 10.4, under *What happened*. |
-| `admin-gets-the-admin-page` fails | The admin does not get the page at port 8080 yet. Add a rule with the admin's address and this port. |
+| `visitor-pings-the-server` or `admin-pings-the-server` fails | The page is open to everybody now. But not everybody gets a reply to a ping. The rule for pings is in 10.4, under *What happened*. |
+| `admin-gets-the-admin-page` fails | The admin does not get the page at port 8080 yet. Add a rule with the admin's address and this port. If you have it, look for one above it that drops too much. |
 | `server-gets-a-page` fails | Others get in now. But when the server asks the visitor for a page, the answer is dropped. Which rule lets answers in? It is in 10.3. |
 | `visitor-gets-the-timetable` fails | The short page arrives, and the long one stops. The line between the routers is narrow, so r1 sends the server the message *Frag needed*, and the server drops it. Which state does such a message have? The table is in 10.3. |
 
@@ -977,7 +978,7 @@ The learner types the option. The page takes `-c` and `--check`, also in quotati
 | `-a`, `-n`, `-s`, `-j`, `-t` | Not this one. It changes how nft prints the rules. Look at the options for what nft reads. |
 | Anything else | Not this one. In the section `OPTIONS`, one group is about what nft does with the rules that it reads. Look there for an option that applies nothing. |
 
-Right: "**Right: `-c`,** or `--check`. Run this on the server:", with `nft -c -f /etc/nftables.d/new.conf` in a block. "nft names the line with the mistake, line 8, where *accept* is written *acept*. The rules of the server stay as they are. To mend the file:", with `sed -i s/acept/accept/ /etc/nftables.d/new.conf` in a block. "Then nft finds nothing, and prints nothing."
+Right: "**Right: `-c`,** or `--check`. Run this on the server:", with `nft -c -f /etc/nftables.d/new.conf` in a block. "nft prints *new.conf:8:21-21: Error: syntax error, unexpected newline*. The 8 is the line, and 21 is the place in it. *Unexpected newline* means that the line ended before nft had read a whole rule: it does not know the word *acept*. The rules of the server stay as they are. To mend the file:", with `sed -i s/acept/accept/ /etc/nftables.d/new.conf` in a block. "Then nft finds nothing, and prints nothing. Leave the `-c` there: without it, nft would put this file in place of the rules that you wrote."
 
 Answer (shown after three wrong tries): "The option is `-c`, or `--check` in full."
 
@@ -1024,20 +1025,20 @@ command below and compares the result:
 node bench/first-network.mjs --steps ./firewalls-steps.mjs
 ```
 
-Each of its 312 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
+Each of its 358 steps says what it expects, and each gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier
 one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines. Numbers after *id*, handles in the networks to fix, and times change from run to run.
 
 **The example is not the answer (issue #20).** For 10.1 to 10.4, the steps file runs the example's commands and the Try it commands on
 every host of the network to fix, and then the checks. The network was still broken each time.
 
 - **10.1** The page passes with the rule in *input*, r1's own page does not, and the rule in *forward* stops web's page and no ping. The handles are those of the text. The two commands of the closed part make a table and a list. Accepted: the right rule, also with `iifname`, with `reject`, and in
-  either order. Refused: the right rule beside the wrong one; an empty list; the right rule without the stranger's; the table deleted; web's programs stopped.
+  either order. Refused: the right rule beside the wrong one, also when the stranger's rule is gone; an empty list; the right rule without the stranger's; the table deleted; web's programs stopped.
 - **10.2** The kiosk gets the page and no reply to its ping. With `insert` it gets neither, and the pc still gets the page. `insert` with a handle puts a rule above that one. A drop in a second table for the same hook stops the packet. Accepted: the rule that drops port 8080 moved to the end; the rule for the office inserted above it; the rule
-  for the laptop moved to the top again. Refused: the rule for the office at the top; each of the three rules left out; port 8080 for everybody; a drop for everything at the end; the table deleted.
-- **10.3** The three packets on r1, the page with the rule, and still no reply for web's ping. Accepted: `established,related`, `established` alone, and `!= new`. Refused: a rule for port 80 of the sender, for the supplier's address, or for both; the state `new` in the rule; a rule for ICMP only; port 80 lost; the table deleted.
-- **10.4** web does not reach itself at 127.0.0.1, nor at its own address, and with the rule for lo it does both. In the network to fix, the server's tcpdump shows nothing in seven seconds, and r1's shows the pings coming in through eth0 only. Accepted: the rule for pings, also only from the monitor, and one for all ICMP. Refused: the same rule on the server; everything
+  for the laptop moved to the top again. Refused: the rule for the office at the top, or one for port 80; each of the three rules left out; port 8080 for everybody; a drop for everything at the end; the table deleted.
+- **10.3** The three packets on r1, the page with the rule, and still no reply for web's ping. Accepted: `established,related`, `established` alone, `!= new`, and `ct direction reply`. Refused: a rule for port 80 of the sender, for the supplier's address, or for both, also with the right rule beside it; the state together with port 80; the state `new` in the rule; a rule for ICMP only; port 80 lost; the table deleted.
+- **10.4** web does not reach itself at 127.0.0.1, nor at its own address, and with the rule for lo it does both. In the network to fix, the server's tcpdump shows nothing in seven seconds, and r1's shows the pings coming in through eth0 only. Accepted: the rule for pings, also only from the monitor, and one for all ICMP. Refused: the same rule on the server; `echo-reply`; a rule for pings from eth1; everything
   from the monitor or from eth0; port 80 lost; the table deleted; the server's list emptied.
-- **Task** Accepted: the five rules; the stranger's rule inserted at the top; `established` with a rule for all ICMP. Refused: `established` without `related`, where the timetable does not come and everything else works; the stranger's rule at the end; port 8080 for everybody or for the office; everything from the admin; everything; no rule for answers, for pings, or for lo.
+- **Task** Accepted: the five rules; the stranger's rule inserted at the top; `established` with a rule for all ICMP. Refused: `established` without `related`, where the timetable does not come and everything else works; the stranger's rule at the end; port 8080 for everybody or for the office; everything from the admin; everything; no rule for answers, for pings, or for lo; pings from the visitor only; whatever comes from port 80.
   `nft -c` and `nft --check` name line 8 of the file and change no rule, and print nothing when it is mended.
 
 **Memory.** With the largest network of the chapter up (the task, with six hosts), `free` shows 27 of 95 MB available.

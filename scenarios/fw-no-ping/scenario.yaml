@@ -115,4 +115,4 @@ checks:
     description: a rule in r1's list accepts pings
     host: r1
     run: nft list chain ip shield transit
-    expect: {regex: "(icmp.*|ip protocol 1|meta l4proto 1) accept"}
+    expect: {regex: "(icmp type echo-request|ip protocol 1|meta l4proto 1) accept"}
