@@ -220,7 +220,7 @@
     {
      "folder": "xdp",
      "title": "Dropping packets early with XDP",
-     "summary": "Filter packets before the kernel's stack sees them, and measure the difference."
+     "summary": "Drop packets with a small program at the interface, and compare it with a firewall."
     }
    ]
   }

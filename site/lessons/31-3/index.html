@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>31.3 Two visitors · Chapter 31 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=90d91fb79adc">
+<link rel="stylesheet" href="../../shell/app-status.css?v=90d91fb79adc">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=90d91fb79adc">
+<link rel="stylesheet" href="../../network-lab.css?v=90d91fb79adc">
+<script src="../../theme.js?v=90d91fb79adc"></script>
+<script src="../machine/libv86.js?v=90d91fb79adc"></script>
+<script type="module" src="lesson.mjs?v=90d91fb79adc"></script>
+<script type="module" src="../../app.mjs?v=90d91fb79adc"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/xdp/">Chapter 31: Dropping packets early with XDP</a> <span>Lesson 3 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="xdp-3">
+<h1 aria-describedby="lesson-place">31.3 Two visitors</h1>
+<div class="intro">
+<p>Two visitors, ann and ben, each send a ping to the cafe every second. The cafe drops the pings of both, but in two ways:</p><ul>
+<li>The address of ann, 10.0.1.11, is in the map of the XDP program <code>drop_blocked</code>.</li>
+<li>The address of ben, 10.0.1.12, is in a rule of the firewall: nft drops its packets, in a list with <em>hook input</em>.</li>
+</ul><p>Neither of them gets an answer. Now you start tcpdump on the cafe. With its option <code>-c</code>, it would end after four packets.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two visitors, and the cafe that drops the pings of both</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="Three hosts on the network lan. ann has 10.0.1.11, and ben has 10.0.1.12. The cafe has 10.0.1.80. Its XDP program drops the packets of ann, and its firewall nft drops those of ben."><line class="net-wire" x1="104" y1="44" x2="176" y2="104"/><line class="net-wire" x1="104" y1="164" x2="176" y2="120"/><line class="net-wire" x1="240" y1="112" x2="308" y2="112"/><rect class="net-switch" x="172" y="98" width="68" height="28" rx="14"/><text class="net-label" x="206" y="117" text-anchor="middle">lan</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">ann</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.11</text><rect class="net-box" x="12" y="140" width="92" height="40" rx="8"/><text class="net-name" x="58" y="166" text-anchor="middle">ben</text><text class="net-addr" x="58" y="204" text-anchor="middle">10.0.1.12</text><rect class="net-box" x="308" y="92" width="92" height="40" rx="8"/><text class="net-name" x="354" y="118" text-anchor="middle">cafe</text><text class="net-addr" x="354" y="156" text-anchor="middle">10.0.1.80</text><text class="net-label" x="354" y="176" text-anchor="middle">XDP drops ann</text><text class="net-label" x="354" y="196" text-anchor="middle">nft drops ben</text></svg>
+<pre class="net-command code-form"><span class="net-on">on cafe:</span> tcpdump -n -c 4 icmp</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Whose pings does tcpdump show?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>Nobody's. It waits, and shows no packet</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>Only those of ben, 10.0.1.12</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Those of both</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> tcpdump showed the pings of ben. nft drops them, but it comes after tcpdump. The pings of ann were dropped earlier, by XDP, and never got as far as tcpdump.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> XDP comes before tcpdump, and nft comes after it. So tcpdump still sees what nft will drop, and does not see what XDP has dropped.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The pings of both arrived at eth0. But those of ann were dropped by XDP, before tcpdump could see them. tcpdump showed only those of ben, because nft comes after it.</template>
+<template data-feedback=""><strong>The answer is B.</strong> XDP comes before tcpdump, and nft comes after it. So tcpdump still sees what nft will drop, and does not see what XDP has dropped.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The two visitors send their pings all the time. The command runs on the cafe, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+09:33:00.192899 IP 10.0.1.12 &gt; 10.0.1.80: ICMP echo request, id 16, seq 3, length 64
+09:33:01.222100 IP 10.0.1.12 &gt; 10.0.1.80: ICMP echo request, id 16, seq 4, length 64
+09:33:02.245899 IP 10.0.1.12 &gt; 10.0.1.80: ICMP echo request, id 16, seq 5, length 64
+09:33:03.269899 IP 10.0.1.12 &gt; 10.0.1.80: ICMP echo request, id 16, seq 6, length 64
+4 packets captured
+4 packets received by filter
+0 packets dropped by kernel</pre><h3>The way of a packet into the cafe</h3><figure class="net-figure">
+<figcaption class="net-caption">Where the packets of ann and ben end</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 300" role="img" aria-label="Five places, one after the other: eth0, XDP, tcpdump, nft, and the answer of the kernel. The packets of ann end at XDP, and those of ben end at nft."><line class="net-wire" x1="162" y1="60" x2="162" y2="82"/><line class="net-wire" x1="162" y1="118" x2="162" y2="140"/><line class="net-wire" x1="162" y1="176" x2="162" y2="198"/><line class="net-wire" x1="162" y1="234" x2="162" y2="256"/><rect class="net-box" x="96" y="24" width="132" height="36" rx="8"/><text class="net-name" x="162" y="48" text-anchor="middle">eth0</text><text class="net-label" x="244" y="47">the packet comes in</text><rect class="net-box" x="96" y="82" width="132" height="36" rx="8"/><text class="net-name" x="162" y="106" text-anchor="middle">XDP</text><text class="net-label" x="244" y="105">ann ends here</text><rect class="net-box" x="96" y="140" width="132" height="36" rx="8"/><text class="net-name" x="162" y="164" text-anchor="middle">tcpdump</text><text class="net-label" x="244" y="163">shows ben</text><rect class="net-box" x="96" y="198" width="132" height="36" rx="8"/><text class="net-name" x="162" y="222" text-anchor="middle">nft</text><text class="net-label" x="244" y="221">ben ends here</text><rect class="net-box" x="96" y="256" width="132" height="36" rx="8"/><text class="net-name" x="162" y="280" text-anchor="middle">answer</text><text class="net-label" x="244" y="279">for all others</text></svg>
+</figure><p>Each packet passes these places in the same order, and where it is dropped, its way ends. So a packet that XDP drops shows in none of the later ones:</p><div class="table-box"><table>
+<thead><tr><th>Where you look</th><th>ann, dropped by XDP</th><th>ben, dropped by nft</th></tr></thead>
+<tbody>
+<tr><td>The map <em>blocked</em></td><td>counts</td><td>nothing</td></tr>
+<tr><td>tcpdump</td><td>nothing</td><td>shows</td></tr>
+<tr><td>The counter of the rule in nft</td><td>nothing</td><td>counts</td></tr>
+</tbody>
+</table></div><p>The last line of tcpdump says <em>0 packets dropped by kernel</em>. That is only about packets that tcpdump itself was too slow for. It does not count what XDP or nft drops.</p><h3>What this is good for</h3><p>When a host gets far too many packets, each one costs work, even one that will be dropped. XDP ends that work as early as possible. Before nft sees a packet, the kernel has already made a record of it and passed it through several places.</p><p>How much that saves, this lab cannot show. Its network cards are made of software, and a browser plays the processor. When we dropped 20000 pings here, XDP was a little faster than one rule of nft, and a little slower than another. That says nothing about a real network card. The authors of XDP wrote in 2018 that their system handled up to 24 million packets in a second, with one core of a processor (<a href="https://doi.org/10.1145/3281411.3281443">The eXpress Data Path</a>).</p><h3>Which one to use</h3><div class="table-box"><table>
+<thead><tr><td></td><th>XDP</th><th>nft</th></tr></thead>
+<tbody>
+<tr><td>Sees</td><td>one packet, as it comes in</td><td>packets that come in, go out or pass through, and their conversations</td></tr>
+<tr><td>You change it</td><td>with a program, or its map</td><td>with a rule</td></tr>
+<tr><td>Good for</td><td>a flood of packets that are easy to tell from others</td><td>everything else that a firewall does</td></tr>
+</tbody>
+</table></div><p>Many machines use both.</p><h3>Watch for</h3><p>When tcpdump shows nothing, that does not prove that nothing came.</p><p>This order is for packets that come in. For those that go out, nft comes first, and tcpdump does not show what nft drops there. XDP does not see them at all.</p>
+<p class="takeaway"><strong>Remember:</strong> XDP comes before tcpdump and nft, so what it drops, neither of them sees.</p>
+</div>
+<details class="step-more"><summary>What do all the other words mean?</summary>
+<p>The lines of tcpdump are those of 2.2. In the list of nft, only the counter is new. The other words are in 9.2 (<em>ip saddr</em>) and 10.1:</p><dl class="flag-list">
+<dt><em>counter</em></dt><dd>This rule counts the packets that it fits. Without this word, a rule does not count.</dd>
+<dt><em>packets</em>, <em>bytes</em></dt><dd>How many packets that were, and how many bytes they had together.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the cafe, look at the map. It counts the pings of ann:<pre class="code-block code-form">bpftool map dump name blocked</pre></li>
+<li>Look at the firewall. Its rule counts the pings of ben:<pre class="code-block code-form">nft list ruleset</pre></li>
+<li>Take ann out of the map:<pre class="code-block code-form">bpftool map delete name blocked key 10 0 1 11</pre></li>
+<li>Now tcpdump shows both, and also the answers that ann gets:<pre class="code-block code-form">tcpdump -n -c 6 icmp</pre></li>
+<li>Put ann back:<pre class="code-block code-form">bpftool map update name blocked key 10 0 1 11 value 0 0 0 0</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">Another market. The shop has a firewall</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 236" role="img" aria-label="Three hosts on the network market. The customer has 10.7.1.20, and noisy has 10.7.1.66. The shop has 10.7.1.80, and a firewall."><line class="net-wire" x1="104" y1="44" x2="176" y2="104"/><line class="net-wire" x1="104" y1="164" x2="176" y2="120"/><line class="net-wire" x1="240" y1="112" x2="308" y2="112"/><rect class="net-switch" x="172" y="98" width="68" height="28" rx="14"/><text class="net-label" x="206" y="117" text-anchor="middle">market</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">customer</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.20</text><rect class="net-box" x="12" y="140" width="92" height="40" rx="8"/><text class="net-name" x="58" y="166" text-anchor="middle">noisy</text><text class="net-addr" x="58" y="204" text-anchor="middle">10.7.1.66</text><rect class="net-box" x="308" y="92" width="92" height="40" rx="8"/><text class="net-name" x="354" y="118" text-anchor="middle">shop</text><text class="net-addr" x="354" y="156" text-anchor="middle">10.7.1.80</text><text class="net-label" x="354" y="176" text-anchor="middle">has a firewall</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> Another shop. Its customer sends a ping every second and gets no answer. The firewall of the shop has a rule that accepts the customer, and the cable is fine. A second host, <em>noisy</em>, should get no answers, and gets none.</p><p><strong>Should work:</strong> the customer gets answers from the shop, and noisy still gets none.</p>
+<ol class="step-how">
+<li>On the customer, see that its pings go out:<pre class="code-block code-form">tcpdump -n -c 2 icmp</pre></li>
+<li>On the shop, run the same command. When nothing comes for some seconds, choose <strong>Stop</strong>.</li>
+<li>Look at the firewall, and at the counter of its rule:<pre class="code-block code-form">nft list ruleset</pre></li>
+<li>So the packets end before nft, and even before tcpdump. Find out what the shop has there, and mend it. Step 3 of 31.1 shows how to see and change a program, and step 3 of 31.2 how to change a map.</li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 31.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/xdp/">Back to Chapter 31</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tcpdump.8","anchor":"description","note":"The command that shows packets."},{"page":"nft.8","anchor":"rules","note":"The rules of a firewall."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../31-2/">31.2 One more address</a><a rel="next" href="../31-task/">Task Too many pings</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../bpf-tools/NOTICE.txt">Licences of bpftool and the programs</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

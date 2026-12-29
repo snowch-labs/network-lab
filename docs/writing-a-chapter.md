@@ -47,6 +47,7 @@ something about the work itself, add it here in the same pull request.
   often do. In a task, part 2 stands below part 1, so it must not name the answer of part 1. The learner can open the Manuals panel before the guess, so its notes
   must not answer the question.
 - **The example does not run again** after the learner changed the network in Try it.
+- **The mend is made on the wrong host, and Check passes.** Every host has an eth0. A program, a rule or a stopped sender on the host that should be dropped looks like the right answer, so check that this host is as it was.
 - **Right ways to type a word are refused** in the task: capitals, quotation marks, the word in a whole command.
 - **A step needs two commands at once.** The page runs one command at a time: while tcpdump runs on one host, the learner cannot ping from another. Let a service or a
   fault of the scenario send the packets in the background, and say so in the text. The bench does not show this mistake; the browser test does.
@@ -74,6 +75,7 @@ something about the work itself, add it here in the same pull request.
   A steps file that exports `tools = true` has them too, and one that exports `tools = 'bpf-tools'` has bpftool and the BPF programs of chapter 30. A page can have a field for a file of a host (`site/file-field.mjs`, `files` in `lesson-form.mjs`).
 - **A BPF program** needs a source in `spike/v86/guest/bpf/` and a new `site/bpf-tools/` (`spike/v86/guest/build-bpf-tools.sh`). A host of a scenario needs the service `bpf-ready`, as in `scenarios/bpf-*`. A program at a cgroup stays when its
   network goes away, so that service takes off older ones. All hosts share one kernel, so `bpftool` shows the maps of every host.
+  The map of an XDP program goes away a moment after its network. So a service that finds a map by its name waits until no older one is left, as in `scenarios/xdp-one-address`.
 - A steps file can export `before`, and the bench then builds a network once for all its sections.
 - **IPv6 in a scenario:** the shared format knows IPv4 only, and a service's variables take no colon. Give the host a file `/etc/lab/ipv6` and the service `ipv6`, as in `scenarios/ip6-*`: one line for each
   address, route or hardware address, and one for forwarding.

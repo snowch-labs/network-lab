@@ -1,4 +1,4 @@
-# Build site/bpf-tools/: bpftool and this repository's own BPF programs (guest/bpf/), for the pages of chapter 30. They are not in the
+# Build site/bpf-tools/: bpftool and this repository's own BPF programs (guest/bpf/), for the pages of chapters 30 and 31. They are not in the
 # guest's image: only those pages load them, and put them into the running machine (site/programs.mjs).
 #
 #   cd spike/v86 && ./run386.sh -v $PWD/guest:/src -v $PWD/../../site/bpf-tools:/site debian:bookworm sh /src/build-bpf-tools.sh
@@ -27,8 +27,8 @@ done
 # In the guest, /usr leads to /. No entry for a folder, so that unpacking changes none.
 (cd $R && find . -type f | sed 's#^\./##' | sort | tar -c --owner=0 --group=0 --numeric-owner --mtime=@0 -T - | gzip -9n) > /site/bpf-tools.tar.gz
 {
-  echo "Third-party software in bpf-tools.tar.gz: bpftool, Debian's file, unchanged. The pages of chapter 30 put it into the"
-  echo "emulated machine."
+  echo "Third-party software in bpf-tools.tar.gz: bpftool, Debian's file, unchanged. The pages of chapters 30 and 31 put it"
+  echo "into the emulated machine."
   echo
   echo "bpftool: GNU GPL version 2, or the BSD 2-Clause licence. Its copyright file and the licence text are in LICENCES.txt."
   echo
