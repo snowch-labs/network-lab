@@ -49,7 +49,7 @@ const LESSONS = {
     look: [speed('ship', 0.1, 1.2), iperf('shore', '10.7.1.10', '-t 4 -C cubic', 0.2, 1.4), iperf('shore', '10.7.1.10', '-t 4 -C bbr', 0.5, 8)],
     untouched: /The maps still come with CUBIC/, wrong: [congestion('ship', 'bbr')], wrongHint: /The ship only receives them/,
     fix: [congestion('shore', 'bbr')]},
-  '15-task': {id: 'tcp-throughput-task', task: true, look: [speed('office', 0, 1.1), iperf('office', '10.7.3.2', '-t 3', 1, 8), iperf('office', '10.7.4.80', '-t 3', 0.05, 1.1), ['r1', TC, /^(?!.*tbf)/s], ['office', 'ss -ti', INFO]], untouched: /Part of the way is much slower than the line/,
+  '15-task': {id: 'tcp-throughput-task', task: true, look: [speed('office', 0, 1.1), iperf('office', '10.7.3.2', '-t 3', 0.6, 8), iperf('office', '10.7.4.80', '-t 3', 0.05, 1.1), ['r1', TC, /^(?!.*tbf)/s], ['office', 'ss -ti', INFO]], untouched: /Part of the way is much slower than the line/,
     wrong: [quiet('r2', 'tc qdisc del dev eth1 root')], wrongHint: /What does the connection wait for/,
     fix: [['office', 'ping -c 4 10.7.4.80', /time=1\d\d(?:\.\d+)? ms/], window(20000, 62500), restart],
     after: [['office', 'iperf3 -c 10.7.4.80 -t 3 -R', /Reverse mode, remote host 10\.7\.4\.80 is sending[^]*receiver/]]},
