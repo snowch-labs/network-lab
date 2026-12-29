@@ -588,7 +588,7 @@ earlier lesson ends a background program, so 24.4 shows how, and the fix begins 
 New commands: `tc -s qdisc show`, `netem` with `rate RATE` and `limit PACKETS` (25.1), `tc qdisc replace dev INTERFACE root tbf rate RATE burst SIZE latency TIME` (25.2), `netem` with `delay TIME JITTER`, and several settings in one command (25.3). New words: queue (25.1), token bucket filter (25.2), jitter (25.3).
 In the output of tc: `rate`, `Sent`, `dropped`, `overlimits`, `requeues` and `backlog` (25.1), `tbf`, `burst` and `lat` (25.2), `delay` (25.3). The word `slot` is the answer of the task's manual question. **Online**, from [chapters/traffic-control.md](chapters/traffic-control.md).
 
-Relies on: ping and its statistics (1.2), reading a manual page (2.1), ARP (2.3), routers and their interfaces (5.1, 5.2), a full-size packet (7.3), `ping -i`, `tc qdisc show`, `tc qdisc del` and netem's loss (14.1), and iperf3 (15.1), whose last line 25.2 explains again. Nothing of chapters 16 to 24.
+Relies on: ping and its statistics (1.2), reading a manual page (2.1), ARP (2.3), routers and their interfaces (5.1, 5.2), a full-size packet (7.3), ports (12.2), sending again (14.2), `ping -i`, `tc qdisc show`, `tc qdisc del` and netem's loss (14.1), and iperf3 (15.1), whose last line 25.2 explains again. Nothing of chapters 16 to 24.
 
 Tried in the guest: most interfaces of a lab say `noqueue`, so a lesson about a queue needs a slow line. Its queue has the same length on a fast and on a slow phone when the receiver limits what is under way. `tc qdisc replace` on netem keeps an old rate or slot that the command does not name, but not an old delay or loss.
 Classes and priorities (`prio`, `htb`) are not in the chapter.

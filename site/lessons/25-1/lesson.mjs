@@ -21,15 +21,16 @@ mountLesson({
     network: ['tc-full-queue', 'the network to fix', 'long-queues'], hosts: ['desk', 'tablet', 'r1', 'r2', 'server'],
     chips: ['ping -c 5 10.7.3.10', 'tc -s qdisc show dev eth0', 'tc -s qdisc show dev eth1'],
     checks: ['desk-waits-little', 'full-queue-is-short', 'line-down-is-as-fast', 'line-up-is-as-fast'],
-    hintChecks: ['empty-queue-is-short', 'full-queue-is-too-short'],
+    hintChecks: ['empty-queue-is-short', 'full-queue-is-too-short', 'full-queue-was-changed'],
     notYet: 'Not fixed yet: the desk still waits, or the line has changed.',
     hint(ok, wrong) {
       const line = (host, name) => `<p>On ${host}, <code>${name}</code> does not say <em>rate 2Mbit</em> any more. The line itself carries 2 Mbit per second, so this has to stay. Set it again, together with the limit, or ${RESET}.</p>`;
       if (!ok['line-down-is-as-fast']) return line('r2', 'eth0');
       if (!ok['line-up-is-as-fast']) return line('r1', 'eth1');
       if (ok['full-queue-is-too-short']) return '<p>On r2, there is almost no room left at <code>eth0</code>: a packet that has to wait is dropped. Let 10 packets wait.</p>';
+      if (ok['full-queue-was-changed']) return '<p>This is the right queue, and it is shorter now. But more than 10 packets can still wait at <code>eth0</code> of r2.</p>';
       if (!ok['full-queue-is-short'] && ok['empty-queue-is-short'] && wrong < 3) return '<p>You have changed the queue on r1. Was anything waiting in it? The file comes from the server. Which router sends it over the line?</p>';
-      if (!ok['full-queue-is-short'] && wrong < 3) return '<p>Compare <em>backlog</em> at the two ends of the line: <code>eth1</code> on r1, and <code>eth0</code> on r2. At one of them, no packets wait.</p>';
+      if (!ok['full-queue-is-short'] && wrong < 3) return '<p>Compare <em>backlog</em> at the two ends of the line: <code>eth1</code> on r1, and <code>eth0</code> on r2. At one of them, hardly anything waits.</p>';
       if (!ok['full-queue-is-short']) return '<p>The file goes from the server over r2 to the shop. So its packets wait on r2, at <code>eth0</code>. Set the limit there to 10.</p>';
       return `<p>The queue is short now, but the pings are still late or get lost. Wait a few seconds and choose <strong>Check</strong> again. If that does not help, ${RESET}.</p>`;
     },

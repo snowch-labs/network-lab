@@ -58,7 +58,7 @@ checks:
   nothing-is-lost:
     description: r1 loses no packets on purpose, and has no other limit (prints what it has)
     host: r1
-    run: tc qdisc show | grep -oE '(loss|rate|slot|duplicate|corrupt) [^ ]*' || true
+    run: tc qdisc show | grep -oE '(loss|rate|slot|duplicate|corrupt|reorder|gap) [^ ]*' || true
     expect: {stdout: ""}
   hosts-are-as-before:
     description: the tester holds nothing back
@@ -87,3 +87,8 @@ checks:
     host: r1
     run: tc qdisc show
     expect: {regex: "netem .*delay "}
+  both-sides-have-a-delay:
+    description: used to choose a hint - eth0 and eth1 of r1 both hold packets back
+    host: r1
+    run: tc qdisc show | grep -c 'netem .*delay ' || true
+    expect: {stdout: "2"}

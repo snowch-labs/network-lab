@@ -14,7 +14,7 @@ mountLesson({
     network: ['tc-one-limit', 'the network of the example'], hosts: ['pc', 'server'], host: 'pc',
     command: 'iperf3 -c 10.0.3.20 -t 3 -R', wide: true,
     // More than 1 Mbit per second arrives. With a limit on the server, as in Try it, it is about half of that.
-    ran: / (?:[2-9]|1\.[2-9]\d*|[1-9]\d+)(?:\.\d+)? (?:M|G)bits\/sec +receiver/,
+    ran: / [1-9]\d*(?:\.\d+)? [MG]bits\/sec +receiver/,
     chips: ['iperf3 -c 10.0.3.20 -t 3', 'tc -s qdisc show dev eth0', 'tc qdisc replace dev eth0 root tbf rate 500kbit burst 10kb latency 100ms', 'iperf3 -c 10.0.3.20 -t 3 -R'],
   },
   fix: {
@@ -25,7 +25,7 @@ mountLesson({
     notYet: 'Not fixed yet: the guest should load at most 2 Mbit per second, and send without a limit.',
     hint(ok, wrong) {
       for (const [key, name] of [['hosts-are-free', 'The guest'], ['server-is-free', 'The server']])
-        if (!ok[key]) return `<p>${name} has a setting of tc now, and at first it had none. Take it away there. The limit belongs on r1, for all guests.</p>`;
+        if (!ok[key]) return `<p>${name} has a setting of tc now, and at first it had none. Take it away there. The limit belongs on r1, for all guests together.</p>`;
       if (!ok['downloads-are-limited']) {
         if (ok['eth0-has-another-rate']) return '<p>On r1, <code>eth0</code> has a limit now, but not one of 2 Mbit per second. Look at <em>rate</em> in the line that tc prints. In tc, <code>mbit</code> means megabits, and <code>mbps</code> is eight times as much.</p>';
         if (wrong >= 3) return '<p>What the guest loads leaves r1 at <code>eth0</code>. Set the limit of 2 Mbit there. If there is still one at <code>eth1</code>, take it away.</p>';

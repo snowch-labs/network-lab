@@ -13,13 +13,14 @@ const when = pattern => ({test: typed => pattern.test(plain(typed))});
 // The hints of one end of the radio link, in the order of the work.
 function end(ok, name, rate) {
   const at = `At <code>eth0</code> of the ${name}, tc`;
+  if (ok[`${name}-has-tbf`]) return `<p>${at} shows <em>tbf</em>. It only limits the rate, and an interface has one such setting at a time. netem can do the rate too, in the same command as the delay and the loss.</p>`;
   if (!ok[`${name}-has-netem`]) return `<p>There is no netem at <code>eth0</code> of the ${name} yet. So what the ${name} sends over the radio link goes as over a cable.</p>`;
-  if (ok[`${name}-is-extra`]) return `<p>${at} shows a setting that the table does not ask for. Take the whole setting away, and set it again.</p>`;
+  if (!ok[`${name}-nothing-extra`]) return `<p>${at} shows a setting that the table does not ask for. A new command does not always remove it. Take the whole setting away, and set it again.</p>`;
   if (ok[`${name}-delay-is-tiny`]) return `<p>${at} prints <em>us</em>. These are millionths of a second. Write <em>ms</em> straight after both numbers.</p>`;
   if (!ok[`${name}-delay`]) return `<p>The delay of the ${name} is not right yet. Which time is in the middle between 30 and 50 ms?</p>`;
   if (!ok[`${name}-jitter`]) return `<p>The delay of the ${name} is right. The jitter is not: how far is it from the middle to 30, and to 50 ms?</p>`;
   if (!ok[`${name}-loss`]) return `<p>The ${name} does not lose 1 % yet. Name the loss in the same command as the delay.</p>`;
-  if (!ok[`${name}-rate`]) return `<p>The ${name} should send at most ${rate} Mbit per second. Look at <em>rate</em> in the line that tc prints. In tc, <code>mbit</code> means megabits.</p>`;
+  if (!ok[`${name}-rate`]) return `<p>The ${name} should send at most ${rate} Mbit per second. Does the line that tc prints for <code>eth0</code> have a <em>rate</em>, and is it the right one? In tc, <code>mbit</code> means megabits.</p>`;
   return '';
 }
 
@@ -30,15 +31,15 @@ mountTask({
   fix: {
     network: ['tc-mobile', 'the network to change', 'good-cable'], hosts: ['phone', 'mast', 'server'],
     chips: ['tc qdisc show', 'ping -c 10 -i 0.3 172.20.2.10', 'iperf3 -c 172.20.2.10 -t 3', 'iperf3 -c 172.20.2.10 -t 3 -R'],
-    checks: ['phone-has-netem', 'phone-rate', 'phone-delay', 'phone-jitter', 'phone-loss', 'mast-has-netem', 'mast-rate', 'mast-delay', 'mast-jitter', 'mast-loss',
+    checks: ['phone-has-netem', 'phone-rate', 'phone-delay', 'phone-jitter', 'phone-loss', 'mast-has-netem', 'mast-rate', 'mast-delay', 'mast-jitter', 'mast-loss', 'phone-nothing-extra', 'mast-nothing-extra',
       'other-side-is-free', 'server-is-free', 'ping-times-fit'],
-    hintChecks: ['phone-delay-is-tiny', 'phone-is-extra', 'mast-delay-is-tiny', 'mast-is-extra'],
+    hintChecks: ['phone-delay-is-tiny', 'phone-has-tbf', 'mast-delay-is-tiny', 'mast-has-tbf'],
     word: 'Right.',
     notYet: 'Not yet: the link does not behave as the table says.',
     hint(ok) {
       if (!ok['server-is-free']) return '<p>The server has a setting of tc now. Take it away: only the radio link should be bad.</p>';
       if (!ok['other-side-is-free']) return '<p>The mast has a setting at <code>eth1</code>. That is the link to the server, and it should stay good. Take the setting away. At which interface do the packets for the phone leave?</p>';
-      if (!ok['phone-has-netem'] && !ok['mast-has-netem']) return '<p>netem is at neither end of the radio link yet. Begin with the phone: what it sends leaves at <code>eth0</code>.</p>';
+      if (!ok['phone-has-netem'] && !ok['mast-has-netem'] && !ok['phone-has-tbf'] && !ok['mast-has-tbf']) return '<p>netem is at neither end of the radio link yet. Begin with the phone: what it sends leaves at <code>eth0</code>.</p>';
       return end(ok, 'phone', 1) || end(ok, 'mast', 4) || `<p>Both settings are right, but the pings did not show it. Choose <strong>Check</strong> once more. If that does not help, ${RESET}.</p>`;
     },
     answer: `<p>On the phone:</p>${block('tc qdisc replace dev eth0 root netem delay 40ms 10ms loss 1% rate 1mbit')}<p>On the mast:</p>${block('tc qdisc replace dev eth0 root netem delay 40ms 10ms loss 1% rate 4mbit')}<p>If something is set at <code>eth1</code> of the mast or on the server, choose <strong>Reset network</strong> first.</p>`,

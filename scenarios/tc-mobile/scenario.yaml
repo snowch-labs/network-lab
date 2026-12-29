@@ -137,13 +137,23 @@ checks:
     host: mast
     run: tc qdisc show dev eth0
     expect: {regex: "delay ([^ ]+ +)?[0-9.]+(us|ns)"}
-  phone-is-extra:
-    description: used to choose a hint - the phone has a setting that the task does not ask for
+  phone-nothing-extra:
+    description: the phone has no setting that the task does not ask for, such as a slot from part 2 (prints it)
+    host: phone
+    run: tc qdisc show dev eth0 | grep -oE '(slot|duplicate|corrupt|reorder|gap) [^ ]*' || true
+    expect: {stdout: ""}
+  phone-has-tbf:
+    description: used to choose a hint - the phone has a limit of tbf on eth0
     host: phone
     run: tc qdisc show dev eth0
-    expect: {regex: "(slot|duplicate|corrupt|reorder) "}
-  mast-is-extra:
-    description: used to choose a hint - the mast has a setting that the task does not ask for
+    expect: {regex: "qdisc tbf "}
+  mast-nothing-extra:
+    description: the mast has no setting that the task does not ask for, such as a slot from part 2 (prints it)
+    host: mast
+    run: tc qdisc show dev eth0 | grep -oE '(slot|duplicate|corrupt|reorder|gap) [^ ]*' || true
+    expect: {stdout: ""}
+  mast-has-tbf:
+    description: used to choose a hint - the mast has a limit of tbf on eth0
     host: mast
     run: tc qdisc show dev eth0
-    expect: {regex: "(slot|duplicate|corrupt|reorder) "}
+    expect: {regex: "qdisc tbf "}

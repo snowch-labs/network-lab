@@ -4,8 +4,8 @@ Written in the shared lesson form (read and guess, run it, what happened, fix on
 [chapter 11](ipv6.md). The networks are scenarios in the shared format, in `scenarios/tc-*`. Every
 command and output below was run in a real guest: see "What I verified".
 
-**Relies on:** ping, its lines and its statistics (1.2), ARP (2.3), reading a manual page (2.1), routers and which interface leads where (5.1, 5.2), a full-size packet (7.3), and from chapter 14 `ping -i SECONDS`, `tc qdisc show`, `tc qdisc del dev INTERFACE root`, `tc qdisc replace dev INTERFACE root netem loss PERCENT` and
-the words of the line that tc prints. iperf3 comes from chapter 15, and 25.2 says again in two sentences what its last line means. It relies on nothing of chapters 16 to 24.
+**Relies on:** ping, its lines and its statistics (1.2), ARP (2.3), reading a manual page (2.1), routers and which interface leads where (5.1, 5.2), a full-size packet (7.3), ports (12.2), and from chapter 14 `ping -i SECONDS`, `tc qdisc show`, `tc qdisc del dev INTERFACE root`, `tc qdisc replace dev INTERFACE root netem loss PERCENT` and
+the words of the line that tc prints (14.1), and sending again (14.2). iperf3 comes from chapter 15, and 25.2 says again in two sentences what its last line means. It relies on nothing of chapters 16 to 24.
 
 ## Summary
 
@@ -111,7 +111,7 @@ rtt min/avg/max/mdev = 486.300/520.048/532.275/17.091 ms
 > - *Sent* counts what has left since the setting was made, and *dropped* what was thrown away.
 > - *backlog* is the queue at this moment: 44 packets wait, with 64 KB together.
 >
-> **So half a second can be calculated.** A packet of the file has 1514 bytes, or 12,112 bits. The line needs about 12 milliseconds for it. For 44 of them, that is 528 milliseconds.
+> **So half a second can be calculated.** A full packet has 1500 bytes, and 14 more for the Ethernet header. That makes 1514 bytes, or 12,112 bits. The line needs about 12 milliseconds for it. For 44 of them, that is 528 milliseconds.
 >
 > **A longer queue does not make the line faster.** The file arrives at 1 Mbit per second, whether 5 packets wait or 500. The other packets on the line only come later. This is why a video call at home can break up while somebody sends photos. The usual name for it is *bufferbloat*.
 >
@@ -119,7 +119,7 @@ rtt min/avg/max/mdev = 486.300/520.048/532.275/17.091 ms
 >
 > Watch for: nothing is lost here, and no command reports a fault. A long queue shows only in the time that packets take.
 >
-> Remember: packets wait in front of the slowest place on their way. Who sends into a full queue waits for all that is in it.
+> Remember: packets wait in front of the slowest place on their way. A new packet waits for all that came before it.
 
 > **What do the other words mean?** (closed on the page)
 >
@@ -144,7 +144,7 @@ rtt min/avg/max/mdev = 486.300/520.048/532.275/17.091 ms
 >    tc -s qdisc show dev eth1
 >    ```
 >
-> 2. Let only 10 packets wait. The command sets the rate as well, so that the line stays what it is:
+> 2. Let only 10 packets wait. The command names the rate as well, because the line has to stay what it is:
 >
 >    ```sh
 >    tc qdisc replace dev eth1 root netem rate 1mbit limit 10
@@ -198,19 +198,20 @@ The tabs are desk, tablet, r1, r2 and server.
 
 | Check | Must |
 |---|---|
-| `full-queue-is-short`, `desk-waits-little` | pass. The first one takes 2 to 20 packets. For the second one, the fastest of ten pings counts, while the file loads |
+| `full-queue-is-short`, `desk-waits-little` | pass. The first one takes 2 to 10 packets. For the second one, the fastest of ten pings counts, while the file loads |
 | `line-down-is-as-fast`, `line-up-is-as-fast` | pass (they were right) |
-| `empty-queue-is-short`, `full-queue-is-too-short` | not needed to pass; they only choose a hint |
+| `empty-queue-is-short`, `full-queue-is-too-short`, `full-queue-was-changed` | not needed to pass; they only choose a hint |
 
 Hints:
 
 | Result | Hint |
 |---|---|
-| `line-down-is-as-fast` fails | On r2, `eth0` does not say *rate 2Mbit* any more. The line itself carries 2 Mbit per second, so this has to stay. Choose **Reset network**, or set it again, together with the limit. |
+| `line-down-is-as-fast` fails | On r2, `eth0` does not say *rate 2Mbit* any more. The line itself carries 2 Mbit per second, so this has to stay. Set it again, together with the limit, or choose **Reset network**. |
 | `line-up-is-as-fast` fails | The same for r1 and `eth1`. |
 | `full-queue-is-too-short` passes | On r2, there is almost no room left at `eth0`: a packet that has to wait is dropped. Let 10 packets wait. |
-| `full-queue-is-short` fails, `empty-queue-is-short` passes | You have changed the queue on r1. Was anything waiting in it? The file comes from the server. Which router sends it over the line? |
-| `full-queue-is-short` fails, first or second wrong check | Compare *backlog* at the two ends of the line: `eth1` on r1, and `eth0` on r2. At one of them it is 0. |
+| `full-queue-was-changed` passes | This is the right queue, and it is shorter now. But more than 10 packets can still wait at `eth0` of r2. |
+| `full-queue-is-short` fails, `empty-queue-is-short` passes, first or second wrong check | You have changed the queue on r1. Was anything waiting in it? The file comes from the server. Which router sends it over the line? |
+| `full-queue-is-short` fails, first or second wrong check | Compare *backlog* at the two ends of the line: `eth1` on r1, and `eth0` on r2. At one of them, hardly anything waits. |
 | `full-queue-is-short` fails, later wrong checks | The file goes from the server over r2 to the shop. So its packets wait on r2, at `eth0`. Set the limit there to 10. |
 | Any other result | The queue is short now, but the pings are still late or get lost. Wait a few seconds and choose **Check** again. If that does not help, choose **Reset network**. |
 
@@ -249,13 +250,13 @@ Picture: yes. It marks `eth0` of the pc with *limit: 0.5 Mbit per second*.
 
 Text before the choices:
 
-> Somebody has limited the pc to 0.5 Mbit per second. This command on the pc did it. The word `tbf` is explained after the run:
+> Somebody has set a limit of 0.5 Mbit per second at `eth0` of the pc, with this command. The word `tbf` is explained after the run:
 >
 > ```sh
 > tc qdisc replace dev eth0 root tbf rate 500kbit burst 10kb latency 100ms
 > ```
 >
-> Now iperf3 measures for 3 seconds how fast data comes from the server to the pc. With `-R`, the server is the one that sends.
+> Now iperf3 measures for 3 seconds how fast data comes from the server to the pc. After `-c` stands the host to measure with, where a second iperf3 waits. With `-R`, that host is the one that sends.
 
 The command, on the pc:
 
@@ -306,16 +307,16 @@ iperf Done.
 >
 > **What the command says:**
 >
-> - `tbf` is short for *token bucket filter*. Think of a bucket into which tokens fall at a steady rate, one for each byte. A packet may leave when there are enough tokens for its size.
-> - `rate 500kbit` is how fast the tokens come: 500,000 bits per second.
-> - `burst 10kb` is the size of the bucket. After a pause it is full, and then 10 KB may leave at once. A packet that is larger than the bucket never leaves, so it should hold a few packets.
-> - `latency 100ms` is how long a packet may wait for its tokens. Those that would have to wait longer are dropped. So the queue stays short, unlike the one in 25.1.
+> - The word `tbf` is short for *token bucket filter*. Think of a bucket into which tokens fall at a steady rate, one for each byte. A packet may leave when there are enough tokens for its size.
+> - The part `rate 500kbit` is how fast the tokens come: 500,000 bits per second.
+> - The part `burst 10kb` is the size of the bucket. After a pause it is full, and then 10 KB may leave at once. A packet that is larger than the bucket never leaves, so it should hold a few packets.
+> - The part `latency 100ms` is how long a packet may wait for its tokens. Those that would have to wait longer are dropped. So the queue stays short, unlike the one in 25.1.
 >
 > **Why not netem, as in 25.1?** It has a rate too, but it is made to play a bad line. For a limit that somebody really wants, people take *tbf* or one of its relatives.
 >
 > Watch for: in tc, `mbit` means megabits, but `mbps` means mega*bytes* per second. That is eight times as much.
 >
-> Remember: a limit holds for the packets that leave an interface. Set it where the packets that you mean go out.
+> Remember: a limit holds for the packets that leave an interface. Set it at the interface where those packets leave.
 
 > **What do the other words mean?** (closed on the page)
 >
@@ -366,7 +367,7 @@ guest ──── cafe ──── r1 ──── net ──── server
 
 Picture: yes, with the names of both interfaces of r1. It does not mark the limit.
 
-> In a café, somebody has set a limit on r1, so that no guest takes the whole line when loading a film. It does not work: the guest still loads as fast as before.
+> In a café, somebody has set a limit on r1, so that the guests together leave room on the line for others. It does not work: a guest who loads a film still loads as fast as before.
 >
 > **Should work:** the guest loads at most 2 Mbit per second, and there is no limit on what the guest sends.
 >
@@ -410,7 +411,7 @@ Hints:
 
 | Result | Hint |
 |---|---|
-| `hosts-are-free` or `server-is-free` fails | The guest (the server) has a setting of tc now, and at first it had none. Take it away there. The limit belongs on r1, for all guests. |
+| `hosts-are-free` or `server-is-free` fails | The guest (the server) has a setting of tc now, and at first it had none. Take it away there. The limit belongs on r1, for all guests together. |
 | `downloads-are-limited` fails, `eth0-has-another-rate` passes | On r1, `eth0` has a limit now, but not one of 2 Mbit per second. Look at *rate* in the line that tc prints. In tc, `mbit` means megabits, and `mbps` is eight times as much. |
 | `downloads-are-limited` and `uploads-are-free` fail, first or second wrong check | On r1, the limit is at `eth1`. Which packets leave r1 there: those that the guest loads, or those that the guest sends? |
 | `downloads-are-limited` fails, `uploads-are-free` passes, first or second wrong check | There is no limit at `eth1` any more, so the guest sends freely. What the guest loads has no limit yet. At which interface does it leave r1? |
@@ -515,13 +516,13 @@ PING 10.0.4.20 (10.0.4.20) 56(84) bytes of data.
 rtt min/avg/max/mdev = 220.801/319.511/399.800/52.063 ms, pipe 2
 ```
 
-> **Your times are others,** because chance decides. They lie between 200 and 400 ms, and each time in between is as likely as the next one. On a slow phone, a few milliseconds come on top.
+> **Your times are different.** Chance decides them. They lie between 200 and 400 ms, and each time in between is as likely as the next one. On a slow phone, a few milliseconds come on top.
 >
-> **Delay and jitter in one line:** from 300 − 100 to 300 + 100. In `man tc-netem` this is written as 300 ms ± 100 ms.
+> **Delay and jitter in one line.** The times go from 300 − 100 to 300 + 100 ms. If the jitter is larger than the delay, the lowest would be below 0: such a packet leaves at once. The manual page says something else about two things here: that times in the middle come more often, and that a number without a unit is in ms. What you see is what Linux does.
 >
 > **Only once.** netem holds the ping when it leaves the pc. The reply leaves the server at once. For a line that is slow both ways, both ends need a setting, as with the loss in 14.1.
 >
-> **One command can hold everything** that makes a line bad, in any order. Only the jitter has to come straight after the delay:
+> **One command can hold it all.** Delay, loss and rate can stand in any order. Only the jitter has to come straight after the delay:
 >
 > ```sh
 > tc qdisc replace dev eth0 root netem delay 300ms 100ms loss 20%
@@ -529,7 +530,7 @@ rtt min/avg/max/mdev = 220.801/319.511/399.800/52.063 ms, pipe 2
 >
 > The word `rate` from 25.1 can stand there too. When you set netem again, name everything that you want. A delay or a loss that you leave out is gone. A rate stays until you take the setting away with `tc qdisc del`.
 >
-> **Who needs this?** Everybody who writes programs for bad lines. On a good one, a program that waits badly looks fine.
+> **Who needs this?** Everybody who writes programs for bad lines. On a good line, nobody notices that a program cannot cope with waiting.
 >
 > Watch for: a number without *ms*. Then tc takes it as millionths of a second, and you notice no delay at all. It prints *us* for them.
 >
@@ -551,6 +552,8 @@ rtt min/avg/max/mdev = 220.801/319.511/399.800/52.063 ms, pipe 2
 >    ```sh
 >    ping -c 15 -i 0.02 10.0.4.20
 >    ```
+>
+>    A packet with a short wait passes one with a long wait.
 >
 > 2. Take the jitter away, and ping again:
 >
@@ -617,20 +620,21 @@ The tabs are tester, r1 and server.
 |---|---|
 | `delay-is-right`, `jitter-is-right`, `no-ping-is-too-fast` | pass. The first two add up what stands at both interfaces of r1, so a half at each is right as well. The third one sends ten pings, and none may be back in less than 95 ms |
 | `nothing-is-lost`, `hosts-are-as-before`, `server-is-as-before` | pass (they were right) |
-| `delay-is-tiny`, `there-is-a-delay` | not needed to pass; they only choose a hint |
+| `delay-is-tiny`, `there-is-a-delay`, `both-sides-have-a-delay` | not needed to pass; they only choose a hint |
 
 Hints:
 
 | Result | Hint |
 |---|---|
 | `hosts-are-as-before` or `server-is-as-before` fails | The tester (the server) has a setting of tc now, and at first it had none. Take it away there. Only r1 plays the bad line. |
-| `nothing-is-lost` fails | r1 does more now than hold packets back: `tc qdisc show` also has a loss or a rate. Take the setting away, and set only the delay and the jitter. |
+| `nothing-is-lost` fails | r1 does more now than hold packets back: tc also shows a loss, a rate or another setting there. Take the setting away, and set only the delay and the jitter. |
 | `there-is-a-delay` fails | r1 holds nothing back any more, so every ping is fast. Set a delay and a jitter at one of its interfaces. |
 | `delay-is-tiny` passes | On r1, tc prints *us* in the line with the delay. These are millionths of a second. Write *ms* straight after both numbers. |
-| `delay-is-right` fails, `jitter-is-right` passes | The jitter is right: 50 ms to each side. But the delay is not. Which time is in the middle between 100 and 200? If both interfaces of r1 have a setting, their times add up. |
+| `both-sides-have-a-delay` passes, and the delay or the jitter is wrong | Both interfaces of r1 have a setting now. Each ping passes both, on the way there and back, so their times add up. Take one of the two away. |
+| `delay-is-right` fails, `jitter-is-right` passes | The jitter is right: 50 ms to each side. But the delay is not. Which time is in the middle between 100 and 200? |
 | `delay-is-right` passes, `jitter-is-right` fails | The delay is right: 150 ms is the middle. But the jitter is not. How far is it from there to 100, and to 200? |
 | Both fail, first or second wrong check | The first number is not the shortest time, and the second one is not the longest. The first is the middle of all times. The second says how far they go from there to each side. |
-| Both fail, later wrong checks | The middle between 100 and 200 ms is 150 ms. From there it is 50 ms to each side. Set these two at `eth1`. If `eth0` of r1 has a setting too, take it away. |
+| Both fail, later wrong checks | The middle between 100 and 200 ms is 150 ms. From there it is 50 ms to each side. Set these two at `eth1`. |
 | Any other result | The setting is right, but the pings did not show it. Choose **Check** once more. If that does not help, choose **Reset network**. |
 
 Done: "Lesson 25.3 done. Every ping takes between 100 and 200 ms now."
@@ -689,10 +693,10 @@ The terminal has the tabs phone, mast and server. The task has two parts.
 
 | Check | Must |
 |---|---|
-| `phone-has-netem`, `phone-rate`, `phone-delay`, `phone-jitter`, `phone-loss`, and the same five for the mast | pass |
+| `phone-has-netem`, `phone-rate`, `phone-delay`, `phone-jitter`, `phone-loss`, `phone-nothing-extra`, and the same six for the mast | pass |
 | `other-side-is-free`, `server-is-free` | pass (they were right) |
 | `ping-times-fit` | pass: of ten pings some come back, and none in less than 58 ms |
-| `phone-delay-is-tiny`, `phone-is-extra`, `mast-delay-is-tiny`, `mast-is-extra` | not needed to pass; they only choose a hint |
+| `phone-delay-is-tiny`, `phone-has-tbf`, `mast-delay-is-tiny`, `mast-has-tbf` | not needed to pass; they only choose a hint |
 
 Hints. The rows with HOST go through the phone first, all of them, and then through the mast:
 
@@ -700,15 +704,16 @@ Hints. The rows with HOST go through the phone first, all of them, and then thro
 |---|---|
 | `server-is-free` fails | The server has a setting of tc now. Take it away: only the radio link should be bad. |
 | `other-side-is-free` fails | The mast has a setting at `eth1`. That is the link to the server, and it should stay good. Take the setting away. At which interface do the packets for the phone leave? |
-| `phone-has-netem` and `mast-has-netem` fail | netem is at neither end of the radio link yet. Begin with the phone: what it sends leaves at `eth0`. |
+| `phone-has-netem` and `mast-has-netem` fail, and no tbf is there | netem is at neither end of the radio link yet. Begin with the phone: what it sends leaves at `eth0`. |
+| `HOST-has-tbf` passes | At `eth0` of HOST, tc shows *tbf*. It only limits the rate, and an interface has one such setting at a time. netem can do the rate too, in the same command as the delay and the loss. |
 | `HOST-has-netem` fails | There is no netem at `eth0` of HOST yet. So what HOST sends over the radio link goes as over a cable. |
-| `HOST-is-extra` passes | At `eth0` of HOST, tc shows a setting that the table does not ask for. Take the whole setting away, and set it again. |
+| `HOST-nothing-extra` fails | At `eth0` of HOST, tc shows a setting that the table does not ask for. A new command does not always remove it. Take the whole setting away, and set it again. |
 | `HOST-delay-is-tiny` passes | At `eth0` of HOST, tc prints *us*. These are millionths of a second. Write *ms* straight after both numbers. |
 | `HOST-delay` fails | The delay of HOST is not right yet. Which time is in the middle between 30 and 50 ms? |
 | `HOST-jitter` fails | The delay of HOST is right. The jitter is not: how far is it from the middle to 30, and to 50 ms? |
 | `HOST-loss` fails | HOST does not lose 1 % yet. Name the loss in the same command as the delay. |
-| `HOST-rate` fails | HOST should send at most 1 Mbit (4 Mbit) per second. Look at *rate* in the line that tc prints. In tc, `mbit` means megabits. |
-| Any other result | Both settings are right, but the pings did not show it. Choose **Check** once more. |
+| `HOST-rate` fails | HOST should send at most 1 Mbit (4 Mbit) per second. Does the line that tc prints for `eth0` have a *rate*, and is it the right one? In tc, `mbit` means megabits. |
+| Any other result | Both settings are right, but the pings did not show it. Choose **Check** once more. If that does not help, choose **Reset network**. |
 
 Passed: "Right. Part 1 is done. The link is slow, late and loses packets, in both directions."
 
@@ -790,4 +795,30 @@ The course has these pages already. In 25.1 the panel does not say that packets 
 
 ## What I verified
 
-@@VERIFIED@@
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), on the site's own machine, with the scenarios compiled by
+`course-and-lab-shared/platform/scenario`. This runs every command below and compares the result:
+
+```sh
+node bench/first-network.mjs --steps ./traffic-control-steps.mjs
+```
+
+Each step that says what it expects gave it. Each section had a guest of its own. The outputs quoted in the lessons come from these runs or an earlier one of the same commands in the same guest. Times, rates, counts and the numbers after *netem* and *tbf* change from run to run.
+
+**The example is not the answer (issue #20).** For 25.1 to 25.3, the steps file runs the example's commands and the Try it commands on the network to fix, and then the checks. The network was still broken each time.
+
+- **25.1** The pings take half a second, and a few milliseconds when the laptop stops. The queue on the router stays at 43 to 45 packets. Accepted: a limit of 10, also without naming the rate, which stays. Refused: a limit of 20; the short queue on r1 only; the setting taken away, which takes the rate with it; a limit of 1; the command of Try it, which changes the rate.
+- **25.2** The pc loads many times faster than its limit and sends at about 0.5 Mbit per second. With a limit on the server, it loads at that rate too. `mbps` gives eight times as much, and with a bucket of 1 KB small pings pass and large ones do not. Accepted: the two commands of the answer; netem with the rate. Refused: only one of them; the limit at both interfaces; another rate; the limit on the server or on the guest.
+- **25.3** The times are between 200 and 400 ms, pings that are sent quickly come back in another order, and a setting without *ms* counts in millionths of a second. A new setting without a delay or a loss drops the old one, and keeps the old rate. Accepted: the answer; the same at `eth0` of r1; half of it at each interface. Refused: the answer at one interface with the old setting left at the other; only the delay or only the jitter right; numbers without *ms*; no setting at all.
+- **Task** Accepted: the commands of the answer, with their parts in another order. Refused: one end only; the mast's setting at `eth1`; numbers without *ms*; tbf in place of netem; the right command while the `slot` of part 2 is still set, because it stays. With `slot 500ms` the replies come in groups.
+
+**On a slow device.** With the browser at a quarter of its speed (Chromium's CPU throttling) and other guests running beside it, the pings of 25.1 took 477 to 533 ms and those of 25.3 were between 200 and 420 ms. In 25.2 the limited direction measured 0.45 Mbit per second, and the other one 12, or 3 with more guests beside it. At that speed a network needs a minute or more to be built, as those of the other chapters do.
+
+**The manual page.** tc-netem(8) says of `slot`: "defer delivering accumulated packets to within a slot", and that it "can provide a crude approximation of bursty MACs such as DOCSIS, WiFi, and LTE".
+
+**The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above.
+
+**Not verified**
+
+- The links to manpages.debian.org: this session's network does not allow that host.
+- What a real network card does, and what a video call at home does during an upload, are common knowledge, and were not run here. The guest's own default for a new interface is `fq_codel`.
+- Nothing was run on a real phone. No learner has tried the text.

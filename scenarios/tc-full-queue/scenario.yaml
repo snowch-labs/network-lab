@@ -93,10 +93,10 @@ checks:
     timeout: 60
     expect: {stdout: "soon"}
   full-queue-is-short:
-    description: at most 20 packets, and at least 2, can wait on r2 at eth0
+    description: at most 10 packets, and at least 2, can wait on r2 at eth0
     host: r2
     run: |-
-      tc qdisc show dev eth0 | awk '{for (i = 1; i < NF; i++) if ($i == "limit" && $(i+1) >= 2 && $(i+1) <= 20) print "short"}'
+      tc qdisc show dev eth0 | awk '{for (i = 1; i < NF; i++) if ($i == "limit" && $(i+1) >= 2 && $(i+1) <= 10) print "short"}'
     expect: {stdout: "short"}
   line-down-is-as-fast:
     description: r2 still sends 2 Mbit per second over the line
@@ -120,3 +120,9 @@ checks:
     run: |-
       tc qdisc show dev eth0 | awk '{for (i = 1; i < NF; i++) if ($i == "limit" && $(i+1) < 2) print "none"}'
     expect: {stdout: "none"}
+  full-queue-was-changed:
+    description: used to choose a hint - r2 at eth0 has a shorter queue than at first, but still more than 10
+    host: r2
+    run: |-
+      tc qdisc show dev eth0 | awk '{for (i = 1; i < NF; i++) if ($i == "limit" && $(i+1) > 10 && $(i+1) < 1000) print "shorter"}'
+    expect: {stdout: "shorter"}
