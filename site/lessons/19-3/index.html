@@ -88,7 +88,7 @@ default bgp_local_pref 200;</pre><p>The last line gives every route from this ne
 <p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
 <ol>
 <li>On the server, trace the way to the pc. Do these packets pass r3 too?<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.0.1.10</pre></li>
-<li>On r1, make the number of r3 the lowest, and let BIRD read the file:<pre class="code-block code-form">sed -i s/200/20/ /etc/bird/r3.conf</pre><pre class="code-block code-form">birdc configure</pre><p>BIRD says <em>Reconfiguration in progress</em>: it ends the session with r3, and starts it again with the new number.</p></li>
+<li>On r1, make the number of r3 the lowest, and let BIRD read the file:<pre class="code-block code-form">sed -i s/200/20/ /etc/bird/r3.conf</pre><pre class="code-block code-form">birdc configure</pre><p>BIRD says <em>Reconfiguration in progress</em>: it ends the session with r3, and starts it again with the new number. If you trace too early, a line can end with <em>!N</em>: this router has no route yet, and says <em>Destination Net Unreachable</em>.</p></li>
 <li>Count to five. Which of the three ways do the packets of the pc take now?<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.0.4.10</pre></li>
 </ol>
 <div class="step-slot" data-slot="why"></div>
@@ -111,7 +111,7 @@ default bgp_local_pref 200;</pre><p>The last line gives every route from this ne
 <ol class="step-how">
 <li>On the pc, trace the way:<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.7.4.10</pre></li>
 <li>On r1, look at both ways, and find the number of each:<pre class="code-block code-form">birdc show route for 10.7.4.10 all</pre></li>
-<li>On r1, mend what is not as planned. NAME is the neighbour:<pre class="code-block code-form">cat /etc/bird/NAME.conf</pre><pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/NAME.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+<li>On r1, mend what is not as planned. NAME is the neighbour:<pre class="code-block code-form">cat /etc/bird/NAME.conf</pre><pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/NAME.conf</pre><pre class="code-block code-form">birdc configure</pre><p>Count to five before you trace again. A session with a new number starts afresh.</p></li>
 </ol>
 <p>Then choose <strong>Check</strong>.</p>
 <div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>

@@ -10,7 +10,7 @@ mountLesson({
   example: {
     network: ['bgp-far-network', 'the network of the example'], hosts: ['r1', 'r2', 'r3', 'r4', 'pc', 'server'], host: 'r1',
     command: 'birdc show route for 10.0.4.10 all',
-    ran: /BGP\.as_path: 65002 65003 65004\n/, wide: true,
+    ran: /BGP\.as_path: 65002 65003 65004\n/,
     chips: ['birdc show route for 10.0.4.10 all', 'birdc show route for 10.0.1.10 all', 'cat /etc/bird/r1.conf', 'traceroute -n -q 1 -w 1 10.0.4.10', 'birdc show protocols'],
   },
   fix: {

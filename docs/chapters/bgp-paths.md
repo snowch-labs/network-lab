@@ -19,7 +19,7 @@ Chapters 12 to 16 are not needed.
 
 Commands this chapter teaches, in order: `birdc show route for ADDRESS all` (19.1).
 New words: **AS path** (19.1), **local preference** (19.3). In the file for BIRD: `default bgp_local_pref` (19.3). A router with several neighbours has a short file for each, with the name of this neighbour: `/etc/bird/r2.conf` (19.1).
-New in the output: `Type: BGP univ`, `BGP.origin: IGP`, `BGP.as_path`, `BGP.next_hop` and `BGP.local_pref` (19.1), *Network not found* (19.1), a second way without `*` (19.2). The option of the task's manual question is `-A` of `traceroute`.
+New in the output: *!N* in a trace (19.3), `Type: BGP univ`, `BGP.origin: IGP`, `BGP.as_path`, `BGP.next_hop` and `BGP.local_pref` (19.1), *Network not found* (19.1), a second way without `*` (19.2). The option of the task's manual question is `-A` of `traceroute`.
 
 Each lesson's idea in one sentence:
 
@@ -570,7 +570,7 @@ traceroute to 10.0.4.10 (10.0.4.10), 30 hops max, 60 byte packets
 >    birdc configure
 >    ```
 >
->    BIRD says *Reconfiguration in progress*: it ends the session with r3, and starts it again with the new number.
+>    BIRD says *Reconfiguration in progress*: it ends the session with r3, and starts it again with the new number. If you trace too early, a line can end with *!N*: this router has no route yet, and says *Destination Net Unreachable*.
 >
 > 3. Count to five. Which of the three ways do the packets of the pc take now?
 >
@@ -617,6 +617,8 @@ pc ──── r1         r4 ──── server
 >    sed -i s/OLD/NEW/ /etc/bird/NAME.conf
 >    birdc configure
 >    ```
+>
+>    Count to five before you trace again. A session with a new number starts afresh.
 >
 > Then choose **Check**.
 
@@ -699,7 +701,7 @@ The terminal starts on the pc. The task has two parts.
 > traceroute -n -q 1 -w 1 10.7.1.10
 > ```
 >
-> The first one is for the pc, and the second one for the server.
+> The first one is for the pc, and the second one for the server. After a change, count to ten before you trace again.
 >
 > Where to look: the AS path and the files are in 19.1, several ways to one server are in 19.2, and the number for a neighbour is in 19.3. If you want to begin again, choose **Reset network**.
 
