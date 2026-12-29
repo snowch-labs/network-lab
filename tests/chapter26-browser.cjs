@@ -281,6 +281,50 @@ async function saveAndReset(browser, log) {
   await context.close();
 }
 
+// Both programs saved at the same moment: each host has the text of its own field. And a Save or a Reset network that
+// breaks off leaves the page usable.
+async function saveBoth(browser, log) {
+  const context = await browser.newContext({serviceWorkers: 'block'}), page = await context.newPage();
+  page.on('dialog', dialog => dialog.accept());
+  await page.route('**/lab.mjs*', async route => {
+    const answer = await route.fetch(), text = await answer.text(), start = 'async function build(network) {';
+    if (!text.includes(start)) throw new Error('lab.mjs has no build() to break off');
+    await route.fulfill({response: answer, body: text.replace(start, start + " if (window.breakOff) throw new Error('timeout');")});
+  });
+  await page.goto(BASE + 'lessons/26-task/');
+  await page.waitForFunction(() => /running: the network for your programs/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: 4 * MINUTE});
+  const files = {server: '/srv/answer.c', pc: '/srv/ask.c'}, texts = {}, box = host => page.locator(`[data-file="${files[host]}"]`);
+  for (const host in files) {
+    // Of several pieces, and not of the same number.
+    texts[host] = `/* ${`the program of ${host} `.repeat(host === 'pc' ? 150 : 250)}*/\n` + await box(host).locator('textarea').inputValue();
+    await box(host).locator('textarea').fill(texts[host]);
+  }
+  await page.evaluate(() => { for (const button of document.querySelectorAll('[data-save]')) button.click(); });
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-said]')].every(said => /^Saved on/.test(said.textContent)), null, {timeout: 2 * MINUTE});
+  for (const host in files) {
+    await page.click(`#term-fix .term-tabs button[data-host=${host}]`);
+    await page.fill('#term-fix input', `cat ${files[host]}`);
+    await page.press('#term-fix input', 'Enter');
+    await page.waitForFunction(() => /\n\}\n$/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: MINUTE});
+    if (await page.textContent('#term-fix .term-out') !== `${host}# cat ${files[host]}\n${texts[host]}`) throw new Error(`with both programs saved at once, ${files[host]} on ${host} is not what its field shows`);
+  }
+  log.push('  ok both programs saved at once: each host has its own');
+  const rebuilt = () => page.waitForFunction(() => /^The network (was rebuilt|could not be built)/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 2 * MINUTE});
+  await page.evaluate(() => { window.breakOff = true; });
+  await box('pc').locator('textarea').fill(texts.pc + '\n');
+  await box('pc').locator('[data-save]').click();
+  await page.waitForFunction(() => /could not be saved/.test(document.querySelector('[data-file="/srv/ask.c"] [data-said]').textContent), null, {timeout: MINUTE});
+  await page.click('[data-reset-network]');
+  await rebuilt();
+  if (await box('pc').locator('textarea').inputValue() !== texts.pc + '\n') throw new Error('a Reset network that broke off took the text away');
+  await page.evaluate(() => { window.breakOff = false; });
+  await page.click('[data-reset-network]');
+  await page.waitForFunction(() => /^The network was rebuilt/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 2 * MINUTE});
+  if (await box('pc').locator('[data-save]').isDisabled()) throw new Error('Save stays off');
+  log.push('  ok after a Save and a Reset network that broke off, the text is still there, and both work again');
+  await context.close();
+}
+
 // After the chapters before it the course goes on with 26.1.
 async function onward(browser, log) {
   const context = await browser.newContext(), page = await context.newPage();
@@ -304,7 +348,7 @@ async function onward(browser, log) {
   for (const label of runs.length ? runs : ['390-light', '1200-dark']) {
     const [width, theme] = label.split('-'), log = [label];
     const context = await browser.newContext({viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme});
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(browser, log), () => onward(browser, log), () => otherWay(browser, log), () => saveAndReset(browser, log)])];
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(browser, log), () => onward(browser, log), () => otherWay(browser, log), () => saveAndReset(browser, log), () => saveBoth(browser, log)])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });
