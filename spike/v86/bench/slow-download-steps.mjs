@@ -72,7 +72,8 @@ export const sections = {
     sh(...UP4), write("pc", "/etc/load/window", "100000"), relay("100000", "r1"),
     check(4, "film-arrives", "from-is-r2", "pc-has-room", "r2-has-a-number", "r2-is-as-at-first", "r1-has-more", "pc-has-more"),
     relay("50000"), check(4, "film-arrives", "from-is-r2", "pc-has-room", "r2-has-a-number", "r1-has-more", "pc-has-more"),
-    relay("many"), check(4, "from-is-r2", "pc-has-room", "r1-has-more", "pc-has-more"),
+    // The download that runs keeps its old window, so wait until it has ended.
+    relay("many"), ["sleep 14"], check(4, "from-is-r2", "pc-has-room", "r1-has-more", "pc-has-more"),
     ["on r2 'echo 1000000 >> /etc/relay/window'"], done(4, "r2-has-a-number", "r2-is-large-enough", "r1-has-more", "pc-has-more"),
     write("pc", "/etc/load/window", "5000"), check(4, "r2-uses-the-window", "film-arrives", "from-is-r2", "r2-has-a-number", "r2-is-large-enough", "r1-has-more"), write("pc", "/etc/load/window", "20000"),
     // Straight from the server again: the window of r2 does not count then.
