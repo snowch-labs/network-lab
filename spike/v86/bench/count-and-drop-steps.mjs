@@ -53,7 +53,8 @@ const add = (port, more = "") => [`on server bpftool map update name closed key 
 export const before = [[`lab-up ${S}`, `LAB-UP ${S}`], ["on server 'mkdir /run/first && cp /srv/*.c /run/first/'", /^$/]];
 export const sections = {
   "1 count": [
-    ["on server ls /srv", /^count\.c\ndrop\.c\npacket\.h$/], ["on server 'grep -lE \"ntohs|161|69\" /srv/*'", /^$/], VISIT, check(1, {...off(UDP, TCP), ...on("count-compiles", "count-is-taken")}),
+    // The programs of chapters 30 and 31 are in /srv too: they come with bpftool.
+    ["on server ls /srv/list.c /srv/rules.sh 2>&1", /^ls: [^\n]*list\.c[^\n]*No such file or directory\nls: [^\n]*rules\.sh[^\n]*No such file or directory$/], ["on server 'grep -lE \"ntohs|161|69\" /srv/count.c /srv/drop.c /srv/packet.h'", /^$/], ["on server 'grep -lwE \"161|69\" /srv/*.c'", /^$/], VISIT, check(1, {...off(UDP, TCP), ...on("count-compiles", "count-is-taken")}),
     // As it is: everything in one entry.
     make("count"), load("count"), check(1, {...off(UDP, TCP), ...on(ONE, PORTS), ...LOADED("count")}),
     ...use("count", [L1, "port = bpf_ntohs(udp->dest);"]), check(1, {...on(PORTS), ...LOADED("count")}),

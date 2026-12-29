@@ -540,7 +540,7 @@ The page puts two files into the running machine: `site/bpf-tools/` of chapters 
 ## What I verified
 
 In the course's own machine (Debian 12, kernel 6.1.0-59-686, 32-bit, 128 MB, under v86 in headless Chromium), with `site/bpf-tools/` and `site/bpf-cc/` put in as the page does it. This runs
-one section, and without a name all sixteen, with 265 expectations. Each of them held:
+one section, and without a name all sixteen, with 266 expectations. Each of them held:
 
 ```sh
 node bench/first-network.mjs --steps ./count-and-drop-steps.mjs "2 drop"
