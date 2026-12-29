@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Project: build a container network by hand · Part 5 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=7e9ebe86603a">
+<link rel="stylesheet" href="../../shell/app-status.css?v=7e9ebe86603a">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=7e9ebe86603a">
+<link rel="stylesheet" href="../../network-lab.css?v=7e9ebe86603a">
+<script src="../../theme.js?v=7e9ebe86603a"></script>
+<script src="../../lessons/machine/libv86.js?v=7e9ebe86603a"></script>
+<script type="module" src="project-steps.mjs?v=7e9ebe86603a"></script>
+<script type="module" src="../../app.mjs?v=7e9ebe86603a"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 5: Inside Linux networking</span></p>
+<article id="part-project" class="lab-lesson" data-lesson="part-5-project">
+<h1 aria-describedby="lesson-place">Project: build a container network by hand</h1>
+<div class="intro">
+<p>A program such as Docker runs programs in <strong>containers</strong>. For the network, a container is a namespace with a cable. In this project you build by hand what Docker builds for you: three containers on one host, with a way out and a port for visitors. After each step, the page says what Docker does there.</p>
+<p>You need what chapters 5, 8 to 10, 12, 13 and 22 taught, and one thing from the manual. You choose the commands yourself. There are five steps, all on the same network, and the page checks each one. The project is optional.</p>
+<p>The page remembers your step. The network itself lives in this tab only. When you come back later, the page builds it again as it is at the start of your step. It then uses names and addresses of its own, so look at them first.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form">
+<ol class="steps project-steps">
+<li class="step" data-step="1">
+<h2 class="step-title" id="step-1">One container</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The plan. What you build has dashed lines</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 312" role="img" aria-label="The plan. box holds a namespace, web, and a switch, with a cable between them. box itself is on the switch with 172.18.0.1. All of this is still to build. eth1 of box, 192.0.2.10, leads to the laptop, 192.0.2.50."><rect class="net-switch" x="6" y="6" width="360" height="194" rx="12"/><text class="net-name" x="22" y="30">box</text><line class="net-wire net-unknown" x1="118" y1="94" x2="196" y2="94"/><rect class="net-box net-unknown" x="22" y="74" width="96" height="40" rx="8"/><text class="net-name" x="70" y="100" text-anchor="middle">web</text><rect class="net-switch net-unknown" x="196" y="44" width="76" height="100" rx="14"/><text class="net-label" x="234" y="98" text-anchor="middle">switch</text><text class="net-addr" x="354" y="166" text-anchor="end">172.18.0.1 on the switch</text><text class="net-label" x="176" y="190" text-anchor="end">eth1</text><line class="net-wire" x1="186" y1="200" x2="186" y2="244"/><text class="net-addr" x="198" y="218">192.0.2.10</text><rect class="net-box" x="130" y="244" width="112" height="40" rx="8"/><text class="net-name" x="186" y="270" text-anchor="middle">laptop</text><text class="net-addr" x="186" y="302" text-anchor="middle">192.0.2.50</text></svg>
+</figure>
+<p>The host box has a cable to a laptop, and nothing else. Build the first container on it.</p>
+<ul><li>The container is a namespace with the name web. It has a cable to a switch on box.</li><li>The containers get a network of their own, 172.18.0.0/24.</li><li>box is on this network too, as 172.18.0.1. It will be the router of the containers.</li><li>web gets any other address of this network that a host can have.</li></ul>
+<p>The names of the switch and of the cable's ends are yours to choose. Do not use a single letter: <code>ip</code> takes some of them for words of its own. Leave <code>eth1</code> as it is. It is the cable to the laptop.</p>
+<p><strong>Done when:</strong> in web, 172.18.0.1 and 127.0.0.1 reply to ping.</p>
+<p>You need the laptop from step 3 on.</p>
+<details class="step-more"><summary>Hint 1</summary><p>Making a namespace and a cable is in lessons <a href="../../lessons/22-1/">22.1</a> and <a href="../../lessons/22-2/">22.2</a>, and the switch in <a href="../../lessons/22-3/">22.3</a>. <a href="../../lessons/22-4/">Lesson 22.4</a> has the short forms.</p></details><details class="step-more"><summary>Hint 2</summary><p>A switch is also an interface of the host that it is on. <a href="../../lessons/22-3/">Lesson 22.3</a> shows how the host joins the network of its switch.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Make a switch, turn it on, and give it the address of box.</li><li>Make the namespace web, and turn its loopback on.</li><li>Make a cable with one end in web. Put the other end into the switch.</li><li>Give the end in web its address, with the prefix of the network.</li><li>Turn on both ends.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="2">
+<h2 class="step-title" id="step-2">Two more, and a name</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The plan: three containers on your switch</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 372" role="img" aria-label="The plan. web, db and mail each have a cable to a switch inside box. box is on the switch with 172.18.0.1. eth1 of box, 192.0.2.10, leads to the laptop, 192.0.2.50."><rect class="net-switch" x="6" y="6" width="360" height="254" rx="12"/><text class="net-name" x="22" y="30">box</text><line class="net-wire" x1="118" y1="64" x2="196" y2="64"/><rect class="net-box" x="22" y="44" width="96" height="40" rx="8"/><text class="net-name" x="70" y="70" text-anchor="middle">web</text><line class="net-wire" x1="118" y1="124" x2="196" y2="124"/><rect class="net-box" x="22" y="104" width="96" height="40" rx="8"/><text class="net-name" x="70" y="130" text-anchor="middle">db</text><line class="net-wire" x1="118" y1="184" x2="196" y2="184"/><rect class="net-box" x="22" y="164" width="96" height="40" rx="8"/><text class="net-name" x="70" y="190" text-anchor="middle">mail</text><rect class="net-switch" x="196" y="44" width="76" height="160" rx="14"/><text class="net-label" x="234" y="128" text-anchor="middle">switch</text><text class="net-addr" x="354" y="226" text-anchor="end">172.18.0.1 on the switch</text><text class="net-label" x="176" y="250" text-anchor="end">eth1</text><line class="net-wire" x1="186" y1="260" x2="186" y2="304"/><text class="net-addr" x="198" y="278">192.0.2.10</text><rect class="net-box" x="130" y="304" width="112" height="40" rx="8"/><text class="net-name" x="186" y="330" text-anchor="middle">laptop</text><text class="net-addr" x="186" y="362" text-anchor="middle">192.0.2.50</text></svg>
+</figure>
+<p>Two more containers come to the same switch: db, for a database, and mail. Each gets a free address of the network.</p>
+<p>Nobody types the same lines for every container. So there is a small program on box now. It takes a name, an address and the name of your switch:</p>
+<pre class="code-block code-form">sh /lab/run.sh NAME ADDRESS SWITCH</pre>
+<p>In the file, <code>$1</code> stands for the first word after the name of the file, <code>$2</code> for the second one, and <code>$3</code> for the third. You can read it with <em>cat</em>. You can also make the containers by hand.</p>
+<p>A program in web needs the database in db. It knows only the name. A host has a list of names, <code>/etc/hosts</code>, with lines such as this one:</p>
+<pre class="code-block code-form">192.0.2.50 laptop</pre>
+<p>But a namespace has the files of its host. A line in this file would be there for box and for mail too, and only web may know db. So web needs a list of its own. The command <em>ip netns</em> has a place for such files. The course has not shown it, and the manual says where it is:</p>
+<pre class="code-block code-form">man ip-netns</pre>
+<p>You need one more command. <em>mkdir</em> makes a folder:</p>
+<pre class="code-block code-form">mkdir FOLDER</pre>
+<p><strong>Done when:</strong> the three containers reach each other and box. In web, <em>ping -c 1 db</em> gets a reply from db. On box and in mail, nobody knows the name db.</p>
+<details class="step-more"><summary>Hint 1</summary><p>The file does what you did in step 1 for web. Which name did you give your switch? <em>bridge link</em> shows it after the word <em>master</em>.</p></details><details class="step-more"><summary>Hint 2</summary><p>In the manual, read the section DESCRIPTION. It shows the place with another file, <code>/etc/resolv.conf</code>, and another namespace, myvpn.</p></details><details class="step-more"><summary>Hint 3</summary><p>To write one line into a file, use <em>echo</em> and the sign <em>&gt;</em>, as in <a href="../../lessons/8-3/">lesson 8.3</a>. The folder has to be there first.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Make db and mail, each with an address of its own.</li><li>Find in the manual where a namespace has files of its own.</li><li>Make the folder for web there.</li><li>Write a file with the name hosts into it, with one line: the address of db, and its name.</li><li>Ping db by its name in web, in mail and on box.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="3">
+<h2 class="step-title" id="step-3">The way out</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The containers, box and the laptop</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 372" role="img" aria-label="web, db and mail each have a cable to a switch inside box. box is on the switch with 172.18.0.1. eth1 of box, 192.0.2.10, leads to the laptop, 192.0.2.50."><rect class="net-switch" x="6" y="6" width="360" height="254" rx="12"/><text class="net-name" x="22" y="30">box</text><line class="net-wire" x1="118" y1="64" x2="196" y2="64"/><rect class="net-box" x="22" y="44" width="96" height="40" rx="8"/><text class="net-name" x="70" y="70" text-anchor="middle">web</text><line class="net-wire" x1="118" y1="124" x2="196" y2="124"/><rect class="net-box" x="22" y="104" width="96" height="40" rx="8"/><text class="net-name" x="70" y="130" text-anchor="middle">db</text><line class="net-wire" x1="118" y1="184" x2="196" y2="184"/><rect class="net-box" x="22" y="164" width="96" height="40" rx="8"/><text class="net-name" x="70" y="190" text-anchor="middle">mail</text><rect class="net-switch" x="196" y="44" width="76" height="160" rx="14"/><text class="net-label" x="234" y="128" text-anchor="middle">switch</text><text class="net-addr" x="354" y="226" text-anchor="end">172.18.0.1 on the switch</text><text class="net-label" x="176" y="250" text-anchor="end">eth1</text><line class="net-wire" x1="186" y1="260" x2="186" y2="304"/><text class="net-addr" x="198" y="278">192.0.2.10</text><rect class="net-box" x="130" y="304" width="112" height="40" rx="8"/><text class="net-name" x="186" y="330" text-anchor="middle">laptop</text><text class="net-addr" x="186" y="362" text-anchor="middle">192.0.2.50</text></svg>
+</figure>
+<p>The laptop has a small web page. Your containers should get it. At the moment, not even a ping gets out:</p>
+<pre class="code-block code-form">ip netns exec web ping -c 1 192.0.2.50</pre>
+<p>More than one thing is missing, and all of them are on box or in the containers. The laptop is not yours. It knows only its own network, 192.0.2.0/24, and nothing of 172.18.0.0/24. Leave it as it is.</p>
+<p>box has a table <em>nat</em> already, with three lists: <em>prerouting</em>, <em>output</em> and <em>postrouting</em>. All are empty. Do not take them away.</p>
+<p><strong>Done when:</strong> web, db and mail each get the page. In web, this prints <em>Hello from the laptop.</em></p>
+<pre class="code-block code-form">wget -qO - 192.0.2.50</pre>
+<p>Nothing else may change: when box sends something to a container, the container still sees who sent it.</p>
+<p>If a command does not end, choose <strong>Stop</strong>.</p>
+<details class="step-more"><summary>Hint 1</summary><p>What ping says changes each time that you have found one thing. <em>Network is unreachable</em> comes from the container itself. When no reply comes, look how far the packet goes.</p></details><details class="step-more"><summary>Hint 2</summary><p>What does a host need to send to another network (<a href="../../lessons/5-2/">lesson 5.2</a>)? What does a host need to pass on packets that are not for itself (<a href="../../lessons/5-4/">5.4</a>)?</p></details><details class="step-more"><summary>Hint 3</summary><p>Watch on the laptop from which address the packets come. The page runs one command at a time, so let web ping in the background first:</p><pre class="code-block code-form">ip netns exec web ping -c 30 192.0.2.50 &gt; /dev/null &amp;</pre><p>The <em>&amp;</em> lets it go on by itself, and <em>&gt; /dev/null</em> throws away what it prints. Then, on the laptop:</p><pre class="code-block code-form">tcpdump -n -c 2 icmp</pre><p>If no line comes, the packets do not get that far: choose <strong>Stop</strong>. If one comes, can the laptop answer this address? An office with private addresses had the same problem in <a href="../../lessons/9-1/">lesson 9.1</a>.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Give each container a way to other networks. Its router is box.</li><li>Let box pass packets on.</li><li>Let box put its own address into what leaves through <code>eth1</code>.</li><li>Get the page in each container.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="4">
+<h2 class="step-title" id="step-4">A port for visitors</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">Visitors ask box at port 8080</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 372" role="img" aria-label="web, db and mail each have a cable to a switch inside box. box is on the switch with 172.18.0.1. eth1 of box, 192.0.2.10, leads to the laptop, 192.0.2.50. Visitors ask at port 8080 of 192.0.2.10."><rect class="net-switch" x="6" y="6" width="360" height="254" rx="12"/><text class="net-name" x="22" y="30">box</text><line class="net-wire" x1="118" y1="64" x2="196" y2="64"/><rect class="net-box" x="22" y="44" width="96" height="40" rx="8"/><text class="net-name" x="70" y="70" text-anchor="middle">web</text><line class="net-wire" x1="118" y1="124" x2="196" y2="124"/><rect class="net-box" x="22" y="104" width="96" height="40" rx="8"/><text class="net-name" x="70" y="130" text-anchor="middle">db</text><line class="net-wire" x1="118" y1="184" x2="196" y2="184"/><rect class="net-box" x="22" y="164" width="96" height="40" rx="8"/><text class="net-name" x="70" y="190" text-anchor="middle">mail</text><rect class="net-switch" x="196" y="44" width="76" height="160" rx="14"/><text class="net-label" x="234" y="128" text-anchor="middle">switch</text><text class="net-addr" x="354" y="226" text-anchor="end">172.18.0.1 on the switch</text><text class="net-label" x="176" y="250" text-anchor="end">eth1</text><line class="net-wire" x1="186" y1="260" x2="186" y2="304"/><text class="net-addr" x="198" y="278">192.0.2.10</text><rect class="net-box" x="130" y="304" width="112" height="40" rx="8"/><text class="net-name" x="186" y="330" text-anchor="middle">laptop</text><text class="net-addr" x="186" y="362" text-anchor="middle">192.0.2.50</text><text class="net-label" x="176" y="278" text-anchor="end">port 8080</text></svg>
+</figure>
+<p>web should now have a web page for visitors. The page is in the folder <code>/srv/web</code>. This starts a web server with it, at port 80 of the host or namespace where the command runs. It goes on in the background:</p>
+<pre class="code-block code-form">httpd -h /srv/web</pre>
+<p>Start it in the right place. Then open one port. When the laptop asks for port 8080 at 192.0.2.10, the page comes from web. When box itself asks there, it gets the same page.</p>
+<p>These two take different ways. What box itself sends does not use the rules in <em>prerouting</em>. It uses those in the list <em>output</em>. The other containers need no rule: they use the address of web.</p>
+<p>A rule can also look at the address that a packet goes to. As <em>ip saddr</em> stands for the source, <em>ip daddr</em> stands for the destination:</p>
+<pre class="code-block code-form">ip daddr ADDRESS tcp dport PORT</pre>
+<p><strong>Done when:</strong> on the laptop and on box, this prints <em>Welcome to the container web.</em></p>
+<pre class="code-block code-form">wget -qO - 192.0.2.10:8080</pre>
+<p>No other port leads to web. And the laptop has a page of its own at port 8080 of 192.0.2.50: box and the containers still get that one there.</p>
+<details class="step-more"><summary>Hint 1</summary><p>First get the page on box from the address of web, without the new port. <em>ss -ltn</em> shows where a program listens, also inside a namespace.</p></details><details class="step-more"><summary>Hint 2</summary><p><a href="../../lessons/9-3/">Lesson 9.3</a> has the rule for a visitor, and also the form with another port inside.</p></details><details class="step-more"><summary>Hint 3</summary><p>A rule in <em>output</em> cannot name an interface where the packet comes in. The command <em>nft</em> takes such a rule, but it never fits. What else tells a packet for 192.0.2.10 from one for the laptop?</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Start the web server in web, and get its page from box.</li><li>Add a rule for visitors to <em>prerouting</em>, and ask from the laptop.</li><li>Add a rule for box itself to <em>output</em>, and ask from box.</li><li>Get the laptop's own page at port 8080 from box and from mail.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="5">
+<h2 class="step-title" id="step-5">The next morning</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The network as you built it</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 372" role="img" aria-label="web, db and mail each have a cable to a switch inside box. box is on the switch with 172.18.0.1. eth1 of box, 192.0.2.10, leads to the laptop, 192.0.2.50. Visitors ask at port 8080 of 192.0.2.10."><rect class="net-switch" x="6" y="6" width="360" height="254" rx="12"/><text class="net-name" x="22" y="30">box</text><line class="net-wire" x1="118" y1="64" x2="196" y2="64"/><rect class="net-box" x="22" y="44" width="96" height="40" rx="8"/><text class="net-name" x="70" y="70" text-anchor="middle">web</text><line class="net-wire" x1="118" y1="124" x2="196" y2="124"/><rect class="net-box" x="22" y="104" width="96" height="40" rx="8"/><text class="net-name" x="70" y="130" text-anchor="middle">db</text><line class="net-wire" x1="118" y1="184" x2="196" y2="184"/><rect class="net-box" x="22" y="164" width="96" height="40" rx="8"/><text class="net-name" x="70" y="190" text-anchor="middle">mail</text><rect class="net-switch" x="196" y="44" width="76" height="160" rx="14"/><text class="net-label" x="234" y="128" text-anchor="middle">switch</text><text class="net-addr" x="354" y="226" text-anchor="end">172.18.0.1 on the switch</text><text class="net-label" x="176" y="250" text-anchor="end">eth1</text><line class="net-wire" x1="186" y1="260" x2="186" y2="304"/><text class="net-addr" x="198" y="278">192.0.2.10</text><rect class="net-box" x="130" y="304" width="112" height="40" rx="8"/><text class="net-name" x="186" y="330" text-anchor="middle">laptop</text><text class="net-addr" x="186" y="362" text-anchor="middle">192.0.2.50</text><text class="net-label" x="176" y="278" text-anchor="end">port 8080</text></svg>
+</figure>
+<p>In the night, box stopped your containers and started them again. They all run. The web server runs in web, and nobody changed a rule or a file.</p>
+<p>But now the laptop does not get the page at port 8080, and box does not get it either. And the program in web says that db gives strange answers.</p>
+<p>Find out what is different, and put it right. There is more than one right way.</p>
+<p><strong>Done when:</strong> all that worked at the end of step 4 works again. The laptop and box get the page of web at 192.0.2.10:8080, and in web, the name db leads to db.</p>
+<details class="step-more"><summary>Hint 1</summary><p>Somebody answers the laptop: <em>Connection refused</em> comes at once. Who? Follow a packet from the rule to the container.</p></details><details class="step-more"><summary>Hint 2</summary><p>You wrote an address into two lists of rules, and one into a file. Does each of them still belong to the same container?</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Look at the address of each container.</li><li>Compare them with the addresses in the rules, and with the list of names of web.</li><li>Change what is old. When you add a rule, take the old one away: the first one that fits wins.</li></ol></details>
+</div>
+</li>
+</ol>
+<section class="project-bench" data-bench aria-labelledby="bench-title">
+<h3 id="bench-title">The hosts</h3>
+<div class="term" id="term-project" data-terminal="project"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Project done.</strong> You built what a container program builds, and mended it when an address changed.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this project again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-netns.8","note":"Makes namespaces, and runs commands in them. The place that step 2 asks for is in its description."},{"page":"ip-link.8","note":"Makes switches and cables, and turns interfaces on."},{"page":"ip-address.8","note":"Adds and takes away addresses."},{"page":"ip-route.8","note":"Shows and changes the routes of a host or a namespace."},{"page":"bridge.8","note":"Shows the ports of the switches on a host."},{"page":"nft.8","note":"Shows and changes the rules for packets."},{"page":"ss.8","note":"Shows where programs listen."},{"page":"tcpdump.8","note":"Shows the packets that a host sends and gets."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../lessons/26-task/">Chapter 26 task: One line there, and one line back</a><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this project</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

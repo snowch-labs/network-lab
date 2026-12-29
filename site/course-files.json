@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "4aaec4f2c97fa5a53b877b4974c151d553ff84f929e614a5056c991a9601270c",
+ "id": "396cf09477b2dbb565969dea9f576f6e22ffe7399fd93e801ffdfe5eb7340f9f",
  "runtime": null,
- "bytes": 58025170,
+ "bytes": 58085346,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -266,8 +266,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 30706,
-   "sha256": "88abd9f997ca1f7ef3ac1126719a20db8e33f59dead9f7a24a62eaa687b38ad9"
+   "bytes": 30782,
+   "sha256": "c4542917ca3701d244daec1e11b10af42179d909cd7289374ea9f7c9ddc3f9f5"
   },
   {
    "path": "lab.mjs",
@@ -3035,6 +3035,11 @@
    "sha256": "9afa9eb50713e23b4a1b5d19f2be176e2af31e7b4b2a12520eb2b88d6c8d61c6"
   },
   {
+   "path": "networks/container-network.tar.gz",
+   "bytes": 15160,
+   "sha256": "68c2bb3c0304cf7641559e4463b0f9225fe642b268cb24406cc932c1be161bee"
+  },
+  {
    "path": "networks/delay-small-window.tar.gz",
    "bytes": 7204,
    "sha256": "bb2a8f7a25c78330715e0a2e58d2b6061b8eb4176bacc4c1336d20c6b412e583"
@@ -4188,6 +4193,16 @@
    "path": "project.mjs",
    "bytes": 12666,
    "sha256": "96306f629ffb82704b5ce5c1fbaafea8253a436a6d4c83373376e47a70aa9c52"
+  },
+  {
+   "path": "projects/container-network/index.html",
+   "bytes": 25224,
+   "sha256": "3fe6b8aad4882afe831ff496761a4ed10f51cb9a0a5e3a90a06e66824ac3e0d8"
+  },
+  {
+   "path": "projects/container-network/project-steps.mjs",
+   "bytes": 19716,
+   "sha256": "6c2fb15c56de29eebce6e778a2b5f29514807b38cbaf12c45c4805db64dd48ff"
   },
   {
    "path": "projects/small-office/index.html",

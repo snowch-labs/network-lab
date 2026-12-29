@@ -564,7 +564,10 @@ Lost pings with a fixed time between them measure a failure on a slow phone too.
 ## Part 5: Inside Linux networking
 
 Project (optional): **Build a container network by hand.** Three "containers" (namespaces) on a
-bridge, with NAT to the outside and one published port: what a container runtime does for you.
+bridge, with NAT to the outside and one published port: what a container runtime does for you. **Online**, from
+[projects/container-network.md](projects/container-network.md), in five steps on one network: one container · two more, and a list of names for one of them (manual) ·
+the way out · a port for visitors, and for the host itself · the containers come back with each other's address.
+It explains `ip daddr`, `mkdir`, `$1` in a file, and `httpd -h FOLDER`. No chapter relies on it.
 
 ### 22. Namespaces, veth and bridges
 
