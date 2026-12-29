@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: d419d568e0ddbcd54f7ecd9050f1516f56595b20
+          ref: 587ab1952e33885c70de49a0a148fff9026d7c53
           path: .work/shared
           persist-credentials: false
       - name: Verify inputs, the shell copies and the home page
@@ -99,7 +99,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: d419d568e0ddbcd54f7ecd9050f1516f56595b20
+          ref: 587ab1952e33885c70de49a0a148fff9026d7c53
           path: .work/shared
           persist-credentials: false
       - name: Choose whether to rebuild
@@ -138,7 +138,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: d419d568e0ddbcd54f7ecd9050f1516f56595b20
+          ref: 587ab1952e33885c70de49a0a148fff9026d7c53
           path: .work/shared
           persist-credentials: false
       - name: Install the shared project's locked browser harness
@@ -178,7 +178,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: d419d568e0ddbcd54f7ecd9050f1516f56595b20
+          ref: 587ab1952e33885c70de49a0a148fff9026d7c53
           path: .work/shared
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
