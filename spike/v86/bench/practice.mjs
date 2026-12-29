@@ -1,19 +1,19 @@
 // The sections of a practice page's steps file, such as find-the-fault-steps.mjs, made from the page's own data: one section for each fault, for first-network.mjs --steps. Each begins on the network without a fault, and proves
-//   - the fault: which checks it makes fail, and that all others pass (came: what the hint checks say, where it is not the usual)
+//   - the fault: which checks it makes fail, and that all others pass (came: what the hint checks say, where it is not the usual;
+//     either: checks that can pass or fail by chance while the fault is there)
 //   - what the page says about how to find it (shows: [host, command, what it prints])
 //   - wrong mends ({run: [[host, command]...], fails, hints, slip, either}): the checks after it, and which hint of the page fits (its
 //     place in the slips of the fault, then of the page; none without slip)
 //   - the page's mend, with what stands in the place of NUMBER, and another one: every check passes
 // After each of them the network goes back to the plan, and gets the fault again, as on the page (site/practice.mjs). With rebuild: true
 // in the page's data, it is built from nothing each time.
-const HOST_LAYERS = ["link", "address", "route", "forwarding"];
 export function sectionsOf(data, usually, cases) {
-  const {hostLayers = HOST_LAYERS, first = [], hintChecks = [], slips: common = []} = data;
+  const {hostLayers = data.layers.map(layer => layer.key), first = [], hintChecks = [], slips: common = []} = data;
   const works = Object.keys(data.works), plan = Object.assign({}, ...data.layers.map(layer => layer.plan)), names = Object.keys(plan);
   const hostOf = name => data.hosts.find(host => hostLayers.some(layer => name === `${host}-${layer}`)), rest = names.filter(name => !hostOf(name));
   const planned = data.hosts.filter(host => names.some(name => hostOf(name) === host));
   const lane = checks => `LAB_TIMEOUT_SCALE=2 lab-check ${checks.join(" ")}`;
-  const wait = first.length ? `${lane(first)} >/dev/null; ` : "";
+  const wait = first.length ? `( ${first.map(name => lane([name])).join(" & ")} & wait ) >/dev/null; ` : "";
   // The checks as Check on the page runs them: first those that wait, then its lanes side by side, and then the hints.
   function look(fails = [], hints, either = []) {
     for (const name of fails) if (![...works, ...names].includes(name)) throw new Error(`No check ${name}`);
@@ -34,11 +34,11 @@ export function sectionsOf(data, usually, cases) {
   const warm = [look()[0][0]], sections = {};
   for (const {key, bad, slips: own, mend} of data.faults) {
     const slips = [...own, ...common];
-    const {came = {}, shows, number, wrong, other} = cases[key], back = [fault("as-planned"), fault(key)];
+    const {came = {}, shows, number, wrong, other, either: loose} = cases[key], back = [fault("as-planned"), fault(key)];
     // What the page would say to a learner who has mended nothing must not be a hint for a wrong mend: it would tell where the fault is.
     const early = slips.find(([when]) => when.every(fits({...usually, ...came}, bad)));
     if (early) throw new Error(`${key}: a hint for a wrong mend fits before any mend: ${early[1]}`);
-    const list = [warm, fault(key), ...look(bad, came), ...shows.map(type)];
+    const list = [warm, fault(key), ...look(bad, came, loose), ...shows.map(type)];
     for (const {run, fails, hints = {}, slip = -1, either} of wrong) {
       const chosen = slips.indexOf([...common, ...own].find(([when]) => when.every(fits({...usually, ...hints}, fails))));
       if (chosen !== slip) throw new Error(`${key}: the page gives hint ${chosen} and not ${slip} after ${run.at(-1)[1]}`);

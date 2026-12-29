@@ -6,9 +6,9 @@
 //   {id, scenario, machine, hosts, names, chips, works, closed, lanes, layers, hintChecks, slips, faults}
 // and, when a page needs them:
 //   place       what the page calls the network, inside a sentence. Without it: the network of the firm
-//   hostLayers  the keys of the layers whose checks HOST-KEY a host's one check HOST-plan covers. Without it: HOST_LAYERS
-//   first       checks that wait until the network has settled, such as OSPF and BGP. They run one after the other before all others of a
-//               Check, and before those of a Hint, but not for a layer with first: false. They decide nothing. A slip may ask for them
+//   hostLayers  the keys of the layers whose checks HOST-KEY a host's one check HOST-plan covers. Without it: every layer
+//   first       checks that wait until the network has settled, such as OSPF and BGP. They run side by side before all others of a Check,
+//               and before those of a Hint, but not for a layer with first: false. They decide nothing. A slip may ask for them
 //   rebuild     true: Another fault builds the network from nothing, for a page where as-planned could not take back what a learner
 //               makes, such as namespaces and programs in the kernel. The scenario then needs no as-planned
 //   machine     may have tools (programs.mjs)
@@ -33,8 +33,6 @@ import { read, write } from './progress.mjs';
 
 const article = document.querySelector('article[data-lesson]');
 const $ = selector => article.querySelector(selector);
-// The layers that HOST-plan covers on a page that does not name its own.
-export const HOST_LAYERS = ['link', 'address', 'route', 'forwarding'];
 const lesson = ([number, title]) => `<a href="../../lessons/${number.replace('.', '-')}/">lesson ${number}, ${title}</a>`;
 // The same at the end of a sentence: a title that asks has its mark already.
 const lessonEnds = one => lesson(one) + (one[1].endsWith('?') ? '' : '.');
@@ -42,7 +40,7 @@ const list = (items, tag = 'ul') => `<${tag}>${items.map(item => `<li>${item}</l
 const esc = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 export function mountPractice(data) {
-  const {id, faults, layers, place: label = 'the network of the firm', hostLayers = HOST_LAYERS, first = [], closed = [], hintChecks = [], slips = []} = data, total = faults.length, keys = faults.map(fault => fault.key);
+  const {id, faults, layers, place: label = 'the network of the firm', hostLayers = data.layers.map(layer => layer.key), first = [], closed = [], hintChecks = [], slips = []} = data, total = faults.length, keys = faults.map(fault => fault.key);
   const known = names => Array.isArray(names) ? [...new Set(names)].filter(name => keys.includes(name)) : [];
   const kept = read(id) ?? {};
   const record = {fault: keys.includes(kept.fault) ? kept.fault : null, met: known(kept.met), found: known(kept.found), total, tries: kept.tries || 0,
@@ -109,11 +107,12 @@ export function mountPractice(data) {
   }
 
   // Runs checks side by side, one lane for each list: most of a check that fails is waiting. {name: true or false}, or null when
-  // they did not run. before: the checks that wait for the network, one after the other.
+  // they did not run. before: the checks that wait for the network, each in a lane of its own.
   async function look(network, lanes, before = []) {
     const names = lanes.flat();
     if (!(await lab.useNetwork(network))) return null;
-    const {text} = await lab.shell(`${before.length ? `LAB_TIMEOUT_SCALE=2 lab-check ${before.join(' ')}; ` : ''}( ${lanes.filter(lane => lane.length).map(lane => `LAB_TIMEOUT_SCALE=2 lab-check ${lane.join(' ')}`).join(' & ')} & wait )`);
+    const sideBySide = lists => `( ${lists.map(list => `LAB_TIMEOUT_SCALE=2 lab-check ${list.join(' ')}`).join(' & ')} & wait )`;
+    const {text} = await lab.shell((before.length ? sideBySide(before.map(name => [name])) + '; ' : '') + sideBySide(lanes.filter(lane => lane.length)));
     const ok = Object.fromEntries([...text.matchAll(/LAB-CHECK (.+)/g)].flatMap(match => match[1].trim().split(/\s+/)).map(pair => pair.split('=')).map(([key, value]) => [key, value === 'pass']));
     return names.every(name => name in ok) ? ok : null;
   }
