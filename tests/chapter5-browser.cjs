@@ -225,9 +225,9 @@ async function manual(context, log) {
   await page.press('#term-fix input', 'Enter');
   await page.waitForFunction(() => document.querySelector('#manuals-dialog')?.matches(':popover-open') && document.querySelector('#manuals-dialog article[data-page^="ip-route"]'));
   if (!/ip-route/.test(await page.locator('#term-fix .term-out').textContent())) throw new Error('man ip-route: the terminal does not say where the page opened');
-  await page.fill('#manuals-dialog [data-man-find] input', 'ip route');
-  await page.press('#manuals-dialog [data-man-find] input', 'Enter');
-  await page.waitForFunction(() => /^1 of \d+$/.test(document.querySelector('#manuals-dialog [data-man-found]').textContent));
+  await page.fill('#manuals-dialog [data-manual-find] input', 'ip route');
+  await page.press('#manuals-dialog [data-manual-find] input', 'Enter');
+  await page.waitForFunction(() => /^1 of \d+$/.test(document.querySelector('#manuals-dialog [data-manual-found]').textContent));
   if (!/ip route get\s+get a single route/.test((await page.locator('#manuals-dialog article').textContent()).replace(/\s+/g, ' '))) throw new Error('man ip-route: no line under ip route get says what it does');
   log.push('  ok man ip-route opens Manuals, where ip route is found, and the line under ip route get says what it does');
   await page.screenshot({path: path.join(SHOTS, `${log[0]}-5-task-man.png`), fullPage: false});

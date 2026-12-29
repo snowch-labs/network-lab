@@ -159,7 +159,7 @@ async function project(browser, label, log) {
   await run('pc', 'man curl');
   await page.waitForFunction(() => document.querySelector('#manuals-dialog')?.matches(':popover-open') && document.querySelector('#manuals-dialog article[data-page^="curl"]'));
   check(/time_starttransfer The time, in seconds, it took from the start until the first byte/.test((await page.locator('#manuals-dialog article[data-page^="curl"]').textContent()).replace(/\s+/g, ' ')), 'the manual page of curl has the word');
-  check(/In this project/.test(await page.locator('#manuals-dialog').textContent()), 'Manuals lists the pages of this project');
+  check(/tools in this project/.test(await page.locator('#manuals-dialog').textContent()), 'Manuals lists the pages of this project');
   await page.keyboard.press('Escape');
   await run('pc', 'echo time_starttransfer > /etc/watch/format');
   await press(/only with the signs around it/, 'step 5: the word alone');

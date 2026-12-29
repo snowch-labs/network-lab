@@ -78,85 +78,9 @@
 @media print{.term-clear,.term-form,.term-chips,.machine{display:none}}
 .output .term-cmd{color:var(--accent)}
 
-/* Manuals (manuals.mjs): the header's panel, and the reader on its own page (manuals/). */
-.man-panel{position:fixed;inset:var(--man-top,8px) 8px auto auto;box-sizing:border-box;width:min(52rem,calc(100vw - 16px));max-height:calc(100dvh - var(--man-top,8px) - 8px);margin:0;padding:0 1rem 1.5rem;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:var(--round);background:var(--paper);color:var(--ink);box-shadow:0 .6rem 2rem var(--soft)}
-.man-panel-top{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .9rem;margin:0 -1rem;padding:.5rem 1rem;background:var(--paper);border-bottom:1px solid var(--soft)}
-.man-panel-title{margin:0;margin-right:auto;font-size:1.15rem}
-.man-own{display:inline-flex;align-items:center;min-height:44px}
-.man-reader{min-width:0}
-.man-lesson{margin:.8rem 0;border:1px solid var(--soft);border-radius:var(--round-s);background:var(--page);padding:0 .9rem}
-.man-lesson summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .7rem;min-height:44px;padding:.55rem 0;cursor:pointer}
-.man-lesson-title{display:inline;margin:0;font-size:1rem}
-.man-lesson-count{color:var(--muted);font-size:var(--small)}
-.man-lesson-list,.man-pages,.man-results-list,.man-contents-list{list-style:none;margin:0;padding:0}
-.man-lesson-list li{padding:.4rem 0 .6rem;border-top:1px solid var(--soft)}
-.man-lesson-list a,.man-pages a,.man-results-list a,.man-contents-list a{display:flex;flex-wrap:wrap;align-items:center;gap:0 .6rem;min-height:44px}
-.man-lesson-name{font-family:var(--mono);font-weight:700}
-.man-lesson-what{color:var(--muted)}
-.man-lesson-note{margin:.1rem 0}
-.man-lesson-jump{margin:0}
-.man-search,.man-find{margin:.9rem 0 .3rem}
-.man-label{display:block;font-weight:700;margin-bottom:.25rem}
-.man-row{display:flex;flex-wrap:wrap;gap:.4rem}
-.man-input{flex:1 1 12rem;min-width:0;min-height:48px;box-sizing:border-box;padding:.4rem .65rem;border:1.5px solid var(--line);border-radius:var(--round-s);background:var(--page);color:var(--ink);font:inherit;font-size:max(16px,1em)}
-.man-status{min-height:1.4em;margin:.2rem 0;color:var(--muted);font-size:var(--small)}
-.man-results{margin:.4rem 0 1rem;padding:.2rem .9rem .6rem;border:1px solid var(--line);border-radius:var(--round-s);background:var(--page)}
-.man-results-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem;margin:.4rem 0}
-.man-results-list li{border-top:1px solid var(--soft);padding-bottom:.3rem}
-.man-at{font-weight:400;color:var(--muted)}
-.man-result-text{display:block;color:var(--muted);font-size:var(--small);overflow-wrap:anywhere}
-.man-title{margin:1.2rem 0 .2rem;font-size:1.3rem;overflow-wrap:anywhere}
-.man-title-name{font-family:var(--mono)}
-.man-title-what{display:block;font-size:1rem;font-weight:400;color:var(--muted)}
-.man-from{margin:.2rem 0 .6rem;color:var(--muted);font-size:var(--small)}
-.man-from a{display:inline-flex;align-items:center;min-height:44px}
-.man-group{margin:1.2rem 0 .2rem;font-size:1.05rem}
-.man-pages li{border-top:1px solid var(--soft)}
-.man-contents{margin:.4rem 0;border:1px solid var(--soft);border-radius:var(--round-s);padding:0 .9rem}
-.man-contents summary{display:flex;align-items:center;min-height:44px;font-weight:700;cursor:pointer}
-.man-contents-list{columns:14rem;column-gap:1.5rem;padding-bottom:.4rem}
-.man-body{margin-top:1rem;padding-top:.6rem;border-top:2px solid var(--soft);overflow-wrap:anywhere;min-width:0}
-.man-body [id]{scroll-margin-top:5rem}
-.man-body .is-target{background:var(--warn-bg);outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
-.man-body .man-hit{background:var(--warn-bg);color:inherit;outline:1px solid var(--line)}
-.man-body .man-hit.is-current{outline:3px solid var(--accent)}
-
-/* A manual page itself (manuals/pages/*.html): whole and unchanged. Long lines wrap;
-   examples and tables that cannot wrap scroll inside their own box. */
-.man-page{max-width:52rem;line-height:1.55}
-.man-page :is(.Sh,.Ss,.title){font-size:1.1rem;margin:1.6rem 0 .5rem}
-.man-page .Ss{font-size:1rem}
-.man-page :is(.Pp,.HP,.Li,.literal,.Lk,.xr,.reference,.external,.brackets,.fn-bracket,.footnote-reference,.arabic,.loweralpha,.label,.backrefs,.docutils,.kernel-doc,.manual-text,.simple){overflow-wrap:anywhere}
-.man-page :is(pre,.literal-block){max-width:100%;box-sizing:border-box;overflow-x:auto;padding:.5rem .7rem;border-radius:var(--round-s);background:var(--page);border:1px solid var(--soft);font:.88rem/1.45 var(--mono);white-space:pre;overflow-wrap:normal}
-.man-page code{font-family:var(--mono);overflow-wrap:anywhere}
-.man-page .table-wrap{max-width:100%;overflow-x:auto;margin:.5rem 0}
-.man-page .table-wrap table{border-collapse:collapse}
-.man-page .table-wrap td{padding:.15rem .5rem;vertical-align:top;overflow-wrap:normal}
-.man-page :is(.td-top){vertical-align:top}
-.man-page .td-center{text-align:center}
-.man-page .tbl-box td{border:1px solid var(--line)}
-/* tbl's rules between rows and between columns (the shared tool's tr-rule and td-rule), as the shared reader draws them. */
-.man-page .tbl tr.tr-rule td{border-bottom:1px solid var(--line)}
-.man-page .tbl td.td-rule{border-right:1px solid var(--line)}
-.man-page .tbl{margin:.2rem 0}
-.man-page :is(.head,.foot){width:100%;font-size:var(--small);color:var(--muted)}
-.man-page :is(.head,.foot) td,.man-page .tbl:not(.tbl-box) td{border:0}
-.man-page :is(.head-ltitle,.head-vol,.head-rtitle,.foot-os,.foot-date){padding:0 .3rem}
-.man-page dl{margin:.5rem 0}
-.man-page dt{margin-top:.7rem;font-weight:400}
-.man-page dd{margin-left:1.5rem}
-.man-page :is(.Bd-indent,.Bl-tag,.Bl-bullet){margin-left:1.5rem}
-.man-page .Bl-tag{margin-left:0}
-.man-page :is(.admonition,.note){margin:.8rem 0;padding:.2rem .9rem;border-left:3px solid var(--accent)}
-.man-page .admonition-title{font-weight:700}
-.man-page :is(.footnote,.footnote-list){font-size:var(--small)}
-.man-page .man-notice{margin-top:2.5rem;padding-top:1rem;border-top:2px solid var(--line);font-size:var(--small)}
-.man-page :is(.notice-title,.notice-header,.notice-changes,.notice-modified,.licence,.source){overflow-wrap:anywhere}
-.man-page .notice-title{font-size:1.05rem;margin:0 0 .5rem}
-.man-page .notice-copyright{white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:40rem){.man-page :is(dd,.Bd-indent,.Bl-bullet){margin-left:.75rem}.man-panel{padding:0 .7rem 1.2rem}.man-panel-top{margin:0 -.7rem;padding:.4rem .7rem}}
-@media print{.man-search,.man-find,.man-panel-top{display:none}}
-.man-main .man-reader{max-width:56rem}
+/* Manuals (manuals.mjs): the shell's panel and reader (shell/manuals.css, shell/manual-reader.css)
+   style themselves. The reader's own page (manuals/) is as wide as it was. */
+.manual-main .manual-reader{max-width:56rem}
 
 /* One column: output, terminals and pictures use its whole width, and text keeps the width of
    the shared style's text (44rem), so that its lines stay easy to read. */

@@ -164,10 +164,10 @@ async function manual(context, log) {
     await page.press('#term-example input', 'Enter');
     const id = command.slice(4);
     await page.waitForFunction(id => document.querySelector('#manuals-dialog')?.matches(':popover-open') && document.querySelector(`#manuals-dialog article[data-page^="${id}"]`), id);
-    await page.fill('#manuals-dialog [data-man-find] input', words);
-    await page.press('#manuals-dialog [data-man-find] input', 'Enter');
-    await page.waitForFunction(() => /^1 of \d+$/.test(document.querySelector('#manuals-dialog [data-man-found]').textContent));
-    const around = await page.evaluate(() => [...document.querySelectorAll('#manuals-dialog mark.man-hit')].map(hit => {
+    await page.fill('#manuals-dialog [data-manual-find] input', words);
+    await page.press('#manuals-dialog [data-manual-find] input', 'Enter');
+    await page.waitForFunction(() => /^1 of \d+$/.test(document.querySelector('#manuals-dialog [data-manual-found]').textContent));
+    const around = await page.evaluate(() => [...document.querySelectorAll('#manuals-dialog mark.manual-hit')].map(hit => {
       const block = hit.closest('h2, h3, dd, p, .Bd-indent') ?? hit.parentElement;
       return `${block.previousElementSibling?.textContent ?? ''} ${block.textContent}`.replace(/\s+/g, ' ');
     }).join('\n'));
@@ -175,7 +175,7 @@ async function manual(context, log) {
     log.push(`  ok ${command}: "${words}" leads to the right place`);
   }
   await page.fill('#manuals-dialog input[id$="-search"]', 'delete address');
-  await page.waitForFunction(() => /ip-address/.test(document.querySelector('#manuals-dialog .man-results-list')?.textContent ?? ''));
+  await page.waitForFunction(() => /ip-address/.test(document.querySelector('#manuals-dialog .manual-results-list')?.textContent ?? ''));
   log.push('  ok Search all manual pages finds ip-address');
   // 2.1's page does not name the command to find.
   await page.keyboard.press('Escape');

@@ -141,11 +141,11 @@ async function manual(context, log) {
     await page.press('#term-example input', 'Enter');
     const id = command.slice(4);
     await page.waitForFunction(id => document.querySelector('#manuals-dialog')?.matches(':popover-open') && document.querySelector(`#manuals-dialog article[data-page^="${id}"]`), id);
-    await page.fill('#manuals-dialog [data-man-find] input', words);
-    await page.press('#manuals-dialog [data-man-find] input', 'Enter');
-    await page.waitForFunction(() => /^1 of \d+$/.test(document.querySelector('#manuals-dialog [data-man-found]').textContent));
+    await page.fill('#manuals-dialog [data-manual-find] input', words);
+    await page.press('#manuals-dialog [data-manual-find] input', 'Enter');
+    await page.waitForFunction(() => /^1 of \d+$/.test(document.querySelector('#manuals-dialog [data-manual-found]').textContent));
     const around = await page.evaluate(() => {
-      const hit = document.querySelector('#manuals-dialog mark.man-hit.is-current'), block = hit.closest('h2, h3, dd, p, .Bd-indent');
+      const hit = document.querySelector('#manuals-dialog mark.manual-hit.is-current'), block = hit.closest('h2, h3, dd, p, .Bd-indent');
       return `${block.previousElementSibling?.textContent ?? ''} ${block.textContent} ${block.parentElement.previousElementSibling?.textContent ?? ''}`;
     });
     if (!near.test(around)) throw new Error(`${command}: "${words}" was found in: ${around.slice(0, 200)}`);

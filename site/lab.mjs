@@ -14,8 +14,8 @@
 // The lesson page loads libv86.js before this module, which defines V86.
 //
 // The guest has no `man`. A `man PAGE` typed in a terminal never reaches it: the page
-// opens the manual in the Manuals reader (manuals.mjs) and says so in the terminal.
-import { manCommand, manReply } from './manuals.mjs';
+// opens the manual in the Manuals panel (manuals.mjs) and says so in the terminal.
+import { man as manual } from './manuals.mjs';
 
 // How long a learner's command may run, in ms, when something else waits for the machine.
 const PATIENCE = 5000;
@@ -390,13 +390,11 @@ export function mountTerminal(element, {lab, hosts, network, chips, label}) {
       input.value = '';
       return clear();
     }
-    const man = await manCommand(command).catch(() => ({kind: 'failed'}));
-    if (man) {
+    const reply = await manual(command).catch(() => 'The manual pages did not load. Open Manuals at the top of the page.');
+    if (reply !== null) {
       input.value = '';
-      add(on, `<span class="term-cmd">${on}# ${esc(command)}</span>\n` + esc(man.kind === 'failed'
-        ? 'The manual pages did not load. Open Manuals at the top of the page.' : manReply(man)) + '\n');
+      add(on, `<span class="term-cmd">${on}# ${esc(command)}</span>\n` + esc(reply) + '\n');
       paint(on);
-      if (man.page) dispatchEvent(new CustomEvent('network-lab:open-manual', {detail: {page: man.page.id}}));
       return;
     }
     if (!lab.booted) {
