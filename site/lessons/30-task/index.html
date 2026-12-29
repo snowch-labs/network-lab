@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task: Three programs and no complaint · Chapter 30 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=1daa6928557a">
+<link rel="stylesheet" href="../../shell/app-status.css?v=1daa6928557a">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=1daa6928557a">
+<link rel="stylesheet" href="../../network-lab.css?v=1daa6928557a">
+<script src="../../theme.js?v=1daa6928557a"></script>
+<script src="../machine/libv86.js?v=1daa6928557a"></script>
+<script type="module" src="lesson.mjs?v=1daa6928557a"></script>
+<script type="module" src="../../app.mjs?v=1daa6928557a"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ebpf-observe/">Chapter 30: Watching the network with eBPF</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ebpf-observe-task">
+<h1 aria-describedby="lesson-place">Task Three programs and no complaint</h1>
+<div class="intro">
+<p>The shop runs three programs. Every few seconds, each of them opens a connection: for the <em>stock</em>, for the <em>cards</em> and for the <em>copies</em>. One of them fails every time. None of them says anything about it. Let the kernel tell you which one it is.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The shop, and the two hosts that its programs talk to</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 256" role="img" aria-label="Three hosts on the network office. The shop has 10.7.1.10. The server has 10.7.1.80, and takes connections for the stock at port 6001 and for the cards at port 6002. The archive has 10.7.1.82, and takes copies at port 6003."><line class="net-wire" x1="104" y1="112" x2="172" y2="112"/><line class="net-wire" x1="230" y1="104" x2="308" y2="52"/><line class="net-wire" x1="230" y1="120" x2="308" y2="172"/><rect class="net-switch" x="172" y="98" width="68" height="28" rx="14"/><text class="net-label" x="206" y="117" text-anchor="middle">office</text><rect class="net-box" x="12" y="92" width="92" height="40" rx="8"/><text class="net-name" x="58" y="118" text-anchor="middle">shop</text><text class="net-addr" x="58" y="156" text-anchor="middle">10.7.1.10</text><text class="net-label" x="58" y="176" text-anchor="middle">3 programs</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.80</text><text class="net-label" x="354" y="108" text-anchor="middle">6001 and 6002</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">archive</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.7.1.82</text><text class="net-label" x="354" y="244" text-anchor="middle">copies: 6003</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: find it and mend it</h2>
+<ul data-fix-goal>
+<li>The kernel of the shop has no program of this chapter yet. Load <code>see_connects</code>, and attach it to the group at the top. The file is <code>/srv/connects.o</code>.</li>
+<li>Wait some seconds. Then find the connection that never opens.</li>
+<li>Mend it. This file on the shop says where each program connects to, and the programs read it again each time:<pre class="code-block code-form">cat /etc/shop/shop.conf</pre></li>
+<li>The picture has the addresses as they are today.</li>
+</ul>
+<p><strong>Done when:</strong> every connection of the shop opens, and <code>see_connects</code> is attached, so that the next failure shows too.</p>
+<h3>Where to look</h3>
+<ul>
+<li>Loading, attaching and reading the map: <a href="../30-2/">30.2 Two orders from one pc</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Find it and mend it">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find an option in the manual</h2>
+<p>When a program loads without a mistake, bpftool prints nothing. But bpftool can print every message there is, with those of the verifier.</p><p><strong>Which option does that?</strong> Type its long name.</p><p>The answer is in the manual page for programs. Look in the part <em>Options</em>, or search the page for <em>verifier</em>:</p><pre class="code-block code-form">man bpftool-prog</pre>
+<form class="term-form"><label for="question-word">The option</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 30 done.</strong> You found a program that failed in silence, without asking the program itself.</p><a class="button primary" href="../../chapters/ebpf-observe/">Back to Chapter 30</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bpftool-prog.8","anchor":"options","note":"The options of bpftool. Part 2 asks for one."},{"page":"bpftool-cgroup.8","anchor":"cgroup-commands","note":"What bpftool can do with programs at a group."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../30-3/">30.3 A ping of 100 milliseconds</a><a rel="next" href="../../chapters/ebpf-observe/">Chapter 30 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../bpf-tools/NOTICE.txt">Licences of bpftool and the programs</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

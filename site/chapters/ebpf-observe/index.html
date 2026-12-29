@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 30: Watching the network with eBPF · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=50a254335a9f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=50a254335a9f">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=50a254335a9f">
+<link rel="stylesheet" href="../../network-lab.css?v=50a254335a9f">
+<script src="../../theme.js?v=50a254335a9f"></script>
+<script type="module" src="../../app.mjs?v=50a254335a9f"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 30: Watching the network with eBPF</h1>
+<p class="lead">Count and trace packets with small programs that the kernel runs.</p>
+<p>All three lessons and the chapter task are online.</p>
+<ol class="lessons">
+<li data-lesson="ebpf-observe-1"><a href="../../lessons/30-1/"><span class="tick" aria-hidden="true"></span><span class="n">30.1</span> <span class="what"><span class="name">A counter at the door</span> <span class="objective">Send three pings, and ask the kernel how many it saw.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="ebpf-observe-2"><a href="../../lessons/30-2/"><span class="tick" aria-hidden="true"></span><span class="n">30.2</span> <span class="what"><span class="name">Two orders from one pc</span> <span class="objective">Order at two ports, and see what the kernel noted.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="ebpf-observe-3"><a href="../../lessons/30-3/"><span class="tick" aria-hidden="true"></span><span class="n">30.3</span> <span class="what"><span class="name">A ping of 100 milliseconds</span> <span class="objective">Measure one ping at two places.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="ebpf-observe-task"><a href="../../lessons/30-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Three programs and no complaint</span> <span class="objective">Find the program that fails in silence, and an option in the manual.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../bpf-tools/NOTICE.txt">Licences of bpftool and the programs</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

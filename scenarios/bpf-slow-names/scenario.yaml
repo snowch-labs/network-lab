@@ -1,0 +1,107 @@
+# A shop that waits five seconds for each name: the network to fix in lesson 30.3.
+#
+#                      +---- ns-1    10.7.1.53, gets questions and answers none
+#   shop ---- office --+---- ns-2    10.7.1.54, answers
+#   10.7.1.80          +---- stock   10.7.1.90, stock.shop.test
+#   see_waits, at eth0, for both directions
+#
+# The shop looks up stock.shop.test again and again. The fault: ns-1 stands first in /etc/resolv.conf.
+version: 1
+name: bpf-slow-names
+title: A shop that waits for names
+description: A shop with two name servers, of which one does not answer any more.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bpf-ready:
+    description: >-
+      makes this host ready for programs in the kernel - the place for their names (bpf), the groups of programs (cgroup2), and
+      the two hooks of each interface (clsact). A program on a cgroup stays when a network goes away, so older ones are taken off
+    start: |-
+      mount -t bpf bpf /sys/fs/bpf && mount -t cgroup2 cgroup2 /sys/fs/cgroup || exit 1
+      for id in $(bpftool cgroup show /sys/fs/cgroup 2>/dev/null | sed -n "s/^\([0-9][0-9]*\) .*sock_ops.*/\1/p"); do bpftool cgroup detach /sys/fs/cgroup sock_ops id $id; done
+      for i in /sys/class/net/eth*; do tc qdisc add dev ${i##*/} clsact || exit 1; done
+    stop: 'true'
+    check: 'tc qdisc show dev eth0 | grep -q clsact && grep -q " /sys/fs/cgroup " /proc/mounts'
+  waits:
+    description: the program see_waits, attached to eth0 for both directions, which share one map
+    start: 'tc filter add dev eth0 ingress bpf da obj /srv/waits.o && tc filter add dev eth0 egress bpf da obj /srv/waits.o'
+    stop: 'tc filter del dev eth0 ingress; tc filter del dev eth0 egress'
+    check: 'tc filter show dev eth0 ingress | grep -q waits.o && tc filter show dev eth0 egress | grep -q waits.o'
+  dnsmasq:
+    description: answers questions about names
+    private_dirs: [/etc/dnsmasq.d]
+    start: 'dnsmasq'
+    stop: 'pkill dnsmasq'
+    check: 'ss -lnu "sport = :53" | grep -q UNCONN'
+  answers-nothing:
+    description: drops each question about a name, without a word
+    start: 'nft add table ip quiet && nft add chain ip quiet in "{ type filter hook input priority 0; }" && nft add rule ip quiet in udp dport 53 drop'
+    stop: 'nft delete table ip quiet'
+    check: 'nft list table ip quiet | grep -q drop'
+  looks-up:
+    description: looks up the name of the stock, again and again
+    start: 'setsid sh -c "while :; do ping -4 -c 1 -W 2 stock.shop.test; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/looks.pid'
+    stop: 'kill $(cat /run/looks.pid)'
+    check: 'kill -0 $(cat /run/looks.pid)'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the network of the shop"}
+
+hosts:
+  ns-1:
+    description: the old name server, which answers nothing any more
+    networks: {office: 10.7.1.53}
+    services: [answers-nothing]
+  ns-2:
+    description: the new name server
+    networks: {office: 10.7.1.54}
+    services: [dnsmasq]
+    files:
+      /etc/dnsmasq.d/names.conf:
+        content: |
+          host-record=stock.shop.test,10.7.1.90,300
+          local=/shop.test/
+  stock:
+    description: the host that stock.shop.test is the name of
+    networks: {office: 10.7.1.90}
+  shop:
+    description: looks up names
+    networks: {office: 10.7.1.80}
+    resolver: [10.7.1.54, 10.7.1.53]
+    services: [bpf-ready, waits, looks-up]
+
+faults:
+  old-server-first:
+    description: the name server that answers nothing is asked first
+    apply:
+      - {host: shop, run: "printf 'nameserver 10.7.1.53\\nnameserver 10.7.1.54\\n' > /etc/resolv.conf"}
+    revert:
+      - {host: shop, run: "printf 'nameserver 10.7.1.54\\nnameserver 10.7.1.53\\n' > /etc/resolv.conf"}
+
+checks:
+  name-comes-at-once:
+    description: the shop finds the name in less than four seconds
+    host: shop
+    run: |-
+      a=$(date +%s%N); ping -4 -c 1 -W 5 stock.shop.test >/dev/null || exit 1; b=$(date +%s%N); [ $(((b - a) / 1000000)) -lt 4000 ] && echo fast
+    timeout: 30
+    expect: {stdout: "fast"}
+  asks-ns-2-first:
+    description: the first name server in the file is ns-2
+    host: shop
+    run: |-
+      grep -m 1 '^nameserver' /etc/resolv.conf
+    expect: {regex: "^nameserver[ \t]+10\\.7\\.1\\.54[ \t]*$"}
+  asks-ns-1-first:
+    description: the first name server in the file is ns-1
+    host: shop
+    run: |-
+      grep -m 1 '^nameserver' /etc/resolv.conf
+    expect: {regex: "^nameserver[ \t]+10\\.7\\.1\\.53[ \t]*$"}
+  ns-2-answers:
+    description: ns-2 gives the address of the stock
+    host: shop
+    run: dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @10.7.1.54 stock.shop.test
+    timeout: 30
+    expect: {stdout: "10.7.1.90"}

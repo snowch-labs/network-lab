@@ -1,0 +1,143 @@
+# A shop with a program that fails every few seconds and tells nobody: the task of chapter 30.
+#
+#                      +---- server    10.7.1.80, stock at TCP port 6001 and cards at 6002
+#   shop ---- office --+
+#   10.7.1.10          +---- archive   10.7.1.82, takes copies at TCP port 6003
+#
+# Three programs of the shop open a connection every few seconds. /etc/shop/shop.conf says where to. The archive has moved from
+# 10.7.1.81 to 10.7.1.82. The fault: the shop still has the old address, and its kernel runs no program that would show it.
+version: 1
+name: bpf-quiet-shop
+title: A program that fails in silence
+description: A shop with three programs, a server, and an archive that has moved.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bpf-ready:
+    description: >-
+      makes this host ready for programs in the kernel - the place for their names (bpf), the groups of programs (cgroup2), and
+      the two hooks of each interface (clsact). A program on a cgroup stays when a network goes away, so older ones are taken off
+    start: |-
+      mount -t bpf bpf /sys/fs/bpf && mount -t cgroup2 cgroup2 /sys/fs/cgroup || exit 1
+      for id in $(bpftool cgroup show /sys/fs/cgroup 2>/dev/null | sed -n "s/^\([0-9][0-9]*\) .*sock_ops.*/\1/p"); do bpftool cgroup detach /sys/fs/cgroup sock_ops id $id; done
+      for i in /sys/class/net/eth*; do tc qdisc add dev ${i##*/} clsact || exit 1; done
+    stop: 'true'
+    check: 'tc qdisc show dev eth0 | grep -q clsact && grep -q " /sys/fs/cgroup " /proc/mounts'
+  stock:
+    description: takes a line at TCP port 6001, and writes it down
+    start: 'setsid busybox nc -ll -p 6001 -e /srv/take stock >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -f "^busybox nc -ll -p 6001 "'
+    check: 'ss -ltn "sport = :6001" | grep -q LISTEN'
+  cards:
+    description: takes a line at TCP port 6002, and writes it down
+    start: 'setsid busybox nc -ll -p 6002 -e /srv/take cards >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -f "^busybox nc -ll -p 6002 "'
+    check: 'ss -ltn "sport = :6002" | grep -q LISTEN'
+  copies:
+    description: takes a line at TCP port 6003, and writes it down
+    start: 'setsid busybox nc -ll -p 6003 -e /srv/take copies >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -f "^busybox nc -ll -p 6003 "'
+    check: 'ss -ltn "sport = :6003" | grep -q LISTEN'
+  three-programs:
+    description: three programs that each open a connection every few seconds, and never say whether it worked
+    private_dirs: [/etc/shop]
+    start: |-
+      mkdir -p /run/bin
+      for name in stock cards copies; do setsid /srv/talk $name >/dev/null 2>&1 </dev/null & done
+    stop: 'pkill -f /srv/talk'
+    check: '[ $(pgrep -f /srv/talk | wc -l) -ge 3 ]'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the network of the shop"}
+
+hosts:
+  server:
+    description: the stock and the cards
+    networks: {office: 10.7.1.80}
+    services: [stock, cards]
+    files:
+      /srv/take:
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          # Writes one line into the file of the program that took it.
+          read -r line && echo "$(date +%T) $line" >> /run/$1.txt
+  archive:
+    description: keeps the copies, at a new address
+    networks: {office: 10.7.1.82}
+    services: [copies]
+    files:
+      /srv/take:
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          # Writes one line into the file of the program that took it.
+          read -r line && echo "$(date +%T) $line" >> /run/$1.txt
+  shop:
+    description: runs three programs that open connections
+    networks: {office: 10.7.1.10}
+    services: [bpf-ready, three-programs]
+    files:
+      /etc/shop/shop.conf:
+        content: |
+          stock=10.7.1.80:6001
+          cards=10.7.1.80:6002
+          copies=10.7.1.82:6003
+      /srv/talk:
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          # talk NAME: every few seconds, sends a line to the address that shop.conf has for NAME. It never says whether that worked.
+          while :; do
+            to=$(sed -n "s/^$1=//p" /etc/shop/shop.conf)
+            echo "$1" | busybox nc -w 1 ${to%:*} ${to#*:} >/dev/null 2>&1
+            sleep 3
+          done
+
+faults:
+  old-address:
+    description: the shop sends its copies to the address where the archive used to be
+    apply:
+      - {host: shop, run: "sed -i s/10.7.1.82/10.7.1.81/ /etc/shop/shop.conf"}
+    revert:
+      - {host: shop, run: "sed -i s/10.7.1.81/10.7.1.82/ /etc/shop/shop.conf"}
+
+checks:
+  program-is-attached:
+    description: see_connects is attached to the group of all programs
+    host: shop
+    run: bpftool cgroup show /sys/fs/cgroup 2>/dev/null
+    expect: {contains: "see_connects"}
+  program-is-loaded:
+    description: the kernel has the program see_connects
+    host: shop
+    run: bpftool prog show name see_connects
+    expect: {contains: "see_connects"}
+  copies-arrive:
+    description: a new copy comes to the archive
+    host: archive
+    run: |-
+      n() { wc -l < /run/copies.txt 2>/dev/null || echo 0; }
+      old=$(n); for i in $(seq $((4 * LAB_TIMEOUT_SCALE))); do sleep 1; [ "$(n)" -gt "$old" ] && echo new && break; done
+    timeout: 60
+    expect: {stdout: "new"}
+  others-as-before:
+    description: the lines of the stock and the cards are as at first
+    host: shop
+    run: grep -c -e '^stock=10\.7\.1\.80:6001$' -e '^cards=10\.7\.1\.80:6002$' /etc/shop/shop.conf
+    expect: {stdout: "2"}
+  copies-to-the-old-address:
+    description: the line of the copies has the old address
+    host: shop
+    run: grep '^copies=10\.7\.1\.81:' /etc/shop/shop.conf
+    expect: {status: 0}
+  copies-to-the-archive:
+    description: the line of the copies has the archive's address, and any port
+    host: shop
+    run: grep '^copies=10\.7\.1\.82:' /etc/shop/shop.conf
+    expect: {status: 0}
+  servers-listen:
+    description: the archive takes copies at port 6003, as before
+    host: archive
+    run: ss -ltnH "sport = :6003"
+    expect: {contains: "LISTEN"}

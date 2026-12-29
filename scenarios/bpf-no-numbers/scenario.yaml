@@ -1,0 +1,91 @@
+# A till whose kernel has the program see_connects, and whose map stays empty: the network to fix in lesson 30.2.
+#
+#   till ---- shop ---- stock     listens at TCP port 6001
+#   10.7.1.10           10.7.1.80
+#
+# The till asks the stock every two seconds. The fault: see_connects is loaded and has a name in /sys/fs/bpf, but it is not attached.
+version: 1
+name: bpf-no-numbers
+title: A program that never runs
+description: A till that opens a connection every two seconds, and a program that should note them.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bpf-ready:
+    description: >-
+      makes this host ready for programs in the kernel - the place for their names (bpf), the groups of programs (cgroup2), and
+      the two hooks of each interface (clsact). A program on a cgroup stays when a network goes away, so older ones are taken off
+    start: |-
+      mount -t bpf bpf /sys/fs/bpf && mount -t cgroup2 cgroup2 /sys/fs/cgroup || exit 1
+      for id in $(bpftool cgroup show /sys/fs/cgroup 2>/dev/null | sed -n "s/^\([0-9][0-9]*\) .*sock_ops.*/\1/p"); do bpftool cgroup detach /sys/fs/cgroup sock_ops id $id; done
+      for i in /sys/class/net/eth*; do tc qdisc add dev ${i##*/} clsact || exit 1; done
+    stop: 'true'
+    check: 'tc qdisc show dev eth0 | grep -q clsact && grep -q " /sys/fs/cgroup " /proc/mounts'
+  connects:
+    description: the program see_connects, loaded, and attached to the group of all programs
+    start: 'bpftool prog load /srv/connects.o /sys/fs/bpf/connects && bpftool cgroup attach /sys/fs/cgroup sock_ops pinned /sys/fs/bpf/connects'
+    stop: 'bpftool cgroup detach /sys/fs/cgroup sock_ops pinned /sys/fs/bpf/connects'
+    check: 'bpftool cgroup show /sys/fs/cgroup | grep -q see_connects'
+  asks-the-stock:
+    description: opens a connection to the stock every two seconds
+    start: 'setsid sh -c "while :; do echo tea | busybox nc -w 2 10.7.1.80 6001; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/asks.pid'
+    stop: 'kill $(cat /run/asks.pid)'
+    check: 'kill -0 $(cat /run/asks.pid)'
+  stock:
+    description: takes a line at TCP port 6001, and writes it down
+    start: 'setsid busybox nc -ll -p 6001 -e /srv/take stock >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -f "^busybox nc -ll -p 6001 "'
+    check: 'ss -ltn "sport = :6001" | grep -q LISTEN'
+
+networks:
+  shop: {subnet: 10.7.1.0/24, description: "the network of the shop"}
+
+hosts:
+  stock:
+    description: takes questions at TCP port 6001
+    networks: {shop: 10.7.1.80}
+    services: [stock]
+    files:
+      /srv/take:
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          # Writes one line into the file of the program that took it.
+          read -r line && echo "$(date +%T) $line" >> /run/$1.txt
+  till:
+    description: asks the stock every two seconds
+    networks: {shop: 10.7.1.10}
+    services: [bpf-ready, connects, asks-the-stock]
+
+faults:
+  loaded-only:
+    description: the program is loaded, and not attached
+    apply:
+      - {host: till, run: "bpftool cgroup detach /sys/fs/cgroup sock_ops pinned /sys/fs/bpf/connects && rm /sys/fs/bpf/connects && bpftool prog load /srv/connects.o /sys/fs/bpf/connects"}
+    revert:
+      - {host: till, run: "bpftool cgroup attach /sys/fs/cgroup sock_ops pinned /sys/fs/bpf/connects"}
+
+checks:
+  notes-the-connections:
+    description: the number of connections in a map of see_connects grows
+    host: till
+    run: |-
+      n() { bpftool -j map dump name connects | grep -o '"tried":[0-9]*' | awk -F: '{s += $NF} END {print s + 0}'; }
+      old=$(n); for i in $(seq $((4 * LAB_TIMEOUT_SCALE))); do sleep 1; [ "$(n)" -gt "$old" ] && echo grows && break; done
+    timeout: 60
+    expect: {stdout: "grows"}
+  program-is-loaded:
+    description: the kernel has the program see_connects
+    host: till
+    run: bpftool prog show name see_connects
+    expect: {contains: "see_connects"}
+  program-is-attached:
+    description: see_connects is attached to the group of all programs
+    host: till
+    run: bpftool cgroup show /sys/fs/cgroup 2>/dev/null
+    expect: {contains: "see_connects"}
+  till-asks:
+    description: the till still asks the stock
+    host: till
+    run: kill -0 $(cat /run/asks.pid)
+    expect: {status: 0}

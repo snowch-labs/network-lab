@@ -12,7 +12,7 @@ if [ "$UPDATE_LOCK" = 1 ]; then
   # Pin the archive's current versions. Binary sha256 from the signed Packages index.
   {
     echo "# kind package version sha256 (written by UPDATE_LOCK=1 build.sh; checked on every build)"
-    for p in iproute2 iputils-ping iputils-tracepath traceroute tcpdump libpcap0.8 util-linux procps nftables bird2 iperf3 ethtool dnsmasq-base unbound bind9-dnsutils isc-dhcp-client manpages linux-image-686; do
+    for p in iproute2 iputils-ping iputils-tracepath traceroute tcpdump libpcap0.8 util-linux procps nftables bird2 iperf3 ethtool dnsmasq-base unbound bind9-dnsutils isc-dhcp-client bpftool manpages linux-image-686; do
       v=$(apt-cache policy $p | awk '/Candidate:/ {print $2}')
       real=$p; [ $p = linux-image-686 ] && real=$(apt-cache depends linux-image-686 | awk '/Depends: linux-image-/ {print $2; exit}')
       v=$(apt-cache policy $real | awk '/Candidate:/ {print $2}')
@@ -43,7 +43,7 @@ grep '^src ' $M/packages.lock | while read k p v s; do
     (cd "$C" && { ls linux_*.dsc >/dev/null 2>&1 || apt-get source -qq --download-only "linux=$v"; })
     dsc=$(ls "$C"/linux_*.dsc); echo "$s  $dsc" | sha256sum -c --quiet
     up=${v%-*}; mkdir -p linux; tar -xJf "$C/linux_$up.orig.tar.xz" -C linux --strip-components=1 \
-      "linux-$up/Documentation/networking/ip-sysctl.rst" "linux-$up/COPYING" "linux-$up/LICENSES/preferred/GPL-2.0"
+      "linux-$up/Documentation/networking/ip-sysctl.rst" "linux-$up/COPYING" "linux-$up/LICENSES/preferred/GPL-2.0" "linux-$up/tools/bpf/bpftool/Documentation"
     tar -xJf "$C/linux_$v.debian.tar.xz" -C linux debian/copyright debian/patches
     if grep -rl 'ip-sysctl' linux/debian/patches >/dev/null; then echo "a Debian patch touches ip-sysctl.rst: apply it" >&2; exit 1; fi
     rm -rf linux/debian/patches

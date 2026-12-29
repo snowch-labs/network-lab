@@ -346,6 +346,134 @@
    }
   },
   {
+   "name": "tc-bpf",
+   "section": "8",
+   "binary": "iproute2",
+   "source": "iproute2",
+   "deb_path": "usr/share/man/man8/tc-bpf.8.gz",
+   "upstream": [
+    "man/man8/tc-bpf.8"
+   ],
+   "command": "tc",
+   "licence": {
+    "spdx": "GPL-2.0-only",
+    "read_from": "debian/copyright, 'Files: *' stanza; upstream COPYING",
+    "note": "The page has no licence header. iproute2's debian/copyright covers it with its 'Files: *' stanza (GPL-2), and upstream's COPYING is GPL version 2.",
+    "evidence": [
+     [
+      "debian/copyright",
+      "License: GPL-2"
+     ],
+     [
+      "COPYING",
+      "GNU GENERAL PUBLIC LICENSE"
+     ]
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "name": "bpftool-prog",
+   "section": "8",
+   "binary": "bpftool",
+   "source": "linux",
+   "deb_path": "usr/share/man/man8/bpftool-prog.8.gz",
+   "upstream": [
+    "tools/bpf/bpftool/Documentation/bpftool-prog.rst"
+   ],
+   "command": "bpftool",
+   "not_in_guest": true,
+   "licence": {
+    "spdx": "GPL-2.0-only",
+    "read_from": "the SPDX header of its source; debian/copyright, 'Files: tools/bpf/bpftool/*' stanza",
+    "note": "The page is made from an .rst file under GPL-2.0-only or BSD-2-Clause, at the reader's choice. It is distributed here under GPL-2.0-only. The lab's machine gets bpftool on the pages of chapter 30 only.",
+    "evidence": [
+     [
+      "upstream:tools/bpf/bpftool/Documentation/bpftool-prog.rst",
+      "SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2 or BSD-2-clause"
+     ]
+    ],
+    "extra_files": [
+     "linux-COPYING.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "tools/bpf/bpftool/*"
+   }
+  },
+  {
+   "name": "bpftool-map",
+   "section": "8",
+   "binary": "bpftool",
+   "source": "linux",
+   "deb_path": "usr/share/man/man8/bpftool-map.8.gz",
+   "upstream": [
+    "tools/bpf/bpftool/Documentation/bpftool-map.rst"
+   ],
+   "command": "bpftool",
+   "not_in_guest": true,
+   "licence": {
+    "spdx": "GPL-2.0-only",
+    "read_from": "the SPDX header of its source; debian/copyright, 'Files: tools/bpf/bpftool/*' stanza",
+    "note": "The page is made from an .rst file under GPL-2.0-only or BSD-2-Clause, at the reader's choice. It is distributed here under GPL-2.0-only. The lab's machine gets bpftool on the pages of chapter 30 only.",
+    "evidence": [
+     [
+      "upstream:tools/bpf/bpftool/Documentation/bpftool-map.rst",
+      "SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2 or BSD-2-clause"
+     ]
+    ],
+    "extra_files": [
+     "linux-COPYING.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "tools/bpf/bpftool/*"
+   }
+  },
+  {
+   "name": "bpftool-cgroup",
+   "section": "8",
+   "binary": "bpftool",
+   "source": "linux",
+   "deb_path": "usr/share/man/man8/bpftool-cgroup.8.gz",
+   "upstream": [
+    "tools/bpf/bpftool/Documentation/bpftool-cgroup.rst"
+   ],
+   "command": "bpftool",
+   "not_in_guest": true,
+   "licence": {
+    "spdx": "GPL-2.0-only",
+    "read_from": "the SPDX header of its source; debian/copyright, 'Files: tools/bpf/bpftool/*' stanza",
+    "note": "The page is made from an .rst file under GPL-2.0-only or BSD-2-Clause, at the reader's choice. It is distributed here under GPL-2.0-only. The lab's machine gets bpftool on the pages of chapter 30 only.",
+    "evidence": [
+     [
+      "upstream:tools/bpf/bpftool/Documentation/bpftool-cgroup.rst",
+      "SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2 or BSD-2-clause"
+     ]
+    ],
+    "extra_files": [
+     "linux-COPYING.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "tools/bpf/bpftool/*"
+   }
+  },
+  {
    "name": "ss",
    "section": "8",
    "binary": "iproute2",

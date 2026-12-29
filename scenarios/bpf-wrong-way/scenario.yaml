@@ -1,0 +1,91 @@
+# A shop that wants to count what its customers send, and counts its own answers: the network to fix in lesson 30.1.
+#
+#   customer ---- market ---- shop     count, at eth0
+#   10.7.1.10                 10.7.1.80
+#
+# The customer sends an order to UDP port 6001 every second. The shop is closed, and nobody listens there, so the shop's kernel answers
+# with ICMP. The fault: count is attached for the packets that go out, so it sees ICMP and no UDP.
+version: 1
+name: bpf-wrong-way
+title: A counter that sees no orders
+description: A customer that sends orders, and a shop whose kernel counts packets.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bpf-ready:
+    description: >-
+      makes this host ready for programs in the kernel - the place for their names (bpf), the groups of programs (cgroup2), and
+      the two hooks of each interface (clsact). A program on a cgroup stays when a network goes away, so older ones are taken off
+    start: |-
+      mount -t bpf bpf /sys/fs/bpf && mount -t cgroup2 cgroup2 /sys/fs/cgroup || exit 1
+      for id in $(bpftool cgroup show /sys/fs/cgroup 2>/dev/null | sed -n "s/^\([0-9][0-9]*\) .*sock_ops.*/\1/p"); do bpftool cgroup detach /sys/fs/cgroup sock_ops id $id; done
+      for i in /sys/class/net/eth*; do tc qdisc add dev ${i##*/} clsact || exit 1; done
+    stop: 'true'
+    check: 'tc qdisc show dev eth0 | grep -q clsact && grep -q " /sys/fs/cgroup " /proc/mounts'
+  count-in:
+    description: the program count, attached to eth0 for the packets that come in
+    start: 'tc filter add dev eth0 ingress bpf da obj /srv/count.o'
+    stop: 'tc filter del dev eth0 ingress'
+    check: 'tc filter show dev eth0 ingress | grep -q count.o'
+  orders:
+    description: sends an order to the shop every second
+    start: 'setsid bash -c "while :; do echo order >/dev/udp/10.7.1.80/6001; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/orders.pid'
+    stop: 'kill $(cat /run/orders.pid)'
+    check: 'kill -0 $(cat /run/orders.pid)'
+
+networks:
+  market: {subnet: 10.7.1.0/24, description: "the network of the customer and the shop"}
+
+hosts:
+  customer:
+    description: sends orders with UDP
+    networks: {market: 10.7.1.10}
+    services: [orders]
+  shop:
+    description: is closed, and counts all the same
+    networks: {market: 10.7.1.80}
+    services: [bpf-ready, count-in]
+
+faults:
+  attached-for-egress:
+    description: the program is attached for the packets that go out
+    apply:
+      - {host: shop, run: "tc filter del dev eth0 ingress && tc filter add dev eth0 egress bpf da obj /srv/count.o"}
+    revert:
+      - {host: shop, run: "tc filter del dev eth0 egress && tc filter add dev eth0 ingress bpf da obj /srv/count.o"}
+
+checks:
+  counts-the-orders:
+    description: the number of UDP packets in a map of count grows
+    host: shop
+    run: |-
+      n() { bpftool -j map dump name packets | grep -o '"formatted":{"key":17,"value":[0-9]*' | awk -F: '{s += $NF} END {print s + 0}'; }
+      old=$(n); for i in $(seq $((4 * LAB_TIMEOUT_SCALE))); do sleep 1; new=$(n); [ "$new" -gt "$old" ] && echo grows && break; done
+    timeout: 60
+    expect: {stdout: "grows"}
+  nothing-for-egress:
+    description: no program is attached for the packets that go out
+    host: shop
+    run: |-
+      tc filter show dev eth0 egress | grep -c bpf
+    expect: {status: 1, stdout: "0"}
+  count-for-ingress:
+    description: the program count is attached for the packets that come in
+    host: shop
+    run: |-
+      tc filter show dev eth0 ingress
+    expect: {contains: "count.o"}
+  other-for-ingress:
+    description: another program of the course is attached for the packets that come in
+    host: shop
+    run: |-
+      tc filter show dev eth0 ingress | grep -v count.o
+    expect: {regex: "waits.o|connects.o"}
+  orders-come:
+    description: the orders of the customer still arrive
+    host: shop
+    run: |-
+      n() { awk '/^Udp:/ && $2 ~ /[0-9]/ {print $3}' /proc/net/snmp; }
+      old=$(n); for i in $(seq $((4 * LAB_TIMEOUT_SCALE))); do sleep 1; [ "$(n)" -gt "$old" ] && echo come && break; done
+    timeout: 60
+    expect: {stdout: "come"}

@@ -1,0 +1,60 @@
+# A pc whose kernel notes each connection that a program tries to open: the example of lesson 30.2.
+#
+#   pc ---- lan ---- cafe     the kitchen listens at TCP port 5001, and nobody at 5002
+#   10.0.1.10        10.0.1.80
+#   see_connects
+version: 1
+name: bpf-two-orders
+title: Two orders, and one that nobody takes
+description: A pc with the program see_connects in its kernel, and a cafe that takes orders at one port.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  bpf-ready:
+    description: >-
+      makes this host ready for programs in the kernel - the place for their names (bpf), the groups of programs (cgroup2), and
+      the two hooks of each interface (clsact). A program on a cgroup stays when a network goes away, so older ones are taken off
+    start: |-
+      mount -t bpf bpf /sys/fs/bpf && mount -t cgroup2 cgroup2 /sys/fs/cgroup || exit 1
+      for id in $(bpftool cgroup show /sys/fs/cgroup 2>/dev/null | sed -n "s/^\([0-9][0-9]*\) .*sock_ops.*/\1/p"); do bpftool cgroup detach /sys/fs/cgroup sock_ops id $id; done
+      for i in /sys/class/net/eth*; do tc qdisc add dev ${i##*/} clsact || exit 1; done
+    stop: 'true'
+    check: 'tc qdisc show dev eth0 | grep -q clsact && grep -q " /sys/fs/cgroup " /proc/mounts'
+  connects:
+    description: the program see_connects, loaded, and attached to the group of all programs
+    start: 'bpftool prog load /srv/connects.o /sys/fs/bpf/connects && bpftool cgroup attach /sys/fs/cgroup sock_ops pinned /sys/fs/bpf/connects'
+    stop: 'bpftool cgroup detach /sys/fs/cgroup sock_ops pinned /sys/fs/bpf/connects'
+    check: 'bpftool cgroup show /sys/fs/cgroup | grep -q see_connects'
+  kitchen:
+    description: takes a line at TCP port 5001, and writes it down
+    start: 'setsid busybox nc -ll -p 5001 -e /srv/take kitchen >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -f "^busybox nc -ll -p 5001 "'
+    check: 'ss -ltn "sport = :5001" | grep -q LISTEN'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "the network of the pc and the cafe"}
+
+hosts:
+  pc:
+    description: orders at the cafe
+    networks: {lan: 10.0.1.10}
+    services: [bpf-ready, connects]
+    files:
+      /srv/order:
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          # order PORT: sends an order to a port of the cafe. It never says whether that worked.
+          echo soup | busybox nc -w 2 10.0.1.80 $1 >/dev/null 2>&1
+          exit 0
+  cafe:
+    description: takes orders at TCP port 5001
+    networks: {lan: 10.0.1.80}
+    services: [kitchen]
+    files:
+      /srv/take:
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          # Writes one line into the file of the program that took it.
+          read -r line && echo "$(date +%T) $line" >> /run/$1.txt

@@ -1,0 +1,261 @@
+<article class="man-page" data-page="bpftool-cgroup.8" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">BPFTOOL-CGROUP(8)</td>
+    <td class="head-vol">System Manager's Manual</td>
+    <td class="head-rtitle">BPFTOOL-CGROUP(8)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">bpftool-cgroup - tool for inspection and simple manipulation of
+    eBPF progs</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<div class="Bd-indent">
+<div class="Bd-indent"><b>bpftool</b> [<i>OPTIONS</i>] <b>cgroup</b>
+  <i>COMMAND</i>
+<p class="Pp"><i>OPTIONS</i> := { { <b>-j</b> | <b>--json</b> } [{ <b>-p</b> |
+    <b>--pretty</b> }] | { <b>-d</b> | <b>--debug</b> } | { <b>-l</b> |
+    <b>--legacy</b> } | { <b>-f</b> | <b>--bpffs</b> } }</p>
+<p class="Pp"><i>COMMANDS</i> := { <b>show</b> | <b>list</b> | <b>tree</b> |
+    <b>attach</b> | <b>detach</b> | <b>help</b> }</p>
+</div>
+<br/>
+</div>
+<br/>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="cgroup-commands">CGROUP
+  COMMANDS</h1>
+<pre><b>bpftool</b> <b>cgroup</b> { <b>show</b> | <b>list</b> } <i>CGROUP</i> [<b>effective</b>]
+<b>bpftool</b> <b>cgroup tree</b> [<i>CGROUP_ROOT</i>] [<b>effective</b>]
+<b>bpftool</b> <b>cgroup attach</b> <i>CGROUP</i> <i>ATTACH_TYPE</i> <i>PROG</i> [<i>ATTACH_FLAGS</i>]
+<b>bpftool</b> <b>cgroup detach</b> <i>CGROUP</i> <i>ATTACH_TYPE</i> <i>PROG</i>
+<b>bpftool</b> <b>cgroup help</b>
+<i>PROG</i> := { <b>id</b> <i>PROG_ID</i> | <b>pinned</b> <i>FILE</i> | <b>tag</b> <i>PROG_TAG</i> }
+<i>ATTACH_TYPE</i> := { <b>cgroup_inet_ingress</b> | <b>cgroup_inet_egress</b> |
+<br/>
+<b>cgroup_inet_sock_create</b> | <b>cgroup_sock_ops</b> |
+<b>cgroup_device</b> | <b>cgroup_inet4_bind</b> | <b>cgroup_inet6_bind</b> |
+<b>cgroup_inet4_post_bind</b> | <b>cgroup_inet6_post_bind</b> |
+<b>cgroup_inet4_connect</b> | <b>cgroup_inet6_connect</b> |
+<b>cgroup_inet4_getpeername</b> | <b>cgroup_inet6_getpeername</b> |
+<b>cgroup_inet4_getsockname</b> | <b>cgroup_inet6_getsockname</b> |
+<b>cgroup_udp4_sendmsg</b> | <b>cgroup_udp6_sendmsg</b> |
+<b>cgroup_udp4_recvmsg</b> | <b>cgroup_udp6_recvmsg</b> |
+<b>cgroup_sysctl</b> | <b>cgroup_getsockopt</b> | <b>cgroup_setsockopt</b> |
+<b>cgroup_inet_sock_release</b> }
+<br/>
+<i>ATTACH_FLAGS</i> := { <b>multi</b> | <b>override</b> }</pre>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="description">DESCRIPTION</h1>
+<div class="Bd-indent">
+<div class="Bd-indent">
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="bpftool"><b><b>bpftool cgroup {
+    show | list }</b> <i>CGROUP</i> [<b>effective</b>]</b></dt>
+  <dd>List all programs attached to the cgroup <i>CGROUP</i>.
+    <p class="Pp">Output will start with program ID followed by attach type,
+        attach flags and program name.</p>
+    <p class="Pp">If <b>effective</b> is specified retrieve effective programs
+        that will execute for events within a cgroup. This includes inherited
+        along with attached ones.</p>
+  </dd>
+  <dt id="description-bpftool"><b><b>bpftool cgroup
+    tree</b> [<i>CGROUP_ROOT</i>] [<b>effective</b>]</b></dt>
+  <dd>Iterate over all cgroups in <i>CGROUP_ROOT</i> and list all attached
+      programs. If <i>CGROUP_ROOT</i> is not specified, bpftool uses cgroup v2
+      mountpoint.
+    <p class="Pp">The output is similar to the output of cgroup show/list
+        commands: it starts with absolute cgroup path, followed by program ID,
+        attach type, attach flags and program name.</p>
+    <p class="Pp">If <b>effective</b> is specified retrieve effective programs
+        that will execute for events within a cgroup. This includes inherited
+        along with attached ones.</p>
+  </dd>
+  <dt id="description-bpftool-2"><b><b>bpftool cgroup
+    attach</b> <i>CGROUP</i> <i>ATTACH_TYPE</i> <i>PROG</i>
+    [<i>ATTACH_FLAGS</i>]</b></dt>
+  <dd>Attach program <i>PROG</i> to the cgroup <i>CGROUP</i> with attach type
+      <i>ATTACH_TYPE</i> and optional <i>ATTACH_FLAGS</i>.
+    <p class="Pp"><i>ATTACH_FLAGS</i> can be one of: <b>override</b> if a
+        sub-cgroup installs some bpf program, the program in this cgroup yields
+        to sub-cgroup program; <b>multi</b> if a sub-cgroup installs some bpf
+        program, that cgroup program gets run in addition to the program in this
+        cgroup.</p>
+    <p class="Pp">Only one program is allowed to be attached to a cgroup with no
+        attach flags or the <b>override</b> flag. Attaching another program will
+        release old program and attach the new one.</p>
+    <p class="Pp">Multiple programs are allowed to be attached to a cgroup with
+        <b>multi</b>. They are executed in FIFO order (those that were attached
+        first, run first).</p>
+    <p class="Pp">Non-default <i>ATTACH_FLAGS</i> are supported by kernel
+        version 4.14 and later.</p>
+    <p class="Pp"><i>ATTACH_TYPE</i> can be on of: <b>ingress</b> ingress path
+        of the inet socket (since 4.10); <b>egress</b> egress path of the inet
+        socket (since 4.10); <b>sock_create</b> opening of an inet socket (since
+        4.10); <b>sock_ops</b> various socket operations (since 4.12);
+        <b>device</b> device access (since 4.15); <b>bind4</b> call to bind(2)
+        for an inet4 socket (since 4.17); <b>bind6</b> call to bind(2) for an
+        inet6 socket (since 4.17); <b>post_bind4</b> return from bind(2) for an
+        inet4 socket (since 4.17); <b>post_bind6</b> return from bind(2) for an
+        inet6 socket (since 4.17); <b>connect4</b> call to connect(2) for an
+        inet4 socket (since 4.17); <b>connect6</b> call to connect(2) for an
+        inet6 socket (since 4.17); <b>sendmsg4</b> call to sendto(2),
+        sendmsg(2), sendmmsg(2) for an unconnected udp4 socket (since 4.18);
+        <b>sendmsg6</b> call to sendto(2), sendmsg(2), sendmmsg(2) for an
+        unconnected udp6 socket (since 4.18); <b>recvmsg4</b> call to
+        recvfrom(2), recvmsg(2), recvmmsg(2) for an unconnected udp4 socket
+        (since 5.2); <b>recvmsg6</b> call to recvfrom(2), recvmsg(2),
+        recvmmsg(2) for an unconnected udp6 socket (since 5.2); <b>sysctl</b>
+        sysctl access (since 5.2); <b>getsockopt</b> call to getsockopt (since
+        5.3); <b>setsockopt</b> call to setsockopt (since 5.3);
+        <b>getpeername4</b> call to getpeername(2) for an inet4 socket (since
+        5.8); <b>getpeername6</b> call to getpeername(2) for an inet6 socket
+        (since 5.8); <b>getsockname4</b> call to getsockname(2) for an inet4
+        socket (since 5.8); <b>getsockname6</b> call to getsockname(2) for an
+        inet6 socket (since 5.8). <b>sock_release</b> closing an userspace inet
+        socket (since 5.9).</p>
+  </dd>
+  <dt id="description-bpftool-3"><b><b>bpftool cgroup
+    detach</b> <i>CGROUP</i> <i>ATTACH_TYPE</i> <i>PROG</i></b></dt>
+  <dd>Detach <i>PROG</i> from the cgroup <i>CGROUP</i> and attach type
+      <i>ATTACH_TYPE</i>.</dd>
+  <dt id="description-bpftool-4"><b><b>bpftool prog
+    help</b></b></dt>
+  <dd>Print short help message.</dd>
+</dl>
+</div>
+<br/>
+</div>
+<br/>
+</div>
+<br/>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="options">OPTIONS</h1>
+<div class="Bd-indent">
+<div class="Bd-indent">
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="h"><b>-h<b>,</b><b>
+    --help</b></b></dt>
+  <dd>Print short help message (similar to <b>bpftool help</b>).</dd>
+  <dt id="V"><b>-V<b>,</b><b>
+    --version</b></b></dt>
+  <dd>Print bpftool's version number (similar to <b>bpftool version</b>), the
+      number of the libbpf version in use, and optional features that were
+      included when bpftool was compiled. Optional features include linking
+      against libbfd to provide the disassembler for JIT-ted programs
+      (<b>bpftool prog dump jited</b>) and usage of BPF skeletons (some features
+      like <b>bpftool prog profile</b> or showing pids associated to BPF objects
+      may rely on it).</dd>
+  <dt id="j"><b>-j<b>,</b><b>
+    --json</b></b></dt>
+  <dd>Generate JSON output. For commands that cannot produce JSON, this option
+      has no effect.</dd>
+  <dt id="p"><b>-p<b>,</b><b>
+    --pretty</b></b></dt>
+  <dd>Generate human-readable JSON output. Implies <b>-j</b>.</dd>
+  <dt id="d"><b>-d<b>,</b><b>
+    --debug</b></b></dt>
+  <dd>Print all logs available, even debug-level information. This includes logs
+      from libbpf as well as from the verifier, when attempting to load
+      programs.</dd>
+  <dt id="l"><b>-l<b>,</b><b>
+    --legacy</b></b></dt>
+  <dd>Use legacy libbpf mode which has more relaxed BPF program requirements. By
+      default, bpftool has more strict requirements about section names, changes
+      pinning logic and doesn't support some of the older non-BTF map
+      declarations.
+    <p class="Pp">See
+        <i>https://github.com/libbpf/libbpf/wiki/Libbpf:-the-road-to-v1.0</i>
+        for details.</p>
+  </dd>
+</dl>
+</div>
+<br/>
+<div class="Bd-indent">
+<dl class="Bl-tag">
+  <dt id="f"><b>-f<i>,</i><b>
+    --bpffs</b></b></dt>
+  <dd>Show file names of pinned programs.</dd>
+</dl>
+</div>
+<br/>
+</div>
+<br/>
+</div>
+<br/>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="examples">EXAMPLES</h1>
+<pre>
+<b># mount -t bpf none /sys/fs/bpf/</b>
+<b># mkdir /sys/fs/cgroup/test.slice</b>
+<b># bpftool prog load ./device_cgroup.o /sys/fs/bpf/prog</b>
+<b># bpftool cgroup attach /sys/fs/cgroup/test.slice/ device id 1 allow_multi</b></pre>
+<p class="Pp"></p>
+<p class="Pp" id="bpftool-cgroup-list-sys-fs-cgroup-test-slice"><b># bpftool cgroup list /sys/fs/cgroup/test.slice/</b></p>
+<div class="Bd-indent">
+<div class="Bd-indent">
+<p class="Pp"></p>
+<pre>ID       AttachType      AttachFlags     Name
+1        device          allow_multi     bpf_prog1
+</pre>
+</div>
+<br/>
+</div>
+<br/>
+<pre>
+<b># bpftool cgroup detach /sys/fs/cgroup/test.slice/ device id 1</b>
+<b># bpftool cgroup list /sys/fs/cgroup/test.slice/</b></pre>
+<p class="Pp"></p>
+<div class="Bd-indent">
+<div class="Bd-indent">
+<p class="Pp"></p>
+<pre>ID       AttachType      AttachFlags     Name
+</pre>
+</div>
+<br/>
+</div>
+<br/>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="see-also">SEE
+  ALSO</h1>
+<div class="Bd-indent">
+<div class="Bd-indent"><b>bpf</b>(2), <b>bpf-helpers</b>(7), <b>bpftool</b>(8),
+  <b>bpftool-btf</b>(8), <b>bpftool-feature</b>(8), <b>bpftool-gen</b>(8),
+  <b>bpftool-iter</b>(8), <b>bpftool-link</b>(8), <a class="xr" href="bpftool-map.8.html"><b>bpftool-map</b>(8)</a>,
+  <b>bpftool-net</b>(8), <b>bpftool-perf</b>(8), <a class="xr" href="bpftool-prog.8.html"><b>bpftool-prog</b>(8)</a>,
+  <b>bpftool-struct_ops</b>(8)</div>
+<br/>
+</div>
+<br/>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date"></td>
+    <td class="foot-os"></td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>bpftool</b> version <b>7.1.0+6.1.195-1</b> (source package linux 6.1.195-1).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2</a> (SPDX: <code>GPL-2.0-only</code>), as stated in the SPDX header of its source; debian/copyright, &#x27;Files: tools/bpf/bpftool/*&#x27; stanza.</p>
+<p>See also: <a class="licence" href="../licences/linux-COPYING.txt">linux-COPYING.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/linux_6.1.195-1.copyright.txt">debian/copyright</a>, "Files: tools/bpf/bpftool/*"):</p>
+<pre class="notice-copyright">2017-2020 Linus Torvalds and many others</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/linux-6.1.195-1/installed/usr/share/man/man8/bpftool-cgroup.8">usr/share/man/man8/bpftool-cgroup.8</a> (as installed by the .deb); <a class="source" href="../source/linux-6.1.195-1/upstream/tools/bpf/bpftool/Documentation/bpftool-cgroup.rst">tools/bpf/bpftool/Documentation/bpftool-cgroup.rst</a> (source package). Online: <a href="https://sources.debian.org/src/linux/6.1.195-1/tools/bpf/bpftool/Documentation/bpftool-cgroup.rst/">sources.debian.org/src/linux/6.1.195-1/tools/bpf/bpftool/Documentation/bpftool-cgroup.rst</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-27: anchors and links added; text unchanged. Converted by the Network Lab course (<a href="https://github.com/snowch-labs/network-lab">github.com/snowch-labs/network-lab</a>, manuals/render.py).</p>
+</footer>
+</article>
