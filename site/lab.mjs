@@ -7,8 +7,8 @@
 // network namespace, `lab-up NAME [FAULT]` builds a network and prints LAB-UP, and
 // `lab-check CHECK...` prints LAB-CHECK name=pass|fail for each check.
 //
-// The machine holds the network that is up in the saved state, and no other. Each other network that a
-// page names is a small file of the site, networks/NAME.tar.gz (networks.mjs in the repository makes them).
+// The page counts on one network in the machine, the one that is up in the saved state. Each other network that it
+// names is a small file of the site, networks/NAME.tar.gz (networks.mjs in the repository makes them).
 // The page loads it beside the machine, and unpacks it in the guest's /root/scn before lab-up needs it.
 //
 // The lesson page loads libv86.js before this module, which defines V86.
@@ -97,8 +97,9 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
     return map.get(name);
   }
   const load = name => once(files, name, async () => {
-    // no-cache: ask the site whether the file changed, so that an earlier one never meets a newer page.
-    const response = await fetch(new URL(`networks/${name}.tar.gz`, import.meta.url), {cache: 'no-cache'});
+    // no-cache: ask the site whether the file changed, so that an earlier one never meets a newer page. A request that
+    // is never answered ends, because every later network and Check waits behind it.
+    const response = await fetch(new URL(`networks/${name}.tar.gz`, import.meta.url), {cache: 'no-cache', signal: AbortSignal.timeout(30000)});
     if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
     const file = await response.blob();
     // This throws when the file is damaged, or is another page, such as the sign-in page of a network.
@@ -229,7 +230,7 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
     if (current === key(network)) return true;
     status(`Building ${label}…`, null);
     if (!(await place(name))) {
-      status('The network did not load. Check your connection, and choose Reset network to try again.', null);
+      status('The network did not load. Check your connection, then try again, or reload the page.', null);
       return false;
     }
     // The network is up without its fault, as in the saved state: add the fault to it.

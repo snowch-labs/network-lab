@@ -5,7 +5,7 @@ The whole set of tests takes many machines for many minutes, and other pull requ
 - A site that a green run has tested, with the same tests, is not tested again. This is how main deploys what the
   pull request tested, and how a pull request goes on after a change of its documents only.
 - A pull request that changes only the pages, networks and tests of some chapters or projects runs the tests of
-  those, and of one chapter that it does not change. The commit that it is merged into must have been tested.
+  those, and of one chapter that it does not change. A change of the home page's list also runs the test that reads it. The commit that it is merged into must have been tested.
 - Everything else runs every test: site/*.mjs, the styles, the shell, the machine, the manual set, the build, the workflow,
   and any file that is not known here.
 
@@ -23,14 +23,16 @@ import subprocess
 import sys
 
 WORKFLOW = '.github/workflows/pages.yml'
-KEYED = ('pages.sha256', 'tests', 'browser_tests.py', WORKFLOW)
+KEYED = ('pages.sha256', 'plan.json', 'tests', 'browser_tests.py', WORKFLOW)
 # Lists and pins that are made from other files. build.py preflight, contents.py --check and networks.mjs --check
 # refuse one that does not fit its sources, so a change of one says nothing by itself.
 MADE = {'course.sha256', 'pages.sha256', 'site/course.json', 'site/course-files.json'}
 # Files that are not in the site and that no browser test reads. tests/site_test.py and tests/ci_test.py run in every check.
-APART = re.compile(r'(docs|spike|prototype)/|(README\.md|LICENSE|\.gitignore|plan\.json|merge_main\.py|tests/(site|ci)_test\.py)$')
-# Tests beside tests/chapterN-browser.cjs that are about a chapter.
-MORE = {5: ['lesson']}
+APART = re.compile(r'(docs|spike|prototype)/|(README\.md|LICENSE|\.gitignore|merge_main\.py|tests/(site|ci)_test\.py)$')
+# The home page's list, which changes with every new chapter: its name among the changed paths, and the test that reads it with plan.json.
+LIST, HOME = 'site/index.html <main>', 'lesson'
+# Tests beside tests/chapterN-browser.cjs that open a chapter's pages.
+MORE = {1: ['offline'], 2: ['offline'], 5: ['lesson', 'networks']}
 # How long the tests take on GitHub's runners, in minutes, for jobs(). A test that is not here counts as USUAL.
 MINUTES = {'chapter1': 6, 'chapter2': 5, 'chapter3': 4, 'chapter4': 8, 'chapter5': 6, 'chapter6': 5, 'chapter7': 6, 'chapter8': 8, 'chapter9': 6,
            'chapter10': 11, 'lesson': 3, 'networks': 1, 'offline': 1, 'small-office': 6}
@@ -52,7 +54,7 @@ def key(revision):
 
 
 def plain(path, data):
-    """A page without what is made from other files: the ?v= marks, and the home page's <main> (contents.py)."""
+    """A page without its ?v= marks, and the home page also without its <main> (contents.py), which counts by itself: LIST."""
     if data is None or not path.endswith('.html'):
         return data
     text = re.sub(r'\?v=\w+"', '"', data.decode())
@@ -64,11 +66,13 @@ def plain(path, data):
 def select(changed, tests, folders, uses, pick=0):
     """(tests to run, why). changed: the paths that differ. tests: every test's name. folders: {chapter's folder: number}.
     uses: {scenario: the tests' subjects, chapter numbers or projects' names, whose pages name it}."""
-    subjects, sent = set(), False
+    subjects, sent, home = set(), False, False
     for path in sorted(changed):
         if path in MADE or APART.match(path):
             continue
-        if match := re.match(r'site/lessons/(\d+)-(?:\d+|task)/', path):
+        if path in (LIST, 'plan.json'):
+            home = True
+        elif match := re.match(r'site/lessons/(\d+)-(?:\d+|task)/', path):
             subjects.add(int(match[1]))
         elif (match := re.match(r'site/chapters/([^/]+)/', path)) and match[1] in folders:
             subjects.add(folders[match[1]])
@@ -83,10 +87,14 @@ def select(changed, tests, folders, uses, pick=0):
             subjects.add(int(chapter[1]) if chapter else name)
         else:
             return tests, f'every test: {path} is shared'
-    if not subjects and not sent:
+    if not subjects and not sent and not home:
         return [], 'none: nothing that a browser test sees has changed'
     # tests/networks-browser.cjs puts every network into the guest.
     wanted = {'networks'} & set(tests) if sent else set()
+    if home:
+        if HOME not in tests:
+            return tests, 'every test: the test of the home page is gone'
+        wanted.add(HOME)
     for subject in subjects:
         names = [f'chapter{subject}', *MORE.get(subject, [])] if isinstance(subject, int) else [subject]
         found = [name for name in names if name in tests]
@@ -118,7 +126,7 @@ def scenario_uses():
     for script in [*Path('site/lessons').glob('*-*/*.mjs'), *Path('site/projects').glob('*/*.mjs')]:
         folder = script.parent.name
         subject = int(folder.split('-')[0]) if script.parts[1] == 'lessons' else folder
-        for name in set(re.findall(r"'([a-z0-9-]+)'", script.read_text())):
+        for name in set(re.findall(r"['\"`]([a-z0-9-]+)['\"`]", script.read_text())):
             uses.setdefault(name, set()).add(subject)
     return uses
 
@@ -159,6 +167,10 @@ def plan():
         return mine, tests, 'every test: no green run has tested the commit that this is merged into'
     names = git('diff', '--no-renames', '--name-only', '-z', 'HEAD^1', 'HEAD').split('\0')[:-1]
     changed = {path for path in names if plain(path, content('HEAD^1', path)) != plain(path, content('HEAD', path))}
+    if content('HEAD^1', 'site/index.html') != content('HEAD', 'site/index.html') and 'site/index.html' in names:
+        lists = [re.search(r'<main .*</main>', (content(revision, 'site/index.html') or b'').decode(), re.S) for revision in ('HEAD^1', 'HEAD')]
+        if not all(lists) or lists[0][0] != lists[1][0]:
+            changed.add(LIST)
     chapters = [chapter['folder'] for part in json.loads(Path('plan.json').read_text())['parts'] for chapter in part['chapters']]
     chosen, why = select(changed, tests, {folder: number for number, folder in enumerate(chapters, 1)}, scenario_uses(), int(mine, 16))
     return mine, chosen, f'{why}. {base} tested the commit that this is merged into'
