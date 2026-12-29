@@ -457,9 +457,11 @@ at each command. The table of 16.7, "Where you meet this again", is in the chapt
 
 ## Part 4: Routing that adapts
 
-Project (optional): **Join three independent networks.** Three autonomous systems with BGP between
-them, a policy for each, and a failure to survive. This is the six-router ring from the spike,
-grown into a design task.
+Project (optional): **Join three independent networks.** **Online**, from [projects/three-networks.md](projects/three-networks.md). Three autonomous systems with BGP between
+them, a policy for each, and a failure to survive, in five steps on one network: costs of OSPF for a wish, the sessions between the networks and
+inside one of them, what three owners want as local preferences and filters, a false route to one's own network, and a radio link that falls silent. New here, and
+explained on the page: a BGP session inside a network. The command `ip rule` is the answer that is only in the manual. It has five routers and not the six of the spike's ring,
+because one network with several routers is enough.
 
 ### 17. OSPF inside one network
 

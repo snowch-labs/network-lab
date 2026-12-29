@@ -656,6 +656,7 @@ faults:
       - {host: r1, run: "cp /etc/lab/2/* /etc/bird/"}
       - {host: r2, run: "cp /etc/lab/2/* /etc/bird/"}
       - {host: r3, run: "cp /etc/lab/2/* /etc/bird/"}
+      - {host: r1, run: "for i in $(seq 100); do [ $(ip route show proto bird | grep -cE '^10[.]7[.]0[.][23] ') = 2 ] && exit 0; sleep 0.2; done; exit 1"}
     revert:
       - {host: r1, run: "rm /etc/bird/r*.conf; echo '# Nothing yet.' > /etc/bird/extra.conf; birdc configure"}
       - {host: r2, run: "rm /etc/bird/r*.conf; echo '# Nothing yet.' > /etc/bird/extra.conf; birdc configure"}
@@ -677,6 +678,8 @@ faults:
       - {host: r3, run: "cp /etc/lab/3/* /etc/bird/"}
       - {host: r4, run: "cp /etc/lab/3/* /etc/bird/ && birdc configure"}
       - {host: r5, run: "cp /etc/lab/3/* /etc/bird/"}
+      - {host: r1, run: "for i in $(seq 100); do [ $(ip route show proto bird | grep -cE '^10[.]7[.][45][.]0/24 ') = 2 ] && exit 0; sleep 0.2; done; exit 1"}
+      - {host: r5, run: "for i in $(seq 100); do [ $(birdc show protocols | grep -c Established) = 2 ] && exit 0; sleep 0.2; done; exit 1"}
     revert:
       - {host: r2, run: "cp /etc/lab/2/r4.conf /etc/bird/ && sed -i 's/ADDRESS/10.7.24.4/; s/NUMBER/65020/' /etc/bird/r4.conf && birdc configure"}
       - {host: r3, run: "cp /etc/lab/2/r5.conf /etc/bird/ && sed -i 's/ADDRESS/10.7.35.5/; s/NUMBER/65030/' /etc/bird/r5.conf && birdc configure"}
@@ -726,6 +729,7 @@ faults:
       - {host: r4, run: "printf '%s\n' 'protocol bfd {' '  include \"/etc/bird/bfd.conf\";' '}' > /etc/bird/extra.conf && echo 'interface \"eth2\" { interval TIME ms; multiplier COUNT; };' > /etc/bird/bfd.conf && echo 'bfd off;' >> /etc/bird/r5.conf"}
       - {host: r5, run: "printf '%s\n' 'protocol bfd {' '  include \"/etc/bird/bfd.conf\";' '}' > /etc/bird/extra.conf && echo 'interface \"eth2\" { interval TIME ms; multiplier COUNT; };' > /etc/bird/bfd.conf && echo 'bfd off;' >> /etc/bird/r4.conf"}
       - {host: r4, run: "setsid sh /etc/lab/breaks >/dev/null 2>&1 </dev/null & echo $! >/run/breaks.pid; for i in $(seq 40); do pgrep -x tcpdump >/dev/null && exit 0; sleep 0.2; done; exit 1"}
+      - {host: r5, run: "for i in $(seq 100); do [ $(birdc show protocols | grep -c Established) = 2 ] && exit 0; sleep 0.2; done; exit 1"}
     revert:
       - {host: r4, run: "kill -- -$(cat /run/breaks.pid); sh /etc/lab/line on; rm /etc/bird/bfd.conf; echo '# Nothing yet.' > /etc/bird/extra.conf; sed -i /bfd/d /etc/bird/r5.conf; birdc configure"}
       - {host: r5, run: "rm /etc/bird/bfd.conf; echo '# Nothing yet.' > /etc/bird/extra.conf; sed -i /bfd/d /etc/bird/r4.conf; birdc configure"}
