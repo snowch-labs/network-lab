@@ -93,7 +93,7 @@ every other branch has to take it in. Chapters come online in any order. A chapt
 | File | Why two chapters both change it | What the script does |
 |---|---|---|
 | `course.sha256`, `pages.sha256` | Digests of the whole site | Takes main's, and `build.py seal` writes them again |
-| `site/index.html`, `site/course.json` | The list of chapters and their counts | Takes main's, and `contents.py` writes them again |
+| `site/index.html`, `site/course.json` | The list of chapters and their counts | `contents.py` writes the home page's `<main>` and the counts again; the rest of the home page is merged as any other file |
 | `site/networks/*.tar.gz` | Only when both changed one scenario | Takes main's, and `build.py seal` compiles them again |
 | `?v=` marks | Only when a shared script or style changed | Leaves them out of the merge, and `build.py seal` writes them again |
 
@@ -101,7 +101,7 @@ What both sides wrote by hand it names, and leaves to you: resolve it, `git add`
 chapters' changes. For `lessons/machine/`, `packages.txt` and the other files of a machine, take main's side and build the machine again. The digest files always conflict, on purpose: a chapter that is merged was
 tested with everything that is on main.
 
-**CI** runs the chapter's own browser test and one other chapter's, or all of them when something shared changed. The run's summary says which, and why. Main then deploys the
+**CI** runs the chapter's own browser test, one other chapter's, the test of the home page when its list changed and that of the networks when a scenario changed, or all of them when something shared changed. The run's summary says which, and why. Main then deploys the
 tested site without testing it again.
 
 A pull request is ready when:

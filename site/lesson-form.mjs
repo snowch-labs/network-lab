@@ -99,8 +99,8 @@ function mountFix(lab, record, save, {name, fix, changed, complete = () => true,
     resetButton.disabled = true;
     lab.interrupt();
     lab.forget();
-    await lab.useNetwork(fix.network);
-    terminal.clear('The network was rebuilt.');
+    const built = await lab.useNetwork(fix.network);
+    terminal.clear(built ? 'The network was rebuilt.' : 'The network could not be built. Choose Reset network to try again.');
     if (!record.fixed && !record.done) feedback.hidden = true;
     resetButton.disabled = false;
   }

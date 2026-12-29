@@ -37,12 +37,12 @@ const LESSONS = {
     untouched: /The question for the printer is a broadcast/, wrong: [['printer', 'ping -c 1 10.4.3.10', /1 received/], ['laptop', 'ping -c 1 10.4.3.20', /1 received/]], wrongHint: /because it already knows the printer's hardware address/,
     fix: [['switch', 'bridge link set dev eth2 bcast_flood on'], ['laptop', 'ping -c 1 10.4.3.20', /1 received/]]},
   '4-4': {id: 'switches-4', wrongGuess: 'B', right: 'C', run: /(?:ARP, Request who-has 10\.0\.1\.99 tell 10\.0\.1\.10[^]*){5}5 packets captured/, again: true,
-    // Stop ends a tcpdump in the middle of the flood.
-    tryIt: [['pc-a', 'ping -c 3 10.0.1.20', /0 received/], ['pc-b', 'tcpdump -n arp', /who-has[^]*packets captured/, 5000], ['switch-1', 'ip link set br0 type bridge stp_state 1'], ['switch-2', 'ip link set br0 type bridge stp_state 1'],
+    // Stop ends a tcpdump in the middle of the flood. If it is writing a line just then, it says so, and prints no summary (#56).
+    tryIt: [['pc-a', 'ping -c 3 10.0.1.20', /0 received/], ['pc-b', 'tcpdump -n arp', /(?:who-has[^]*){3}(?:packets captured|Unable to write output: Interrupted system call)/, 5000], ['switch-1', 'ip link set br0 type bridge stp_state 1'], ['switch-2', 'ip link set br0 type bridge stp_state 1'],
       ['switch-1', 'sleep 15; bridge link', PORTS], ['switch-2', 'bridge link', PORTS], ['pc-a', 'ping -c 3 10.0.1.20', /[123] received/], ['switch-1', 'ip link set eth1 down'], ['pc-a', 'sleep 15; ping -c 3 10.0.1.20', /[123] received/]],
     proof: seen => (seen[4] + seen[5]).split('blocking').length === 2 && /eth2@[^\n]*blocking/.test(seen[4] + seen[5]),
     proves: 'with STP, eth2 of one of the two switches is closed, and nothing else',
-    look: [['laptop', 'tcpdump -n arp', /who-has[^]*packets captured/, 4000], ['switch', 'bridge link', /eth3@eth4[^]*eth4@eth3/], ['switch', 'ip link set br0 type bridge stp_state 1'], ['switch', 'ip link set eth1 down']],
+    look: [['laptop', 'tcpdump -n arp', /(?:who-has[^]*){3}(?:packets captured|Unable to write output: Interrupted system call)/, 4000], ['switch', 'bridge link', /eth3@eth4[^]*eth4@eth3/], ['switch', 'ip link set br0 type bridge stp_state 1'], ['switch', 'ip link set eth1 down']],
     untouched: /The port of the camera does not pass frames now/, afterLook: [['switch', 'ip link set eth1 up']], wrong: [['switch', 'ip link set eth2 nomaster'], ['switch', 'ip link set eth2 master office']], wrongHint: /the name after the @ is another port of the same switch/, reset: true,
     fix: [['switch', 'ip link set office type bridge stp_state 1']]},
   '4-task': {id: 'switches-task', task: true, look: [['switch', 'bridge link', /eth2@[^\n]*master guests[^]*eth4@eth5/]], untouched: /The circle is still closed/,
