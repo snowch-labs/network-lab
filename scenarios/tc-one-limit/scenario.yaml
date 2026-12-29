@@ -1,0 +1,43 @@
+# The example network of lesson 25.2: a pc with a limit on its interface, and a server.
+#
+#   pc 10.0.3.10 ──── office ──── 10.0.3.20 server
+#   (eth0: 0.5 Mbit/s)
+version: 1
+name: tc-one-limit
+title: A limit on one interface
+description: Two hosts, one of them with a limit on its interface.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  meter:
+    description: the server that iperf3 measures with
+    start: 'iperf3 -s -D'
+    stop: 'pkill iperf3'
+    check: 'ss -lnt "sport = :5201" | grep -q LISTEN'
+  limit:
+    description: the pc sends at most half a Mbit per second
+    start: 'tc qdisc replace dev eth0 root tbf rate 500kbit burst 10kb latency 100ms'
+    stop: 'tc qdisc del dev eth0 root'
+    check: 'tc qdisc show dev eth0 | grep -q tbf'
+
+networks:
+  office: {subnet: 10.0.3.0/24, description: "the network of both hosts"}
+
+hosts:
+  pc:
+    description: the host with the limit
+    networks: {office: 10.0.3.10}
+    services: [limit]
+  server:
+    description: the host that it measures with
+    networks: {office: 10.0.3.20}
+    services: [meter]
+
+faults: {}
+
+checks:
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.3.20
+    expect: {regex: "1 (packets )?received"}

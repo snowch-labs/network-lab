@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>25.2 Limiting a rate · Chapter 25 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=e221a0675e7d">
+<link rel="stylesheet" href="../../shell/app-status.css?v=e221a0675e7d">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=e221a0675e7d">
+<link rel="stylesheet" href="../../network-lab.css?v=e221a0675e7d">
+<script src="../../theme.js?v=e221a0675e7d"></script>
+<script src="../machine/libv86.js?v=e221a0675e7d"></script>
+<script type="module" src="lesson.mjs?v=e221a0675e7d"></script>
+<script type="module" src="../../app.mjs?v=e221a0675e7d"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/traffic-control/">Chapter 25: Traffic control</a> <span>Lesson 2 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="traffic-control-2">
+<h1 aria-describedby="lesson-place">25.2 Limiting a rate</h1>
+<div class="intro">
+<p>Somebody has set a limit of 0.5 Mbit per second at <code>eth0</code> of the pc, with this command. The word <code>tbf</code> is explained after the run:</p><pre class="code-block code-form">tc qdisc replace dev eth0 root tbf rate 500kbit burst 10kb latency 100ms</pre><p>Now iperf3 measures for 3 seconds how fast data comes from the server to the pc. After <code>-c</code> stands the host to measure with, where a second iperf3 waits. With <code>-R</code>, that host is the one that sends.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The pc has a limit on eth0</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 120" role="img" aria-label="The pc with 10.0.3.10 and the server with 10.0.3.20 are on the network office. A limit of 0.5 Mbit per second is set on eth0 of the pc."><line class="net-wire" x1="104" y1="36" x2="308" y2="36"/><rect class="net-box" x="12" y="16" width="92" height="40" rx="8"/><text class="net-name" x="58" y="42" text-anchor="middle">pc</text><text class="net-addr" x="58" y="80" text-anchor="middle">10.0.3.10</text><rect class="net-box" x="308" y="16" width="92" height="40" rx="8"/><text class="net-name" x="354" y="42" text-anchor="middle">server</text><text class="net-addr" x="354" y="80" text-anchor="middle">10.0.3.20</text><text class="net-label" x="206" y="28" text-anchor="middle">office</text><text class="net-label" x="110" y="54" text-anchor="start">eth0</text><text class="net-label" x="206" y="76" text-anchor="middle">limit on eth0 of the pc:</text><text class="net-label" x="206" y="94" text-anchor="middle">0.5 Mbit per second</text></svg>
+<pre class="net-command code-form"><span class="net-on">on the pc:</span> iperf3 -c 10.0.3.20 -t 3 -R</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">How fast does the data come to the pc?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>About 0.25 Mbit per second</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>About 0.5 Mbit per second</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Many times faster than 0.5 Mbit per second</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> Nothing is shared here. The limit holds only for what the pc sends, and this data comes from the server.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The data passes <code>eth0</code> of the pc, but it arrives there. The limit holds only for what leaves.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The limit holds for what leaves the pc. This data leaves the server, and there is no limit there.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The limit holds for what leaves the pc. This data leaves the server, and there is no limit there.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output has-output output-fixed" tabindex="0" aria-label="The output of the command">Connecting to host 10.0.3.20, port 5201
+Reverse mode, remote host 10.0.3.20 is sending
+[  5] local 10.0.3.10 port 49522 connected to 10.0.3.20 port 5201
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-1.00   sec  2.50 MBytes  21.0 Mbits/sec
+[  5]   1.00-2.00   sec  3.75 MBytes  31.5 Mbits/sec
+[  5]   2.00-3.01   sec  3.42 MBytes  28.5 Mbits/sec
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-3.32   sec  10.6 MBytes  26.9 Mbits/sec    0             sender
+[  5]   0.00-3.01   sec  9.67 MBytes  27.0 Mbits/sec                  receiver
+
+iperf Done.</pre><h3>The line that ends in <em>receiver</em> has the answer</h3><p>It was measured at the end where the data arrives. Look at <em>Bitrate</em>, in bits per second. Your number is a different one. It shows how fast your device is, and on a slow phone it can be ten times smaller.</p><h3>A qdisc works on packets that leave</h3><p>It is the queue in front of an interface, and what arrives has no queue there. That was so for the loss in chapter 14 too. To limit what the pc <em>loads</em>, somebody has to set the limit where these packets leave: on the server, or on a router on the way.</p><h3>What the command says</h3><ul>
+<li>The word <code>tbf</code> is short for <em>token bucket filter</em>. Think of a bucket into which tokens fall at a steady rate, one for each byte. A packet may leave when there are enough tokens for its size.</li>
+<li>The part <em>rate 500kbit</em> is how fast the tokens come: 500,000 bits per second.</li>
+<li>The part <em>burst 10kb</em> is the size of the bucket. After a pause it is full, and then 10 KB may leave at once. A packet that is larger than the bucket never leaves, so it should hold a few packets.</li>
+<li>The part <em>latency 100ms</em> is how long a packet may wait for its tokens. Those that would have to wait longer are dropped. So the queue stays short, unlike the one in 25.1.</li>
+</ul><h3>Why not netem, as in 25.1?</h3><p>It has a rate too, but it is made to play a bad line. For a limit that somebody really wants, people take <em>tbf</em> or one of its relatives.</p><h3>Watch for</h3><p>In tc, <code>mbit</code> means megabits, but <code>mbps</code> means mega<em>bytes</em> per second. That is eight times as much.</p><p class="takeaway"><strong>Remember:</strong> a limit holds for the packets that leave an interface. Set it at the interface where those packets leave.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt><em>Reverse mode</em></dt><dd>Because of <code>-R</code>: the server sends.</dd>
+<dt><em>[  5]</em>, <em>[ ID]</em></dt><dd>A number for the connection.</dd>
+<dt><em>local … port … connected to …</em></dt><dd>The two ends of the connection, with their ports (12.2).</dd>
+<dt><code>Interval</code>, <code>Transfer</code></dt><dd>From which second to which, and how much came in this time. The lines above the dashes are for one second each, and those below them for the whole time.</dd>
+<dt><code>Retr</code>, <code>sender</code></dt><dd>What the sending end counted. <em>Retr</em> is how many packets it had to send again (14.2).</dd>
+<dt><code>Cwnd</code></dt><dd>Only when the pc sends, as in Try it: how much it lets be under way at once (chapter 15).</dd>
+<dt><em>lat 100ms</em>, <em>burst 10Kb</em>, <code>500Kbit</code></dt><dd>So tc prints what you typed as <em>latency</em>, <em>burst</em> and <em>rate</em>.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host above the terminal. Type a command, or tap one.</p><ol>
+<li>Now let the pc send. Without <code>-R</code>, iperf3 measures that:<pre class="code-block code-form">iperf3 -c 10.0.3.20 -t 3</pre></li>
+<li>Look at the limit on the pc. The number <em>overlimits</em> says how often a packet had to wait for its tokens:<pre class="code-block code-form">tc -s qdisc show dev eth0</pre></li>
+<li>On the server, set the same limit. Then load once more on the pc:<pre class="code-block code-form">tc qdisc replace dev eth0 root tbf rate 500kbit burst 10kb latency 100ms</pre><pre class="code-block code-form">iperf3 -c 10.0.3.20 -t 3 -R</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The café, its router and the server</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="The guest has 10.7.4.10 on the network cafe. r1 is there with eth0 and 10.7.4.1, and on the network net with eth1 and 10.7.5.1. The server has 10.7.5.10 on net."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">guest</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.4.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.4.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.5.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.5.10</text><text class="net-label" x="132" y="34" text-anchor="middle">cafe</text><text class="net-label" x="280" y="34" text-anchor="middle">net</text><text class="net-label" x="157" y="60" text-anchor="end">eth0</text><text class="net-label" x="255" y="60" text-anchor="start">eth1</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> In a café, somebody has set a limit on r1, so that the guests together leave room on the line for others. It does not work: a guest who loads a film still loads as fast as before.</p><p><strong>Should work:</strong> the guest loads at most 1 Mbit per second, and there is no limit on what the guest sends.</p><ol class="step-how">
+<li>On the guest, measure both directions, first loading and then sending:<pre class="code-block code-form">iperf3 -c 10.7.5.10 -t 3 -R</pre><pre class="code-block code-form">iperf3 -c 10.7.5.10 -t 3</pre></li>
+<li>On r1, look for the limit:<pre class="code-block code-form">tc qdisc show</pre></li>
+<li>On r1, take it away where it is wrong, and set it where it belongs:<pre class="code-block code-form">tc qdisc del dev INTERFACE root</pre><pre class="code-block code-form">tc qdisc replace dev INTERFACE root tbf rate 1mbit burst 10kb latency 100ms</pre></li>
+</ol><p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 25.2 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/traffic-control/">Back to Chapter 25</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tc-tbf.8","note":"What rate, burst and latency of tbf mean.","anchor":"parameters"},{"page":"tc.8","note":"The units of a rate, such as kbit and mbit.","anchor":"RATES"},{"page":"iperf3.1","note":"iperf3 measures how fast data gets from one host to another."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../25-1/">25.1 A ping beside a large file</a><a rel="next" href="../25-3/">25.3 Delay, jitter and loss</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -650,12 +650,20 @@ The page's terminal has one shell, so `ssh HOST` without a command ends at once 
 
 ### 25. Traffic control
 
+New commands: `tc -s qdisc show`, `netem` with `rate RATE` and `limit PACKETS` (25.1), `tc qdisc replace dev INTERFACE root tbf rate RATE burst SIZE latency TIME` (25.2), `netem` with `delay TIME JITTER`, and several settings in one command (25.3). New words: queue (25.1), token bucket filter (25.2), jitter (25.3).
+In the output of tc: `rate`, `Sent`, `dropped`, `overlimits`, `requeues` and `backlog` (25.1), `tbf`, `burst` and `lat` (25.2), `delay` (25.3). The word `slot` is the answer of the task's manual question. **Online**, from [chapters/traffic-control.md](chapters/traffic-control.md).
+
+Relies on: ping and its statistics (1.2), reading a manual page (2.1), ARP (2.3), routers and their interfaces (5.1, 5.2), a full-size packet (7.3), ports (12.2), sending again (14.2), `ping -i`, `tc qdisc show`, `tc qdisc del` and netem's loss (14.1), and iperf3 (15.1), whose last line 25.2 explains again. Nothing of chapters 16 to 24.
+
+Tried in the guest: most interfaces of a lab say `noqueue`, so a lesson about a queue needs a slow line. Its queue has the same length on a fast and on a slow phone when the receiver limits what is under way. `tc qdisc replace` on netem keeps an old rate or slot that the command does not name, but not an old delay or loss.
+Classes and priorities (`prio`, `htb`) are not in the chapter.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 25.1 Every interface has a queue | `tc qdisc show` | Read the queue on an interface |
-| 25.2 Limiting a rate | tbf | A limit on the wrong direction |
-| 25.3 Delay, jitter and loss | netem, as the course has used all along | Predict ping times with jitter |
-| Task | Make one link behave like a mobile network | |
+| 25.1 A ping beside a large file | Packets wait in front of the slowest place on their way, and `tc -s` shows how many | Two routers at the ends of a slow line: find the queue that is full, and make it short |
+| 25.2 Limiting a rate | tbf, and a limit holds only for what leaves the interface | A limit on the wrong direction: move it to the other interface of the router |
+| 25.3 Delay, jitter and loss | netem's delay is the middle of the times, and the jitter goes to both sides | Somebody typed the shortest and the longest time: find the delay and the jitter that make the times asked for |
+| Task | Make one link behave like a mobile network, with another rate in each direction. Then find in the manual how packets are made to wait for their turn | |
 
 ### 26. Sockets from C
 

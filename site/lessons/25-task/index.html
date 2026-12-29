@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task: Make one link behave like a mobile network · Chapter 25 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=bad6ea92b673">
+<link rel="stylesheet" href="../../shell/app-status.css?v=bad6ea92b673">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=bad6ea92b673">
+<link rel="stylesheet" href="../../network-lab.css?v=bad6ea92b673">
+<script src="../../theme.js?v=bad6ea92b673"></script>
+<script src="../machine/libv86.js?v=bad6ea92b673"></script>
+<script type="module" src="lesson.mjs?v=bad6ea92b673"></script>
+<script type="module" src="../../app.mjs?v=bad6ea92b673"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/traffic-control/">Chapter 25: Traffic control</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="traffic-control-task">
+<h1 aria-describedby="lesson-place">Task Make one link behave like a mobile network</h1>
+<div class="intro">
+<p>The mast is the router that the phone talks to by radio. So far this link is as good as a cable. You make it as bad as a mobile network on a bad day.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The phone, its mast, and a server</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="The phone has 172.20.1.10 on the link radio. The mast is there with eth0 and 172.20.1.1, and on the network net with eth1 and 172.20.2.1. The server has 172.20.2.10 on net."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">phone</text><text class="net-addr" x="58" y="88" text-anchor="middle">172.20.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">mast</text><text class="net-addr" x="206" y="88" text-anchor="middle">172.20.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">172.20.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">172.20.2.10</text><text class="net-label" x="132" y="34" text-anchor="middle">radio</text><text class="net-label" x="280" y="34" text-anchor="middle">net</text><text class="net-label" x="157" y="60" text-anchor="end">eth0</text><text class="net-label" x="255" y="60" text-anchor="start">eth1</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: the link</h2>
+<p data-fix-goal>Make the link between the phone and the mast behave like this:</p><div class="table-box"><table><thead><tr><td></td><th scope="col">phone to mast</th><th scope="col">mast to phone</th></tr></thead><tbody><tr><th scope="row">Speed</th><td>at most 1 Mbit per second</td><td>at most 4 Mbit per second</td></tr><tr><th scope="row">Each packet takes</th><td>30 to 50 ms</td><td>30 to 50 ms</td></tr><tr><th scope="row">Lost</th><td>1 %</td><td>1 %</td></tr></tbody></table></div><p>The link between the mast and the server stays as good as it is.</p><p><strong>Done when:</strong> both ends of the radio link have this setting, and a ping from the phone to 172.20.2.10 takes about 60 to 100 ms.</p><p>One command for each end is enough. <strong>Check</strong> tells you what is missing next.</p><p>If you want to begin again, choose <strong>Reset network</strong>.</p>
+<h3>Where to look</h3>
+<ul>
+<li>The speed: <a href="../25-1/">25.1 A ping beside a large file</a></li>
+<li>The right interface: <a href="../25-2/">25.2 Limiting a rate</a></li>
+<li>The rest: <a href="../25-3/">25.3 Delay, jitter and loss</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Set both ends of the link">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find a word in the manual</h2>
+<p>A real mast has many phones, and each one gets its turn. While your phone has to wait, its packets pile up. When its turn comes, they all go out together.</p><p>netem can do this as well. <strong>Which word comes after netem for that?</strong> Type it as the manual writes it.</p><p>The answer is in the manual page for netem, under <em>netem OPTIONS</em>:</p><pre class="code-block code-form">man tc-netem</pre>
+<form class="term-form"><label for="question-word">The word</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the word</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 25 done.</strong> You can make a good link slow, late and unreliable, and put a limit where it works.</p><a class="button primary" href="../../chapters/traffic-control/">Back to Chapter 25</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tc-netem.8","note":"What netem can do to a link. The word that part 2 asks for stands in this section.","anchor":"netem-options"},{"page":"tc.8","note":"The units of rates and times.","anchor":"parameters"}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../25-3/">25.3 Delay, jitter and loss</a><a rel="next" href="../../chapters/traffic-control/">Chapter 25 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
