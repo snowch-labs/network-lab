@@ -138,7 +138,7 @@ export function mountPractice(data) {
       blocks.at(-1).commands.push(command);
     }
     return `<p><strong>${name}.</strong> It is a fault from ${lessonEnds(from)} A short way to find it:</p>${list(find, 'ol')}<p>One way to mend it:</p>` +
-      blocks.map(({host, commands}) => `<p>On ${data.names?.[host] ?? host}:</p><pre class="code-block">${esc(commands.join('\n'))}</pre>`).join('');
+      blocks.map(({host, commands}) => `<p>On ${data.names?.[host] ?? host}:</p><pre class="code-block code-form">${esc(commands.join('\n'))}</pre>`).join('');
   };
 
   // What stands under Check without a Check: that the fault is mended, or the answer that the learner asked for.

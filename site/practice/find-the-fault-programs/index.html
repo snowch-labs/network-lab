@@ -7,14 +7,14 @@
 <title>Practice: Find the fault, with programs · Part 3 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=8e6a1463a3ab">
-<link rel="stylesheet" href="../../shell/app-status.css?v=8e6a1463a3ab">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=8e6a1463a3ab">
-<link rel="stylesheet" href="../../network-lab.css?v=8e6a1463a3ab">
-<script src="../../theme.js?v=8e6a1463a3ab"></script>
-<script src="../../lessons/machine/libv86.js?v=8e6a1463a3ab"></script>
-<script type="module" src="page.mjs?v=8e6a1463a3ab"></script>
-<script type="module" src="../../app.mjs?v=8e6a1463a3ab"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=5d936ee9b35a">
+<link rel="stylesheet" href="../../shell/app-status.css?v=5d936ee9b35a">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=5d936ee9b35a">
+<link rel="stylesheet" href="../../network-lab.css?v=5d936ee9b35a">
+<script src="../../theme.js?v=5d936ee9b35a"></script>
+<script src="../../lessons/machine/libv86.js?v=5d936ee9b35a"></script>
+<script type="module" src="page.mjs?v=5d936ee9b35a"></script>
+<script type="module" src="../../app.mjs?v=5d936ee9b35a"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 3: Connections</span></p>
@@ -48,7 +48,7 @@
 <li><strong>web:</strong> 10.7.3.80/24, default route to 10.7.3.1. It is www.bikes.test and rental.bikes.test. nginx listens at ports 80 and 443, and gets the page of the rental from the program rental, at port 8000 of web itself.</li>
 </ul>
 <p>stock, door and rental start again by themselves when somebody stops them, and then they read their files again. stock and rental have theirs in <code>/etc/stock</code> and <code>/etc/rental</code>. The other programs do not start by themselves. r1 has a firewall for what goes through it. No other host has rules. These are the rules of r1:</p>
-<pre class="code-block">table ip shield {
+<pre class="code-block code-form practice-rules">table ip shield {
 	chain transit {
 		type filter hook forward priority filter; policy drop;
 		ct state established,related accept
@@ -61,9 +61,9 @@
 }</pre>
 <p><strong>What should work:</strong></p>
 <ul class="practice-plan">
-<li>The sales of the till arrive at the store, and the messages of the door too. Each has a file on the store, and the newest one stands at its end:<pre class="code-block">cat /srv/stock.txt
+<li>The sales of the till arrive at the store, and the messages of the door too. Each has a file on the store, and the newest one stands at its end:<pre class="code-block code-form">cat /srv/stock.txt
 cat /srv/door.txt</pre></li>
-<li>These pages open on the pc. The first two print <em>Welcome to the bike shop.</em>, and the third <em>Rent a bike for a day: 12.00</em><pre class="code-block">curl http://www.bikes.test
+<li>These pages open on the pc. The first two print <em>Welcome to the bike shop.</em>, and the third <em>Rent a bike for a day: 12.00</em><pre class="code-block code-form">curl http://www.bikes.test
 curl https://www.bikes.test
 curl http://rental.bikes.test</pre></li>
 <li>The books at 10.7.1.60:8080 open in the office, and not in the shop.</li>
@@ -90,7 +90,7 @@ curl http://rental.bikes.test</pre></li>
 <p class="lesson-again"><button type="button" class="lesson-quiet" data-answer>Give up, and show the answer</button></p>
 <p>Reset network builds the network again with the same fault.</p>
 </section>
-<section class="practice-found" aria-labelledby="found-title">
+<section aria-labelledby="found-title">
 <h2 id="found-title">The faults you have found</h2>
 <p data-count role="status">None yet.</p>
 <details class="step-more" data-found hidden><summary>Show them</summary><ul data-found-list></ul></details>
@@ -100,7 +100,7 @@ curl http://rental.bikes.test</pre></li>
 <p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this practice again</button></p>
 </article>
 <script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","note":"Shows whether an interface is on, and turns it on or off."},{"page":"ip-address.8","note":"Shows, adds and takes away addresses."},{"page":"ip-neighbour.8","note":"Shows which hardware address goes with an IP address, and takes an entry away."},{"page":"ip-route.8","note":"Shows the routes, and adds, changes and takes them away."},{"page":"ping.8","note":"Asks a host for a reply."},{"page":"traceroute.1","note":"Shows the routers on the way."},{"page":"tcpdump.8","note":"Shows the packets that a host sends and gets."},{"page":"nft.8","note":"Shows and changes the rules of a firewall."},{"page":"dig.1","note":"Asks a name server for the address of a name."},{"page":"ss.8","note":"Shows which programs listen, and the connections."},{"page":"curl.1","note":"Asks a web server for a page, and says what went wrong."},{"page":"nginx.8","note":"The web server: starts it, tells it to read its settings again, and looks for mistakes in them."}]}</script>
-<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../lessons/16-task/">Chapter 16 task</a><a href="../../">Back to Contents</a></nav>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../lessons/16-task/">Chapter 16 task: A page over HTTPS</a><a href="../../">Back to Contents</a></nav>
 </main>
 <footer>
 <details class="source-details">
