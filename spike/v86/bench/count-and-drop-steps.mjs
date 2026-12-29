@@ -162,8 +162,10 @@ export const sections = {
   ],
   "4 other ways": [
     sh(...UP4),
-    // The word at the wrong place, and a script that does nothing.
-    edit("rules.sh", ["value 0 0 0 0", "noexist value 0 0 0 0"]), check(4, {...off(ADDS), ...on(ERROR, AT, IN161, IN69)}),
+    // bpftool also takes the word before the value.
+    edit("rules.sh", ["value 0 0 0 0", "noexist value 0 0 0 0"]), check(4, on(AT, IN161, IN69)),
+    // A word that it does not know, and a list with a port less.
+    edit("rules.sh", ["value 0 0 0 0", "value 0 0 0 0 noexists"]), check(4, {...off(ADDS), ...on(ERROR, AT, IN161, IN69)}),
     edit("rules.sh", ["161 69", "161"]), check(4, {...off(ADDS, KEEPS), ...on(AT, IN161, IN69)}),
     // Right: asks first whether the entry is there.
     edit("rules.sh", ["bpftool map update", "bpftool map lookup name closed key $port 0 0 0 > /dev/null || bpftool map update"]), check(4, on(AT, IN161, IN69)),

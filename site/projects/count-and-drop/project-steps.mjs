@@ -127,7 +127,7 @@ mountProject({
         if (!ok['has-the-map-closed']) return `<p>The program <em>list</em> is not at <code>eth0</code> any more, or its map has changed. ${RESET}, and change only the file.</p>`;
         if (lost(ok) && ok['a-strange-port-is-in-the-map']) return strange('Is it in the file too? Then take it out there first. ');
         if (lost(ok)) return `<p>Some visitors get no answer any more, and at the start of this step all did. ${RESET}, and change only the file.</p>`;
-        if (!ok['script-adds-what-is-missing'] && ok['script-says-an-error']) return `<p>bpftool does not take the command in the file. Run it, and read what it says. The new word comes last, after the four numbers of the value.</p>${block('sh /srv/rules.sh')}`;
+        if (!ok['script-adds-what-is-missing'] && ok['script-says-an-error']) return `<p>bpftool does not take the command in the file. Run it, and read what it says. Is the new word written as in the manual, and does it stand after the four numbers of the value?</p>${block('sh /srv/rules.sh')}`;
         if (!ok['script-adds-what-is-missing']) return '<p>Check took both ports out of the map and ran the file. After that, one of them was still missing. The file has to write an entry when there is none.</p>';
         if (!ok['script-keeps-the-numbers']) return '<p>The file still writes the whole entry each time, and the number with it. In the manual, look at what can stand after the value of <em>update</em>.</p>';
         return other;

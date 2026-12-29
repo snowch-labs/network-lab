@@ -473,7 +473,7 @@ Hints after a wrong Check:
 | `has-the-map-closed` fails | The program *list* is not at eth0 any more, or its map has changed. Choose **Reset network**, and change only the file. |
 | One of the four for visitors fails, and `a-strange-port-is-in-the-map` passes | As in step 3, with: Is it in the file too? Then take it out there first. |
 | One of the four for visitors fails | Some visitors get no answer any more, and at the start of this step all did. Choose **Reset network**, and change only the file. |
-| `script-adds-what-is-missing` fails, `script-says-an-error` passes | bpftool does not take the command in the file. Run it, and read what it says. The new word comes last, after the four numbers of the value: `sh /srv/rules.sh` |
+| `script-adds-what-is-missing` fails, `script-says-an-error` passes | bpftool does not take the command in the file. Run it, and read what it says. Is the new word written as in the manual, and does it stand after the four numbers of the value? `sh /srv/rules.sh` |
 | `script-adds-what-is-missing` fails | Check took both ports out of the map and ran the file. After that, one of them was still missing. The file has to write an entry when there is none. |
 | `script-keeps-the-numbers` fails | The file still writes the whole entry each time, and the number with it. In the manual, look at what can stand after the value of *update*. |
 | Any other result | Something else changed. Choose **Reset network**, and do this step again. |
