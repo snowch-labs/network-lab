@@ -53,7 +53,7 @@ Text before the choices:
 
 > Three firms have put a router each on one network, an exchange, where firms join their networks. BIRD speaks **BGP** on all three. In this language, routers of different owners tell each other about their networks.
 >
-> Each network of one owner has a number, its **AS number**. The file of each router names one neighbour: r1 names r2, r2 names r1, and r3 names r1. The command asks r1 what its BIRD is doing.
+> All the networks that one owner runs count as one, and have one number: the **AS number**. The file of each router names one neighbour: r1 names r2, r2 names r1, and r3 names r1. The command asks r1 what its BIRD is doing.
 
 The command, on r1:
 
@@ -63,7 +63,7 @@ birdc show protocols
 
 ### Prediction
 
-**With which routers does r1 exchange routes?**
+**Which routers tell r1 about their networks?**
 
 | Choice | Shown as | Real mistake it names |
 |---|---|---|
@@ -73,7 +73,7 @@ birdc show protocols
 
 Feedback after the run:
 
-- **A:** Not right. The list has no line for r3. r3 names r1, but r1 does not name r3. BGP needs both.
+- **A:** Not right. The list has no line for r3. r3 names r1, but r1 does not name r3, and cuts it off.
 - **B:** Right. r1 names r2, and r2 names r1. r3 names r1, but r1 does not name r3, so there is no line for it.
 - **C:** Not right. BGP is made for networks with different numbers. r1 and r2 name each other, and the line for r2 says *Established*.
 - **No guess:** Answer: B. r1 names r2, and r2 names r1. r3 names r1, but r1 does not name r3, so there is no line for it.
@@ -91,9 +91,9 @@ kernel1    Kernel     master4    up     05:12:54.631
 r2         BGP        ---        up     05:12:55.616  Established
 ```
 
-> The last line is the one to read. r1 has a BGP **session** with r2: the two are connected, and tell each other about their networks. *Established* means that the session is up.
+> The last line is the one to read. r1 has a BGP **session** with r2: the two are connected, and tell each other about their networks. *Established* means that the session is up. The table is wide, so on a phone the terminal breaks its lines. The values still come in the order of the columns.
 >
-> **An autonomous system,** AS for short, is a network that one owner runs: a firm, a university, an internet provider. The internet is made of many thousands of them. Each has a number that nobody else has. The numbers in this course, from 64512 to 65534, are for private use and for labs.
+> **An autonomous system,** AS for short, is all the networks that one owner runs together: a firm, a university, an internet provider. The internet is made of many thousands of these systems. Each has a number that nobody else has. The numbers in this course, from 64512 to 65534, are for private use and for labs.
 >
 > **Why BGP does not look for neighbours.** Inside its own network, an owner is glad when routers find each other. Between owners it is different: who joins whom is a decision, and often a contract. So a person writes the neighbour into the file. On r1:
 >
@@ -156,7 +156,7 @@ r2         BGP        ---        up     05:12:55.616  Established
 >    ping -c 1 10.0.9.1
 >    ```
 
-For the reviewer: in 1 there is `10.0.2.0/24 via 10.0.9.2 dev eth1 proto bird metric 32`, and nothing for 10.0.3.0/24. In 2 the line is `r1  BGP  ---  start  TIME  Active  Socket: Connection closed`, or now and then *Socket: Connection reset by peer*. The page says under the step: "r3 calls r1 again and again, and r1 cuts it off, because its file does not name r3. BIRD calls this *Connection closed* or *Connection reset by peer*. Lesson 18.2 is about the word *Active*." In 3 the reply comes: the link works.
+For the reviewer: in 1 there is `10.0.2.0/24 via 10.0.9.2 dev eth1 proto bird metric 32`, and nothing for 10.0.3.0/24. In 2 the line is `r1  BGP  ---  start  TIME  Active  Socket: Connection closed`, or now and then *Socket: Connection reset by peer*. The page says under the step: "r3 calls r1 again and again, and r1 cuts it off, because its file does not name r3. BIRD calls this *Connection closed* or *Connection reset by peer*. The word *Active* is explained in 18.2." In 3 the reply comes: the link works.
 
 ### Fix the network and check it (scenario `bgp-wrong-number`, fault `wrong-number`)
 
@@ -208,7 +208,7 @@ Hints:
 | `r1-runs-bird` or `r2-runs-bird` fails | BIRD does not run on both routers any more. This prints nothing where it is missing: `pgrep -a bird`. Start it there: type `bird`. If that prints *syntax error*, there is a mistake in the file, so choose **Reset network**. |
 | `nobody-typed-a-route-on-r1` or `nobody-typed-a-route-on-r2` fails | A router has a route that somebody typed. It should come from the neighbour, over the session. Choose **Reset network**, and change only the file. |
 | `r1-keeps-its-file` or `r2-keeps-its-number` fails | A line that was right has changed. In the picture, r1 is AS 65010 at 10.7.12.1, and r2 is AS 65020 at 10.7.12.2. It is not enough that two numbers are the same: they have to be the real ones. Choose **Reset network**, and compare both files with the picture. |
-| `r2-names-r1` passes | Both files are right now. But BIRD reads a file only when you tell it to. On r2, run this: `birdc configure`. If you have done that, count to five and choose **Check** again. If that does not help, choose **Reset network**. |
+| `r2-names-r1` passes | Both files are right now. But BIRD reads a file only when you tell it to. On every router whose file you changed, run this: `birdc configure`. If you have done that, count to five and choose **Check** again. If that does not help, choose **Reset network**. |
 | Any other result, first or second wrong check | Both routers have a line for their neighbour: its address, and its AS number. Compare the line on r1 with r2 in the picture, and the line on r2 with r1. |
 | Any other result, later wrong checks | r1 is AS 65010. At the start, the file on r2 said that AS 65001 is at the address of r1. |
 
@@ -305,15 +305,15 @@ From 10.0.1.1 icmp_seq=1 Destination Net Unreachable
 >
 > | Word | What the router is doing |
 > |---|---|
-> | *Idle* | Nothing for the moment. Its own link is off, or it waits a little after an error. |
+> | *Idle* | It does not call. Its own link is off, or it waits a little after an error. When *Idle* stays and there is no message, look at the address in the file: it is this router's own, or on none of its networks. |
 > | *Connect* | It has called the neighbour, and waits for an answer. |
-> | *Active* | The last call failed. It will call again soon, and it takes a call from the neighbour. |
+> | *Active* | It is between two calls. It will call again soon, and it takes a call from the neighbour. |
 > | *OpenSent*, *OpenConfirm* | They are connected, and compare their numbers. This is over so fast that you rarely see it. |
 > | *Established* | The session is up. Only now do they tell each other about their networks. |
 >
-> A session that does not come up goes round between the first three words. In this lab, BIRD calls every second or two. Without this setting it can wait for two minutes.
+> A session that does not come up goes round between the first three words. In this lab, BIRD calls every second or two. Without these settings it can wait for some minutes.
 >
-> **The message says why the last call failed:**
+> **The message says why there is no session:**
 >
 > | Message | What it means |
 > |---|---|
@@ -321,6 +321,7 @@ From 10.0.1.1 icmp_seq=1 Destination Net Unreachable
 > | *Socket: No route to host* | Nobody on the link answers for this address. |
 > | *Socket: Connection closed* or *Connection reset by peer* | A program answered and hung up. Does the neighbour's file have the address of this router? |
 > | *Error: Neighbor lost* | The router's own link is off. |
+> | *BGP Error:* and more words | This router ended the session, and this is its reason. |
 > | *Received:* and more words | The neighbour ended the session, and this is its reason. |
 >
 > Here r1 says *Connection refused*. r2 is there, but BIRD does not run on it.
@@ -339,7 +340,7 @@ From 10.0.1.1 icmp_seq=1 Destination Net Unreachable
 >    birdc show protocols
 >    ```
 >
-> 2. On r1, turn the link to r2 off, look at the session, and turn the link on again. Which word is it now?
+> 2. On r1, turn the link to r2 off, look at the session, and turn the link on again. Which word does r1 say while the link is off?
 >
 >    ```sh
 >    ip link set eth1 down
@@ -399,7 +400,7 @@ The terminal starts on the pc.
 | Check | Must |
 |---|---|
 | `session-is-up`, `pc-reaches-server`, `r1-names-r2` | pass |
-| `r2-keeps-its-address`, `r2-keeps-its-file`, `nobody-typed-a-route-on-r1`, `nobody-typed-a-route-on-r2` | pass (they were right) |
+| `r1-keeps-its-number`, `r2-keeps-its-address`, `r2-keeps-its-file`, `nobody-typed-a-route-on-r1`, `nobody-typed-a-route-on-r2` | pass (they were right) |
 | `r1-runs-bird`, `r2-runs-bird` | not needed to pass; they only choose a hint |
 
 Hints:
@@ -410,6 +411,7 @@ Hints:
 | `nobody-typed-a-route-on-r1` or `nobody-typed-a-route-on-r2` fails | A router has a route that somebody typed. It should come from the neighbour, over the session. Choose **Reset network**, and change only the file. |
 | `r2-keeps-its-address` fails | r2 has not just the address in the picture on its link to r1. It was right before. Choose **Reset network**, and change only the file that is wrong. |
 | `r2-keeps-its-file` fails | The file on r2 was right, and it has changed. Choose **Reset network**, and look at the messages on both routers again. |
+| `r1-keeps-its-number` fails | The first line of the file on r1 was right, and it has changed. r1 is AS 65010. Choose **Reset network**, and change only what is wrong. |
 | `r1-names-r2` passes | Both files are right now. But BIRD reads a file only when you tell it to. On r1, run this: `birdc configure`. If you have done that, count to five and choose **Check** again. If that does not help, choose **Reset network**. |
 | Any other result, first or second wrong check | At the start, one router said *No route to host*: it calls an address, and nobody answers there. Which address is in its file, and which one is in the picture? |
 | Any other result, later wrong checks | In the picture, r2 is at 10.7.12.2. At the start, the file on r1 looked for it at 10.7.12.20. |
@@ -556,8 +558,8 @@ PING 10.0.1.10 (10.0.1.10) 56(84) bytes of data.
 > | `r1`, and a time | BIRD has it from the session with r1, since this time. |
 > | `*` | The best route for this network. |
 > | `240`, `100` | How much BIRD prefers routes of this kind. The higher number wins when a network has routes of both kinds. |
-> | `AS65001` | The network that the route comes from. Chapter 19 begins with this. |
-> | `i` | The owner of that network has put the route into BGP. You can pass over it. |
+> | `AS65001` | The AS that the route comes from. Chapter 19 begins with this. |
+> | `i` | The owner of that AS has put the route into BGP. You can pass over it. |
 
 ### Try it (optional)
 
@@ -585,7 +587,7 @@ PING 10.0.1.10 (10.0.1.10) 56(84) bytes of data.
 >    birdc configure
 >    ```
 >
-> 4. Count to three, and ping the pc from the server again. Does r1 have two routes to other networks now?
+> 4. Count to three, and ping the pc from the server again. On r1, which route is new?
 >
 >    ```sh
 >    ip route
@@ -687,7 +689,7 @@ Picture: yes. The numbers are in the table.
 
 > A firm gets a new line to its provider. r1 is the firm's router, and r2 is the provider's. The two should have a BGP session, and each should announce its own network to the other.
 >
-> On r1, the file is still an empty form, and BIRD does not run. Put the right values in the place of the words in capitals. On r2, BIRD runs. Somebody has copied its file from that of another customer.
+> On r1, the file is still an empty form, and BIRD does not run. Put the right values in the place of the words in capitals. On r2, BIRD runs, and somebody at the provider has already filled in its file.
 >
 > | | The firm, r1 | The provider, r2 |
 > |---|---|---|
@@ -727,9 +729,9 @@ Hints:
 | `r1-is-as-planned` fails | In the file on r1, the first line has the number of r1 itself. The second line has the address and the number of r2. Compare them with the table. |
 | `r1-runs-bird` fails | The form on r1 is filled in. But no BIRD runs there to read it. Start it on r1: type `bird`. |
 | `r1-uses-its-file` fails | The first two lines on r1 are right now. But BIRD there still uses what it read before. Let it read the file again: `birdc configure` |
-| `r2-is-as-planned` fails | r1 is right, but there is no session yet. Look at the session on both routers. Which one says *BGP Error*? Compare its file with the table. |
-| `session-is-up` fails | Both files have the numbers of the plan. But BIRD on r2 has to read its file again: `birdc configure`. If you have done that, count to five and choose **Check** again. |
-| `r1-may-announce` fails | The session is up. But a session brings only what somebody announces. What does the last line on r1 let it announce? |
+| `r2-is-as-planned` fails | r1 is right, but there is no session yet. Look at the session on both routers. Which one says *BGP Error*? Compare its file with the table. If neither does, choose **Reset network**, and begin again. |
+| `session-is-up` fails | Both files have the numbers of the plan. But BIRD on r2 has to read its file again: `birdc configure`. If you have done that, count to five and choose **Check** again. If that does not help, choose **Reset network**. |
+| `r1-may-announce` fails | The session is up. But a session brings only what somebody announces. The last line on r1 should let it take what r2 announces, and announce its own network. Does it? |
 | Any other result | Everything in the files is right. But BIRD reads a file only when you tell it to. On r1, run this: `birdc configure`. Then count to five, and choose **Check** again. If that does not help, choose **Reset network**. |
 
 Passed: "Right. Part 1 is done. The two networks have a session, and each knows the way to the other."
@@ -824,7 +826,7 @@ The course has these pages already. The page of BIRD names no command of `birdc`
 - Every quoted command ran in the real guest, on the site's own machine, with `spike/v86/bench/bgp-sessions-steps.mjs`: the outputs, each fix, each wrong answer that a hint names, and other right answers.
 - The commands of each example and of its Try it ran on the hosts of the network to fix, and did not mend it. The one exception is `sed -i s/none/all/` on r1 in 18.3: it is the fix itself. On r2, where Try it uses it, it changes nothing.
 - The states and messages were read thirty times in a row in the networks of 18.1 and 18.2, because the state changes all the time. In 18.1, r1 always said *Received: Bad peer AS* and r2 *BGP Error: Bad peer AS*, with *Idle* or *Active*. Only in the first seconds after a start of BIRD, one of them can say *Socket: Connection closed*. In 18.2, r1 said *No route to host*, with *Connect* or *Active*, and r2 *Active*.
-- *OpenSent* and *OpenConfirm*, and that BIRD without these settings waits up to two minutes between calls, are from BIRD's documentation. No output here shows them.
+- *OpenSent* and *OpenConfirm*, and that BIRD without these settings can wait some minutes between calls, are from BIRD's documentation. No output here shows them.
 
 ---
 

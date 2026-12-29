@@ -114,9 +114,9 @@ faults:
 
 checks:
   session-is-up:
-    description: r1 has a session with r2. Nothing to wait for when r1 looks elsewhere
+    description: r1 has a session with r2 at its address. Nothing to wait for when r1 looks elsewhere
     host: r1
-    run: grep -qE 'neighbor 10[.]7[.]12[.]2 as' /etc/bird/bgp.conf || exit 1; for i in $(seq 24); do birdc show protocols r2 | grep -q Established && exit 0; sleep 0.5; done; exit 1
+    run: 'grep -qE ''neighbor 10[.]7[.]12[.]2 as'' /etc/bird/bgp.conf || exit 1; for i in $(seq 24); do birdc show protocols r2 | grep -q Established && birdc show protocols all r2 | grep -qE ''Neighbor address: *10[.]7[.]12[.]2([^0-9]|$)'' && exit 0; sleep 0.5; done; exit 1'
     timeout: 50
     expect: {status: 0}
   pc-reaches-server:
@@ -129,6 +129,12 @@ checks:
     description: r1 names r2 with its address in the picture
     host: r1
     run: grep -qE 'neighbor 10[.]7[.]12[.]2 as 65020;' /etc/bird/bgp.conf
+    timeout: 20
+    expect: {status: 0}
+  r1-keeps-its-number:
+    description: r1 has its own number
+    host: r1
+    run: grep -qE 'local as 65010;' /etc/bird/bgp.conf
     timeout: 20
     expect: {status: 0}
   r2-keeps-its-address:

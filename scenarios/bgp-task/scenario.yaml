@@ -119,7 +119,7 @@ checks:
   session-is-up:
     description: r1 has a session with r2. Nothing to wait for before the file of r1 is right and BIRD runs
     host: r1
-    run: pgrep -x bird >/dev/null && grep -q 'local as 65010;' /etc/bird/bgp.conf && grep -q 'neighbor 10[.]7[.]12[.]2 as 65020;' /etc/bird/bgp.conf || exit 1; for i in $(seq 24); do birdc show protocols r2 | grep -q Established && exit 0; sleep 0.5; done; exit 1
+    run: 'pgrep -x bird >/dev/null && grep -q ''local as 65010;'' /etc/bird/bgp.conf && grep -q ''neighbor 10[.]7[.]12[.]2 as 65020;'' /etc/bird/bgp.conf || exit 1; for i in $(seq 24); do birdc show protocols r2 | grep -q Established && birdc show protocols all r2 | grep -qE ''Neighbor address: *10[.]7[.]12[.]2([^0-9]|$)'' && exit 0; sleep 0.5; done; exit 1'
     timeout: 50
     expect: {status: 0}
   r1-has-the-route:
@@ -195,9 +195,9 @@ checks:
     timeout: 20
     expect: {status: 0}
   r1-uses-its-file:
-    description: BIRD on r1 uses the numbers of its file
+    description: BIRD on r1 uses the numbers and the address of the plan
     host: r1
-    run: 'birdc show protocols all r2 | grep -q ''Neighbor AS: *65020'' && birdc show protocols all r2 | grep -q ''Local AS: *65010'''
+    run: 'birdc show protocols all r2 | grep -q ''Neighbor AS: *65020'' && birdc show protocols all r2 | grep -q ''Local AS: *65010'' && birdc show protocols all r2 | grep -qE ''Neighbor address: *10[.]7[.]12[.]2([^0-9]|$)'''
     timeout: 20
     expect: {status: 0}
   r1-runs-bird:

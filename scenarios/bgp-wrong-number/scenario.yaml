@@ -114,9 +114,9 @@ faults:
 
 checks:
   session-is-up:
-    description: r2 has a session with r1. Nothing to wait for when r2 expects another number
+    description: r2 has a session with AS 65010 on r1. Nothing to wait for when the file of r2 has another number
     host: r2
-    run: grep -qE 'neighbor .* as 65010;' /etc/bird/bgp.conf || exit 1; for i in $(seq 24); do birdc show protocols r1 | grep -q Established && exit 0; sleep 0.5; done; exit 1
+    run: 'grep -qE ''neighbor .* as 65010;'' /etc/bird/bgp.conf || exit 1; for i in $(seq 24); do birdc show protocols r1 | grep -q Established && birdc show protocols all r1 | grep -q ''Neighbor AS: *65010'' && exit 0; sleep 0.5; done; exit 1'
     timeout: 50
     expect: {status: 0}
   pc-reaches-server:

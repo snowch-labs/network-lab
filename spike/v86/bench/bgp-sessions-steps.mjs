@@ -42,7 +42,7 @@ const got = (host, peer, net, as, via) => on(host, `birdc show route protocol ${
 const RIGHT = ["nobody-typed-a-route-on-r1", "nobody-typed-a-route-on-r2"], RUN = ["r1-runs-bird", "r2-runs-bird"];
 
 const OLD1 = {...all(["session-is-up", "pc-reaches-server"], false), ...all(["r1-keeps-its-file", "r2-keeps-its-number", ...RIGHT]), "r2-names-r1": false, ...all(RUN)}, OK1 = all(Object.keys(OLD1));
-const OLD2 = {...all(["session-is-up", "pc-reaches-server", "r1-names-r2"], false), ...all(["r2-keeps-its-address", "r2-keeps-its-file", ...RIGHT, ...RUN])}, OK2 = all(Object.keys(OLD2));
+const OLD2 = {...all(["session-is-up", "pc-reaches-server", "r1-names-r2"], false), ...all(["r1-keeps-its-number", "r2-keeps-its-address", "r2-keeps-its-file", ...RIGHT, ...RUN])}, OK2 = all(Object.keys(OLD2));
 const OLD3 = {...all(["r1-announces-its-network", "r2-has-the-route-back", "pc-reaches-server"], false), ...all(["session-is-up", ...RIGHT]), "r1-may-announce": false, ...all(["r2-still-announces", "r1-still-takes", ...RUN])}, OK3 = all(Object.keys(OLD3));
 const OLD4 = {...all(["session-is-up", "r1-has-the-route", "r2-has-the-route", "pc-reaches-server", "r1-is-as-planned", "r2-is-as-planned"], false), ...all(RIGHT),
   ...all(["r1-form-is-filled", "r1-file-has-no-mistake", "r1-may-announce"], false), "r2-may-announce": true, "r2-keeps-its-number": true, "r1-uses-its-file": false, "r1-runs-bird": false, "r2-runs-bird": true}, OK4 = all(Object.keys(OLD4));
@@ -67,6 +67,11 @@ export const sections = {
     up("bgp-wrong-number", "wrong-number"), change("r1", 65010, 65001), restart("r1"), wait(7), session("r1", "r2"), checks(but(OLD1, "pc-reaches-server", "r1-keeps-its-file")),
     change("r1", 65001, 65010), change("r2", 65001, 65010), stop("r1"), stop("r2"), wait(1), checks(but(OK1, "session-is-up", "pc-reaches-server", ...RUN)), start("r1"), start("r2"), checks(OK1),
   ],
+  "18.1-not-read": [
+    // The session came up with the wrong number on both sides. Then the files are put right, and BIRD has not read them.
+    up("bgp-wrong-number", "wrong-number"), change("r1", 65010, 65001), restart("r1"), wait(7), session("r2", "r1"), change("r1", 65001, 65010), change("r2", 65001, 65010), checks(but(OK1, "session-is-up")),
+    restart("r1"), restart("r2"), checks(OK1),
+  ],
   "18.1-typed": [
     up("bgp-wrong-number", "wrong-number"), on("r1", "ip route add 10.7.2.0/24 via 10.7.12.2", NONE), on("r2", "ip route add 10.7.1.0/24 via 10.7.12.1", NONE), checks(but(OLD1, "pc-reaches-server", ...RIGHT)),
   ],
@@ -88,6 +93,10 @@ export const sections = {
     // The address given to r2 in place of a right file; another wrong address.
     up("bgp-wrong-address", "wrong-address"), on("r2", "ip addr add 10.7.12.20/24 dev eth1", NONE), wait(8), session("r1", "r2"), checks(but(OLD2, "pc-reaches-server", "r2-keeps-its-address")),
     on("r2", "ip addr del 10.7.12.20/24 dev eth1", NONE), change("r1", "12.20", "12.1"), restart("r1"), wait(4), down("r1", "r2", "Idle"), checks(OLD2),
+  ],
+  "18.2-number": [
+    // The address is right, and the number of r1 is not its own any more.
+    up("bgp-wrong-address", "wrong-address"), change("r1", "12.20", "12.2"), change("r1", 65010, 65001), restart("r1"), checks(but(OK2, "session-is-up", "pc-reaches-server", "r1-keeps-its-number")),
   ],
   "18.3": [
     up("bgp-one-side"), session("r1", "r2"), session("r2", "r1"), silent("server", "10.0.1.10"), routes("r1", own("10.0.1.0/24", 0, "10.0.1.1"), own("10.0.12.0/24", 1, "10.0.12.1")), routes("r2", known("10.0.1.0/24", "10.0.12.1"), own("10.0.2.0/24", 0, "10.0.2.1"), own("10.0.12.0/24", 1, "10.0.12.2")),
@@ -111,6 +120,12 @@ export const sections = {
     up("bgp-task", "not-joined-yet"), checks(OLD4), file("r1", ...FORM), file("r2", ...conf(65020, "10.7.12.1", 65001, "all")), on("r1", "pgrep -a bird", NONE), on("r1", "bird -p", MISTAKE), on("r1", "bird", MISTAKE), message("r2", "r1", "Active|Connect", "Socket: Connection refused"),
     ...fill, on("r1", "bird -p", NONE), start("r1"), wait(3), message("r1", "r2", "Idle|Active", "Received: Bad peer AS|Socket: Connection closed"), checks({...OLD4, "r1-is-as-planned": true, "r1-form-is-filled": true, "r1-file-has-no-mistake": true, "r1-uses-its-file": true, "r1-runs-bird": true}),
     change("r2", 65001, 65010), restart("r2"), checks(but(OK4, "r2-has-the-route", "pc-reaches-server", "r1-may-announce")), silent("pc", "10.7.2.10"), announce, configure("r1"), checks(OK4), ping("pc", "10.7.2.10", reply("10.7.2.10", 62)), ["free -m | head -2"],
+  ],
+  "task-own-address": [
+    // The own address of r1 in the form, mended after BIRD has read it.
+    up("bgp-task", "not-joined-yet"), change("r1", "MY-AS", 65010), change("r1", "THEIR-ADDRESS", "10.7.12.1"), change("r1", "THEIR-AS", 65020), start("r1"), wait(2), down("r1", "r2", "Idle"), change("r1", "12.1", "12.2"),
+    checks({...OLD4, "r1-is-as-planned": true, "r1-form-is-filled": true, "r1-file-has-no-mistake": true, "r1-runs-bird": true}),
+    change("r2", 65001, 65010), restart("r2"), announce, restart("r1"), checks(OK4),
   ],
   "task-other-way": [
     // r2 first, and the whole file before BIRD starts; then numbers in the wrong places.
