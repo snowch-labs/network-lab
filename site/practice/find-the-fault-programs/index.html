@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Practice: Find the fault, with programs · Part 3 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=4029ac2797ae">
+<link rel="stylesheet" href="../../shell/app-status.css?v=4029ac2797ae">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=4029ac2797ae">
+<link rel="stylesheet" href="../../network-lab.css?v=4029ac2797ae">
+<script src="../../theme.js?v=4029ac2797ae"></script>
+<script src="../../lessons/machine/libv86.js?v=4029ac2797ae"></script>
+<script type="module" src="page.mjs?v=4029ac2797ae"></script>
+<script type="module" src="../../app.mjs?v=4029ac2797ae"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 3: Connections</span></p>
+<article id="practice" class="lab-lesson" data-lesson="practice-3">
+<h1 aria-describedby="lesson-place">Practice: find the fault, with programs</h1>
+<div class="intro">
+<p>A network can be in order, and still nothing works: the program at its end is not there, listens in the wrong place, or does not read what arrives.</p>
+<p>Here, one thing is broken in a network of seven hosts and their programs. The page chooses it at random from 14 faults, and all of them are faults that you know from chapters 1 to 16. The fault can be in a program, or anywhere below it. There are no points and no clock. The page is optional.</p>
+<p>The page remembers which faults you have found, and which one you are looking for. The network itself lives in this tab only, so after a reload the page builds it again, with the same fault.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="practice-report" aria-labelledby="fault-title">
+<h2 id="fault-title" tabindex="-1">What does not work</h2>
+<blockquote data-say>The page chooses a fault when it has loaded. This needs JavaScript.</blockquote>
+<p>One thing is wrong, in one place. Find it, and mend it there.</p>
+</section>
+<figure class="net-figure">
+<figcaption class="net-caption">A firm that sells bikes: its office, its shop, and the line between them</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 474" role="img" aria-label="The pc with 10.7.1.10, the store with 10.7.1.60 and ns with 10.7.1.53 are in the office. r1 has 10.7.1.1 there at eth0, and 10.7.2.1 at eth1 on the line to r2. r2 has 10.7.2.2 there at eth0, and 10.7.3.1 in the shop at eth1. The till with 10.7.3.20 and web with 10.7.3.80 are in the shop."><line class="net-wire" x1="62" y1="84" x2="110" y2="112"/><line class="net-wire" x1="186" y1="84" x2="186" y2="112"/><line class="net-wire" x1="310" y1="84" x2="262" y2="112"/><line class="net-wire" x1="186" y1="136" x2="186" y2="176"/><line class="net-wire" x1="186" y1="216" x2="186" y2="272"/><line class="net-wire" x1="186" y1="312" x2="186" y2="352"/><line class="net-wire" x1="110" y1="380" x2="96" y2="404"/><line class="net-wire" x1="262" y1="380" x2="276" y2="404"/><rect class="net-box" x="6" y="20" width="112" height="40" rx="8"/><text class="net-name" x="62" y="46" text-anchor="middle">pc</text><text class="net-addr" x="62" y="78" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="130" y="20" width="112" height="40" rx="8"/><text class="net-name" x="186" y="46" text-anchor="middle">store</text><text class="net-addr" x="186" y="78" text-anchor="middle">10.7.1.60</text><rect class="net-box" x="254" y="20" width="112" height="40" rx="8"/><text class="net-name" x="310" y="46" text-anchor="middle">ns</text><text class="net-addr" x="310" y="78" text-anchor="middle">10.7.1.53</text><rect class="net-switch" x="66" y="110" width="240" height="28" rx="14"/><text class="net-label" x="186" y="129" text-anchor="middle">office</text><text class="net-label" x="196" y="160">eth0</text><text class="net-addr" x="226" y="160">10.7.1.1</text><rect class="net-box" x="130" y="172" width="112" height="40" rx="8"/><text class="net-name" x="186" y="198" text-anchor="middle">r1</text><text class="net-label" x="196" y="230">eth1</text><text class="net-addr" x="226" y="230">10.7.2.1</text><text class="net-label" x="176" y="248" text-anchor="end">line</text><text class="net-label" x="196" y="264">eth0</text><text class="net-addr" x="226" y="264">10.7.2.2</text><rect class="net-box" x="130" y="270" width="112" height="40" rx="8"/><text class="net-name" x="186" y="296" text-anchor="middle">r2</text><text class="net-label" x="196" y="328">eth1</text><text class="net-addr" x="226" y="328">10.7.3.1</text><rect class="net-switch" x="66" y="352" width="240" height="28" rx="14"/><text class="net-label" x="186" y="371" text-anchor="middle">shop</text><rect class="net-box" x="40" y="404" width="112" height="40" rx="8"/><text class="net-name" x="96" y="430" text-anchor="middle">till</text><text class="net-addr" x="96" y="462" text-anchor="middle">10.7.3.20</text><rect class="net-box" x="220" y="404" width="112" height="40" rx="8"/><text class="net-name" x="276" y="430" text-anchor="middle">web</text><text class="net-addr" x="276" y="462" text-anchor="middle">10.7.3.80</text></svg>
+</figure>
+<details class="practice-part" open><summary><h2>The plan</h2></summary>
+<p>This is how the network is when everything works. Compare it with what you find.</p>
+<ul class="practice-plan">
+<li><strong>pc:</strong> 10.7.1.10/24, default route to 10.7.1.1. It asks 10.7.1.53 for names.</li>
+<li><strong>store:</strong> 10.7.1.60/24, default route to 10.7.1.1. Its program stock takes the sales of the till at TCP port 6002. Its program door takes the messages of the shop’s door at UDP port 6010. A page with the books is at TCP port 8080.</li>
+<li><strong>ns:</strong> 10.7.1.53/24, default route to 10.7.1.1. Its program dnsmasq listens at 10.7.1.53, and at 127.0.0.1 for ns itself. It reads <code>/etc/dnsmasq.d/names.conf</code>.</li>
+<li><strong>r1:</strong> 10.7.1.1/24 and 10.7.2.1/24. It forwards, and sends packets for 10.7.3.0/24 to 10.7.2.2.</li>
+<li><strong>r2:</strong> 10.7.2.2/24 and 10.7.3.1/24. It forwards, and sends packets for 10.7.1.0/24 to 10.7.2.1.</li>
+<li><strong>till:</strong> 10.7.3.20/24, default route to 10.7.3.1. Every few seconds it sends a sale and a message of the door to 10.7.1.60.</li>
+<li><strong>web:</strong> 10.7.3.80/24, default route to 10.7.3.1. It is www.bikes.test and rental.bikes.test. nginx listens at ports 80 and 443, and gets the page of the rental from the program rental, at port 8000 of web itself.</li>
+</ul>
+<p>stock, door and rental start again by themselves when somebody stops them, and then they read their files again. stock and rental have theirs in <code>/etc/stock</code> and <code>/etc/rental</code>. The other programs do not start by themselves. r1 has a firewall for what goes through it. No other host has rules. These are the rules of r1:</p>
+<pre class="code-block">table ip shield {
+	chain transit {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		iifname "eth0" accept
+		icmp type echo-request accept
+		tcp dport 6002 accept
+		udp dport 6010 accept
+		udp dport 53 accept
+	}
+}</pre>
+<p><strong>What should work:</strong></p>
+<ul class="practice-plan">
+<li>The sales of the till arrive at the store, and the messages of the door too. Each has a file on the store, and the newest one stands at its end:<pre class="code-block">cat /srv/stock.txt
+cat /srv/door.txt</pre></li>
+<li>These pages open on the pc. The first two print <em>Welcome to the bike shop.</em>, and the third <em>Rent a bike for a day: 12.00</em><pre class="code-block">curl http://www.bikes.test
+curl https://www.bikes.test
+curl http://rental.bikes.test</pre></li>
+<li>The books at 10.7.1.60:8080 open in the office, and not in the shop.</li>
+</ul>
+</details>
+<details class="practice-part" open><summary><h2>The order of checking</h2></summary>
+<p>Begin on the host that has the trouble, and find out how far it gets. Then go through these points in this order. Tick what is good, so that you know how far you are.</p>
+<ol class="practice-order">
+<li><label><input type="checkbox" data-note="link"> <strong>Link.</strong></label> Is every interface on (<a href="../../lessons/1-4/">lesson 1.4</a>)?</li>
+<li><label><input type="checkbox" data-note="address"> <strong>Address.</strong></label> Does each host have the address and the prefix of the plan (<a href="../../lessons/3-4/">lesson 3.4</a>)? Did somebody type a hardware address (<a href="../../lessons/2-3/">lesson 2.3</a>)?</li>
+<li><label><input type="checkbox" data-note="route"> <strong>Route.</strong></label> Is there a way there (<a href="../../lessons/5-2/">lesson 5.2</a>), and a way back (<a href="../../lessons/5-5/">lesson 5.5</a>)?</li>
+<li><label><input type="checkbox" data-note="forwarding"> <strong>Forwarding.</strong></label> Do both routers pass packets on (<a href="../../lessons/5-4/">lesson 5.4</a>)?</li>
+<li><label><input type="checkbox" data-note="firewall"> <strong>Firewall.</strong></label> Does a rule drop the packets, or let in the wrong kind (<a href="../../lessons/12-3/">lesson 12.3</a>)? Does it say no (<a href="../../lessons/13-4/">lesson 13.4</a>)?</li>
+<li><label><input type="checkbox" data-note="name"> <strong>Name.</strong></label> Does the name lead to the right address (<a href="../../lessons/8-3/">lesson 8.3</a>)? When a name leads nowhere, curl says <em>Could not resolve host</em>.</li>
+<li><label><input type="checkbox" data-note="program"> <strong>Program.</strong></label> Is the program there (<a href="../../lessons/16-2/">lesson 16.2</a>)? Does it listen at the right address and port (<a href="../../lessons/12-2/">lesson 12.2</a>, <a href="../../lessons/13-1/">lesson 13.1</a>)? Does it read what arrives (<a href="../../lessons/15-2/">lesson 15.2</a>)? Is its answer the right one (<a href="../../lessons/16-1/">lesson 16.1</a>, <a href="../../lessons/16-3/">lesson 16.3</a>, <a href="../../lessons/16-5/">lesson 16.5</a>)?</li>
+</ol>
+</details>
+<section class="project-bench" aria-labelledby="bench-title">
+<h2 id="bench-title">The hosts</h2>
+<div class="term" id="term-practice" data-terminal="practice"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-hint>Hint</button> <button type="button" data-reset-network>Reset network</button> <button type="button" data-another>Another fault</button></div>
+<ol class="practice-hints" data-hints role="log" aria-label="Hints" hidden></ol>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-answer>Give up, and show the answer</button></p>
+<p>Reset network builds the network again with the same fault.</p>
+</section>
+<section class="practice-found" aria-labelledby="found-title">
+<h2 id="found-title">The faults you have found</h2>
+<p data-count role="status">None yet.</p>
+<details class="step-more" data-found hidden><summary>Show them</summary><ul data-found-list></ul></details>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Practice done.</strong> You found all 14 faults, from a cable to a certificate.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this practice again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","note":"Shows whether an interface is on, and turns it on or off."},{"page":"ip-address.8","note":"Shows, adds and takes away addresses."},{"page":"ip-neighbour.8","note":"Shows which hardware address goes with an IP address, and takes an entry away."},{"page":"ip-route.8","note":"Shows the routes, and adds, changes and takes them away."},{"page":"ping.8","note":"Asks a host for a reply."},{"page":"traceroute.1","note":"Shows the routers on the way."},{"page":"tcpdump.8","note":"Shows the packets that a host sends and gets."},{"page":"nft.8","note":"Shows and changes the rules of a firewall."},{"page":"dig.1","note":"Asks a name server for the address of a name."},{"page":"ss.8","note":"Shows which programs listen, and the connections."},{"page":"curl.1","note":"Asks a web server for a page, and says what went wrong."},{"page":"nginx.8","note":"The web server: starts it, tells it to read its settings again, and looks for mistakes in them."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../lessons/16-task/">Chapter 16 task</a><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software on this page</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

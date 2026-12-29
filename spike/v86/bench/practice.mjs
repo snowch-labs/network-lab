@@ -1,0 +1,41 @@
+// The sections of a practice page's steps file (find-the-fault-steps.mjs, find-the-fault-programs-steps.mjs), made from the page's own
+// data: one section for each fault, for first-network.mjs --steps. Each begins on the network without a fault, and proves
+//   - the fault: which checks it makes fail, and that all others pass
+//   - what the page says about how to find it (shows: [host, command, what it prints])
+//   - wrong mends ({run: [[host, command]...], fails, passes, hints, slip}): the checks after it, and which hint of the page fits
+//   - the page's mend, with what stands in the place of NUMBER, and another one: every check passes
+// After each of them the network goes back to the plan, and gets the fault again, as on the page (site/practice.mjs).
+const LAYERS = ["link", "address", "route", "forwarding"];
+export function sectionsOf(data, usually, cases) {
+  const works = Object.keys(data.works), plan = Object.assign({}, ...data.layers.map(layer => layer.plan)), names = Object.keys(plan);
+  const hostOf = name => data.hosts.find(host => LAYERS.some(layer => name === `${host}-${layer}`)), rest = names.filter(name => !hostOf(name));
+  const lane = checks => `LAB_TIMEOUT_SCALE=2 lab-check ${checks.join(" ")}`;
+  // The checks as Check on the page runs them, three lanes side by side, and then the hints.
+  function look(fails = [], hints) {
+    for (const name of fails) if (![...works, ...names].includes(name)) throw new Error(`No check ${name}`);
+    const ok = name => !fails.includes(name) && !fails.some(fail => name === hostOf(fail) + "-plan");
+    const lanes = [...data.lanes, [...data.hosts.map(host => host + "-plan"), ...rest]], all = [`( ${lanes.map(lane).join(" & ")} & wait )`, lanes];
+    const more = hints || fails.some(hostOf) ? [lane([...names.filter(hostOf), ...data.hintChecks]), [[...names.filter(hostOf), ...data.hintChecks]]] : null;
+    const seen = {...usually, ...hints};
+    const line = checks => checks.map(name => `${name}=${data.hintChecks.includes(name) ? name in seen ? seen[name] ? "pass" : "fail" : "(pass|fail)" : ok(name) ? "pass" : "fail"}`).join(" ");
+    return [all, more].filter(Boolean).map(([command, lines]) => [command, new RegExp("^" + lines.map(checks => `(?=[^]*LAB-CHECK ${line(checks)}(\\n|$))`).join(""))]);
+  }
+  const fault = key => [`sh /root/scn/${data.scenario}/faults/${key}.apply.sh`, `fault '${key}' applied`];
+  const type = ([host, command, want]) => [`: ${host} - ${command.replace(/[^\w ./:=-]/g, " ")}; on ${host} "$(echo ${Buffer.from(command).toString("base64")} | base64 -d)"`, want];
+  const sections = {};
+  for (const {key, bad, slips, mend} of data.faults) {
+    const {shows, number, wrong, other} = cases[key], back = [fault("as-planned"), fault(key)];
+    const list = [fault(key), ...look(bad), ...shows.map(type)];
+    for (const {run, fails, hints = {}, slip = -1} of wrong) {
+      const seen = {...usually, ...hints}, passes = name => name in seen ? seen[name] : !fails.includes(name);
+      const chosen = slips.findIndex(([when]) => when.every(name => name.startsWith("!") ? !passes(name.slice(1)) : passes(name)));
+      if (chosen !== slip) throw new Error(`${key}: the page gives hint ${chosen} and not ${slip} after ${run.at(-1)[1]}`);
+      list.push(...run.map(type), ...look(fails, hints), ...back);
+    }
+    const right = number ? [[number[0], number[1]], ...mend.filter(([, command]) => command.includes("NUMBER")).map(([host, command]) => [host, command.replace("NUMBER", `$(${number[1]} | ${number[2]})`)])] : mend;
+    list.push(...right.map(type), ...look(), ...back, ...other.map(type), ...look(), fault("as-planned"), ...look());
+    sections[key] = list;
+  }
+  if (Object.keys(cases).length !== data.faults.length) throw new Error("A case without a fault");
+  return {look, fault, type, sections};
+}
