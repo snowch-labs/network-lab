@@ -36,13 +36,13 @@ mountTask({
     passed: 'Every host that joins this office now gets an address, the gateway, and a server for names.',
   },
   question: {
-    // The option alone, or in a whole command. Some phones make a long dash.
-    accept: /^["'\u2018\u2019\u201c\u201d]?(?:option )?(?:dig (?:\S+ )*)?[-\u2013\u2014]x(?: \S+)*["'\u2018\u2019\u201c\u201d]?\.?["'\u2018\u2019\u201c\u201d]?$/,
+    // The option alone, or in a whole command, with one address at most behind it. Phones make other dashes.
+    accept: /^["'`(\u2018\u2019\u201c\u201d]*(?:option )?(?:dig (?:@?[\w.]+ )?)?[-\u2010-\u2015\u2212]x ?(?:addr|address|[\d.]+)?["'`)\u2018\u2019\u201c\u201d]*\.?["'`)\u2018\u2019\u201c\u201d]*$/,
     replies: [
-      [/(?:^|\s)[-\u2013\u2014]x\b/, '<p><strong>Almost.</strong> The right option is in there. Type it alone.</p>'],
-      [/^["'\u2018\u2019\u201c\u201d]?(?:dig )?x\b/, '<p><strong>Almost.</strong> The manual writes it with a dash in front.</p>'],
+      [/(?:^|\s)[-\u2010-\u2015\u2212]x(?![\w-])/, '<p><strong>Almost.</strong> The right option is in there. Type it alone.</p>'],
+      [/^["'`\u2018\u2019\u201c\u201d]?(?:dig )?(?:--|[-\u2010-\u2015\u2212] |dash |minus )?x["'`\u2018\u2019\u201c\u201d]?$/, '<p><strong>Almost.</strong> The manual writes it with one dash in front, and no space.</p>'],
       [/\+trace\b/, '<p><strong>Not this one.</strong> It shows the way from the top to a name. Look for the option that takes an address.</p>'],
-      [/^(?:dig )?(?:-t(?: ptr)?|-q|ptr)\b/, '<p><strong>Not this one.</strong> There is a shorter way. Look for the option that takes an address, and does the rest by itself.</p>'],
+      [/^(?:dig )?(?:-t(?: ptr)?|-q|ptr)\b/, '<p><strong>Close,</strong> but there is a shorter way. Look for the option that takes an address, and does the rest by itself.</p>'],
       [/^(?:dig )?-[bp46]\b/, '<p><strong>Not this one.</strong> It is about how dig sends its question. Look for the option that takes an address to ask about.</p>'],
       [/^(?:dig )?@/, '<p><strong>Not this one.</strong> It names the server that dig asks. Look for the option that takes the address you want a name for.</p>'],
     ],

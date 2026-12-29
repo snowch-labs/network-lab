@@ -147,8 +147,11 @@ def preprocess_tables(roff):
 
 
 def leading_comments(roff):
-    lines = []
-    for line in roff.split("\n"):
+    lines, rows = [], roff.split("\n")
+    # unbound(8) has its title line first, and its copyright comments right below.
+    if rows[0].startswith(".TH "):
+        rows = rows[1:]
+    for line in rows:
         if re.match(r"^[.']\\\"", line) or line.strip() in (".", ""):
             lines.append(line)
         else:
@@ -547,6 +550,8 @@ def main():
         if text_of(frag) != conv_text:
             die(p["id"] + ": post-processing changed the text")
         header = leading_comments(roff) if p["copyright"].get("header") else ""
+        if p["copyright"].get("header") and "opyright" not in header:
+            die(p["id"] + ": no copyright line in the page's header")
         stanza = dep5_stanza(src, p["copyright"]["debian_stanza"]) if p["copyright"].get("debian_stanza") else None
         secs = []
         for want in p["copyright"].get("sections", []):

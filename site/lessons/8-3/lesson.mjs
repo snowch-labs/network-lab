@@ -15,7 +15,6 @@ mountLesson({
     network: ['dns-who-answers', 'the network of the example'], hosts: ['pc', 'server', 'r1', 'web'], host: 'pc',
     command: 'dig www.shop.test',
     ran: /\nwww\.shop\.test\.\s+300\s+IN\s+A\s+10\.0\.3\.10\n[^]*\n;; SERVER: 10\.0\.1\.2#53\(10\.0\.1\.2\) \(UDP\)\n/,
-    wide: true,
     chips: ['ping -c 1 www.shop.test', 'dig nosuch.shop.test', 'cat /etc/resolv.conf', 'cat /etc/dnsmasq.d/office.conf'],
   },
   fix: {

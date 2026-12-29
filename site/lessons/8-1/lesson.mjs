@@ -13,7 +13,6 @@ mountLesson({
     network: ['dhcp-first-address', 'the network of the example'], hosts: ['pc', 'printer', 'server'], host: 'pc',
     command: 'dhclient -v eth0',
     ran: /\nDHCPDISCOVER on eth0 to 255\.255\.255\.255 port 67 [^]*\nDHCPACK of 10\.0\.1\.1\d\d from 10\.0\.1\.2\n/,
-    wide: true,
     // A pc that has an address, or remembers one, asks for that one only. So each run begins without any.
     also: {before: "on pc 'pkill dhclient; ip addr flush dev eth0; rm -f /var/lib/dhcp/dhclient.leases' >/dev/null 2>&1"},
     chips: ['ip addr show dev eth0', 'dhclient -r eth0', 'dhclient -v eth0'],

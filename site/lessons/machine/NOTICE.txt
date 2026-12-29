@@ -24,6 +24,9 @@ lab.bin.gz
   https://github.com/snowch-labs/network-lab/blob/main/spike/v86/guest/packages.txt
   That list was written by the same build as the guest in this saved state, and gives the date
   of each Debian archive that the build used.
+  The copyright file of each of these packages, and the licence texts that they name, are in
+  LICENCES-guest.txt in this folder:
+  https://snowch-labs.github.io/network-lab/lessons/machine/LICENCES-guest.txt
   One library is not Debian's: libicudata.so.72, the data tables of ICU (libicu72). In its place is an
   empty library of the same name, made by build-min.sh, because no program here reads the tables.
   To fetch the source of a package, open https://snapshot.debian.org/package/SOURCE/VERSION/

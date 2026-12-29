@@ -451,7 +451,7 @@ The terminal starts on pc-1.
 | `pc-1-has-a-lease`, `pc-2-has-a-lease` | pass |
 | `pc-1-uses-r1`, `pc-2-uses-r1`, `file-names-r1`, `server-runs` | not needed to pass; they only choose a hint |
 
-Hints. PC stands for the first of the two pcs that fits:
+Hints. PC stands for the first of the two pcs that fits; both rows about a pc are tried for pc-1, and then for pc-2:
 
 | Result | Hint |
 |---|---|
@@ -1024,7 +1024,7 @@ www.shop.test.		86391	IN	A	10.0.1.80
 >
 > That helps the hosts that ask this resolver. Others have to be cleared too, or they wait. Your own computer and your browser often keep answers as well.
 >
-> Watch for: "it works for me" means little after a change. Look at the line *SERVER*: who asks another resolver can get another answer.
+> Watch for: the words *it works for me* mean little after a change. Look at the line *SERVER*: who asks another resolver can get another answer.
 >
 > Remember: a resolver gives the answer that it has until its time is over, even when the address has changed.
 
@@ -1222,11 +1222,13 @@ Answer (shown after three wrong checks):
 > man dig
 > ```
 
-The learner types the option. The page takes `-x`, also as a capital, in quotation marks, with the long dash of some phones, and in a whole command.
+The learner types the option. The page takes `-x`, also as a capital, in quotation marks, with the dashes that phones make, and in a whole command.
+A list of several options is not taken.
 
 | Typed | Reply |
 |---|---|
-| `x` | Almost. The manual writes it with a dash in front. |
+| `-x` with other words around it | Almost. The right option is in there. Type it alone. |
+| `x`, `--x`, `- x`, dash x, minus x | Almost. The manual writes it with one dash in front, and no space. |
 | `+trace` | Not this one. It shows the way from the top to a name. Look for the option that takes an address. |
 | `-t`, `-q`, `ptr`, `-t ptr` | Close, but there is a shorter way. Look for the option that takes an address, and does the rest by itself. |
 | `-b`, `-4`, `-p` | Not this one. It is about how dig sends its question. Look for the option that takes an address to ask about. |
@@ -1293,6 +1295,7 @@ This is the first chapter that needs programs that the guest did not have. All c
   the guest mounts when it starts. The kernel can drop pages of it, which it cannot do with the other files.
 - **A library left out.** dig needs libxml2, libxml2 needs ICU, and ICU's data library has 31 MB of tables. Nothing here reads them. In its place the guest has an empty library that the build makes, with the one name that ICU looks for.
 - **Size.** The initramfs grew from 11 to 21 MB. `lab.bin.gz` grew from 25 to 35 MB.
+- **Licences.** `site/lessons/machine/LICENCES-guest.txt` has the copyright file of every package in the guest, and the licence texts. The build writes it.
 - **Settings.** What is the same in every lab stands in `spike/v86/guest/etc/`: dnsmasq does not test an address with a ping first, which takes three seconds, and hands addresses out in order; Unbound has
   small caches and no signatures. Each scenario adds a host's own file.
 - **In the guest.** The file `nsswitch.conf` now says that names come from `/etc/hosts` and then from DNS. `/var/run` is a link to `/run`, as in Debian, so that each host has its own process numbers. The root file system is a ramfs, because a

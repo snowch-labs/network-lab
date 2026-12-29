@@ -68,7 +68,7 @@ something about the work itself, add it here in the same pull request.
 - To try a scenario without a build, compile it and append it to `initrd-min.img` as a second cpio archive: Linux unpacks both. A steps
   file can export `before`, and the bench then builds a network once for all its sections.
 - `lab.bin.gz` is 35 MB since chapter 8. Commit it once in a chapter, at the end. The site stays under 60 MB.
-- `lab.bin.gz`, `files.sha256`, the size in `machine.mjs`, the build time in `NOTICE.txt` and `packages.txt` come from one build of the
+- `lab.bin.gz`, `files.sha256`, the size in `machine.mjs`, the build time in `NOTICE.txt`, `packages.txt` and `LICENCES-guest.txt` come from one build of the
   newest main, with every scenario in it.
 - Four emulators at once run at less than half speed. Long runs go in the background.
 - Playwright: `export NODE_PATH=$(npm root -g)`.

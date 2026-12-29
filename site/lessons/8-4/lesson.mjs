@@ -15,7 +15,6 @@ mountLesson({
     network: ['dns-top-server', 'the network of the example'], hosts: ['pc', 'resolver', 'top', 'shop'], host: 'pc',
     command: 'dig @10.0.1.5 www.shop.test',
     ran: /\nshop\.test\.\s+3600\s+IN\s+NS\s+ns\.shop\.test\.\n[^]*\nns\.shop\.test\.\s+3600\s+IN\s+A\s+10\.0\.1\.20\n/,
-    wide: true,
     chips: ['dig @10.0.1.20 www.shop.test', 'dig +trace www.shop.test', `cat ${FILE}`],
   },
   fix: {
