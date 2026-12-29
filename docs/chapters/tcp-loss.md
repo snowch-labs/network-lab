@@ -398,7 +398,7 @@ Why this fix step is not the example: in the example one packet is lost, and it 
 
 ### Decisions for 14.2
 
-1. **No `ss -ti`.** The plan names it. The guest's kernel has no module for it (`tcp_diag`), and without the module ss prints only *rto* and *cwnd*, and no count of retransmissions. A module would need a new machine, and could change what ss prints in chapters 12 and 13. tcpdump shows each retransmission itself, and people send each other recordings.
+1. **No `ss -ti`.** The plan named it. The guest had no kernel module for it (`tcp_diag`) when the chapter was written. It has one now, and *retrans:0/1* stands in the line, among about thirty other words that would all need an explanation here. tcpdump shows each retransmission itself, and people send each other recordings.
 2. **Four packets behind the gap,** so that three repeats come. The answers take 150 ms, so that all six packets are out before the first answer comes.
 3. **The station takes 100 bytes in one packet** (`advmss` in its route). Without that, Linux puts several small packets into one when it sends again, and the packet that comes again is *seq 101:501*. With full packets, as in a download, it sends only the missing one, and this is what the lesson shows.
 4. **The name "fast retransmit"** is not in the text. The idea is there, and chapter 15 can name it if it needs to.
@@ -708,14 +708,14 @@ No page is new. The notes in the panel do not answer the question of their lesso
 - **Nothing new.** netem is in the kernel's modules since chapter 1, and socat came with chapter 12.
 - **A packet that is lost the same way each time:** `ct original packets N drop` in a rule of nft, with `net.netfilter.nf_conntrack_acct` at 1. The kernel counts the packets of each connection, and the packet that comes again has a higher number, so it gets through.
 - **netem and ARP:** netem loses ARP too. After one good ping, `ip neigh change ADDRESS dev INTERFACE nud permanent` keeps the hardware address.
-- **`ss -ti`** prints only *rto*, *cwnd*, *ssthresh* and *reordering* here: the kernel module `tcp_diag` is not in the guest.
+- **`ss -ti`** shows *retrans:0/1* for the connection of 14.2: nothing is on its way again now, and one packet has been sent again so far. In 14.3 it shows *backoff:4* and *retrans:1/4*. No lesson here uses it.
 - **A socat that starts a program for a UDP packet** ends it after half a second. The program has to start a session of its own (`setsid`).
 
 ---
 
 ## What I verified
 
-In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), with the programs of chapter 12. This runs every
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), with the programs of chapter 12, and again on the machine that has the kernel module `tcp_diag`. This runs every
 command below and compares the result:
 
 ```sh

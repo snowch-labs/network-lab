@@ -398,7 +398,7 @@ New words: netem (14.1), retransmission (14.2), retransmission timeout (14.3). I
 
 Relies on: ping's statistics and `-q` (1.2, 2.1), reading a manual page (2.1), tcpdump (2.2, 2.4), the default route (5.2), `sysctl` (5.4), `cat` (8.2), `echo LINE > FILE` (8.3), address translation (9.1), tcpdump's filter word `host` (12.4), a connection and its flags (13.1), `tcpdump -r`, `seq` and `ack` (13.2), and `ss -tno` (13.5).
 
-Tried in the guest: `ss -ti` prints only *rto*, *cwnd*, *ssthresh* and *reordering*, because the kernel module `tcp_diag` is not in the guest. So 14.2 counts retransmissions in recordings of tcpdump. A lesson of chapter 15 that needs the numbers of `ss -ti` needs a new machine.
+Tried in the guest: `ss -ti` shows *retrans:0/1* among about thirty other words, so 14.2 counts retransmissions in recordings of tcpdump. The lessons of chapter 15 can bring `ss -ti` in with the words that they need.
 `ct original packets N drop` in a rule of nft, with `nf_conntrack_acct` at 1, loses the same packet of a connection each time. Linux puts small packets together when it sends them again, unless they are as large as the other end allows.
 
 | Lesson | The idea | Fix step |
