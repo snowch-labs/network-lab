@@ -77,7 +77,7 @@ function out(ok, later) {
 // The web server, and what a rule catches that it should not.
 function around(ok) {
   if (!ok['only-web-gives-a-page']) return p('A web server runs in the wrong place: on box itself, in db or in mail. Only web may have one. This stops all of them. Then start the one in web again:') + block('pkill httpd');
-  if (!ok['web-gives-its-page']) return p('web does not give the page at port 80. The program has to run in the namespace web, with the folder <code>/srv/web</code>. This shows whether a program listens there:') + block('ip netns exec web ss -ltn');
+  if (!ok['web-gives-its-page']) return p('web does not give the page at port 80. The program has to run in the namespace web, with the folder <code>/srv/web</code>. This shows whether a program listens there:') + block('ip netns exec web ss -ltn') + p('If one runs there with another folder, stop it first:') + block('pkill httpd');
   if (!ok['containers-get-port-8080']) return p('When mail asks the laptop for the page at port 8080 of 192.0.2.50, it does not get it: your rule catches these packets too. Empty <em>prerouting</em>, and add a rule that is only for packets to 192.0.2.10, or for those that come in through <code>eth1</code>.');
   if (!ok['box-gets-port-8080']) return p('When box asks the laptop for the page at port 8080 of 192.0.2.50, it does not get it: your rule in <em>output</em> catches these packets too. Empty this list, and add a rule that is only for packets to 192.0.2.10.');
   if (!ok['other-ports-stay-closed']) return p('The laptop gets the page at a port that is not 8080. The rule in <em>prerouting</em> has to name port 8080, and no other.');
@@ -142,7 +142,7 @@ ip -n web link set eth0 up`)}<p>If you have made some of this before, ${RESET} f
         return rest;
       },
       passed: '<p><strong>Step 2 is done.</strong> web finds db by its name.</p><p><strong>In Docker,</strong> the command for a new container is <em>docker run</em>. In a network that you make yourself there, all containers find each other by name. For this, Docker has a small name server, which knows the address of each container.</p>',
-      answer: `<p>On box, with the names and addresses of the last answer:</p>${block('sh /lab/run.sh db 172.18.0.3 br0\nsh /lab/run.sh mail 172.18.0.4 br0')}<p>The files for web are in the folder <code>/etc/netns/web</code>:</p>${block('mkdir /etc/netns/web\necho 172.18.0.3 db > /etc/netns/web/hosts')}`,
+      answer: `<p>On box, with the name of your switch in place of br0. If web already has one of these addresses, choose another free one:</p>${block('sh /lab/run.sh db 172.18.0.3 br0\nsh /lab/run.sh mail 172.18.0.4 br0')}<p>The files for web are in the folder <code>/etc/netns/web</code>:</p>${block('mkdir /etc/netns/web\necho 172.18.0.3 db > /etc/netns/web/hosts')}<p>If db has another address, write that one.</p>`,
     },
     {
       start: TO_3,
@@ -156,7 +156,7 @@ nft add rule ip nat postrouting oifname eth1 masquerade`)}<p>If you have added a
     },
     {
       start: TO_4,
-      hosts: HOSTS, chips: ['nft list ruleset', 'ip netns exec web ss -ltn'],
+      hosts: HOSTS, chips: ['nft list ruleset', 'ss -ltn'],
       checks: [...RIGHT, ...OUT, ...PORT], hintChecks: [...OUT_WHY, ...PORT_WHY],
       hint: ok => changed(ok, true) ?? out(ok, true) ?? around(ok) ?? port(ok) ?? rest,
       passed: '<p><strong>Step 4 is done.</strong> One port of box leads to one container.</p><p><strong>In Docker,</strong> all of this is the option <em>-p 8080:80</em>. Docker adds rules for both ways too. There, 127.0.0.1:8080 works on the host as well. Your rules leave that out, and box says <em>Connection refused</em>. For 127.0.0.1, Docker starts a small program of its own, which passes the bytes on.</p>',
@@ -178,7 +178,7 @@ nft add rule ip nat postrouting oifname eth1 masquerade`)}<p>If you have added a
         if (ok['laptop-gets-the-page'] && !ok['box-gets-the-page'] && ok['own-rule-names-db']) return ok['own-rule-names-web'] ? above('output') : p('The laptop gets the page again. box itself does not: its own rule, in <em>output</em>, still has the old address.');
         const page = port(ok);
         if (page) return page;
-        if (ok['db-leads-to-web']) return p('The page is back. But in web, the name db leads to web itself. The address in web\'s list of names is old too.');
+        if (ok['db-leads-to-web']) return p('The page is back. But in web, the name db leads to web itself. The address in web\'s list of names is old too. Only one line there may have the name db.');
         if (!ok['web-knows-db']) return p('The page is back. But in web, the name db does not lead to db. Compare the address in web\'s list of names with the one that db has.');
         if (!ok['only-web-knows-db']) return p(`Only web may know the name db, but box or mail knows it too. The list belongs to web alone. Put this right, or ${RESET}.`);
         return rest;

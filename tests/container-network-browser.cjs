@@ -13,7 +13,7 @@ const path = require('node:path');
 const {serve} = require('./serve.cjs');
 
 const [root = '.work/web', ...wanted] = process.argv.slice(2);
-const SHOTS = process.env.SHOTS || '.work/shots', PORT = 8205, BASE = `http://127.0.0.1:${PORT}/network-lab/`, MINUTE = 60_000, SLOW = +(process.env.SLOW || 1);
+const SHOTS = process.env.SHOTS || '.work/shots', PORT = 8197, BASE = `http://127.0.0.1:${PORT}/network-lab/`, MINUTE = 60_000, SLOW = +(process.env.SLOW || 1);
 const PAGE = BASE + 'projects/container-network/', KEY = 'network-lab:lesson:part-5-project', TERM = '#term-project';
 const runs = wanted.length ? wanted : ['390-light', '1200-dark'];
 const RULE = (list, to, first = 'ip daddr 192.0.2.10 ') => `nft add rule ip nat ${list} ${first}tcp dport 8080 dnat to ${to}`;
