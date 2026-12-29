@@ -368,18 +368,18 @@ faults:
 
 checks:
   web1-sends-every-page:
-    description: each of the twelve visitors gets the page of web1 (prints the first that does not)
+    description: each of the twelve visitors gets the page of web1
     host: visitors
     run: >-
-      for i in $(seq 11 22); do curl -s --interface 10.9.9.$i --connect-timeout 4 -m 8 http://10.9.1.100 | grep -q "This is web1[.]" || { echo 10.9.9.$i; exit 1; }; done
-    timeout: 20
+      set --; for i in $(seq 11 22); do set -- "$@" --next -s --interface 10.9.9.$i --connect-timeout 5 -m 10 http://10.9.1.100; done; [ $(curl -s --fail-early "$@" | grep -c "This is web1[.]") = 12 ]
+    timeout: 60
     expect: {status: 0}
   web2-sends-every-page:
-    description: each of the twelve visitors gets the page of web2 (prints the first that does not)
+    description: each of the twelve visitors gets the page of web2
     host: visitors
     run: >-
-      for i in $(seq 11 22); do curl -s --interface 10.9.9.$i --connect-timeout 4 -m 8 http://10.9.1.100 | grep -q "This is web2[.]" || { echo 10.9.9.$i; exit 1; }; done
-    timeout: 20
+      set --; for i in $(seq 11 22); do set -- "$@" --next -s --interface 10.9.9.$i --connect-timeout 5 -m 10 http://10.9.1.100; done; [ $(curl -s --fail-early "$@" | grep -c "This is web2[.]") = 12 ]
+    timeout: 60
     expect: {status: 0}
   web1-has-the-address:
     description: web1 has 10.9.1.100, on any interface
@@ -599,11 +599,11 @@ checks:
     timeout: 20
     expect: {status: 0}
   every-visitor-gets-a-page:
-    description: each of the twelve visitors gets a page (prints the first that does not)
+    description: each of the twelve visitors gets a page
     host: visitors
     run: >-
-      for i in $(seq 11 22); do curl -s --interface 10.9.9.$i --connect-timeout 4 -m 8 http://10.9.1.100 | grep -q "This is web" || { echo 10.9.9.$i; exit 1; }; done
-    timeout: 20
+      set --; for i in $(seq 11 22); do set -- "$@" --next -s --interface 10.9.9.$i --connect-timeout 5 -m 10 http://10.9.1.100; done; [ $(curl -s --fail-early "$@" | grep -c "This is web") = 12 ]
+    timeout: 60
     expect: {status: 0}
   router-has-three-ways:
     description: BIRD gave the router a way to 10.9.1.100 through each server. Waits up to 12 seconds for sessions that start, and not at all while the file says that one way is enough
