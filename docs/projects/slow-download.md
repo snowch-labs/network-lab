@@ -486,7 +486,7 @@ node bench/first-network.mjs --steps ./slow-download-steps.mjs
 | The same after the move, step 4 | 0.7 to 0.9 | 0.6 |
 | With a window of 75 000 bytes on r2 | 2.7 to 2.9 | 2.7 |
 | iperf3 from r2 to the pc, over the link with the loss | 3.7, with 41 packets sent again | 1.8, with 20 or more |
-| The list: first byte, and all of it | 3.6 to 4.0 s, and 5 s | 3.7 s, and 6 to 7 s |
+| The list: first byte, and all of it | 3.7 to 3.9 s, and 4.7 to 4.9 s | 4.6 s, and 6.5 s (one guest at a third of the speed) |
 
 So 75 000 bytes make a bit less than 3 Mbit/s, because a round trip takes a little more than 200 ms, as in 15.3. The first number after a change can be lower. A round trip from the pc to r2 takes 1.6 to 2.5 ms on average while the film loads, and up to 31.
 

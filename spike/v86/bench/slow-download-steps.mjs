@@ -90,8 +90,8 @@ export const sections = {
     ["on pc 'echo %{time_starttransfer} > /etc/watch/format'"], watches("^[34]", /^[34]\.\d+$/), check(5, "watch-asks-for-first-byte", "format-has-the-word"),
     // The same time, seen in another way.
     [`on pc "curl -s -o /dev/null -w '%{time_connect} %{time_starttransfer} %{time_total}' http://10.7.2.2/list"`, /^0\.\d+ [34]\.\d+ [4-9]\.\d+$/],
-    // Nothing piles up from request to request: at most one request is on its way at the server.
-    ["sleep 8; ps -eo comm | grep -Ec '^(awk|yes)$'", /^[01]$/],
+    // Nothing piles up from request to request: at most one request is on its way at the server, with two programs.
+    ["sleep 8; ps -eo args | grep -Ec '^(sh /etc/lab/list|cat /srv/list)'", /^[0-2]$/],
   ],
   "5 the word": [
     sh(...UP5), format("time_starttransfer"), check(5, "format-has-the-word"), format("%{time_total} %{time_starttransfer}"), done(5, "format-has-the-word", "format-is-as-at-first"),
