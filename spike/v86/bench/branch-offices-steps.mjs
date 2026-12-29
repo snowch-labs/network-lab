@@ -15,12 +15,12 @@ const STEPS = {
   1: [[], ADDRESSES, [...each("has-any"), ...each("has-prefix"), "r2-other-way-round"]],
   2: [[], OFFICES, ["r1-sends-half-to-r2", "r1-has-the-old-route", ...TO_SHOP]],
   3: [[], INTERNET, [...TO_SHOP, ...OUT, "r1-has-the-rule-for-the-depot"]],
-  4: [COUNT, [...INTERNET, "desk-reads-the-tablet"], ["r1-counts-others", "r2-counts-others", "r1-rule-for-itself", "r2-rule-for-itself"]],
-  5: [COUNT, [...INTERNET, "desk-reads-the-tablet"], ["r1-counts-others", "r2-counts-others"]],
+  4: [COUNT, [...INTERNET, "desk-reads-the-tablet"], ["r1-counts-others", "r2-counts-others", "r1-rule-for-itself", "r2-rule-for-itself", ...TO_SHOP]],
+  5: [COUNT, [...INTERNET, "desk-reads-the-tablet"], ["r1-counts-others", "r2-counts-others", ...TO_SHOP]],
 };
 // What the hint checks say when a step is done as the answer does it.
 const DONE = {1: [...each("has-any"), ...each("has-prefix")], 2: ["r1-sends-half-to-r2", ...TO_SHOP], 3: [...TO_SHOP, ...OUT, "r1-has-the-rule-for-the-depot"],
-  4: ["r1-notes-its-count", "r2-notes-its-count", "tablet-is-stopped", "r1-counts-the-tablet"], 5: ["r1-notes-its-count", "r2-notes-its-count", "tablet-is-stopped", "r1-counts-the-tablet"]};
+  4: ["r1-notes-its-count", "r2-notes-its-count", "tablet-is-stopped", "r1-counts-the-tablet", ...TO_SHOP], 5: ["r1-notes-its-count", "r2-notes-its-count", "tablet-is-stopped", "r1-counts-the-tablet", ...TO_SHOP]};
 const all = step => STEPS[step].flat();
 // want: {name: false or true} for the checks that do not have the result of a step that is done; null is either.
 const check = (step, want = {}) => {
@@ -49,7 +49,7 @@ export const sections = {
     cmd("r1", "ip addr add 10.30.4.65/25 dev eth2"), check(1, {...off(...ADDRESSES.slice(0, -1), ...DONE[1]), ...on("r1-line-has-one", "r1-line-has-any")}),
     cmd("r1", "ip addr del 10.30.4.65/25 dev eth2", ...add.r1),
     // r2 the other way round.
-    cmd("r2", "ip addr add 10.30.4.129/25 dev eth0", "ip addr add 10.30.4.66/30 dev eth1", ...add.desk.map(() => "true")),
+    cmd("r2", "ip addr add 10.30.4.129/25 dev eth0", "ip addr add 10.30.4.66/30 dev eth1"),
     check(1, {...off(...["r2-line", "r2-depot"].flatMap(place => [`${place}-has-address`, `${place}-has-prefix`]), ...["desk", "stock"].flatMap(host => ["has-address", "has-one", "has-any", "has-prefix"].map(name => `${host}-${name}`))), ...on("r2-other-way-round")}),
     cmd("r2", "ip addr flush dev eth0", "ip addr flush dev eth1", ...add.r2), cmd("desk", ...add.desk),
     cmd("stock", "ip addr add 10.30.4.255/25 dev eth0"), check(1, off("stock-has-address")),
@@ -136,7 +136,7 @@ export const sections = {
     rule("r1", `${T} ip daddr 10.30.4.128/25 ct state new counter reject`), check(4), empty("r1"),
     rule("r1", "ct state established,related accept"), rule("r1", `${T} oifname eth2 counter drop`), check(4), empty("r1"),
     rule("r1", `${T} oifname eth2 ct state new counter`), rule("r1", `${T} oifname eth2 ct state new drop`), check(4), empty("r1"),
-    rule("r1", `iifname eth0 ${T} oifname eth2 ct state != established,related counter packets 0 bytes 0 drop`), check(4), empty("r1"),
+    rule("r1", `iifname eth0 ${T} oifname eth2 ct state != established counter packets 0 bytes 0 drop`), check(4), empty("r1"),
     // On r2, which sees nothing else of the tablet.
     rule("r2", `${T} ct state new counter drop`), check(4, {...off("r1-counts-the-tablet"), ...on("r2-counts-the-tablet")}),
     sh("begin-5"), check(5, {...off("r1-counts-the-tablet", "r2-translates-nothing", "till-gets-the-orders"), ...on("r2-counts-the-tablet")}),
