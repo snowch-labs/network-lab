@@ -10,13 +10,13 @@ const TWO = ["web2", "web3"];
 // run first, because they wait until the routes have settled.
 const STEPS = {
   1: [[...RIGHT, "web1-has-the-address", "web2-has-it-not", "web3-has-it-not", "web1-has-no-network-on-lo", "web1-sends-every-page"], ["web1-eth0-on"], ["router-asks-again"]],
-  2: [[...each("has-its-own", TWO), ...each("page-runs", TWO), ...ROUTER, "web2-has-the-address", "web3-has-it-not", "web2-has-no-network-on-lo", "web2-sends-every-page", "router-heard-it"], ["web2-eth0-on"]],
+  2: [[...each("has-its-own", TWO), ...each("page-runs", TWO), ...ROUTER, "web2-has-the-address", "web3-has-it-not", "web2-has-no-network-on-lo", "web2-sends-every-page", "router-heard-it"], ["web2-eth0-on", "router-knows-web2"]],
   3: [[...RIGHT, ...each("has-it-on-lo"), ...each("has-no-network-on-lo"), "every-visitor-gets-a-page"], [...each("eth0-on"), ...each("runs-bird"), "router-runs-bird", "router-has-three-sessions", "router-merges"], ["router-has-three-ways"]],
   4: [[...RIGHT, ...each("has-it-on-lo"), ...each("has-no-network-on-lo"), "every-visitor-gets-a-page"], [...each("eth0-on"), ...each("runs-bird"), "router-runs-bird", "router-merges"], ["router-has-two-ways"]],
   5: [[...RIGHT, ...each("has-it-on-lo"), ...each("has-no-network-on-lo"), "every-visitor-gets-a-page", "company-gets-two-servers"], [...each("eth0-on"), ...each("runs-bird"), "router-runs-bird", "router-merges", "router-setting-changed"], ["router-has-three-ways"]],
 };
 // want: {name: true or false} for the checks that do not have their usual result (pass, and for a hint check: see HINT); null is either.
-const HINT = {"router-setting-changed": false};
+const HINT = {"router-setting-changed": false, "router-knows-web2": false};
 const check = (step, want = {}) => {
   const [must, hint, first = []] = STEPS[step], names = [...first, ...must, ...hint];
   const line = names.map(name => `${name}=${want[name] === null ? "(pass|fail)" : (want[name] ?? HINT[name] ?? true) ? "pass" : "fail"}`).join(" ");
@@ -29,7 +29,8 @@ const VISITORS = "on visitors curl -sS -K /etc/visitors 2>&1", A = "10.9.1.100",
 const pages = web => new RegExp(`^(Hello, 10\\.9\\.9\\.\\d+\\. This is ${web}\\.\\n?){12}$`);
 const COUNT = "on visitors curl -sS -K /etc/visitors 2>&1 | grep -o 'web[123]\\|curl' | sort | uniq -c";
 const COMPANY = "on visitors curl -sS -K /etc/company 2>&1 | grep -o 'web[123]\\|curl' | sort | uniq -c | wc -l";
-const UP2 = ["done-1", "begin-2"], UP3 = [...UP2, "done-2", "begin-3"], UP4 = [...UP3, "done-3", "begin-4"], UP5 = [...UP4, "done-4", "begin-5"];
+const UP2 = ["done-1", "begin-2"], UP3 = [...UP2, "done-2", "begin-3"], UP4 = [...UP3, "done-3"], UP5 = [...UP4, "done-4", "begin-5"];
+const KNOWN = on("router-knows-web2");
 const NONE = off("web1-has-the-address", "web1-sends-every-page");
 
 export const before = [["lab-up three-servers", "LAB-UP three-servers"]];
@@ -55,19 +56,21 @@ export const sections = {
     ["on web2 arping -U -c 1 -I eth0 10.9.1.100; echo status $?"],
     cmd("web2", `ip addr add ${A}/24 dev eth0`), check(2, off("web2-sends-every-page")), ["sleep 40; " + VISITORS, LOST],
     ["on router ip neigh; on web2 ip link show dev eth0"],
-    ["on web2 arping -U -c 3 -I eth0 10.9.1.100", /Sent 3 probe/], [VISITORS, pages("web2")], check(2),
-    ["sleep 12; on router cat /run/heard; on router ip neigh"], check(2),
+    ["on web2 arping -U -c 3 -I eth0 10.9.1.100", /Sent 3 probe/], [VISITORS, pages("web2")], check(2, KNOWN),
+    ["sleep 12; on router cat /run/heard; on router ip neigh"], check(2, KNOWN),
+    // web2 is off and on again: it gets its default route back by itself.
+    ["on web2 ip link set eth0 down; on web2 ip link set eth0 up; sleep 4"], check(2, KNOWN),
   ],
   "2 other ways": [
     sh(...UP2), cmd("web2", `ip addr add ${A}/32 dev lo`),
     // The router forgets the entry by hand: the pages come, and nobody announced anything.
-    cmd("router", `ip neigh del ${A} dev eth0`), [VISITORS, pages("web2")], check(2, off("router-heard-it")),
+    cmd("router", `ip neigh del ${A} dev eth0`), [VISITORS, pages("web2")], check(2, {...off("router-heard-it"), ...KNOWN}),
     // Then the announcement mends that too.
-    ["on web2 arping -A -c 2 -I eth0 10.9.1.100", /Sent 2 probe/], check(2),
+    ["on web2 arping -A -c 2 -I eth0 10.9.1.100", /Sent 2 probe/], check(2, KNOWN),
     // -A alone, and a ping from the address.
-    ["lab-up three-servers done-1 begin-2", "LAB-UP three-servers"], cmd("web2", `ip addr add ${A}/24 dev eth0`), ["on web2 arping -A -c 2 -I eth0 10.9.1.100", /Sent 2 probe/], check(2),
+    ["lab-up three-servers done-1 begin-2", "LAB-UP three-servers"], cmd("web2", `ip addr add ${A}/24 dev eth0`), ["on web2 arping -A -c 2 -I eth0 10.9.1.100", /Sent 2 probe/], check(2, KNOWN),
     // The answer, as the scenario does it, passes, and does not pass step 3.
-    ["lab-up three-servers done-1 begin-2 done-2", "LAB-UP three-servers"], check(2),
+    ["lab-up three-servers done-1 begin-2 done-2", "LAB-UP three-servers"], check(2, KNOWN),
   ],
   "3 three at once": [
     sh(...UP3), [VISITORS, pages("web2")],
@@ -104,9 +107,9 @@ export const sections = {
   "both ways to begin": [
     // Going on from step to step, with the answers of the page, and building the start of a step from nothing give the same network.
     ["cat > /tmp/state <<'E'\nfor h in web1 web2 web3 router visitors; do echo == $h; on $h \"ip -4 -o addr show | awk '{print \\$2, \\$4}' | sort; ip -o link show dev eth0 | grep -o ',UP'; ip route; pgrep -c bird; sysctl net.ipv4.fib_multipath_hash_policy net.ipv4.neigh.eth0.base_reachable_time_ms; cat /etc/bird/ways.conf 2>/dev/null\"; done\nE\ntrue"],
-    cmd("web1", `ip addr add ${A}/24 dev eth0`), sh("begin-2"), ["sh /tmp/state > /tmp/2a"], cmd("web2", `ip addr add ${A}/24 dev eth0`, "arping -U -c 3 -I eth0 10.9.1.100"),
+    cmd("web1", `ip addr add ${A}/24 dev eth0`, "bird"), sh("begin-2"), ["sh /tmp/state > /tmp/2a"], cmd("web2", `ip addr add ${A}/24 dev eth0`, "arping -U -c 3 -I eth0 10.9.1.100"),
     sh("begin-3"), ["sh /tmp/state > /tmp/3a"], cmd("web1", `ip addr add ${A}/32 dev lo`, "bird"), cmd("web2", `ip addr del ${A}/24 dev eth0`, `ip addr add ${A}/32 dev lo`, "bird"), cmd("web3", `ip addr add ${A}/32 dev lo`, "bird"),
-    ["on router 'sed -i s/off/on/ /etc/bird/ways.conf; birdc configure'"], check(3), sh("begin-4"), ["sh /tmp/state > /tmp/4a"], ["on web1 ip link set eth0 down"], check(4, off("web1-eth0-on")), sh("begin-5"), ["sh /tmp/state > /tmp/5a"],
+    ["on router 'sed -i s/off/on/ /etc/bird/ways.conf; birdc configure'"], check(3), ["sh /tmp/state > /tmp/4a"], ["on web1 ip link set eth0 down"], check(4, off("web1-eth0-on")), ["on router sysctl -w net.ipv4.fib_multipath_hash_policy=1"], sh("begin-5"), ["sh /tmp/state > /tmp/5a"],
     ...[[2, UP2], [3, UP3], [4, UP4], [5, UP5]].flatMap(([n, faults]) => [[`lab-up three-servers ${faults.join(" ")}`, "LAB-UP three-servers"], [`sh /tmp/state > /tmp/${n}b; wc -l < /tmp/${n}b; diff /tmp/${n}a /tmp/${n}b && echo same`, /same$/]]),
   ],
   "5 the ports": [

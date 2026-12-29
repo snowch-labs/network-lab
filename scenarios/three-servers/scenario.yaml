@@ -21,6 +21,15 @@ services:
     start: 'sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 net.ipv4.icmp_ratelimit=0'
     stop: 'true'
     check: 'true'
+  way-out:
+    description: >-
+      this host gets its default route back by itself. Turning eth0 off takes the route away, and the learner turns it off and on in step 4
+    vars:
+      gateway: {default: 10.9.1.1}
+    start: >-
+      setsid sh -c 'while :; do sleep 2; ip route add default via {{gateway}}; done' >/dev/null 2>&1 </dev/null & echo $! >/run/way-out.pid
+    stop: 'kill -- -$(cat /run/way-out.pid)'
+    check: '[ -s /run/way-out.pid ]'
   bird-is-set-up:
     description: >-
       BIRD has its files here, and does not run yet. The learner starts it on a server in step 3, with `bird`. On the router it
@@ -51,7 +60,7 @@ hosts:
     description: server 1 of 3
     networks: {servers: 10.9.1.11}
     gateway: 10.9.1.1
-    services: [quiet, website, bird-is-set-up]
+    services: [quiet, website, way-out, bird-is-set-up]
     files:
       /etc/bird/bird.conf:
         content: |
@@ -86,7 +95,7 @@ hosts:
     description: server 2 of 3
     networks: {servers: 10.9.1.12}
     gateway: 10.9.1.1
-    services: [quiet, website, bird-is-set-up]
+    services: [quiet, website, way-out, bird-is-set-up]
     files:
       /etc/bird/bird.conf:
         content: |
@@ -121,7 +130,7 @@ hosts:
     description: server 3 of 3
     networks: {servers: 10.9.1.13}
     gateway: 10.9.1.1
-    services: [quiet, website, bird-is-set-up]
+    services: [quiet, website, way-out, bird-is-set-up]
     files:
       /etc/bird/bird.conf:
         content: |
@@ -211,7 +220,7 @@ hosts:
     description: stands for twelve visitors, and for a company whose people all come from one address (step 5)
     networks: {users: 10.9.9.11}
     gateway: 10.9.9.1
-    services: [quiet, many]
+    services: [quiet, many, {name: way-out, vars: {gateway: 10.9.9.1}}]
     files:
       /etc/visitors:
         content: |
@@ -301,13 +310,13 @@ faults:
       - {host: web2, run: "ip addr del 10.9.1.100/24 dev eth0"}
   begin-3:
     description: >-
-      web1 is repaired. It has started again, so it lost the address that somebody had typed. The router keeps what it learns from ARP for
+      web1 is repaired. It has started again, so it lost the address that somebody had typed, and BIRD does not run on it. The router keeps what it learns from ARP for
       half a minute again, and BIRD runs on it
     apply:
       - host: web1
         run: >-
           for d in eth0 lo; do ip -4 -o addr show dev $d | awk '$4 ~ "^10[.]9[.]1[.]100/" {print $4}' | while read a; do ip addr del $a dev $d; done; done;
-          ip link set eth0 up; ip route replace default via 10.9.1.1
+          ip link set eth0 up; ip route replace default via 10.9.1.1; pkill bird; true
       - {host: router, run: "kill $(cat /run/hears.pid 2>/dev/null) 2>/dev/null; rm -f /run/hears.pid; sysctl -qw net.ipv4.neigh.eth0.base_reachable_time_ms=30000; pgrep -x bird >/dev/null || bird"}
     revert:
       - {host: router, run: "pkill bird"}
@@ -320,24 +329,6 @@ faults:
       - {host: router, run: "sed -i s/off/on/ /etc/bird/ways.conf && birdc configure >/dev/null; for i in $(seq 40); do [ $(ip route show 10.9.1.100 proto bird | grep -c nexthop) = 3 ] && break; sleep 0.5; done"}
     revert:
       - {host: router, run: "sed -i s/on/off/ /etc/bird/ways.conf && birdc configure >/dev/null"}
-  begin-4:
-    description: >-
-      nothing that the learner sees changes. When eth0 of a server goes off and on again, the server gets its default route back by itself,
-      so the learner can do the experiment more than once
-    apply:
-      - host: web1
-        run: >-
-          [ -e /run/way-out.pid ] || { setsid sh -c 'while :; do sleep 2; ip route add default via 10.9.1.1; done' >/dev/null 2>&1 </dev/null & echo $! >/run/way-out.pid; }
-      - host: web2
-        run: >-
-          [ -e /run/way-out.pid ] || { setsid sh -c 'while :; do sleep 2; ip route add default via 10.9.1.1; done' >/dev/null 2>&1 </dev/null & echo $! >/run/way-out.pid; }
-      - host: web3
-        run: >-
-          [ -e /run/way-out.pid ] || { setsid sh -c 'while :; do sleep 2; ip route add default via 10.9.1.1; done' >/dev/null 2>&1 </dev/null & echo $! >/run/way-out.pid; }
-    revert:
-      - {host: web1, run: "kill -- -$(cat /run/way-out.pid); rm -f /run/way-out.pid"}
-      - {host: web2, run: "kill -- -$(cat /run/way-out.pid); rm -f /run/way-out.pid"}
-      - {host: web3, run: "kill -- -$(cat /run/way-out.pid); rm -f /run/way-out.pid"}
   done-4:
     description: eth0 of web3 is off
     apply:
@@ -346,7 +337,7 @@ faults:
       - {host: web3, run: "ip link set eth0 up; ip route replace default via 10.9.1.1"}
   begin-5:
     description: >-
-      the server that was off is back. Every session starts anew, so none of them waits for its old one to run out. Waits until the router
+      the server that was off is back. Every session starts anew, so none of them waits for its old one to run out. The router looks only at the addresses, also when the learner has changed that before. Waits until the router
       has the three ways again
     apply:
       - host: web1
@@ -363,7 +354,7 @@ faults:
           if pgrep -x bird >/dev/null; then birdc restart to_router >/dev/null; else bird; fi
       - host: router
         run: >-
-          for n in web1 web2 web3; do birdc restart $n >/dev/null; done; sleep 1;
+          sysctl -qw net.ipv4.fib_multipath_hash_policy=0; for n in web1 web2 web3; do birdc restart $n >/dev/null; done; sleep 1;
           for i in $(seq 60); do [ $(ip route show 10.9.1.100 proto bird | grep -c nexthop) = 3 ] && break; sleep 0.5; done
     revert:
       - {host: router, run: "true"}
@@ -624,7 +615,7 @@ checks:
     description: used to choose a hint - the file on the router lets it use every equally good way
     host: router
     run: >-
-      grep -qE '^ *merge paths( on| yes)?( limit [0-9]+)? *;' /etc/bird/ways.conf
+      grep -qE '^ *merge paths( on| yes)?( limit ([3-9]|[0-9][0-9]+))? *;' /etc/bird/ways.conf
     timeout: 20
     expect: {status: 0}
   router-has-two-ways:

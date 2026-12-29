@@ -53,7 +53,7 @@ export function mount(main) {
       const kept = read(row.dataset.project ?? row.dataset.practice), stage = kept?.stage ?? 0, found = Array.isArray(kept?.found) ? kept.found.length : 0;
       row.classList.toggle('is-done', kept?.done === true);
       row.querySelector('[data-state]').textContent = kept?.done === true ? 'Done' : stage ? `${stage} ${stage === 1 ? 'step' : 'steps'} done` :
-        found ? `${found} ${found === 1 ? 'fault' : 'faults'} found` : 'Optional';
+        found ? kept.total ? `${found} of ${kept.total} found` : `${found} found` : 'Optional';
     }
     const total = lessons.length;
     parts.meter.hidden = state === 'start';

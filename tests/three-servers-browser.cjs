@@ -128,7 +128,9 @@ async function project(browser, label, log) {
   await run('router', 'ip neigh del 10.9.1.100 dev eth0');
   await press(/the router did not learn it from web2/, 'step 2: the entry taken away on the router');
   await run('web2', 'arping -U -c 3 -I eth0 10.9.1.100', /Received 0 response\(s\)/);
-  check((await run('router', 'ip neigh show dev eth0')).includes(`10.9.1.100 lladdr ${own}`), 'the router has web2\'s hardware address now');
+  // The network is a new one since the reload, with new hardware addresses.
+  const now = (await run('web2', 'ip link')).match(/eth0@[^]*?link\/ether ([0-9a-f:]{17})/)[1];
+  check((await run('router', 'ip neigh show dev eth0')).includes(`10.9.1.100 lladdr ${now}`), 'the router has web2\'s hardware address now');
   await pass(2);
 
   // Step 3
