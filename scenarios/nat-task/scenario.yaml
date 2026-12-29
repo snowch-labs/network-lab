@@ -22,6 +22,11 @@ services:
     start: 'httpd -h /srv/www -p 8080'
     stop: 'pkill httpd'
     check: 'ss -lnt "sport = :8080" | grep -q LISTEN'
+  far-page:
+    description: a page of the visitor's own, at port 80
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
   router-page:
     description: the router's own page, at port 8000
     start: 'httpd -h /srv/www -p 8000'
@@ -44,6 +49,7 @@ hosts:
     description: a pc in the office
     networks: {office: 10.7.1.10}
     gateway: 10.7.1.1
+    services: [gives-up-soon]
   web:
     description: the office's web server, at port 8080
     networks: {office: 10.7.1.80}
@@ -67,7 +73,9 @@ hosts:
     description: a host on the internet
     networks: {far: 198.51.100.50}
     gateway: 198.51.100.1
-    services: [gives-up-soon]
+    services: [gives-up-soon, far-page]
+    files:
+      /srv/www/index.html: {content: "Greetings from far away.\n"}
 
 faults:
   not-set-up:
@@ -85,6 +93,18 @@ checks:
     host: pc
     run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 198.51.100.50
     expect: {regex: "1 (packets )?received"}
+  pc-gets-a-page:
+    description: the pc gets the visitor's page, so no rule catches what the office sends out
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 198.51.100.50
+    timeout: 60
+    expect: {stdout: "Greetings from far away."}
+  visitor-has-its-page:
+    description: the visitor gives its page to its own network, as at first
+    host: isp
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 198.51.100.50
+    timeout: 60
+    expect: {stdout: "Greetings from far away."}
   visitor-gets-the-page:
     description: the visitor gets web's page at r1's outside address
     host: visitor
@@ -94,7 +114,7 @@ checks:
   only-outside-changed:
     description: no rule changes the source address of packets that go into the office
     host: r1
-    run: nft list chain ip nat postrouting | grep -E "masquerade|snat" | grep -vE "oif(name)? \"eth1\"|iif(name)? \"eth0\"|ip saddr (10\.7\.|10\.0\.0\.0/8)|ip daddr != 10\.7\."
+    run: nft list chain ip nat postrouting | grep -E "masquerade|snat" | grep -vE "oif(name)? (\"eth1\"|!= \"eth0\")|iif(name)? \"eth0\"|ip saddr (10\.7\.|10\.0\.0\.0/8)|ip daddr != 10\.7\."
     expect: {status: 1}
   isp-knows-no-office:
     description: the provider's router has no route to the office, as at first

@@ -60,7 +60,7 @@ checks:
   only-outside-changed:
     description: no rule changes the source address of packets that go into the office
     host: r1
-    run: nft list chain ip nat postrouting | grep -E "masquerade|snat" | grep -vE "oif(name)? \"eth0\"|iif(name)? \"eth1\"|ip saddr (10\.7\.|10\.0\.0\.0/8)|ip daddr != 10\.7\."
+    run: nft list chain ip nat postrouting | grep -E "masquerade|snat" | grep -vE "oif(name)? (\"eth0\"|!= \"eth1\")|iif(name)? \"eth1\"|ip saddr (10\.7\.|10\.0\.0\.0/8)|ip daddr != 10\.7\."
     expect: {status: 1}
   isp-knows-no-office:
     description: the provider's router has no route to the office, as at first
