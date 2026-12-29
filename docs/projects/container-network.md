@@ -57,7 +57,7 @@ Picture: yes. The learner needs to see that box is on two networks, and which pa
 >
 > **Done when:** in web, 172.18.0.1 and 127.0.0.1 reply to ping.
 >
-> The laptop comes into play in step 3.
+> You need the laptop from step 3 on.
 
 Tabs: box, laptop.
 
@@ -93,17 +93,17 @@ Hints after a wrong Check:
 | `switch-has-its-address` fails | box is not on the network of the containers yet. It joins when its switch has the address 172.18.0.1, with `/24`. |
 | `web-has-an-end` fails | web has only its loopback. It needs one end of a cable. |
 | `web-is-plugged-in` fails | web has an end of a cable, but the other end is not in a switch on box. `bridge link` lists the ends that are. |
-| `web-has-any-address` fails | web is plugged in, but it has no address yet. |
+| `web-has-any-address` fails | web is plugged in, but the end of the cable in web has no address yet. |
 | `web-has-one-address` fails | web has more than one address beside 127.0.0.1. One is enough. Take the others away. |
 | `web-has-its-address` fails | The address of web does not fit. It has to be in 172.18.0.0/24, with this prefix. The first and the last address of the network are not for hosts, and 172.18.0.1 is box. |
 | `web-end-is-on` fails | In web, the interface with the address is off. |
 | `switch-is-on` fails | A switch on box is off. A new one always is. |
 | `ports-are-on` fails | An end of a cable is in the switch, but it is off. `bridge link` says `state disabled` there. |
-| `web-reaches-itself` fails | web reaches others, but not itself at 127.0.0.1. Look at its loopback. |
-| Any other result | All parts are there and on, but web gets no reply from box. Something is there twice, such as a switch or an address. Choose **Reset network**, and build it again. |
+| `web-reaches-itself` fails | web does not reach itself at 127.0.0.1. Look at its loopback. |
+| `web-reaches-box` fails | All parts are there and on, but web gets no reply from box. Something is there twice, such as a switch or an address. If you do not find it, choose **Reset network**, and build this step again. |
 
-Passed: "**Step 1 is done.** web runs on box, and has a network of its own." And below: "**In Docker,** the first network has a switch called `docker0`, and
-box would have an address on it, as here. When you start a container, Docker makes the namespace and the cable, and chooses a free address."
+Passed: "**Step 1 is done.** web runs on box, and has a network of its own." And below: "**In Docker,** the first network has a switch with the name `docker0`, and
+the host has an address on it, as box has here. When you start a container, Docker makes the namespace and the cable, and chooses a free address."
 
 Answer:
 
@@ -145,14 +145,14 @@ Picture: web, db and mail on the switch, with box.
 > In the file, `$1` stands for the first word after the name of the file, `$2` for the second one, and `$3` for the third. You can read it with *cat*. You can also
 > make the containers by hand.
 >
-> Then the program in web needs db. It knows only the name, because the address can be another one tomorrow. A host has a list of names, `/etc/hosts`, with lines such as this one:
+> A program in web needs the database in db. It knows only the name. A host has a list of names, `/etc/hosts`, with lines such as this one:
 >
 > ```text
 > 192.0.2.50 laptop
 > ```
 >
 > But a namespace has the files of its host. A line in this file would be there for box and for mail too, and only web may know db. So web needs a list of
-> its own. Linux has a place for such files. The course has not shown it, and the manual says where it is:
+> its own. The command `ip netns` has a place for such files. The course has not shown it, and the manual says where it is:
 >
 > ```sh
 > man ip-netns
@@ -200,13 +200,13 @@ missing, the hint adds that it was right after step 1, and when nothing of db is
 |---|---|
 | `addresses-differ` fails | Two containers have the same address. Give one of them another one. |
 | `containers-reach-each-other` fails | Every container reaches box, but not every other container. Are they all on the same switch? Look at `bridge link`. |
-| `box-knows-db` passes | box itself knows the name db now, so mail knows it too. The line is in the list of box. Take it away there, or choose **Reset network**. Only web may have it. |
-| `web-has-a-list` fails | The three containers are there. But web does not know the name db yet. The manual of `ip netns` says where a namespace has files of its own. |
+| `box-knows-db` passes | box itself knows the name db now, so mail knows it too. The name is in the list of box, and only web may have it. This writes the list of box again, without db: `echo 127.0.0.1 localhost > /etc/hosts` |
 | `only-web-knows-db` fails | mail knows the name db too. Only web may have it. Take the list of mail away. |
-| `web-knows-db` fails | web has a list of its own now, but the name db does not lead to db there. Compare the address in the list with the one that db has. The address comes first in the line, and then the name. |
+| `web-has-a-list` fails | The three containers are there. But web does not know the name db yet. The manual of `ip netns` says where a namespace has files of its own. |
+| `web-knows-db` fails | web has a list of its own now, but the name db does not lead to db there. Compare the address in the list with the one that db has. In a line, the address comes first, and then the name. |
 
 Passed: "**Step 2 is done.** web finds db by its name." And: "**In Docker,** the command for a new container is *docker run*. In a network that you make yourself
-there, all containers find each other by name. For this, Docker has a small name server, which knows the address that each container has now."
+there, all containers find each other by name. For this, Docker has a small name server, which knows the address of each container."
 
 Answer:
 
@@ -232,7 +232,7 @@ Nothing changes when the step begins.
 
 Picture: that of step 2, with the laptop. Nothing in it is dashed any more.
 
-> The laptop has a small web page. Your containers should get it. But now, not even a ping goes out:
+> The laptop has a small web page. Your containers should get it. At the moment, not even a ping gets out:
 >
 > ```sh
 > ip netns exec web ping -c 1 192.0.2.50
@@ -257,7 +257,19 @@ Closed hints:
 >
 > **Hint 2.** What does a host need to send to another network (lesson 5.2)? What does a host need to pass on packets that are not for itself (5.4)?
 >
-> **Hint 3.** On the laptop, `tcpdump -n -i any` shows from which address a packet comes. Can the laptop answer this address? An office with private addresses had the same problem in lesson 9.1.
+> **Hint 3.** Watch on the laptop from which address the packets come. The page runs one command at a time, so let web ping in the background first:
+>
+> ```sh
+> ip netns exec web ping -c 30 192.0.2.50 > /dev/null &
+> ```
+>
+> The `&` lets it go on by itself, and *> /dev/null* throws away what it prints. Then, on the laptop:
+>
+> ```sh
+> tcpdump -n -c 2 icmp
+> ```
+>
+> If no line comes, the packets do not get that far: choose **Stop**. If one comes, can the laptop answer this address? An office with private addresses had the same problem in lesson 9.1.
 >
 > **Outline**
 >
@@ -266,16 +278,13 @@ Closed hints:
 > 3. Let box put its own address into what leaves through `eth1`.
 > 4. Get the page in each container.
 
-Because the page runs one command at a time, the learner cannot watch on the laptop while a ping runs on box. So Hint 3 on the page says: "*sleep 5* waits five
-seconds", and gives a line that pings in the background. See Decisions.
-
 | Check | Must |
 |---|---|
-| `switch-is-there`, `switch-has-its-address`, `box-keeps-its-cable`, `web-knows-db`, `only-web-knows-db` | pass (they were right) |
-| `HOST-is-on-the-network` for each container | pass (it was right): an address in the network, and replies from box and from itself |
+| `switch-is-there`, `switch-has-its-address`, `box-keeps-its-cable`, `web-knows-db`, `only-web-knows-db`, `addresses-differ` | pass (they were right) |
+| `HOST-has-one-address`, `HOST-is-on-the-network` for each container | pass (they were right): one address, in the network, and replies from box and from itself |
 | `laptop-as-it-was`, `laptop-has-its-pages`, `nat-lists-are-there` | pass (they were right) |
 | `box-forwards`, `HOST-gets-the-laptops-page` for each container | pass |
-| `containers-see-the-sender` | pass: a ping from box with the address 192.0.2.10 still has this address in web |
+| `containers-see-the-sender` | pass: pings from box with the address 192.0.2.10, and with 172.18.0.1, still have these addresses in web |
 | `HOST-knows-the-way-out`, `a-rule-for-the-sender` | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check:
@@ -285,15 +294,18 @@ Hints after a wrong Check:
 | `laptop-as-it-was` or `laptop-has-its-pages` fails | The laptop is not as it was. It belongs to somebody else. Choose **Reset network**, and change only box and the containers. |
 | `box-keeps-its-cable` fails | As in step 1. |
 | `nat-lists-are-there` fails | A list of the table *nat* is gone. Choose **Reset network**. To take a rule away, empty its list, and leave the list where it is. |
-| `switch-is-there`, `switch-has-its-address` or `HOST-is-on-the-network` fails | HOST does not reach box any more, or has lost its address. It was right after step 2. Put it back, or choose **Reset network**. |
-| `web-knows-db` or `only-web-knows-db` fails | The names are not right any more: in web, db has to lead to db, and box and mail do not know this name. They were right after step 2. Put them back, or choose **Reset network**. |
-| `HOST-knows-the-way-out` fails | HOST has no way to other networks. Look at `ip -n HOST route`. Which address is its router? |
-| `box-forwards` fails | The containers send their packets to box now. But box keeps what is not for itself. Which setting makes a host a router? |
-| `a-rule-for-the-sender` fails | The packets reach the laptop now. But they carry the address of a container, and the laptop has no way back to it. What did the router of the office do about this in chapter 9? |
+| `switch-is-there` or `switch-has-its-address` fails | The switch on box is gone, or it has lost the address 172.18.0.1/24. Both were right. Put them back, or choose **Reset network**. |
+| `HOST-has-one-address` fails | HOST has no address beside 127.0.0.1, or more than one. It needs exactly one: `ip -n HOST addr` |
+| `addresses-differ` fails | Two containers have the same address. Give one of them another one. |
+| `HOST-is-on-the-network` fails | HOST does not reach box or itself any more, or its address does not fit. This was right when the step began. Put it back, or choose **Reset network**. |
+| `web-knows-db` or `only-web-knows-db` fails | The names are not right any more. In web, db has to lead to db, and box and mail must not know this name. This was right after step 2. Put it back, or choose **Reset network**. |
+| `HOST-knows-the-way-out` fails | HOST does not know the way to the laptop. Which address is its router? Look at its routes: `ip -n HOST route` |
+| `box-forwards` fails | The containers send their packets to box now. But box drops what is not for itself. Which setting makes a host a router? |
+| `a-rule-for-the-sender` fails | The packets can reach the laptop now. But they carry the address of a container, and the laptop has no way back to it. What did the router of the office do about this in chapter 9? |
 | `HOST-gets-the-laptops-page` fails | A rule in *postrouting* changes the sender, but HOST does not get the page. Look at the rule: is it for what leaves through `eth1`? Empty the list, and add the right one. |
-| `containers-see-the-sender` fails | The page arrives in all three. But the rule also changes what box sends to the containers: web takes everybody for 172.18.0.1. Empty the list *postrouting*, and add a rule that is only for what leaves through `eth1`. |
+| `containers-see-the-sender` fails | The laptop's page arrives in all three. But the rule in *postrouting* also changes what goes to the containers, so web does not see who sent it. Empty this list, and add a rule that is only for what leaves through `eth1`. |
 
-Passed: "**Step 3 is done.** The containers share the address of box when they go out." And: "**In Docker,** these three things are there from the start. Docker turns on `net.ipv4.ip_forward`, gives each
+Passed: "**Step 3 is done.** The containers share the address of box when they go out." And: "**In Docker,** these three things are there from the start. Docker lets the host pass packets on, gives each
 container a default route, and adds a rule that translates what leaves its network."
 
 Answer:
@@ -307,6 +319,8 @@ Answer:
 > sysctl -w net.ipv4.ip_forward=1
 > nft add rule ip nat postrouting oifname eth1 masquerade
 > ```
+>
+> If you have added another rule before, empty its list first: `nft flush chain ip nat postrouting`
 
 ---
 
@@ -316,16 +330,16 @@ Nothing changes when the step begins.
 
 Picture: that of step 3, with an arrow from the laptop to port 8080 of box. It does not show where the arrow goes on.
 
-> web should now have a web page for the world. The page is in the folder `/srv/web`. This starts a web server with it, at port 80 of the host or namespace where the command
+> web should now have a web page for visitors. The page is in the folder `/srv/web`. This starts a web server with it, at port 80 of the host or namespace where the command
 > runs. It goes on in the background:
 >
 > ```text
 > httpd -h /srv/web
 > ```
 >
-> Start it in the right place. Then open one door: whoever asks box for port 8080, at 192.0.2.10, gets this page from web. Two visitors have to get in: the laptop, and box itself.
+> Start it in the right place. Then open one port. When the laptop asks for port 8080 at 192.0.2.10, the page comes from web. When box itself asks there, it gets the same page.
 >
-> These two take different ways. What box itself sends never comes in through an interface, so it does not pass the list *prerouting*. It passes the list *output*.
+> These two take different ways. What box itself sends does not use the rules in *prerouting*. It uses those in the list *output*. The other containers need no rule: they use the address of web.
 >
 > A rule can also look at the address that a packet goes to. As `ip saddr` stands for the source, `ip daddr` stands for the destination:
 >
@@ -345,7 +359,7 @@ Closed hints:
 >
 > **Hint 2.** Lesson 9.3 has the rule for a visitor, and also the form with another port inside.
 >
-> **Hint 3.** A rule in *output* cannot name an interface where the packet comes in. What else tells a packet for 192.0.2.10 from one for the laptop?
+> **Hint 3.** A rule in *output* cannot name an interface where the packet comes in. The command *nft* takes such a rule, but it never fits. What else tells a packet for 192.0.2.10 from one for the laptop?
 >
 > **Outline**
 >
@@ -362,25 +376,26 @@ Closed hints:
 | `laptop-gets-the-page`, `box-gets-the-page` | pass |
 | `containers-get-port-8080`, `box-gets-port-8080` | pass: mail and box still get the laptop's second page |
 | `other-ports-stay-closed` | pass: the laptop gets nothing at ports 80 and 8081 |
-| `visitors-rule-names-web`, `visitors-rule-names-80`, `own-rule-names-web` | not needed to pass; they only choose a hint |
+| `visitors-rule-names-web`, `visitors-rule-names-80`, `visitors-rule-names-db`, `own-rule-names-web`, `own-rule-names-db`, `own-rule-names-an-interface` | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check:
 
 | Result | Hint |
 |---|---|
-| A check of step 3 fails | As in step 3. For the page of the laptop: HOST does not get the page of the laptop at port 80 any more, and it did after step 3. Does a new rule catch it? |
-| `only-web-gives-a-page` fails | A web server runs in the wrong place: on box itself, in db or in mail. Only web may have one. Stop all of them with `pkill httpd`, and start the one in web again. |
-| `web-gives-its-page` fails | Nobody gives the page at port 80 of web yet. The program has to run in the namespace web. Look with `ss -ltn` there. |
-| `containers-get-port-8080` fails | When mail asks the laptop for its own page at port 8080, it does not get it: your rule catches these packets too. Empty *prerouting*, and add a rule that is only for packets to 192.0.2.10, or for those that come in through `eth1`. |
-| `box-gets-port-8080` fails | When box asks the laptop for its own page at port 8080, it does not get it: your rule in *output* catches these packets too. Empty this list, and add a rule that is only for packets to 192.0.2.10. |
-| `other-ports-stay-closed` fails | The laptop gets the page at another port too. The rule has to name port 8080, and no other. |
-| `visitors-rule-names-web` fails | web gives its page, but no rule in *prerouting* sends visitors to web yet. |
+| A check of step 3 fails | As in step 3. For the page of the laptop: HOST does not get the page of the laptop at port 80 any more, and it did after step 3. A new rule catches these packets, or the one in *postrouting* has changed. For forwarding: box does not pass packets on any more. It did after step 3. |
+| `only-web-gives-a-page` fails | A web server runs in the wrong place: on box itself, in db or in mail. Only web may have one. This stops all of them. Then start the one in web again: `pkill httpd` |
+| `web-gives-its-page` fails | web does not give the page at port 80. The program has to run in the namespace web, with the folder `/srv/web`. This shows whether a program listens there: `ip netns exec web ss -ltn` |
+| `containers-get-port-8080` fails | When mail asks the laptop for the page at port 8080 of 192.0.2.50, it does not get it: your rule catches these packets too. Empty *prerouting*, and add a rule that is only for packets to 192.0.2.10, or for those that come in through `eth1`. |
+| `box-gets-port-8080` fails | When box asks the laptop for the page at port 8080 of 192.0.2.50, it does not get it: your rule in *output* catches these packets too. Empty this list, and add a rule that is only for packets to 192.0.2.10. |
+| `other-ports-stay-closed` fails | The laptop gets the page at a port that is not 8080. The rule in *prerouting* has to name port 8080, and no other. |
+| `laptop-gets-the-page` and `visitors-rule-names-web` fail | web gives its page, but no rule in *prerouting* sends visitors to the address of web. |
 | `laptop-gets-the-page` fails, `visitors-rule-names-80` fails | A rule sends visitors to web, but not to port 80, where its program listens. Lesson 9.3 has the form with two ports. |
 | `laptop-gets-the-page` fails | A rule in *prerouting* sends visitors to port 80 of web, but the laptop does not get in. Is the rule for port 8080? Does another rule above it fit first? Empty the list, and add only the right one. |
-| `own-rule-names-web` fails | The laptop gets the page. box itself does not yet: what box sends itself passes *output*, and no rule there sends it to web. |
-| `box-gets-the-page` fails | The laptop gets the page, and a rule in *output* names web. But box does not get in. Compare this rule with the one in *prerouting*: the address, the port 8080, and the port of web. |
+| `box-gets-the-page` and `own-rule-names-web` fail | The laptop gets the page. box itself does not yet: what box itself sends uses the list *output*, and no rule there leads to the address of web. |
+| `box-gets-the-page` fails, `own-rule-names-an-interface` passes | The laptop gets the page. The rule in *output* names an interface where packets come in. What box itself sends does not come in anywhere, so the rule never fits. Look at another part of the packet. |
+| `box-gets-the-page` fails | The laptop gets the page, and a rule in *output* names web. But box does not get in. Look at this rule: the address that box asks, the port 8080, and the port of web. Does another rule above it fit first? |
 
-Passed: "**Step 4 is done.** One port of box leads to one container." And: "**In Docker,** all of this is the option `-p 8080:80`. Docker adds rules for both ways too. There, 127.0.0.1:8080 on box works as well. Your rules leave that out, and box says *Connection refused*: for 127.0.0.1, Docker starts a small program of its own that passes the bytes on."
+Passed: "**Step 4 is done.** One port of box leads to one container." And: "**In Docker,** all of this is the option `-p 8080:80`. Docker adds rules for both ways too. There, 127.0.0.1:8080 works on the host as well. Your rules leave that out, and box says *Connection refused*. For 127.0.0.1, Docker starts a small program of its own, which passes the bytes on."
 
 Answer:
 
@@ -435,22 +450,25 @@ Closed hints:
 | Check | Must |
 |---|---|
 | Those of step 4 | pass |
-| `visitors-rule-names-db`, `own-rule-names-db`, `db-leads-to-web`, `box-knows-db`, `web-has-a-list` and those of step 4 | not needed to pass; they only choose a hint |
+| `db-leads-to-web`, and the hint checks of step 4 | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check:
 
 | Result | Hint |
 |---|---|
-| A check of the network, the laptop, the lists or the way out fails | As in steps 3 and 4 |
-| `visitors-rule-names-db` passes, `visitors-rule-names-web` passes, `laptop-gets-the-page` fails | There is a rule for web now, but the old one still stands above it. The first rule that fits wins. Empty the list, and add only the right one. |
-| `visitors-rule-names-db` passes, first or second wrong Check | The rule for visitors still sends them to an address. Which container has this address now? |
-| `visitors-rule-names-db` passes, later wrong Checks | web and db have each other's address since the night. So the rules lead to db, where no web server runs. Empty the lists *prerouting* and *output*, and add the rules again with the new address of web. |
+| A check of the network, the laptop, the lists, the way out, the web server or the other ports fails | As in steps 3 and 4. The row of step 3 for the names is left out, because they are not right when this step begins |
+| `laptop-gets-the-page` fails, `visitors-rule-names-db` and `visitors-rule-names-web` pass | There is a rule for web in *prerouting* now, but the old one still stands above it. The first rule that fits wins. Empty the list, and add only the right one. |
+| `laptop-gets-the-page` fails, `visitors-rule-names-db` passes, first or second wrong Check | The rule for visitors still sends them to an address. Which container has this address now? |
+| The same, later wrong Checks | web and db have each other's address since the night. So the rule leads to db, where no web server runs. Empty the lists *prerouting* and *output*, and add the rules again with the new address of web. |
+| `box-gets-the-page` fails, `own-rule-names-db` and `own-rule-names-web` pass | As the first of these rows, for *output* |
+| `box-gets-the-page` fails, `own-rule-names-db` passes | The laptop gets the page again. box itself does not: its own rule, in *output*, still has the old address. |
 | `laptop-gets-the-page` or `box-gets-the-page` fails | As in step 4 |
-| `db-leads-to-web` passes | The page is back. But in web, the name db leads to web itself. The address in the list of names of web is old too. |
-| `web-knows-db` fails | The page is back. But in web, the name db does not lead to db. Compare the address in the list of names of web with the one that db has. |
+| `db-leads-to-web` passes | The page is back. But in web, the name db leads to web itself. The address in web's list of names is old too. |
+| `web-knows-db` fails | The page is back. But in web, the name db does not lead to db. Compare the address in web's list of names with the one that db has. |
+| `only-web-knows-db` fails | Only web may know the name db, but box or mail knows it too. The list belongs to web alone. Put this right, or choose **Reset network**. |
 
-Passed: "**Step 5 is done.** Every rule and every name leads to the right container again." And: "**In Docker,** a container can get another address each time that it starts. Docker then writes the rules and the names anew.
-So use the name of a container, and never write its address into a file."
+Passed: "**Step 5 is done.** Every rule and every name leads to the right container again." And: "**In Docker,** a container can get another address when it starts again. Docker then writes the rules and the names again.
+So use the name of a container, and do not write its address into a file."
 
 Answer:
 
@@ -463,7 +481,7 @@ Answer:
 > nft list ruleset
 > ```
 >
-> With the addresses of these answers, web now has 172.18.0.3, and db has 172.18.0.2. If yours are others, use yours:
+> With the addresses of the earlier answers, web has 172.18.0.3 now, and db has 172.18.0.2. If yours are others, use yours:
 >
 > ```sh
 > nft flush chain ip nat prerouting
@@ -473,6 +491,43 @@ Answer:
 > echo 172.18.0.2 db > /etc/netns/web/hosts
 > ```
 >
-> Giving web and db their old addresses back is right too.
+> It is also right to give web and db their old addresses back. A container that has lost its address has lost its default route too, so add this again.
 
 Done: "Project done. You built what a container program builds, and mended it when an address changed."
+
+---
+
+## Decisions
+
+1. **One host with the containers in it, and one outside.** In chapter 22 the learner makes namespaces on box. A tab for each container would hide that box holds them. The laptop is on
+   the network of box, so no other router is needed, and it has no route to the containers: this is why the translation is needed.
+2. **The learner makes the plan.** Only the network, the address of box and the names of the containers are given. The checks look up the switch, the cables and the addresses.
+3. **A file makes the second and the third container.** The same nine lines three times would be typing, and a container program is just such a file. It comes with step 2, because it has the answer of
+   step 1. Its words `$1` to `$3` are explained in the text.
+4. **The manual's answer is the place of a namespace's own files,** `/etc/netns/NAME/`. Docker gives each container a list of names too. `pids`, on the same page, was the answer in chapter 22.
+5. **The table *nat* is there from the start,** with its three lists. Chapter 9 decided the same: braces and semicolons on a phone teach nothing here.
+6. **box itself is a visitor of the port.** Docker has a rule for this, and people first try a published port from the host itself. The list *output* and `ip daddr` are explained in the text. 127.0.0.1 stays out:
+   it needs a program or another setting of the kernel. Another container that asks for the port of box gets no answer from these rules, and the text says to use the address of web.
+7. **What a rule catches by mistake.** The laptop has a second page at port 8080, so a rule without an address or an interface shows its damage.
+8. **The containers see the real sender.** A rule that translates everything would work, and web would never know who asks.
+9. **The fault of step 5 is an exchange of addresses.** A container that starts again can get another address. The old address then belongs to another container, so the port leads to the wrong place and does not just end.
+   The learner may also give the old addresses back.
+10. **No firewall and no MTU.** Docker also drops what nobody has allowed between its networks. Lesson 10.4 has the idea, and a sixth step would be long.
+
+## The parts of the scenario
+
+As in the project of Part 1, `begin-N` is what changes when step N begins, and `done-N` is what the learner does in it. Steps 3 and 4 begin without a change. `begin-5` finds out which addresses and interfaces web and db have, and
+exchanges the addresses. box has no interface with the number 2: see 22.3, "Decisions".
+
+## Manuals panel for this project
+
+| Command | What it does | In the terminal | Official page |
+|---|---|---|---|
+| `ip netns` | Makes namespaces, and runs commands in them. The place that step 2 asks for is in its description. | `man ip-netns` | [ip-netns(8)](https://manpages.debian.org/bookworm/iproute2/ip-netns.8.en.html) |
+| `ip link` | Makes switches and cables, and turns interfaces on. | `man ip-link` | [ip-link(8)](https://manpages.debian.org/bookworm/iproute2/ip-link.8.en.html) |
+| `ip addr` | Adds and takes away addresses. | `man ip-address` | [ip-address(8)](https://manpages.debian.org/bookworm/iproute2/ip-address.8.en.html) |
+| `ip route` | Shows and changes the routes of a host or a namespace. | `man ip-route` | [ip-route(8)](https://manpages.debian.org/bookworm/iproute2/ip-route.8.en.html) |
+| `bridge` | Shows the ports of the switches on a host. | `man bridge` | [bridge(8)](https://manpages.debian.org/bookworm/iproute2/bridge.8.en.html) |
+| `nft` | Shows and changes the rules for packets. | `man nft` | [nft(8)](https://manpages.debian.org/bookworm/nftables/nft.8.en.html) |
+| `ss` | Shows where programs listen. | `man ss` | [ss(8)](https://manpages.debian.org/bookworm/iproute2/ss.8.en.html) |
+| `tcpdump` | Shows the packets that a host sends and gets. | `man tcpdump` | [tcpdump(8)](https://manpages.debian.org/bookworm/tcpdump/tcpdump.8.en.html) |
