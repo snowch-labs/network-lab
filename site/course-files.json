@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "2d379d5711a6f61ec824274e0b20b69064a6fa5038c16dd9c12c254e0f8f0df8",
+ "id": "e7a4be854fd76d6b66ecf29bbd05a73b71c2d12d7abcc440ecebb78188cddb87",
  "runtime": null,
- "bytes": 44966530,
+ "bytes": 45585777,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -22,52 +22,52 @@
   {
    "path": "chapters/dhcp-dns/index.html",
    "bytes": 5023,
-   "sha256": "1269f71158351cf6621f5dee7d40a334cef76ce85304579905753026d9ebfd45"
+   "sha256": "7abc14b7c1a2ace272e977e6791aaf441124bfbee8a37849af27b0694b25904b"
   },
   {
    "path": "chapters/ethernet-arp/index.html",
    "bytes": 5139,
-   "sha256": "ea6b1ef7c871664efa8263b316e28b9ae1b19a1a8f4a57bb36934dd0008792b7"
+   "sha256": "60c88786cacbcb7f6341871792944dfe0c13c8b89defb2a7d7f714a5d5f4d753"
   },
   {
    "path": "chapters/firewalls/index.html",
    "bytes": 4702,
-   "sha256": "e4b45ba7ab18fe6dfbde01589e4061a14be9c00735a2646b7028d27ba7d8c797"
+   "sha256": "62f2399a3bf05772b9ae33f3c98622508a8c9b01f0cdd1dd75f06e2504f7a242"
   },
   {
    "path": "chapters/first-network/index.html",
    "bytes": 4759,
-   "sha256": "6e94803d11d142633a8c0b9ae8e4d6d9273b1fb55b7f53949b7399d6ce20d4a7"
+   "sha256": "ded71b9b6ec0d6d24f44acbb2f9894fc1d34cb302f3af2b5cd6d7809b52db467"
   },
   {
    "path": "chapters/icmp-mtu/index.html",
    "bytes": 4744,
-   "sha256": "54a9be0e2d7414adf1c25964cbb168021447fe92428ba498035af80952fc9a41"
+   "sha256": "f52b797caeebbaedeef6f73ff47147a20f50814f8b0f319c0eb48a519cd224de"
   },
   {
    "path": "chapters/nat/index.html",
    "bytes": 4356,
-   "sha256": "03980eb8e945574d83b4de4219dda79faa83ccc3e48eb19726e62956a617bd95"
+   "sha256": "9ffd012d247501818e2ca3bbfb29879cf822441cb05464828486c508f78bb0ee"
   },
   {
    "path": "chapters/routers/index.html",
    "bytes": 5086,
-   "sha256": "8ce6c3de218653c62f779b0405e8cc3613e440aeefa0560c92efd2986266ad39"
+   "sha256": "c67f458e96532d2d7c57cabab5d79ba270dba731f19775b2f9d23594512102c2"
   },
   {
    "path": "chapters/routing-tables/index.html",
    "bytes": 4748,
-   "sha256": "17cad7db776a6b59f1d78ecbd67add0cf915494cf38feb5e52014d06b02ae0f1"
+   "sha256": "15e3efbd68c5da76d543270cb1fcf2c0ed45d2591003a9bd571a3910b8d7a246"
   },
   {
    "path": "chapters/subnets/index.html",
    "bytes": 4749,
-   "sha256": "04f9d497a904115a463721690160d7a72d718e1edd2c851367fb890f3d0cb3a2"
+   "sha256": "a9dfbd1d7182623cdb75adffc144b3ce3161015d67132824467529e5adba3c2f"
   },
   {
    "path": "chapters/switches/index.html",
    "bytes": 4715,
-   "sha256": "5547f5e678a150923687208f4b15e80cdfd46283f5906da08c10b62c57069eb4"
+   "sha256": "3ae6d7e0f4c904b15643f09a67060fd78c7c4d9355cd491b3c6a657e60e1e323"
   },
   {
    "path": "course.json",
@@ -76,13 +76,13 @@
   },
   {
    "path": "home.mjs",
-   "bytes": 4935,
-   "sha256": "a5effed34993f66340ea253f8b4d80db77c08a8250035fa08bbe584475e16c9e"
+   "bytes": 5402,
+   "sha256": "de4b172d8b31a704049e2676489230e0c7ecb8384096e949d1c9a29e38343518"
   },
   {
    "path": "how-it-works/index.html",
    "bytes": 6694,
-   "sha256": "22514b713e0c8d7c48a2c9eb1e2f47c3f6d777249533394d3b02e17f1e8ba322"
+   "sha256": "2edff1c22b0e4ea3a40aff34ec7e89fe07258127748fbfaeeaf637f330e1414d"
   },
   {
    "path": "icon.svg",
@@ -92,22 +92,22 @@
   {
    "path": "index.html",
    "bytes": 18310,
-   "sha256": "c733cf60a899fd0667ccc310468e15b947f9f0233ee2190e1c316436b4db61e0"
+   "sha256": "001d421a650a66549b3c524a94d64bc24207d2e380e181213ad55b4a682a198e"
   },
   {
    "path": "lab.mjs",
-   "bytes": 18741,
-   "sha256": "883754dbbb59ebc979ef173f80e24618db6c1a8763ea41def3d0fc2209b7649d"
+   "bytes": 21609,
+   "sha256": "0c2c0ff03df4aa52596f95e3730e6bb1b691bf93e9ce0eac5146e0aba3df8e31"
   },
   {
    "path": "lesson-form.mjs",
-   "bytes": 16927,
-   "sha256": "f1e7c96eb98892f0059fe7a58f3fd2e43610ccea666343ec7fb13a32b8cc74a9"
+   "bytes": 17095,
+   "sha256": "d77391bbea05994aa0fc8157acbf277b97c0566f02ec95d9304589248e22eeea"
   },
   {
    "path": "lessons/1-1/index.html",
    "bytes": 16453,
-   "sha256": "6c8d34ba80c5577a3edc86b49f3869c6143fa72b505ee6867df3634e98969d32"
+   "sha256": "1868b50a11d9d8e2f866c275f98170c13989874b5c524400272806acaa5a9bc0"
   },
   {
    "path": "lessons/1-1/lesson.mjs",
@@ -117,7 +117,7 @@
   {
    "path": "lessons/1-2/index.html",
    "bytes": 15751,
-   "sha256": "6dadf8df02a8810ab64f719ab0a2d548542bfd8811e02fd1514e3ce885244623"
+   "sha256": "84413d50817d1d06d634f34e8daad8ce68af162ce4938a017008061c00c7f01e"
   },
   {
    "path": "lessons/1-2/lesson.mjs",
@@ -127,7 +127,7 @@
   {
    "path": "lessons/1-3/index.html",
    "bytes": 12917,
-   "sha256": "ae5efc867d54450a69ff15e52f526d6b23e774378c5592dd7881cf8fccfd1477"
+   "sha256": "c313a46ed8fc0c9a2742d64b1d85856bd5f2dfd40b35c67b6788987b5a7c5d96"
   },
   {
    "path": "lessons/1-3/lesson.mjs",
@@ -137,7 +137,7 @@
   {
    "path": "lessons/1-4/index.html",
    "bytes": 14574,
-   "sha256": "d836319757dec4aff5f055fa846c48372c205735289c5b5f1e63cbec2cde4ca4"
+   "sha256": "a26e29363782f543ab8a95b03406f7ffb5b944bf2ce2dab693677356aff4c843"
   },
   {
    "path": "lessons/1-4/lesson.mjs",
@@ -147,7 +147,7 @@
   {
    "path": "lessons/1-task/index.html",
    "bytes": 6557,
-   "sha256": "ce99786b41545a02f43b152831125cd1e61fe5e90734af26786d1388d313bda8"
+   "sha256": "ee1336da5188527c00d170ba20b3d1722f0c57ed6cda413a82b78087f7bf9e17"
   },
   {
    "path": "lessons/1-task/lesson.mjs",
@@ -157,7 +157,7 @@
   {
    "path": "lessons/10-1/index.html",
    "bytes": 17445,
-   "sha256": "e1821669f57b801bf513f52f11a75f32f9e54d36d21ce24ac0675107861ef3d5"
+   "sha256": "7001519019a9533d12379b8b545264dbb5b308194f646e799cd2c90ee9c85379"
   },
   {
    "path": "lessons/10-1/lesson.mjs",
@@ -167,7 +167,7 @@
   {
    "path": "lessons/10-2/index.html",
    "bytes": 16170,
-   "sha256": "21910e28a31133da4823aa6b637ec34e62376f3f190878c738942bd6fe8cb969"
+   "sha256": "3f191d77f1348906f291798d79f589404c7b5c5d72c5fb240a0ba16ddd75cf9a"
   },
   {
    "path": "lessons/10-2/lesson.mjs",
@@ -177,7 +177,7 @@
   {
    "path": "lessons/10-3/index.html",
    "bytes": 16260,
-   "sha256": "f309729f376e53087c209248bfb3798a369020ca7090b1f5626cc753d69d32f3"
+   "sha256": "37f54e6c72ee749c846015c97886d6f8baf8e2861893cfecf3c6e0bd86776568"
   },
   {
    "path": "lessons/10-3/lesson.mjs",
@@ -187,7 +187,7 @@
   {
    "path": "lessons/10-4/index.html",
    "bytes": 15753,
-   "sha256": "1d62402a238d35d435edd83c017b22e308706342a65c0688ac461ea2c2b7c684"
+   "sha256": "83063508389e269d0d651882b54b0d215a73050aecb5649c97773446033e9b4b"
   },
   {
    "path": "lessons/10-4/lesson.mjs",
@@ -197,7 +197,7 @@
   {
    "path": "lessons/10-task/index.html",
    "bytes": 10649,
-   "sha256": "9949526d0849f53cd90a980880e0d75ae9856ed2c0fb5f8128709c73f6a74225"
+   "sha256": "908a68a72f09ceb37806de08cf285d7d21175d1c7400b0bf703662bc33f23576"
   },
   {
    "path": "lessons/10-task/lesson.mjs",
@@ -207,7 +207,7 @@
   {
    "path": "lessons/2-1/index.html",
    "bytes": 14364,
-   "sha256": "bee04d228926f32d18d583e4961c87df070d0ad52737ddff2842205983c6cea5"
+   "sha256": "8e848cdf8ed0dd66bd88f511016b84b2ff2c36242c811ec93e42a238c1b1db5b"
   },
   {
    "path": "lessons/2-1/lesson.mjs",
@@ -217,7 +217,7 @@
   {
    "path": "lessons/2-2/index.html",
    "bytes": 15556,
-   "sha256": "c4a4a7ae6dccddbd09e1e1a7e2e40bfcf3866c4b0dcb237a18ec8ced851e5d26"
+   "sha256": "3f7b77508646f7563c2b11874c17e70a38a9b177a0b5950a80739050534794a4"
   },
   {
    "path": "lessons/2-2/lesson.mjs",
@@ -227,7 +227,7 @@
   {
    "path": "lessons/2-3/index.html",
    "bytes": 14831,
-   "sha256": "8aae32794c5e87d5684c82481ba3cb6b076fe167f404b0a7d3398eecc723bc9d"
+   "sha256": "f06be43e0fd2064178092f2fba9368be1381370c741726e4fd5b9501b1979007"
   },
   {
    "path": "lessons/2-3/lesson.mjs",
@@ -237,7 +237,7 @@
   {
    "path": "lessons/2-4/index.html",
    "bytes": 14374,
-   "sha256": "7e5531991d1f1420e2c43dbf1c311f000154bab49dbd3c73ef29c9356966f26b"
+   "sha256": "f086797f92096c73d4152fec38da13d61318d3939acee36d9debd6d81f65405f"
   },
   {
    "path": "lessons/2-4/lesson.mjs",
@@ -247,7 +247,7 @@
   {
    "path": "lessons/2-5/index.html",
    "bytes": 14632,
-   "sha256": "720e73a57ba3092d309b53b24a805afb12697f19f3a15c4a3e2843915c0925d3"
+   "sha256": "3b0792eef2c8d0e1f541f3d42d76edab2f87b58415e0dcb7615ddfdf051b7752"
   },
   {
    "path": "lessons/2-5/lesson.mjs",
@@ -257,7 +257,7 @@
   {
    "path": "lessons/2-task/index.html",
    "bytes": 7854,
-   "sha256": "b5e9a4a174137f26e41fa2ffaf197392654b1a942b8b4383ee3399c7b382ba4a"
+   "sha256": "66b8c7501daeefbbb81fc388a9aae7c916e1d23d4c46c88f906dcab53eef2adf"
   },
   {
    "path": "lessons/2-task/lesson.mjs",
@@ -267,7 +267,7 @@
   {
    "path": "lessons/3-1/index.html",
    "bytes": 14636,
-   "sha256": "2f2217c926ca7901f697003a6c47c54730cae9ffacb5aa89fedfb9ad83afc74a"
+   "sha256": "b7668f981be99ee82eae6bc6244b62bcaf314c2d26626565289b9108d39af671"
   },
   {
    "path": "lessons/3-1/lesson.mjs",
@@ -277,7 +277,7 @@
   {
    "path": "lessons/3-2/index.html",
    "bytes": 15855,
-   "sha256": "08a608839938f3e5a11293afbc6ddc996514aaf3fbe84e701b1c092fc85fa15d"
+   "sha256": "3f4c53ddd21af7b583150a0deeb4c36fb5b5b112986fcf8857547c18db8ef5ab"
   },
   {
    "path": "lessons/3-2/lesson.mjs",
@@ -287,7 +287,7 @@
   {
    "path": "lessons/3-3/index.html",
    "bytes": 14265,
-   "sha256": "9158ba22ad765b07b6a295380d741f04a43f408b7d3f9fabf8b4ceb3bd820c47"
+   "sha256": "a067fd6e79fca1d3fde8616c64c4d34d2021d3ff17ef1c49e1270071ccd99c41"
   },
   {
    "path": "lessons/3-3/lesson.mjs",
@@ -297,7 +297,7 @@
   {
    "path": "lessons/3-4/index.html",
    "bytes": 15397,
-   "sha256": "f1e81d916ba1daa4f0592b3d18b47e8a0c5935aede0c1684da32e5a35c41523b"
+   "sha256": "7252d15aded7c538d01ffb7672b438eca19e6e3d2a30d714dad3509ce49a7333"
   },
   {
    "path": "lessons/3-4/lesson.mjs",
@@ -307,7 +307,7 @@
   {
    "path": "lessons/3-task/index.html",
    "bytes": 8646,
-   "sha256": "d79b0d846b5e0b5c26b08f8df7c7cdb5ddbc7f41464251c4fc7202767ba009ab"
+   "sha256": "1dadd8b2e739e4e75fbefccd8d8985d5a925999cbb1332660bbf330415efa7a2"
   },
   {
    "path": "lessons/3-task/lesson.mjs",
@@ -317,7 +317,7 @@
   {
    "path": "lessons/4-1/index.html",
    "bytes": 15815,
-   "sha256": "95388abde0113b3a77349468f5af2ffbab9c8d32c694e741d613f24a4f00f0df"
+   "sha256": "d97a6d2e76efcf3fa2cd96b63a5289ed087b68650e9fd4c8503f368adc73733b"
   },
   {
    "path": "lessons/4-1/lesson.mjs",
@@ -327,7 +327,7 @@
   {
    "path": "lessons/4-2/index.html",
    "bytes": 15190,
-   "sha256": "78729156e490642e966173c9b589349af37bba66019c10788aef7b3208562e59"
+   "sha256": "c553880a431e19633e534aa532c932718fb9c6734d5035d11b1ac4aa6cd5a732"
   },
   {
    "path": "lessons/4-2/lesson.mjs",
@@ -337,7 +337,7 @@
   {
    "path": "lessons/4-3/index.html",
    "bytes": 15284,
-   "sha256": "199c8336baed2bcc7e66fe2362cc710193946bf68371b3efffe39cf5f664f464"
+   "sha256": "6c1886563a5deeb3beeb49ba14970c6aaeaff4f11014150ad5b3e84ae99ea0ef"
   },
   {
    "path": "lessons/4-3/lesson.mjs",
@@ -347,7 +347,7 @@
   {
    "path": "lessons/4-4/index.html",
    "bytes": 15460,
-   "sha256": "60564701039c7dc9e4e57a36189e41311ed19f401a808459b00ee62e00324041"
+   "sha256": "2d342a4db2e87db2994262edc3d152c7a94e144311298a464a3160f3d9e37cbf"
   },
   {
    "path": "lessons/4-4/lesson.mjs",
@@ -357,7 +357,7 @@
   {
    "path": "lessons/4-task/index.html",
    "bytes": 8511,
-   "sha256": "e3170dd9eef9e9c79a251f445702572e658359acc95e743add7ed38a9c280709"
+   "sha256": "cb45549ad1d4eda7a1afcac1e171972d24ae15ae064bb4447be28f9330615858"
   },
   {
    "path": "lessons/4-task/lesson.mjs",
@@ -367,7 +367,7 @@
   {
    "path": "lessons/5-1/index.html",
    "bytes": 15143,
-   "sha256": "6025e8e858031bab936841ca2c45df9d96729f382c43a4bcd33800f79d5f4ff7"
+   "sha256": "e46d7605d162fc4a3349050e153a531a2e6bfbffb754c504c55397b7f7f48054"
   },
   {
    "path": "lessons/5-1/lesson.mjs",
@@ -377,7 +377,7 @@
   {
    "path": "lessons/5-2/index.html",
    "bytes": 15243,
-   "sha256": "723fb847e8662f5a776c616d55ba687cc389e1c82964e40ff2b69533a72f9405"
+   "sha256": "9a106ea6748c9db68cc41560929d0e3d98cf2f56cdecd1c5086ce3efd680299d"
   },
   {
    "path": "lessons/5-2/lesson.mjs",
@@ -387,7 +387,7 @@
   {
    "path": "lessons/5-3/index.html",
    "bytes": 17840,
-   "sha256": "943b620f64a199246c170375e7c4d54842eac0ada0d075aaa87eff958ad5fc31"
+   "sha256": "15794e3f4d01f7f9fcff6760a8672453808f9168acac678284b78e5888784182"
   },
   {
    "path": "lessons/5-3/lesson.mjs",
@@ -397,7 +397,7 @@
   {
    "path": "lessons/5-4/index.html",
    "bytes": 14362,
-   "sha256": "3d3911c27c40fe070de1037ddbb4bbac0527accbc40145e081484dda808a5807"
+   "sha256": "f4269d647c13982583e5d832e39b5986c4e16f2314ffeb1bae927bee51709a28"
   },
   {
    "path": "lessons/5-4/lesson.mjs",
@@ -407,7 +407,7 @@
   {
    "path": "lessons/5-5/index.html",
    "bytes": 15481,
-   "sha256": "fd4da743fd25a128382bf0f66db932ad2e988637a1ebdc2ef61011ef7f66d16b"
+   "sha256": "0a1fe054ca8a0aecef2ed8bcdfd995b080af06025cac21aa0be60d0e9f554238"
   },
   {
    "path": "lessons/5-5/lesson.mjs",
@@ -417,7 +417,7 @@
   {
    "path": "lessons/5-task/index.html",
    "bytes": 9021,
-   "sha256": "bd5e673a1e27eb80171c5238b047ddb0357b00991b93aff698ca5a6ebf63485e"
+   "sha256": "7ed739135aaa97c342b918ecd9f326e7753b81cb87b305991e63e257a978f355"
   },
   {
    "path": "lessons/5-task/lesson.mjs",
@@ -427,7 +427,7 @@
   {
    "path": "lessons/6-1/index.html",
    "bytes": 15820,
-   "sha256": "6b7f11fd82b9c05ead1aa32f19d580244a44c396df23715ecdba0a37a6a38367"
+   "sha256": "c88abb81938e75265febba91ffbc052076d0f64b64982c35c1c4e7940dde48b2"
   },
   {
    "path": "lessons/6-1/lesson.mjs",
@@ -437,7 +437,7 @@
   {
    "path": "lessons/6-2/index.html",
    "bytes": 15896,
-   "sha256": "9a55f30af85e5623e40b78c97f66566f6530807569623301c68f705f4cf28eeb"
+   "sha256": "731c07cf5d58f6c5e57d579ebb7a918b3eaaf8fd9b9bbea9d7ced468f57a8cf2"
   },
   {
    "path": "lessons/6-2/lesson.mjs",
@@ -447,7 +447,7 @@
   {
    "path": "lessons/6-3/index.html",
    "bytes": 15878,
-   "sha256": "c080f97f93a604dae6af0c3202d2d9775d8334e61dd6f2efb6861dc11d8ba613"
+   "sha256": "61653aead329d1899a71e6e52490484c4596120adfbc95862c8783cb19590ef5"
   },
   {
    "path": "lessons/6-3/lesson.mjs",
@@ -457,7 +457,7 @@
   {
    "path": "lessons/6-4/index.html",
    "bytes": 16060,
-   "sha256": "5dc5aa5bf1c1936ad1b6c7c12e4bd3619782b84a0cd01f95a25889925c7c2285"
+   "sha256": "a548dfe2f0401f1494f99ad087d820a79a27c226af0e8e8f6e6b517e64b9b75f"
   },
   {
    "path": "lessons/6-4/lesson.mjs",
@@ -467,7 +467,7 @@
   {
    "path": "lessons/6-task/index.html",
    "bytes": 9619,
-   "sha256": "3259e95080a8cd8f4623fa7f424baa2e0b2d45b66b15d47b7bd20484378c480d"
+   "sha256": "8b920cd4102e2329250be633686ac947e4b6cd05e25ce5a0b2169eca3ef7d82c"
   },
   {
    "path": "lessons/6-task/lesson.mjs",
@@ -477,7 +477,7 @@
   {
    "path": "lessons/7-1/index.html",
    "bytes": 16779,
-   "sha256": "1b8641273dc5f481e0d048e0d134e0ade7b09e2cdc15cb48477fe64888e6be70"
+   "sha256": "85af0c017c1ca4b284ae49fc4f6297791506e7b0616da59768154e26c52fdc5d"
   },
   {
    "path": "lessons/7-1/lesson.mjs",
@@ -487,7 +487,7 @@
   {
    "path": "lessons/7-2/index.html",
    "bytes": 16872,
-   "sha256": "1e4a51e1e3d40cc1be5ee7088ea655284e2c74a8a4592c70e8535508120b8b36"
+   "sha256": "4fd0822e2cc66195cc943617de2889bc7339e4ae17ecfe548ecac4fa19ac2e0c"
   },
   {
    "path": "lessons/7-2/lesson.mjs",
@@ -497,7 +497,7 @@
   {
    "path": "lessons/7-3/index.html",
    "bytes": 17703,
-   "sha256": "f8365333ad0b694224a320553e50db50341f1bc29024f9d70c11fb9a9bf701da"
+   "sha256": "570fa1f9729c03dbc49645532dbffcb209e403a57a270b4bb59421a8b173f222"
   },
   {
    "path": "lessons/7-3/lesson.mjs",
@@ -507,7 +507,7 @@
   {
    "path": "lessons/7-4/index.html",
    "bytes": 17921,
-   "sha256": "15ceae09ec4884b8ae273fde6fece6f0bd97ee35d9589e14e7ee14fe26b83f88"
+   "sha256": "8a7543fe0d72c2d232ee9627bc973d944e9749246a4db1566f704586a0ecfa6b"
   },
   {
    "path": "lessons/7-4/lesson.mjs",
@@ -517,7 +517,7 @@
   {
    "path": "lessons/7-task/index.html",
    "bytes": 8756,
-   "sha256": "64bbfb90b064ff8b89a85ba9f574b8eafcda373f30171556646a8ab77b4346ef"
+   "sha256": "9b891564fb98bd2208d66d5b48a1c41690a5c2a25a0aca6cc99dc0d4baeec6bb"
   },
   {
    "path": "lessons/7-task/lesson.mjs",
@@ -527,7 +527,7 @@
   {
    "path": "lessons/8-1/index.html",
    "bytes": 17234,
-   "sha256": "2c345cd99624e605b95dc9e2adb48c73b588ab1a77a4e367d0a516ca9fb97b22"
+   "sha256": "a7551dad03b78165faf549e5ce435d7b4f1478e465252b9308611d0456d7c4f4"
   },
   {
    "path": "lessons/8-1/lesson.mjs",
@@ -537,7 +537,7 @@
   {
    "path": "lessons/8-2/index.html",
    "bytes": 17835,
-   "sha256": "861b1fd3288498d11c67e13972a955dd787815efd4dae02913b0094bcf6efff0"
+   "sha256": "1b99c189d67d167421c944cada3c1086ed5c6153f1609ca0e5d752aed98d99e2"
   },
   {
    "path": "lessons/8-2/lesson.mjs",
@@ -547,7 +547,7 @@
   {
    "path": "lessons/8-3/index.html",
    "bytes": 18445,
-   "sha256": "29cdc9004c923c52561fddfe5ab8652b5df21ea6b91568adc868255e0fc2fbdd"
+   "sha256": "02a26b2ed82954b0931f894005b92d5964dabe0d57dd19b2437af55a8b46165d"
   },
   {
    "path": "lessons/8-3/lesson.mjs",
@@ -557,7 +557,7 @@
   {
    "path": "lessons/8-4/index.html",
    "bytes": 17343,
-   "sha256": "7304d71fd3befd7e25b5e77bf43007970e526fd9bc66c4769dfe6041a3ec8c75"
+   "sha256": "f5f9b04cbba8b7e4d49f1f4e02da2467bad6626f510acb2fdd06037c82a2a166"
   },
   {
    "path": "lessons/8-4/lesson.mjs",
@@ -567,7 +567,7 @@
   {
    "path": "lessons/8-5/index.html",
    "bytes": 15996,
-   "sha256": "26e79913c90e302bfd9fae171d9904e8794281bb8b600b1ea59964b3a3f4b2d3"
+   "sha256": "e2cdf60e507151772b36dc13ef1a94ca7a1fc5a83f4afdecd117ef0fbf92909e"
   },
   {
    "path": "lessons/8-5/lesson.mjs",
@@ -577,7 +577,7 @@
   {
    "path": "lessons/8-task/index.html",
    "bytes": 8953,
-   "sha256": "b41fba0b45b22d1d6636c94d877955569b04709f1234bb156d87262f2dbf8fbf"
+   "sha256": "c04bbd7813900829a56aaee412b79770923203cf771b43032a295a32e4335e5c"
   },
   {
    "path": "lessons/8-task/lesson.mjs",
@@ -587,7 +587,7 @@
   {
    "path": "lessons/9-1/index.html",
    "bytes": 17688,
-   "sha256": "f1a92151892f1b488198b5f10e82aa67263ec612a8533705598f39588837110c"
+   "sha256": "18901c53a85062241f8cab237b6c6b35f6f1deba92866bef63a72aff7cd5d1a4"
   },
   {
    "path": "lessons/9-1/lesson.mjs",
@@ -597,7 +597,7 @@
   {
    "path": "lessons/9-2/index.html",
    "bytes": 17340,
-   "sha256": "8c4f1c050597d16ea793eae22bc090baf6959821bd38f790616f7c71738dc0c1"
+   "sha256": "763e8df0d92115328d58de16d6822d1c59953d0049f5480483a6b75fa4afc780"
   },
   {
    "path": "lessons/9-2/lesson.mjs",
@@ -607,7 +607,7 @@
   {
    "path": "lessons/9-3/index.html",
    "bytes": 18231,
-   "sha256": "67c5fd37329b296d57f44d0629bc3c58a4ba29dfee06a79e2df4a8d32f3e327b"
+   "sha256": "098f5207f4e65096de972daee06252972c84e4796df388159477d9e5fc743639"
   },
   {
    "path": "lessons/9-3/lesson.mjs",
@@ -617,7 +617,7 @@
   {
    "path": "lessons/9-task/index.html",
    "bytes": 9681,
-   "sha256": "f6b9ec906fed37f654547b20738e2ac18e9c70c2cd293ef7ad30a5106783b319"
+   "sha256": "5bca5aa3556ff44070d39c4dbd318274a0cbe57feb3518590c7a439beb9a3d7e"
   },
   {
    "path": "lessons/9-task/lesson.mjs",
@@ -641,8 +641,8 @@
   },
   {
    "path": "lessons/machine/files.sha256",
-   "bytes": 384,
-   "sha256": "9264a1f60957a148856fc3b1e9dc9acf32d48cde4c127df36f65c05eaa6ed82e"
+   "bytes": 487,
+   "sha256": "95261e34924340148277008741961a93b222aa13b53ad16ad48d3b3dbda06d78"
   },
   {
    "path": "lessons/machine/lab.bin.gz",
@@ -692,7 +692,7 @@
   {
    "path": "manuals/index.html",
    "bytes": 6915,
-   "sha256": "b48d5ed9e0365eb574b481ca0d0f2f388c0fb5cf7f85f7c3ce6fbd8f356bf20a"
+   "sha256": "4bcdad5878286271033bf88e764627dd94d7e3e0e7a0e74ea818edc99da1c957"
   },
   {
    "path": "manuals/index.json",
@@ -1390,19 +1390,499 @@
    "sha256": "e59b519b00aee9ae1bc067a4cbb6a5f2650b5a89a2eb2863cf3f736f3b207297"
   },
   {
+   "path": "networks/dhcp-dns-task.tar.gz",
+   "bytes": 7673,
+   "sha256": "4ac9e4faa8a262ec1c2045ddc3fd314f94b6b931173f6ece2523be2189912ae3"
+  },
+  {
+   "path": "networks/dhcp-first-address.tar.gz",
+   "bytes": 5315,
+   "sha256": "40a8411f98f60a55a5d8596daa05bab33d70565575f9b2c7f255de95d6a10fa7"
+  },
+  {
+   "path": "networks/dhcp-gateway.tar.gz",
+   "bytes": 5754,
+   "sha256": "968477417c68ad45481121710d2d6dacd831e6681736920e138ec84624720ba6"
+  },
+  {
+   "path": "networks/dhcp-no-offer.tar.gz",
+   "bytes": 6596,
+   "sha256": "0fd05ca428676bed2920953a91bf648fabdd56e554c8eed7cec238c58275ba05"
+  },
+  {
+   "path": "networks/dhcp-wrong-gateway.tar.gz",
+   "bytes": 7051,
+   "sha256": "4b3fb6954abfdd6d9ca70a2dd75467df5c444dd22061a5c9edabe59bb64beb64"
+  },
+  {
+   "path": "networks/dns-moved.tar.gz",
+   "bytes": 6309,
+   "sha256": "8327783aa1cef238167c4830a4d6dfa242e21b51192212194a6e08ad1f4bbe34"
+  },
+  {
+   "path": "networks/dns-no-resolver.tar.gz",
+   "bytes": 6626,
+   "sha256": "0b8fffcea7329170a43070bca4836247e338381d07b57747e208cbb97cf832d4"
+  },
+  {
+   "path": "networks/dns-old-answer.tar.gz",
+   "bytes": 7008,
+   "sha256": "298eb74ae651b00386d4ce394930419dda5f81b353909fe68fe141b70a3b37d2"
+  },
+  {
+   "path": "networks/dns-top-server.tar.gz",
+   "bytes": 6035,
+   "sha256": "2cfb91b012c84a593997e57d98acdd8c600777e49899009c01e8045d3fa490fe"
+  },
+  {
+   "path": "networks/dns-who-answers.tar.gz",
+   "bytes": 5774,
+   "sha256": "f53f61a5974293b545b6d940eeb1938190b335e0e87059aef041aa7e44ba5c05"
+  },
+  {
+   "path": "networks/dns-wrong-delegation.tar.gz",
+   "bytes": 7401,
+   "sha256": "cc812b869145eb61a2cbe895a6f342387b0542b5ad6d40287c938c8a73494fef"
+  },
+  {
+   "path": "networks/first-addresses.tar.gz",
+   "bytes": 4638,
+   "sha256": "e1548b5fc17fd1a6826598fd2b0a5bd62985f53b4c1f1772164832c483f74ff6"
+  },
+  {
+   "path": "networks/first-link-down.tar.gz",
+   "bytes": 5166,
+   "sha256": "0397b279a8ed8022425867e03a55eef873938044dcfa0ecd0adb10581663f589"
+  },
+  {
+   "path": "networks/first-link-off.tar.gz",
+   "bytes": 5284,
+   "sha256": "4204d6e0a3c00437331686a75b76264e7a2fe366338994254330757259211903"
+  },
+  {
+   "path": "networks/first-loopback-off.tar.gz",
+   "bytes": 5115,
+   "sha256": "c15667e64e415eef322857ef20607295d9ecaef38b9edbef62503781f5ad94c2"
+  },
+  {
+   "path": "networks/first-loopback.tar.gz",
+   "bytes": 5856,
+   "sha256": "4af7fdf8207e2765eba6625e8e00aa8bbd3ce1b8af5d0a3fe3dddbe93acc1417"
+  },
+  {
+   "path": "networks/first-no-address.tar.gz",
+   "bytes": 5285,
+   "sha256": "401a8412cb1feb9c62beaf3aba449205c6e90971e9fc14de4eb90323cbf1dca7"
+  },
+  {
+   "path": "networks/first-ping.tar.gz",
+   "bytes": 4817,
+   "sha256": "e4324dc68e16be8a560bb55fc3aba184e46f8ad620e20b90b7f5d4bbfc12e8be"
+  },
+  {
+   "path": "networks/first-task.tar.gz",
+   "bytes": 5607,
+   "sha256": "e5e8ad28d14d8250d1318e199bfd710d94f2588cfc6c3b188a573cbee0b7e13c"
+  },
+  {
+   "path": "networks/first-wrong-address.tar.gz",
+   "bytes": 5755,
+   "sha256": "b094ea50f1e5a019d736709264fc4ccf4723a6bec8c43dbdb840725be891d4ab"
+  },
+  {
+   "path": "networks/frames-lost-replies.tar.gz",
+   "bytes": 5936,
+   "sha256": "e850ee5efcf3dd2dd4c149db4cba48171dacf950dc1900b31a3670997707a9b1"
+  },
+  {
+   "path": "networks/frames-old-address.tar.gz",
+   "bytes": 5258,
+   "sha256": "ec5ab6dfddaa6fd02969eae57f598c7ad9a18b1f9fd92ed4a6ceb82b609494c7"
+  },
+  {
+   "path": "networks/frames-old-card.tar.gz",
+   "bytes": 5312,
+   "sha256": "25dae2b1eef9352b433afc8f7ced25bd894ce02e59595dbe1a4ad0eb610e8434"
+  },
+  {
+   "path": "networks/frames-shared-address.tar.gz",
+   "bytes": 6482,
+   "sha256": "039d235d6daf6f7d95ef337621db40588118bf2e1c76a5ced6c1b12661844a82"
+  },
+  {
+   "path": "networks/frames-task.tar.gz",
+   "bytes": 5604,
+   "sha256": "3f5a16c3a6fd9a8733672ae3881c333d002fd384a367e4eafd27ec1ff9220b3d"
+  },
+  {
+   "path": "networks/frames-two-owners.tar.gz",
+   "bytes": 5306,
+   "sha256": "b3267942b3005e24d5317c3fd043ea13d65a0cad39483e285cdb8ddad9a4faf6"
+  },
+  {
+   "path": "networks/frames-unknown-sender.tar.gz",
+   "bytes": 5875,
+   "sha256": "94a50370a992a1859193a7176b58ca173892d2ab7e9b132f8a8d0f092659bc38"
+  },
+  {
+   "path": "networks/fw-late-rule.tar.gz",
+   "bytes": 7400,
+   "sha256": "dd0ca8de22fb90d6ae862b23cc8372cb05656feefa243fdc44aba96b15233d5d"
+  },
+  {
+   "path": "networks/fw-no-answers.tar.gz",
+   "bytes": 7014,
+   "sha256": "e9158064f2e8c071932bcd9d7136c8a20b39a0727bcdfe0bf0f2b0730fcc0e86"
+  },
+  {
+   "path": "networks/fw-no-ping.tar.gz",
+   "bytes": 6852,
+   "sha256": "7c3e2025ad3567212eb97609e6172d1ece091cdb4daa477659a15f02cca83271"
+  },
+  {
+   "path": "networks/fw-office-out.tar.gz",
+   "bytes": 5689,
+   "sha256": "7a679f61229a76e9ac857b4144a90f22f8636c3942890e8bad6085a76bceb6ff"
+  },
+  {
+   "path": "networks/fw-on-the-way.tar.gz",
+   "bytes": 5651,
+   "sha256": "5effb6a925692a90b7ad01e1b5520f3d9db19638fe7b3133507f8aff5e74c4ed"
+  },
+  {
+   "path": "networks/fw-only-listed.tar.gz",
+   "bytes": 5288,
+   "sha256": "e3583523e6c114c1aa4bdc79fbe1036d2bc8d7ed35ea6d2bed96a747f78a1a3d"
+  },
+  {
+   "path": "networks/fw-task.tar.gz",
+   "bytes": 9644,
+   "sha256": "8212085b2b6b040ff0f77f99170e002633b51dfa8bb6d546e69651775f369450"
+  },
+  {
+   "path": "networks/fw-two-rules.tar.gz",
+   "bytes": 5446,
+   "sha256": "50da74b4ca8480bfc11827a2f48ef43fd3306ae79e759f6cd0c941f7d1084a1b"
+  },
+  {
+   "path": "networks/fw-wrong-port.tar.gz",
+   "bytes": 6900,
+   "sha256": "be17acb225e48614c9eae0e96c36b4a2354d0e06e95abd940c1577ce2267ec06"
+  },
+  {
+   "path": "networks/icmp-lost-reply.tar.gz",
+   "bytes": 6557,
+   "sha256": "31c83ad1552c197ff3878f6f0b2b7635f0e627fee5afe2676197b2889c91adec"
+  },
+  {
+   "path": "networks/icmp-no-host.tar.gz",
+   "bytes": 5584,
+   "sha256": "8acd46af54ce3ed1de125bad5e78a2710ae4922add3faff5017babde94ac2e7f"
+  },
+  {
+   "path": "networks/ip6-first-question.tar.gz",
+   "bytes": 5755,
+   "sha256": "8d2f980d6777b43948f7d67d49875659c3a114a54fa91d3553ee68716ddfa706"
+  },
+  {
+   "path": "networks/ip6-new-pc.tar.gz",
+   "bytes": 6364,
+   "sha256": "67564ba1bc3e3db9e5ad93052a7a3dd5bcda717af87d21a06a180ee739a50a1f"
+  },
+  {
+   "path": "networks/ip6-no-neighbours.tar.gz",
+   "bytes": 8037,
+   "sha256": "2b9a267254ed8731f4f0567846340780d75e9bb22f483d86c7bde0ef1cd4b6f6"
+  },
+  {
+   "path": "networks/ip6-old-record.tar.gz",
+   "bytes": 7391,
+   "sha256": "ad394607c2b3859a3efd569a2ac55d5e2d61ad779f4fb33d204f5fe87e9bac3e"
+  },
+  {
+   "path": "networks/ip6-one-way.tar.gz",
+   "bytes": 7368,
+   "sha256": "75e9b367001b14a6456aaf413cb0a5203e982e4c4661f3197c39ab4d62939a61"
+  },
+  {
+   "path": "networks/ip6-open-office.tar.gz",
+   "bytes": 6447,
+   "sha256": "de45dcb2764d9d1303b5bc3419cfc374608c9f076e88f4164b480efeda3f5b70"
+  },
+  {
+   "path": "networks/ip6-own-link.tar.gz",
+   "bytes": 5906,
+   "sha256": "428cecf1d22e305dd3e9a9e173c5df2cf352c7937d102a1a67a3336a57206e2e"
+  },
+  {
+   "path": "networks/ip6-read-address.tar.gz",
+   "bytes": 5438,
+   "sha256": "b8ccce885d51c02a54cfd5aeed478b7644c71fffea7bf24dd432ad12191cb37c"
+  },
+  {
+   "path": "networks/ip6-task.tar.gz",
+   "bytes": 8674,
+   "sha256": "4806cec1acaa3e31508c37f7e8982c7ca1b10e0f56a28986b51c2092f4d29866"
+  },
+  {
+   "path": "networks/ip6-two-addresses.tar.gz",
+   "bytes": 6353,
+   "sha256": "c66282759e65775122496e034b764dabaaef5131f9745df2492cf06010cf6841"
+  },
+  {
+   "path": "networks/ip6-two-tables.tar.gz",
+   "bytes": 5864,
+   "sha256": "521131e787e36665a260a4e50d1c01c7bb86ba1a04f2430c60c42ae33a02f39f"
+  },
+  {
+   "path": "networks/ip6-unheard.tar.gz",
+   "bytes": 7507,
+   "sha256": "6fcaf0161e0ebf238d974c8ba66322a88b483b5d44175827a1222a596d124db0"
+  },
+  {
+   "path": "networks/ip6-wrong-link.tar.gz",
+   "bytes": 6659,
+   "sha256": "aa8fc4f39c3552d042593e3aa250cada9bbe7a6abea96d520676599c28f99271"
+  },
+  {
+   "path": "networks/ip6-wrong-network.tar.gz",
+   "bytes": 7798,
+   "sha256": "98587962b81dc86320b0d4eeac21996bd6aa305c95e608c7b4610343ca253599"
+  },
+  {
+   "path": "networks/ip6-wrong-place.tar.gz",
+   "bytes": 6333,
+   "sha256": "c9b5f9b9a4999d8cea5b7c6867f22182a1f6cd3c0f520aca7a57229bfc386134"
+  },
+  {
+   "path": "networks/long-way-round.tar.gz",
+   "bytes": 6436,
+   "sha256": "06e99255cd4eac92caf892fb6137d1f622996305eea05fb2721f76deb75b3e38"
+  },
+  {
+   "path": "networks/mtu-firewall.tar.gz",
+   "bytes": 6076,
+   "sha256": "4316fc3cf533a3a4041bdc1d820ea18d1248daf65b5338def3b6d7f520c8ddfd"
+  },
+  {
+   "path": "networks/mtu-narrow-link.tar.gz",
+   "bytes": 5917,
+   "sha256": "8868b9bc5d7ebbb0252d1487147c20014344f07355ab35d80b092f31b756fbe2"
+  },
+  {
+   "path": "networks/mtu-silent.tar.gz",
+   "bytes": 7525,
+   "sha256": "3d67d5e43290074a1016ca9dade7dda2aef6f290f6988a5afb2e62006b6766e2"
+  },
+  {
+   "path": "networks/mtu-task.tar.gz",
+   "bytes": 7137,
+   "sha256": "5301a4ecd8bc9b82b7aae6884bae29bec1ec2829a5f3dbabf4fd0f934a5240e1"
+  },
+  {
+   "path": "networks/mtu-wrong-setting.tar.gz",
+   "bytes": 6778,
+   "sha256": "5cf43332b7ba4ff635a45c486789422f8bcdc9a7c0413742e417e78cf249bb17"
+  },
+  {
+   "path": "networks/nat-guest-list.tar.gz",
+   "bytes": 7002,
+   "sha256": "62a3ba7ac6fbbfe2ae99999b4b25a51c236caa6a8a5c59c771e1405b651c8ee1"
+  },
+  {
+   "path": "networks/nat-no-way-back.tar.gz",
+   "bytes": 5703,
+   "sha256": "58097a68fa276048729fb577db5dce9c0835017c3ab0a573347d99e28e106e3e"
+  },
+  {
+   "path": "networks/nat-one-blocked.tar.gz",
+   "bytes": 5765,
+   "sha256": "1b60ab70a4ff7d95291e25737b7824247344da61784af77ca707505740595be7"
+  },
+  {
+   "path": "networks/nat-other-side.tar.gz",
+   "bytes": 6621,
+   "sha256": "f009ee148121700460f1d70b50745dd3b0535f49abf3ba8d9d593d7db755a4cb"
+  },
+  {
+   "path": "networks/nat-task.tar.gz",
+   "bytes": 8356,
+   "sha256": "d947e98766c110f1b2c030092c88c8f7d5cb6b3f76190a779714d7d265a48b08"
+  },
+  {
+   "path": "networks/nat-visitor.tar.gz",
+   "bytes": 5736,
+   "sha256": "460c2292d415294b583f318bdb214a7161b3d9da4e73b4c8cfc8d643a3293d89"
+  },
+  {
+   "path": "networks/nat-wrong-page.tar.gz",
+   "bytes": 7257,
+   "sha256": "219c75b0af18c0ad673970d75e367afd3b54ceb4e55daf51fceb402c4a9373c0"
+  },
+  {
+   "path": "networks/r1-to-r4.tar.gz",
+   "bytes": 6393,
+   "sha256": "bb385f752150ce4f4051b6c5f1867d6a431cd03fbadd951b9a70144fc6e261ba"
+  },
+  {
+   "path": "networks/r2-not-forwarding.tar.gz",
+   "bytes": 5238,
+   "sha256": "2db6ba0e656f9407b4b4076ea6839d58d50dd917050eac5118dc7af5c99c2d77"
+  },
+  {
+   "path": "networks/routes-backup.tar.gz",
+   "bytes": 6278,
+   "sha256": "27cbd106a0c9757a5c2430fd094cf85a222fe6a6a114883d608c80428d5be1fa"
+  },
+  {
+   "path": "networks/routes-circle.tar.gz",
+   "bytes": 5265,
+   "sha256": "ff8bb240cdd5eadd69d228a277d48eb9aa772592f7c436c29ff3ffa08d80ea03"
+  },
+  {
+   "path": "networks/routes-four-lans.tar.gz",
+   "bytes": 5523,
+   "sha256": "479e34f94ec777fbdf64e7711cc4e000594d75a9329be7416d0150d39fb1d1e5"
+  },
+  {
+   "path": "networks/routes-loop.tar.gz",
+   "bytes": 6514,
+   "sha256": "997bd0816104e21aa8b7203b18d709749edd2008612d47a3d7a3453c6ce7ae12"
+  },
+  {
+   "path": "networks/routes-old-way.tar.gz",
+   "bytes": 6244,
+   "sha256": "c71cf13eedf2a4b113d265bb713e7ee8b936216832031c0ece985fca49777f15"
+  },
+  {
+   "path": "networks/routes-task.tar.gz",
+   "bytes": 7072,
+   "sha256": "608278a4ca038d1f12f8ee1f9db8e5c42648ff9f0799d8c34f468ae6ec005466"
+  },
+  {
+   "path": "networks/routes-three-ways.tar.gz",
+   "bytes": 5065,
+   "sha256": "a618e077f78e10600413b5e37c53a3ebc3b944b73ac0eec4ce10d5153f4a4dd5"
+  },
+  {
+   "path": "networks/routes-two-links.tar.gz",
+   "bytes": 5730,
+   "sha256": "d0805c4a458ce8d2fa3840f290d1b81bca6063d4bede3d9e09a81d60189d6b79"
+  },
+  {
+   "path": "networks/routes-wide-summary.tar.gz",
+   "bytes": 6668,
+   "sha256": "1c69183ef16212b41fdb18fd7aacbf8aaf24be7a7bec0301b52ef1ff5a24c3c3"
+  },
+  {
+   "path": "networks/small-office.tar.gz",
+   "bytes": 13736,
+   "sha256": "a40d01db38815277d52efe1c34d90bf7a70d87f9167dee3c36ef76833ed4c8e3"
+  },
+  {
+   "path": "networks/subnets-last-address.tar.gz",
+   "bytes": 6022,
+   "sha256": "300d44fcca9e9c7c8390c153ad2ba8166d96d868e170d7c7961cc587e0bcfa23"
+  },
+  {
+   "path": "networks/subnets-looks-local.tar.gz",
+   "bytes": 6525,
+   "sha256": "ec62ecdabaefdb32f202d6ac0d66fe9e2bdbf0ca956b632a7c32b8238fa1bfc0"
+  },
+  {
+   "path": "networks/subnets-short-prefix.tar.gz",
+   "bytes": 5718,
+   "sha256": "511465188be01eef538d4790b5a1d35deddd648a3e25ed8f0a99fa6c56c064d5"
+  },
+  {
+   "path": "networks/subnets-small-networks.tar.gz",
+   "bytes": 5279,
+   "sha256": "1aabf1426548b4c57a77b06659d63675798fbbedab464184676611e3be5af733"
+  },
+  {
+   "path": "networks/subnets-task.tar.gz",
+   "bytes": 6975,
+   "sha256": "02d46844c2893e1a2d40df2b3c6c075cd7a9be6ee1458bec619459fc399f61ce"
+  },
+  {
+   "path": "networks/subnets-wrong-half.tar.gz",
+   "bytes": 5913,
+   "sha256": "da5e9c32aac31cd513353a0ff38c7e70e3502c7d5b3b1d15118d260c991b98fb"
+  },
+  {
+   "path": "networks/switch-cable-loop.tar.gz",
+   "bytes": 7145,
+   "sha256": "46c947fb0c99c408d6ee8ec300dd989a28286e1e679de94e3961d60836f8d150"
+  },
+  {
+   "path": "networks/switch-no-questions.tar.gz",
+   "bytes": 6945,
+   "sha256": "2448802a24b86b1680cc0ce1eafca92073af33f0acbd59a03ff69b91d68b741d"
+  },
+  {
+   "path": "networks/switch-task.tar.gz",
+   "bytes": 8089,
+   "sha256": "03bf530cceff1313b7f71e03ee3ecda5193077a378f3431f5da78b942c9fd2c7"
+  },
+  {
+   "path": "networks/switch-three-hosts.tar.gz",
+   "bytes": 6243,
+   "sha256": "caf74738c0ec2c0bf0136abeba755598ba12a281ae7fbd054486d88ab77265ac"
+  },
+  {
+   "path": "networks/switch-two-cables.tar.gz",
+   "bytes": 6534,
+   "sha256": "73eb0abb49c7c0807ee4136f94262653306a8ec01f549c5a77571b297e22f883"
+  },
+  {
+   "path": "networks/switch-unknown-host.tar.gz",
+   "bytes": 7105,
+   "sha256": "25c8b81f61fa35115c752f7d89b8a4cc0628732b8e4235e2d488567f90d43ac5"
+  },
+  {
+   "path": "networks/switch-wrong-one.tar.gz",
+   "bytes": 6813,
+   "sha256": "1e78c02d09632307627fd05896fd8d3b4ac6805c42cbb395e673c4eb20056b30"
+  },
+  {
+   "path": "networks/three-lans.tar.gz",
+   "bytes": 6479,
+   "sha256": "7db1d1dc9148a419166ca4c30f40eeb1c3cc5d848688611a538f987bf02b533e"
+  },
+  {
+   "path": "networks/ttl-far-server.tar.gz",
+   "bytes": 6240,
+   "sha256": "00303221e310e2a5970e09ec95f9c7b2d229a617299f1e63a0857f02ecb6bfa7"
+  },
+  {
+   "path": "networks/ttl-short-life.tar.gz",
+   "bytes": 6374,
+   "sha256": "68a19c87b6501f33f7e8980576620a55e5238a7bca16145d0b8850e5ba5afa30"
+  },
+  {
+   "path": "networks/two-lans.tar.gz",
+   "bytes": 6139,
+   "sha256": "00058b6d36803c7bc3e15d1b62d6ea89db64773a1e0335309489c369e317b2e1"
+  },
+  {
+   "path": "networks/two-routers.tar.gz",
+   "bytes": 6282,
+   "sha256": "8a78dc07418ba754dab78e856322d281839f02f6307c9218ba0f412d99192f8e"
+  },
+  {
    "path": "progress.mjs",
    "bytes": 1332,
    "sha256": "9c9ea513fdb50afe5ff22e3d68c8e0ec4092c5c1f213feb4408892162cc6ca7f"
   },
   {
    "path": "project.mjs",
-   "bytes": 8507,
-   "sha256": "a3211b0ccb9f24d5d19cb74d8ee0a243fd8ad85cf0767985564e6185fb90e24e"
+   "bytes": 8536,
+   "sha256": "4033ab8b92875f40d33071ee04f5bf5fdf0d9c848d10a278383e28f8c08155e8"
   },
   {
    "path": "projects/small-office/index.html",
    "bytes": 24006,
-   "sha256": "4a7c8bbd0c72710949ee9b2524cb80d75e30c88e72230bf787f43308c3bc5998"
+   "sha256": "08bfc1b54ab00d8c0778e2135a634388ec0d5bc3969053e70caea1f5b52a966f"
   },
   {
    "path": "projects/small-office/project-steps.mjs",

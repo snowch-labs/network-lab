@@ -1,5 +1,6 @@
 // Run the r1-to-r4 scenario in the full-disk guest: build it, run every check, apply the fault,
 // run the checks again, show what a learner would see, fix it the learner's way, check again.
+import { putNetworks } from "./networks.mjs";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const browser = await chromium.launch(); const page = await browser.newPage();
@@ -14,6 +15,7 @@ async function sh(cmd, ms = 120000) {
   const body = out.slice(out.indexOf("\n") + 1, out.lastIndexOf(tag)).replace(/\r/g, "").trimEnd();
   console.log(`$ ${cmd}\n${body}\n`);
 }
+await putNetworks(page, ["r1-to-r4"]);
 const C = "export LAB_TIMEOUT_SCALE=10; cd /root/scn/r1-to-r4; for c in checks/*.sh; do printf '%-28s' $(basename $c .sh); if sh $c >/dev/null 2>&1; then echo pass; else echo FAIL; fi; done";
 await sh("cd /root/scn/r1-to-r4 && t0=$(date +%s%N); dmesg -n 1; export LAB_TIMEOUT_SCALE=10; sh up.sh >/tmp/up.log 2>&1; echo up=$? ms=$(( ($(date +%s%N) - t0) / 1000000 )); tail -5 /tmp/up.log");
 await sh(C);

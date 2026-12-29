@@ -5,16 +5,7 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Eleven are drafted: chapter 1, "Your first network", in
-[chapters/first-network.md](chapters/first-network.md), chapter 2, "Ethernet and ARP", in
-[chapters/ethernet-arp.md](chapters/ethernet-arp.md), chapter 3, "Addresses and subnets", in
-[chapters/subnets.md](chapters/subnets.md), chapter 4, "Switches and broadcasts", in
-[chapters/switches.md](chapters/switches.md), chapter 5, "Routers and forwarding", in
-[chapters/routers.md](chapters/routers.md), chapter 6, "Routing tables", in
-[chapters/routing-tables.md](chapters/routing-tables.md), chapter 7, "ICMP, TTL and packet size", in
-[chapters/icmp-mtu.md](chapters/icmp-mtu.md), chapter 8, "DHCP and DNS", in [chapters/dhcp-dns.md](chapters/dhcp-dns.md), chapter 9, "Address
-translation", in [chapters/nat.md](chapters/nat.md), chapter 10, "Firewalls", in [chapters/firewalls.md](chapters/firewalls.md), and chapter 11, "IPv6", in
-[chapters/ipv6.md](chapters/ipv6.md).
+the lessons of each chapter. A chapter that is written has its document in [chapters/](chapters/).
 
 "Network Lab" is a working title.
 
@@ -66,7 +57,7 @@ says what each one means and which chapter comes back to it, as under the first 
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapters 1 to 11 have the list now; the others get it when they are written.
+before a lesson is written. A chapter gets its list when it is written.
 
 ## What the runtime has to provide
 
