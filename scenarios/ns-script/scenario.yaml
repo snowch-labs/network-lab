@@ -1,0 +1,66 @@
+# The example of lesson 22.4: box builds two hosts and a switch with /lab/up.sh. Its lines are those that build the network of
+# lesson 1.2 (first-ping) in the up.sh that the compiler makes from the scenario. spike/v86/bench/namespaces-steps.mjs compares them.
+# The hosts of this chapter are namespaces that are made on the host box, as a learner makes them. box has a /run of its own,
+# so its namespaces are there and nowhere else. They go with box, also when the learner has made more.
+version: 1
+name: ns-script
+title: A network from a file
+description: A file of commands that builds two hosts and a switch.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  # The shared format gives every host a cable. In this chapter box makes its own, so this one goes. down.sh takes no notice.
+  no-cable:
+    description: takes eth0 away, so that box has only what is made on it
+    start: 'ip link del eth0'
+    stop: 'true'
+    check: '! ip link show dev eth0 >/dev/null 2>&1'
+  built:
+    description: builds the network with the files of the lesson
+    start: 'sh /lab/up.sh'
+    stop: 'sh /lab/down.sh'
+    check: 'ip netns exec pc-a ping -c 1 -W 1 10.0.1.20'
+
+networks:
+  cable: {subnet: 10.255.0.0/30, description: "goes when the services start"}
+
+hosts:
+  box:
+    description: stands for the machine that a lab runs on
+    networks: {cable: 10.255.0.1}
+    private_dirs: [/lab]
+    files:
+      /lab/up.sh:
+        content: |
+          # The network net1 is a switch
+          ip link add br-net1 type bridge
+          ip link set br-net1 up
+          # The host pc-a
+          ip netns add pc-a
+          ip -n pc-a link set lo up
+          ip link add v-pc-a-0 type veth peer name eth0 netns pc-a
+          ip link set v-pc-a-0 master br-net1 up
+          ip -n pc-a addr add 10.0.1.10/24 dev eth0
+          ip -n pc-a link set eth0 up
+          # The host pc-b
+          ip netns add pc-b
+          ip -n pc-b link set lo up
+          ip link add v-pc-b-0 type veth peer name eth0 netns pc-b
+          ip link set v-pc-b-0 master br-net1 up
+          ip -n pc-b addr add 10.0.1.20/24 dev eth0
+          ip -n pc-b link set eth0 up
+      /lab/down.sh:
+        content: |
+          ip link del v-pc-b-0
+          ip netns del pc-b
+          ip link del v-pc-a-0
+          ip netns del pc-a
+          ip link del br-net1
+    services: [no-cable, built]
+
+checks:
+  pc-a-reaches-pc-b:
+    description: in pc-a, pc-b replies
+    host: box
+    run: ip netns exec pc-a ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.1.20
+    expect: {regex: "1 (packets )?received"}
