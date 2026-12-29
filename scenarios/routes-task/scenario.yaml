@@ -1,0 +1,136 @@
+# Five networks behind two routers: the chapter 6 task.
+#
+#                   +-- 10.6.1.0/24 -- isp   (everything else)
+#   r1 -------------+-- 10.6.2.0/24 -- r2 -- lan8, lan9, lan10, lan12
+#                   +-- 10.6.3.0/24 -- r3 -- lan11
+#
+# lan8 is 10.6.8.0/24, and so on. Besides its default route, through isp, r1 needs two routes: 10.6.8.0/21
+# through r2, and 10.6.11.0/24 through r3. The fault no-routes takes them away, and the learner puts them back.
+# The summary also covers lan13 to lan15, which nobody has: r2 sends packets for them back to r1. Part 2 of the
+# task ends that with a blackhole route on r2.
+version: 1
+name: routes-task
+title: Five networks
+description: Five networks behind two routers, to be reached with as few routes as possible.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  no-redirects:
+    description: >-
+      when a router sends a packet back out of the interface where it came in, Linux also tells the sender about a
+      shorter way, and ping prints a line about it. Routers often have this off, and no lesson has explained it yet
+    start: 'for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done'
+    stop: 'true'
+    check: '! grep -q 1 /proc/sys/net/ipv4/conf/*/send_redirects'
+
+networks:
+  net1: {subnet: 10.6.1.0/24, description: "link between r1 and isp"}
+  net2: {subnet: 10.6.2.0/24, description: "link between r1 and r2"}
+  net3: {subnet: 10.6.3.0/24, description: "link between r1 and r3"}
+  lan8: {subnet: 10.6.8.0/24, description: "a network behind r2"}
+  lan9: {subnet: 10.6.9.0/24, description: "a network behind r2"}
+  lan10: {subnet: 10.6.10.0/24, description: "a network behind r2"}
+  lan11: {subnet: 10.6.11.0/24, description: "a network behind r3"}
+  lan12: {subnet: 10.6.12.0/24, description: "a network behind r2"}
+
+hosts:
+  r1:
+    description: the router that needs the routes
+    networks: {net1: 10.6.1.1, net2: 10.6.2.1, net3: 10.6.3.1}
+    forwarding: true
+    gateway: 10.6.1.9
+    routes: [{to: 10.6.8.0/21, via: 10.6.2.2}, {to: 10.6.11.0/24, via: 10.6.3.3}]
+    services: [no-redirects]
+  r2:
+    description: joins lan8, lan9, lan10 and lan12
+    networks: {net2: 10.6.2.2, lan8: 10.6.8.1, lan9: 10.6.9.1, lan10: 10.6.10.1, lan12: 10.6.12.1}
+    forwarding: true
+    gateway: 10.6.2.1
+    services: [no-redirects]
+  r3:
+    description: joins lan11
+    networks: {net3: 10.6.3.3, lan11: 10.6.11.1}
+    forwarding: true
+    gateway: 10.6.3.1
+    services: [no-redirects]
+  isp:
+    description: the provider's router, for everything else
+    networks: {net1: 10.6.1.9}
+    routes: [{to: 10.6.0.0/16, via: 10.6.1.1}]
+
+faults:
+  no-routes:
+    description: r1 has no route to the five networks
+    apply:
+      - {host: r1, run: "ip route del 10.6.8.0/21"}
+      - {host: r1, run: "ip route del 10.6.11.0/24"}
+    revert:
+      - {host: r1, run: "ip route replace 10.6.8.0/21 via 10.6.2.2"}
+      - {host: r1, run: "ip route replace 10.6.11.0/24 via 10.6.3.3"}
+
+checks:
+  r1-reaches-lan8:
+    description: r1 gets a reply from the router's address on lan8
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.1
+    expect: {regex: "1 (packets )?received"}
+  r1-reaches-lan9:
+    description: r1 gets a reply from the router's address on lan9
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.9.1
+    expect: {regex: "1 (packets )?received"}
+  r1-reaches-lan10:
+    description: r1 gets a reply from the router's address on lan10
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.10.1
+    expect: {regex: "1 (packets )?received"}
+  r1-reaches-lan11:
+    description: r1 gets a reply from the router's address on lan11
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.11.1
+    expect: {regex: "1 (packets )?received"}
+  r1-reaches-lan12:
+    description: r1 gets a reply from the router's address on lan12
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.12.1
+    expect: {regex: "1 (packets )?received"}
+  lan8-goes-to-r2:
+    description: r1 sends packets for the whole of lan8 to r2
+    host: r1
+    run: for a in 10.6.8.1 10.6.8.100 10.6.8.200; do ip route get $a | grep -q "via 10.6.2.2 " || exit 1; done
+    expect: {status: 0}
+  lan9-goes-to-r2:
+    description: r1 sends packets for the whole of lan9 to r2
+    host: r1
+    run: for a in 10.6.9.1 10.6.9.100 10.6.9.200; do ip route get $a | grep -q "via 10.6.2.2 " || exit 1; done
+    expect: {status: 0}
+  lan10-goes-to-r2:
+    description: r1 sends packets for the whole of lan10 to r2
+    host: r1
+    run: for a in 10.6.10.1 10.6.10.100 10.6.10.200; do ip route get $a | grep -q "via 10.6.2.2 " || exit 1; done
+    expect: {status: 0}
+  lan11-goes-to-r3:
+    description: r1 sends packets for the whole of lan11 to r3
+    host: r1
+    run: for a in 10.6.11.1 10.6.11.100 10.6.11.200; do ip route get $a | grep -q "via 10.6.3.3 " || exit 1; done
+    expect: {status: 0}
+  lan12-goes-to-r2:
+    description: r1 sends packets for the whole of lan12 to r2
+    host: r1
+    run: for a in 10.6.12.1 10.6.12.100 10.6.12.200; do ip route get $a | grep -q "via 10.6.2.2 " || exit 1; done
+    expect: {status: 0}
+  default-goes-to-isp:
+    description: r1 sends packets for unknown networks to isp
+    host: r1
+    run: for a in 203.0.113.1; do ip route get $a | grep -q "via 10.6.1.9 " || exit 1; done
+    expect: {status: 0}
+  others-go-to-isp:
+    description: no route covers networks outside 10.6.8.0 to 10.6.15.0
+    host: r1
+    run: for a in 10.6.0.1 10.6.4.1 10.6.7.1 10.6.16.1 10.6.24.1; do ip route get $a | grep -q "via 10.6.1.9 " || exit 1; done
+    expect: {status: 0}
+  two-routes-are-enough:
+    description: apart from the default route and its own networks, r1 has at most two routes
+    host: r1
+    run: test $(ip route show | grep -v '^default' | grep -vc 'proto kernel') -le 2
+    expect: {status: 0}

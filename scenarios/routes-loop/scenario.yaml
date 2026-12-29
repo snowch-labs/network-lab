@@ -1,0 +1,88 @@
+# Five hosts in a line, and a loop in the middle: the network to fix in lesson 6.3.
+#
+#   r1 ---- net12 ---- r2 ---- net23 ---- r3 ---- net34 ---- r4 ---- net45 ---- server
+#   10.6.12.1    .2     10.6.23.2   .3     10.6.34.3   .4     10.6.45.4    10.6.45.5
+#
+# The fault gives r3 a route to the server's network that goes back to r2.
+version: 1
+name: routes-loop
+title: A loop on the way
+description: Four routers and a server in a line. One router sends packets back.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  no-redirects:
+    description: >-
+      when a router sends a packet back out of the interface where it came in, Linux also tells the sender about a
+      shorter way, and ping prints a line about it. Routers often have this off, and no lesson has explained it yet
+    start: 'for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done'
+    stop: 'true'
+    check: '! grep -q 1 /proc/sys/net/ipv4/conf/*/send_redirects'
+
+networks:
+  net12: {subnet: 10.6.12.0/24, description: "link between r1 and r2"}
+  net23: {subnet: 10.6.23.0/24, description: "link between r2 and r3"}
+  net34: {subnet: 10.6.34.0/24, description: "link between r3 and r4"}
+  net45: {subnet: 10.6.45.0/24, description: "the server's network"}
+
+hosts:
+  r1:
+    description: the router you test from
+    networks: {net12: 10.6.12.1}
+    gateway: 10.6.12.2
+  r2:
+    description: joins net12 and net23
+    networks: {net12: 10.6.12.2, net23: 10.6.23.2}
+    forwarding: true
+    routes: [{to: 10.6.45.0/24, via: 10.6.23.3}, {to: 10.6.34.0/24, via: 10.6.23.3}]
+    services: [no-redirects]
+  r3:
+    description: joins net23 and net34
+    networks: {net23: 10.6.23.3, net34: 10.6.34.3}
+    forwarding: true
+    routes: [{to: 10.6.45.0/24, via: 10.6.34.4}, {to: 10.6.12.0/24, via: 10.6.23.2}]
+    services: [no-redirects]
+  r4:
+    description: leads to the server
+    networks: {net34: 10.6.34.4, net45: 10.6.45.4}
+    forwarding: true
+    routes: [{to: 10.6.12.0/24, via: 10.6.34.3}, {to: 10.6.23.0/24, via: 10.6.34.3}]
+  server:
+    description: the host that r1 wants to reach
+    networks: {net45: 10.6.45.5}
+    gateway: 10.6.45.4
+
+faults:
+  r3-sends-back:
+    description: r3 sends traffic for the server's network back to r2
+    apply:
+      - {host: r3, run: "ip route replace 10.6.45.0/24 via 10.6.23.2"}
+    revert:
+      - {host: r3, run: "ip route replace 10.6.45.0/24 via 10.6.34.4"}
+
+checks:
+  r1-reaches-server:
+    description: r1 gets a reply from the server
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.45.5
+    expect: {regex: "1 (packets )?received"}
+  r3-sends-net45-to-r4:
+    description: r3 sends packets for the whole of net45 to r4
+    host: r3
+    run: for a in 10.6.45.1 10.6.45.5 10.6.45.100 10.6.45.200; do ip route get $a | grep -q "via 10.6.34.4 " || exit 1; done
+    expect: {status: 0}
+  r3-sends-server-to-r4:
+    description: r3 sends packets for the server itself to r4
+    host: r3
+    run: for a in 10.6.45.5; do ip route get $a | grep -q "via 10.6.34.4 " || exit 1; done
+    expect: {status: 0}
+  r3-sends-back-to-r2:
+    description: r3 sends packets for the server back to r2
+    host: r3
+    run: for a in 10.6.45.5; do ip route get $a | grep -q "via 10.6.23.2 " || exit 1; done
+    expect: {status: 0}
+  r2-sends-to-r3:
+    description: r2 sends packets for net45 to r3
+    host: r2
+    run: for a in 10.6.45.1 10.6.45.5 10.6.45.100 10.6.45.200; do ip route get $a | grep -q "via 10.6.23.3 " || exit 1; done
+    expect: {status: 0}

@@ -43,7 +43,8 @@ something about the work itself, add it here in the same pull request.
   prefix, an interface off, a thing put back in another way, a step done ahead.
 - **A right answer is refused,** or a wrong state passes. A Check that waits for something to settle runs before the checks that need it settled:
   see `first` in `site/project.mjs`.
-- **The text gives the answer away** before the guess, or in the name of a check or a network.
+- **The text gives the answer away** before the guess, or in the name of a check or a network, or in the lesson's title: the plan's titles
+  often do. In a task, part 2 stands below part 1, so it must not name the answer of part 1.
 - **The example does not run again** after the learner changed the network in Try it.
 - **Right ways to type a word are refused** in the task: capitals, quotation marks, the word in a whole command.
 - **An output has words that nothing explains.** Every word that the learner sees is explained where it is first shown, or stands in a closed
