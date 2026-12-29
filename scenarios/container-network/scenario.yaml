@@ -5,7 +5,7 @@
 #     web, db, mail: 172.18.0.2 to .4 ---- br0 172.18.0.1 | eth1 192.0.2.10 ---- lan ---- 192.0.2.50
 #
 # After up.sh, box has only its cable to the laptop: this is the start of step 1. For a later step, begin-N is what changes when
-# the step begins, and done-N is what the learner does in it. The names and addresses of done-N are only one right way:
+# the step begins (nothing for steps 3 and 4), and done-N is what the learner does in it. The names and addresses of done-N are only one right way:
 # the learner chooses the name of the switch, those of the cables' ends, and the addresses of the containers. So begin-5 and
 # every check look up what is there.
 #
@@ -103,24 +103,12 @@ faults:
       - {host: box, run: "sh /lab/run.sh db 172.18.0.3 br0 && sh /lab/run.sh mail 172.18.0.4 br0 && mkdir /etc/netns/web && echo 172.18.0.3 db > /etc/netns/web/hosts"}
     revert:
       - {host: box, run: "ip netns del db; ip netns del mail; rm -r /etc/netns/web"}
-  begin-3:
-    description: nothing changes
-    apply:
-      - {host: box, run: "true"}
-    revert:
-      - {host: box, run: "true"}
   done-3:
     description: box passes packets on and puts its address into those that leave, and every container has a default route
     apply:
       - {host: box, run: "for n in web db mail; do ip -n $n route add default via 172.18.0.1 || exit 1; done; sysctl -qw net.ipv4.ip_forward=1 && nft add rule ip nat postrouting oifname eth1 masquerade"}
     revert:
       - {host: box, run: "for n in web db mail; do ip -n $n route del default; done; sysctl -qw net.ipv4.ip_forward=0; nft flush chain ip nat postrouting"}
-  begin-4:
-    description: nothing changes
-    apply:
-      - {host: box, run: "true"}
-    revert:
-      - {host: box, run: "true"}
   done-4:
     description: the web server runs in web, and port 8080 of box leads to it, for the laptop and for box itself
     apply:
