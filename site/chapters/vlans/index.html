@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 23: VLANs and trunks · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=fac361c6a9b6">
+<link rel="stylesheet" href="../../shell/app-status.css?v=fac361c6a9b6">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=fac361c6a9b6">
+<link rel="stylesheet" href="../../network-lab.css?v=fac361c6a9b6">
+<script src="../../theme.js?v=fac361c6a9b6"></script>
+<script type="module" src="../../app.mjs?v=fac361c6a9b6"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 23: VLANs and trunks</h1>
+<p class="lead">Split one link into several networks, and carry them all on one trunk.</p>
+<p>You need chapters 1 to 6, and lessons 9.1, 22.2 and 22.4. Do the lessons in order: each one uses the ones before it.</p>
+<ol class="lessons">
+<li data-lesson="vlans-1"><a href="../../lessons/23-1/"><span class="tick" aria-hidden="true"></span><span class="n">23.1</span> <span class="what"><span class="name">A number for each port</span> <span class="objective">Give the ports of a switch numbers, and see which hosts still reach each other.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="vlans-2"><a href="../../lessons/23-2/"><span class="tick" aria-hidden="true"></span><span class="n">23.2</span> <span class="what"><span class="name">One cable between two switches</span> <span class="objective">Follow a frame over a cable that two networks share.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="vlans-3"><a href="../../lessons/23-3/"><span class="tick" aria-hidden="true"></span><span class="n">23.3</span> <span class="what"><span class="name">A router with one cable</span> <span class="objective">Watch a packet at a router whose networks all come in on one cable.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="vlans-task"><a href="../../lessons/23-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Split an office into three VLANs</span> <span class="objective">Give a phone and a guest networks of their own, and find an option in the manual.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

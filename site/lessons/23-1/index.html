@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>23.1 A number for each port · Chapter 23 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=1b0593829264">
+<link rel="stylesheet" href="../../shell/app-status.css?v=1b0593829264">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=1b0593829264">
+<link rel="stylesheet" href="../../network-lab.css?v=1b0593829264">
+<script src="../../theme.js?v=1b0593829264"></script>
+<script src="../machine/libv86.js?v=1b0593829264"></script>
+<script type="module" src="lesson.mjs?v=1b0593829264"></script>
+<script type="module" src="../../app.mjs?v=1b0593829264"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/vlans/">Chapter 23: VLANs and trunks</a> <span>Lesson 1 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="vlans-1">
+<h1 aria-describedby="lesson-place">23.1 A number for each port</h1>
+<div class="intro">
+<p>Three hosts are on one switch. Their addresses are all in one network, 10.0.1.0/24.</p><p>A switch can give a number to each of its ports. This number is called a <strong>VLAN</strong>. Here the ports of pc-a and pc-c have VLAN 10, and the port of pc-b has VLAN 20.</p><p>pc-a pings pc-b.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Three hosts, and the port and the VLAN of each</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 196" role="img" aria-label="Three hosts on one switch. pc-a at 10.0.1.10 is on the port eth0 with VLAN 10, pc-b at 10.0.1.20 on eth1 with VLAN 20, and pc-c at 10.0.1.30 on eth2 with VLAN 10."><line class="net-wire" x1="104" y1="32" x2="156" y2="32"/><line class="net-wire" x1="256" y1="32" x2="308" y2="32"/><line class="net-wire" x1="206" y1="52" x2="206" y2="112"/><rect class="net-box" x="12" y="12" width="92" height="40" rx="8"/><text class="net-name" x="58" y="38" text-anchor="middle">pc-a</text><rect class="net-switch" x="156" y="12" width="100" height="40" rx="14"/><text class="net-name" x="206" y="38" text-anchor="middle">switch</text><rect class="net-box" x="308" y="12" width="92" height="40" rx="8"/><text class="net-name" x="354" y="38" text-anchor="middle">pc-c</text><rect class="net-box" x="160" y="112" width="92" height="40" rx="8"/><text class="net-name" x="206" y="138" text-anchor="middle">pc-b</text><text class="net-label" x="130" y="24" text-anchor="middle">eth0</text><text class="net-label" x="282" y="24" text-anchor="middle">eth2</text><text class="net-label" x="214" y="82" text-anchor="start">eth1</text><text class="net-addr" x="58" y="70" text-anchor="middle">10.0.1.10</text><text class="net-label" x="58" y="87" text-anchor="middle">VLAN 10</text><text class="net-addr" x="354" y="70" text-anchor="middle">10.0.1.30</text><text class="net-label" x="354" y="87" text-anchor="middle">VLAN 10</text><text class="net-addr" x="206" y="170" text-anchor="middle">10.0.1.20</text><text class="net-label" x="206" y="187" text-anchor="middle">VLAN 20</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc-a:</span> ping -c 1 10.0.1.20</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does this command print? (Each choice shows the words that matter.)</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">64 bytes from 10.0.1.20: … ttl=64</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">Destination Host Unreachable</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">ping: connect: Network is unreachable</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The addresses fit, but the switch passes a frame on only to ports with the same VLAN. So pc-a's question never gets to pc-b.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> pc-a asks who has 10.0.1.20. The switch passes this question on only to ports with the same VLAN, so pc-b never hears it.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> This message comes from a host that has no route. pc-a has one, and knows nothing of VLANs. It asks for pc-b, but the switch does not pass the question on to another VLAN.</template>
+<template data-feedback=""><strong>The answer is B.</strong> pc-a asks who has 10.0.1.20. The switch passes this question on only to ports with the same VLAN, so pc-b never hears it.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on pc-a, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-fixed" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed" tabindex="0" aria-label="Output of one run">PING 10.0.1.20 (10.0.1.20) 56(84) bytes of data.
+From 10.0.1.10 icmp_seq=1 Destination Host Unreachable
+
+--- 10.0.1.20 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms</pre><p>pc-a asked with ARP who has 10.0.1.20. This question is a broadcast, and a switch sends it out of every port (4.3). With VLANs, that means every port with the same number. So pc-c got the question, and pc-b did not.</p><h3>One switch now works like two</h3><p>In 4.1 a box held two switches with two names. Here it is one switch, and the numbers keep its ports apart. <em>VLAN</em> is short for virtual LAN, and a LAN is a local network.</p><p>People use VLANs for three things:</p><ul>
+<li>The guests of an office do not get to its server, although they use the same switch.</li>
+<li>A broadcast gets to fewer hosts.</li>
+<li>A host moves to another network with a command on the switch. Nobody has to move a cable.</li>
+</ul><h3>The hosts know nothing of it</h3><p>The number belongs to the port, and not to the host. pc-a has the same address and the same route as without VLANs. In a real network, each VLAN has addresses of its own, so that a router can join them (23.3).</p><p>On the switch, this command lists the ports with their VLANs:</p><pre class="code-block code-form">bridge vlan</pre><pre class="output output-fixed" tabindex="0" aria-label="Output of one run">port              vlan-id
+eth0              10 PVID Egress Untagged
+eth1              20 PVID Egress Untagged
+eth2              10 PVID Egress Untagged</pre><p>The words <code>PVID</code> and <em>Egress Untagged</em> say that this port is for an ordinary host. Lesson 23.2 says what each of them means.</p><h3>To give a port another VLAN</h3><p>Use two commands. The first puts the port in the new VLAN, and the second takes it out of the old one:</p><pre class="code-block code-form">bridge vlan add dev INTERFACE vid NUMBER pvid untagged</pre><pre class="code-block code-form">bridge vlan del dev INTERFACE vid NUMBER</pre><p><em>vid</em> is short for VLAN ID, the number. A port for a host needs the last two words of the first command.</p><h3>Watch for</h3><ul>
+<li>A port can be in more than one VLAN. Until you take it out of the old one, its host still gets the broadcasts from there.</li>
+<li><em>bridge link</em> says nothing about VLANs. A port with a wrong number looks right there.</li>
+</ul><p class="takeaway"><strong>Remember:</strong> a VLAN is a number on the ports of a switch, and frames stay between ports with the same number.</p>
+</div>
+<details class="step-more"><summary>Where do the numbers come from?</summary><p>The person who looks after the network chooses them, from 1 to 4094. On most new switches, every port is in VLAN 1. So all hosts reach each other until somebody changes that.</p><p>A Linux switch looks at the numbers only when this setting is on. In this chapter it is:</p><pre class="code-block code-form">ip link set br0 type bridge vlan_filtering 1</pre></details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a host, then type a command or tap one.</p>
+<ol>
+<li>On pc-a, ping pc-c:<pre class="code-block code-form">ping -c 1 10.0.1.30</pre><p>Then look at the table on the switch. Which words are new since 4.2?</p><pre class="code-block code-form">bridge fdb show dynamic</pre><p>They are <em>vlan 10</em>. The switch learns the addresses for each VLAN by itself.</p></li>
+<li>Put the port of pc-b in VLAN 10, and look at the list. How many VLANs does it have now?<pre class="code-block code-form">bridge vlan add dev eth1 vid 10 pvid untagged</pre><pre class="code-block code-form">bridge vlan</pre></li>
+<li>Take the port out of VLAN 20. Then ping pc-b from pc-a:<pre class="code-block code-form">bridge vlan del dev eth1 vid 20</pre><pre class="code-block code-form">ping -c 1 10.0.1.20</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The plan: the port of each host, and the VLAN where the host belongs</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 392 272" role="img" aria-label="Three hosts on one switch. The desk at 10.23.30.10 is on the port eth0 and belongs in VLAN 30, the phone at 10.23.40.10 is on eth1 and belongs in VLAN 40, and the server at 10.23.30.20 is on eth2 and belongs in VLAN 30."><line class="net-wire" x1="124" y1="32" x2="250" y2="32"/><line class="net-wire" x1="124" y1="120" x2="250" y2="120"/><line class="net-wire" x1="124" y1="208" x2="250" y2="208"/><rect class="net-box" x="12" y="12" width="112" height="40" rx="8"/><text class="net-name" x="68" y="38" text-anchor="middle">desk</text><text class="net-addr" x="68" y="70" text-anchor="middle">10.23.30.10</text><text class="net-label" x="68" y="87" text-anchor="middle">VLAN 30</text><text class="net-label" x="238" y="24" text-anchor="end">eth0</text><rect class="net-box" x="12" y="100" width="112" height="40" rx="8"/><text class="net-name" x="68" y="126" text-anchor="middle">phone</text><text class="net-addr" x="68" y="158" text-anchor="middle">10.23.40.10</text><text class="net-label" x="68" y="175" text-anchor="middle">VLAN 40</text><text class="net-label" x="238" y="112" text-anchor="end">eth1</text><rect class="net-box" x="12" y="188" width="112" height="40" rx="8"/><text class="net-name" x="68" y="214" text-anchor="middle">server</text><text class="net-addr" x="68" y="246" text-anchor="middle">10.23.30.20</text><text class="net-label" x="68" y="263" text-anchor="middle">VLAN 30</text><text class="net-label" x="238" y="200" text-anchor="end">eth2</text><rect class="net-switch" x="250" y="12" width="130" height="216" rx="14"/><text class="net-name" x="315" y="126" text-anchor="middle">switch</text></svg>
+</figure>
+</div>
+<p data-fix-goal>An office has its computers in VLAN 30 and its phones in VLAN 40. The addresses are right. The server is new, and since somebody plugged it in, the desk gets no reply from it.</p><p><strong>Should work:</strong> on the desk, <em>ping -c 1 10.23.30.20</em> gets a reply, and each port is only in the VLAN of the plan.</p><ol class="step-how">
+<li>On the switch, compare the VLANs of the ports with the plan:<pre class="code-block code-form">bridge vlan</pre></li>
+<li>Put the wrong port in its VLAN, and take it out of the other one:<pre class="code-block code-form">bridge vlan add dev INTERFACE vid NUMBER pvid untagged</pre><pre class="code-block code-form">bridge vlan del dev INTERFACE vid NUMBER</pre></li>
+</ol><p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 23.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../23-2/">Next: 23.2 One cable between two switches</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bridge.8","anchor":"bridge-vlan-show-list-vlan-configuration","note":"bridge vlan lists the ports of the switch with their VLANs."},{"page":"bridge.8","anchor":"bridge-vlan-add-add-a-new-vlan-filter-entry","note":"bridge vlan add puts a port in a VLAN, and bridge vlan del takes it out."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/vlans/">Chapter 23 lessons</a><a rel="next" href="../23-2/">23.2 One cable between two switches</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

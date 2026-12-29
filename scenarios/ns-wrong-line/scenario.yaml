@@ -1,0 +1,101 @@
+# The fix step of lesson 22.4: /lab/up.sh builds a server and two tills. The part for till-2 was copied from the one for till-1,
+# and its last line, 24, still names till-1. So eth0 of till-2 stays off.
+#
+# A check builds the file's network once more, in network and mount namespaces of its own, so that it never touches the learner's.
+# The hosts of this chapter are namespaces that are made on the host box, as a learner makes them. box has a /run of its own,
+# so its namespaces are there and nowhere else. They go with box, also when the learner has made more.
+version: 1
+name: ns-wrong-line
+title: One wrong line
+description: A file of commands that builds three hosts. One line leaves a host off the network.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  # The shared format gives every host a cable. In this chapter box makes its own, so this one goes. down.sh takes no notice.
+  no-cable:
+    description: takes eth0 away, so that box has only what is made on it
+    start: 'ip link del eth0'
+    stop: 'true'
+    check: '! ip link show dev eth0 >/dev/null 2>&1'
+  built:
+    description: builds the network with the files of the lesson
+    start: 'sh /lab/up.sh'
+    stop: 'sh /lab/down.sh'
+    check: 'ip netns exec server ping -c 1 -W 1 10.7.4.30'
+
+networks:
+  cable: {subnet: 10.255.0.0/30, description: "goes when the services start"}
+
+hosts:
+  box:
+    description: the host that the file builds the network on
+    networks: {cable: 10.255.0.1}
+    private_dirs: [/lab]
+    files:
+      /lab/up.sh:
+        content: |
+          # The network shop is a switch
+          ip link add br-shop type bridge
+          ip link set br-shop up
+          # The host server
+          ip netns add server
+          ip -n server link set lo up
+          ip link add v-server-0 type veth peer name eth0 netns server
+          ip link set v-server-0 master br-shop up
+          ip -n server addr add 10.7.4.10/24 dev eth0
+          ip -n server link set eth0 up
+          # The host till-1
+          ip netns add till-1
+          ip -n till-1 link set lo up
+          ip link add v-till-1-0 type veth peer name eth0 netns till-1
+          ip link set v-till-1-0 master br-shop up
+          ip -n till-1 addr add 10.7.4.20/24 dev eth0
+          ip -n till-1 link set eth0 up
+          # The host till-2
+          ip netns add till-2
+          ip -n till-2 link set lo up
+          ip link add v-till-2-0 type veth peer name eth0 netns till-2
+          ip link set v-till-2-0 master br-shop up
+          ip -n till-2 addr add 10.7.4.30/24 dev eth0
+          ip -n till-2 link set eth0 up
+      /lab/down.sh:
+        content: |
+          ip link del v-till-2-0
+          ip netns del till-2
+          ip link del v-till-1-0
+          ip netns del till-1
+          ip link del v-server-0
+          ip netns del server
+          ip link del br-shop
+    services: [no-cable, built]
+
+faults:
+  one-wrong-line:
+    description: line 24 of /lab/up.sh names till-1 in place of till-2, and the network was built with it
+    apply:
+      - {host: box, run: "sed -i 24s/till-2/till-1/ /lab/up.sh && sh /lab/down.sh && sh /lab/up.sh"}
+    revert:
+      - {host: box, run: "sed -i 24s/till-1/till-2/ /lab/up.sh && sh /lab/down.sh && sh /lab/up.sh"}
+
+checks:
+  all-hosts-reply:
+    description: in the network that is up, the server reaches both tills, and till-1 reaches till-2 (prints those that get no reply)
+    host: box
+    run: >-
+      for a in server=10.7.4.20 server=10.7.4.30 till-1=10.7.4.30; do ip -n ${a%=*} neigh flush all; ip netns exec ${a%=*} ping -c 1 -W $((2 *
+      LAB_TIMEOUT_SCALE)) ${a#*=} >/dev/null 2>&1 || echo $a; done
+    timeout: 20
+    expect: {stdout: ""}
+  file-is-right:
+    description: a network that /lab/up.sh builds from nothing, in namespaces of its own, works in the same way (prints those that get no reply)
+    host: box
+    run: >-
+      unshare --net --mount sh -c 'mount -t tmpfs tmpfs /run && sh /lab/up.sh >/dev/null 2>&1; for a in server=10.7.4.20 server=10.7.4.30
+      till-1=10.7.4.30; do ip netns exec ${a%=*} ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) ${a#*=} >/dev/null 2>&1 || echo $a; done'
+    timeout: 30
+    expect: {stdout: ""}
+  file-has-its-mistake:
+    description: used to choose a hint - the file is as at first, with its one wrong line
+    host: box
+    run: md5sum < /lab/up.sh
+    expect: {contains: "20740353c5c4fe4cb5a6df47bb2acdfa"}

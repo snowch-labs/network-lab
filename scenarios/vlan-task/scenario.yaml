@@ -1,0 +1,308 @@
+# The chapter 23 task: an office with one switch and a router becomes three VLANs. The desk is done; the phone and the guest
+# are still in VLAN 1, and the router knows only VLAN 10.
+#
+#   desk   10.23.10.10  eth0 ┐
+#   phone  10.23.20.10  eth1 ┤ switch eth3 ---- eth0 r1   10.23.10.1, 10.23.20.1, 10.23.30.1
+#   guest  10.23.30.10  eth2 ┘
+version: 1
+name: vlan-task
+title: An office with three VLANs
+description: Three hosts, a switch and a router with one cable. One of three VLANs is there.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plugged-in:
+    description: >-
+      a host with one cable, to a switch. Every cable is a network of its own in this file, so eth0 gets the
+      host's real address here, and router, if it is not none, is its default gateway. mac is the last number of an easy
+      hardware address; none keeps the one it has
+    vars:
+      address: {default: 10.0.1.10/24}
+      router: {default: none}
+      mac: {default: none}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      [ {{mac}} = none ] || ip link set eth0 address 02:00:00:00:00:{{mac}}
+      ip addr flush dev eth0 && ip addr add {{address}} dev eth0 || exit 1
+      [ {{router}} = none ] || ip route replace default via {{router}}
+    stop: 'ip addr flush dev eth0'
+    check: 'ip addr show dev eth0 | grep -q "inet {{address}} "'
+  switch:
+    description: >-
+      makes a host a switch with VLANs - a bridge that looks at the VLAN of each frame. ports are those of the hosts, as
+      eth0/10 for the port eth0 in VLAN 10. tagged are the VLANs that the port trunk carries with their number in the frame.
+      A port has no VLAN of its own at first (Linux would give each one VLAN 1), so each command that the lesson shows does
+      all that there is to do. The switch counts the traffic of each VLAN, for the question of the task
+    vars:
+      name: {default: br0}
+      ports: {default: [eth0/10, eth1/20]}
+      trunk: {default: none}
+      tagged: {default: [none]}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip link show dev {{name}} >/dev/null 2>&1 || ip link add {{name}} type bridge forward_delay 200 mcast_snooping 0 vlan_filtering 1 vlan_default_pvid 0 vlan_stats_enabled 1 vlan_stats_per_port 1
+      ip link set {{name}} up
+      for p in {{ports}}; do ip addr flush dev ${p%/*} && ip link set ${p%/*} master {{name}} && bridge vlan add dev ${p%/*} vid ${p#*/} pvid untagged || exit 1; done
+      [ {{trunk}} = none ] || { ip addr flush dev {{trunk}} && ip link set {{trunk}} master {{name}} || exit 1; }
+      for v in {{tagged}}; do [ $v = none ] || bridge vlan add dev {{trunk}} vid $v || exit 1; done
+    stop: 'ip link del {{name}}'
+    check: |-
+      for p in {{ports}} {{trunk}}; do [ $p = none ] || bridge link show dev ${p%/*} | grep -q "master {{name}} state forwarding" || exit 1; done
+  router-on-one-cable:
+    description: >-
+      gives a router one interface for each VLAN on its one cable, eth0. vlans has VLAN/ADDRESS, as 10/10.0.1.1. eth0 itself
+      has no address
+    vars:
+      vlans: {default: [10/10.0.1.1]}
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+      ip addr flush dev eth0 || exit 1
+      for v in {{vlans}}; do ip link add link eth0 name eth0.${v%/*} type vlan id ${v%/*} && ip addr add ${v#*/}/24 dev eth0.${v%/*} &&
+      ip link set eth0.${v%/*} up || exit 1; done
+    stop: 'for v in {{vlans}}; do ip link del eth0.${v%/*}; done'
+    check: 'for v in {{vlans}}; do ip addr show dev eth0.${v%/*} up | grep -q "inet ${v#*/}/24 " || exit 1; done'
+
+# Every cable is a network of its own, because the switch is a host here. These addresses go when the services start.
+networks:
+  cable-1: {subnet: 10.255.0.0/30, description: "from the desk to eth0"}
+  cable-2: {subnet: 10.255.1.0/30, description: "from the phone to eth1"}
+  cable-3: {subnet: 10.255.2.0/30, description: "from the guest to eth2"}
+  cable-4: {subnet: 10.255.3.0/30, description: "from the router to eth3"}
+
+hosts:
+  desk:
+    description: should be in VLAN 10, and is
+    networks: {cable-1: 10.255.0.1}
+    services: [{name: plugged-in, vars: {address: 10.23.10.10/24, router: 10.23.10.1}}]
+  phone:
+    description: should be in VLAN 20
+    networks: {cable-2: 10.255.1.1}
+    services: [{name: plugged-in, vars: {address: 10.23.20.10/24, router: 10.23.20.1}}]
+  guest:
+    description: should be in VLAN 30
+    networks: {cable-3: 10.255.2.1}
+    services: [{name: plugged-in, vars: {address: 10.23.30.10/24, router: 10.23.30.1}}]
+  r1:
+    description: the router of the office
+    networks: {cable-4: 10.255.3.1}
+    forwarding: true
+    services: [{name: router-on-one-cable, vars: {vlans: [10/10.23.10.1, 20/10.23.20.1, 30/10.23.30.1]}}]
+  switch:
+    description: joins the four cables
+    networks: {cable-1: 10.255.0.2, cable-2: 10.255.1.2, cable-3: 10.255.2.2, cable-4: 10.255.3.2}
+    services: [{name: switch, vars: {name: br0, ports: [eth0/10, eth1/20, eth2/30], trunk: eth3, tagged: ["10", "20", "30"]}}]
+
+faults:
+  only-the-desk-is-done:
+    description: the phone and the guest are in VLAN 1, and VLANs 20 and 30 are neither on the router's port nor on the router
+    apply:
+      - {host: switch, run: "for p in eth1/20 eth2/30; do bridge vlan del dev ${p%/*} vid ${p#*/} && bridge vlan add dev ${p%/*} vid 1 pvid untagged && bridge vlan del dev eth3 vid ${p#*/} || exit 1; done"}
+      - {host: r1, run: "ip link del eth0.20 && ip link del eth0.30"}
+    revert:
+      - {host: switch, run: "for p in eth1/20 eth2/30; do bridge vlan del dev ${p%/*} vid 1 && bridge vlan add dev ${p%/*} vid ${p#*/} pvid untagged && bridge vlan add dev eth3 vid ${p#*/} || exit 1; done"}
+      - {host: r1, run: "for v in 20 30; do ip link add link eth0 name eth0.$v type vlan id $v && ip addr add 10.23.$v.1/24 dev eth0.$v && ip link set eth0.$v up || exit 1; done"}
+
+checks:
+  desk-reaches-phone:
+    description: the desk gets a reply from the phone
+    host: desk
+    run: ip neigh flush dev eth0; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.23.20.10
+    expect: {regex: "1 (packets )?received"}
+  desk-reaches-guest:
+    description: the desk gets a reply from the guest
+    host: desk
+    run: ip neigh flush dev eth0; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.23.30.10
+    expect: {regex: "1 (packets )?received"}
+  phone-reaches-guest:
+    description: the phone gets a reply from the guest
+    host: phone
+    run: ip neigh flush dev eth0; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.23.30.10
+    expect: {regex: "1 (packets )?received"}
+  phone-reaches-desk:
+    description: the phone gets a reply from the desk
+    host: phone
+    run: ip neigh flush dev eth0; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.23.10.10
+    expect: {regex: "1 (packets )?received"}
+  guest-reaches-desk:
+    description: the guest gets a reply from the desk
+    host: guest
+    run: ip neigh flush dev eth0; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.23.10.10
+    expect: {regex: "1 (packets )?received"}
+  phone-port-only-in-20:
+    description: eth1, the port of the phone, is in VLAN 20 as the port of a host, and in no other (prints the ports that differ)
+    host: switch
+    run: for p in eth1=20; do [ "$(bridge vlan show dev ${p%=*} | sed "1d; s/^${p%=*}//" | tr -d ' \n')" = "${p#*=}PVIDEgressUntagged" ] || echo ${p%=*}; done
+    expect: {stdout: ""}
+  phone-port-has-20:
+    description: used to choose a hint - VLAN 20 is one of those of eth1
+    host: switch
+    run: echo $(bridge vlan show dev eth1 | sed 1d)
+    expect: {regex: " 20( |$)"}
+  phone-port-is-for-a-host:
+    description: used to choose a hint - eth1 has VLAN 20 with pvid and untagged
+    host: switch
+    run: echo $(bridge vlan show dev eth1 | sed 1d)
+    expect: {regex: " 20 PVID Egress Untagged"}
+  router-port-has-20:
+    description: used to choose a hint - VLAN 20 is one of those of eth3, the port of the router
+    host: switch
+    run: echo $(bridge vlan show dev eth3 | sed 1d)
+    expect: {regex: " 20( |$)"}
+  router-port-tags-20:
+    description: used to choose a hint - eth3, the port of the router, has VLAN 20 with a tag
+    host: switch
+    run: echo $(bridge vlan show dev eth3 | sed 1d)
+    expect: {regex: " 20( [0-9]|$)"}
+  r1-has-vlan-20:
+    description: used to choose a hint - r1 has an interface for VLAN 20 on eth0
+    host: r1
+    run: |-
+      ip -d -o link show type vlan | grep -E '@eth0: .* id 20 '
+    expect: {status: 0}
+  r1-name-20-is-taken:
+    description: used to choose a hint - r1 has an interface with the name eth0.20
+    host: r1
+    run: |-
+      ip link show dev eth0.20
+    expect: {status: 0}
+  r1-vlan-20-has-address:
+    description: the interface for VLAN 20 on r1 has 10.23.20.1/24
+    host: r1
+    run: |-
+      I=$(ip -d -o link show type vlan | sed -n 's/^[0-9]*: \([^@]*\)@eth0: .* id 20 .*/\1/p'); ip -4 -o addr show dev $I
+    expect: {contains: "inet 10.23.20.1/24 "}
+  r1-vlan-20-has-no-24:
+    description: used to choose a hint - the interface for VLAN 20 has 10.23.20.1, but /32
+    host: r1
+    run: |-
+      I=$(ip -d -o link show type vlan | sed -n 's/^[0-9]*: \([^@]*\)@eth0: .* id 20 .*/\1/p'); ip -4 -o addr show dev $I
+    expect: {contains: "inet 10.23.20.1/32 "}
+  r1-address-20-elsewhere:
+    description: used to choose a hint - 10.23.20.1 is on another interface of r1
+    host: r1
+    run: |-
+      I=$(ip -d -o link show type vlan | sed -n 's/^[0-9]*: \([^@]*\)@eth0: .* id 20 .*/\1/p'); ip -4 -o addr | grep ' 10.23.20\.1/' | grep -v "^[0-9]*: ${I:-none} "
+    expect: {status: 0}
+  r1-has-phone-address:
+    description: used to choose a hint - r1 itself has 10.23.20.10, the address of the phone
+    host: r1
+    run: |-
+      ip -4 -o addr | grep ' 10.23.20\.10/'
+    expect: {status: 0}
+  r1-vlan-20-is-on:
+    description: used to choose a hint - the interface for VLAN 20 is on
+    host: r1
+    run: |-
+      I=$(ip -d -o link show type vlan | sed -n 's/^[0-9]*: \([^@]*\)@eth0: .* id 20 .*/\1/p'); ip link show dev $I
+    expect: {regex: "[<,]UP[,>]"}
+  guest-port-only-in-30:
+    description: eth2, the port of the guest, is in VLAN 30 as the port of a host, and in no other (prints the ports that differ)
+    host: switch
+    run: for p in eth2=30; do [ "$(bridge vlan show dev ${p%=*} | sed "1d; s/^${p%=*}//" | tr -d ' \n')" = "${p#*=}PVIDEgressUntagged" ] || echo ${p%=*}; done
+    expect: {stdout: ""}
+  guest-port-has-30:
+    description: used to choose a hint - VLAN 30 is one of those of eth2
+    host: switch
+    run: echo $(bridge vlan show dev eth2 | sed 1d)
+    expect: {regex: " 30( |$)"}
+  guest-port-is-for-a-host:
+    description: used to choose a hint - eth2 has VLAN 30 with pvid and untagged
+    host: switch
+    run: echo $(bridge vlan show dev eth2 | sed 1d)
+    expect: {regex: " 30 PVID Egress Untagged"}
+  router-port-has-30:
+    description: used to choose a hint - VLAN 30 is one of those of eth3, the port of the router
+    host: switch
+    run: echo $(bridge vlan show dev eth3 | sed 1d)
+    expect: {regex: " 30( |$)"}
+  router-port-tags-30:
+    description: used to choose a hint - eth3, the port of the router, has VLAN 30 with a tag
+    host: switch
+    run: echo $(bridge vlan show dev eth3 | sed 1d)
+    expect: {regex: " 30( [0-9]|$)"}
+  r1-has-vlan-30:
+    description: used to choose a hint - r1 has an interface for VLAN 30 on eth0
+    host: r1
+    run: |-
+      ip -d -o link show type vlan | grep -E '@eth0: .* id 30 '
+    expect: {status: 0}
+  r1-name-30-is-taken:
+    description: used to choose a hint - r1 has an interface with the name eth0.30
+    host: r1
+    run: |-
+      ip link show dev eth0.30
+    expect: {status: 0}
+  r1-vlan-30-has-address:
+    description: the interface for VLAN 30 on r1 has 10.23.30.1/24
+    host: r1
+    run: |-
+      I=$(ip -d -o link show type vlan | sed -n 's/^[0-9]*: \([^@]*\)@eth0: .* id 30 .*/\1/p'); ip -4 -o addr show dev $I
+    expect: {contains: "inet 10.23.30.1/24 "}
+  r1-vlan-30-has-no-24:
+    description: used to choose a hint - the interface for VLAN 30 has 10.23.30.1, but /32
+    host: r1
+    run: |-
+      I=$(ip -d -o link show type vlan | sed -n 's/^[0-9]*: \([^@]*\)@eth0: .* id 30 .*/\1/p'); ip -4 -o addr show dev $I
+    expect: {contains: "inet 10.23.30.1/32 "}
+  r1-address-30-elsewhere:
+    description: used to choose a hint - 10.23.30.1 is on another interface of r1
+    host: r1
+    run: |-
+      I=$(ip -d -o link show type vlan | sed -n 's/^[0-9]*: \([^@]*\)@eth0: .* id 30 .*/\1/p'); ip -4 -o addr | grep ' 10.23.30\.1/' | grep -v "^[0-9]*: ${I:-none} "
+    expect: {status: 0}
+  r1-has-guest-address:
+    description: used to choose a hint - r1 itself has 10.23.30.10, the address of the guest
+    host: r1
+    run: |-
+      ip -4 -o addr | grep ' 10.23.30\.10/'
+    expect: {status: 0}
+  r1-vlan-30-is-on:
+    description: used to choose a hint - the interface for VLAN 30 is on
+    host: r1
+    run: |-
+      I=$(ip -d -o link show type vlan | sed -n 's/^[0-9]*: \([^@]*\)@eth0: .* id 30 .*/\1/p'); ip link show dev $I
+    expect: {regex: "[<,]UP[,>]"}
+  desk-port-unchanged:
+    description: eth0, the port of the desk, is in VLAN 10, and in no other (prints the ports that differ)
+    host: switch
+    run: for p in eth0=10; do [ "$(bridge vlan show dev ${p%=*} | sed "1d; s/^${p%=*}//" | tr -d ' \n')" = "${p#*=}PVIDEgressUntagged" ] || echo ${p%=*}; done
+    expect: {stdout: ""}
+  router-port-tags-10:
+    description: used to choose a hint - eth3, the port of the router, has VLAN 10 with a tag, as at first
+    host: switch
+    run: echo $(bridge vlan show dev eth3 | sed 1d)
+    expect: {regex: " 10( [0-9]|$)"}
+  ports-on-switch:
+    description: every port is on the switch, and passes frames (prints those that do not). A port that was just turned on needs four seconds, so this waits for up to 6
+    host: switch
+    run: >-
+      for i in 1 2 3 4 5 6; do bad=$(for p in eth0 eth1 eth2 eth3; do bridge link show dev $p 2>/dev/null | grep -q " master br0 state forwarding" || echo $p; done);
+      [ -z "$bad" ] && break; sleep 1; done; echo $bad
+    timeout: 20
+    expect: {stdout: ""}
+  switch-looks-at-vlans:
+    description: the switch looks at the VLAN of each frame, as at first
+    host: switch
+    run: cat /sys/class/net/br0/bridge/vlan_filtering
+    expect: {stdout: "1"}
+  desk-address-unchanged:
+    description: desk still has 10.23.10.10/24 on eth0, and nothing else, and its router
+    host: desk
+    run: echo $(ip -4 -o addr show dev eth0 up | awk '{print $4}') $(ip route show default)
+    expect: {stdout: "10.23.10.10/24 default via 10.23.10.1 dev eth0"}
+  phone-address-unchanged:
+    description: phone still has 10.23.20.10/24 on eth0, and nothing else, and its router
+    host: phone
+    run: echo $(ip -4 -o addr show dev eth0 up | awk '{print $4}') $(ip route show default)
+    expect: {stdout: "10.23.20.10/24 default via 10.23.20.1 dev eth0"}
+  guest-address-unchanged:
+    description: guest still has 10.23.30.10/24 on eth0, and nothing else, and its router
+    host: guest
+    run: echo $(ip -4 -o addr show dev eth0 up | awk '{print $4}') $(ip route show default)
+    expect: {stdout: "10.23.30.10/24 default via 10.23.30.1 dev eth0"}
+  r1-has-vlan-10-as-before:
+    description: used to choose a hint - r1 has 10.23.10.1/24 in VLAN 10, as at first
+    host: r1
+    run: |-
+      ip -4 -o addr show dev eth0.10 up
+    expect: {contains: "inet 10.23.10.1/24 "}

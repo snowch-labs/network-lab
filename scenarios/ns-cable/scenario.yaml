@@ -1,0 +1,34 @@
+# The example of lesson 22.2: box has made a pair of cable ends, red and blue, and has moved blue into the namespace web.
+#
+# The ends have the numbers 10 and 11, which nothing else on box or in web has. Then the number after the @ of one end is easy to
+# find at the front of the line of the other.
+# The hosts of this chapter are namespaces that are made on the host box, as a learner makes them. box has a /run of its own,
+# so its namespaces are there and nowhere else. They go with box, also when the learner has made more.
+version: 1
+name: ns-cable
+title: The two ends of a cable
+description: A pair of cable ends. One is on box, and the other in a namespace.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  cable:
+    description: makes the namespace web, and the cable red to blue, and moves blue into web
+    start: 'ip netns add web && ip link add red index 10 type veth peer name blue index 11 && ip link set blue netns web'
+    stop: 'ip link del red; ip netns del web'
+    check: 'ip -n web link show dev blue'
+
+networks:
+  office: {subnet: 10.0.1.0/24, description: "the network of box"}
+
+hosts:
+  box:
+    description: the host that the cable and the namespace are made on
+    networks: {office: 10.0.1.10}
+    services: [cable]
+
+checks:
+  box-reaches-itself:
+    description: box gets a reply from 127.0.0.1
+    host: box
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 127.0.0.1
+    expect: {regex: "1 (packets )?received"}
