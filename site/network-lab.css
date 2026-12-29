@@ -47,7 +47,7 @@
 /* An output that the lesson explains is shown whole, and a command to fill in wraps on a phone. */
 .output-fixed{max-height:none}
 /* All of a long output, where the line that counts is near its end. */
-.output.output-whole{max-height:none}
+.output-whole{max-height:none}
 .code-form{white-space:pre-wrap;overflow-wrap:anywhere}
 .out-look{display:block;width:max-content;min-width:100%;padding:0 .4rem;margin:0 -.4rem;border-left:4px solid var(--accent);background:var(--good-bg);font-weight:700}
 .out-mark{background:var(--good-bg);color:inherit;font-weight:700;outline:2px solid var(--accent)}

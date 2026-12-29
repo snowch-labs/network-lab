@@ -16,7 +16,6 @@ mountLesson({
     network: ['dns-moved', 'the network of the example', 'moved'], hosts: ['pc', 'resolver', 'shop', 'old', 'new'], host: 'pc',
     command: 'dig www.shop.test',
     ran: /\nwww\.shop\.test\.\s+\d+\s+IN\s+A\s+10\.0\.1\.80\n[^]*\n;; SERVER: 10\.0\.1\.53#53/,
-    wide: true,
     chips: ['dig www.shop.test', 'dig @10.0.1.20 www.shop.test', 'pkill unbound', 'unbound'],
   },
   fix: {

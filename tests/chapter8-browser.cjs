@@ -18,7 +18,7 @@ const SHOTS = process.env.SHOTS || '.work/shots', PORT = 8168, BASE = `http://12
 const FILE = '/etc/dnsmasq.d/office.conf', ZONE = '/etc/unbound/names.zone', LEASE = /\nDHCPACK of 10\.[\d.]+\.1\d\d from 10\.[\d.]+\.[12]\nbound to /;
 const www = (seconds, address) => new RegExp(`\\nwww\\.shop\\.test\\.\\s+${seconds}\\s+IN\\s+A\\s+${address.replace(/\./g, '\\.')}\\n`);
 const LESSONS = {
-  '8-1': {id: 'dhcp-dns-1', wrongGuess: 'A', right: 'B', run: /\nDHCPDISCOVER on eth0 to 255\.255\.255\.255 port 67 [^]*\nDHCPACK of 10\.0\.1\.100 from 10\.0\.1\.2\n/, again: true, shows: 'bound to',
+  '8-1': {id: 'dhcp-dns-1', wrongGuess: 'A', right: 'B', run: /\nDHCPDISCOVER on eth0 to 255\.255\.255\.255 port 67 [^]*\nDHCPACK of 10\.0\.1\.100 from 10\.0\.1\.2\n/, again: true, shows: '255\\.255\\.255\\.255',
     tryIt: [['pc', 'ip addr show dev eth0', /dynamic eth0\n +valid_lft 3\d{3}sec/], ['pc', 'dhclient -r eth0'], ['pc', 'dhclient -v eth0', LEASE]],
     look: [['pc-2', 'dhclient -v eth0', /No DHCPOFFERS received\./], ['r1', 'pgrep -a dnsmasq', /\d+ dnsmasq/], ['pc-2', 'dhclient -r eth0']],
     untouched: /which other host is on net2/, wrong: [['r2', 'dnsmasq']], wrongHint: /runs now, but pc-2 has no address yet/,
@@ -28,17 +28,17 @@ const LESSONS = {
     look: [['pc-1', 'ip route', /default via 10\.7\.1\.2 /], ['server', `cat ${FILE}`, /option:router,10\.7\.1\.2\n/], ['pc-1', 'ping -c 1 -W 2 10.7.3.10', /0 received/]],
     untouched: /look at the line with router in its file/, wrong: [['server', `sed -i s/10.7.1.2/10.7.1.1/ ${FILE}`]], wrongHint: /program still has the old settings/,
     fix: [['server', 'pkill dnsmasq'], ['server', 'dnsmasq'], ...['pc-1', 'pc-2'].flatMap(pc => [[pc, 'dhclient -r eth0'], [pc, 'dhclient -v eth0', LEASE], [pc, 'ping -c 1 10.7.3.10', /1 received/]])]},
-  '8-3': {id: 'dhcp-dns-3', wrongGuess: 'B', right: 'C', run: www(300, '10.0.3.10'), again: true, shows: ';; SERVER',
+  '8-3': {id: 'dhcp-dns-3', wrongGuess: 'B', right: 'C', run: www(300, '10.0.3.10'), again: true, shows: '10\\.0\\.1\\.2#53',
     tryIt: [['pc', 'ping -c 1 www.shop.test', /PING www\.shop\.test \(10\.0\.3\.10\)/], ['pc', 'dig nosuch.shop.test', /status: NXDOMAIN/], ['server', `cat ${FILE}`, /host-record=mail\.shop\.test/]],
     look: [['pc-1', 'ping -c 1 www.shop.test', /Temporary failure in name resolution/], ['pc-1', 'cat /etc/resolv.conf', /nameserver 10\.7\.1\.1\n/], ['pc-2', 'cat /etc/resolv.conf', /nameserver 10\.7\.1\.53\n/]],
     untouched: /Whose address does pc-1 have/, wrong: [['pc-1', 'echo 10.7.1.53 > /etc/resolv.conf']], wrongHint: /no line that Linux understands/,
     fix: [['pc-1', 'echo nameserver 10.7.1.53 > /etc/resolv.conf'], ['pc-1', 'ping -c 1 www.shop.test', /1 received/]]},
-  '8-4': {id: 'dhcp-dns-4', wrongGuess: 'A', right: 'B', run: /\nshop\.test\.\s+3600\s+IN\s+NS\s+ns\.shop\.test\.\n/, again: true, shows: 'ns.shop.test.\t\t3600',
+  '8-4': {id: 'dhcp-dns-4', wrongGuess: 'A', right: 'B', run: /\nshop\.test\.\s+3600\s+IN\s+NS\s+ns\.shop\.test\.\n/, again: true, shows: 'ns\\.shop\\.test\\.(?=\\n)',
     tryIt: [['pc', 'dig @10.0.1.20 www.shop.test', /flags: qr aa rd;/], ['pc', 'dig +trace www.shop.test', www(300, '10.0.3.10')], ['top', `cat ${ZONE}`, /ns\.shop\.test\. +3600 +IN A +10\.0\.1\.20/]],
     look: [['pc', 'dig www.shop.test', /status: SERVFAIL/], ['pc', 'dig @10.7.1.5 www.shop.test', /ns\.shop\.test\.\s+3600\s+IN\s+A\s+10\.7\.1\.21\n/]],
     untouched: /read the additional section/, wrong: [['top', `sed -i s/10.7.1.21/10.7.1.20/ ${ZONE}`]], wrongHint: /program still has the old one/,
     fix: [['top', 'pkill unbound'], ['top', 'unbound'], ['pc', 'dig @10.7.1.5 www.shop.test', /10\.7\.1\.20\n/]]},
-  '8-5': {id: 'dhcp-dns-5', wrongGuess: 'A', right: 'B', run: www('8\\d{4}', '10.0.1.80'), putBack: true, shows: ';; SERVER',
+  '8-5': {id: 'dhcp-dns-5', wrongGuess: 'A', right: 'B', run: www('8\\d{4}', '10.0.1.80'), putBack: true, shows: '10\\.0\\.1\\.80',
     tryIt: [['pc', 'dig www.shop.test', www('86[0-3]\\d\\d', '10.0.1.80')], ['pc', 'dig @10.0.1.20 www.shop.test', www(86400, '10.0.1.90')], ['resolver', 'pkill unbound'], ['resolver', 'unbound'], ['pc', 'dig www.shop.test', www(86400, '10.0.1.90')]],
     look: [['pc-2', 'dig www.shop.test', www('8\\d{4}', '10.7.1.80')], ['pc-1', 'dig www.shop.test', www('8\\d{4}', '10.7.1.90')], ['dns-2', 'pkill unbound']],
     untouched: /which host has this address/, wrong: [['pc-2', 'echo nameserver 10.7.1.53 > /etc/resolv.conf']], wrongHint: /still gives the old address to every other host/,
@@ -90,11 +90,6 @@ async function lesson(context, name, label, log) {
     check(want.test(said), `${message}: ${said.slice(0, 130)}`);
   }
 
-  async function reset() {
-    await page.click('[data-reset-network]');
-    await page.waitForFunction(() => /The network was rebuilt/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: MINUTE});
-  }
-
   await page.goto(`${BASE}lessons/${name}/`);
   if (!L.task) {
     await shot('1-read');
@@ -108,13 +103,15 @@ async function lesson(context, name, label, log) {
     check(await page.locator(`.lesson-choice.is-answer input[value=${L.right}]`).count() === 1, `${L.right} is marked as the answer`);
     check(await page.locator('[data-step=read].is-missed').count() === 1, 'step 1 has a cross');
     await shot('2-run');
-    // The line that the guess is about shows without a scroll inside the output.
+    // The answer to the question shows whole, without a scroll inside the output, down or sideways.
     if (L.shows) check(await page.evaluate(want => {
-      const box = document.querySelector('[data-output]'), text = box.lastChild, at = text.data.indexOf(want), range = document.createRange();
-      range.setStart(text, 0);
-      range.setEnd(text, at + 1);
-      return at > 0 && range.getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom;
-    }, L.shows), `the output shows down to "${L.shows.replace(/\s+/g, ' ')}" without a scroll`);
+      const box = document.querySelector('[data-output]'), text = box.lastChild, found = text.data.match(new RegExp(want)), range = document.createRange();
+      if (!found) return false;
+      range.setStart(text, found.index);
+      range.setEnd(text, found.index + found[0].length);
+      const at = range.getBoundingClientRect(), room = box.getBoundingClientRect();
+      return at.bottom <= room.bottom && at.right <= room.right;
+    }, L.shows), 'the answer shows whole without a scroll inside the output');
     await fits('step 2');
     await page.click('[data-go-why]');
     check(await page.locator('[data-explain] .takeaway').isVisible(), 'step 3 explains what happened');
@@ -153,11 +150,10 @@ async function lesson(context, name, label, log) {
   await press(L.wrongHint, 'a wrong answer gets its own hint');
   await fits('the hint');
   await shot('4-hint');
-  if (L.reset) await reset();
   for (const step of L.fix) await run('#term-fix', step);
   await press(L.task ? /^Right\. Part 1 is done/ : /^Fixed\./, 'the Check passes after the fix');
   if (L.task) await word(page, check);
-  for (const step of L.after ?? []) await (step === 'reset' ? reset() : run('#term-fix', step));
+  for (const step of L.after ?? []) await run('#term-fix', step);
   check(await page.locator('[data-donebar]').isVisible(), 'the page says that it is done');
   await shot('5-fixed');
   await fits('the last step');
@@ -173,8 +169,8 @@ async function lesson(context, name, label, log) {
 async function word(page, check) {
   const RIGHT = /^Right: -x\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
-  for (const [typed, want] of [['x', /with a dash in front/], ['dig x', /with a dash in front/], ['+trace', /the way from the top/], ['-t PTR', /a shorter way/], ['ptr', /a shorter way/], ['-b', /how dig sends/], ['@10.7.1.2', /names the server that dig asks/], ['the option -x', /^Almost.*Type it alone/], ['nslookup', /reverse lookups/], ['-xyz', /reverse lookups/],
-    ['-X', RIGHT], ['"-x"', RIGHT], ['\u2018-x\u2019', RIGHT], ['\u2013x', RIGHT], ['-x.', RIGHT], ['-x addr', RIGHT], ['dig -x', RIGHT], ['dig @10.7.1.2 -x 10.7.3.10', RIGHT], ['-x', RIGHT]]) {
+  for (const [typed, want] of [['x', /with one dash in front/], ['dig x', /with one dash in front/], ['--x', /with one dash in front/], ['minus x', /with one dash in front/], ['-x or -t', /^Almost.*Type it alone/], ['+trace', /the way from the top/], ['-t PTR', /a shorter way/], ['ptr', /a shorter way/], ['-b', /how dig sends/], ['@10.7.1.2', /names the server that dig asks/], ['the option -x', /^Almost.*Type it alone/], ['nslookup', /reverse lookups/], ['-xyz', /reverse lookups/],
+    ['-X', RIGHT], ['"-x"', RIGHT], ['\u2018-x\u2019', RIGHT], ['\u2013x', RIGHT], ['\u2011x', RIGHT], ['`-x`', RIGHT], ['-x10.7.3.10', RIGHT], ['-x.', RIGHT], ['-x addr', RIGHT], ['dig -x', RIGHT], ['dig @10.7.1.2 -x 10.7.3.10', RIGHT], ['dig +short -x 10.7.3.10', RIGHT], ['-x', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');
     check(want.test(await page.locator('[data-question-feedback]').textContent()), `the option ${typed} gets its own reply`);
