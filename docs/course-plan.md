@@ -679,7 +679,7 @@ were split 9 and 7 only with `net.ipv4.fib_multipath_hash_policy` set to 1 (trie
 | 27.3 A spine loses one cable | A spine that cannot reach a rack stops announcing it, and the leaves drop that way for this rack only | A route that somebody typed still leads to the spine that has lost its cable |
 | Task | Get a fabric ready for its second spine: a wrong number, a leaf with one way, a wrong address and an old route. Then find in the manual the word that shows all the ways of a route | |
 
-### 28 and 29
+### 28. VXLAN with EVPN
 
 | Chapter | Lessons |
 |---|---|
