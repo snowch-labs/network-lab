@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 27: Spine and leaf · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=fac361c6a9b6">
+<link rel="stylesheet" href="../../shell/app-status.css?v=fac361c6a9b6">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=fac361c6a9b6">
+<link rel="stylesheet" href="../../network-lab.css?v=fac361c6a9b6">
+<script src="../../theme.js?v=fac361c6a9b6"></script>
+<script type="module" src="../../app.mjs?v=fac361c6a9b6"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 27: Spine and leaf</h1>
+<p class="lead">Join three racks of servers with five switches, and find out which way a packet takes when there are two.</p>
+<p>This chapter is optional. You need Parts 1 and 2, and chapters 17 to 19 of Part 4.</p>
+<p>All three lessons and the chapter task are online.</p>
+<ol class="lessons">
+<li data-lesson="spine-leaf-1"><a href="../../lessons/27-1/"><span class="tick" aria-hidden="true"></span><span class="n">27.1</span> <span class="what"><span class="name">Five switches for three racks</span> <span class="objective">Trace a packet from one rack to another, and count the switches.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="spine-leaf-2"><a href="../../lessons/27-2/"><span class="tick" aria-hidden="true"></span><span class="n">27.2</span> <span class="what"><span class="name">Two ways, three packets</span> <span class="objective">Trace a packet when a switch has two equally good ways.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="spine-leaf-3"><a href="../../lessons/27-3/"><span class="tick" aria-hidden="true"></span><span class="n">27.3</span> <span class="what"><span class="name">A spine loses one cable</span> <span class="objective">Look at the routes of a switch after a cable somewhere else has broken.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="spine-leaf-task"><a href="../../lessons/27-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">A second spine</span> <span class="objective">Get a fabric ready for its second spine, and find a word in the manual.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The switches run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each switch is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

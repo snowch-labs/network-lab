@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>27.1 Five switches for three racks · Chapter 27 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a8deb7216122">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a8deb7216122">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=a8deb7216122">
+<link rel="stylesheet" href="../../network-lab.css?v=a8deb7216122">
+<script src="../../theme.js?v=a8deb7216122"></script>
+<script src="../machine/libv86.js?v=a8deb7216122"></script>
+<script type="module" src="lesson.mjs?v=a8deb7216122"></script>
+<script type="module" src="../../app.mjs?v=a8deb7216122"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/spine-leaf/">Chapter 27: Spine and leaf</a> <span>Lesson 1 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="spine-leaf-1">
+<h1 aria-describedby="lesson-place">27.1 Five switches for three racks</h1>
+<div class="intro">
+<p>In a data centre, the servers stand in <strong>racks</strong>, which are tall cabinets. Each rack has a switch that joins its servers. Here these are leaf1, leaf2 and leaf3. Two more switches, spine1 and spine2, join the racks to each other. All five also route, as the routers that you know do, and they speak BGP.</p><p>The pc is in rack 1, and the server is in rack 3. The picture shows every cable. The command traces the way from one to the other.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Three racks, with a cable from each leaf to each spine</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 330" role="img" aria-label="Two spines and three leaves. Each spine has a cable to each leaf: six cables, and no others. spine1 and spine2 are AS 65100. leaf1 is AS 65001, leaf2 is AS 65002, and leaf3 is AS 65003. The pc, at 10.0.1.10, is behind leaf1. The server, at 10.0.3.10, is behind leaf3."><line class="net-wire" x1="124" y1="68" x2="58" y2="160"/><line class="net-wire" x1="124" y1="68" x2="206" y2="160"/><line class="net-wire" x1="124" y1="68" x2="354" y2="160"/><line class="net-wire" x1="288" y1="68" x2="58" y2="160"/><line class="net-wire" x1="288" y1="68" x2="206" y2="160"/><line class="net-wire" x1="288" y1="68" x2="354" y2="160"/><line class="net-wire" x1="58" y1="222" x2="58" y2="256"/><line class="net-wire" x1="354" y1="222" x2="354" y2="256"/><rect class="net-box" x="78" y="28" width="92" height="40" rx="8"/><text class="net-name" x="124" y="54" text-anchor="middle">spine1</text><text class="net-addr" x="124" y="20" text-anchor="middle">AS 65100</text><rect class="net-box" x="242" y="28" width="92" height="40" rx="8"/><text class="net-name" x="288" y="54" text-anchor="middle">spine2</text><text class="net-addr" x="288" y="20" text-anchor="middle">AS 65100</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">leaf1</text><text class="net-addr" x="58" y="218" text-anchor="middle">AS 65001</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">leaf2</text><text class="net-addr" x="206" y="218" text-anchor="middle">AS 65002</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">leaf3</text><text class="net-addr" x="354" y="218" text-anchor="middle">AS 65003</text><rect class="net-box" x="12" y="256" width="92" height="40" rx="8"/><text class="net-name" x="58" y="282" text-anchor="middle">pc</text><text class="net-addr" x="58" y="314" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="256" width="92" height="40" rx="8"/><text class="net-name" x="354" y="282" text-anchor="middle">server</text><text class="net-addr" x="354" y="314" text-anchor="middle">10.0.3.10</text></svg>
+<pre class="net-command code-form"><span class="net-on">on the pc:</span> traceroute -n -q 1 -w 1 10.0.3.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">How many switches does a packet pass on this way?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>5: leaf1, a spine, leaf2, a spine, leaf3</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>3: leaf1, a spine, leaf3</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>4: leaf1, spine1, spine2, leaf3</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The packet does not pass rack 2. Each spine has a cable to every leaf, so the spine that gets the packet sends it straight to leaf3. That makes three switches.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> leaf1 sends the packet to one of the spines. Each spine has a cable to every leaf, so this spine sends it straight to leaf3.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The packet passes only one spine. Each spine has a cable to every leaf, so the first one sends it straight to leaf3. That makes three switches.</template>
+<template data-feedback=""><strong>The answer is B.</strong> leaf1 sends the packet to one of the spines. Each spine has a cable to every leaf, so this spine sends it straight to leaf3.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">traceroute to 10.0.3.10 (10.0.3.10), 30 hops max, 60 byte packets
+ 1  10.0.1.1  2.100 ms
+ 2  10.0.11.1  1.000 ms
+ 3  10.0.13.2  1.560 ms
+ 4  10.0.3.10  2.626 ms</pre><p>Three switches, and then the server. Line 2 is spine1 or spine2. Lesson 27.2 is about which one it is.</p><p><strong>This way to join racks is called spine and leaf.</strong> The switches together are a <strong>fabric</strong>. It has two rules:</p><ol>
+<li>Each leaf has a cable to every spine.</li>
+<li>No cable joins two leaves, and none joins two spines.</li>
+</ol><p>So the way from any rack to any other is the same: up to a spine, and down to the other leaf. No rack is far away.</p><p>It is also easy to make larger. For more racks, add leaves. For more traffic between the racks, add a spine. The cables that are there stay as they are.</p><p><strong>How to read the addresses.</strong> Each cable is a network of its own. The cable between spine1 and leaf3 is 10.0.13.0/24: first the number of the spine, then that of the leaf. The spine has the address that ends in .1, and the leaf has the one that ends in .2.</p><div class="table-box"><table>
+<thead><tr><th>Interface of a leaf</th><th>Leads to</th></tr></thead>
+<tbody>
+<tr><td><code>eth0</code></td><td>the servers of its rack</td></tr>
+<tr><td><code>eth1</code></td><td>spine1</td></tr>
+<tr><td><code>eth2</code></td><td>spine2</td></tr>
+</tbody>
+</table></div><p><strong>Why BGP, inside one firm?</strong> BGP was made for networks of different owners. Large data centres use it inside as well. Here each leaf has an AS number of its own, as if it belonged to another owner. The two spines share one number. Lesson 27.3 shows what that is good for.</p><p><strong>To see which leaves a spine knows,</strong> ask it for its sessions. On spine1:</p><pre class="code-block code-form">birdc show protocols</pre><pre class="output has-output output-fixed" tabindex="0" aria-label="What the command prints">leaf1      BGP        ---        up     05:13:47.044  Established
+leaf2      BGP        ---        up     05:13:43.582  Established
+leaf3      BGP        ---        up     05:13:45.551  Established</pre><p>The page leaves out the lines above these. Each leaf has two sessions, one with each spine.</p><h3>Watch for</h3><p>When only one of two ways works, every ping still gets a reply. So nobody notices what is missing until the other way fails too. Count the sessions.</p>
+<p class="takeaway"><strong>Remember:</strong> from any rack to any other, a packet passes a leaf, one spine and a leaf.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>From the pc, trace the way to leaf2, at its address in rack 2. How many lines are there?<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.0.2.1</pre></li>
+<li>On leaf1, look at the sessions. Which switches does it know?<pre class="code-block code-form">birdc show protocols</pre></li>
+<li>On leaf1, look at the routes to the server. How many are there, and how long is each path?<pre class="code-block code-form">birdc show route for 10.0.3.10 all</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 272" role="img" aria-label="Two spines and three leaves. Each spine has a cable to each leaf: six cables, and no others. spine1 and spine2 are AS 65200. leaf1 is AS 65010, with rack 1, 10.7.1.0/24. leaf2 is AS 65020, with rack 2, 10.7.2.0/24. leaf3 is AS 65030, with rack 3, 10.7.3.0/24."><line class="net-wire" x1="124" y1="68" x2="58" y2="160"/><line class="net-wire" x1="124" y1="68" x2="206" y2="160"/><line class="net-wire" x1="124" y1="68" x2="354" y2="160"/><line class="net-wire" x1="288" y1="68" x2="58" y2="160"/><line class="net-wire" x1="288" y1="68" x2="206" y2="160"/><line class="net-wire" x1="288" y1="68" x2="354" y2="160"/><rect class="net-box" x="78" y="28" width="92" height="40" rx="8"/><text class="net-name" x="124" y="54" text-anchor="middle">spine1</text><text class="net-addr" x="124" y="20" text-anchor="middle">AS 65200</text><rect class="net-box" x="242" y="28" width="92" height="40" rx="8"/><text class="net-name" x="288" y="54" text-anchor="middle">spine2</text><text class="net-addr" x="288" y="20" text-anchor="middle">AS 65200</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">leaf1</text><text class="net-addr" x="58" y="218" text-anchor="middle">AS 65010</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">leaf2</text><text class="net-addr" x="206" y="218" text-anchor="middle">AS 65020</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">leaf3</text><text class="net-addr" x="354" y="218" text-anchor="middle">AS 65030</text><text class="net-label" x="58" y="238" text-anchor="middle">rack 1</text><text class="net-addr" x="58" y="258" text-anchor="middle">10.7.1.0/24</text><text class="net-label" x="206" y="238" text-anchor="middle">rack 2</text><text class="net-addr" x="206" y="258" text-anchor="middle">10.7.2.0/24</text><text class="net-label" x="354" y="238" text-anchor="middle">rack 3</text><text class="net-addr" x="354" y="258" text-anchor="middle">10.7.3.0/24</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> All racks reach each other. But one leaf has a session with only one of the spines. When that spine is switched off, its rack is cut off.</p><p>The plan is as in the example. The cable between spine1 and leaf3 is 10.7.13.0/24: first the spine, then the leaf. The spine ends in .1, and the leaf in .2. On each leaf, eth1 leads to spine1 and eth2 to spine2.</p><p><strong>Should work:</strong> every leaf has a session with both spines, and the addresses are those of the plan.</p>
+<ol class="step-how">
+<li>On each spine, look at the sessions. Which leaf is not <em>Established</em>, and on which spine?<pre class="code-block code-form">birdc show protocols</pre></li>
+<li>On that leaf, compare the addresses with the plan:<pre class="code-block code-form">ip addr</pre></li>
+<li>Take the wrong address away, and give the interface the right one:<pre class="code-block code-form">ip addr del ADDRESS/24 dev INTERFACE</pre><pre class="code-block code-form">ip addr add ADDRESS/24 dev INTERFACE</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 27.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/spine-leaf/">Back to Chapter 27</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"traceroute.1","anchor":"w","note":"traceroute -n -q 1 -w 1 shows the routers on the way, with one packet for each, and waits at most a second for each reply."},{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs."},{"page":"ip-address.8","anchor":"description","note":"ip addr shows, adds and takes away the addresses of a host."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/spine-leaf/">Chapter 27 lessons</a><a rel="next" href="../27-2/">27.2 Two ways, three packets</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The switches and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each switch and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
