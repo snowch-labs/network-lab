@@ -1081,8 +1081,8 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 node bench/first-network.mjs --steps ./convergence-steps.mjs 21.1 21.1-fix 21.1-more
 ```
 
-- **Every section of the steps file gave what it expects,** three at a time: STEPS sections. They have the outputs, each fix, wrong answers that a hint names, other right answers, and the commands of each example on the network to fix, which do not mend it.
-- **How many pings are lost,** in guests at full speed with two others beside them: MEASURED
+- **Every section of the steps file gave what it expects,** three at a time: 18 sections. They have the outputs, each fix, wrong answers that a hint names, other right answers, and the commands of each example on the network to fix, which do not mend it.
+- **How many pings are lost,** in guests at full speed with two others beside them: 9 and 11 of 500 in 21.1; 61, 67 and 73 of 150 in 21.2, and 72 and 89 in an earlier run; 4 and 5 of 150 in 21.3; 30 and 34 of 100 in 21.4. With 90 seconds, all pings after the third second were lost.
 - **At a quarter of the speed** (Chromium's own CPU throttling, rate 4): 10 and 11 of 500 in 21.1, before the two ends went off one after the other; 79, 69 and 82 of 150 in 21.2; 5, 6 and 5 of 150 in 21.3.
 - **The shortest interval of BFD.** At a quarter of the speed, with birdc and traceroute running beside it, sessions with 200 and with 300 milliseconds stayed up from start to end. With 100 and with 50 milliseconds they went down and came up again.
 - **Two neighbours use the shorter hold time:** with 9 on one side and 90 on the other, BIRD says 9 on both.
