@@ -107,7 +107,7 @@ export const sections = {
   "both ways to begin": [
     // Going on from step to step, with the answers of the page, and building the start of a step from nothing give the same network.
     ["cat > /tmp/state <<'E'\nfor h in web1 web2 web3 router visitors; do echo == $h; on $h \"ip -4 -o addr show | awk '{print \\$2, \\$4}' | sort; ip -o link show dev eth0 | grep -o ',UP'; ip route; pgrep -c bird; sysctl net.ipv4.fib_multipath_hash_policy net.ipv4.neigh.eth0.base_reachable_time_ms; cat /etc/bird/ways.conf 2>/dev/null\"; done\nE\ntrue"],
-    cmd("web1", `ip addr add ${A}/24 dev eth0`, "bird"), sh("begin-2"), ["sh /tmp/state > /tmp/2a"], cmd("web2", `ip addr add ${A}/24 dev eth0`, "arping -U -c 3 -I eth0 10.9.1.100"),
+    cmd("web1", `ip addr add ${A}/24 dev eth0`), sh("begin-2"), ["sh /tmp/state > /tmp/2a"], cmd("web1", "bird"), cmd("web2", `ip addr add ${A}/24 dev eth0`, "arping -U -c 3 -I eth0 10.9.1.100"),
     sh("begin-3"), ["sh /tmp/state > /tmp/3a"], cmd("web1", `ip addr add ${A}/32 dev lo`, "bird"), cmd("web2", `ip addr del ${A}/24 dev eth0`, `ip addr add ${A}/32 dev lo`, "bird"), cmd("web3", `ip addr add ${A}/32 dev lo`, "bird"),
     ["on router 'sed -i s/off/on/ /etc/bird/ways.conf; birdc configure'"], check(3), ["sh /tmp/state > /tmp/4a"], ["on web1 ip link set eth0 down"], check(4, off("web1-eth0-on")), ["on router sysctl -w net.ipv4.fib_multipath_hash_policy=1"], sh("begin-5"), ["sh /tmp/state > /tmp/5a"],
     ...[[2, UP2], [3, UP3], [4, UP4], [5, UP5]].flatMap(([n, faults]) => [[`lab-up three-servers ${faults.join(" ")}`, "LAB-UP three-servers"], [`sh /tmp/state > /tmp/${n}b; wc -l < /tmp/${n}b; diff /tmp/${n}a /tmp/${n}b && echo same`, /same$/]]),
