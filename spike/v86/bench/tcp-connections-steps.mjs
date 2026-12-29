@@ -69,6 +69,8 @@ export const sections = {
   "13.1-start": [
     // 24 packets show a try at port 6002, whenever tcpdump starts.
     up("tcp-nobody-listens", "moved-port"), ...[0.3, 0.7, 1.1, 1.6, 0.2, 0.9, 1.3, 0.5].map(s => [`sleep ${s}; on server tcpdump -n -c 24 tcp 2>/dev/null | grep -c "6002: Flags .S."`, /^[1-9]/]),
+    // The longest run of packets without one, in 150 packets.
+    ["on server timeout 55 tcpdump -n -c 150 tcp 2>/dev/null | awk '/6002: Flags .S.,/ {if (n > m) m = n; n = 0; next} {n++} END {print (m > 0 && m <= 22) ? \"short enough: \" m : \"too long: \" m}'", /^short enough/],
   ],
   "13.2": [
     ["stty cols 80", NONE], up("tcp-two-orders"),
@@ -103,7 +105,7 @@ export const sections = {
     up("tcp-not-closed", "never-closes"), stop("server", "snacks"), checks(but(OLD3, "kitchen-is-connected")), stop("server", "prices"), checks({"seats-answers": false, "kiosk-gets-the-price": false, "kitchen-is-connected": false}),
   ],
   "13.4": [
-    ["stty cols 80", NONE], up("tcp-reject"), on("pc", "wget -qO - 10.0.2.80", page("10.0.2.80", "refused")), on("r1", "nft list ruleset", "tcp dport 80 reject\n"),
+    ["stty cols 80", NONE], up("tcp-reject"), ["t=$(date +%s); on pc wget -qO - 10.0.2.80; echo took $(($(date +%s) - t)) seconds", /Connection refused\ntook [0-2] seconds$/], on("r1", "nft list ruleset", "tcp dport 80 reject\n"),
     [`(sleep 1; on pc wget -qO - 10.0.2.80) 2>/dev/null & on pc timeout 15 tcpdump -n -c 2`, lines("IP 10.0.1.10.PORT > 10.0.2.80.80: Flags [S], seq N, win 64240, options [mss 1460], length 0", "IP 10.0.1.1 > 10.0.1.10: ICMP 10.0.2.80 tcp port 80 unreachable, length 52")],
     nft("r1", "flush chain ip guard passing"), nft("r1", "add rule ip guard passing tcp dport 80 drop"), ["t=$(date +%s); on pc wget -qO - 10.0.2.80; echo took $(($(date +%s) - t)) seconds", /Connection timed out\n[^]*took [2-5] seconds$/],
     nft("r1", "flush chain ip guard passing"), on("pc", "wget -qO - 10.0.2.80", exactly("Welcome to the library.")), stop("web", "httpd"), on("pc", "wget -qO - 10.0.2.80", page("10.0.2.80", "refused")),
@@ -130,12 +132,12 @@ export const sections = {
   ],
   "13.5-fix": [
     up("tcp-forgotten", "silent-app"), checks(OLD5), on("r1", "sysctl net.netfilter.nf_conntrack_tcp_timeout_established", exactly("net.netfilter.nf_conntrack_tcp_timeout_established = 5")), on("phone", `cat ${APP}`, exactly("# The app reads this file when it starts.\nkeepalive=no\nidle=60")),
-    on("phone", "ss -tno", /^(?!.*keepalive).*ESTAB/s), ...everywhere(["server", "phone"], ["ss -tan", "sh -c \"echo hello > /srv/say.txt\""]), checks(OLD5),
+    on("phone", "ss -tno", /^(?!.*keepalive).*ESTAB/s), wait(6), on("server", "ss -tan", /ESTAB +0 +\d+ +10\.7\.2\.80:6001 +10\.7\.1\.10:/), ...everywhere(["server", "phone"], ["ss -tan", "sh -c \"echo hello > /srv/say.txt\""]), checks(OLD5),
     sed("phone", "keepalive=no", "keepalive=yes", APP), sed("phone", "idle=60", "idle=3", APP), checks(but(OLD5, "file-says-yes", "file-asks-in-time")), stop("phone", "app"), checks(OK5), on("phone", "ss -tno", /timer:\(keepalive,[\d.]+(?:ms|sec),0\)/), on("phone", "cat /srv/bell.txt", /\d\d:\d\d:\d\d Somebody is at the door\./),
   ],
   "13.5-more": [
     // Keepalive with the old time and with seven seconds, which is too late; four seconds; and r1 changed in place of the app.
-    up("tcp-forgotten", "silent-app"), settings("yes", 7), stop("phone", "app"), checks(but(OLD5, "file-says-yes", "app-asks")), settings("yes", 0), checks(but(OLD5, "file-says-yes", "app-asks")), settings("yes", 4), checks(but(OLD5, "file-says-yes", "app-asks", "file-asks-in-time")), stop("phone", "app"), checks(OK5),
+    up("tcp-forgotten", "silent-app"), settings("yes", 7), stop("phone", "app"), checks(but(OLD5, "file-says-yes", "app-asks")), settings("yes", 60), checks(but(OLD5, "file-says-yes", "app-asks")), settings("yes", 0), checks(but(OLD5, "file-says-yes", "app-asks")), settings("yes", 4), checks(but(OLD5, "file-says-yes", "app-asks", "file-asks-in-time")), stop("phone", "app"), checks(OK5),
   ],
   "13.5-r1": [
     up("tcp-forgotten", "silent-app"), on("r1", "sysctl -w net.netfilter.nf_conntrack_tcp_timeout_established=60", / = 60$/), stop("phone", "app"), checks(but(OLD5, "phone-hears-the-bell", "r1-forgets-after-five")),

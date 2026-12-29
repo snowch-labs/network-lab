@@ -97,7 +97,7 @@ IP 10.0.1.10.45916 &gt; 10.0.1.80.5002: Flags [.], ack 17, win 64224, length 0</
 <summary>Try it (optional)</summary>
 <p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
 <ol>
-<li>On cafe, read the recording of an order at the bar. Which bytes does the bar send, and who says that they have arrived?<pre class="code-block code-form">tcpdump -n -r /srv/bar.pcap</pre><p>At the end, a packet with <em>F</em> counts as one byte, although it has no text. The same goes for <em>S</em>.</p></li>
+<li>On cafe, read the recording of an order at the bar. Which bytes does the bar send, and who says that they have arrived?<pre class="code-block code-form">tcpdump -n -r /srv/bar.pcap</pre><p>A packet with <em>S</em> or <em>F</em> counts as one byte, although it has no text. So the last <em>ack</em> is one higher.</p></li>
 <li>On cafe, see what the kitchen has written down:<pre class="code-block code-form">cat /srv/kitchen.txt</pre></li>
 </ol>
 <div class="step-slot" data-slot="why"></div>

@@ -102,6 +102,8 @@ async function lesson(context, name, label, log) {
   }
 
   await page.goto(`${BASE}lessons/${name}/`);
+  const dead = await page.evaluate(async () => { const links = [...document.querySelectorAll('main a[href^=".."]')].map(a => a.href); const found = await Promise.all(links.map(async link => (await fetch(link)).ok)); return links.filter((_, i) => !found[i]); });
+  check(!dead.length, `every link of the page leads somewhere${dead.length ? ', but not ' + dead.join(' ') : ''}`);
   if (!L.task) {
     await shot('1-read');
     await fits('step 1');
@@ -176,9 +178,9 @@ async function lesson(context, name, label, log) {
 async function word(page, check) {
   const RIGHT = /^Right: tcp_keepalive_time\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
-  for (const [typed, want] of [['tcp_keepalive_intvl', /^Not this one.*between two questions/], ['tcp_keepalive_probes', /^Not this one.*how many questions/], ['tcp keepalive time', /^Almost.*one word/], ['keepalive_time', /^Almost.*one word/], ['tcp-keepalive-time', /^Almost/], ['I think it is tcp_keepalive_time', /^Almost/],
+  for (const [typed, want] of [['tcp_keepalive_intvl', /^Not this one.*between two questions/], ['tcp_keepalive_probes', /^Not this one.*how many questions/], ['tcp keepalive time', /^Almost.*one word/], ['keepalive_time', /^Almost.*one word/], ['tcp-keepalive-time', /^Almost/], ['tcp_keepalive_time or tcp_keepalive_intvl', /look for the word keepalive/],
     ['SO_KEEPALIVE', /for one connection/], ['tcp_keepidle', /for one connection/], ['keepalive', /^Not quite.*Three settings/], ['tcp_keepalive', /^Not quite/], ['net.netfilter.nf_conntrack_tcp_timeout_established', /a firewall that forgets/], ['net.ipv4.tcp_keepalive_intvl', /between two questions/], ['7200', /look for the word keepalive/], ['tcp_fin_timeout', /look for the word keepalive/], ['_'.repeat(80), /look for the word/],
-    ['Tcp_keepalive_time', RIGHT], ['TCP_KEEPALIVE_TIME', RIGHT], ['"tcp_keepalive_time"', RIGHT], ['\u201ctcp_keepalive_time\u201d', RIGHT], ['tcp_keepalive_time.', RIGHT], ['the setting tcp_keepalive_time', RIGHT], ['net.ipv4.tcp_keepalive_time', RIGHT], ['net.ipv4.tcp_keepalive_time = 7200', RIGHT], ['tcp_keepalive_time=60', RIGHT],
+    ['Tcp_keepalive_time', RIGHT], ['TCP_KEEPALIVE_TIME', RIGHT], ['"tcp_keepalive_time"', RIGHT], ['\u201ctcp_keepalive_time\u201d', RIGHT], ['tcp_keepalive_time.', RIGHT], ['the setting tcp_keepalive_time', RIGHT], ['net.ipv4.tcp_keepalive_time', RIGHT], ['net.ipv4.tcp_keepalive_time = 7200', RIGHT], ['tcp_keepalive_time=60', RIGHT], ['tcp_keepalive_time 7200', RIGHT], ['net.ipv4.tcp_keepalive_time: 7200', RIGHT], ['sysctl -n net.ipv4.tcp_keepalive_time', RIGHT], ['tcp_keepalive_time (integer; default: 7200; since Linux 2.2)', RIGHT], ['it is tcp_keepalive_time?', RIGHT],
     ['sysctl net.ipv4.tcp_keepalive_time', RIGHT], ['sysctl -w net.ipv4.tcp_keepalive_time=60', RIGHT], ['lab# sysctl net.ipv4.tcp_keepalive_time', RIGHT], ['/proc/sys/net/ipv4/tcp_keepalive_time', RIGHT], ['tcp_keepalive_time', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');

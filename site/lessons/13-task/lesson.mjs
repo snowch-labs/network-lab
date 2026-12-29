@@ -2,10 +2,11 @@
 import { mountTask } from '../../lesson-form.mjs';
 import { machine } from '../machine/machine.mjs';
 
-// What was typed, without quotation marks, a prompt, sysctl and its options, the folder of the kernel's settings, a value, or words around it.
-const plain = typed => typed.replace(/["'`<>\u00ab\u00bb\u2018\u2019\u201c\u201d]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-')
-  .replace(/[.;:!]$/, '').replace(/^[\w-]*# ?/, '').replace(/^(?:sudo )?(?:\S*\/)?sysctl (?:-w )?/, '').replace(/^cat /, '')
-  .replace(/^\/proc\/sys\//, '').replace(/^net[./]ipv4[./]/, '').replace(/^(?:use |set )?(?:the )?(?:setting |word |name )?(?:is )?/, '').replace(/ ?= ?\d+$/, '').trim();
+// The name counts wherever it stands in what was typed: in a command, with a value, or as copied from the manual.
+const NAME = /(?<![\w-])tcp_keepalive_time(?![\w-])/;
+// For the replies: what was typed, without a prompt, sysctl, or the folder of the kernel's settings.
+const plain = typed => typed.replace(/["'`<>«»‘’“”]/g, '').replace(/[‐-―−]/g, '-')
+  .replace(/^[\w-]*# ?/, '').replace(/^(?:sudo )?(?:\S*\/)?sysctl (?:-\w )?/, '').replace(/^\/proc\/sys\//, '').replace(/^net[./]ipv4[./]/, '').trim();
 const when = pattern => ({test: typed => pattern.test(plain(typed))});
 
 mountTask({
@@ -36,11 +37,11 @@ mountTask({
     passed: 'The ward has its result.',
   },
   question: {
-    accept: when(/^tcp_keepalive_time$/),
+    accept: {test: typed => NAME.test(typed) && !/tcp_keepalive_(?:intvl|probes)/.test(typed)},
     replies: [
       [when(/^tcp_keepalive_intvl\b/), '<p><strong>Not this one.</strong> It is the time between two questions, when the first one has had no answer.</p>'],
       [when(/^tcp_keepalive_probes\b/), '<p><strong>Not this one.</strong> It says how many questions go out before Linux gives the connection up.</p>'],
-      [when(/^(?:tcp[ -]?)?keep[ -]?alive[ _-]time$|^tcp[ _-]keep[_-]?alive[ -]?time$|\btcp_keepalive_time\b/), '<p><strong>Almost.</strong> The manual writes it as one word, with <em>tcp</em> in front and the sign <code>_</code> between the parts.</p>'],
+      [when(/^(?:tcp[ -]?)?keep[ -]?alive[ _-]time$|^tcp[ _-]keep[_-]?alive[ -]?time$/), '<p><strong>Almost.</strong> The manual writes it as one word, with <em>tcp</em> in front and the sign <code>_</code> between the parts.</p>'],
       [when(/^(?:so_keepalive|tcp_keepidle|tcp_keepcnt|tcp_keepintvl)\b/), '<p><strong>Not this one.</strong> With it a program chooses for one connection. You need the setting for the whole host.</p>'],
       [when(/^(?:tcp[ _-]?)?keep[ _-]?alive$/), '<p><strong>Not quite.</strong> Three settings begin like this. You need the one about the time before the first question.</p>'],
       [when(/nf_conntrack|^net[./]netfilter/), '<p><strong>Not this one.</strong> It is about a firewall that forgets. You need the one for TCP itself.</p>'],

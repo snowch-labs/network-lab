@@ -341,7 +341,7 @@ IP 10.0.1.80.5001 > 10.0.1.10.39272: Flags [.], ack 26, win 64215, length 0
 >    tcpdump -n -r /srv/bar.pcap
 >    ```
 >
->    At the end, a packet with *F* counts as one byte, although it has no text. The same goes for *S*.
+>    A packet with *S* or *F* counts as one byte, although it has no text. So the last *ack* is one higher.
 >
 > 2. On cafe, see what the kitchen has written down:
 >
@@ -645,7 +645,7 @@ wget -qO - 10.0.2.80
 
 Feedback after the run:
 
-- **A:** Not right. That is what *drop* does: nobody answers. *reject* stops the packet too, but r1 tells the sender. So wget knows at once.
+- **A:** Not right. That is what *drop* does: nobody answers. *reject* stops the packet too, but r1 tells the sender. So wget knows soon.
 - **B:** Right. *reject* stops the packet, and r1 tells the sender. For wget this looks as if nobody listened on web.
 - **C:** Not right. r1 has a route to web, and says something else: that this port cannot be reached. wget calls that *refused*.
 - **No guess:** Answer: B. *reject* stops the packet, and r1 tells the sender. For wget this looks as if nobody listened on web.
@@ -665,6 +665,8 @@ wget: can't connect to remote host (10.0.2.80): Connection refused
 > IP 10.0.1.1 > 10.0.1.10: ICMP 10.0.2.80 tcp port 80 unreachable, length 52
 > ```
 >
+> You may see both packets twice. The first answer can come before the pc is ready for it, and then the pc asks once more, a second later.
+>
 > The answer comes from 10.0.1.1, and that is r1. It is the ICMP message that you know from UDP (12.2).
 >
 > **Three ways to fail, and who is behind each:**
@@ -673,9 +675,9 @@ wget: can't connect to remote host (10.0.2.80): Connection refused
 > |---|---|---|
 > | `[R.]` from the host itself | refused | The host: nobody listens at this port |
 > | ICMP *port … unreachable* | refused | A firewall with *reject*. The address of the sender says on which host |
-> | Nothing, and `[S]` goes out again | timed out | A firewall with *drop*, or packets that get lost on the way, there or back |
+> | No answer at all | timed out | A firewall with *drop*, or packets that get lost on the way, there or back |
 >
-> **When to use which?** For your own people, *reject* is kinder: their programs know at once, and do not wait. *drop* tells a stranger less, but it does not hide much. Whoever looks for a fault has a harder time with it.
+> **When to use which?** For your own people, *reject* is kinder: their programs know soon, and do not wait long. *drop* tells a stranger less, but it does not hide much. Whoever looks for a fault has a harder time with it.
 >
 > **As the last rule of a list.** The policy of a list can be *accept* or *drop*, and not *reject*. So a list that should reject the rest has a rule at its end with this one word:
 >
@@ -717,7 +719,7 @@ wget: can't connect to remote host (10.0.2.80): Connection refused
 >    pkill httpd
 >    ```
 
-For the reviewer: after 1 wget prints *Connection timed out* after three seconds. After 2 it prints *Connection refused* at once, and that is web's own reset. After Try it, a second run of the example offers to put the network back.
+For the reviewer: after 1 wget prints *Connection timed out* after three seconds. After 2 it prints *Connection refused* at once, and that is web's own reset. After step 1, a second run of the example offers to put the network back. After step 2 it prints the same as at first, although now web itself refuses.
 
 ### Fix the network and check it (scenario `tcp-who-says-no`, fault `no-rule`)
 
@@ -791,7 +793,7 @@ Why this fix step is not the example: in the example a rule names the port, and 
 2. **`No route to host` is the third choice.** `reject` can send that message too, when a rule asks for it, but not by itself.
 3. **The rest of a list as a rule.** This is how most lists reject, and it needs `insert` from 10.2.
 4. **"Three ways to fail"** also answers the question of 9.3: who says *refused*?
-5. **The first packet goes out twice.** The message of r1 can come while the pc's kernel is still busy with the first packet. Then the kernel sends it once more after a second, and gives up at the second message. The text shows one pair of packets, and says nothing about it.
+5. **The first packet goes out twice.** The message of r1 can come while the pc's kernel is still busy with the first packet. Then the kernel sends it once more after a second, and gives up at the second message. The text says so below the packets.
 
 ---
 
@@ -1104,7 +1106,7 @@ Answer (shown after three wrong checks):
 > man tcp
 > ```
 
-The learner types the name. The page takes `tcp_keepalive_time`, also in capitals, in quotation marks, with `net.ipv4.` in front, with a value behind it, and in a whole command of sysctl.
+The learner types the name. The page takes `tcp_keepalive_time`, also in capitals, in quotation marks, with `net.ipv4.` in front, with a value behind it, in a whole command of sysctl, and with other words around it, unless one of its two neighbours is there too.
 
 | Typed | Reply |
 |---|---|
@@ -1169,13 +1171,13 @@ Each of its STEPS steps says what it expects, and each gave it. Each section had
 one of the same commands in the same guest. The page leaves out the times at the front of tcpdump's lines, and some spaces of ss. A sender's own port, long sequence numbers, the numbers after *pid* and times change from run to run.
 
 **The example is not the answer (issue #20).** For 13.1 to 13.5, the steps file runs the example's commands and the Try it commands on
-the hosts of the network to fix, and then the checks. The network was still broken each time.
+the hosts of the network to fix, and then the checks. The network was still broken each time. Only `pkill httpd` of 13.4 is left out: on web it would stop the page itself, and the check says so.
 
-- **13.1** The four packets, and the reset from a port where nobody listens. In the network to fix, 24 packets always held a try at port 6002: the longest run without one is 20. Accepted: port 6002 in the file of *stock*, and the program stopped. Refused: 6003; 6001, with which *stock* cannot start; a file without a port; the right file with the old program; *prices* stopped.
+- **13.1** The four packets, and the reset from a port where nobody listens. In the network to fix, 24 packets always held a try at port 6002: the longest run without one is never more than 22. Accepted: port 6002 in the file of *stock*, and the program stopped. Refused: 6003; 6001, with which *stock* cannot start; a file without a port; the right file with the old program; *prices* stopped.
 - **13.2** The recordings have the numbers of the text every time. Accepted: 38, also as *38:126*. Refused: 37, 1 and 0, which give bytes twice; 39 and 126, which leave some out; a word.
 - **13.3** *TIME-WAIT* on the pc, and nothing on cafe. The timer of ss counts down from 60 seconds. In the network to fix, three lines with *CLOSE-WAIT* and *seats*, also after a Check. Accepted: `pkill seats`. Refused: *snacks* stopped, which cuts the kitchen's connection; *prices* stopped.
-- **13.4** wget is refused by the rule, after about a second, and by web itself at once; with *drop* it gives up after three seconds. With *reject with tcp reset* the packet comes in web's name. nft takes no *policy reject*. Accepted: a rule for port 80 above *reject*, also only for the reader. Refused: the rule below *reject*; one for all of TCP; one with *drop*; the lists emptied.
-- **13.5** The phone shows *ESTAB*, the server only *LISTEN*, and the first text gets `[R]`. In the network to fix, both ends show *ESTAB* after r1 has forgotten the connection. Accepted: *idle* of 3 and 4. Refused: 0, 7 and 60; the file changed without stopping the app; a longer time on r1; a rule on r1 that lets the server in; r1's list emptied.
+- **13.4** wget is refused by the rule within two seconds, and by web itself too; with *drop* it gives up after three seconds. With *reject with tcp reset* the packet comes in web's name. nft takes no *policy reject*. Accepted: a rule for port 80 above *reject*, also only for the reader. Refused: the rule below *reject*; one for all of TCP; one with *drop*; the lists emptied.
+- **13.5** The phone shows *ESTAB*, the server only *LISTEN*, and the first text gets `[R]`. In the network to fix, both ends show *ESTAB* after r1 has forgotten the connection. Accepted: *idle* of 3 and 4. Refused: 0, 7 and 60, also with keepalive on; the file changed without stopping the app; a longer time on r1; a rule on r1 that lets the server in; r1's list emptied.
 - **Task** *timed out*, then *refused*, then the result. Accepted: the rule with *drop* taken away; a rule that accepts above it; the accepting rule put back at the top. Refused: *blood* sent from r1; another word; the file changed without stopping the program; a rule for all of TCP, which opens *samples*; r1's list emptied; a port that *samples* has. The recording has the packets of the closed list.
 
 **The manual page.** tcp(7) says of `tcp_keepalive_time`: "The number of seconds a connection needs to be idle before TCP begins sending out keep-alive probes."
