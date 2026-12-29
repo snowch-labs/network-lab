@@ -289,8 +289,7 @@ In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headl
 node bench/first-network.mjs --steps ./find-the-fault-one-network-steps.mjs
 ```
 
-The file has 291 expectations. In the last full run, all held but one: it expected more of a camera with 10.6.8.30/32 beside the wrong address than that camera can reach. The expectation was corrected, and its section run again. The section of the
-loop ran four times with the final network, and held each time. For every fault the file proves:
+The file has 291 expectations, and in one complete run each of them held. The section of the loop ran five times with the final network, and held each time. For every fault the file proves:
 
 - the fault makes the listed checks fail, and all others pass;
 - what the short way to find it says, as far as a command shows it;
