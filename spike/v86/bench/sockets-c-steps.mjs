@@ -16,7 +16,7 @@ const exactly = text => new RegExp(`^${esc(text)}$`);
 const wait = seconds => [`sleep ${seconds}`, NONE];
 const tcc = (host, name, want = NONE) => on(host, `tcc -o /srv/${name} /srv/${name}.c`, want);
 const sed = (host, from, to, file) => on(host, `sed -i "s/${from}/${to}/" ${file}`, NONE), stop = (host, name) => on(host, `pkill ${name}`, NONE);
-const listens = (at, program) => new RegExp(`(?:LISTEN|UNCONN) +0 +0 +${esc(at)} +0\\.0\\.0\\.0:\\* +users:\\(\\("${program}",pid=\\d+,fd=\\d+\\)\\)`);
+const listens = (at, program) => new RegExp(`(?:LISTEN|UNCONN) +0 +\\d+ +${esc(at)} +0\\.0\\.0\\.0:\\* +users:\\(\\("${program}",pid=\\d+,fd=\\d+\\)\\)`);
 const REFUSED = (address, port) => exactly(`nc: connect to ${address} port ${port} (tcp) failed: Connection refused`), OPENED = (address, port) => `Connection to ${address} ${port} port [tcp/*] succeeded!`;
 // Lines of strace. The number of the socket is open.
 const SOCKET = "socket(AF_INET, SOCK_STREAM, IPPROTO_IP) = N", connect = (address, port, back) => `connect(N, {sa_family=AF_INET, sin_port=htons(${port}), sin_addr=inet_addr("${address}")}, 16) = ${back}`;
