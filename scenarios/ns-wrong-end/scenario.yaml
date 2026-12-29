@@ -1,0 +1,86 @@
+# The fix step of lesson 22.2: three namespaces on box. A cable should join shop and store, and one end is in guests.
+#
+#   shop [to-store 10.7.2.10] ---- [to-shop 10.7.2.20] store      (to-shop is in guests, off and without an address)
+# The hosts of this chapter are namespaces that are made on the host box, as a learner makes them. box has a /run of its own,
+# so its namespaces are there and nowhere else. They go with box, also when the learner has made more.
+version: 1
+name: ns-wrong-end
+title: A cable to the wrong place
+description: Three namespaces and one cable, whose second end is in the wrong one.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  # The shared format gives every host a cable. In this chapter box makes its own, so this one goes. down.sh takes no notice.
+  no-cable:
+    description: takes eth0 away, so that box has only what is made on it
+    start: 'ip link del eth0'
+    stop: 'true'
+    check: '! ip link show dev eth0 >/dev/null 2>&1'
+  hosts-inside:
+    description: makes the three namespaces, and the cable from shop to store
+    start: |-
+      for n in shop store guests; do ip netns add $n && ip -n $n link set lo up || exit 1; done
+      ip link add to-store netns shop index 10 type veth peer name to-shop netns store index 11 &&
+      ip -n shop addr add 10.7.2.10/24 dev to-store && ip -n shop link set to-store up &&
+      ip -n store addr add 10.7.2.20/24 dev to-shop && ip -n store link set to-shop up
+    stop: 'for n in shop store guests; do ip netns del $n; done'
+    check: 'ip netns exec shop ping -c 1 -W 1 10.7.2.20'
+
+networks:
+  cable: {subnet: 10.255.0.0/30, description: "goes when the services start"}
+
+hosts:
+  box:
+    description: the host that the namespaces shop, store and guests are made on
+    networks: {cable: 10.255.0.1}
+    services: [no-cable, hosts-inside]
+
+faults:
+  end-in-guests:
+    description: the end to-shop is in guests, off and without an address
+    apply:
+      - {host: box, run: "ip -n store link set to-shop netns guests && ip -n shop neigh flush dev to-store"}
+    revert:
+      - {host: box, run: "ip -n guests link set to-shop netns store && ip -n store addr add 10.7.2.20/24 dev to-shop && ip -n store link set to-shop up"}
+
+checks:
+  shop-reaches-store:
+    description: in shop, 10.7.2.20 replies
+    host: box
+    run: ip -n shop neigh flush all; ip netns exec shop ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.2.20
+    expect: {regex: "1 (packets )?received"}
+  store-has-its-address:
+    description: 10.7.2.20/24 is in store
+    host: box
+    run: "ip -n store -4 -o addr show | grep -v ': lo '"
+    expect: {contains: "inet 10.7.2.20/24 "}
+  guests-has-no-cable:
+    description: guests has only its loopback (prints what else it has)
+    host: box
+    run: ip -n guests -o link show | sed 's/^[0-9]*. //; s/[@:].*//' | grep -vx lo || true
+    expect: {stdout: ""}
+  hosts-are-there:
+    description: the three namespaces are there (prints those that are missing)
+    host: box
+    run: for n in shop store guests; do ip -n $n link show dev lo >/dev/null 2>&1 || echo $n; done
+    expect: {stdout: ""}
+  shop-has-its-address:
+    description: 10.7.2.10/24 is in shop, on an interface that is on
+    host: box
+    run: "ip -n shop -4 -o addr show up | grep -v ': lo '"
+    expect: {contains: "inet 10.7.2.10/24 "}
+  end-is-in-store:
+    description: used to choose a hint - store has an interface beside its loopback
+    host: box
+    run: ip -n store -o link show | grep -cv LOOPBACK
+    expect: {regex: "^[1-9]"}
+  store-address-has-no-24:
+    description: used to choose a hint - 10.7.2.20 is in store, without its prefix
+    host: box
+    run: "ip -n store -4 -o addr show | grep -v ': lo '"
+    expect: {contains: "inet 10.7.2.20/32 "}
+  store-end-is-off:
+    description: used to choose a hint - the interface in store that has 10.7.2.20 is off
+    host: box
+    run: "ip -n store -4 -o addr show up | grep -v ': lo ' | grep -c \"inet 10.7.2.20/\" || true"
+    expect: {stdout: "0"}
