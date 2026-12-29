@@ -477,7 +477,7 @@ From 10.0.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1400)
 > Both ends of a link need the same MTU. When a packet *arrives* at an interface with a smaller MTU, it is dropped, and nobody sends a
 > message. The router's message comes only when it has to send the packet *out*.
 >
-> Watch for: on a real host, a second ping can print *message too long, mtu=1400*. Linux remembers for ten minutes what the router said, and then sends nothing that is too big. In
+> Watch for: on a real host, a second ping can print *message too long, mtu=1400*. For ten minutes, Linux remembers what the router said, and does not send a packet that is too big. In
 > these labs it forgets at once, so that you always see the router's message.
 >
 > Watch for: use `-M do` for every such test. Without it, Linux still sets the mark on a packet that fits its own interface, and splits only a larger one. That can
@@ -496,8 +496,8 @@ From 10.0.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1400)
 >    ping -c 1 -M do -s 1373 10.0.3.10
 >    ```
 >
-> 2. The pc also sends a ping with 3000 bytes of data by itself, every four seconds, and without the mark. On r1, watch the next three packets. How many pings are
->    they?
+> 2. The pc also sends a ping with 3000 bytes of data by itself, every four seconds, and without the mark. On r1, watch the next three packets. How many pings
+>    do they belong to?
 >
 >    ```sh
 >    tcpdump -n -c 3 icmp
