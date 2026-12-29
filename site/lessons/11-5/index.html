@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>11.5 A pc that nobody set up · Chapter 11 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a2a5cb5c5979">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a2a5cb5c5979">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=a2a5cb5c5979">
+<link rel="stylesheet" href="../../network-lab.css?v=a2a5cb5c5979">
+<script src="../../theme.js?v=a2a5cb5c5979"></script>
+<script src="../machine/libv86.js?v=a2a5cb5c5979"></script>
+<script type="module" src="lesson.mjs?v=a2a5cb5c5979"></script>
+<script type="module" src="../../app.mjs?v=a2a5cb5c5979"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/ipv6/">Chapter 11: IPv6</a> <span>Lesson 5 of 7</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="ipv6-5">
+<h1 aria-describedby="lesson-place">11.5 A pc that nobody set up</h1>
+<div class="intro">
+<p>The pc has just been plugged in, and nobody has typed an address. Its hardware address is 02:00:0a:00:01:10. No DHCP server is on this network.</p>
+<p>Every few seconds, r1 sends a message to all hosts on net1. It says: this is the network 2001:db8:0:1::/64, and I am a router.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">A new pc, a router and a web server</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 340 236" role="img" aria-label="Three hosts in a line. The pc has only its hardware address, 02:00:0a:00:01:10. r1 has 2001:db8:0:1::1 on the network net1 of the pc, and 2001:db8:0:2::1 on net2. web has 2001:db8:0:2::80 on net2."><rect class="net-box" x="12" y="12" width="92" height="40" rx="8"/><text class="net-name" x="58" y="38" text-anchor="middle">pc</text><text class="net-addr" x="120" y="37.0" text-anchor="start">02:00:0a:00:01:10</text><line class="net-wire" x1="58" y1="52" x2="58" y2="98"/><text class="net-label" x="72" y="80" text-anchor="start">net1, 2001:db8:0:1::/64</text><rect class="net-box" x="12" y="98" width="92" height="40" rx="8"/><text class="net-name" x="58" y="124" text-anchor="middle">r1</text><text class="net-addr" x="120" y="113.0" text-anchor="start">2001:db8:0:1::1</text><text class="net-addr" x="120" y="133.0" text-anchor="start">2001:db8:0:2::1</text><line class="net-wire" x1="58" y1="138" x2="58" y2="184"/><text class="net-label" x="72" y="166" text-anchor="start">net2, 2001:db8:0:2::/64</text><rect class="net-box" x="12" y="184" width="92" height="40" rx="8"/><text class="net-name" x="58" y="210" text-anchor="middle">web</text><text class="net-addr" x="120" y="209.0" text-anchor="start">2001:db8:0:2::80</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> ip -6 addr</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">Which address does eth0 of the pc have, besides the one with fe80?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>None</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">inet6 2001:db8:0:1::2/64</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">inet6 2001:<wbr>db8:<wbr>0:<wbr>1:<wbr>0:<wbr>aff:<wbr>fe00:<wbr>110/64</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The pc needs nobody to give it an address. It takes the network from r1's message, and makes the second half itself, here from its hardware address.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> r1 hands out no addresses. It only says which network this is. The pc makes the second half itself, here from its hardware address.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> The pc takes the network from r1's message, and makes the second half itself, here from its hardware address.</template>
+<template data-feedback=""><strong>The answer is C.</strong> The pc takes the network from r1's message, and makes the second half itself, here from its hardware address.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">1: lo: &lt;LOOPBACK,UP,LOWER_UP&gt; mtu 65536 state UNKNOWN qlen 1000
+    inet6 ::1/128 scope host
+       valid_lft forever preferred_lft forever
+2: eth0@if7: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 state UP qlen 1000
+    inet6 2001:<wbr>db8:<wbr>0:<wbr>1:<wbr>0:<wbr>aff:<wbr>fe00:<wbr>110/64 scope global dynamic mngtmpaddr
+       valid_lft 20sec preferred_lft 10sec
+    inet6 fe80::aff:fe00:110/64 scope link
+       valid_lft forever preferred_lft forever</pre><p>The message of r1 is a <strong>router announcement</strong>. tcpdump and the manuals call it <em>router advertisement</em>. The first half of the pc's address comes from it. The second half is the same as in the address with <em>fe80</em>, because the pc makes both in the same way.</p>
+<h3>The pc has learned its gateway too</h3>
+<p>Its list of routes has a line that nobody typed:</p>
+<pre class="output output-fixed">default via fe80::aff:fe00:101 dev eth0 proto ra metric 1024 expires 11sec hoplimit 64 pref medium</pre>
+<p>The gateway is r1's link-local address, because r1 sends its announcements from there. The letters <em>ra</em> are short for router advertisement.</p>
+<h3>Compare it with DHCP</h3>
+<div class="table-box"><table>
+<thead><tr><th></th><th>DHCP</th><th>Router announcement</th></tr></thead>
+<tbody>
+<tr><td>Who chooses the address?</td><td>The server</td><td>Each host</td></tr>
+<tr><td>Who knows which host has which address?</td><td>The server has a list</td><td>Nobody</td></tr>
+</tbody>
+</table></div>
+<p>The way of the announcement is called <em>SLAAC</em> in many manuals. IPv6 has DHCP as well, for networks that want such a list.</p>
+<h3>From where does r1 take the network?</h3>
+<p>From its own address on net1, 2001:db8:0:1::1/64. The program on r1 that sends the announcements reads it there. If the address changes, r1 announces the new network.</p>
+<h3>The address ends by itself</h3>
+<p>Each announcement says how long it holds, and the next one begins the time again. Here it is 20 seconds, so that you can watch it. Real networks use hours or days.</p>
+<h3>Watch for</h3>
+<p>One wrong router is enough, and every host on its link makes itself a wrong address.</p>
+<p class="takeaway"><strong>Remember:</strong> the router announces the network, and each host makes its own address in it.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt>dynamic</dt><dd>The address will end, unless somebody renews it.</dd>
+<dt>mngtmpaddr</dt><dd>Linux may make further addresses with random digits from this one, if it is told to. It is not told to here.</dd>
+<dt>valid_lft 20sec</dt><dd>The seconds until the address is gone.</dd>
+<dt>preferred_lft 10sec</dt><dd>The seconds until the host stops using it for something new. After that, the line says <em>deprecated</em>.</dd>
+<dt>expires 11sec</dt><dd>The seconds until the route is gone, if no announcement comes.</dd>
+<dt>hoplimit 64</dt><dd>The TTL that the host's packets start with. IPv6 calls it the hop limit.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, wait for one announcement. The words <em>ip6 multicast</em> show only packets for groups. The group <em>ff02::1</em> is that of all hosts on the link.
+<pre class="code-block code-form">tcpdump -n -c 1 ip6 multicast</pre></li>
+<li>Look at the pc's routes, and ping web:
+<pre class="code-block code-form">ip -6 route</pre>
+<pre class="code-block code-form">ping -c 1 2001:db8:0:2::80</pre></li>
+<li>Take the address away. Count to five, and look again.
+<pre class="code-block code-form">ip addr del 2001:<wbr>db8:<wbr>0:<wbr>1:<wbr>0:<wbr>aff:<wbr>fe00:<wbr>110/64 dev eth0</pre>
+<pre class="code-block code-form">ip -6 addr</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix, as it should be</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 340 236" role="img" aria-label="Three hosts in a line, as they should be. The pc is on the network of the office, 2001:db8:7:1::/64. r1 has 2001:db8:7:1::1 there on eth0, and 2001:db8:7:2::1 on eth1. web has 2001:db8:7:2::80."><rect class="net-box" x="12" y="12" width="92" height="40" rx="8"/><text class="net-name" x="58" y="38" text-anchor="middle">pc</text><line class="net-wire" x1="58" y1="52" x2="58" y2="98"/><text class="net-label" x="72" y="80" text-anchor="start">office, 2001:db8:7:1::/64</text><rect class="net-box" x="12" y="98" width="92" height="40" rx="8"/><text class="net-name" x="58" y="124" text-anchor="middle">r1</text><text class="net-addr" x="120" y="113.0" text-anchor="start">eth0 2001:db8:7:1::1</text><text class="net-addr" x="120" y="133.0" text-anchor="start">eth1 2001:db8:7:2::1</text><line class="net-wire" x1="58" y1="138" x2="58" y2="184"/><text class="net-label" x="72" y="166" text-anchor="start">net2, 2001:db8:7:2::/64</text><rect class="net-box" x="12" y="184" width="92" height="40" rx="8"/><text class="net-name" x="58" y="210" text-anchor="middle">web</text><text class="net-addr" x="120" y="209.0" text-anchor="start">2001:db8:7:2::80</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The provider has given this office the network 2001:db8:7:1::/64. web knows the way to this network, and to no other. r1 should have the first address in it, the one with ::1, and announce this network.</p>
+<p>Now the pc gets no reply from web.</p>
+<p><strong>Should work:</strong> on the pc, this gets a reply:</p><pre class="code-block code-form">ping -c 1 2001:db8:7:2::80</pre><p>The pc makes its address by itself.</p>
+<ol class="step-how">
+<li>On the pc, look at the address that it has made:
+<pre class="code-block code-form">ip -6 addr</pre></li>
+<li>Whoever told the pc is wrong. Look at the addresses there, too.</li>
+<li>Take the wrong address away, and add the right one:
+<pre class="code-block code-form">ip addr del ADDRESS/64 dev INTERFACE</pre><pre class="code-block code-form">ip addr add ADDRESS/64 dev INTERFACE</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>. The pc keeps its old address for up to 20 seconds, beside the new one.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 11.5 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/ipv6/">Back to Chapter 11</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-address.8","anchor":"description","note":"ip addr with -6 shows the IPv6 addresses of this host."},{"page":"ip-route.8","anchor":"description","note":"ip route with -6 shows the routes for IPv6."},{"page":"tcpdump.8","anchor":"description","note":"tcpdump shows the packets that match the words after its options."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../11-4/">11.4 To another network</a><a rel="next" href="../11-6/">11.6 One name, two addresses</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -230,6 +230,36 @@
    }
   },
   {
+   "name": "ip-tunnel",
+   "section": "8",
+   "binary": "iproute2",
+   "source": "iproute2",
+   "deb_path": "usr/share/man/man8/ip-tunnel.8.gz",
+   "upstream": [
+    "man/man8/ip-tunnel.8"
+   ],
+   "command": "ip",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "GPL-2.0-only",
+    "read_from": "debian/copyright, 'Files: *' stanza; upstream COPYING",
+    "note": "The page has no licence header. iproute2's debian/copyright covers it with its 'Files: *' stanza (GPL-2), and upstream's COPYING is GPL version 2.",
+    "evidence": [
+     [
+      "debian/copyright",
+      "License: GPL-2"
+     ],
+     [
+      "COPYING",
+      "GNU GENERAL PUBLIC LICENSE"
+     ]
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
    "name": "bridge",
    "section": "8",
    "binary": "iproute2",
@@ -674,6 +704,71 @@
    }
   },
   {
+   "name": "wg",
+   "section": "8",
+   "binary": "wireguard-tools",
+   "source": "wireguard",
+   "deb_path": "usr/share/man/man8/wg.8.gz",
+   "upstream": [
+    "src/man/wg.8"
+   ],
+   "command": "wg",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "GPL-2.0-only",
+    "read_from": "debian/copyright, 'Files: *' stanza; upstream COPYING",
+    "note": "The page has no licence header. wireguard's debian/copyright covers it with its 'Files: *' stanza (GPL-2), and upstream's COPYING is GPL version 2.",
+    "evidence": [
+     [
+      "debian/copyright",
+      "License: GPL-2"
+     ],
+     [
+      "COPYING",
+      "GNU GENERAL PUBLIC LICENSE"
+     ]
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "name": "ssh",
+   "section": "1",
+   "binary": "openssh-client",
+   "source": "openssh",
+   "deb_path": "usr/share/man/man1/ssh.1.gz",
+   "upstream": [
+    "ssh.1"
+   ],
+   "command": "ssh",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "SSH-OpenSSH AND BSD-2-Clause",
+    "file": "openssh-LICENCE.txt",
+    "read_from": "the page's own header, and upstream's LICENCE",
+    "note": "The header has Tatu Ylonen's terms, which ask that a derived version is clearly marked as one, and the BSD 2-Clause licence. The notice block below says what was changed.",
+    "evidence": [
+     [
+      "page",
+      "can be used freely for any purpose"
+     ],
+     [
+      "page",
+      "Redistributions in binary form must reproduce the above copyright"
+     ],
+     [
+      "LICENCE",
+      "can be used freely for any purpose"
+     ]
+    ]
+   },
+   "copyright": {
+    "header": true
+   }
+  },
+  {
    "name": "sysctl",
    "section": "8",
    "binary": "procps",
@@ -916,6 +1011,33 @@
      [
       "page",
       "THIS SOFTWARE IS PROVIDED ``AS IS''"
+     ]
+    ]
+   },
+   "copyright": {
+    "header": true
+   }
+  },
+  {
+   "name": "nc",
+   "section": "1",
+   "binary": "netcat-openbsd",
+   "source": "netcat-openbsd",
+   "deb_path": "usr/share/man/man1/nc_openbsd.1.gz",
+   "upstream": [
+    "nc.1"
+   ],
+   "command": "nc",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "BSD-3-Clause",
+    "file": "debian/netcat-openbsd_1.219-1.copyright.txt",
+    "read_from": "the page's own header",
+    "note": "Debian installs this page as nc(1) (nc_openbsd.1, via alternatives). debian/copyright's stanza for nc.1 says the same.",
+    "evidence": [
+     [
+      "page",
+      "The name of the author may not be used to endorse or promote products"
      ]
     ]
    },
@@ -1171,6 +1293,38 @@
    },
    "copyright": {
     "header": true
+   }
+  },
+  {
+   "name": "keepalived",
+   "section": "8",
+   "binary": "keepalived",
+   "source": "keepalived",
+   "deb_path": "usr/share/man/man8/keepalived.8.gz",
+   "upstream": [
+    "doc/man/man8/keepalived.8.in"
+   ],
+   "command": "keepalived",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "debian/copyright; upstream COPYING",
+    "note": "The page has no licence header. keepalived's debian/copyright gives the whole package under GPL version 2 or any later version, and upstream's COPYING is GPL version 2. The guest's program is built from this source without some parts (spike/v86/guest/build-min.sh); the page is Debian's, and describes all of them.",
+    "evidence": [
+     [
+      "debian/copyright",
+      "either version 2 of the License, or"
+     ],
+     [
+      "COPYING",
+      "GNU GENERAL PUBLIC LICENSE"
+     ]
+    ]
+   },
+   "copyright": {
+    "sections": [
+     "AUTHOR"
+    ]
    }
   }
  ]

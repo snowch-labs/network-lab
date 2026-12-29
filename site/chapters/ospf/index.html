@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 17: OSPF inside one network · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=f51484159ce3">
+<link rel="stylesheet" href="../../shell/app-status.css?v=f51484159ce3">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=f51484159ce3">
+<link rel="stylesheet" href="../../network-lab.css?v=f51484159ce3">
+<script src="../../theme.js?v=f51484159ce3"></script>
+<script type="module" src="../../app.mjs?v=f51484159ce3"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 17: OSPF inside one network</h1>
+<p class="lead">Let routers tell each other about their networks, and trace the way that a packet takes.</p>
+<p>All four lessons and the chapter task are online.</p>
+<ol class="lessons">
+<li data-lesson="ospf-1"><a href="../../lessons/17-1/"><span class="tick" aria-hidden="true"></span><span class="n">17.1</span> <span class="what"><span class="name">One ping, how many replies?</span> <span class="objective">Ping an address that no host has for itself, and count the replies.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="ospf-2"><a href="../../lessons/17-2/"><span class="tick" aria-hidden="true"></span><span class="n">17.2</span> <span class="what"><span class="name">Three routers, and nobody typed a route</span> <span class="objective">Look at the routes of a router on which nobody has typed one.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="ospf-3"><a href="../../lessons/17-3/"><span class="tick" aria-hidden="true"></span><span class="n">17.3</span> <span class="what"><span class="name">Two ways to one server</span> <span class="objective">Trace the way of a packet when two ways lead to one server.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="ospf-4"><a href="../../lessons/17-4/"><span class="tick" aria-hidden="true"></span><span class="n">17.4</span> <span class="what"><span class="name">A link fails far away</span> <span class="objective">Trace the way of a packet after a link between two other routers has gone off.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="ospf-task"><a href="../../lessons/17-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Five routers from one plan</span> <span class="objective">Bring five routers to what a plan says, and find an option in the manual.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

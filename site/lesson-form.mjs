@@ -135,6 +135,7 @@ export function mountAgain(id, question) {
 
 // The task's second part: a word to type, with a reply chosen by what was typed, and the
 // answer after three wrong tries. {accept, replies: [[pattern, html]], other, answer, right}.
+// The reply does not depend on capitals, unless keepCase is true.
 function mountQuestion(record, save, question, changed) {
   const box = $('[data-question]'), input = box.querySelector('input'), reply = box.querySelector('[data-question-feedback]');
   let wrong = 0;
@@ -145,7 +146,7 @@ function mountQuestion(record, save, question, changed) {
   }
   box.querySelector('form').addEventListener('submit', event => {
     event.preventDefault();
-    const typed = input.value.trim().replace(/\s+/g, ' ').toLowerCase();
+    const plain = input.value.trim().replace(/\s+/g, ' '), typed = question.keepCase ? plain : plain.toLowerCase();
     if (!typed) return;
     if (question.accept.test(typed)) {
       record.answered = true;

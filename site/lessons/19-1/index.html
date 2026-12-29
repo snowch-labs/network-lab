@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>19.1 News from a far network · Chapter 19 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=0127c1feb080">
+<link rel="stylesheet" href="../../shell/app-status.css?v=0127c1feb080">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=0127c1feb080">
+<link rel="stylesheet" href="../../network-lab.css?v=0127c1feb080">
+<script src="../../theme.js?v=0127c1feb080"></script>
+<script src="../machine/libv86.js?v=0127c1feb080"></script>
+<script type="module" src="lesson.mjs?v=0127c1feb080"></script>
+<script type="module" src="../../app.mjs?v=0127c1feb080"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/bgp-paths/">Chapter 19: BGP routes and paths</a> <span>Lesson 1 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="bgp-paths-1">
+<h1 aria-describedby="lesson-place">19.1 News from a far network</h1>
+<div class="intro">
+<p>Four networks of four owners stand in a line. r4 announces the network of the server to r3. r3 passes this news on to r2, and r2 passes it on to r1.</p><p>The route that r1 gets has an <strong>AS path</strong>: a list of AS numbers. The command shows the route with all that BIRD knows about it. In a line of the output, after <code>BGP.as_path</code>, stands the path.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Four networks in a line</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 324" role="img" aria-label="Six in a line: the pc, r1, r2, r3, r4 and the server. The pc has 10.0.1.10, and the server 10.0.4.10. r1 is AS 65001, r2 is AS 65002, r3 is AS 65003, and r4 is AS 65004."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="94" x2="354" y2="250"/><line class="net-wire" x1="104" y1="270" x2="160" y2="270"/><line class="net-wire" x1="252" y1="270" x2="308" y2="270"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">AS 65001</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">AS 65002</text><rect class="net-box" x="308" y="250" width="92" height="40" rx="8"/><text class="net-name" x="354" y="276" text-anchor="middle">r3</text><text class="net-addr" x="354" y="314" text-anchor="middle">AS 65003</text><rect class="net-box" x="160" y="250" width="92" height="40" rx="8"/><text class="net-name" x="206" y="276" text-anchor="middle">r4</text><text class="net-addr" x="206" y="314" text-anchor="middle">AS 65004</text><rect class="net-box" x="12" y="250" width="92" height="40" rx="8"/><text class="net-name" x="58" y="276" text-anchor="middle">server</text><text class="net-addr" x="58" y="314" text-anchor="middle">10.0.4.10</text></svg>
+<pre class="net-command code-form"><span class="net-on">on r1:</span> birdc show route for 10.0.4.10 all</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">Which AS path does r1 have for the network of the server?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">BGP.as_path: 65004</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">BGP.as_path: 65004 65003 65002</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">BGP.as_path: 65002 65003 65004</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="D" autocomplete="off"><span class="lesson-letter">D</span><span><code class="choice-output">BGP.as_path: 65001 65002 65003 65004</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> Each network that announces the route adds its own number, at the front. So 65004 is only the last one, and the neighbour of r1 is the first.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> These are the right numbers, but each network that announces the route puts its own at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> Each network that announces the route puts its own number at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.</template>
+<template data-feedback="D"><strong>Your guess was not right.</strong> A network adds its number only when it announces the route to another one. r1 has got the route, and has announced it to nobody.</template>
+<template data-feedback=""><strong>The answer is C.</strong> Each network that announces the route puts its own number at the front. So the neighbour of r1 is the first one, and the owner of the network is the last.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on r1, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">BIRD 2.0.12 ready.
+Table master4:
+10.0.4.0/24          unicast [r2 05:13:22.793] * (100) [AS65004i]
+	via 10.0.12.2 on eth1
+	Type: BGP univ
+	BGP.origin: IGP
+	BGP.as_path: 65002 65003 65004
+	BGP.next_hop: 10.0.12.2
+	BGP.local_pref: 100</pre><p>The path is the way that r1's packets normally take, network by network: first AS 65002, then 65003, then 65004.</p><p><strong>How the path grows.</strong> Each network puts its number in front when it announces the route to the next one:</p><div class="table-box"><table>
+<thead><tr><th>Who announces</th><th>To whom</th><th>AS path</th></tr></thead>
+<tbody>
+<tr><td>r4</td><td>r3</td><td>65004</td></tr>
+<tr><td>r3</td><td>r2</td><td>65003 65004</td></tr>
+<tr><td>r2</td><td>r1</td><td>65002 65003 65004</td></tr>
+</tbody>
+</table></div><p>The last number belongs to the network that the route comes from. It is also the one in <em>[AS65004i]</em>, at the end of the first line.</p><p><strong>What the path is good for.</strong> First, a router sees its own number in it. When a route comes back to a network that has already passed it on, that network finds its number in the path, and refuses the route. So no news goes round in a circle. Second, a router can compare two ways. Lesson 19.2 is about that.</p><p><strong>A file for each neighbour.</strong> r2 has two neighbours, and so two sessions. It has a short file for each, with the name of the neighbour. On r2:</p><pre class="code-block code-form">cat /etc/bird/r1.conf</pre><pre class="output output-fixed">local as 65002;
+neighbor 10.0.12.1 as 65001;
+ipv4 { import all; export all; };</pre><p>The other one is <code>/etc/bird/r3.conf</code>. In both, <em>export all</em> stands in the last line. So r2 passes on to one neighbour what the other one has announced.</p><h3>Watch for</h3><p>The path counts networks, and not routers. A big provider with fifty routers is one number.</p><p>A refused route leaves no message. The session is up, and the route is just not there.</p>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<div class="table-box"><table>
+<thead><tr><th>Words</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>r2</code>, and a time</td><td>BIRD has this route from the session with r2, since this time.</td></tr>
+<tr><td><em>(100)</em></td><td>How much BIRD prefers routes from BGP to those from elsewhere (18.3).</td></tr>
+<tr><td><em>Type: BGP univ</em></td><td>The route comes from BGP. <em>univ</em> is short for universal: it may be passed on to everybody.</td></tr>
+<tr><td><em>BGP.origin: IGP</em></td><td>The owner of the network has put the route into BGP. The <code>i</code> in the first line says the same. You can pass over it.</td></tr>
+<tr><td><code>BGP.next_hop</code></td><td>The router that gets the packets. It is the address after <em>via</em>.</td></tr>
+<tr><td><em>BGP.local_pref: 100</em></td><td>Lesson 19.3 is about this number. It is 100 as long as nobody sets it.</td></tr>
+</tbody>
+</table></div>
+</details>
+<p class="takeaway"><strong>Remember:</strong> read an AS path from the front. The first number is the neighbour, and the last one is the owner.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On r3, look at the path to the same server. How many numbers does it have?<pre class="code-block code-form">birdc show route for 10.0.4.10 all</pre></li>
+<li>On r4, look at the path the other way, to the pc:<pre class="code-block code-form">birdc show route for 10.0.1.10 all</pre></li>
+<li>On the pc, trace the way to the server. Compare it with the path in the output above:<pre class="code-block code-form">traceroute -n -q 1 -w 1 10.0.4.10</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 336" role="img" aria-label="Six in a line: the pc, r1, r2, r3, r4 and the server. The pc has 10.7.1.10, and the server 10.7.4.10. r1 is AS 65010, r2 is AS 65020, r3 is AS 65030, and r4 is AS 65040. On the link between them, r3 has 10.7.34.3 and r4 has 10.7.34.4."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="94" x2="354" y2="250"/><line class="net-wire" x1="104" y1="270" x2="160" y2="270"/><line class="net-wire" x1="252" y1="270" x2="308" y2="270"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">AS 65010</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">AS 65020</text><rect class="net-box" x="308" y="250" width="92" height="40" rx="8"/><text class="net-name" x="354" y="276" text-anchor="middle">r3</text><text class="net-addr" x="354" y="314" text-anchor="middle">AS 65030</text><text class="net-addr" x="354" y="334" text-anchor="middle">10.7.34.3</text><rect class="net-box" x="160" y="250" width="92" height="40" rx="8"/><text class="net-name" x="206" y="276" text-anchor="middle">r4</text><text class="net-addr" x="206" y="314" text-anchor="middle">AS 65040</text><text class="net-addr" x="206" y="334" text-anchor="middle">10.7.34.4</text><rect class="net-box" x="12" y="250" width="92" height="40" rx="8"/><text class="net-name" x="58" y="276" text-anchor="middle">server</text><text class="net-addr" x="58" y="314" text-anchor="middle">10.7.4.10</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The pc gets no reply from the server. All sessions are <em>Established</em>, and every router announces all it knows. But the news from r4 gets only as far as r2.</p><p><strong>Should work:</strong> each network has the AS number in the picture, and the pc gets a reply from 10.7.4.10.</p>
+<ol class="step-how">
+<li>On r1 and then on r2, ask for the route to the server:<pre class="code-block code-form">birdc show route for 10.7.4.10 all</pre><p><em>Network not found</em> means that BIRD has no route for this address.</p></li>
+<li>Compare the path on r2 with the picture. Why does r1 refuse this route?</li>
+<li>Two files have the wrong number: the one on the router itself, and the one on its neighbour. Find them, and mend both. A file about r1 is called <code>/etc/bird/r1.conf</code>, and so on:<pre class="code-block code-form">cat /etc/bird/NAME.conf</pre><pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/bird/NAME.conf</pre><pre class="code-block code-form">birdc configure</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 19.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/bgp-paths/">Back to Chapter 19</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bird.8","anchor":"description","note":"birdc talks to BIRD while BIRD runs. show route for ADDRESS all shows a route with all that BIRD knows about it."},{"page":"traceroute.1","anchor":"q","note":"traceroute -n -q 1 -w 1 shows the routers on the way, with one packet for each, and waits at most a second for each reply."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/bgp-paths/">Chapter 19 lessons</a><a rel="next" href="../19-2/">19.2 A ring of five networks</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

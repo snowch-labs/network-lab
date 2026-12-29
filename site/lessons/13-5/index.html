@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>13.5 After a power cut · Chapter 13 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=2e3c16cfe705">
+<link rel="stylesheet" href="../../shell/app-status.css?v=2e3c16cfe705">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=2e3c16cfe705">
+<link rel="stylesheet" href="../../network-lab.css?v=2e3c16cfe705">
+<script src="../../theme.js?v=2e3c16cfe705"></script>
+<script src="../machine/libv86.js?v=2e3c16cfe705"></script>
+<script type="module" src="lesson.mjs?v=2e3c16cfe705"></script>
+<script type="module" src="../../app.mjs?v=2e3c16cfe705"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tcp-connections/">Chapter 13: TCP connections</a> <span>Lesson 5 of 5</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tcp-connections-5">
+<h1 aria-describedby="lesson-place">13.5 After a power cut</h1>
+<div class="intro">
+<p>A phone has a connection to the program <em>door</em> on the server. Nothing has gone over it for a while.</p><p>Then the power of the server failed. It could not send a FIN or anything else. Now it runs again, and <em>door</em> listens as before. But the server has no note of the old connection any more.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The phone and the server, after the power cut</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Two hosts on the network lan. The phone has 10.0.1.10. The server has 10.0.1.80, and the program door at TCP port 5001."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">lan</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">phone</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.80</text><text class="net-label" x="354" y="108" text-anchor="middle">door: 5001</text></svg>
+<pre class="net-command code-form"><span class="net-on">on phone:</span> ss -tan</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="A">
+<p><span class="lesson-question" id="question">What does the phone show for this connection?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>A line that begins with <code>ESTAB</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>A line that begins with <code>CLOSE-WAIT</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Nothing: only the names of the columns</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was right.</strong> Nobody has told the phone. TCP sends nothing while nobody speaks, so the phone still takes the connection for open.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> This state needs a FIN from the server, and none came. TCP sends nothing while nobody speaks, so the phone still takes the connection for open.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> Nobody has told the phone. TCP sends nothing while nobody speaks, so the phone still takes the connection for open.</template>
+<template data-feedback=""><strong>The answer is A.</strong> Nobody has told the phone. TCP sends nothing while nobody speaks, so the phone still takes the connection for open.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the phone, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run, with fewer spaces:</p><pre class="output output-fixed">State Recv-Q Send-Q Local Address:Port   Peer Address:Port Process
+ESTAB 0      0          10.0.1.10:40574     10.0.1.80:5001</pre><h3>A connection is only two notes, one at each end</h3><p>No wire is kept busy, and no packet goes back and forth while nobody speaks. If one end loses its note, the other end does not notice. It can stay so for days.</p><h3>The phone notices when it speaks</h3><p>Then the server gets a packet for a connection that it does not know, and answers with a reset:</p><pre class="output output-fixed">IP 10.0.1.10.40574 &gt; 10.0.1.80.5001: Flags [P.], seq 1223580499:1223580505, ack 2802907734, win 64240, length 6
+IP 10.0.1.80.5001 &gt; 10.0.1.10.40574: Flags [R], seq 2802907734, win 0, length 0</pre><p>The numbers are long, because tcpdump did not see the beginning of this connection.</p><p>But a phone that only waits for news never speaks. It waits for ever.</p><h3>A firewall can forget too</h3><p>It keeps a note of each connection that it lets through (10.3), and throws a note away when nothing has come for some time. Some home routers do that after a few minutes. After that, both ends still show <em>ESTAB</em>, and the packets from outside are dropped in between.</p><h3>Keepalive asks now and then</h3><p>With <strong>keepalive</strong>, the kernel sends an empty packet when a connection has been quiet for some time. The other end has to answer. This does two things: a dead connection is found, and every firewall on the way sees a packet and keeps its note.</p><p>The program has to turn keepalive on, and it can say after how many seconds the first question goes out. If it does not say so, Linux waits two hours. For many firewalls that is too late.</p><h3>Watch for</h3><p><em>ESTAB</em> says what this end believes. It does not say that the other end is there.</p>
+<p class="takeaway"><strong>Remember:</strong> TCP sends nothing while nobody speaks, so one end can keep a connection that the other has forgotten.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the server, look for the connection:<pre class="code-block code-form">ss -tan</pre></li>
+<li>On the phone, let the program say something. It sends what stands in this file, and it looks there every second. Wait two seconds, and look at the states again:<pre class="code-block code-form">echo hello &gt; /srv/say.txt</pre><pre class="code-block code-form">ss -tan</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Three in a line. The phone has 10.7.1.10 at home. r1 has 10.7.1.1 there, and 10.7.2.1 on the street. The server has 10.7.2.80 on the street, and the program bell at port 6001."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">phone</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.2.80</text><text class="net-label" x="354" y="108" text-anchor="middle">bell: 6001</text><text class="net-label" x="132" y="34" text-anchor="middle">home</text><text class="net-label" x="280" y="34" text-anchor="middle">street</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> The server knows when somebody rings the bell, and tells the app on the phone. For that the app keeps one connection open. In this lab somebody rings every ten seconds.</p>
+<p>r1 lets in only what belongs to a connection that it knows. It has little memory, and forgets a connection when nothing has come for a few seconds. The phone hears nothing.</p>
+<p><strong>Should work:</strong> each ring comes to the phone, into <code>/srv/bell.txt</code>. r1 stays as it is.</p>
+<ol class="step-how">
+<li>On r1, see after how many seconds of silence it forgets an open connection:<pre class="code-block code-form">sysctl net.netfilter.nf_conntrack_tcp_timeout_established</pre></li>
+<li>On the phone, look at the settings of the app. After <em>idle</em> stands how many seconds of silence have to pass before the first question:<pre class="code-block code-form">cat /etc/app/app.conf</pre></li>
+<li>Change both lines. The app reads the file only when it starts. When you stop it, it starts again by itself after a second:<pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/app/app.conf
+pkill app</pre></li>
+<li>With the letter <code>o</code>, ss shows the clock of a connection. When keepalive is on, <em>timer:(keepalive,</em> stands at the end of its line:<pre class="code-block code-form">ss -tno</pre><details class="step-more"><summary>What do the parts of the clock mean?</summary>
+<dl class="flag-list">
+<dt><code>keepalive</code></dt><dd>The kernel asks when the connection is quiet.</dd>
+<dt><code>1.030ms</code></dt><dd>The time until the next question. This one is 1.03 seconds: from one second on, ss writes <em>ms</em> behind it all the same, and <em>sec</em> behind a full second.</dd>
+<dt><code>0</code></dt><dd>How many questions have had no answer.</dd>
+</dl>
+<p><em>timer:(on,</em> belongs to bytes that this end sends again, because no answer has come. For a while the old connection can also show, with <em>FIN-WAIT-1</em>: r1 has forgotten it, so its FIN does not get through.</p>
+</details></li>
+</ol>
+<p>Then choose <strong>Check</strong>. It waits for the next ring, so it can take a quarter of a minute.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 13.5 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/tcp-connections/">Back to Chapter 13</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ss.8","anchor":"options","note":"What each letter of the option in ss -tan means."},{"page":"tcp.7","anchor":"description","note":"TCP, as programs on Linux use it."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../13-4/">13.4 Reject in place of drop</a><a rel="next" href="../13-task/">Task: Get the result to the ward</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

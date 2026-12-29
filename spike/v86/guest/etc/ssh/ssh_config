@@ -1,0 +1,10 @@
+# The settings of ssh that are the same in every lab.
+Host *
+  # The page's terminal cannot answer a question, so ssh asks none, and ends with an error in its place.
+  BatchMode yes
+  # Nor can it hold a second shell: without these, `ssh HOST` would take the learner's next command.
+  StdinNull yes
+  RequestTTY no
+  # The default also uses an algorithm against the quantum computers of the future. In this emulated machine a login then takes
+  # three times as long. This one is what ssh used before.
+  KexAlgorithms curve25519-sha256

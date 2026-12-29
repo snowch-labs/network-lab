@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>24.3 One network in two buildings · Chapter 24 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=7032ea268255">
+<link rel="stylesheet" href="../../shell/app-status.css?v=7032ea268255">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=7032ea268255">
+<link rel="stylesheet" href="../../network-lab.css?v=7032ea268255">
+<script src="../../theme.js?v=7032ea268255"></script>
+<script src="../machine/libv86.js?v=7032ea268255"></script>
+<script type="module" src="lesson.mjs?v=7032ea268255"></script>
+<script type="module" src="../../app.mjs?v=7032ea268255"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tunnels/">Chapter 24: Tunnels</a> <span>Lesson 3 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tunnels-3">
+<h1 aria-describedby="lesson-place">24.3 One network in two buildings</h1>
+<div class="intro">
+<p>A firm has moved its printer to a second building. The printer has kept its address, 10.0.5.20/24, and the pc in the first building has 10.0.5.10/24.</p><p>sw1 and sw2 are the switches of the two buildings. A router, r1, is between them, and each switch has an address on the way to it. Somebody has given the two switches a tunnel, of a third kind.</p><p>The pc lists the way to the printer. In such a list, <code>!H</code> after a time means: this host cannot be reached.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two buildings, and a router between them</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 264" role="img" aria-label="A line of five. The pc has 10.0.5.10, and a cable to the switch sw1. sw1 has 10.0.1.2 on the way to the router r1. r1 has 10.0.1.1 there, and 10.0.2.1 on the way to the switch sw2. sw2 has 10.0.2.2 there, and a cable to the printer, which has 10.0.5.20."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><line class="net-wire" x1="252" y1="180" x2="308" y2="180"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.5.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">sw1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.2</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r1</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.2.1</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">sw2</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.0.2.2</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">printer</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.0.5.20</text></svg>
+<pre class="net-command code-form"><span class="net-on">on the pc:</span> traceroute -n 10.0.5.20</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="A">
+<p><span class="lesson-question" id="question">What stands below the first line?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">1  10.0.5.20  …</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">1  10.0.1.1  …
+2  10.0.5.20  …</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">1  10.0.5.10  … !H</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was right.</strong> The tunnel carries whole frames from one switch to the other. For the pc, the printer is on the same switch, and there is no router.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> r1 passes on only the outer packets, between the two switches. For the pc, the printer is on the same switch, because the tunnel carries whole frames.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> ARP does not pass a router by itself. But this tunnel carries whole frames from one switch to the other, and an ARP question is one of them.</template>
+<template data-feedback=""><strong>The answer is A.</strong> The tunnel carries whole frames from one switch to the other. For the pc, the printer is on the same switch, and there is no router.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">traceroute to 10.0.5.20 (10.0.5.20), 30 hops max, 60 byte packets
+ 1  10.0.5.20  2.000 ms  1.900 ms  6.250 ms</pre><h3>This tunnel carries frames, not packets</h3><p>GRE and WireGuard took an IP packet from a router. Here a switch hands over a whole frame, with its hardware addresses (2.2). The pc pings the printer every two seconds, and tcpdump on r1 shows one of these pings:</p><pre class="output output-fixed">IP 10.0.1.2.58498 &gt; 10.0.2.2.4789: VXLAN, flags [I] (0x08), vni 7
+IP 10.0.5.10 &gt; 10.0.5.20: ICMP echo request, id 25, seq 1, length 64</pre><p>The first line is the outer packet: a UDP message from sw1 to port 4789 of sw2. The second line is what is in the frame inside. The kind of tunnel is called <strong>VXLAN</strong>, <em>virtual extensible LAN</em>. A <em>LAN</em> is a network of hosts on the same switches.</p><h3>One port more</h3><p>On sw1, <em>bridge link</em> lists the tunnel as a port, like the one with the pc:</p><pre class="output output-fixed">2: eth0@if7: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 master br0 state forwarding priority 32 cost 2
+5: vxlan7: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1450 master br0 state forwarding priority 32 cost 2</pre><p>So everything of chapter 4 goes on as before. The switches learn hardware addresses, and a broadcast, such as an ARP question, comes out in both buildings.</p><h3>To make the tunnel</h3><p>On sw1:</p><pre class="code-block code-form">ip link add vxlan7 type vxlan id 7 remote 10.0.2.2 dstport 4789 dev eth1</pre><pre class="code-block code-form">ip link set vxlan7 master br0</pre><pre class="code-block code-form">ip link set vxlan7 up</pre><div class="table-box"><table>
+<thead><tr><th>Part</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>id 7</td><td>The number of this network, in tcpdump <em>vni 7</em>. Both ends need the same one. Many networks can share the way, each with a number of its own</td></tr>
+<tr><td>remote 10.0.2.2</td><td>The other end</td></tr>
+<tr><td>dstport 4789</td><td>The port for VXLAN, at the other end</td></tr>
+<tr><td>dev eth1</td><td>The interface where the outer packets go out</td></tr>
+</tbody>
+</table></div><h3>The tunnel has less room than the way</h3><p>Outside the pc's packet there are now a frame header of 14 bytes, VXLAN's own 8, UDP's 8, and an IP header of 20. That makes 50. The way carries 1500, so <code>vxlan7</code> has an MTU of 1450. The pc and the printer have 1450 here too.</p><h3>Where it is used</h3><p>Clouds and data centres give each customer such networks, over routers that all of them share.</p><h3>Watch for</h3><p>Two buildings on one network also share its trouble. A loop or a wrong DHCP server in one of them is felt in the other.</p>
+<p class="takeaway"><strong>Remember:</strong> VXLAN puts a whole frame into a packet, so two switches with a routed network between them act like one.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt>flags [I] (0x08)</dt><dd>The mark that says that a number of a network follows. It is always there.</dd>
+<dt>vni</dt><dd><em>VXLAN network identifier</em>: the number of the network.</dd>
+<dt>.58498</dt><dd>The port that the message comes from. The switch picks it, one for each conversation inside.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On r1, watch one packet. It has two lines. The second one is a ping, or an ARP question or answer, because these go through the tunnel too:<pre class="code-block code-form">tcpdump -n -c 1 udp</pre></li>
+<li>On the pc, look at the hardware address behind 10.0.5.20:<pre class="code-block code-form">ip neigh</pre><p>Then look at the printer's own address, on the printer. Is it the same?</p><pre class="code-block code-form">ip link</pre></li>
+<li>On sw1, look at the ports. Which one has the smaller MTU?<pre class="code-block code-form">bridge link</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 264" role="img" aria-label="A line of five. The pc has 10.7.5.10, and a cable to the switch sw1. sw1 has 10.7.1.2 on the way to the router r1. r1 has 10.7.1.1 there, and 10.7.2.1 on the way to the switch sw2. sw2 has 10.7.2.2 there, and a cable to web, which has 10.7.5.80."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><line class="net-wire" x1="252" y1="180" x2="308" y2="180"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.5.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">sw1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.2</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r1</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">sw2</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.7.2.2</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">web</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.7.5.80</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A library has moved its web server, web, to a second building. The way between the buildings belongs to a provider. A VXLAN tunnel joins the two switches.</p><p>The pc still gets the short page at 10.7.5.80. But the long list does not come. At first, this command on the pc prints nothing, and does not end until you choose <strong>Stop</strong>:</p><pre class="code-block code-form">wget -qO - 10.7.5.80/shelves.txt</pre><p><strong>Should work:</strong> the pc gets the list, down to <em>This is the last shelf.</em> A ping with 3000 bytes of data gets a reply too. Both hosts send only packets that fit into the tunnel. The switches and r1 stay as they are.</p>
+<ol class="step-how">
+<li>On the pc, send the largest packet that its interface allows. Then try smaller ones. Who tells the pc what is wrong?<pre class="code-block code-form">ping -c 1 -M do -s 1472 10.7.5.80</pre></li>
+<li>On sw1, look at the MTU of each interface:<pre class="code-block code-form">ip link</pre></li>
+<li>Set an MTU that fits, on each host that sends packets that are too big:<pre class="code-block code-form">ip link set INTERFACE mtu NUMBER</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 24.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/tunnels/">Back to Chapter 24</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"traceroute.1","note":"Lists the way to a host. -n leaves out names."},{"page":"bridge.8","note":"bridge link lists the ports of a switch."},{"page":"ip-link.8","note":"ip link shows the MTU of each interface, and ip link set changes it."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../24-2/">24.2 What the provider can read</a><a rel="next" href="../24-4/">24.4 A tunnel for one port</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

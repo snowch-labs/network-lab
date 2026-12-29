@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>24.1 Two offices and a provider · Chapter 24 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=082d1cc73336">
+<link rel="stylesheet" href="../../shell/app-status.css?v=082d1cc73336">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=082d1cc73336">
+<link rel="stylesheet" href="../../network-lab.css?v=082d1cc73336">
+<script src="../../theme.js?v=082d1cc73336"></script>
+<script src="../machine/libv86.js?v=082d1cc73336"></script>
+<script type="module" src="lesson.mjs?v=082d1cc73336"></script>
+<script type="module" src="../../app.mjs?v=082d1cc73336"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/tunnels/">Chapter 24: Tunnels</a> <span>Lesson 1 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="tunnels-1">
+<h1 aria-describedby="lesson-place">24.1 Two offices and a provider</h1>
+<div class="intro">
+<p>A firm has two offices. Each has private addresses, and a router with a line to the internet provider. The provider's router, isp, has no route to the offices, as in 9.1.</p><p>Still, the pc in the north pings the server in the south every two seconds, and gets its replies. Somebody has joined r1 and r2 with a <strong>tunnel</strong>. On r1, <em>ip route</em> has this line:</p><pre class="output output-fixed">10.0.2.0/24 dev tun1 scope link</pre><p>No cable belongs to <code>tun1</code>. isp stands between r1 and r2, and watches two packets. The word <em>ip</em> leaves out ARP.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">Two offices, and the provider between them</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 264" role="img" aria-label="A line of five. The pc in the north has 10.0.1.10. r1 has 10.0.1.1 in the north, and 203.0.113.2 on the line to isp. isp has 203.0.113.1 there, and 198.51.100.1 on the line to r2. r2 has 198.51.100.2 there, and 10.0.2.1 in the south. The server in the south has 10.0.2.20."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><line class="net-wire" x1="252" y1="180" x2="308" y2="180"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">203.0.113.2</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">isp</text><text class="net-addr" x="354" y="88" text-anchor="middle">203.0.113.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">198.51.100.1</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">r2</text><text class="net-addr" x="354" y="224" text-anchor="middle">198.51.100.2</text><text class="net-addr" x="354" y="244" text-anchor="middle">10.0.2.1</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">server</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.0.2.20</text><text class="net-label" x="132" y="34" text-anchor="middle">north</text><text class="net-label" x="280" y="34" text-anchor="middle">line</text><text class="net-label" x="346" y="142" text-anchor="end">line</text><text class="net-label" x="280" y="170" text-anchor="middle">south</text></svg>
+<pre class="net-command code-form"><span class="net-on">on isp:</span> tcpdump -n -c 2 ip</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does isp see of a ping? The choices leave out the time and the numbers at the end.</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">IP 10.0.1.10 &gt; 10.0.2.20: ICMP echo request</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">IP 203.0.113.2 &gt; 198.51.100.2: ICMP echo request</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">IP 203.0.113.2 &gt; 198.51.100.2: … IP 10.0.1.10 &gt; 10.0.2.20: ICMP echo request</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> isp could not pass this packet on, because it has no route to 10.0.2.20. So r1 has put it into another packet, from its own address to r2's.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The pc's addresses are still there. r1 has not changed the packet, but put all of it into another one, from its own address to r2's.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> r1 has put the pc's whole packet into another one, from its own address to r2's. isp can deliver that one.</template>
+<template data-feedback=""><strong>The answer is C.</strong> r1 has put the pc's whole packet into another one, from its own address to r2's. isp can deliver that one.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on isp, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+08:15:13.617300 IP 203.0.113.2 &gt; 198.51.100.2: GREv0, length 88: IP 10.0.1.10 &gt; 10.0.2.20: ICMP echo request, id 17, seq 3, length 64
+08:15:13.618600 IP 198.51.100.2 &gt; 203.0.113.2: GREv0, length 88: IP 10.0.2.20 &gt; 10.0.1.10: ICMP echo reply, id 17, seq 3, length 64
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel</pre><h3>Each line has two packets, one inside the other</h3><p>Read the first one from the left:</p><div class="table-box"><table>
+<thead><tr><th>Part</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>IP 203.0.113.2 &gt; 198.51.100.2</td><td>The outer packet, from r1 to r2</td></tr>
+<tr><td>GREv0, length 88</td><td>A short header that says: a packet follows. <em>GRE</em> is the name of this kind of tunnel, and <em>v0</em> is its version. The 88 bytes are 4 for this header and 84 for the packet inside</td></tr>
+<tr><td>IP 10.0.1.10 &gt; 10.0.2.20: ICMP echo request …</td><td>The inner packet, as the pc sent it</td></tr>
+</tbody>
+</table></div><p>It is like a letter in a second envelope. isp reads only the outer one. r2 takes the inner packet out, and passes it on to the server.</p><h3>To make a tunnel</h3><p>Each router gets an interface that has no cable. On r1:</p><pre class="code-block code-form">ip link add tun1 type gre remote 198.51.100.2 local 203.0.113.2 ttl 64</pre><pre class="code-block code-form">ip link set tun1 up</pre><pre class="code-block code-form">ip route add 10.0.2.0/24 dev tun1</pre><p><em>local</em> is this router's own address, and <em>remote</em> is the one at the far end. They become the outer addresses. <em>ttl 64</em> gives the outer packet a TTL of its own. The route sends the packets for the south into the tunnel. r2 has the same three, with the two addresses the other way round.</p><p><strong>To see the tunnels of a host:</strong></p><pre class="code-block code-form">ip tunnel show</pre><pre class="output output-fixed">tun1: gre/ip remote 198.51.100.2 local 203.0.113.2 ttl 64</pre><h3>Less room</h3><p>The outer IP header has 20 bytes and GRE's has 4. So a packet in this tunnel can have 1476 bytes, and Linux gives <code>tun1</code> this MTU by itself.</p><h3>GRE hides nothing</h3><p>tcpdump on isp shows who talks with whom, and it can show the content too. Lesson 24.2 has a tunnel that hides it.</p><h3>Watch for</h3><p>Nothing is agreed between the two ends. An interface like <code>tun1</code> is up as soon as you turn it on, even when nobody is at the far end.</p>
+<p class="takeaway"><strong>Remember:</strong> a tunnel puts a whole packet into another one, and the routers on the way read only the outer addresses.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt>gre/ip</dt><dd>GRE, with IPv4 outside.</dd>
+<dt>tun1@NONE</dt><dd>With <em>ip link</em>, the name stands like this. After the @ comes the interface that it belongs to, and it belongs to none.</dd>
+<dt>POINTOPOINT</dt><dd>There is only one other end, so nobody has to be found.</dd>
+<dt>NOARP</dt><dd>For the same reason, it does not use ARP.</dd>
+<dt>state UNKNOWN</dt><dd>It has no cable, so Linux cannot say whether one is plugged in. <code>lo</code> says this too.</dd>
+<dt>link/gre 203.0.113.2 peer 198.51.100.2</dt><dd>Where a hardware address stands for <code>eth0</code>, a tunnel has its two outer addresses.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, list the routers on the way. Which one is missing?<pre class="code-block code-form">traceroute -n 10.0.2.20</pre></li>
+<li>On isp, look at the routes. Is one of them for an office?<pre class="code-block code-form">ip route</pre></li>
+<li>On r1, look at the tunnel:<pre class="code-block code-form">ip tunnel show</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 264" role="img" aria-label="A line of five. The pc in the east has 10.7.1.10. r1 has 10.7.1.1 in the east, and 203.0.113.7 on the line to isp. isp has 203.0.113.1 there, and 198.51.100.1 on the line to r2. r2 has 198.51.100.80 there, and 10.7.2.1 in the west. The server in the west has 10.7.2.20."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><line class="net-wire" x1="252" y1="180" x2="308" y2="180"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">203.0.113.7</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">isp</text><text class="net-addr" x="354" y="88" text-anchor="middle">203.0.113.1</text><text class="net-addr" x="354" y="108" text-anchor="middle">198.51.100.1</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">r2</text><text class="net-addr" x="354" y="224" text-anchor="middle">198.51.100.80</text><text class="net-addr" x="354" y="244" text-anchor="middle">10.7.2.1</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">server</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.7.2.20</text><text class="net-label" x="132" y="34" text-anchor="middle">east</text><text class="net-label" x="280" y="34" text-anchor="middle">line</text><text class="net-label" x="346" y="142" text-anchor="end">line</text><text class="net-label" x="280" y="170" text-anchor="middle">west</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> Two libraries have joined their networks with a GRE tunnel. Last night the provider worked on its lines. Since then the pc in the east gets no reply from the server in the west.</p><p><strong>Should work:</strong> the pc gets replies from 10.7.2.20, through the tunnel. The provider's router stays as it is.</p>
+<ol class="step-how">
+<li>The pc pings the server every two seconds. On r1, watch what goes out to the provider, and what comes back:<pre class="code-block code-form">tcpdump -n -i eth1 -c 6 ip</pre></li>
+<li>On r1 and on r2, look at the two ends of the tunnel, and compare them with the picture:<pre class="code-block code-form">ip tunnel show</pre></li>
+<li>On the router with the wrong address, give the tunnel the right one:<pre class="code-block code-form">ip link set NAME type gre remote ADDRESS</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>. If you run ping on the pc, send five. The first ones can still say <em>Destination Host Unreachable</em>: r1 passes on what it heard before.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 24.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/tunnels/">Back to Chapter 24</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tcpdump.8","anchor":"options","note":"Prints packets as they pass. -c ends it after so many, and -i names an interface."},{"page":"ip-tunnel.8","note":"ip tunnel show lists the tunnels of this host."},{"page":"ip-link.8","note":"ip link add makes an interface, and ip link set changes one."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/tunnels/">Chapter 24 lessons</a><a rel="next" href="../24-2/">24.2 What the provider can read</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
