@@ -77,7 +77,6 @@ const HOSTS = [...ROUTERS, 'pc', 'server', 'archive'];
 mountProject({
   id: 'part-4-project',
   name: 'The project of Part 4',
-  noun: 'the network',
   machine,
   scenario: 'three-networks',
   steps: [
