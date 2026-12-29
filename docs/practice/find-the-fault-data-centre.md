@@ -245,3 +245,30 @@ The page shows the whole plan: addresses, AS numbers, sessions, both small files
 11. **Left out:** two leaves that announce one host (28.3), because it needs an eighth host; a server without the shared address, because 29.1 and the task of chapter 29 have it; a watch on the servers (29.3),
     because its curl each second costs a slow phone much; and a spine that does not know a leaf, because the project has it.
 
+## What I verified
+
+In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium) with BIRD 2.20.1, on the site's own machine. In `spike/v86`:
+
+```sh
+node bench/first-network.mjs --steps ./find-the-fault-data-centre-steps.mjs
+```
+
+It has 280 expectations, and each of them held. For every fault they prove what the steps of [find-the-fault.md](find-the-fault.md) prove: which checks fail and that all others pass, what the short way to find it says, each refused
+mend above with its hint, the page's mend and another one. They also prove that every host is back to the plan after a learner has changed much, and that a build with a fault gives the same as the fault on a network that runs.
+
+`tests/find-the-fault-data-centre-browser.cjs` goes through five faults at 390 px light and five at 1200 px dark, with a Check before the mend, wrong mends, hints, the answer, Reset network, a reload, Another fault and the end. Both
+widths side by side took 12 minutes on four processors, for a part of the time beside four more guests.
+With the browser’s processor at a third of its speed, and at first beside four more guests, both widths took 48 minutes and passed. The 12 minutes are from the version before the last review, which changed only texts and hints.
+
+What the guest taught:
+
+- **A build takes 24 to 30 seconds** on this computer, and going back to the plan 9 to 13.
+- **BIRD 2.20.1 can miss that vxlan20 is a tunnel.** When its port was taken out of the switch and put back, and net20 is restarted at once, BIRD says *Interface vxlan20 is not VXLAN*, and net20 stays down. One
+  more `birdc restart net20` helps, and a hint says so. `as-planned` therefore does not touch a port that is right.
+- **A route of BIRD that somebody deletes** came back only after a minute. The spines and leaves now look every five seconds.
+
+**Not verified**
+
+- Nothing was run on a real phone. 8 to 13 MB were left at the lowest while checks ran.
+- No learner has tried the page.
+- Another machine can give another server to a computer. No text depends on it, but only one machine was tried.
