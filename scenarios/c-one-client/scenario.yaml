@@ -1,0 +1,112 @@
+# A server in C that serves one client and ends: the example of lesson 26.2.
+#
+#   pc    10.0.1.10 --+
+#   till  10.0.1.20 --+-- lan      kitchen listened at TCP port 5001 until the till had its answer; bar listens at 5002
+#   cafe  10.0.1.80 --+
+#
+# The pages of chapter 26 put a C compiler into the machine before they build a network (site/programs.mjs).
+version: 1
+name: c-one-client
+title: One order
+description: A cafe with two servers in C, a till that has ordered already, and a pc.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  compiled:
+    description: the programs kitchen and bar, made from their sources
+    start: 'tcc -o /srv/kitchen /srv/kitchen.c && tcc -o /srv/bar /srv/bar.c'
+    stop: 'true'
+    check: '[ -x /srv/kitchen ] && [ -x /srv/bar ]'
+  serving:
+    description: starts kitchen once, and bar
+    start: 'echo 0 >/proc/sys/net/ipv4/tcp_max_tw_buckets; for p in kitchen bar; do setsid /srv/$p >/dev/null 2>&1 </dev/null & done'
+    stop: 'pkill -x kitchen; pkill -x bar'
+    check: 'ss -Hltn "sport = :5002" | grep -q LISTEN'
+  first-order:
+    description: orders in the kitchen before anybody else, and keeps the answer
+    start: 'for i in $(seq 50); do echo tea | nc -N -w 5 10.0.1.80 5001 >/srv/answer.txt; [ -s /srv/answer.txt ] && break; sleep 0.2; done'
+    stop: 'true'
+    check: 'grep -q comes /srv/answer.txt'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "one network"}
+
+hosts:
+  cafe:
+    description: has the two servers
+    networks: {lan: 10.0.1.80}
+    services: [compiled, serving]
+    files:
+      /srv/kitchen.c:
+        content: |
+          #include <stdio.h>
+          #include <unistd.h>
+          #include <arpa/inet.h>
+
+          int main(void)
+          {
+            int s = socket(AF_INET,
+                           SOCK_STREAM, 0);
+
+            struct sockaddr_in me = {0};
+            me.sin_family = AF_INET;
+            me.sin_port = htons(5001);
+            me.sin_addr.s_addr =
+              inet_addr("0.0.0.0");
+
+            if (bind(s, (struct sockaddr *)&me,
+                     sizeof me) < 0) {
+              perror("bind");
+              return 1;
+            }
+            listen(s, 5);
+
+            int c = accept(s, NULL, NULL);
+            char order[100];
+            read(c, order, sizeof order);
+            write(c, "It comes.\n", 10);
+            close(c);
+            return 0;
+          }
+      /srv/bar.c:
+        content: |
+          #include <stdio.h>
+          #include <unistd.h>
+          #include <arpa/inet.h>
+
+          int main(void)
+          {
+            int s = socket(AF_INET,
+                           SOCK_STREAM, 0);
+
+            struct sockaddr_in me = {0};
+            me.sin_family = AF_INET;
+            me.sin_port = htons(5002);
+            me.sin_addr.s_addr =
+              inet_addr("0.0.0.0");
+
+            if (bind(s, (struct sockaddr *)&me,
+                     sizeof me) < 0) {
+              perror("bind");
+              return 1;
+            }
+            listen(s, 5);
+
+            for (;;) {
+              int c = accept(s, NULL, NULL);
+              char order[100];
+              read(c, order, sizeof order);
+              write(c, "Tea is ready.\n", 14);
+              close(c);
+            }
+          }
+    private_dirs: [/srv]
+  till:
+    description: has ordered already
+    networks: {lan: 10.0.1.20}
+    services: [first-order]
+    private_dirs: [/srv]
+  pc:
+    description: is the second to order
+    networks: {lan: 10.0.1.10}
+    private_dirs: [/srv]

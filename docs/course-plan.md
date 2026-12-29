@@ -638,17 +638,21 @@ Classes and priorities (`prio`, `htb`) are not in the chapter.
 
 ### 26. Sockets from C
 
-Uses the C toolchain from runtime-linux; links to C Foundry for C itself. 26.4 was added on 2026-12-28. The
-delay shows only when a program sends two or more small pieces and then waits for an answer. Tried outside the
-guest: 100 such rounds took about 4 s, and 4 ms with `TCP_NODELAY`. Try it in the guest first.
+Links to C Foundry for C itself. The text is in [chapters/sockets-c.md](chapters/sockets-c.md).
+Relies on 12.1 to 12.4 (ports, UDP, where a program listens) and 13.1 to 13.3 (connections, resets, *ack*, states).
+New commands: `tcc -o PROGRAM FILE`, a program started by its path, `cat -n FILE`, `strace -e trace=network PROGRAM`, `man 7 ip`.
+
+Tried in the guest: tcc compiles a small program in about a second, and gcc is too large. The compiler, the headers and strace are one file of
+0.8 MB, which only this chapter's pages load and put into the running machine. The learner changes a program in a field on the page.
+50 orders in two pieces took about two seconds, and in one piece less than a tenth of a second.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 26.1 A UDP sender in C | `socket`, `sendto` | Wrong byte order for the port |
-| 26.2 A TCP server in C | `bind`, `listen`, `accept` | The server binds to the wrong address |
-| 26.3 The system calls underneath | `strace` on a client | Find the call that fails |
-| 26.4 Small pieces that wait | TCP holds a small piece back while an earlier one is not acknowledged (Nagle's algorithm), and the receiver may wait before it acknowledges | A program sends each request in two small pieces and then waits for the answer, so it is slow on a fast link: set `TCP_NODELAY` |
-| Task | Write a client and server that exchange one line | |
+| 26.1 An order from a program in C | `socket`, `sendto`, `htons`: the call hands the bytes to the kernel, and does not hear whether anybody got them | A port without `htons`: the reports come to port 28951 |
+| 26.2 A server in C | `bind`, `listen`, `accept`: one call of `accept` serves one client | The server binds to an address that its host no longer has |
+| 26.3 What the program asks the kernel | `strace` on a client: each call, and what came back | A program without its source says only *Sorry.*: find the call that fails |
+| 26.4 An order in two pieces | TCP holds a small piece back while an earlier one is not acknowledged (Nagle's algorithm), and the receiver may wait before it acknowledges | A server writes each answer in two pieces: set `TCP_NODELAY`, or send it in one |
+| Task | Write a client and a server that exchange one line. Then find in the manual the name for 0.0.0.0 in C | |
 
 ---
 

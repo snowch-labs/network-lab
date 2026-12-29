@@ -1,0 +1,234 @@
+# A server in C that writes each answer in two pieces: the network to fix in lesson 26.4.
+#
+#   scanner ---- library ---- server      books listens at TCP port 6001
+#   10.7.1.10                 10.7.1.80
+#
+# The kernel of the scanner counts how often it has waited before it acknowledged (TcpExtDelayedACKs). The check reads this
+# count, and not the time, so that it says the same on a slow phone.
+#
+# The pages of chapter 26 put a C compiler into the machine before they build a network (site/programs.mjs).
+version: 1
+name: c-slow-books
+title: The slow scanner
+description: A library with a scanner, and a server whose program is in C.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  plain-tcp:
+    description: this lab is about IPv4 and the main parts of TCP, so IPv6 and three extras of TCP are off, and the lines of tcpdump are short
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done; cd /proc/sys/net/ipv4; echo 0 > tcp_timestamps; echo 0 > tcp_sack; echo 0 > tcp_window_scaling'
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/tcp_timestamps'
+  compiled:
+    description: the program books, made from its source
+    start: 'tcc -o /srv/books /srv/books.c'
+    stop: 'true'
+    check: '[ -x /srv/books ]'
+  books:
+    description: says on which shelf a book stands, at TCP port 6001. When it ends, or somebody stops it, it starts again after a second
+    start: 'echo 0 >/proc/sys/net/ipv4/tcp_max_tw_buckets; setsid sh -c "while :; do /srv/books; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/books.pid'
+    stop: 'kill $(cat /run/books.pid); pkill -x books'
+    check: 'kill -0 $(cat /run/books.pid)'
+  scanner-program:
+    description: the program of the scanner, without its source
+    start: 'tcc -o /srv/scan /etc/lab/scan.c'
+    stop: 'true'
+    check: '[ -x /srv/scan ]'
+  scans:
+    description: scans three books every three seconds
+    start: 'setsid sh -c "while :; do /srv/scan 3; sleep 3; done" >/dev/null 2>&1 </dev/null & echo $! >/run/scans.pid'
+    stop: 'kill $(cat /run/scans.pid)'
+    check: 'kill -0 $(cat /run/scans.pid)'
+
+networks:
+  library: {subnet: 10.7.1.0/24, description: "the network of the library"}
+
+hosts:
+  server:
+    description: has the program books
+    networks: {library: 10.7.1.80}
+    services: [plain-tcp, compiled, books]
+    files:
+      /srv/books.c:
+        content: |
+          #include <stdio.h>
+          #include <unistd.h>
+          #include <arpa/inet.h>
+          #include <netinet/tcp.h>
+
+          int main(void)
+          {
+            int s = socket(AF_INET,
+                           SOCK_STREAM, 0);
+
+            struct sockaddr_in me = {0};
+            me.sin_family = AF_INET;
+            me.sin_port = htons(6001);
+            me.sin_addr.s_addr =
+              inet_addr("0.0.0.0");
+
+            if (bind(s, (struct sockaddr *)&me,
+                     sizeof me) < 0) {
+              perror("bind");
+              return 1;
+            }
+            listen(s, 5);
+
+            for (;;) {
+              int c = accept(s, NULL, NULL), n;
+              char text[100];
+              while ((n = read(c, text,
+                               sizeof text)) > 0) {
+                write(c, "Shelf 12\n", 9);
+              }
+              close(c);
+            }
+          }
+      /etc/lab/two-pieces.c:
+        content: |
+          #include <stdio.h>
+          #include <unistd.h>
+          #include <arpa/inet.h>
+          #include <netinet/tcp.h>
+
+          int main(void)
+          {
+            int s = socket(AF_INET,
+                           SOCK_STREAM, 0);
+
+            struct sockaddr_in me = {0};
+            me.sin_family = AF_INET;
+            me.sin_port = htons(6001);
+            me.sin_addr.s_addr =
+              inet_addr("0.0.0.0");
+
+            if (bind(s, (struct sockaddr *)&me,
+                     sizeof me) < 0) {
+              perror("bind");
+              return 1;
+            }
+            listen(s, 5);
+
+            for (;;) {
+              int c = accept(s, NULL, NULL), n;
+              char text[100];
+              while ((n = read(c, text,
+                               sizeof text)) > 0) {
+                write(c, "Shelf ", 6);
+                write(c, "12\n", 3);
+              }
+              close(c);
+            }
+          }
+    private_dirs: [/srv]
+  scanner:
+    description: asks where books stand
+    networks: {library: 10.7.1.10}
+    services: [plain-tcp, scanner-program, scans]
+    files:
+      /etc/lab/scan.c:
+        content: |
+          #include <stdio.h>
+          #include <stdlib.h>
+          #include <string.h>
+          #include <unistd.h>
+          #include <arpa/inet.h>
+          #include <time.h>
+
+          /* The time since the start of the computer, in ms. */
+          static long now(void)
+          {
+            struct timespec t;
+            clock_gettime(CLOCK_MONOTONIC, &t);
+            return t.tv_sec * 1000L + t.tv_nsec / 1000000;
+          }
+
+          int main(int argc, char **argv)
+          {
+            int s = socket(AF_INET,
+                           SOCK_STREAM, 0);
+
+            struct sockaddr_in to = {0};
+            to.sin_family = AF_INET;
+            to.sin_port = htons(6001);
+            to.sin_addr.s_addr =
+              inet_addr("10.7.1.80");
+
+            if (connect(s,
+                        (struct sockaddr *)&to,
+                        sizeof to) < 0) {
+              perror("connect");
+              return 1;
+            }
+            int books = argc > 1 ? atoi(argv[1]) : 30, good = 0;
+            struct timeval most = {2, 0};
+            setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &most, sizeof most);
+            long start = now();
+            for (int i = 0; i < books; i++) {
+              char text[100];
+              int n = 0, got;
+              write(s, "book 7\n", 7);
+              while (n < 99 && (got = read(s, text + n, 99 - n)) > 0)
+                if (text[(n += got) - 1] == '\n') break;
+              text[n] = 0;
+              if (!n || text[n - 1] != '\n') {
+                puts("No whole line came back.");
+                return 1;
+              }
+              good += !strcmp(text, "Shelf 12\n");
+            }
+            printf("%d books took %ld ms\n", books, now() - start);
+            return good != books;
+          }
+    private_dirs: [/srv]
+
+faults:
+  two-pieces:
+    description: the server writes its answer in two pieces
+    apply:
+      - {host: server, run: "cp /srv/books.c /run/whole.c; cp /etc/lab/two-pieces.c /srv/books.c; tcc -o /srv/books /srv/books.c; pkill -x books; sleep 1.5"}
+    revert:
+      - {host: server, run: "cp /run/whole.c /srv/books.c; tcc -o /srv/books /srv/books.c; pkill -x books; sleep 1.5"}
+
+checks:
+  answers-are-right:
+    description: the scanner gets the right answer for every book. After a change the program needs a moment to start
+    host: scanner
+    run: |-
+      for i in $(seq $((2 * LAB_TIMEOUT_SCALE))); do /srv/scan 2 >/dev/null 2>&1 && echo right && break; sleep 1; done
+    timeout: 60
+    expect: {stdout: "right"}
+  answers-come-at-once:
+    description: while it scans 30 books, the scanner hardly ever waits before it acknowledges
+    host: scanner
+    run: |-
+      count() { awk '/^TcpExt:/ {if (!n) {for (i = 2; i <= NF; i++) if ($i == "DelayedACKs") n = i} else print $n}' /proc/net/netstat; }
+      a=$(count); /srv/scan 30 >/dev/null 2>&1 || exit 1; b=$(count); [ $((b - a)) -lt 12 ]
+    timeout: 60
+    expect: {status: 0}
+  file-compiles:
+    description: the compiler takes the file
+    host: server
+    run: |-
+      tcc -o /run/try /srv/books.c 2>/dev/null
+    timeout: 60
+    expect: {status: 0}
+  program-is-from-the-file:
+    description: the program was made from the file as it is now
+    host: server
+    run: |-
+      tcc -o /run/try /srv/books.c 2>/dev/null && cmp -s /run/try /srv/books
+    timeout: 60
+    expect: {status: 0}
+  old-program-runs:
+    description: the program that runs was started before the last one was compiled
+    host: server
+    run: |-
+      for p in $(pgrep -x books); do readlink /proc/$p/exe; done | grep -q deleted
+    expect: {status: 0}
+  file-sets-the-option:
+    description: the file names the option
+    host: server
+    run: |-
+      grep -q "^[^/]*TCP_NODELAY" /srv/books.c
+    expect: {status: 0}

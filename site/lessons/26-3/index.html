@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>26.3 What the program asks the kernel · Chapter 26 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=44e91dc57c17">
+<link rel="stylesheet" href="../../shell/app-status.css?v=44e91dc57c17">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=44e91dc57c17">
+<link rel="stylesheet" href="../../network-lab.css?v=44e91dc57c17">
+<script src="../../theme.js?v=44e91dc57c17"></script>
+<script src="../machine/libv86.js?v=44e91dc57c17"></script>
+<script type="module" src="lesson.mjs?v=44e91dc57c17"></script>
+<script type="module" src="../../app.mjs?v=44e91dc57c17"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/sockets-c/">Chapter 26: Sockets from C</a> <span>Lesson 3 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="sockets-c-3">
+<h1 aria-describedby="lesson-place">26.3 What the program asks the kernel</h1>
+<div class="intro">
+<p>This time the pc orders over TCP, with another program in C. These calls stand in it, in this order:</p><div class="table-box"><table>
+<thead><tr><th>Call</th><th>What it is for</th></tr></thead>
+<tbody>
+<tr><td><code>socket</code></td><td>asks for a TCP socket</td></tr>
+<tr><td><code>connect</code></td><td>opens a connection to port 5001 of the cafe</td></tr>
+<tr><td><code>send</code></td><td>hands over the text <em>soup</em></td></tr>
+</tbody>
+</table></div><p>The kitchen is closed, and nobody listens at port 5001. The program says only <em>No order today.</em> It does not say why.</p><p><code>strace</code> starts a program, and shows its calls to the kernel and what came back. <em>trace=network</em> leaves out all the calls that are not about the network.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The pc, and a cafe whose kitchen is closed</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Two hosts on the network lan. The pc has 10.0.1.10. cafe has 10.0.1.80, and no program listens at its TCP port 5001."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">lan</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">cafe</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.80</text><text class="net-label" x="354" y="108" text-anchor="middle">5001: nobody</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> strace -e trace=network /srv/order</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which call brings the bad news?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code>socket</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code>connect</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code>send</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> <code>socket</code> only asks the kernel of the pc for a socket, and sends no packet. The next call, <code>connect</code>, asks the cafe, and it is refused.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> <code>connect</code> asks the cafe for a connection, and the answer is a reset (13.1). So the program does not come as far as <code>send</code>.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> It was like that with UDP. With TCP, <code>connect</code> asks the cafe first, and it is refused. The program does not come as far as <code>send</code>.</template>
+<template data-feedback=""><strong>The answer is B.</strong> <code>connect</code> asks the cafe for a connection, and the answer is a reset (13.1). So the program does not come as far as <code>send</code>.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">socket(AF_INET, SOCK_STREAM, IPPROTO_IP) = 3
+connect(3, {sa_family=AF_INET, sin_port=htons(5001), sin_addr=inet_addr("10.0.1.80")}, 16) = -1 ECONNREFUSED (Connection refused)
+No order today.
++++ exited with 1 +++</pre><h3>One line for each call</h3><p>A call that goes to the kernel is a <strong>system call</strong>. strace writes each one as in C:</p><div class="table-box"><table>
+<thead><tr><th>In the line</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>connect</code></td><td>The name of the call.</td></tr>
+<tr><td><code>3</code></td><td>The number of the socket. <code>socket</code> gave it back in the line above.</td></tr>
+<tr><td><em>sin_port=htons(5001)</em></td><td>The port in the form, in the order that people read.</td></tr>
+<tr><td><code>16</code></td><td>How many bytes the form has.</td></tr>
+<tr><td><em>= -1</em></td><td>What came back. A call that fails gives back -1.</td></tr>
+<tr><td><code>ECONNREFUSED</code></td><td>The name of the reason. In the brackets it stands in words.</td></tr>
+</tbody>
+</table></div><p><em>No order today.</em> is a line of the program itself. The last line says that the program has ended. The 1 is what it gave back: not all was well.</p><h3>The reason has a name</h3><p>Each reason has a name in capitals, and you have met most of them:</p><div class="table-box"><table>
+<thead><tr><th>Name</th><th>What happened</th></tr></thead>
+<tbody>
+<tr><td><code>ECONNREFUSED</code></td><td>A reset came back: nobody listens there (13.1).</td></tr>
+<tr><td><code>ETIMEDOUT</code></td><td>No answer came at all.</td></tr>
+<tr><td><code>EHOSTUNREACH</code></td><td>No way to this host: nobody answers for the address, or a router says so.</td></tr>
+<tr><td><code>EADDRNOTAVAIL</code></td><td><code>bind</code> with an address that this host does not have (26.2).</td></tr>
+<tr><td><code>EADDRINUSE</code></td><td><code>bind</code> with a port that another program has.</td></tr>
+</tbody>
+</table></div><h3>You do not need the source</h3><p>strace does not read the text of a program. It asks the kernel to stop the program at each call. So it works with every program that you may run, whatever language it was written in. When a program only says that something went wrong, strace tells you what.</p><h3>Watch for</h3><p>A call that fails is not always a fault. Many programs try one thing, and go on with the next when it fails.</p>
+<p class="takeaway"><strong>Remember:</strong> <code>strace</code> shows what a program asks the kernel, and what the kernel says.</p>
+</div>
+<details class="step-more"><summary>Show a whole client in C</summary>
+<p>This one orders tea at the bar, and prints the answer:</p><div class="lesson-code"><div class="editor"><pre class="code-block">#include &lt;stdio.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;arpa/inet.h&gt;
+
+int main(void)
+{
+  int s = socket(AF_INET,
+                 SOCK_STREAM, 0);
+
+  struct sockaddr_in to = {0};
+  to.sin_family = AF_INET;
+  to.sin_port = htons(5002);
+  to.sin_addr.s_addr =
+    inet_addr("10.0.1.80");
+
+  if (connect(s,
+              (struct sockaddr *)&amp;to,
+              sizeof to) &lt; 0) {
+    printf("No order today.\n");
+    return 1;
+  }
+  send(s, "tea\n", 4, 0);
+
+  char answer[100];
+  int n = recv(s, answer,
+               sizeof answer, 0);
+  write(1, answer, n);
+  return 0;
+}</pre></div></div><p><code>connect</code> opens the connection. <code>recv</code> waits for text of the other end, and gives back how many bytes came. <code>write</code> with the number 1 prints them.</p><p>With a socket, <code>write</code> does the same as <code>send</code> with a 0 at its end, and <code>read</code> the same as <code>recv</code>.</p><p><em>IPPROTO_IP</em> in the output is the 0 of the first call: the usual protocol, which is TCP here.</p>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, trace a program that gets its answer. Which numbers do <code>send</code> and <code>recv</code> give back?<pre class="code-block code-form">strace -e trace=network /srv/tea</pre></li>
+<li>On the pc, look for these calls in the text of the program:<pre class="code-block code-form">cat -n /srv/tea.c</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 118" role="img" aria-label="Two hosts in the network of the shop. The till has 10.7.1.10. The server has 10.7.1.80, and three programs: prices, stock and cards."><line class="net-wire" x1="104" y1="44" x2="172" y2="44"/><line class="net-wire" x1="240" y1="44" x2="308" y2="44"/><rect class="net-switch" x="172" y="30" width="68" height="28" rx="14"/><text class="net-label" x="206" y="49" text-anchor="middle">shop</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">till</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">server</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.80</text><text class="net-label" x="354" y="108" text-anchor="middle">3 programs</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A shop. In the morning, the program of the till connects to three programs on the server, one after the other. Today it says only <em>Sorry.</em></p><p>The one who wrote it has left, and nobody has its source. It reads the ports of the three programs from the file <code>/etc/till/till.conf</code>.</p><p><strong>Should work:</strong> the program of the till says <em>The till is ready.</em></p>
+<ol class="step-how">
+<li>On the till, start the program:<pre class="code-block code-form">/srv/till</pre></li>
+<li>Trace it. Which call fails, and with which port?<pre class="code-block code-form">strace -e trace=network /srv/till</pre></li>
+<li>On the server, see where the programs listen:<pre class="code-block code-form">ss -ltnp</pre></li>
+<li>On the till, read the file, and put the right port into it:<pre class="code-block code-form">cat /etc/till/till.conf</pre><pre class="code-block code-form">sed -i s/OLD/NEW/ /etc/till/till.conf</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 26.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/sockets-c/">Back to Chapter 26</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tcp.7","anchor":"description","note":"TCP, as programs on Linux use it."},{"page":"ss.8","anchor":"p","note":"The option -p names the program behind each socket."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../26-2/">26.2 A server in C</a><a rel="next" href="../26-4/">26.4 An order in two pieces</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../c-tools/NOTICE.txt">Licences of the C compiler and strace</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -1,0 +1,139 @@
+# A TCP client in C, and nobody who listens: the example of lesson 26.3.
+#
+#   pc ---- lan ---- cafe      no program listens at TCP port 5001; bar listens at 5002
+#   10.0.1.10        10.0.1.80
+#
+# The pages of chapter 26 put a C compiler into the machine before they build a network (site/programs.mjs).
+version: 1
+name: c-closed-kitchen
+title: No order today
+description: A pc with two clients in C, and a cafe with one server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  clients:
+    description: the programs order and tea, made from their sources
+    start: 'tcc -o /srv/order /srv/order.c && tcc -o /srv/tea /srv/tea.c'
+    stop: 'true'
+    check: '[ -x /srv/order ] && [ -x /srv/tea ]'
+  compiled:
+    description: the program bar, made from its source
+    start: 'tcc -o /srv/bar /srv/bar.c'
+    stop: 'true'
+    check: '[ -x /srv/bar ]'
+  bar:
+    description: makes tea, at TCP port 5002. When it ends, or somebody stops it, it starts again after a second
+    start: 'echo 0 >/proc/sys/net/ipv4/tcp_max_tw_buckets; setsid sh -c "while :; do /srv/bar; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/bar.pid'
+    stop: 'kill $(cat /run/bar.pid); pkill -x bar'
+    check: 'kill -0 $(cat /run/bar.pid)'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "one network"}
+
+hosts:
+  pc:
+    description: has the clients order and tea
+    networks: {lan: 10.0.1.10}
+    services: [clients]
+    files:
+      /srv/order.c:
+        content: |
+          #include <stdio.h>
+          #include <unistd.h>
+          #include <arpa/inet.h>
+
+          int main(void)
+          {
+            int s = socket(AF_INET,
+                           SOCK_STREAM, 0);
+
+            struct sockaddr_in to = {0};
+            to.sin_family = AF_INET;
+            to.sin_port = htons(5001);
+            to.sin_addr.s_addr =
+              inet_addr("10.0.1.80");
+
+            if (connect(s,
+                        (struct sockaddr *)&to,
+                        sizeof to) < 0) {
+              printf("No order today.\n");
+              return 1;
+            }
+            send(s, "soup\n", 5, 0);
+
+            char answer[100];
+            int n = recv(s, answer,
+                         sizeof answer, 0);
+            write(1, answer, n);
+            return 0;
+          }
+      /srv/tea.c:
+        content: |
+          #include <stdio.h>
+          #include <unistd.h>
+          #include <arpa/inet.h>
+
+          int main(void)
+          {
+            int s = socket(AF_INET,
+                           SOCK_STREAM, 0);
+
+            struct sockaddr_in to = {0};
+            to.sin_family = AF_INET;
+            to.sin_port = htons(5002);
+            to.sin_addr.s_addr =
+              inet_addr("10.0.1.80");
+
+            if (connect(s,
+                        (struct sockaddr *)&to,
+                        sizeof to) < 0) {
+              printf("No order today.\n");
+              return 1;
+            }
+            send(s, "tea\n", 4, 0);
+
+            char answer[100];
+            int n = recv(s, answer,
+                         sizeof answer, 0);
+            write(1, answer, n);
+            return 0;
+          }
+    private_dirs: [/srv]
+  cafe:
+    description: makes tea only
+    networks: {lan: 10.0.1.80}
+    services: [compiled, bar]
+    files:
+      /srv/bar.c:
+        content: |
+          #include <stdio.h>
+          #include <unistd.h>
+          #include <arpa/inet.h>
+
+          int main(void)
+          {
+            int s = socket(AF_INET,
+                           SOCK_STREAM, 0);
+
+            struct sockaddr_in me = {0};
+            me.sin_family = AF_INET;
+            me.sin_port = htons(5002);
+            me.sin_addr.s_addr =
+              inet_addr("0.0.0.0");
+
+            if (bind(s, (struct sockaddr *)&me,
+                     sizeof me) < 0) {
+              perror("bind");
+              return 1;
+            }
+            listen(s, 5);
+
+            for (;;) {
+              int c = accept(s, NULL, NULL);
+              char order[100];
+              read(c, order, sizeof order);
+              write(c, "Tea is ready.\n", 14);
+              close(c);
+            }
+          }
+    private_dirs: [/srv]

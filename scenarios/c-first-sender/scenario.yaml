@@ -1,0 +1,60 @@
+# A program in C that sends one UDP message: the example of lesson 26.1.
+#
+#   pc ---- lan ---- cafe      no program of cafe listens at UDP port 5001; bar listens at 5002
+#   10.0.1.10        10.0.1.80
+#
+# The pages of chapter 26 put a C compiler into the machine before they build a network (site/programs.mjs).
+version: 1
+name: c-first-sender
+title: The first program in C
+description: A pc with a program in C that sends an order, and a cafe where nobody takes it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  compiled:
+    description: the program order, made from its source
+    start: 'tcc -o /srv/order /srv/order.c'
+    stop: 'true'
+    check: '[ -x /srv/order ]'
+  bar:
+    description: writes down each order that comes to UDP port 5002
+    start: 'setsid lab-listen bar 0.0.0.0 5002 >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x bar'
+    check: 'ss -lun "sport = :5002" | grep -q 5002'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "one network"}
+
+hosts:
+  pc:
+    description: has the program
+    networks: {lan: 10.0.1.10}
+    services: [compiled]
+    files:
+      /srv/order.c:
+        content: |
+          #include <stdio.h>
+          #include <arpa/inet.h>
+
+          int main(void)
+          {
+            int s = socket(AF_INET,
+                           SOCK_DGRAM, 0);
+
+            struct sockaddr_in to = {0};
+            to.sin_family = AF_INET;
+            to.sin_port = htons(5001);
+            to.sin_addr.s_addr =
+              inet_addr("10.0.1.80");
+
+            int n = sendto(s, "soup\n", 5, 0,
+                    (struct sockaddr *)&to,
+                    sizeof to);
+            printf("sendto gave back %d\n", n);
+            return 0;
+          }
+    private_dirs: [/srv]
+  cafe:
+    description: takes orders at UDP port 5002 only
+    networks: {lan: 10.0.1.80}
+    services: [bar]
