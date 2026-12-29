@@ -11,7 +11,7 @@ export function sectionsOf(data, usually, cases) {
   const works = Object.keys(data.works), plan = Object.assign({}, ...data.layers.map(layer => layer.plan)), names = Object.keys(plan);
   const hostOf = name => data.hosts.find(host => LAYERS.some(layer => name === `${host}-${layer}`)), rest = names.filter(name => !hostOf(name));
   const lane = checks => `LAB_TIMEOUT_SCALE=2 lab-check ${checks.join(" ")}`;
-  // The checks as Check on the page runs them, three lanes side by side, and then the hints.
+  // The checks as Check on the page runs them, its lanes side by side, and then the hints.
   function look(fails = [], hints) {
     for (const name of fails) if (![...works, ...names].includes(name)) throw new Error(`No check ${name}`);
     const ok = name => !fails.includes(name) && !fails.some(fail => name === hostOf(fail) + "-plan");

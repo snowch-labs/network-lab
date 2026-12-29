@@ -2,6 +2,7 @@
 // Only data stands here, so that spike/v86/bench/find-the-fault-steps.mjs and the browser test read the same as the page.
 //
 // works   what the people in the firm can do: {check: what the page says while it does not work}
+// closed  the checks of works for what nobody may get
 // layers  the order of checking. plan: {check: [host, what the page says when it is not as the plan says]}
 // faults  key, also the fault's name in the scenario   layer   lesson: [number, title]
 //         say       what somebody in the firm says. It names no layer
@@ -9,7 +10,8 @@
 //         bad       the checks of works and plan that the fault makes fail; all others pass
 //         clue      the last hint before the answer
 //         slips     [[check, ...], hint]: a hint for a wrong mend, when all these checks pass (a ! before a name: when it fails).
-//                   The slips above the faults go with every fault
+//                   A third part names the layer that it is about, when that is not the fault's. Slips above the faults go with every fault
+//         sign      (optional) the check that shows soonest that the fault is there
 //         find      a short way to have found it
 //         mend      [host, command...] in turn
 import { machine } from '../../lessons/machine/machine.mjs';
@@ -24,18 +26,19 @@ export default {
   names: {pc: 'the pc', printer: 'the printer', till: 'the till'},
   // Checks of works that run one after the other. The lanes, and the checks of the plan, run side by side.
   lanes: [['pc-prints', 'pc-opens-www', 'pc-gets-the-list', 'staff-page-is-closed'], ['till-opens-www', 'till-opens-staff', 'till-reaches-the-office'], ['ns-opens-www', 'ns-gets-no-staff-page']],
-  hintChecks: ['r2-rules', 'web-rules', 'r2-accepts-www-late', 'file-has-www', 'file-has-the-old-address', 'ns-answers', 'pc-has-a-default'],
+  hintChecks: ['r2-rules', 'web-rules', 'r2-accepts-www-late', 'r2-accepts-www', 'pc-file-has-ns', 'file-has-www', 'file-has-the-old-address', 'ns-answers', 'pc-has-a-default'],
   works: {
     'pc-prints': 'The pc gets no reply from the printer, 10.7.1.30.',
     'pc-opens-www': 'The pc does not get the first page of www.bikes.test.',
     'pc-gets-the-list': 'The pc does not get the whole price list.',
     'till-opens-www': 'The till does not get the first page of www.bikes.test.',
     'till-opens-staff': 'The till does not get the page for the staff.',
-    'till-reaches-the-office': 'The till gets no reply from ns.',
+    'till-reaches-the-office': 'The till gets no reply from ns, or none from the pc.',
     'ns-opens-www': 'ns does not get the page at 10.7.3.80.',
     'ns-gets-no-staff-page': 'ns gets the page for the staff now, and only the shop should get it.',
     'staff-page-is-closed': 'The pc gets the page for the staff now, and only the shop should get it.',
   },
+  closed: ['staff-page-is-closed', 'ns-gets-no-staff-page'],
   layers: [
     {key: 'link', name: 'Link', good: 'Every interface is on.', bad: 'One interface is not on.', plan: {
       'pc-link': ['the pc', 'The pc’s interface is off.'],
@@ -68,7 +71,7 @@ export default {
       'r1-forwarding': ['r1', 'r1 does not pass packets on.'],
       'r2-forwarding': ['r2', 'r2 does not pass packets on.'],
     }},
-    {key: 'firewall', name: 'Firewall', good: 'The rules are those of the plan.', bad: 'One host has other rules than the plan.', plan: {
+    {key: 'firewall', name: 'Firewall', good: 'The rules do what the plan says.', bad: 'One host has other rules than the plan.', plan: {
       'r2-protects': ['r2', 'r2 no longer drops what its list does not name.'],
       'r2-lets-answers-in': ['r2', 'r2 has no rule that lets in what belongs to a conversation.'],
       'web-hears-routers': ['web', 'web has a rule that drops packets, and the plan has no rules there.'],
@@ -84,7 +87,7 @@ export default {
   ],
   // Wrong mends that go with every fault. They come before those of the fault.
   slips: [
-    [['!r2-protects'], 'The list of r2 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose <strong>Reset network</strong>, and change only the rule that is wrong.'],
+    [['!r2-protects'], 'The list of r2 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose <strong>Reset network</strong>.', 'firewall'],
   ],
   faults: [
     {key: 'printer-off', layer: 'link', lesson: ['1.4', 'A link that is down'],
@@ -116,7 +119,7 @@ export default {
       name: 'The pc had the prefix /16',
       bad: ['pc-opens-www', 'pc-gets-the-list', 'pc-address', 'pc-route'],
       clue: 'The pc has <code>/16</code>. So 10.7.3.80 looks local to it, and it does not ask the router. Add the address with the right prefix first, and take the wrong one away after that.',
-      slips: [[['pc-address', '!pc-has-a-default'], 'The pc has the right prefix now. But it had no address for a moment, and then Linux also forgets the routes. The pc needs its default route again.'],
+      slips: [[['pc-address', '!pc-has-a-default'], 'The pc has the right prefix now. But it had no address for a moment, and then Linux also forgets the routes. The pc needs its default route again.', 'route'],
         [['pc-opens-www', '!pc-address'], 'The pc gets the page again. But its prefix is still not that of the plan, so it takes other networks for local.']],
       find: ['A ping from the pc to 10.7.3.80 says <em>Destination Host Unreachable</em>, and the message comes from the pc itself: it looked for web in its own network.', '<em>ip addr</em> on the pc shows <code>/16</code>. With it, every address that begins with 10.7 is local.'],
       mend: [['pc', 'ip addr add 10.7.1.10/24 dev eth0'], ['pc', 'ip addr del 10.7.1.10/16 dev eth0']]},
@@ -165,7 +168,8 @@ export default {
       name: 'A rule on r2 dropped port 80 before another one could accept it',
       bad: ['pc-opens-www', 'pc-gets-the-list', 'ns-opens-www'],
       clue: 'The list of r2 has two rules for port 80. The first one that fits decides, and it drops.',
-      slips: [[['r2-accepts-www-late', '!pc-opens-www'], 'r2 has a rule that accepts port 80. But another rule stands above it, and the first one that fits decides.']],
+      slips: [[['!r2-accepts-www', '!pc-opens-www'], 'No rule of r2 accepts port 80 now, and the plan has one. Add it, or choose <strong>Reset network</strong>. Only the rule that drops was wrong.'],
+        [['r2-accepts-www-late', '!pc-opens-www'], 'r2 has a rule that accepts port 80. But another rule stands above it, and the first one that fits decides.']],
       find: ['The pc gets a reply to a ping to 10.7.3.80, so the way is good. The page ends with <em>Connection timed out</em>: somebody drops only this.', '<em>nft list ruleset</em> on r2 has a rule at the top that drops port 80.'],
       mend: [['r2', 'nft -a list ruleset'], ['r2', 'nft delete rule ip shield transit handle NUMBER']]},
     {key: 'no-answers', layer: 'firewall', lesson: ['10.3', 'An office that lets nobody in'],
@@ -174,8 +178,8 @@ export default {
       bad: ['till-opens-www', 'till-reaches-the-office', 'r2-lets-answers-in'],
       clue: 'The till asks ns, and the answer comes back through r2. Compare the list of r2 with the plan: the rule for <em>established,related</em> is missing.',
       slips: [[['till-reaches-the-office', '!staff-page-is-closed'], 'The shop gets its answers again. But your rule lets in much more than answers: the pc gets the page for the staff now. Take your rule away, and let in only what belongs to a conversation that is there.'],
-        [['till-reaches-the-office', '!ns-gets-no-staff-page'], 'The till gets its answers from ns again. But your rule lets in everything that ns sends, not only answers: ns gets the page for the staff now. Take your rule away, and let in only what belongs to a conversation that is there.'],
-        [['till-opens-www', '!r2-lets-answers-in'], 'The till gets its names again. But the shop asks others in the office too, and other questions. The rule should let in every answer, whoever it comes from and whatever the question was.']],
+        [['till-opens-www', '!ns-gets-no-staff-page'], 'The till gets its answers from ns again. But your rule lets in everything that ns sends, not only answers: ns gets the page for the staff now. Take your rule away, and let in only what belongs to a conversation that is there.'],
+        [['till-opens-www', '!r2-lets-answers-in'], 'The till gets its names again. But r2 still has no rule for answers, and the shop asks others in the office too, and other questions. A rule should let in every answer, whoever it comes from and whatever the question was.']],
       find: ['The till gets no reply from ns, 10.7.1.53. But a ping from ns to the till works, so packets go through in both directions.', 'So it matters who asks. That is not a route: somebody on the way lets in the questions of the office, and drops the answers to the shop.', 'The list of r2 has no rule for answers.'],
       mend: [['r2', 'nft add rule ip shield transit ct state established,related accept']]},
     {key: 'web-is-deaf', layer: 'firewall', lesson: ['7.4', 'A narrow link behind a firewall'],
@@ -191,9 +195,10 @@ export default {
       name: 'ns gave a wrong address for www.bikes.test',
       bad: ['pc-opens-www', 'pc-gets-the-list', 'till-opens-www', 'ns-knows-www'],
       clue: 'ns says that www.bikes.test has the address 10.7.3.8. The line is in the file <code>/etc/dnsmasq.d/names.conf</code> on ns. Change it, and then stop and start dnsmasq, because it reads the file only when it starts.',
-      slips: [[['file-has-www', 'ns-answers', '!ns-knows-www'], 'The file on ns has the right address now. But dnsmasq reads it only when it starts: stop it, and start it again.'],
+      slips: [[['file-has-www', '!file-has-the-old-address', 'ns-answers', '!ns-knows-www'], 'The file on ns has the right address now. But dnsmasq reads it only when it starts: stop it, and start it again.'],
         [['!ns-answers'], 'dnsmasq does not run on ns now. Start it again. If it says that something in its file is wrong, mend that line first.'],
-        [['!file-has-www', '!file-has-the-old-address'], 'The line in the file on ns has another address now, and it is not 10.7.3.80 either. Look at it with <em>cat</em>, and write the whole line again.'],
+        [['file-has-www', 'file-has-the-old-address', '!ns-knows-www'], 'The file on ns has two lines for www.bikes.test now, the wrong one and the right one. Only the right one may stay.'],
+        [['!file-has-www', '!file-has-the-old-address'], 'The file on ns has neither the old address nor 10.7.3.80 for www.bikes.test. Look at it with <em>cat</em>, and write the whole line again.'],
         [['pc-opens-www', 'till-opens-www', '!ns-knows-www'], 'The page opens again on both. But ns still gives the wrong address, and the next host that asks will get it.']],
       find: ['The page opens by its address, 10.7.3.80, and not by its name. So everything up to the name is good.', '<em>dig www.bikes.test</em> on the pc gives 10.7.3.8, and the plan says 10.7.3.80.'],
       mend: [['ns', 'echo host-record=www.bikes.test,10.7.3.80 > /etc/dnsmasq.d/names.conf'], ['ns', 'pkill dnsmasq'], ['ns', 'dnsmasq']]},
@@ -202,7 +207,8 @@ export default {
       name: 'The pc asked r1 for names',
       bad: ['pc-opens-www', 'pc-gets-the-list', 'pc-asks-ns'],
       clue: 'The file <code>/etc/resolv.conf</code> on the pc names 10.7.1.1. That is r1, and r1 knows no names.',
-      slips: [[['pc-opens-www', '!pc-asks-ns'], 'The pc gets the page again. But it still does not ask ns for names, so it will not find a new name.']],
+      slips: [[['pc-file-has-ns', '!pc-asks-ns'], 'The pc asks ns now, but not only ns: the file names another host too. The plan has only 10.7.1.53. The sign &gt; writes the file anew.'],
+        [['pc-opens-www', '!pc-asks-ns'], 'The pc gets the page again. But it still does not ask ns for names, so it will not find a new name.']],
       find: ['On the pc, the page opens by its address, 10.7.3.80, and not by its name. On the till the name works, so ns is well.', '<code>/etc/resolv.conf</code> on the pc has 10.7.1.1, and the plan says 10.7.1.53.'],
       mend: [['pc', 'echo nameserver 10.7.1.53 > /etc/resolv.conf']]},
   ],

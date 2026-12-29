@@ -3,7 +3,7 @@
 // another one, also after a reload.
 //
 // mountPractice(data). data is the default export of the page's practice-faults.mjs, which says what stands in it:
-//   {id, scenario, machine, hosts, names, chips, works, lanes, layers, hintChecks, slips, faults}
+//   {id, scenario, machine, hosts, names, chips, works, closed, lanes, layers, hintChecks, slips, faults}
 //
 // Check runs the checks of data.works (what people can do) and of every layer's plan (how the network is set up). All must
 // pass, so a mend that leaves something out is told so, and any mend that brings the plan back is right. HOST-plan is one
@@ -27,6 +27,8 @@ const article = document.querySelector('article[data-lesson]');
 const $ = selector => article.querySelector(selector);
 const LABEL = 'the network of the firm';
 const lesson = ([number, title]) => `<a href="../../lessons/${number.replace('.', '-')}/">lesson ${number}, ${title}</a>`;
+// The same at the end of a sentence: a title that asks has its mark already.
+const lessonEnds = one => lesson(one) + (one[1].endsWith('?') ? '' : '.');
 const list = (items, tag = 'ul') => `<${tag}>${items.map(item => `<li>${item}</li>`).join('')}</${tag}>`;
 const esc = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
@@ -35,7 +37,7 @@ export function mountPractice(data) {
   const known = names => Array.isArray(names) ? [...new Set(names)].filter(name => keys.includes(name)) : [];
   const kept = read(id) ?? {};
   const record = {fault: keys.includes(kept.fault) ? kept.fault : null, met: known(kept.met), found: known(kept.found), total, tries: kept.tries || 0,
-    notes: Array.isArray(kept.notes) ? kept.notes : [], shown: kept.shown === true, mended: kept.mended === true, done: kept.done === true};
+    notes: Array.isArray(kept.notes) && !kept.mended ? kept.notes : [], shown: kept.shown === true, mended: kept.mended === true, done: kept.done === true};
   // Another tab can have found others: those stay.
   function save() {
     const other = read(id);
@@ -68,6 +70,8 @@ export function mountPractice(data) {
   let busy = '', terminal = null, ready = false, mendedNow = false;
   // Where the hints are: the layer, and how much was said about it.
   let hinted = {at: 0, depth: 0};
+  // The points that Hint has ticked, and not the learner.
+  const ticked = new Set();
   const lab = mountMachine(data.machine, () => show(), 'hosts');
 
   function say(state, html) {
@@ -125,21 +129,21 @@ export function mountPractice(data) {
       if (blocks.at(-1)?.host !== host) blocks.push({host, commands: []});
       blocks.at(-1).commands.push(command);
     }
-    return `<p><strong>${name}.</strong> It is a fault from ${lesson(from)}. A short way to find it:</p>${list(find, 'ol')}<p>One way to mend it:</p>` +
+    return `<p><strong>${name}.</strong> It is a fault from ${lessonEnds(from)} A short way to find it:</p>${list(find, 'ol')}<p>One way to mend it:</p>` +
       blocks.map(({host, commands}) => `<p>On ${data.names?.[host] ?? host}:</p><pre class="code-block">${esc(commands.join('\n'))}</pre>`).join('');
   };
 
   // What stands under Check without a Check: that the fault is mended, or the answer that the learner asked for.
   function tellState() {
     const {name, lesson: from, find} = fault();
-    if (mendedNow) say('', `<p><strong>It works again, and nothing else is broken.</strong></p><p><strong>The fault:</strong> ${name}. You know it from ${lesson(from)}.</p><p>A short way to find it:</p>${list(find, 'ol')}` +
+    if (mendedNow) say('', `<p><strong>It works again, and nothing else is broken.</strong></p><p><strong>The fault:</strong> ${name}. You know it from ${lessonEnds(from)}</p><p>A short way to find it:</p>${list(find, 'ol')}` +
       (record.shown && !record.found.includes(record.fault) ? '<p>You asked for the answer, so this fault does not count as found. It comes back when you have met the others.</p>' : ''));
     else if (record.shown) say('', answer());
     else if (record.mended) say('', '<p><strong>You have mended this fault already.</strong> The network was built again, and it has the fault again. Take another fault, or mend this one once more.</p>');
     else say('', '');
   }
-  // The wrong mends that the page knows.
-  const slipOf = ok => [...data.slips, ...fault().slips].find(([when]) => when.every(name => name.startsWith('!') ? ok[name.slice(1)] === false : ok[name]));
+  // The wrong mends that the page knows. Hint asks only for those of its layer.
+  const slipOf = (ok, layer) => [...data.slips, ...fault().slips].find(([when, , of = fault().layer]) => (!layer || of === layer) && when.every(name => name.startsWith('!') ? ok[name.slice(1)] === false : ok[name]));
   // A button that was off while the page worked has lost the focus.
   const refocus = button => { if (document.activeElement === document.body) button.focus({preventScroll: true}); };
   // Runs one of the learner's requests. busy goes when it ends, also when the machine does not answer.
@@ -151,6 +155,7 @@ export function mountPractice(data) {
       await work();
     } catch {
       lab.forget();
+      mendedNow = false;
       say('wrong', NOT_RUN);
     }
     busy = '';
@@ -184,7 +189,7 @@ export function mountPractice(data) {
       // What was right when the fault came, and is not now. What does not work any more stands above already.
       const changed = off.filter(name => !bad.includes(name) && !slip?.[0].includes('!' + name));
       if (changed.length && (fails.length || slip)) parts.push(`<p>This was right before, and is not now:</p>${list(changed.map(text))}`);
-      else if (!slip && fails.every(name => bad.includes(name)) && fails.length) parts.push('<p>Nothing else is broken. Go on in the order of checking, or choose <strong>Hint</strong>.</p>');
+      else if (!slip && fails.every(name => bad.includes(name)) && fails.length) parts.push('<p>The page finds nothing else that is broken. Go on in the order of checking, or choose <strong>Hint</strong>.</p>');
       if (record.shown) parts.push(answer());
       say('wrong', parts.join(''));
     });
@@ -195,6 +200,11 @@ export function mountPractice(data) {
   async function hint() {
     if (busy) return;
     if (!lab.booted) return say('wrong', lab.notReady());
+    // This layer takes a moment, and all of them take longer.
+    const wait = document.createElement('li');
+    wait.textContent = 'Looking… This can take up to half a minute.';
+    hints.append(wait);
+    hintBox.hidden = false;
     await during('hint', buttons.hint, async () => {
       const {at, depth} = hinted, layer = layers[at], checks = {...layer.plan, ...layer.hints}, names = Object.keys(checks), half = Math.ceil(names.length / 2);
       const {bad, clue} = fault(), own = fault().layer === layer.key, seen = await look(broken(), names.slice(0, half), names.slice(half));
@@ -203,11 +213,11 @@ export function mountPractice(data) {
       // Only the way the rules are written differs: what do they do?
       if (wrong.length && wrong.every(name => !(name in layer.plan))) {
         all = await lookAtAll(broken());
-        if (all && (works.every(name => all[name]) || own && bad.every(name => all[name]))) wrong = [];
+        if (all && (works.every(name => all[name]) || own && [...bad, ...data.closed].every(name => all[name]))) wrong = [];
       }
       if (!wrong.length) {
         text = layer.good;
-        note(layer.key, true);
+        note(layer.key, true, true);
         hinted = {at: at + 1, depth: 0};
         if (at === layers.length - 1) {
           all ??= await lookAtAll(broken());
@@ -227,8 +237,9 @@ export function mountPractice(data) {
         else if (depth === 1) text = `Look at ${checks[first][0]}.`;
         else {
           all ??= await lookAtAll(broken());
-          const slip = all && slipOf(all);
-          text = slip ? slip[1] : mine && own ? `This is how it was when the fault came. ${clue}` : mine ? checks[first][1]
+          // A mend that lets in more than it should.
+          const slip = all && slipOf(all, layer.key), open = all && own && bad.every(name => all[name]) && data.closed.find(name => !all[name]);
+          text = slip ? slip[1] : open ? `${data.works[open]} So a rule lets in too much.` : mine && own ? `This is how it was when the fault came. ${clue}` : mine ? checks[first][1]
             : `${checks[first][1]} It was right when the fault came, so something that you did has changed it. Put it back, or choose <strong>Reset network</strong>.`;
         }
       }
@@ -236,10 +247,11 @@ export function mountPractice(data) {
       item.innerHTML = `<strong>${layer.name}:</strong> ${text}`;
       // The same words again stand once, at the end, and are said again.
       for (const other of [...hints.children]) if (other.innerHTML === item.innerHTML) other.remove();
-      hints.append(item);
-      hintBox.hidden = false;
+      wait.replaceWith(item);
       item.scrollIntoView({block: 'nearest'});
     });
+    wait.remove();
+    hintBox.hidden = !hints.children.length;
   }
 
   function showAnswer() {
@@ -261,6 +273,7 @@ export function mountPractice(data) {
     tellState();
   }
   function place() {
+    ticked.clear();
     $('[data-say]').textContent = fault().say;
     for (const input of article.querySelectorAll('[data-note]')) input.checked = record.notes.includes(input.dataset.note);
     terminal = mountTerminal(box, {lab, hosts: data.hosts, network: broken(), chips: data.chips, label: 'Terminal output'});
@@ -275,7 +288,8 @@ export function mountPractice(data) {
       lab.forget();
       const built = await lab.useNetwork(broken());
       terminal.clear(built ? 'The network was built again, with the same fault.' : NOT_BUILT);
-      for (const {key} of layers) note(key, false);
+      for (const key of ticked) note(key, false);
+      ticked.clear();
       begin();
     });
   }
@@ -291,7 +305,7 @@ export function mountPractice(data) {
       $('#fault-title').scrollIntoView({block: 'start'});
       if (running) {
         await lab.goOn(from, whole, 'as-planned');
-        const ok = await lookAtAll(whole), {bad} = fault(), sign = bad.find(name => name in plan) ?? bad[0];
+        const ok = await lookAtAll(whole), {bad} = fault(), sign = fault().sign ?? bad.find(name => name in plan) ?? bad[0];
         if (!ok || ![...works, ...Object.keys(plan)].every(name => ok[name])) lab.forget();
         // One thing that the fault breaks has to be broken now.
         const now = await look(broken(), [sign]);
@@ -301,7 +315,9 @@ export function mountPractice(data) {
     });
   }
 
-  function note(key, on) {
+  function note(key, on, byHint = false) {
+    if (!byHint) ticked.delete(key);
+    else if (!record.notes.includes(key)) ticked.add(key);
     record.notes = [...record.notes.filter(other => other !== key), ...on ? [key] : []];
     article.querySelector(`[data-note="${key}"]`).checked = on;
     save();

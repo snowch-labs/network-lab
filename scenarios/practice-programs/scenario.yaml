@@ -758,19 +758,19 @@ checks:
     description: a rule on r1 lets in what belongs to a conversation
     host: r1
     run: nft list chain ip shield transit
-    expect: {regex: "ct state [^ ]*established.* accept"}
+    expect: {regex: "ct (state (!= new|.*established.*)|direction reply) accept"}
   ns-knows-www:
-    description: ns has the address of www.bikes.test, if dnsmasq runs at all
+    description: ns has the address of www.bikes.test. When dnsmasq does not run, its file counts
     host: ns
     run: |-
-      pgrep -x dnsmasq >/dev/null || { echo 10.7.3.80; exit 0; }
+      pgrep -x dnsmasq >/dev/null || { grep -qE "[=,/]www.bikes.test[,/]10.7.3.80 *$" /etc/dnsmasq.d/names.conf && echo 10.7.3.80; exit 0; }
       for a in 127.0.0.1 10.7.1.53; do r=$(dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @$a www.bikes.test); [ "$r" = 10.7.3.80 ] && break; done; echo "$r"
     expect: {stdout: "10.7.3.80"}
   ns-knows-rental:
-    description: ns has the address of rental.bikes.test, if dnsmasq runs at all
+    description: ns has the address of rental.bikes.test. When dnsmasq does not run, its file counts
     host: ns
     run: |-
-      pgrep -x dnsmasq >/dev/null || { echo 10.7.3.80; exit 0; }
+      pgrep -x dnsmasq >/dev/null || { grep -qE "[=,/]rental.bikes.test[,/]10.7.3.80 *$" /etc/dnsmasq.d/names.conf && echo 10.7.3.80; exit 0; }
       for a in 127.0.0.1 10.7.1.53; do r=$(dig +short +tries=1 +time=$((2 * LAB_TIMEOUT_SCALE)) @$a rental.bikes.test); [ "$r" = 10.7.3.80 ] && break; done; echo "$r"
     expect: {stdout: "10.7.3.80"}
   pc-asks-ns:

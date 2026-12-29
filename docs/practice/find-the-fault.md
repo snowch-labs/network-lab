@@ -24,7 +24,7 @@ the fault there is refused, and the page says what is left. After a wrong Check 
 fault came and is not now. For some wrong mends it has a hint of its own.
 
 **Hint** asks the network as it is now, one layer with each press: *Link: Every interface is on.* The first layer that is not as planned takes three presses: that it is not, which host it is,
-and what was wrong there when the fault came. When a wrong mend fits, the hint is about that, and when the learner's own change is what differs, it says so. Rules that are written in another way than in the plan, and do the same, are good.
+and what was wrong there when the fault came. When a wrong mend fits, the hint is about that, and when the learner's own change is what differs, it says so. Rules that are written in another way than in the plan, and do the same, are good; rules that let in too much are not.
 
 **The answer** comes when the learner gives up, after a question, or after three wrong Checks without one. Such a fault does not count as found, and comes back later.
 
@@ -48,7 +48,7 @@ Hints of the layers:
 | Address | Every host has its address and its prefix, and the pc knows the right hardware address. | One host is not as the plan says: its address, its prefix, or a hardware address that it knows. |
 | Route | Every host sends its packets the way that the plan says. | One host does not send its packets the way that the plan says. |
 | Forwarding | Both routers pass packets on. | One of the two routers does not pass packets on. |
-| Firewall | The rules are those of the plan. | One host has other rules than the plan. |
+| Firewall | The rules do what the plan says. | One host has other rules than the plan. |
 | Name | ns gives the right address, and the pc and the till ask ns. | Something about the names is not as the plan says. |
 
 ### The faults of page 1
@@ -216,7 +216,9 @@ Hints of the layers:
 - **Its mend:** r2: `nft -a list ruleset`; r2: `nft delete rule ip shield transit handle NUMBER`
 - **Another one that passes:** r2: `nft insert rule ip shield transit tcp dport 80 accept`
 - **Refused:** r2: `nft add rule ip shield transit tcp dport 80 accept`. Hint: r2 has a rule that accepts port 80. But another rule stands above it, and the first one that fits decides.
-- **Refused:** r2: `nft delete table ip shield`. Hint: The list of r2 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose **Reset network**, and change only the rule that is wrong.
+- **Refused:** r2: `nft flush chain ip shield transit`; r2: `nft add rule ip shield transit ct state established,related accept`; r2: `nft add rule ip shield transit iifname eth1 accept`; r2: `nft add rule ip shield transit icmp type echo-request accept`. Hint: No rule of r2 accepts port 80 now, and the plan has one. Add it, or choose **Reset network**. Only the rule that drops was wrong.
+- **Refused:** r2: `nft insert rule ip shield transit iifname eth0 accept`. No hint of its own: the page lists what does not work, and what the learner has changed.
+- **Refused:** r2: `nft delete table ip shield`. Hint: The list of r2 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose **Reset network**.
 - **Refused:** r2: `nft insert rule ip shield transit ip saddr 10.7.1.10 tcp dport 80 accept`. No hint of its own: the page lists what does not work, and what the learner has changed.
 
 #### r2 dropped the answers to the shop
@@ -231,10 +233,10 @@ Hints of the layers:
   2. So it matters who asks. That is not a route: somebody on the way lets in the questions of the office, and drops the answers to the shop.
   3. The list of r2 has no rule for answers.
 - **Its mend:** r2: `nft add rule ip shield transit ct state established,related accept`
-- **Another one that passes:** r2: `nft insert rule ip shield transit ct state established,related accept`
+- **Another one that passes:** r2: `nft add rule ip shield transit ct state != new accept`
 - **Refused:** r2: `nft add rule ip shield transit iifname eth0 accept`. Hint: The shop gets its answers again. But your rule lets in much more than answers: the pc gets the page for the staff now. Take your rule away, and let in only what belongs to a conversation that is there.
 - **Refused:** r2: `nft add rule ip shield transit ip saddr 10.7.1.53 accept`. Hint: The till gets its answers from ns again. But your rule lets in everything that ns sends, not only answers: ns gets the page for the staff now. Take your rule away, and let in only what belongs to a conversation that is there.
-- **Refused:** r2: `nft add rule ip shield transit udp sport 53 accept`. Hint: The till gets its names again. But the shop asks others in the office too, and other questions. The rule should let in every answer, whoever it comes from and whatever the question was.
+- **Refused:** r2: `nft add rule ip shield transit udp sport 53 accept`. Hint: The till gets its names again. But r2 still has no rule for answers, and the shop asks others in the office too, and other questions. A rule should let in every answer, whoever it comes from and whatever the question was.
 
 #### web dropped the message that a packet is too big
 
@@ -265,7 +267,7 @@ Hints of the layers:
 - **Another one that passes:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`; ns: `pkill dnsmasq; sleep 1; dnsmasq`
 - **Refused:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`. Hint: The file on ns has the right address now. But dnsmasq reads it only when it starts: stop it, and start it again.
 - **Refused:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`; ns: `pkill dnsmasq`. Hint: dnsmasq does not run on ns now. Start it again. If it says that something in its file is wrong, mend that line first.
-- **Refused:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`; ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`. Hint: The line in the file on ns has another address now, and it is not 10.7.3.80 either. Look at it with *cat*, and write the whole line again.
+- **Refused:** ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`; ns: `sed -i s/10.7.3.8/10.7.3.80/ /etc/dnsmasq.d/names.conf`. Hint: The file on ns has neither the old address nor 10.7.3.80 for www.bikes.test. Look at it with *cat*, and write the whole line again.
 - **Refused:** pc: `echo 10.7.3.80 www.bikes.test >> /etc/hosts`; till: `echo 10.7.3.80 www.bikes.test >> /etc/hosts`. Hint: The page opens again on both. But ns still gives the wrong address, and the next host that asks will get it.
 
 #### The pc asked r1 for names
@@ -282,7 +284,7 @@ Hints of the layers:
 - **Another one that passes:** pc: `echo search bikes.test > /etc/resolv.conf`; pc: `echo nameserver 10.7.1.53 >> /etc/resolv.conf`
 - **Refused:** pc: `echo 10.7.3.80 www.bikes.test >> /etc/hosts`. Hint: The pc gets the page again. But it still does not ask ns for names, so it will not find a new name.
 - **Refused:** pc: `echo nameserver 10.7.3.80 > /etc/resolv.conf`. No hint of its own: the page lists what does not work, and what the learner has changed.
-- **Refused:** pc: `echo nameserver 10.7.1.53 >> /etc/resolv.conf`. Hint: The pc gets the page again. But it still does not ask ns for names, so it will not find a new name.
+- **Refused:** pc: `echo nameserver 10.7.1.53 >> /etc/resolv.conf`. Hint: The pc asks ns now, but not only ns: the file names another host too. The plan has only 10.7.1.53. The sign &gt; writes the file anew.
 
 ## Page 2: Find the fault, with programs
 
@@ -300,7 +302,7 @@ Hints of the layers:
 | Address | Every host has its address and its prefix, and the store knows the right hardware address. | One host is not as the plan says: its address, its prefix, or a hardware address that it knows. |
 | Route | Every host sends its packets the way that the plan says. | One host does not send its packets the way that the plan says. |
 | Forwarding | Both routers pass packets on. | One of the two routers does not pass packets on. |
-| Firewall | The rules of r1 are those of the plan. | One host has other rules than the plan. |
+| Firewall | The rules of r1 do what the plan says. | One host has other rules than the plan. |
 | Name | ns has the right address for both names, and the pc asks ns. | Something about the names is not as the plan says. |
 | Program | Every program is there, listens where the plan says, and answers as it should. | One program is not as the plan says. |
 
@@ -395,7 +397,7 @@ Hints of the layers:
 - **Its mend:** r1: `nft add rule ip shield transit tcp dport 6002 accept`
 - **Another one that passes:** r1: `nft insert rule ip shield transit tcp dport 6002 accept`
 - **Refused:** r1: `nft add rule ip shield transit ip saddr 10.7.3.20 accept`. Hint: The sales arrive again. But your rule lets in more than the sales: the till gets the books now. Take your rule away, and let in only TCP port 6002.
-- **Refused:** r1: `nft delete table ip shield`. Hint: The list of r1 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose **Reset network**, and change only the rule that is wrong.
+- **Refused:** r1: `nft delete table ip shield`. Hint: The list of r1 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose **Reset network**.
 
 #### A rule on r1 refused port 80 in the place of web
 

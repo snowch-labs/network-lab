@@ -23,6 +23,7 @@ export default {
     'web-gets-no-books': 'web gets the books of the store now, and only the office should get them.',
     'books-are-closed': 'The till gets the books of the store now, and only the office should get them.',
   },
+  closed: ['books-are-closed', 'web-gets-no-books'],
   layers: [
     {key: 'link', name: 'Link', good: 'Every interface is on.', bad: 'One interface is not on.', plan: {
       'pc-link': ['the pc', 'The pc’s interface is off.'],
@@ -56,7 +57,7 @@ export default {
       'r1-forwarding': ['r1', 'r1 does not pass packets on.'],
       'r2-forwarding': ['r2', 'r2 does not pass packets on.'],
     }},
-    {key: 'firewall', name: 'Firewall', good: 'The rules of r1 are those of the plan.', bad: 'One host has other rules than the plan.', plan: {
+    {key: 'firewall', name: 'Firewall', good: 'The rules of r1 do what the plan says.', bad: 'One host has other rules than the plan.', plan: {
       'r1-protects': ['r1', 'r1 no longer drops what its list does not name.'],
       'r1-lets-answers-in': ['r1', 'r1 has no rule that lets in what belongs to a conversation.'],
     }, hints: {
@@ -79,7 +80,7 @@ export default {
   ],
   // Wrong mends that go with every fault. They come before those of the fault.
   slips: [
-    [['!r1-protects'], 'The list of r1 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose <strong>Reset network</strong>, and change only the rule that is wrong.'],
+    [['!r1-protects'], 'The list of r1 is gone, or it does not drop what it does not name any more. So everything gets through, and the firewall protects nobody. Choose <strong>Reset network</strong>.', 'firewall'],
   ],
   faults: [
     {key: 'office-off', layer: 'link', lesson: ['1.4', 'A link that is down'],
@@ -118,6 +119,7 @@ export default {
       say: 'The sales of the till do not arrive at the store. The messages of the door do. The pages open on the pc.',
       name: 'The rule for the sales on r1 named UDP, and they come over TCP',
       bad: ['sales-arrive'],
+      sign: 'r1-rules',
       clue: 'The list of r1 has a rule for port 6002, but it says <code>udp</code>. The sales come over TCP.',
       slips: [[['sales-arrive', '!books-are-closed'], 'The sales arrive again. But your rule lets in more than the sales: the till gets the books now. Take your rule away, and let in only TCP port 6002.']],
       find: ['On the store, stock listens at port 6002, and a connection from the pc works.', 'From the till, <em>nc -v</em> gets no answer and times out: somebody drops the packets.', '<em>nft list ruleset</em> on r1 has port 6002 with <code>udp</code>, and the plan says <code>tcp</code>.'],
@@ -136,7 +138,7 @@ export default {
       bad: ['pc-opens-rental', 'ns-knows-rental'],
       clue: 'The file <code>/etc/dnsmasq.d/names.conf</code> on ns has a line for www.bikes.test, and none for rental.bikes.test. Both names have the same address. Add the line, and then stop and start dnsmasq.',
       slips: [[['names-file-has-rental', 'ns-runs', '!ns-knows-rental'], 'The file on ns has the name now. But dnsmasq reads it only when it starts: stop it, and start it again.'],
-        [['!ns-runs'], 'dnsmasq does not run on ns now. Start it again. If it says that something in its file is wrong, mend that line first.']],
+        [['!ns-runs'], 'dnsmasq does not run on ns now. Start it again. If it says that something in its file is wrong, mend that line first.', 'program']],
       find: ['curl says <em>Could not resolve host</em>, so it never came as far as web.', '<em>dig rental.bikes.test</em> says <code>NXDOMAIN</code>: ns knows no such name.', 'The file of dnsmasq on ns has no line for it.'],
       mend: [['ns', 'echo host-record=rental.bikes.test,10.7.3.80 >> /etc/dnsmasq.d/names.conf'], ['ns', 'pkill dnsmasq'], ['ns', 'dnsmasq']]},
     {key: 'web-stopped', layer: 'program', lesson: ['16.2', 'One request, four layers'],
