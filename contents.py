@@ -5,8 +5,9 @@ order, one row for each chapter. A chapter with a page in site/chapters/ is a
 link; its lessons are on the chapter page, which lists every lesson planned for
 the chapter. A lesson that is online is a link there; the others are plain rows,
 marked Planned. Any chapter without a page is plain text, marked Planned. A
-part's optional project is a link to its page in site/projects/, or, until it has one,
-a plain row: Optional project, Planned. Projects count for themselves and not towards
+part's optional project is a link to its page in site/projects/, and its optional practice page one to
+site/practice/. Until it has a page it is a plain row: Optional project, or Optional practice, Planned. A part can have
+"projects" in place of chapters, and then has one row for each of them. Projects and practice pages count for themselves and not towards
 the course, so they are not in the course's data, and Continue never leads to one. Every part is in the same list, in the same form, so the page shows the
 whole course. The parts with "optional": true stand last, under Optional.
 
@@ -100,10 +101,13 @@ class ChapterPage(HTMLParser):
 
 
 def read_plan(path=PLAN):
-    """The parts, each with its chapters. A chapter's number is its place in the plan."""
-    parts, folders, optional = json.loads(path.read_text())['parts'], set(), False
+    """The parts, each with its chapters, or with projects in their place. A chapter's number is its place in the plan."""
+    parts, folders, optional, extras = json.loads(path.read_text())['parts'], set(), False, []
     for part in parts:
-        require(part['title'] and part['summary'] and part['chapters'], 'A part without a title, summary or chapters')
+        chapters, projects = part.setdefault('chapters', []), part.setdefault('projects', [])
+        require(part['title'] and part['summary'] and bool(chapters) != bool(projects), 'A part without a title or a summary, or not with either chapters or projects')
+        require(chapters or part.get('optional'), f'The part {part["title"]} has no chapters, so it has to be optional')
+        extras += [*projects, *(part[kind] for kind in ('project', 'practice') if part.get(kind))]
         require(part.get('optional', False) or not optional, f'The part {part["title"]} is not optional, but a part before it is')
         optional = part.setdefault('optional', False)
         for chapter in part['chapters']:
@@ -112,6 +116,9 @@ def read_plan(path=PLAN):
             require(chapter['title'] and chapter['summary'], f'No title or summary for {folder} in the plan')
             folders.add(folder)
             chapter['number'] = len(folders)
+    for extra in extras:
+        require(re.fullmatch(r'[a-z][a-z0-9]*(-[a-z0-9]+)*', extra['folder']) and extra['title'], f'Unusable folder or title: {extra}')
+    require(len({extra['folder'] for extra in extras}) == len({extra['id'] for extra in extras}) == len(extras), 'Two projects or practice pages with one folder or id')
     return parts
 
 
@@ -194,29 +201,31 @@ def planned_html(chapter):
             f'<span class="what">{escape(chapter["title"])}</span> <span class="state">Planned</span></span></li>')
 
 
-def project_html(project, site=SITE):
-    """The optional project at the end of a part: a link to its page, or a plain row, marked Planned."""
-    if not project:
+def extra_html(kind, extra, site=SITE, named=False):
+    """An optional project, or practice page, of a part: a link to its page, or a plain row, marked Planned. named: a part
+    of projects has a row with each one's own title. The others say what kind of page it is."""
+    if not extra:
         return []
-    page = site/'projects'/project['folder']/'index.html'
+    folder, name = {'project': 'projects', 'practice': 'practice'}[kind], f'{kind.capitalize()}: {extra["title"][0].lower() + extra["title"][1:]}'
+    page = site/folder/extra['folder']/'index.html'
     if not page.is_file():
-        return ['<li><span class="home-planned"><span class="n"></span> <span class="what">Optional project</span> '
+        return [f'<li><span class="home-planned"><span class="n"></span> <span class="what">{escape(extra["title"]) if named else "Optional " + kind}</span> '
                 '<span class="state">Planned</span></span></li>']
-    name = f'Project: {project["title"][0].lower() + project["title"][1:]}'
     text = page.read_text()
     require(ChapterPage(text).title == name, f'The heading of {page} is not "{name}", as in plan.json')
-    require(f'data-lesson="{project["id"]}"' in text, f'{page} does not have the id {project["id"]} of plan.json')
-    return [f'<li><a href="projects/{project["folder"]}/" data-project="{project["id"]}"><span class="n"></span> '
-            f'<span class="what">{escape(name)}</span> <span class="state" data-state>Optional</span></a></li>']
+    require(f'data-lesson="{extra["id"]}"' in text, f'{page} does not have the id {extra["id"]} of plan.json')
+    return [f'<li><a href="{folder}/{extra["folder"]}/" data-{kind}="{extra["id"]}"><span class="n"></span> '
+            f'<span class="what">{escape(extra["title"] if named else name)}</span> <span class="state" data-state>Optional</span></a></li>']
 
 
 def part_html(number, part, live, opened):
-    """A part of the course: one line. Opened, it has a row for each chapter."""
+    """A part of the course: one line. Opened, it has a row for each chapter, then its practice page and its project."""
     return [f'<details class="home-part"{" open" if opened else ""}>',
             f'<summary><span><span class="home-label">Part {number}</span> <h3>{escape(part["title"])}</h3></span></summary>',
             f'<p class="home-small">{escape(part["summary"])}</p>', '<ol class="home-rows">',
             *(live_html(live[chapter['folder']]) if chapter['folder'] in live else planned_html(chapter) for chapter in part['chapters']),
-            *project_html(part.get('project')), '</ol>', '</details>']
+            *(row for project in part['projects'] for row in extra_html('project', project, named=True)),
+            *extra_html('practice', part.get('practice')), *extra_html('project', part.get('project')), '</ol>', '</details>']
 
 
 def parts_html(plan, live):
