@@ -1723,16 +1723,16 @@ every host, and the network is still broken afterwards.
 - **16.1** The canteen for www.station.test, for the address, and for no name. Accepted: the name with a port and a page behind it. Refused: another site, a name that nobody knows, *https*, and web changed. Check waits for two new pages, because the display may still show the one before.
 - **16.2** 131 bytes for the frame and 77 for the text, on both sides of r1. Refused: a port that only web itself can reach, and settings that nginx cannot read. A reload with wrong settings keeps the old ones.
 - **16.3** thief's page only with `-k`, and the bank's after the change of the name server. Refused: mail.crt, a file that is not there, and the pc's list changed.
-- **16.4** The error for the name, and the page at both names after Try it. In the fix step, refused: a new certificate before nginx reads it, one with another name, one without *subjectAltName*, one that its own key signs. The error *unable to get local issuer certificate* came from a list without the right CA.
+- **16.4** The error for the name, and the page at both names after Try it. In the fix step, refused: a new certificate before nginx reads it, one with another name, one without *subjectAltName*, one that its own key signs. Check asks web for its certificate, so a good file that nginx has not read does not pass. The error *unable to get local issuer certificate* came from a list without the right CA.
 - **16.5** web-1 and web-2 in turn, and 502 for every second request. Refused: web-2 taken out of the proxy's list.
 - **16.6** `Network is unreachable`, the page through the proxy, *CONNECT* with HTTPS, and `https_proxy` as a variable. Accepted: *.office.test* too. Refused: the proxy's line lost, `*`, *files* alone, and the name told to the proxy.
 - **16.7** The error at 10.0.1.80, and the page at the address with */flowers/*. Refused: no port, another address, a path alone, no redirect, a route on the visitor, and a second forward on r1.
 - **Task** The eight commands in their order, with Check after each: every hint fits its state. Refused: the CA's key or web's key on the stick, and a certificate that web signs itself. A new key of the CA gets a hint of its own.
 
-**Memory and time.** With the networks of this chapter up, `free` shows 24 to 28 of 95 MB available. A network takes 6 to 12 seconds to build on this computer, and longer beside others. curl gets a page in 0.3 seconds over HTTP and in 0.5 over HTTPS; with the browser slowed to a quarter, in 0.9 and 2.3. A key takes 0.3 to
+**Memory and time.** With the networks of this chapter up, `free` shows 24 to 28 of 95 MB available. A network takes 6 to 12 seconds to build on this computer, and longer beside others. The slowest, the example of 16.3, took 49 seconds with the browser slowed to a quarter. curl gets a page in 0.3 seconds over HTTP and in 0.5 over HTTPS; with the browser slowed to a quarter, in 0.9 and 2.3. A key takes 0.3 to
 0.6 seconds, and a certificate 0.4. These are elliptic-curve keys: an RSA key of 2048 bits took 24 seconds.
 
-**The programs.** curl 7.88.1, openssl 3.0.22, nginx 1.22.1 (nginx-light) and tinyproxy 1.11.1 (tinyproxy-bin), from Debian 12. The saved machine is 2.8 MB larger with them.
+**The programs.** curl 7.88.1, openssl 3.0.22, nginx 1.22.1 (nginx-light) and tinyproxy 1.11.1 (tinyproxy-bin), from Debian 12. On chapter 12's machine they made the saved state 2.8 MB larger. All steps were run again on the machine that chapters 11 to 24 share.
 
 **The settings in the table of 16.7,** and what was read for each:
 
@@ -1743,7 +1743,7 @@ every host, and the network is still broken afterwards.
 
 **The manual page.** openssl-x509(1) says of `-checkend`: "Checks if the certificate expires within the next *arg* seconds".
 
-**The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above. A reviewer who did not write the chapter read the text and tried it in the guest; what it found is mended.
+**The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above. Two reviewers who did not write the chapter read the text, one after the other, and tried it in the guest; what they found is mended.
 
 **Not verified**
 
