@@ -265,7 +265,9 @@ def add_ids(frag, strip_all=True):
         aid = A.add(tok, label, "term", current[0])
         return f'<p class="Pp" id="{aid}">{m.group("pc")}</p>{m.group("pn")}'
 
-    return pat.sub(rep, frag), A.list
+    frag = pat.sub(rep, frag)
+    # A link of an mdoc page to one of its own sections (.Sx) names the title: #TIME_FORMATS.
+    return re.sub(r'(<a class="Sx" href="#)([^"]*)"', lambda m: m[1] + slug(m[2]) + '"', frag), A.list
 
 
 def link_xrefs(frag, targets, self_id):
@@ -334,6 +336,7 @@ LICENCE_NAMES = {
     "BSD-4.3TAHOE": "BSD 4.3 TAHOE License",
     "CC-BY-SA-4.0": "Creative Commons Attribution-ShareAlike 4.0 International",
     "MPL-2.0": "Mozilla Public License 2.0",
+    "SSH-OpenSSH AND BSD-2-Clause": "OpenSSH licence (Tatu Ylonen's terms and the BSD 2-Clause License)",
     "Linux-man-pages-1-para": "Linux man-pages one-paragraph licence (VERBATIM_ONE_PARA)",
 }
 LICENCE_FILE = {
@@ -351,11 +354,12 @@ LICENCE_FILE = {
 
 # mandoc writes the look of a few table cells as style attributes. The course's pages allow no
 # style attribute (its Content-Security-Policy and its shared style check), so the same look is
-# named by a class, which the reader styles. Only these three are expected.
+# named by a class, which the reader styles. Only these are expected.
 STYLE_CLASSES = (
     ('<table class="tbl" border="1" style="border-style: solid;"', '<table class="tbl tbl-box" border="1"'),
     ('<td style="vertical-align: top;"', '<td class="td-top"'),
     (' style="text-align: center;"', ' class="td-center"'),
+    ('<dd style="width: auto;">', '<dd>'),   # ssh(1): the width that a <dd> has anyway
 )
 
 
@@ -386,6 +390,7 @@ def write_licences(pages, kernel):
     shutil.copy(os.path.join(src_dir("iperf3"), "LICENSE"), os.path.join(L, "iperf3-LICENSE.txt"))
     shutil.copy(os.path.join(src_dir("unbound"), "LICENSE"), os.path.join(L, "unbound-LICENSE.txt"))
     shutil.copy(os.path.join(src_dir("bind9"), "LICENSE"), os.path.join(L, "MPL-2.0.txt"))
+    shutil.copy(os.path.join(src_dir("openssh"), "LICENCE"), os.path.join(L, "openssh-LICENCE.txt"))
     shutil.copy(os.path.join(src_dir("linux"), "COPYING"), os.path.join(L, "linux-COPYING.txt"))
     shutil.copy(os.path.join(src_dir("linux"), "LICENSES", "preferred", "GPL-2.0"), os.path.join(L, "linux-LICENSES-preferred-GPL-2.0.txt"))
     # The one-paragraph man-pages licence, exactly as it stands in the pages' headers.
@@ -412,7 +417,7 @@ def write_licences(pages, kernel):
     for src in sorted({p["source"] for p in pages} | {"linux"}):
         shutil.copy(os.path.join(src_dir(src), "debian", "copyright"),
                     os.path.join(L, "debian", f"{src}_{noepoch(src_ver(src))}.copyright.txt"))
-    for name in ["iputils-LICENSE.BSD3.txt", "iperf3-LICENSE.txt", "unbound-LICENSE.txt", "MPL-2.0.txt", "CC-BY-SA-4.0.txt", "GPL-2.0.txt"]:
+    for name in ["iputils-LICENSE.BSD3.txt", "iperf3-LICENSE.txt", "unbound-LICENSE.txt", "MPL-2.0.txt", "openssh-LICENCE.txt", "CC-BY-SA-4.0.txt", "GPL-2.0.txt"]:
         if not os.path.getsize(os.path.join(L, name)):
             die("empty licence file " + name)
 

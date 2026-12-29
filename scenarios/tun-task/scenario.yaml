@@ -1,0 +1,161 @@
+# Two sites, of which one has its end of a WireGuard tunnel: the task of chapter 24.
+#
+#   pc ---- valley ---- r2 ---- line2 ---- isp ---- line1 ---- r1 ---- hill ---- server
+#   10.7.2.10   10.7.2.1  100.64.0.2  .1    203.0.113.1  .7   10.7.1.1        10.7.1.80
+#
+# isp translates what comes from r2, as many providers do. So r1 cannot start: it learns r2's address and port from r2's first
+# packet. r1 has its end, and r2 has only a key. The fault has nothing to break: the network is built like this.
+version: 1
+name: tun-task
+title: Two farms
+description: Two farms with private addresses, a router in each, and a provider between them that translates addresses.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  # The keys are for this lab only, and everybody can work them out: a private key is the SHA-256 sum of a line of text that
+  # stands here. So nothing in this file is a secret, and the lesson can show the public keys as they are.
+  wireguard:
+    description: >-
+      a WireGuard tunnel to one other router, with a key made from the router's name, and a route for each network behind the other one.
+      port none leaves out where the other router is
+    vars: {me: {default: none}, peer: {default: none}, far: {default: none}, nets: {default: []}}
+    start: |-
+      key() { printf %s "a test key of Network Lab, not a secret, for $1" | sha256sum | cut -c1-64 | xxd -r -p | base64; }
+      mkdir -p /etc/wireguard && (umask 077; key {{me}} > /etc/wireguard/private.key) || exit 1
+      ip link add wg0 type wireguard && wg set wg0 private-key /etc/wireguard/private.key listen-port 51820 || exit 1
+      wg set wg0 peer "$(key {{peer}} | wg pubkey)" allowed-ips "$(echo {{nets}} | tr ' ' ,)" || exit 1
+      [ {{far}} = none ] || wg set wg0 peer "$(key {{peer}} | wg pubkey)" endpoint {{far}}:51820 || exit 1
+      ip link set wg0 up && for n in {{nets}}; do ip route add $n dev wg0 || exit 1; done
+    stop: 'ip link del wg0'
+    check: 'ip route show dev wg0 | grep -q .'
+  own-key:
+    description: a private key in a file, and no tunnel yet
+    vars: {me: {default: none}}
+    start: |-
+      mkdir -p /etc/wireguard && (umask 077; printf %s "a test key of Network Lab, not a secret, for {{me}}" | sha256sum | cut -c1-64 | xxd -r -p | base64 > /etc/wireguard/private.key)
+    stop: 'rm -f /etc/wireguard/private.key'
+    check: '[ -s /etc/wireguard/private.key ]'
+  translates:
+    description: address translation for everything that goes out to the internet through eth0
+    start: "nft add table ip nat && nft add chain ip nat postrouting '{ type nat hook postrouting priority srcnat; }' && nft add rule ip nat postrouting oifname eth0 masquerade"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+  website:
+    description: the page with the milk of the day, at port 80
+    start: 'httpd -h /srv/www'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+
+networks:
+  hill: {subnet: 10.7.1.0/24, description: "the farm on the hill"}
+  valley: {subnet: 10.7.2.0/24, description: "the farm in the valley"}
+  line1: {subnet: 203.0.113.0/24, description: "the line from the provider to r1"}
+  line2: {subnet: 100.64.0.0/24, description: "the line from the provider to r2, with addresses that only the provider uses"}
+
+hosts:
+  pc:
+    description: a pc in the valley
+    networks: {valley: 10.7.2.10}
+    gateway: 10.7.2.1
+  r2:
+    description: the router in the valley, with a key and no tunnel
+    networks: {valley: 10.7.2.1, line2: 100.64.0.2}
+    gateway: 100.64.0.1
+    forwarding: true
+    private_dirs: [/etc/wireguard]
+    services: [{name: own-key, vars: {me: valley}}]
+  isp:
+    description: the provider's router, which translates what comes from r2
+    networks: {line1: 203.0.113.1, line2: 100.64.0.1}
+    forwarding: true
+    services: [translates]
+  r1:
+    description: the router on the hill, whose end of the tunnel is ready
+    networks: {hill: 10.7.1.1, line1: 203.0.113.7}
+    gateway: 203.0.113.1
+    forwarding: true
+    private_dirs: [/etc/wireguard]
+    services: [{name: wireguard, vars: {me: hill, peer: valley, nets: [10.7.2.0/24]}}]
+  server:
+    description: the server on the hill
+    networks: {hill: 10.7.1.80}
+    gateway: 10.7.1.1
+    services: [website]
+    files:
+      /srv/www/index.html: {content: "Milk today: 412 litres.\n"}
+
+faults:
+  one-end-only:
+    description: r2 has no end of the tunnel yet
+    apply:
+      - {host: r2, run: "ip link del wg0 2>/dev/null; true"}
+    revert:
+      - {host: r2, run: "true"}
+
+checks:
+  pc-gets-the-page:
+    description: the pc gets the page of the server on the hill
+    host: pc
+    run: ping -c 1 -w $((6 * LAB_TIMEOUT_SCALE)) 10.7.1.80 >/dev/null; timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.7.1.80
+    timeout: 90
+    expect: {contains: "Milk today: 412 litres."}
+  goes-through-wireguard:
+    description: r2 sends packets for the hill into a WireGuard tunnel
+    host: r2
+    run: d=$(ip route get 10.7.1.80 | sed -n 's/.* dev \([^ ]*\) .*/\1/p') && wg show "$d" | grep -c "^interface"
+    expect: {stdout: "1"}
+  only-the-hill:
+    description: r2 takes nothing from r1 but packets of the hill's network
+    host: r2
+    run: wg show all allowed-ips | cut -f 3- | tr ' \t' '\n\n' | grep -vxE '10\.7\.1\.[0-9]+/(2[4-9]|3[0-2])|\(none\)' || echo no-other
+    expect: {stdout: "no-other"}
+  provider-is-as-it-was:
+    description: isp still has no route to the farms, and translates
+    host: isp
+    run: nft list table ip nat | grep -q masquerade && if ip route | grep -q "10\.7\."; then echo a-route; else echo none; fi
+    expect: {stdout: "none"}
+  r1-is-as-it-was:
+    description: r1's end is on, with its key, its port, and the valley's network allowed
+    host: r1
+    run: wg show wg0 allowed-ips | grep -q "10.7.2.0/24$" && [ "$(wg show wg0 public-key)" = "$(wg pubkey < /etc/wireguard/private.key)" ] && [ "$(wg show wg0 listen-port)" = 51820 ] && ip link show wg0 | grep -q ",UP" && ip route get 10.7.2.10 | grep -q "dev wg0" && echo as-it-was
+    expect: {stdout: "as-it-was"}
+  r2-has-an-interface:
+    description: r2 has a WireGuard interface
+    host: r2
+    run: wg show interfaces
+    expect: {regex: "."}
+  file-has-its-key:
+    description: the file on r2 still has the key whose public key r1 knows
+    host: r2
+    run: wg pubkey < /etc/wireguard/private.key
+    expect: {stdout: "4lClGfYFh2yYSWga+cyuir4ogl2BGvZw+BEhhciuLmA="}
+  r2-has-its-key:
+    description: the interface has the key that r1 knows
+    host: r2
+    run: '[ "$(wg show all public-key | cut -f 2)" = "4lClGfYFh2yYSWga+cyuir4ogl2BGvZw+BEhhciuLmA=" ] && echo right'
+    expect: {stdout: "right"}
+  r2-knows-r1:
+    description: r1's public key is the only peer
+    host: r2
+    run: '[ "$(wg show all peers | cut -f 2)" = "$(printf %s "a test key of Network Lab, not a secret, for hill" | sha256sum | cut -c1-64 | xxd -r -p | base64 | wg pubkey)" ] && echo right'
+    expect: {stdout: "right"}
+  r2-knows-the-way:
+    description: the peer has r1's address and port
+    host: r2
+    run: wg show all endpoints | cut -f 3
+    expect: {stdout: "203.0.113.7:51820"}
+  hill-is-allowed:
+    description: the peer's list has the hill's network
+    host: r2
+    run: wg show all allowed-ips
+    expect: {regex: "10\\.7\\.1\\.0/24"}
+  r2-interface-is-on:
+    description: the WireGuard interface is on
+    host: r2
+    run: ip link show "$(wg show interfaces)"
+    expect: {contains: ",UP"}
+  r2-has-the-route:
+    description: r2 has a route to the hill through the tunnel
+    host: r2
+    run: ip route get 10.7.1.80 | grep -q "dev $(wg show interfaces) " && echo right
+    expect: {stdout: "right"}

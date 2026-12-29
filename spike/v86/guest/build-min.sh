@@ -16,7 +16,7 @@ apt-get update -qq
 export DEBIAN_FRONTEND=noninteractive
 apt-get install -y -qq --no-install-recommends linux-image-686 kmod busybox-static coreutils \
   iproute2 bird2 tcpdump iperf3 nftables iputils-ping traceroute ethtool procps cpio xz-utils util-linux tini \
-  dnsmasq-base unbound bind9-dnsutils isc-dhcp-client binutils squashfs-tools >/dev/null
+  dnsmasq-base unbound bind9-dnsutils isc-dhcp-client wireguard-tools openssh-client openssh-server binutils squashfs-tools >/dev/null
 R=/min; mkdir -p $R/bin $R/lib $R/etc $R/root $R/proc $R/sys $R/dev $R/run $R/tmp $R/var
 ln -s /run $R/var/run   # as in Debian; each host of a lab has a /run of its own
 ln -s bin $R/sbin; ln -s . $R/usr
@@ -32,7 +32,7 @@ mkdir -p $R/lib/i386-linux-gnu; cp -L /lib/ld-linux.so.2 $R/lib/; for l in $R/li
 # The kernel then keeps in memory only what is in use.
 SW=/sw-root; mkdir -p $SW/bin $SW/lib
 stow() { cp -L "$1" "$SW/$2/"; rm -f "$R/$2/$(basename "$1")"; ln -s "/sw/$2/$(basename "$1")" "$R/$2/$(basename "$1")"; echo "$1" >> /tmp/guest-files; }
-for b in dnsmasq unbound dig dhclient; do
+for b in dnsmasq unbound dig dhclient wg ssh sshd ssh-keygen; do
   p=$(command -v $b); stow "$p" bin
   ldd $p | awk '/=>/ {print $3}' | while read l; do
     n=$(basename "$l"); [ -e "$R/lib/$n" ] || [ -L "$R/lib/$n" ] || [ "${n#libicudata}" != "$n" ] || { stow "$l" lib; ln -sf ../$n $R/lib/i386-linux-gnu/$n; }
@@ -95,6 +95,8 @@ echo 'tcpdump:x:100:102::/nonexistent:/usr/sbin/nologin' >> $R/etc/passwd; echo 
 # so do dnsmasq and unbound, for these two
 echo 'nobody:x:65534:65534::/nonexistent:/usr/sbin/nologin' >> $R/etc/passwd; echo 'unbound:x:103:103::/nonexistent:/usr/sbin/nologin' >> $R/etc/passwd
 printf 'nogroup:x:65534:\ndip:x:30:\nunbound:x:103:\n' >> $R/etc/group
+# and sshd runs the part that talks to a stranger as this one, in an empty folder
+echo 'sshd:x:104:65534::/run/sshd:/usr/sbin/nologin' >> $R/etc/passwd
 # only the kernel modules the labs need, with dependencies
 K=$(ls /lib/modules); mkdir -p $R/lib/modules/$K
 for m in veth bridge 8021q vxlan sch_netem sch_prio sch_tbf sch_htb sch_fq tcp_bbr wireguard mpls_router mpls_iptunnel vrf nf_tables nft_chain_nat nft_ct nft_nat nft_masq nft_redir nft_reject_ipv4 nft_reject_ipv6 nft_reject_inet dummy macvlan ipip ip_gre ip6_tunnel tun ifb act_mirred cls_bpf sch_ingress loop squashfs; do

@@ -1,0 +1,112 @@
+# Two libraries with a GRE tunnel whose one end sends to an old address: the network to fix in lesson 24.1.
+#
+#   pc ---- east ---- r1 ---- line1 ---- isp ---- line2 ---- r2 ---- west ---- server
+#   10.7.1.10   10.7.1.1  203.0.113.7  .1   198.51.100.1  .80    10.7.2.1    10.7.2.20
+#
+# The provider has given r2 the address 198.51.100.80. The fault: r1 still sends to the old one, 198.51.100.50.
+version: 1
+name: tun-silent-office
+title: Two libraries
+description: Two libraries with private addresses, a router in each, and the provider's router between them.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  keeps-pinging:
+    description: >-
+      the pc pings the server every two seconds, because the page runs one command at a time, and tcpdump on another
+      host needs something to show
+    start: 'setsid ping -i 2 10.7.2.20 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid'
+    stop: 'kill $(cat /run/pings.pid)'
+    check: 'kill -0 $(cat /run/pings.pid)'
+  tunnel:
+    description: a GRE tunnel to the other router, and a route through it
+    vars: {remote: {default: none}, local: {default: none}, net: {default: none}}
+    start: 'ip link add gre7 type gre remote {{remote}} local {{local}} ttl 64 && ip link set gre7 up && ip route add {{net}} dev gre7'
+    stop: 'ip link del gre7'
+    check: 'ip route show dev gre7 | grep -q .'
+
+networks:
+  east: {subnet: 10.7.1.0/24, description: "the library in the east"}
+  west: {subnet: 10.7.2.0/24, description: "the library in the west"}
+  line1: {subnet: 203.0.113.0/24, description: "the line from the provider to r1"}
+  line2: {subnet: 198.51.100.0/24, description: "the line from the provider to r2"}
+
+hosts:
+  pc:
+    description: a pc in the east
+    networks: {east: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [keeps-pinging]
+  r1:
+    description: the router of the library in the east
+    networks: {east: 10.7.1.1, line1: 203.0.113.7}
+    gateway: 203.0.113.1
+    forwarding: true
+    services: [{name: tunnel, vars: {remote: 198.51.100.80, local: 203.0.113.7, net: 10.7.2.0/24}}]
+  isp:
+    description: the provider's router, which has no route to the libraries
+    networks: {line1: 203.0.113.1, line2: 198.51.100.1}
+    forwarding: true
+  r2:
+    description: the router of the library in the west
+    networks: {west: 10.7.2.1, line2: 198.51.100.80}
+    gateway: 198.51.100.1
+    forwarding: true
+    services: [{name: tunnel, vars: {remote: 203.0.113.7, local: 198.51.100.80, net: 10.7.1.0/24}}]
+  server:
+    description: a server in the west
+    networks: {west: 10.7.2.20}
+    gateway: 10.7.2.1
+
+faults:
+  old-address:
+    description: r1's tunnel still sends to the address that r2 had before
+    apply:
+      - {host: r1, run: "ip link set gre7 type gre remote 198.51.100.50"}
+    revert:
+      - {host: r1, run: "ip link set gre7 type gre remote 198.51.100.80"}
+
+checks:
+  pc-reaches-server:
+    description: >-
+      the pc gets replies from the server. It asks some times, because r1 still tells it of the last messages about the old
+      address, one for each packet
+    host: pc
+    run: ping -c 12 -i 0.5 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.2.20 | tail -2
+    timeout: 60
+    expect: {regex: " ([1-9]|1[0-2]) (packets )?received"}
+  goes-through-a-tunnel:
+    description: r1 sends packets for the west into a GRE tunnel
+    host: r1
+    run: d=$(ip route get 10.7.2.20 | sed -n 's/.* dev \([^ ]*\) .*/\1/p') && ip tunnel show "$d"
+    expect: {regex: "gre/ip"}
+  provider-knows-no-library:
+    description: isp still has no route to the libraries
+    host: isp
+    run: if ip route | grep -q "10\.7\."; then echo a-route; else echo none; fi
+    expect: {stdout: "none"}
+  r1-reaches-r2:
+    description: r1 gets a reply from r2's address on the provider's line
+    host: r1
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 198.51.100.80
+    expect: {regex: "1 (packets )?received"}
+  r2-is-as-it-was:
+    description: r2's end of the tunnel is on, and has the right two addresses
+    host: r2
+    run: ip tunnel show gre7 | grep -q "remote 203.0.113.7 local 198.51.100.80 " && ip link show gre7 | grep -q ",UP" && ip route get 10.7.1.10 | grep -q "dev gre7" && echo as-it-was
+    expect: {stdout: "as-it-was"}
+  r1-tunnel-is-there:
+    description: r1 has the tunnel gre7, and it is on
+    host: r1
+    run: ip link show gre7
+    expect: {contains: ",UP"}
+  r1-sends-to-r2:
+    description: the far address of r1's tunnel is r2's
+    host: r1
+    run: ip tunnel show gre7
+    expect: {regex: "remote 198\\.51\\.100\\.80 "}
+  r1-has-the-route:
+    description: r1 has a route to the west through its tunnel
+    host: r1
+    run: ip route
+    expect: {regex: "10\\.7\\.2\\.0/24 dev gre7"}

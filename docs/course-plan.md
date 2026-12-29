@@ -562,26 +562,27 @@ bridge, with NAT to the outside and one published port: what a container runtime
 
 ### 24. Tunnels
 
+New commands: `ip link add NAME type gre remote ADDRESS local ADDRESS ttl 64`, `ip tunnel show` and `ip link set NAME type gre remote ADDRESS` (24.1), `wg show`, `wg genkey`, `wg pubkey`, `ip link add NAME type wireguard`, `wg set NAME private-key FILE listen-port PORT` and
+`wg set NAME peer KEY endpoint ADDRESS:PORT allowed-ips NETWORKS` (24.2), `ip link add NAME type vxlan id NUMBER remote ADDRESS dstport 4789 dev INTERFACE` (24.3), `ssh -f -N -o ExitOnForwardFailure=yes -L PORT:TARGET:PORT HOST` and `pkill ssh` (24.4). New words: tunnel, GRE (24.1), WireGuard, private key, public key,
+peer, handshake, allowed IPs, VPN (24.2), VXLAN, VNI (24.3), SSH, forward, localhost (24.4). New messages: *Required key not available* (24.2), *Address already in use*, *Could not request local forwarding.* and *error getting response: Connection reset by peer* (24.4). The word `persistent-keepalive` is the answer of the task's manual question.
+**Online**, from [chapters/tunnels.md](chapters/tunnels.md).
+
+Relies on: tcpdump and frames (2.2), ARP (2.3), switches and `bridge link` (4.1), routes (5.1, 5.2), `traceroute` (5.3), MTU (7.3, 7.4), `pgrep -a` and `pkill` (8.1, 8.2), private addresses and address translation (9.1, 9.2), `wget -qO -` and ports (9.3), UDP (12.1), who listens where (12.2), and `ip link add … type` (22.2). Nothing of chapters 13 to 21 and 23.
+
 24.4 was added on 2026-12-28. It carries connections, where 24.1 to 24.3 carry packets or whole frames. It says in
 a few sentences what sshuttle does: it looks like a VPN, but catches TCP connections on this host and makes new ones
 at the far end, so `ping` does not go through it. sshuttle needs Python, so the guest does not have it.
 
-To try in the guest before 24.4 is written: an SSH client and server, their memory, and the time that a login takes
-on a phone. The lab sets the keys up, as the shared example `ssh-jump` does, and also writes the far host's key into
-`known_hosts`: without that, `ssh` asks a question that the lesson's terminal cannot answer. That terminal waits for
-a command to end, so the forward runs in the background (`-f -N`).
-
-The wrong forward goes on in the background and holds its port, so a second one on the same port does not start. No
-earlier lesson ends a background program, so 24.4 shows how, and the fix begins with that. Use
-`-o ExitOnForwardFailure=yes`, so that a forward that cannot listen ends with an error.
+Tried in the guest: a login with OpenSSH's default way to agree on keys took about 6 s on a fast computer, and about 45 s in a browser slowed to a quarter of its speed. With `curve25519-sha256`, set for all labs in the guest's `/etc/ssh`, it took about 2 s and 15 s. A forward costs about 4 MB of memory.
+The page's terminal has one shell, so `ssh HOST` without a command ends at once (*StdinNull* and *RequestTTY* there). The keys of the WireGuard labs are made from a line of text in the scenario, so no secret is in the repository.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 24.1 GRE: a network inside a network | Two headers in tcpdump | The tunnel's far address is wrong |
-| 24.2 WireGuard | An encrypted tunnel with keys | A peer's allowed addresses leave out a network |
-| 24.3 VXLAN | A layer 2 network over a routed one | MTU too big for the tunnel |
+| 24.1 Two offices and a provider | GRE: the router puts a whole packet into another one, so tcpdump shows two headers | One end sends to an address that the other one no longer has |
+| 24.2 What the provider can read | WireGuard encrypts the whole inner packet. Its list of allowed addresses says which packets a peer may get and send | A peer's allowed addresses leave out a network |
+| 24.3 One network in two buildings | VXLAN carries whole frames, so two switches with a routed network between them act like one | The hosts send packets that are too big for the tunnel |
 | 24.4 A tunnel for one port | `ssh -L` listens on this host, and the host at the other end of the SSH connection makes a new connection from there. So the target is looked up at the far end, where `localhost` is the far host | A forward to `localhost` leads to the far host itself, which has no web server, and not to the web server behind it: end that forward, and start one that names the web server |
-| Task | Join two sites with WireGuard | |
+| Task | Join two sites with WireGuard: one end is ready, and the learner makes the other. Then find in the manual how to keep a silent tunnel open through address translation | |
 
 ### 25. Traffic control
 
