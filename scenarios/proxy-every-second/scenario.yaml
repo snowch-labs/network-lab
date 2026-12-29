@@ -1,0 +1,120 @@
+# A ticket shop where every second request fails: the fix step of lesson 16.5.
+#
+#   visitor ---- internet ---- proxy ---- inside ---- web-1, web-2
+#   203.0.113.50     203.0.113.7   10.7.1.1           10.7.1.81, 10.7.1.82
+#
+# The fault stops nginx on web-2.
+version: 1
+name: proxy-every-second
+title: A ticket shop behind a proxy
+description: A visitor on the internet, a proxy with a leg in both networks, and two web servers behind it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with the sites in /etc/nginx/conf.d
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+
+networks:
+  internet: {subnet: 203.0.113.0/24, description: "stands for the internet"}
+  inside: {subnet: 10.7.1.0/24, description: "the network of the web servers"}
+
+hosts:
+  visitor:
+    description: a visitor on the internet
+    networks: {internet: 203.0.113.50}
+    etc_hosts: {203.0.113.7: www.tickets.test}
+  proxy:
+    description: nginx as a proxy in front of the two servers
+    networks: {internet: 203.0.113.7, inside: 10.7.1.1}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /etc/nginx/conf.d/proxy.conf:
+        content: |
+          upstream tickets {
+            server 10.7.1.81 max_fails=0;
+            server 10.7.1.82 max_fails=0;
+          }
+          server {
+            listen 80;
+            server_name www.tickets.test;
+            location / {
+              proxy_pass http://tickets;
+              proxy_next_upstream off;
+              proxy_set_header Host $host;
+              proxy_set_header X-Forwarded-For $remote_addr;
+            }
+          }
+  web-1:
+    description: the first web server
+    networks: {inside: 10.7.1.81}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /etc/nginx/conf.d/tickets.conf:
+        content: |
+          server {
+            listen 80;
+            server_name www.tickets.test;
+            return 200 "Tickets for tonight, from web-1.\n";
+          }
+  web-2:
+    description: the second web server
+    networks: {inside: 10.7.1.82}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /etc/nginx/conf.d/tickets.conf:
+        content: |
+          server {
+            listen 80;
+            server_name www.tickets.test;
+            return 200 "Tickets for tonight, from web-2.\n";
+          }
+
+faults:
+  one-server-is-off:
+    description: no program listens at port 80 of web-2
+    apply:
+      - {host: web-2, run: "pkill nginx; for i in $(seq 50); do pgrep nginx >/dev/null || break; sleep 0.1; done"}
+    revert:
+      - {host: web-2, run: "nginx"}
+
+checks:
+  every-request-is-answered:
+    description: the visitor asks six times, and gets the tickets each time
+    host: visitor
+    run: for i in 1 2 3 4 5 6; do timeout $((2 * LAB_TIMEOUT_SCALE)) curl -s http://www.tickets.test; done | grep -c "Tickets for tonight"
+    timeout: 90
+    expect: {stdout: "6"}
+  both-share-the-work:
+    description: of six requests, some go to web-1 and some to web-2
+    host: visitor
+    run: r=$(for i in 1 2 3 4 5 6; do timeout $((2 * LAB_TIMEOUT_SCALE)) curl -s http://www.tickets.test; done); echo "$r" | grep -q web-1 && echo "$r" | grep -q web-2
+    timeout: 90
+    expect: {status: 0}
+  proxy-names-both:
+    description: the settings of the proxy name both servers, as at first
+    host: proxy
+    run: grep -cE "^ *server 10\\.7\\.1\\.8[12](:80)?( [^#]*)?;" /etc/nginx/conf.d/proxy.conf
+    expect: {stdout: "2"}
+  proxy-listens:
+    description: the proxy listens at port 80
+    host: proxy
+    run: ss -Hlnt "sport = :80"
+    expect: {contains: ":80 "}
+  web-1-answers:
+    description: web-1 answers the proxy
+    host: proxy
+    run: timeout $((2 * LAB_TIMEOUT_SCALE)) curl -s http://10.7.1.81
+    timeout: 60
+    expect: {contains: "from web-1"}
+  web-2-answers:
+    description: web-2 answers the proxy
+    host: proxy
+    run: timeout $((2 * LAB_TIMEOUT_SCALE)) curl -s http://10.7.1.82
+    timeout: 60
+    expect: {contains: "from web-2"}

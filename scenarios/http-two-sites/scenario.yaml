@@ -1,0 +1,55 @@
+# Two web sites at one address: the example of lesson 16.1.
+#
+#   pc ---- lan ---- web
+#   10.0.1.10        10.0.1.80
+#
+# Both names lead to web. The one that nginx reads first, the cafe, is also what it gives for a name that it does not know.
+version: 1
+name: http-two-sites
+title: Two web sites at one address
+description: A pc, and a web server with the sites of a cafe and of a bookshop.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with the sites in /etc/nginx/conf.d
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+
+networks:
+  lan: {subnet: 10.0.1.0/24, description: "one network"}
+
+hosts:
+  pc:
+    description: the visitor of both sites
+    networks: {lan: 10.0.1.10}
+    etc_hosts: {10.0.1.80: [www.cafe.test, www.books.test]}
+  web:
+    description: the web server
+    networks: {lan: 10.0.1.80}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /srv/cafe/index.html: {content: "Welcome to the cafe.\n"}
+      /srv/books/index.html: {content: "Welcome to the bookshop.\n"}
+      /etc/nginx/conf.d/sites.conf:
+        content: |
+          server {
+            listen 80;
+            server_name www.cafe.test;
+            root /srv/cafe;
+          }
+          server {
+            listen 80;
+            server_name www.books.test;
+            root /srv/books;
+          }
+
+checks:
+  pc-gets-the-bookshop:
+    description: the pc gets the page of the bookshop
+    host: pc
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s http://www.books.test
+    timeout: 60
+    expect: {stdout: "Welcome to the bookshop."}

@@ -1,0 +1,123 @@
+# A ticket office whose certificate has ended: the fix step of lesson 16.4.
+#
+#   pc ---- net ---- web
+#   10.7.1.10        10.7.1.80
+#
+# The files of the CA are in /ca on web, and the request from the first time is still there, in tickets.csr. The fault
+# gives web a certificate that ended on 1 April 2025.
+version: 1
+name: tls-ended
+title: A ticket office with a certificate
+description: A customer's pc, and the web server of a ticket office, which also holds the files of its CA.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with the sites in /etc/nginx/conf.d. The CA is on this host too
+    start: 'lab-cert ca && cat /var/lib/lab-ca/root.key > /ca/ca.key && cat /var/lib/lab-ca/root.crt > /ca/ca.crt && lab-cert key /etc/nginx/tls/tickets.key && LAB_BY=root lab-cert sign /etc/nginx/tls/tickets.crt /etc/nginx/tls/tickets.key tickets.zoo.test && cat /var/lib/lab-ca/site.csr > /etc/nginx/tls/tickets.csr && mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :443" | grep -q LISTEN'
+  knows-the-ca:
+    description: this host has the labs' CA on its list of those it trusts (lab-cert in spike/v86/guest/lesson)
+    start: 'lab-cert ca'
+    stop: 'true'
+    check: 'grep -q BEGIN /etc/ssl/certs/ca-certificates.crt'
+
+networks:
+  net: {subnet: 10.7.1.0/24, description: "stands for the internet"}
+
+hosts:
+  pc:
+    description: the pc of a customer
+    networks: {net: 10.7.1.10}
+    etc_hosts: {10.7.1.80: tickets.zoo.test}
+    services: [knows-the-ca]
+    private_dirs: [/etc/ssl/certs]
+  web:
+    description: the web server of the ticket office
+    networks: {net: 10.7.1.80}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d, /etc/nginx/tls, /ca]
+    files:
+      /srv/www/index.html: {content: "Two tickets for the zoo?\n"}
+      /etc/nginx/conf.d/tickets.conf:
+        content: |
+          server {
+            listen 443 ssl;
+            server_name tickets.zoo.test;
+            ssl_certificate /etc/nginx/tls/tickets.crt;
+            ssl_certificate_key /etc/nginx/tls/tickets.key;
+            root /srv/www;
+          }
+
+faults:
+  certificate-has-ended:
+    description: the certificate of web ended on 1 April 2025
+    apply:
+      - {host: web, run: "LAB_BY=root lab-cert ended /etc/nginx/tls/tickets.crt /etc/nginx/tls/tickets.key tickets.zoo.test && nginx -s reload"}
+    revert:
+      - {host: web, run: "LAB_BY=root lab-cert sign /etc/nginx/tls/tickets.crt /etc/nginx/tls/tickets.key tickets.zoo.test && nginx -s reload"}
+
+checks:
+  pc-gets-the-page:
+    description: the pc gets the page over HTTPS, and takes the certificate
+    host: pc
+    run: sleep 1; timeout $((3 * LAB_TIMEOUT_SCALE)) curl -q -s https://tickets.zoo.test
+    timeout: 60
+    expect: {stdout: "Two tickets for the zoo?"}
+  pc-trusts-only-the-ca:
+    description: the list of the pc still has the CA and no other
+    host: pc
+    run: cmp /etc/ssl/certs/ca-certificates.crt /var/lib/lab-ca/root.crt
+    expect: {status: 0}
+  web-listens:
+    description: a program on web listens at port 443
+    host: web
+    run: ss -Hlnt "sport = :443"
+    expect: {contains: ":443 "}
+  settings-are-there:
+    description: the settings of nginx on this host still have a line with listen
+    host: web
+    run: grep -hE "^ *listen " /etc/nginx/conf.d/*.conf
+    expect: {contains: "listen"}
+  request-is-there:
+    description: tickets.csr still is a request for the key and the name of web
+    host: web
+    run: k=$(openssl pkey -in /etc/nginx/tls/tickets.key -pubout); [ -n "$k" ] && [ "$(openssl req -in /etc/nginx/tls/tickets.csr -noout -pubkey)" = "$k" ] && openssl req -in /etc/nginx/tls/tickets.csr -noout -text | grep -q "DNS:tickets.zoo.test"
+    expect: {status: 0}
+  file-is-a-certificate:
+    description: tickets.crt holds a certificate for the key of web
+    host: web
+    run: k=$(openssl pkey -in /etc/nginx/tls/tickets.key -pubout); [ -n "$k" ] && [ "$(openssl x509 -noout -in /etc/nginx/tls/tickets.crt -pubkey)" = "$k" ]
+    expect: {status: 0}
+  file-has-days-left:
+    description: the certificate in tickets.crt has not ended
+    host: web
+    run: openssl x509 -noout -in /etc/nginx/tls/tickets.crt -checkend 60
+    expect: {status: 0}
+  file-has-the-name:
+    description: the certificate in tickets.crt has the name tickets.zoo.test
+    host: web
+    run: openssl x509 -noout -in /etc/nginx/tls/tickets.crt -ext subjectAltName
+    expect: {regex: "DNS:tickets\\.zoo\\.test(,|\\s|$)"}
+  sent-with-the-name:
+    description: the certificate that web sends has the name tickets.zoo.test as subjectAltName
+    host: pc
+    run: echo | timeout $((3 * LAB_TIMEOUT_SCALE)) openssl s_client -connect 10.7.1.80:443 -servername tickets.zoo.test 2>/dev/null | openssl x509 -noout -ext subjectAltName
+    timeout: 60
+    expect: {regex: "DNS:tickets\\.zoo\\.test(,|\\s|$)"}
+  settings-name-the-file:
+    description: the settings of nginx name tickets.crt
+    host: web
+    run: cat /etc/nginx/conf.d/tickets.conf
+    expect: {regex: "ssl_certificate +/etc/nginx/tls/tickets.crt;"}
+  clock-is-right:
+    description: nobody has set the clock of the lab back, or far ahead
+    host: web
+    run: t=$(stat -c %Y /var/lib/lab-ca/root.crt); n=$(date +%s); [ $n -ge $t ] && [ $n -lt $((t + 2592000)) ]
+    expect: {status: 0}
+  file-is-signed:
+    description: the CA in /ca has signed the certificate in tickets.crt
+    host: web
+    run: openssl verify -partial_chain -no_check_time -CAfile /var/lib/lab-ca/root.crt /etc/nginx/tls/tickets.crt
+    expect: {status: 0}

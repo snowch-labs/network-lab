@@ -1,0 +1,85 @@
+# A web site behind a proxy, with two servers: the example of lesson 16.5.
+#
+#   visitor ---- internet ---- proxy ---- inside ---- web-1, web-2
+#   203.0.113.50     203.0.113.80  10.0.1.1           10.0.1.81, 10.0.1.82
+#
+# Each server greets the address that asks it. The proxy gives them requests in turn, and does not try the other one when
+# one fails (proxy_next_upstream off). max_fails=0: it does not leave out one that failed either.
+version: 1
+name: proxy-two-servers
+title: A shop behind a proxy
+description: A visitor on the internet, a proxy with a leg in both networks, and two web servers behind it.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with the sites in /etc/nginx/conf.d
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+
+networks:
+  internet: {subnet: 203.0.113.0/24, description: "stands for the internet"}
+  inside: {subnet: 10.0.1.0/24, description: "the network of the web servers"}
+
+hosts:
+  visitor:
+    description: a visitor on the internet
+    networks: {internet: 203.0.113.50}
+    etc_hosts: {203.0.113.80: www.shop.test}
+  proxy:
+    description: nginx as a proxy in front of the two servers
+    networks: {internet: 203.0.113.80, inside: 10.0.1.1}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /etc/nginx/conf.d/proxy.conf:
+        content: |
+          upstream shop {
+            server 10.0.1.81 max_fails=0;
+            server 10.0.1.82 max_fails=0;
+          }
+          server {
+            listen 80;
+            server_name www.shop.test;
+            location / {
+              proxy_pass http://shop;
+              proxy_next_upstream off;
+              proxy_set_header Host $host;
+              proxy_set_header X-Forwarded-For $remote_addr;
+            }
+          }
+  web-1:
+    description: the first web server
+    networks: {inside: 10.0.1.81}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /etc/nginx/conf.d/shop.conf:
+        content: |
+          server {
+            listen 80;
+            server_name www.shop.test;
+            return 200 "Hello, $remote_addr. This is web-1.\n";
+          }
+  web-2:
+    description: the second web server
+    networks: {inside: 10.0.1.82}
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /etc/nginx/conf.d/shop.conf:
+        content: |
+          server {
+            listen 80;
+            server_name www.shop.test;
+            return 200 "Hello, $remote_addr. This is web-2.\n";
+          }
+
+checks:
+  visitor-gets-the-page:
+    description: the visitor gets an answer from one of the two servers
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s http://www.shop.test
+    timeout: 60
+    expect: {regex: "This is web-[12]"}

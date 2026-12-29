@@ -1,0 +1,133 @@
+# A museum that sends its visitors to an address that they cannot reach: the fix step of lesson 16.7.
+#
+#   web ---- museum ---- r1 ---- internet ---- visitor
+#   10.7.1.80   10.7.1.1  203.0.113.7     203.0.113.50
+#
+# r1 sends port 8080 on to web. The fault lets web name its own address when it sends a visitor on.
+version: 1
+name: redirect-to-inside
+title: A museum behind a port forward
+description: The web server of a museum, the museum's router, which sends visitors on to it, and a visitor on the internet.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  website:
+    description: nginx, with the sites in /etc/nginx/conf.d
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  lets-visitors-in:
+    description: r1 sends visitors who ask at port 8080 to web's port 80
+    start: "nft add table ip nat && nft add chain ip nat prerouting '{ type nat hook prerouting priority -100; }' && nft add rule ip nat prerouting iifname eth1 tcp dport 8080 dnat to 10.7.1.80:80"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+
+networks:
+  museum: {subnet: 10.7.1.0/24, description: "the network of the museum, with private addresses"}
+  internet: {subnet: 203.0.113.0/24, description: "stands for the internet"}
+
+hosts:
+  web:
+    description: the web server of the museum
+    networks: {museum: 10.7.1.80}
+    gateway: 10.7.1.1
+    services: [website]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /srv/www/tickets/index.html: {content: "Tickets for the museum: 6 euros.\n"}
+      /etc/nginx/conf.d/museum.conf:
+        content: |
+          server {
+            listen 80;
+            server_name www.museum.test;
+            location = / {
+              return 301 http://203.0.113.7:8080/tickets/;
+            }
+            location / {
+              root /srv/www;
+            }
+          }
+  r1:
+    description: the router of the museum
+    networks: {museum: 10.7.1.1, internet: 203.0.113.7}
+    forwarding: true
+    services: [lets-visitors-in]
+  visitor:
+    description: a visitor on the internet
+    networks: {internet: 203.0.113.50}
+
+faults:
+  names-its-own-address:
+    description: web sends visitors on to its own address in the museum's network
+    apply:
+      - {host: web, run: "sed -i s/203.0.113.7:8080/10.7.1.80/ /etc/nginx/conf.d/museum.conf && nginx -s reload"}
+    revert:
+      - {host: web, run: "sed -i s/10.7.1.80/203.0.113.7:8080/ /etc/nginx/conf.d/museum.conf && nginx -s reload"}
+
+checks:
+  visitor-gets-the-tickets:
+    description: the visitor follows the address that web gives, and gets the page
+    host: visitor
+    run: sleep 1; timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s -L http://203.0.113.7:8080
+    timeout: 60
+    expect: {stdout: "Tickets for the museum: 6 euros."}
+  start-page-sends-on:
+    description: the first page still sends the visitor on to /tickets/
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s -v http://203.0.113.7:8080 2>&1
+    timeout: 60
+    expect: {regex: "< Location: \\S*/tickets/"}
+  r1-as-it-was:
+    description: r1 sends port 8080 on to web, and has no other rule for visitors
+    host: r1
+    run: l=$(nft list chain ip nat prerouting | grep dnat); [ "$(echo "$l" | wc -l)" = 1 ] && echo "$l" | grep -q "iifname .eth1. tcp dport 8080 dnat to 10.7.1.80:80$"
+    expect: {status: 0}
+  visitor-as-it-was:
+    description: the visitor has no route to the museum's network, as at first
+    host: visitor
+    run: '[ "$(ip route | wc -l)" = 1 ] && ip route | grep -q "^203.0.113.0/24 dev eth0 "'
+    expect: {status: 0}
+  web-answers:
+    description: a program on web answers visitors
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s http://203.0.113.7:8080 >/dev/null
+    timeout: 60
+    expect: {status: 0}
+  a-web-server-runs:
+    description: nginx runs on web
+    host: web
+    run: pgrep nginx
+    expect: {status: 0}
+  settings-are-there:
+    description: the settings of nginx on this host still have a line with listen
+    host: web
+    run: grep -hE "^ *listen " /etc/nginx/conf.d/*.conf
+    expect: {contains: "listen"}
+  settings-are-right:
+    description: nginx can read its settings
+    host: web
+    run: nginx -t 2>&1
+    expect: {contains: "test is successful"}
+  sends-to-the-inside:
+    description: what web gives out has an address of the museum's own network
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s -v http://203.0.113.7:8080 2>&1
+    timeout: 60
+    expect: {regex: "< Location: http://10\\."}
+  file-names-the-inside:
+    description: the settings still name an address of the museum's own network
+    host: web
+    run: grep return /etc/nginx/conf.d/museum.conf
+    expect: {contains: "http://10."}
+  sends-to-r1:
+    description: what web gives out has the outside address of r1
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s -v http://203.0.113.7:8080 2>&1
+    timeout: 60
+    expect: {contains: "Location: http://203.0.113.7"}
+  sends-to-port-8080:
+    description: what web gives out has port 8080
+    host: visitor
+    run: timeout $((3 * LAB_TIMEOUT_SCALE)) curl -s -v http://203.0.113.7:8080 2>&1
+    timeout: 60
+    expect: {regex: "< Location: http://203\\.0\\.113\\.7:8080/"}

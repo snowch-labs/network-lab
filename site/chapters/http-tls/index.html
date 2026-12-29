@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Chapter 16: HTTP and TLS · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=7e68ed89e46f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=7e68ed89e46f">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=7e68ed89e46f">
+<link rel="stylesheet" href="../../network-lab.css?v=7e68ed89e46f">
+<script src="../../theme.js?v=7e68ed89e46f"></script>
+<script type="module" src="../../app.mjs?v=7e68ed89e46f"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main data-chapter-lessons>
+<p class="place"><a href="../../">Contents</a></p>
+<h1>Chapter 16: HTTP and TLS</h1>
+<p class="lead">Make a web request by hand, and check the certificate that proves who a server is.</p>
+<p>All seven lessons and the chapter task are online.</p>
+<ol class="lessons">
+<li data-lesson="http-tls-1"><a href="../../lessons/16-1/"><span class="tick" aria-hidden="true"></span><span class="n">16.1</span> <span class="what"><span class="name">Two web sites, one address</span> <span class="objective">Ask a web server that has two sites for one of them, and see the whole request.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="http-tls-2"><a href="../../lessons/16-2/"><span class="tick" aria-hidden="true"></span><span class="n">16.2</span> <span class="what"><span class="name">One request, four layers</span> <span class="objective">Look at one web request in its frame, and measure what is around the text.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="http-tls-3"><a href="../../lessons/16-3/"><span class="tick" aria-hidden="true"></span><span class="n">16.3</span> <span class="what"><span class="name">Is this the bank?</span> <span class="objective">Open the bank's page in a network where somebody pretends to be the bank.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="http-tls-4"><a href="../../lessons/16-4/"><span class="tick" aria-hidden="true"></span><span class="n">16.4</span> <span class="what"><span class="name">When the check fails</span> <span class="objective">Ask a web server by its other name.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="http-tls-5"><a href="../../lessons/16-5/"><span class="tick" aria-hidden="true"></span><span class="n">16.5</span> <span class="what"><span class="name">A proxy in front of the server</span> <span class="objective">Ask a shop for its page, and see whom its web server greets.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="http-tls-6"><a href="../../lessons/16-6/"><span class="tick" aria-hidden="true"></span><span class="n">16.6</span> <span class="what"><span class="name">A proxy on the client's side</span> <span class="objective">Fetch a page and ping its server, from an office without a way out.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="http-tls-7"><a href="../../lessons/16-7/"><span class="tick" aria-hidden="true"></span><span class="n">16.7</span> <span class="what"><span class="name">The visitor is sent on</span> <span class="objective">Follow a web server to the page that it names.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="http-tls-task"><a href="../../lessons/16-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">A page over HTTPS</span> <span class="objective">Become a certificate authority for a club, bring its page online, and find an option in the manual.</span></span><span class="state" data-state></span></a></li>
+</ol>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -68,7 +68,7 @@ v64 rule: see "The engine: an exception to the v64 rule" below.
 |---|---|
 | Part 1 | iproute2, iputils-ping, tcpdump, util-linux (nsenter, unshare), tini |
 | Part 2 | traceroute, nftables, dnsmasq, isc-dhcp-client (dhclient), unbound and dig |
-| Part 3 | netcat-openbsd, socat, iperf3, curl, openssl, a small static web server that can redirect (16.7), a small proxy, or two (16.5, 16.6) |
+| Part 3 | netcat-openbsd, socat, iperf3, curl, openssl, nginx (web server and reverse proxy), tinyproxy (forward proxy) |
 | Part 4 | bird2, a program for VRRP such as keepalived (21.4) |
 | Part 5 | bridge (iproute2), wireguard-tools, openssh client and server (24.4), kernel modules for VLAN, GRE, VXLAN and WireGuard, gcc and strace |
 | Data-centre networks (optional) | bird2 with EVPN support (BIRD 3, or FRR), ECMP in the kernel |
@@ -426,72 +426,26 @@ bytes.
 
 ### 16. HTTP and TLS
 
-16.2, on the layers, was added on 2026-12-28. The course teaches what each layer does and never says the word, and the plan
-itself uses "layer 2" in 24.3 and in the project with MetalLB. The lesson comes here because the learner has now seen every layer at
-work: frames (2.2), IP packets (chapters 3 and 5), TCP (chapter 13) and HTTP (16.1). It goes on from the envelope of 2.2: each
-layer is put inside the one below it. It says in a sentence or two that the numbers come from the OSI model with its seven layers, and that
-on the Internet nobody needs 5 and 6 as layers of their own. It also explains three words that the learner will meet: a layer 2 switch, a
-layer 3 switch, and a layer 7 load balancer, which is the proxy of 16.5. Not tried in the guest yet: one tcpdump command that shows
-all four layers of one request, short enough for a phone.
+New commands: `curl`, `curl -v` and `curl -H LINE` (16.1), `tcpdump -A`, the filter word `greater`, `nginx -s reload`, and in hints `nginx -t` and `nginx` (16.2), `curl -k`, `openssl s_client -connect NAME:443`, `openssl x509 -noout -subject -issuer -in FILE` and `ls` (16.3), `openssl req -new`, `openssl x509 -req`, `openssl x509 -dates` and `date`
+(16.4), a line with `noproxy` in `/root/.curlrc`, and `echo LINE >> FILE` (16.6), `curl -L` (16.7), `openssl ecparam -genkey`, `openssl req -x509` and `cp` (task). New words: HTTP, request, response, header line, status (16.1), layer, OSI model, layer 2 and layer 3 switch (16.2), certificate, TLS, HTTPS, key, certificate authority, chain,
+self-signed (16.3), proxy, reverse proxy, layer 7 load balancer (16.5), forward proxy (16.6), redirect (16.7). The option `-checkend` is the answer of the task's manual question. **Online**, from [chapters/http-tls.md](chapters/http-tls.md).
 
-16.5 was added on 2026-12-28. The guest needs a small proxy for it: choose one and measure its memory first. A
-proxy can try the next server by itself (nginx does by default), so set it not to, or the fault does not show. The
-error may be 502 or 503: write the one that this proxy gives.
+Relies on: the envelope and tcpdump (2.2), `ip neigh` (2.3), the default gateway (5.2), `cat`, `sed -i` and `pkill` (8.2), a name server and `echo LINE > FILE` (8.3), address translation (9.1), a port forward (9.3), ports and `ss -ltn` (12.1, 12.2), filter words (12.4), and a TCP connection (13.1). Nothing of chapters 14 and 15.
 
-16.5 uses the name **reverse proxy**, because the manuals of nginx and HAProxy do. It also says in a sentence how the
-server can still learn the visitor's address: the proxy writes it into the request, in the header `X-Forwarded-For`. A
-visitor can write that header too, so a server believes it only from its own proxy.
-
-16.6, on the forward proxy, was added on 2026-12-28. Its faults look like faults of the network: ping fails while the
-web works, or one program works and another does not, because only one of them knows about the proxy. The lesson ends
-with the three side by side: NAT (9.1) changes the packets without the client's knowledge, a forward proxy acts for
-the client, and a reverse proxy acts for the server. For HTTPS it says in a sentence that the client asks the proxy to
-open a connection (`CONNECT`), and that the proxy then passes on bytes that it cannot read (16.3).
-
-To settle for 16.5 and 16.6, not tried in the guest yet:
-
-- One program for both, if its memory allows. nginx and HAProxy are reverse proxies and do not take `CONNECT`; Apache
-  httpd can do both jobs, and tinyproxy is small but does not share work between servers.
-- Where the client's setting lives. Each command in a lesson's terminal has a shell of its own, so a variable set with
-  `export` is gone at the next one. A file that curl reads, `.curlrc`, stays.
-- The client must have no route out, or the web works without the proxy and the lesson shows nothing.
-
-16.7 was added on 2026-12-28; it builds on the port forward of 9.3. Its example is a web server that redirects,
-because 16.1 teaches curl: `curl -v` shows the `Location` line, and `curl -L` follows it and fails on an address that
-the learner never typed.
-
-After the run, 16.7 has a short table, "Where you meet this again", so that the learner knows the same fault in
-other services. It says first how to recognise it: the first connection works, and then the client fails on an
-address that nobody typed. Then a row for each service: what it tells the client, and the setting that changes it.
-
-| Service | What it tells the client | Setting |
-|---|---|---|
-| Kafka | The address of every broker | `advertised.listeners` |
-| Redis Cluster | The node that has the key | `cluster-announce-ip` |
-| MongoDB replica set | The addresses of all members | `host` of each member |
-| Cassandra | The addresses of the other nodes | `broadcast_rpc_address` |
-| FTP, passive mode | Where to open the data connection | `pasv_address` (vsftpd) |
-| A web app behind a proxy | Redirects and links | The public address of the app |
-
-There are two ways to mend it, and they are the same for all of them: the service gives out an address that the
-client can reach, or a proxy that understands the service's messages rewrites them. The learner needs no knowledge
-of these services, and nothing in the fix step asks for it. Check each setting against the service's own manual when
-the lesson is written, and link to it.
-
-To settle for 16.7: the client must have no route to the server's network, or the inside address works and the fault
-does not show. The web server has to be one that can be told where to redirect, by one line that the lesson shows.
-It redirects with a full address, not only a path. Not tried in the guest yet.
+Tried in the guest: nginx is the web server, the server for HTTPS, the redirect and the reverse proxy; tinyproxy is the forward proxy, because nginx takes no `CONNECT`. Each takes about 1 MB. nginx tries the next server by itself, so the labs set `proxy_next_upstream off` and `max_fails=0`. An RSA key takes 24 seconds, so every key is an elliptic-curve
+one (0.3 to 0.6 seconds). `lab-cert` in the guest makes the keys and certificates when a network is built, so no key stands in the repository. The guest's clock goes on from the time when the machine was saved, so these certificates are good on any day, and one that ended on 1 April 2025 has always expired. curl reads `/root/.curlrc`
+at each command. The table of 16.7, "Where you meet this again", is in the chapter's document, with what was checked for each service.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 16.1 A web request by hand | A request and response with curl -v | The client asks for the wrong host name |
-| 16.2 One request, four layers | A web page travels as HTTP text (layer 7) inside a TCP segment (4) inside an IP packet (3) inside a frame (2). Each of the lower three says in its own way who it is for: a hardware address, an IP address, a port. A switch reads layer 2, and a router layer 3 | A page does not load, although ping works: check from layer 2 up, and mend the first one that fails. Here it is layer 4: the web server listens on another port |
-| 16.3 A certificate proves a name | The chain from server to a trusted root | The server sends the wrong certificate |
-| 16.4 When the check fails | Expired and wrong-name errors | Read which check failed |
-| 16.5 A proxy in front of the server | A reverse proxy: the visitor connects to the proxy, and the proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Half of the requests fail with an error from the proxy (502 or 503): find the server behind it that does not listen |
-| 16.6 A proxy on the client's side | A forward proxy: the client has no way out of its own, and is told to send its web requests to a proxy, which makes the connection for it. Only programs that know about the proxy can use it, so ping still fails | The web outside works, and a server on the client's own network does not: the client sends that request to the proxy too, and the proxy cannot reach the server. Find who answers with the error, and tell the client not to use the proxy for that server |
-| 16.7 An address inside the message | A server can answer with another address that the client has to go to next. A port forward changes the address on the packets, and not the one inside the message | The client reaches the web server through a port forward, and is redirected to an address that works only inside the server's network: set the server to give out the router's outside address and the forwarded port |
-| Task | Serve a page over HTTPS with your own certificate authority | |
+| 16.1 Two web sites, one address | A request and a response with `curl -v`. The address finds the web server, and the line *Host* finds the site | A display asks for a name that leads to the server and that no site there has |
+| 16.2 One request, four layers | A web page travels as HTTP text (layer 7) inside a TCP segment (4) inside an IP packet (3) inside a frame (2), and each layer says in its own way who it is for. A switch reads layer 2, and a router layer 3 | A page does not load, although ping works: go up from layer 2. The web server listens at another port |
+| 16.3 Is this the bank? | A certificate proves a name only if somebody that the client trusts has signed it: the chain from the server to a trusted root | The server sends a self-signed certificate, and has a signed one, and one for another name |
+| 16.4 When the check fails | Signed, good today, for this name: the error says which of the three failed. A certificate comes from a request that a CA signs | The certificate has ended: sign the request again, and let nginx read it |
+| 16.5 A proxy in front of the server | A reverse proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Every second request fails with 502: find the server behind the proxy that does not listen |
+| 16.6 A proxy on the client's side | A forward proxy makes the requests for a client that has no way out. Only programs that know about it can use it, so ping still fails | The client sends requests for its own network's server to the proxy too: name the exception |
+| 16.7 The visitor is sent on | A port forward changes the address on the packets, and not the one inside the message | A redirect names an address that works only inside: give out the router's outside address and the forwarded port |
+| Task | Serve a page over HTTPS with your own certificate authority: its key, its certificate, a request, a signature, and the list of the pc. Then find in the manual the option that tells whether a certificate ends soon | |
 
 ---
 

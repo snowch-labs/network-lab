@@ -1326,6 +1326,237 @@
      "AUTHOR"
     ]
    }
+  },
+  {
+   "name": "curl",
+   "section": "1",
+   "binary": "curl",
+   "source": "curl",
+   "deb_path": "usr/share/man/man1/curl.1.gz",
+   "upstream": [
+    "docs/curl.1"
+   ],
+   "command": "curl",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "curl",
+    "read_from": "the page's own header",
+    "note": "The header says SPDX-License-Identifier: curl, and names the file COPYING. debian/copyright's 'Files: *' stanza says the same.",
+    "evidence": [
+     [
+      "page",
+      "SPDX-License-Identifier: curl"
+     ],
+     [
+      "COPYING",
+      "Permission to use, copy, modify, and distribute this software for any purpose"
+     ]
+    ],
+    "file": "curl-COPYING.txt"
+   },
+   "copyright": {
+    "header": true
+   }
+  },
+  {
+   "name": "openssl-req",
+   "section": "1",
+   "binary": "openssl",
+   "source": "openssl",
+   "deb_path": "usr/share/man/man1/openssl-req.1ssl.gz",
+   "upstream": [
+    "doc/man1/openssl-req.pod.in"
+   ],
+   "command": "openssl",
+   "aliases": [
+    "req"
+   ],
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "Apache-2.0",
+    "read_from": "the page's own COPYRIGHT section",
+    "note": "The page is made from a file of openssl's source that says the same, and so does debian/copyright's 'Files: *' stanza.",
+    "evidence": [
+     [
+      "page",
+      "Licensed under the Apache License 2.0"
+     ],
+     [
+      "LICENSE.txt",
+      "Apache License"
+     ]
+    ],
+    "file": "openssl-LICENSE.txt"
+   },
+   "copyright": {
+    "sections": [
+     "COPYRIGHT"
+    ]
+   }
+  },
+  {
+   "name": "openssl-x509",
+   "section": "1",
+   "binary": "openssl",
+   "source": "openssl",
+   "deb_path": "usr/share/man/man1/openssl-x509.1ssl.gz",
+   "upstream": [
+    "doc/man1/openssl-x509.pod.in"
+   ],
+   "command": "openssl",
+   "aliases": [
+    "x509"
+   ],
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "Apache-2.0",
+    "read_from": "the page's own COPYRIGHT section",
+    "note": "The page is made from a file of openssl's source that says the same, and so does debian/copyright's 'Files: *' stanza.",
+    "evidence": [
+     [
+      "page",
+      "Licensed under the Apache License 2.0"
+     ],
+     [
+      "LICENSE.txt",
+      "Apache License"
+     ]
+    ],
+    "file": "openssl-LICENSE.txt"
+   },
+   "copyright": {
+    "sections": [
+     "COPYRIGHT"
+    ]
+   }
+  },
+  {
+   "name": "openssl-ecparam",
+   "section": "1",
+   "binary": "openssl",
+   "source": "openssl",
+   "deb_path": "usr/share/man/man1/openssl-ecparam.1ssl.gz",
+   "upstream": [
+    "doc/man1/openssl-ecparam.pod.in"
+   ],
+   "command": "openssl",
+   "aliases": [
+    "ecparam"
+   ],
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "Apache-2.0",
+    "read_from": "the page's own COPYRIGHT section",
+    "note": "The page is made from a file of openssl's source that says the same, and so does debian/copyright's 'Files: *' stanza.",
+    "evidence": [
+     [
+      "page",
+      "Licensed under the Apache License 2.0"
+     ],
+     [
+      "LICENSE.txt",
+      "Apache License"
+     ]
+    ],
+    "file": "openssl-LICENSE.txt"
+   },
+   "copyright": {
+    "sections": [
+     "COPYRIGHT"
+    ]
+   }
+  },
+  {
+   "name": "openssl-s_client",
+   "section": "1",
+   "binary": "openssl",
+   "source": "openssl",
+   "deb_path": "usr/share/man/man1/openssl-s_client.1ssl.gz",
+   "upstream": [
+    "doc/man1/openssl-s_client.pod.in"
+   ],
+   "command": "openssl",
+   "aliases": [
+    "s_client"
+   ],
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "Apache-2.0",
+    "read_from": "the page's own COPYRIGHT section",
+    "note": "The page is made from a file of openssl's source that says the same, and so does debian/copyright's 'Files: *' stanza.",
+    "evidence": [
+     [
+      "page",
+      "Licensed under the Apache License 2.0"
+     ],
+     [
+      "LICENSE.txt",
+      "Apache License"
+     ]
+    ],
+    "file": "openssl-LICENSE.txt"
+   },
+   "copyright": {
+    "sections": [
+     "COPYRIGHT"
+    ]
+   }
+  },
+  {
+   "name": "nginx",
+   "section": "8",
+   "binary": "nginx",
+   "source": "nginx",
+   "deb_path": "usr/share/man/man8/nginx.8.gz",
+   "upstream": [
+    "man/nginx.8"
+   ],
+   "command": "nginx",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "BSD-2-Clause",
+    "read_from": "the page's own header",
+    "note": "debian/copyright's 'Files: *' stanza says the same.",
+    "evidence": [
+     [
+      "page",
+      "Redistribution and use in source and binary forms, with or without"
+     ]
+    ],
+    "file": "debian/nginx_1.22.1-9+deb12u12.copyright.txt"
+   },
+   "copyright": {
+    "header": true
+   }
+  },
+  {
+   "name": "tinyproxy",
+   "section": "8",
+   "binary": "tinyproxy-bin",
+   "source": "tinyproxy",
+   "deb_path": "usr/share/man/man8/tinyproxy.8.gz",
+   "upstream": [
+    "docs/man8/tinyproxy.txt.in"
+   ],
+   "command": "tinyproxy",
+   "converted_on": "2026-12-29",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "the page's own COPYRIGHT section; debian/copyright 'Files: *' stanza",
+    "note": "The page says GPL version 2 or above, and Debian's copyright file agrees (GPL-2+).",
+    "evidence": [
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ]
+   },
+   "copyright": {
+    "sections": [
+     "COPYRIGHT"
+    ],
+    "debian_stanza": "*"
+   }
   }
  ]
 }

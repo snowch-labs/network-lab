@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>16.6 A proxy on the client's side · Chapter 16 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=afdbff60a88f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=afdbff60a88f">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=afdbff60a88f">
+<link rel="stylesheet" href="../../network-lab.css?v=afdbff60a88f">
+<script src="../../theme.js?v=afdbff60a88f"></script>
+<script src="../machine/libv86.js?v=afdbff60a88f"></script>
+<script type="module" src="lesson.mjs?v=afdbff60a88f"></script>
+<script type="module" src="../../app.mjs?v=afdbff60a88f"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Lesson 6 of 7</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="http-tls-6">
+<h1 aria-describedby="lesson-place">16.6 A proxy on the client's side</h1>
+<div class="intro">
+<p>In this office no pc has a way to the internet: the pc has no gateway. But it is told to give its web requests to the proxy, which makes them in its place. This line is in the file <code>/root/.curlrc</code>, which curl reads each time:</p>
+<pre class="output output-fixed">proxy = http://10.0.1.3:8080</pre>
+<p>So curl gets the page of www.news.test, which is on web, 203.0.113.80. Now the pc pings web.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">An office with a proxy</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 122" role="img" aria-label="Three in a line. The pc has 10.0.1.10 in the office. The proxy has 10.0.1.3 there, and 203.0.113.3 on the internet. The web server web has 203.0.113.80 on the internet."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">office</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">internet</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">proxy</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.3</text><text class="net-addr" x="206" y="108" text-anchor="middle">203.0.113.3</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web</text><text class="net-addr" x="354" y="88" text-anchor="middle">203.0.113.80</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> ping -c 1 203.0.113.80</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">What does ping print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">64 bytes from 203.0.113.80: icmp_seq=1 ttl=63 …</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">ping: connect: Network is unreachable</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">1 packets transmitted, 0 received, 100% packet loss</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> Only curl knows about the proxy. ping sends packets itself, and the pc has no route to 203.0.113.80.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> Only curl knows about the proxy. ping sends packets itself, and the pc has no route to 203.0.113.80.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The ping does not get as far as the proxy. ping does not know about it, and the pc has no route to 203.0.113.80. So nothing leaves the pc.</template>
+<template data-feedback=""><strong>The answer is B.</strong> Only curl knows about the proxy. ping sends packets itself, and the pc has no route to 203.0.113.80.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">ping: connect: Network is unreachable</pre>
+<p><strong>This is a forward proxy.</strong> It works for the clients, and each program has to know about it. With <code>-v</code>, curl shows what it does:</p>
+<pre class="output output-fixed">* Connected to 10.0.1.3 (10.0.1.3) port 8080 (#0)
+&gt; GET http://www.news.test/ HTTP/1.1
+&gt; Host: www.news.test</pre>
+<p>curl connects to the proxy, and not to web. The first line of the request now has the whole address, because the proxy has to know where to go. The pc need not even know which address www.news.test has: the proxy looks that up.</p>
+<p><strong>So one program works and another does not.</strong> ping has no use for a web proxy. Other programs have settings of their own for it, or none. Many read the variable <code>https_proxy</code>, and curl does too. When the web works and everything else fails, think of a proxy.</p>
+<p><strong>With HTTPS, the proxy must not read along.</strong> So the client asks it to open a connection, and says no more than the name and the port:</p>
+<pre class="output output-fixed">&gt; CONNECT www.news.test:443 HTTP/1.1
+&lt; HTTP/1.0 200 Connection established</pre>
+<p>From then on the proxy passes on bytes that it cannot read. The certificate comes from www.news.test itself, and the client tests it as in 16.3.</p>
+<p><strong>Three things that stand between a client and a server:</strong></p>
+<div class="table-box"><table>
+<thead><tr><td></td><th>Works for</th><th>Does the client know?</th></tr></thead>
+<tbody>
+<tr><td>NAT (9.1)</td><td>The client's network</td><td>No. A router changes the packets</td></tr>
+<tr><td>Forward proxy</td><td>The client</td><td>Yes. It sends its request there</td></tr>
+<tr><td>Reverse proxy (16.5)</td><td>The server</td><td>No. The name leads to it</td></tr>
+</tbody>
+</table></div>
+<p>In all three, the server does not see the client's own address. It sees the one of the router or of the proxy.</p>
+<h3>Watch for</h3>
+<ul>
+<li>An error page can come from the proxy, and not from the server. Look who answers: with <code>-v</code>, curl shows it in the line <em>Server</em>.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> a forward proxy makes web requests for its clients, and only programs that know about it can use it.</p>
+</div>
+<details class="step-more"><summary>What do the other words mean?</summary>
+<dl class="flag-list">
+<dt>/root/.curlrc</dt><dd>The settings of curl for this user. <em>rc</em> is an old ending for files with settings.</dd>
+<dt>8080</dt><dd>The port of the proxy. Many proxies use it, and it has no fixed one.</dd>
+<dt>https_proxy</dt><dd>A variable: a value with a name that the programs started from one terminal can read. In this course each command has a terminal of its own, so a file serves better.</dd>
+<dt>Proxy-Connection</dt><dd>In the full output: the client asks to keep the connection to the proxy.</dd>
+<dt>Via</dt><dd>In the full output: the proxy adds its name to the response.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, fetch the page, and see to whom curl connects:<pre class="code-block code-form">curl http://www.news.test</pre><pre class="code-block code-form">curl -v http://www.news.test</pre></li>
+<li>On the pc, look at the routes. Is there one to web?<pre class="code-block code-form">ip route</pre></li>
+<li>On web, see who asked:<pre class="code-block code-form">cat /var/log/nginx/access.log</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 238" role="img" aria-label="The pc with 10.7.1.10 and the server files with 10.7.1.80 are on the network office. The proxy has 10.7.1.3 there, and 203.0.113.3 on the internet. The web server web has 203.0.113.80 on the internet."><line class="net-wire" x1="104" y1="50" x2="174" y2="96"/><line class="net-wire" x1="104" y1="180" x2="174" y2="122"/><line class="net-wire" x1="308" y1="50" x2="214" y2="96"/><rect class="net-switch" x="160" y="95" width="68" height="28" rx="14"/><text class="net-label" x="194" y="114" text-anchor="middle">office</text><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><text class="net-label" x="346" y="142" text-anchor="end">internet</text><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="12" y="160" width="92" height="40" rx="8"/><text class="net-name" x="58" y="186" text-anchor="middle">files</text><text class="net-addr" x="58" y="224" text-anchor="middle">10.7.1.80</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">proxy</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.3</text><text class="net-addr" x="354" y="108" text-anchor="middle">203.0.113.3</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">web</text><text class="net-addr" x="354" y="224" text-anchor="middle">203.0.113.80</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> Another office with a proxy, which belongs to the internet provider. The office also has a web server of its own, files. On the pc, the pages of the internet come, and the page of files does not.</p>
+<p><strong>Should work:</strong> on the pc, the first command prints <em>The files of the office.</em> and asks files itself, not through the proxy. The second one still prints <em>Tomorrow: rain.</em></p><pre class="code-block code-form">curl http://files.office.test</pre><pre class="code-block code-form">curl http://www.weather.test</pre>
+<ol class="step-how">
+<li>On the pc, ask for the page of files. Who sends the error?<pre class="code-block code-form">curl http://files.office.test</pre><pre class="code-block code-form">curl -v http://files.office.test</pre></li>
+<li>On the pc, look at the settings of curl, and test whether files is there:<pre class="code-block code-form">cat /root/.curlrc</pre><pre class="code-block code-form">ping -c 1 files.office.test</pre></li>
+<li>Tell curl which name it should ask itself, without the proxy. The sign <code>&gt;&gt;</code> adds a line at the end of a file, and <code>&gt;</code> would write the file anew:<pre class="code-block code-form">echo noproxy = NAME &gt;&gt; /root/.curlrc</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 16.6 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/http-tls/">Back to Chapter 16</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"curl.1","anchor":"x","note":"curl with -x names a proxy. The word in .curlrc is proxy."},{"page":"curl.1","anchor":"K","note":"How curl reads its settings from a file."},{"page":"tinyproxy.8","anchor":"description","note":"tinyproxy is a small proxy for HTTP and HTTPS."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../16-5/">16.5 A proxy in front of the server</a><a rel="next" href="../16-7/">16.7 The visitor is sent on</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>16.5 A proxy in front of the server · Chapter 16 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=8802b80bdcc2">
+<link rel="stylesheet" href="../../shell/app-status.css?v=8802b80bdcc2">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=8802b80bdcc2">
+<link rel="stylesheet" href="../../network-lab.css?v=8802b80bdcc2">
+<script src="../../theme.js?v=8802b80bdcc2"></script>
+<script src="../machine/libv86.js?v=8802b80bdcc2"></script>
+<script type="module" src="lesson.mjs?v=8802b80bdcc2"></script>
+<script type="module" src="../../app.mjs?v=8802b80bdcc2"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Lesson 5 of 7</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="http-tls-5">
+<h1 aria-describedby="lesson-place">16.5 A proxy in front of the server</h1>
+<div class="intro">
+<p>A shop has a <strong>proxy</strong> in front of its web servers. The name www.shop.test leads to the proxy. The proxy takes each request, gets the answer from a server behind it, and hands it back.</p>
+<p>Here each web server greets whoever asks it, by the address that the request comes from.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">A shop behind a proxy</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 238" role="img" aria-label="The visitor has 203.0.113.50 on the internet. The proxy has 203.0.113.80 there, and 10.0.1.1 on the network inside. Behind it are web-1 with 10.0.1.81 and web-2 with 10.0.1.82."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">internet</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">inside</text><line class="net-wire" x1="252" y1="56" x2="308" y2="170"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">visitor</text><text class="net-addr" x="58" y="88" text-anchor="middle">203.0.113.50</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">proxy</text><text class="net-addr" x="206" y="88" text-anchor="middle">203.0.113.80</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.1.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web-1</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.1.81</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">web-2</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.0.1.82</text></svg>
+<pre class="net-command code-form"><span class="net-on">on visitor:</span> curl http://www.shop.test</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which address does the web server greet?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">Hello, 203.0.113.50. This is web-1.</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">Hello, 10.0.1.1. This is web-1.</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">Hello, 203.0.113.80. This is web-1.</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The visitor's connection ends at the proxy. The proxy opens another one to the web server, and that one comes from its own address inside, 10.0.1.1.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> The visitor's connection ends at the proxy. The proxy opens another one to the web server, from its own address inside.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> It is the proxy that asks, that is so. But it asks on the inner network, and there its address is 10.0.1.1.</template>
+<template data-feedback=""><strong>The answer is B.</strong> The visitor's connection ends at the proxy. The proxy opens another one to the web server, from its own address inside.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the visitor, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">Hello, 10.0.1.1. This is web-1.</pre>
+<p><strong>There are two connections.</strong> One goes from the visitor to the proxy, and the other from the proxy to a web server. The port forward in 9.3 was another thing: there it was one connection, the router changed an address in its packets, and the server still saw the visitor's address.</p>
+<p>This kind of proxy is called a <strong>reverse proxy</strong>. It stands in front of servers and works for them. Here it is nginx again, with these settings:</p>
+<pre class="output output-fixed">upstream shop {
+  server 10.0.1.81 max_fails=0;
+  server 10.0.1.82 max_fails=0;
+}
+server {
+  listen 80;
+  server_name www.shop.test;
+  location / {
+    proxy_pass http://shop;
+    proxy_next_upstream off;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+  }
+}</pre>
+<p>The part <em>upstream</em> has the servers behind it, and <code>proxy_pass</code> hands the requests to them.</p>
+<p><strong>It shares the work.</strong> The proxy gives the requests to web-1 and web-2 in turn. It reads the request, which is layer 7, and can choose by the site or the page. So people also call it a <strong>layer 7 load balancer</strong> (16.2).</p>
+<p><strong>Who was the visitor?</strong> The web server sees only the proxy. So the proxy writes the visitor's address into the request, in a header line of its own. This is what web-1 gets:</p>
+<pre class="output output-fixed">GET / HTTP/1.0
+Host: www.shop.test
+X-Forwarded-For: 203.0.113.50
+Connection: close
+User-Agent: curl/7.88.1
+Accept: */*</pre>
+<p>A visitor can write such a line too. So a server believes it only when the request comes from its own proxy.</p>
+<p><strong>When a server behind it does not answer,</strong> the visitor still gets an answer, from the proxy: status <strong>502</strong>, <em>Bad Gateway</em>. The proxy works, and what is behind it does not. Another status, 503 or 504, can come from a proxy too, when it has no server to ask or waits too long.</p>
+<h3>Watch for</h3>
+<ul>
+<li>These settings are strict, so that you see each fault. As nginx comes, it tries the next server when one does not answer. And when a server has failed, nginx leaves it out for ten seconds. Then a server can be off for weeks, and nobody notices.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> a reverse proxy takes the visitor's connection and makes one of its own, so the server sees the proxy's address.</p>
+</div>
+<details class="step-more"><summary>What do the other words in the settings mean?</summary>
+<dl class="flag-list">
+<dt>max_fails=0</dt><dd>Do not leave out a server because it failed.</dd>
+<dt>proxy_next_upstream off</dt><dd>Do not try the next server when one fails.</dd>
+<dt>proxy_set_header</dt><dd>Write this header line into the request to the server.</dd>
+<dt>$host</dt><dd>The name in the request of the visitor.</dd>
+<dt>$remote_addr</dt><dd>The address at the other end of the connection.</dd>
+<dt>location /</dt><dd>What follows is for every page of the site.</dd>
+</dl>
+</details>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the visitor, ask twice more. Who answers?<pre class="code-block code-form">curl http://www.shop.test</pre><pre class="code-block code-form">curl http://www.shop.test</pre></li>
+<li>On web-1, look at the list of its requests. Each line has the address that asked, the request and the status:<pre class="code-block code-form">cat /var/log/nginx/access.log</pre></li>
+<li>On the proxy, look at the same list. Whose address stands there?<pre class="code-block code-form">cat /var/log/nginx/access.log</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 238" role="img" aria-label="The visitor has 203.0.113.50 on the internet. The proxy has 203.0.113.7 there, and 10.7.1.1 on the network inside. Behind it are web-1 with 10.7.1.81 and web-2 with 10.7.1.82."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><text class="net-label" x="132" y="34" text-anchor="middle">internet</text><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><text class="net-label" x="280" y="34" text-anchor="middle">inside</text><line class="net-wire" x1="252" y1="56" x2="308" y2="170"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">visitor</text><text class="net-addr" x="58" y="88" text-anchor="middle">203.0.113.50</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">proxy</text><text class="net-addr" x="206" y="88" text-anchor="middle">203.0.113.7</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.1.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">web-1</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.1.81</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">web-2</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.7.1.82</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> A shop for concert tickets, with a proxy and two servers. Visitors say that the page fails, and works when they try again.</p>
+<p><strong>Should work:</strong> on the visitor, this prints <em>Tickets for tonight</em> every time, and both servers share the work.</p><pre class="code-block code-form">curl http://www.tickets.test</pre>
+<ol class="step-how">
+<li>On the visitor, ask a few times. What comes, and who sends it?<pre class="code-block code-form">curl http://www.tickets.test</pre></li>
+<li>On the proxy, see which servers it asks. Then ask each of them yourself, from the proxy:<pre class="code-block code-form">cat /etc/nginx/conf.d/proxy.conf</pre><pre class="code-block code-form">curl http://ADDRESS</pre></li>
+<li>On the server that does not answer, see whether a program listens, and mend it:<pre class="code-block code-form">ss -ltn</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 16.5 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/http-tls/">Back to Chapter 16</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"nginx.8","anchor":"description","note":"nginx is a web server and a reverse proxy."},{"page":"curl.1","anchor":"description","note":"curl ADDRESS fetches a page and prints it."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../16-4/">16.4 When the check fails</a><a rel="next" href="../16-6/">16.6 A proxy on the client's side</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

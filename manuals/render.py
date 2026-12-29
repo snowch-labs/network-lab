@@ -337,6 +337,9 @@ LICENCE_NAMES = {
     "CC-BY-SA-4.0": "Creative Commons Attribution-ShareAlike 4.0 International",
     "MPL-2.0": "Mozilla Public License 2.0",
     "SSH-OpenSSH AND BSD-2-Clause": "OpenSSH licence (Tatu Ylonen's terms and the BSD 2-Clause License)",
+    "curl": "curl License",
+    "Apache-2.0": "Apache License 2.0",
+    "BSD-2-Clause": "BSD 2-Clause License",
     "Linux-man-pages-1-para": "Linux man-pages one-paragraph licence (VERBATIM_ONE_PARA)",
 }
 LICENCE_FILE = {
@@ -392,6 +395,8 @@ def write_licences(pages, kernel):
     shutil.copy(os.path.join(src_dir("unbound"), "LICENSE"), os.path.join(L, "unbound-LICENSE.txt"))
     shutil.copy(os.path.join(src_dir("bind9"), "LICENSE"), os.path.join(L, "MPL-2.0.txt"))
     shutil.copy(os.path.join(src_dir("openssh"), "LICENCE"), os.path.join(L, "openssh-LICENCE.txt"))
+    shutil.copy(os.path.join(src_dir("curl"), "COPYING"), os.path.join(L, "curl-COPYING.txt"))
+    shutil.copy(os.path.join(src_dir("openssl"), "LICENSE.txt"), os.path.join(L, "openssl-LICENSE.txt"))
     shutil.copy(os.path.join(src_dir("linux"), "COPYING"), os.path.join(L, "linux-COPYING.txt"))
     shutil.copy(os.path.join(src_dir("linux"), "LICENSES", "preferred", "GPL-2.0"), os.path.join(L, "linux-LICENSES-preferred-GPL-2.0.txt"))
     # The one-paragraph man-pages licence, exactly as it stands in the pages' headers.
