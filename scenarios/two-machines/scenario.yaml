@@ -1,0 +1,639 @@
+# The project "Containers on two machines" (docs/projects/two-machines.md): a container network over two machines, joined in
+# three ways, one after the other.
+#
+#   node1  192.168.10.1  ------------- link -------------  node2  192.168.10.2
+#     br0  10.244.1.1/24                                     br0  10.244.2.1/24
+#     web  10.244.1.10/24                                    shop 10.244.2.10/24
+#     db   10.244.1.20/24                                    mail 10.244.2.20/24
+#
+# Only node1 and node2 are hosts of this file. The containers are network namespaces on them, as in chapter 22: a host has a /run of
+# its own, so its namespaces are there and nowhere else, and go with it.
+#
+# After up.sh, web and shop are joined to their bridge. db and mail are not joined yet - mail has a cable already: this is the start of step 1. For every
+# later step, begin-N is what changes when the step begins, and done-N is what the learner does in it. So step 3 begins after
+# done-1 and begin-3. Step 2 is a question that changes nothing, so it has neither. A learner who goes on in the
+# page gets only begin-N.
+version: 1
+name: two-machines
+title: Containers on two machines
+description: Two machines on one link, with a bridge and two containers on each. Routes, VXLAN and BGP join them in turn.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  containers:
+    description: >-
+      the bridge br0, the container first on it, and the container second, not joined yet. n is the number of the
+      machine's container network. With cable yes, the second one has a cable, whose end in it is off and has no address. The bridge passes frames on at once. No host limits its ICMP errors, but Linux still limits Destination Net Unreachable
+    private_dirs: [/etc/bird]
+    vars: {n: {default: "1"}, first: {default: web}, second: {default: db}, cable: {default: "no"}}
+    start: |-
+      q="sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 net.ipv4.icmp_ratelimit=0"
+      $q; mkdir -p /run/bird
+      ip link show dev br0 >/dev/null 2>&1 && exit 0
+      ip link add br0 type bridge forward_delay 0 mcast_snooping 0 && ip addr add 10.244.{{n}}.1/24 dev br0 && ip link set br0 up || exit 1
+      for c in {{first}} {{second}}; do ip netns add $c && ip netns exec $c $q && ip -n $c link set lo up || exit 1; done
+      ip link add to-{{first}} type veth peer name eth0 netns {{first}} && ip link set to-{{first}} master br0 up &&
+      ip -n {{first}} addr add 10.244.{{n}}.10/24 dev eth0 && ip -n {{first}} link set eth0 up && ip -n {{first}} route add default via 10.244.{{n}}.1 || exit 1
+      [ {{cable}} = no ] || { ip link add to-{{second}} type veth peer name eth0 netns {{second}} && ip link set to-{{second}} master br0 up; }
+    stop: 'ip netns del {{first}}; ip netns del {{second}}; ip link del br0'
+    check: 'ip netns exec {{first}} ping -c 1 -W 1 10.244.{{n}}.1'
+
+networks:
+  link: {subnet: 192.168.10.0/24, description: "between the two machines"}
+
+hosts:
+  node1:
+    description: a machine with the containers web and db, in 10.244.1.0/24
+    networks: {link: 192.168.10.1}
+    forwarding: true
+    services: [{name: containers, vars: {n: "1", first: web, second: db, cable: "no"}}]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on node1. The lines about the other machine are in bgp.conf.
+          router id 192.168.10.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "br0";
+          }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp node2 {
+            direct;
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/bgp.conf";
+          }
+      /etc/bird/bgp.conf:
+        content: |
+          local as 64512;
+          neighbor THEIR-ADDRESS as 64512;
+          ipv4 { import all; export none; };
+  node2:
+    description: a machine with the containers shop and mail, in 10.244.2.0/24
+    networks: {link: 192.168.10.2}
+    forwarding: true
+    services: [{name: containers, vars: {n: "2", first: shop, second: mail, cable: "yes"}}]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on node2. The lines about the other machine are in bgp.conf.
+          router id 192.168.10.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol direct {
+            ipv4;
+            interface "br0";
+          }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol bgp node1 {
+            direct;
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/bgp.conf";
+          }
+      /etc/bird/bgp.conf:
+        content: |
+          local as 64512;
+          neighbor THEIR-ADDRESS as 64512;
+          ipv4 { import all; export none; };
+
+faults:
+  done-1:
+    description: db and mail are joined to the bridge of their machine
+    apply:
+      - {host: node1, run: "ip link add to-db type veth peer name eth0 netns db && ip link set to-db master br0 up && ip -n db addr add 10.244.1.20/24 dev eth0 && ip -n db link set eth0 up && ip -n db route add default via 10.244.1.1"}
+      - {host: node2, run: "ip -n mail addr add 10.244.2.20/24 dev eth0 && ip -n mail link set eth0 up && ip -n mail route add default via 10.244.2.1"}
+    revert:
+      - {host: node1, run: "ip link del to-db"}
+      - {host: node2, run: "ip -n mail addr flush dev eth0; ip -n mail link set eth0 down"}
+  begin-3:
+    description: neither machine has a route to the containers of the other one, also when the learner has tried one in step 2. From now on web pings shop every two seconds, because the page runs one command at a time, and tcpdump needs something to show
+    apply:
+      - {host: node1, run: "ip route flush root 10.244.2.0/24; ip route flush match 10.244.2.0/24; for c in web db; do ip -n $c route flush cache; done; true"}
+      - {host: node2, run: "ip route flush root 10.244.1.0/24; ip route flush match 10.244.1.0/24; for c in shop mail; do ip -n $c route flush cache; done; true"}
+      - {host: node1, run: "setsid ip netns exec web ping -i 2 10.244.2.10 >/dev/null 2>&1 </dev/null & echo $! >/run/pings.pid"}
+    revert:
+      - {host: node1, run: "kill $(cat /run/pings.pid)"}
+      - {host: node2, run: "true"}
+  done-3:
+    description: each machine has a route to the containers of the other one
+    apply:
+      - {host: node1, run: "ip route add 10.244.2.0/24 via 192.168.10.2"}
+      - {host: node2, run: "ip route add 10.244.1.0/24 via 192.168.10.1"}
+    revert:
+      - {host: node1, run: "ip route del 10.244.2.0/24"}
+      - {host: node2, run: "ip route del 10.244.1.0/24"}
+  begin-4:
+    description: the routes of step 3 are gone, also the packet sizes that hosts remember, and any MTU, tunnel or BIRD that the learner added, and each machine has a tunnel that learns nothing, with an address on it
+    apply:
+      - {host: node1, run: "pkill bird; ip route flush root 10.244.2.0/24; ip route flush match 10.244.2.0/24; for c in web db; do ip -n $c route flush cache; done; for i in $(ip -o link show type vxlan | cut -d' ' -f2); do ip link del ${i%:}; done; for i in /sys/class/net/*; do [ $i = /sys/class/net/lo ] || echo 1500 > $i/mtu; done; for c in web db; do ip netns exec $c sh -c 'for i in /sys/class/net/*; do [ $i = /sys/class/net/lo ] || echo 1500 > $i/mtu; done'; done; true"}
+      - {host: node2, run: "pkill bird; ip route flush root 10.244.1.0/24; ip route flush match 10.244.1.0/24; for c in shop mail; do ip -n $c route flush cache; done; for i in $(ip -o link show type vxlan | cut -d' ' -f2); do ip link del ${i%:}; done; for i in /sys/class/net/*; do [ $i = /sys/class/net/lo ] || echo 1500 > $i/mtu; done; for c in shop mail; do ip netns exec $c sh -c 'for i in /sys/class/net/*; do [ $i = /sys/class/net/lo ] || echo 1500 > $i/mtu; done'; done; true"}
+      - {host: node1, run: "ip link add vxlan1 address 02:00:00:00:00:01 type vxlan id 1 local 192.168.10.1 dstport 4789 dev eth0 nolearning && ip addr add 10.244.0.1/24 dev vxlan1 && ip link set vxlan1 up"}
+      - {host: node2, run: "ip link add vxlan1 address 02:00:00:00:00:02 type vxlan id 1 local 192.168.10.2 dstport 4789 dev eth0 nolearning && ip addr add 10.244.0.2/24 dev vxlan1 && ip link set vxlan1 up"}
+    revert:
+      - {host: node1, run: "ip link del vxlan1"}
+      - {host: node2, run: "ip link del vxlan1"}
+  done-4:
+    description: each machine has the route through the tunnel, and the two entries for the other machine
+    apply:
+      - {host: node1, run: "ip route add 10.244.2.0/24 via 10.244.0.2 && ip neigh replace 10.244.0.2 lladdr 02:00:00:00:00:02 dev vxlan1 && bridge fdb add 02:00:00:00:00:02 dev vxlan1 dst 192.168.10.2"}
+      - {host: node2, run: "ip route add 10.244.1.0/24 via 10.244.0.1 && ip neigh replace 10.244.0.1 lladdr 02:00:00:00:00:01 dev vxlan1 && bridge fdb add 02:00:00:00:00:01 dev vxlan1 dst 192.168.10.1"}
+    revert:
+      - {host: node1, run: "ip route del 10.244.2.0/24; ip neigh del 10.244.0.2 dev vxlan1; bridge fdb del 02:00:00:00:00:02 dev vxlan1 dst 192.168.10.2"}
+      - {host: node2, run: "ip route del 10.244.1.0/24; ip neigh del 10.244.0.1 dev vxlan1; bridge fdb del 02:00:00:00:00:01 dev vxlan1 dst 192.168.10.1"}
+  begin-5:
+    description: the tunnel and its routes are gone, also the packet sizes that hosts remember (1450 for ten minutes) and any MTU that the learner set. BIRD does not run yet
+    apply:
+      - {host: node1, run: "pkill bird; ip route flush root 10.244.2.0/24; ip route flush match 10.244.2.0/24; for c in web db; do ip -n $c route flush cache; done; for i in $(ip -o link show type vxlan | cut -d' ' -f2); do ip link del ${i%:}; done; for i in /sys/class/net/*; do [ $i = /sys/class/net/lo ] || echo 1500 > $i/mtu; done; for c in web db; do ip netns exec $c sh -c 'for i in /sys/class/net/*; do [ $i = /sys/class/net/lo ] || echo 1500 > $i/mtu; done'; done; true"}
+      - {host: node2, run: "pkill bird; ip route flush root 10.244.1.0/24; ip route flush match 10.244.1.0/24; for c in shop mail; do ip -n $c route flush cache; done; for i in $(ip -o link show type vxlan | cut -d' ' -f2); do ip link del ${i%:}; done; for i in /sys/class/net/*; do [ $i = /sys/class/net/lo ] || echo 1500 > $i/mtu; done; for c in shop mail; do ip netns exec $c sh -c 'for i in /sys/class/net/*; do [ $i = /sys/class/net/lo ] || echo 1500 > $i/mtu; done'; done; true"}
+    revert:
+      - {host: node1, run: "true"}
+      - {host: node2, run: "true"}
+  done-5:
+    description: BIRD runs on both machines, and each tells the other its container network
+    apply:
+      - {host: node1, run: "sed -i 's/THEIR-ADDRESS/192.168.10.2/; s/export none/export all/' /etc/bird/bgp.conf && bird"}
+      - {host: node2, run: "sed -i 's/THEIR-ADDRESS/192.168.10.1/; s/export none/export all/' /etc/bird/bgp.conf && bird"}
+    revert:
+      - {host: node1, run: "pkill bird"}
+      - {host: node2, run: "pkill bird"}
+
+checks:
+  node1-is-as-it-was:
+    description: node1 has its address on the link, in no bridge, passes packets on, has no rule of nftables, and has br0 with its address. web is joined to it as at the start
+    host: node1
+    run: |-
+      ip -4 -o addr show dev eth0 up | grep -q "inet 192.168.10.1/24 " && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ] && [ -z "$(nft list ruleset)" ] && [ ! -e /sys/class/net/eth0/master ] &&
+      ip -4 -o addr show dev br0 up | grep -q "inet 10.244.1.1/24 " && [ "$(ip -n web -4 -o addr show up | awk '$2 != "lo" {print $4}')" = 10.244.1.10/24 ] &&
+      ip -n web route show default | grep -q "^default via 10.244.1.1 " && { ip neigh flush dev br0; ip netns exec web ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.244.1.1; }
+    timeout: 20
+    expect: {status: 0}
+  db-has-an-end:
+    description: used to choose a hint - db has an interface beside its loopback
+    host: node1
+    run: |-
+      ip -n db -o link show | grep -cv LOOPBACK
+    timeout: 20
+    expect: {regex: "^[1-9]"}
+  db-is-plugged-in:
+    description: the other end of a cable from db is a port of br0
+    host: node1
+    run: |-
+      p=$(ip netns exec db sh -c 'for d in /sys/class/net/*; do echo $(cat $d/iflink) $(cat $d/ifindex); done'); for d in /sys/class/net/br0/brif/*; do
+      [ -e $d ] || continue; n=/sys/class/net/${d##*/}; echo "$p" | grep -qx "$(cat $n/ifindex) $(cat $n/iflink)" && echo in; done; true
+    timeout: 20
+    expect: {contains: "in"}
+  node1-has-no-address-too-many:
+    description: node1 itself has no address of the containers beside that of br0 (prints them)
+    host: node1
+    run: |-
+      ip -4 -o addr show | grep -E 'inet 10[.]244[.][12][.]' | grep -v ' br0 .*inet 10[.]244[.]1[.]1/24 '
+    timeout: 20
+    expect: {status: 1, stdout: ""}
+  db-has-its-address:
+    description: db has 10.244.1.20/24, and no other address
+    host: node1
+    run: |-
+      ip -n db -4 -o addr show | awk '$2 != "lo" {print $4}'
+    timeout: 20
+    expect: {stdout: "10.244.1.20/24"}
+  db-has-the-right-one:
+    description: used to choose a hint - db has 10.244.1.20/24, with or without another address
+    host: node1
+    run: |-
+      ip -n db -4 -o addr show
+    timeout: 20
+    expect: {contains: "inet 10.244.1.20/24 "}
+  db-has-a-taken-address:
+    description: used to choose a hint - db has the address of web or of br0
+    host: node1
+    run: |-
+      ip -n db -4 -o addr show
+    timeout: 20
+    expect: {regex: "inet 10[.]244[.]1[.](1|10)/"}
+  db-has-no-prefix:
+    description: used to choose a hint - db has 10.244.1.20 without its prefix
+    host: node1
+    run: |-
+      ip -n db -4 -o addr show
+    timeout: 20
+    expect: {contains: "inet 10.244.1.20/32 "}
+  db-end-is-on:
+    description: used to choose a hint - the interface with 10.244.1.20 is on
+    host: node1
+    run: |-
+      ip -n db -4 -o addr show up
+    timeout: 20
+    expect: {contains: "inet 10.244.1.20/"}
+  db-ports-are-on:
+    description: used to choose a hint - every port of br0 is on (prints those that are off)
+    host: node1
+    run: |-
+      for d in /sys/class/net/br0/brif/*; do ip link show dev ${d##*/} | grep -q '[<,]UP[,>]' || echo ${d##*/}; done
+    timeout: 20
+    expect: {stdout: ""}
+  db-has-a-way-out:
+    description: the default route of db goes to br0
+    host: node1
+    run: |-
+      ip -n db route show default | tr '\n' '|'
+    timeout: 20
+    expect: {regex: "^default via 10[.]244[.]1[.]1 dev [^|]*[|]$"}
+  db-reaches-web:
+    description: db asks for web again, and gets a reply
+    host: node1
+    run: |-
+      ip -n db neigh flush all; ip netns exec db ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.244.1.10
+    timeout: 20
+    expect: {status: 0}
+  node1-has-a-route:
+    description: node1 has one route to 10.244.2.0/24, and it goes to node2 over the link
+    host: node1
+    run: |-
+      ip route show 10.244.2.0/24 | tr '\n' '|'
+    timeout: 20
+    expect: {regex: "^10[.]244[.]2[.]0/24 via 192[.]168[.]10[.]2 dev eth0[^|]*[|]$"}
+  node1-has-no-other-route:
+    description: node1 has no larger or smaller route for the containers of node2, and no default route (prints them)
+    host: node1
+    run: |-
+      { ip route show root 10.244.2.0/24; ip route show match 10.244.2.0/24; } | grep -v '^10.244.2.0/24 '
+    timeout: 20
+    expect: {status: 1, stdout: ""}
+  node1-has-any-route:
+    description: used to choose a hint - node1 has a route to 10.244.2.0/24
+    host: node1
+    run: |-
+      ip route show 10.244.2.0/24
+    timeout: 20
+    expect: {contains: "10.244.2.0/24"}
+  web-reaches-shop:
+    description: web gets a reply from shop
+    host: node1
+    run: |-
+      ip netns exec web ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.244.2.10
+    timeout: 20
+    expect: {status: 0}
+  db-reaches-mail:
+    description: db gets a reply from mail
+    host: node1
+    run: |-
+      ip netns exec db ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.244.2.20
+    timeout: 20
+    expect: {status: 0}
+  node1-keeps-its-tunnel:
+    description: vxlan1 on node1 is as the page made it, on, and learns nothing
+    host: node1
+    run: |-
+      ip -d -o link show dev vxlan1 up | grep "link/ether 02:00:00:00:00:01 " | grep "vxlan id 1 local 192.168.10.1 dev eth0 .*dstport 4789 .*nolearning" && ip -4 -o addr show dev vxlan1 | grep "inet 10.244.0.1/24 "
+    timeout: 20
+    expect: {status: 0}
+  node1-routes-into-the-tunnel:
+    description: node1 has one route to 10.244.2.0/24, and it goes through the tunnel
+    host: node1
+    run: |-
+      ip route show 10.244.2.0/24 | tr '\n' '|'
+    timeout: 20
+    expect: {regex: "^10[.]244[.]2[.]0/24 via 10[.]244[.]0[.]2 dev vxlan1[^|]*[|]$"}
+  node1-knows-the-neighbour:
+    description: node1 has a fixed neighbour entry for the other end of the tunnel
+    host: node1
+    run: |-
+      ip neigh show to 10.244.0.2 dev vxlan1
+    timeout: 20
+    expect: {regex: "lladdr 02:00:00:00:00:02 .*(PERMANENT|NOARP)"}
+  node1-has-a-fixed-neighbour:
+    description: used to choose a hint - node1 has a fixed neighbour entry for 10.244.0.2, with any hardware address
+    host: node1
+    run: |-
+      ip neigh show to 10.244.0.2 dev vxlan1
+    timeout: 20
+    expect: {regex: "PERMANENT|NOARP"}
+  node1-knows-the-machine:
+    description: the table of vxlan1 on node1 says that the hardware address of the other end is at node2
+    host: node1
+    run: |-
+      bridge fdb show dev vxlan1
+    timeout: 20
+    expect: {regex: "02:00:00:00:00:02 dst 192[.]168[.]10[.]2 (via eth0 )?[a-oq-z]"}
+  node1-has-an-entry:
+    description: used to choose a hint - the table of vxlan1 on node1 has the hardware address of the other end, at any address
+    host: node1
+    run: |-
+      bridge fdb show dev vxlan1
+    timeout: 20
+    expect: {contains: "02:00:00:00:00:02 dst "}
+  node1-sends-all-to-one:
+    description: used to choose a hint - the table of vxlan1 on node1 has an entry for every address that is not in it
+    host: node1
+    run: |-
+      bridge fdb show dev vxlan1
+    timeout: 20
+    expect: {contains: "00:00:00:00:00:00 dst "}
+  node1-session-is-up:
+    description: BIRD on node1 has a session with node2. Waits for it only when BIRD runs and its file names node2
+    host: node1
+    run: |-
+      pgrep -x bird >/dev/null && grep -q "192[.]168[.]10[.]2 " /etc/bird/bgp.conf || exit 1; for i in $(seq 24); do birdc show protocols node2 | grep -q Established && exit 0; sleep 0.5; done; exit 1
+    timeout: 50
+    expect: {status: 0}
+  node1-learned-the-route:
+    description: node1 has one route to 10.244.2.0/24, and BIRD wrote it. Waits for it when there is a session
+    host: node1
+    run: |-
+      birdc show protocols node2 2>/dev/null | grep -q Established && for i in $(seq 10); do ip route show 10.244.2.0/24 | grep -q bird && break; sleep 0.5; done; ip route show 10.244.2.0/24 | tr '\n' '|'
+    timeout: 30
+    expect: {regex: "^10[.]244[.]2[.]0/24 via 192[.]168[.]10[.]2 dev eth0 proto bird[^|]*[|]$"}
+  node1-has-a-typed-route:
+    description: used to choose a hint - node1 has a route to the other containers that BIRD did not write
+    host: node1
+    run: |-
+      { ip route show root 10.244.2.0/24; ip route show match 10.244.2.0/24; } | grep -v 'proto bird'
+    timeout: 20
+    expect: {status: 0}
+  node1-runs-bird:
+    description: used to choose a hint - BIRD runs on node1
+    host: node1
+    run: |-
+      pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  node1-names-the-other:
+    description: the file of node1 has both AS numbers and the address of node2
+    host: node1
+    run: |-
+      grep -q 'local as 64512;' /etc/bird/bgp.conf && grep -q 'neighbor 192[.]168[.]10[.]2 as 64512;' /etc/bird/bgp.conf
+    timeout: 20
+    expect: {status: 0}
+  node1-announces:
+    description: used to choose a hint - the file of node1 lets it announce routes
+    host: node1
+    run: |-
+      grep -q 'export all;' /etc/bird/bgp.conf
+    timeout: 20
+    expect: {status: 0}
+  node1-takes-routes:
+    description: used to choose a hint - the file of node1 lets it take routes
+    host: node1
+    run: |-
+      grep -q 'import all;' /etc/bird/bgp.conf
+    timeout: 20
+    expect: {status: 0}
+  node1-file-has-no-mistake:
+    description: used to choose a hint - BIRD can read the file of node1
+    host: node1
+    run: |-
+      bird -p
+    timeout: 20
+    expect: {status: 0}
+  node1-has-no-tunnel:
+    description: node1 has no VXLAN interface
+    host: node1
+    run: |-
+      ip -o link show type vxlan
+    timeout: 20
+    expect: {stdout: ""}
+  node2-is-as-it-was:
+    description: node2 has its address on the link, in no bridge, passes packets on, has no rule of nftables, and has br0 with its address. shop is joined to it as at the start
+    host: node2
+    run: |-
+      ip -4 -o addr show dev eth0 up | grep -q "inet 192.168.10.2/24 " && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ] && [ -z "$(nft list ruleset)" ] && [ ! -e /sys/class/net/eth0/master ] &&
+      ip -4 -o addr show dev br0 up | grep -q "inet 10.244.2.1/24 " && [ "$(ip -n shop -4 -o addr show up | awk '$2 != "lo" {print $4}')" = 10.244.2.10/24 ] &&
+      ip -n shop route show default | grep -q "^default via 10.244.2.1 " && { ip neigh flush dev br0; ip netns exec shop ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.244.2.1; }
+    timeout: 20
+    expect: {status: 0}
+  mail-has-an-end:
+    description: used to choose a hint - mail has an interface beside its loopback
+    host: node2
+    run: |-
+      ip -n mail -o link show | grep -cv LOOPBACK
+    timeout: 20
+    expect: {regex: "^[1-9]"}
+  mail-is-plugged-in:
+    description: the other end of a cable from mail is a port of br0
+    host: node2
+    run: |-
+      p=$(ip netns exec mail sh -c 'for d in /sys/class/net/*; do echo $(cat $d/iflink) $(cat $d/ifindex); done'); for d in /sys/class/net/br0/brif/*; do
+      [ -e $d ] || continue; n=/sys/class/net/${d##*/}; echo "$p" | grep -qx "$(cat $n/ifindex) $(cat $n/iflink)" && echo in; done; true
+    timeout: 20
+    expect: {contains: "in"}
+  node2-has-no-address-too-many:
+    description: node2 itself has no address of the containers beside that of br0 (prints them)
+    host: node2
+    run: |-
+      ip -4 -o addr show | grep -E 'inet 10[.]244[.][12][.]' | grep -v ' br0 .*inet 10[.]244[.]2[.]1/24 '
+    timeout: 20
+    expect: {status: 1, stdout: ""}
+  mail-has-its-address:
+    description: mail has 10.244.2.20/24, and no other address
+    host: node2
+    run: |-
+      ip -n mail -4 -o addr show | awk '$2 != "lo" {print $4}'
+    timeout: 20
+    expect: {stdout: "10.244.2.20/24"}
+  mail-has-the-right-one:
+    description: used to choose a hint - mail has 10.244.2.20/24, with or without another address
+    host: node2
+    run: |-
+      ip -n mail -4 -o addr show
+    timeout: 20
+    expect: {contains: "inet 10.244.2.20/24 "}
+  mail-has-a-taken-address:
+    description: used to choose a hint - mail has the address of shop or of br0
+    host: node2
+    run: |-
+      ip -n mail -4 -o addr show
+    timeout: 20
+    expect: {regex: "inet 10[.]244[.]2[.](1|10)/"}
+  mail-has-no-prefix:
+    description: used to choose a hint - mail has 10.244.2.20 without its prefix
+    host: node2
+    run: |-
+      ip -n mail -4 -o addr show
+    timeout: 20
+    expect: {contains: "inet 10.244.2.20/32 "}
+  mail-end-is-on:
+    description: used to choose a hint - the interface with 10.244.2.20 is on
+    host: node2
+    run: |-
+      ip -n mail -4 -o addr show up
+    timeout: 20
+    expect: {contains: "inet 10.244.2.20/"}
+  mail-ports-are-on:
+    description: used to choose a hint - every port of br0 is on (prints those that are off)
+    host: node2
+    run: |-
+      for d in /sys/class/net/br0/brif/*; do ip link show dev ${d##*/} | grep -q '[<,]UP[,>]' || echo ${d##*/}; done
+    timeout: 20
+    expect: {stdout: ""}
+  mail-has-a-way-out:
+    description: the default route of mail goes to br0
+    host: node2
+    run: |-
+      ip -n mail route show default | tr '\n' '|'
+    timeout: 20
+    expect: {regex: "^default via 10[.]244[.]2[.]1 dev [^|]*[|]$"}
+  mail-reaches-shop:
+    description: mail asks for shop again, and gets a reply
+    host: node2
+    run: |-
+      ip -n mail neigh flush all; ip netns exec mail ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.244.2.10
+    timeout: 20
+    expect: {status: 0}
+  node2-has-a-route:
+    description: node2 has one route to 10.244.1.0/24, and it goes to node1 over the link
+    host: node2
+    run: |-
+      ip route show 10.244.1.0/24 | tr '\n' '|'
+    timeout: 20
+    expect: {regex: "^10[.]244[.]1[.]0/24 via 192[.]168[.]10[.]1 dev eth0[^|]*[|]$"}
+  node2-has-no-other-route:
+    description: node2 has no larger or smaller route for the containers of node1, and no default route (prints them)
+    host: node2
+    run: |-
+      { ip route show root 10.244.1.0/24; ip route show match 10.244.1.0/24; } | grep -v '^10.244.1.0/24 '
+    timeout: 20
+    expect: {status: 1, stdout: ""}
+  node2-has-any-route:
+    description: used to choose a hint - node2 has a route to 10.244.1.0/24
+    host: node2
+    run: |-
+      ip route show 10.244.1.0/24
+    timeout: 20
+    expect: {contains: "10.244.1.0/24"}
+  shop-reaches-web:
+    description: shop gets a reply from web
+    host: node2
+    run: |-
+      ip netns exec shop ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.244.1.10
+    timeout: 20
+    expect: {status: 0}
+  mail-reaches-db:
+    description: mail gets a reply from db
+    host: node2
+    run: |-
+      ip netns exec mail ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.244.1.20
+    timeout: 20
+    expect: {status: 0}
+  node2-keeps-its-tunnel:
+    description: vxlan1 on node2 is as the page made it, on, and learns nothing
+    host: node2
+    run: |-
+      ip -d -o link show dev vxlan1 up | grep "link/ether 02:00:00:00:00:02 " | grep "vxlan id 1 local 192.168.10.2 dev eth0 .*dstport 4789 .*nolearning" && ip -4 -o addr show dev vxlan1 | grep "inet 10.244.0.2/24 "
+    timeout: 20
+    expect: {status: 0}
+  node2-routes-into-the-tunnel:
+    description: node2 has one route to 10.244.1.0/24, and it goes through the tunnel
+    host: node2
+    run: |-
+      ip route show 10.244.1.0/24 | tr '\n' '|'
+    timeout: 20
+    expect: {regex: "^10[.]244[.]1[.]0/24 via 10[.]244[.]0[.]1 dev vxlan1[^|]*[|]$"}
+  node2-knows-the-neighbour:
+    description: node2 has a fixed neighbour entry for the other end of the tunnel
+    host: node2
+    run: |-
+      ip neigh show to 10.244.0.1 dev vxlan1
+    timeout: 20
+    expect: {regex: "lladdr 02:00:00:00:00:01 .*(PERMANENT|NOARP)"}
+  node2-has-a-fixed-neighbour:
+    description: used to choose a hint - node2 has a fixed neighbour entry for 10.244.0.1, with any hardware address
+    host: node2
+    run: |-
+      ip neigh show to 10.244.0.1 dev vxlan1
+    timeout: 20
+    expect: {regex: "PERMANENT|NOARP"}
+  node2-knows-the-machine:
+    description: the table of vxlan1 on node2 says that the hardware address of the other end is at node1
+    host: node2
+    run: |-
+      bridge fdb show dev vxlan1
+    timeout: 20
+    expect: {regex: "02:00:00:00:00:01 dst 192[.]168[.]10[.]1 (via eth0 )?[a-oq-z]"}
+  node2-has-an-entry:
+    description: used to choose a hint - the table of vxlan1 on node2 has the hardware address of the other end, at any address
+    host: node2
+    run: |-
+      bridge fdb show dev vxlan1
+    timeout: 20
+    expect: {contains: "02:00:00:00:00:01 dst "}
+  node2-sends-all-to-one:
+    description: used to choose a hint - the table of vxlan1 on node2 has an entry for every address that is not in it
+    host: node2
+    run: |-
+      bridge fdb show dev vxlan1
+    timeout: 20
+    expect: {contains: "00:00:00:00:00:00 dst "}
+  node2-session-is-up:
+    description: BIRD on node2 has a session with node1. Waits for it only when BIRD runs and its file names node1
+    host: node2
+    run: |-
+      pgrep -x bird >/dev/null && grep -q "192[.]168[.]10[.]1 " /etc/bird/bgp.conf || exit 1; for i in $(seq 24); do birdc show protocols node1 | grep -q Established && exit 0; sleep 0.5; done; exit 1
+    timeout: 50
+    expect: {status: 0}
+  node2-learned-the-route:
+    description: node2 has one route to 10.244.1.0/24, and BIRD wrote it. Waits for it when there is a session
+    host: node2
+    run: |-
+      birdc show protocols node1 2>/dev/null | grep -q Established && for i in $(seq 10); do ip route show 10.244.1.0/24 | grep -q bird && break; sleep 0.5; done; ip route show 10.244.1.0/24 | tr '\n' '|'
+    timeout: 30
+    expect: {regex: "^10[.]244[.]1[.]0/24 via 192[.]168[.]10[.]1 dev eth0 proto bird[^|]*[|]$"}
+  node2-has-a-typed-route:
+    description: used to choose a hint - node2 has a route to the other containers that BIRD did not write
+    host: node2
+    run: |-
+      { ip route show root 10.244.1.0/24; ip route show match 10.244.1.0/24; } | grep -v 'proto bird'
+    timeout: 20
+    expect: {status: 0}
+  node2-runs-bird:
+    description: used to choose a hint - BIRD runs on node2
+    host: node2
+    run: |-
+      pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  node2-names-the-other:
+    description: the file of node2 has both AS numbers and the address of node1
+    host: node2
+    run: |-
+      grep -q 'local as 64512;' /etc/bird/bgp.conf && grep -q 'neighbor 192[.]168[.]10[.]1 as 64512;' /etc/bird/bgp.conf
+    timeout: 20
+    expect: {status: 0}
+  node2-announces:
+    description: used to choose a hint - the file of node2 lets it announce routes
+    host: node2
+    run: |-
+      grep -q 'export all;' /etc/bird/bgp.conf
+    timeout: 20
+    expect: {status: 0}
+  node2-takes-routes:
+    description: used to choose a hint - the file of node2 lets it take routes
+    host: node2
+    run: |-
+      grep -q 'import all;' /etc/bird/bgp.conf
+    timeout: 20
+    expect: {status: 0}
+  node2-file-has-no-mistake:
+    description: used to choose a hint - BIRD can read the file of node2
+    host: node2
+    run: |-
+      bird -p
+    timeout: 20
+    expect: {status: 0}
+  node2-has-no-tunnel:
+    description: node2 has no VXLAN interface
+    host: node2
+    run: |-
+      ip -o link show type vxlan
+    timeout: 20
+    expect: {stdout: ""}

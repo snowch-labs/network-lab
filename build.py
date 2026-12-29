@@ -89,14 +89,14 @@ def input_digests():
 
 
 def versions():
-    """{page: the version of the styles and scripts that it can use}, twelve signs. A lesson's or a project's own
+    """{page: the version of the styles and scripts that it can use}, twelve signs. A lesson's, a project's or a practice page's own
     scripts count only for its own page, so a new chapter leaves the other pages as they are."""
     scripts = {name: sha for name, sha in files(COURSE).items() if name.endswith(('.css', '.js', '.mjs'))}
 
     def own(name):
-        """The lesson's or project's folder that a file is in, or None for one that all pages share."""
+        """The lesson's, project's or practice page's folder that a file is in, or None for one that all pages share."""
         parts = Path(name).parts
-        return parts[:2] if len(parts) > 2 and parts[0] in ('lessons', 'projects') and parts[1] != 'machine' else None
+        return parts[:2] if len(parts) > 2 and parts[0] in ('lessons', 'projects', 'practice') and parts[1] != 'machine' else None
 
     marks = {}
     for page in sorted(COURSE.rglob('*.html')):

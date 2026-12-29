@@ -58,7 +58,8 @@ jobs:
       - name: Check that every script parses
         run: |
           set -eu
-          for f in *.mjs site/*.mjs site/*.js site/shell/*.mjs site/lessons/*/*.mjs site/projects/*/*.mjs tests/*.cjs; do node --check "$f"; done
+          shopt -s nullglob
+          for f in *.mjs site/*.mjs site/*.js site/shell/*.mjs site/lessons/*/*.mjs site/projects/*/*.mjs site/practice/*/*.mjs tests/*.cjs; do node --check "$f"; done
       - name: Check that the compiled networks are those of the scenarios
         run: node networks.mjs --check
       - name: Build the course site
@@ -121,14 +122,14 @@ jobs:
         run: |
           python3 -B build.py preflight
           python3 -B manual_set.py verify
-  # The chapters and projects that browser_tests.py chose, in a real browser, at phone and desktop widths, light and dark: guess, run, terminal
+  # The chapters, projects and practice pages that browser_tests.py chose, in a real browser, at phone and desktop widths, light and dark: guess, run, terminal
   # tabs, Stop, Check with its hints, the fix, the done mark. A job runs a few
   # tests/NAME-browser.cjs one after the other. The jobs run side by side on the same built site. A new test needs no change here.
   browser:
     needs: check
     if: needs.check.outputs.jobs != '[]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

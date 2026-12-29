@@ -172,7 +172,23 @@
 /* A project (project.mjs): the terminal and Check stand in the step that the learner is at. */
 .project-steps{margin-bottom:var(--gap)}
 .project-bench{margin-top:1.2rem;padding-top:.8rem;border-top:1px solid var(--soft)}
-.project-bench h3{margin:0}
+.project-bench h3,.project-question h3{margin:0}
+/* The question of a step: a word to type, or a choice. */
+.project-question{margin-top:1.2rem;padding-top:.8rem;border-top:1px solid var(--soft)}
 .step-later{margin:1rem 0 0;color:var(--muted)}
 .net-unknown{stroke-dasharray:6 5}
 .net-two{max-width:34rem}
+
+/* A practice page (practice.mjs): what does not work, the plan, the order of checking, and the hosts. */
+.practice-report blockquote{margin:.6rem 0;padding:.7rem 1rem;border-left:4px solid var(--accent);background:var(--paper);border-radius:var(--round-s);font-size:1.1rem;max-width:44rem}
+.practice-report h2:focus{outline:none}
+.practice-part{margin:0 0 var(--gap);padding:.4rem .9rem;border:1px solid var(--soft);border-radius:var(--round);background:var(--paper)}
+.practice-part summary{cursor:pointer;padding:.4rem 0}
+.practice-part summary h2{display:inline;margin:0;font-size:1.15rem}
+.practice-plan,.practice-order{padding-left:1.2rem}
+:is(.practice-plan,.practice-order) li{margin:.45rem 0;overflow-wrap:anywhere}
+.practice-order input{width:1.25rem;height:1.25rem;margin:0 .3rem 0 0;vertical-align:-.25rem}
+.practice-code{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.practice-hints{margin:1rem 0 0;padding:.6rem .9rem .6rem 2rem;border-left:4px solid var(--soft);background:var(--paper)}
+.practice-hints li{margin:.3rem 0}
+@media(max-width:30rem){.practice-part{padding:.3rem .6rem}}

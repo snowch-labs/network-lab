@@ -165,14 +165,15 @@ shared format is unchanged. A loop is safe when its cables are slow: 0.1 seconds
 
 ## Part 2: Between networks
 
-Project (optional): **Connect two branch offices.** Two offices, each with its own network and
-router, joined over a link: routes both ways, NAT to an "internet" host, and one firewall rule.
+Project (optional): **Connect two branch offices.** **Online**, from [projects/branch-offices.md](projects/branch-offices.md). A shop with a line to the internet, and a new
+depot with a router of its own, joined over a line, in five steps on one network: plan two networks beside one that is in use; the ways there and back, past an old route; one line
+to the internet for both; a firewall rule for one tablet that counts what it stops (its word is only in the manual); and a fault to find, a router that translates between the offices. It relies on chapters 1 to 10.
 
-Practice (optional): **Find the fault.** A lesson says roughly where to look, and a real problem does not. The
+Practice (optional): **Find the fault.** **Online**, from [practice/find-the-fault.md](practice/find-the-fault.md). A lesson says roughly where to look, and a real problem does not. The
 page breaks a network that the learner knows, with one of several faults chosen at random, and says only what
 does not work. The learner checks in a fixed order: link, address, route, forwarding, firewall, name. Every
 fault is one that a lesson of Parts 1 and 2 taught. Reset brings the same fault back, and Another fault gives a
-new one.
+new one. One network of seven hosts, 14 faults, and hints that look at the network as it is.
 
 ### 5. Routers and forwarding
 
@@ -339,10 +340,11 @@ with a wrong address announces a wrong network. A pc on two networks sends a pin
 
 ## Part 3: Connections
 
-Project (optional): **Find out why a download is slow.** A client, a server and three links, one
-of which has loss and one a long delay: measure, find both, and explain the speed you get.
+Project (optional): **Find out why a download is slow.** **Online**, from [projects/slow-download.md](projects/slow-download.md). A client, a server and three links, one
+of which has loss and one a long delay: measure, find both, and put a relay where it keeps them apart. Then say how fast the download will be when the server moves
+further away, find the one window of three that holds it back, and tell a slow first byte from a slow link. The word `time_starttransfer` of curl's `-w` is the answer that only the manual has.
 
-Practice (optional): **Find the fault, with programs.** The same as at the end of Part 2, with one more
+Practice (optional): **Find the fault, with programs.** **Online**, from [practice/find-the-fault.md](practice/find-the-fault.md). The same as at the end of Part 2, with one more
 step at the end: is the program there, does it listen, and does it read what arrives?
 
 ### 12. Ports and UDP
@@ -457,9 +459,11 @@ at each command. The table of 16.7, "Where you meet this again", is in the chapt
 
 ## Part 4: Routing that adapts
 
-Project (optional): **Join three independent networks.** Three autonomous systems with BGP between
-them, a policy for each, and a failure to survive. This is the six-router ring from the spike,
-grown into a design task.
+Project (optional): **Join three independent networks.** **Online**, from [projects/three-networks.md](projects/three-networks.md). Three autonomous systems with BGP between
+them, a policy for each, and a failure to survive, in five steps on one network: costs of OSPF for a wish, the sessions between the networks and
+inside one of them, what three owners want as local preferences and filters, a false route to one's own network, and a radio link that falls silent. New here, and
+explained on the page: a BGP session inside a network. The command `ip rule` is the answer that is only in the manual. It has five routers and not the six of the spike's ring,
+because one network with several routers is enough.
 
 ### 17. OSPF inside one network
 
@@ -564,7 +568,10 @@ Lost pings with a fixed time between them measure a failure on a slow phone too.
 ## Part 5: Inside Linux networking
 
 Project (optional): **Build a container network by hand.** Three "containers" (namespaces) on a
-bridge, with NAT to the outside and one published port: what a container runtime does for you.
+bridge, with NAT to the outside and one published port: what a container runtime does for you. **Online**, from
+[projects/container-network.md](projects/container-network.md), in five steps on one network: one container · two more, and a list of names for one of them (manual) ·
+the way out · a port for visitors, and for the host itself · the containers come back with each other's address.
+It explains `ip daddr`, `mkdir`, `$1` in a file, and `httpd -h FOLDER`. No chapter relies on it.
 
 ### 22. Namespaces, veth and bridges
 
@@ -786,30 +793,25 @@ Three of them are near other pages, and differ like this:
 - **Containers on two machines** starts where the Part 5 project ends: that one is a container network on one machine.
 - **One address, three servers** compares two ways to move one address. Chapter 29 teaches BGP's way only.
 
-To settle before they are written:
+Settled when they were written:
 
-- **A home router from nothing:** the step for the manual is in `man dnsmasq`. The guest has `dnsmasq`
-  since chapter 8, and so has the manual set. No lesson says how to give one host always the same address.
-- **One address, many programs:** the guest has `nft_nat` since chapter 9, and neither of the kernel modules
-  `nft_numgen` (shares connections out) and `nft_hash` (keeps a client with one program; `man nft`). Put the client on another network than
-  the programs. On the same bridge, the replies go around the translation and every connection fails (tried outside
-  the guest).
-- **Containers on two machines:** six hosts and perhaps a router. Measure the memory and the time to build it on a
-  phone. The containers of each machine have their own network, and each step first takes away the routes of the step
-  before. Calico itself normally uses no bridge, and the page says so.
-- **Containers on two machines, VXLAN:** the page gives the command that makes the tunnel with learning off
-  (`nolearning`). The learner enters the other machine by hand, as Flannel does: its hardware address with
-  `bridge fdb` (the step for the manual, `man bridge`), and a fixed neighbour entry with `ip neigh`. Without the
-  neighbour entry nothing gets through, because ARP's question has nowhere to go (tried outside the guest). 24.3
-  shows `remote`, so that is not the answer.
-- **One address, three servers, taking over:** the server that takes the address over must announce it with a
-  gratuitous ARP (`arping`, which the guest has), as MetalLB does. Without it, the router kept the old hardware
-  address for about 35 s (tried outside the guest). No lesson teaches this, so the page explains the command.
-- **One address, three servers, BGP:** BIRD installs one path unless its `kernel` protocol has `merge paths on` (tried
-  outside the guest with BIRD 2.14; the guest has 2.0.12). The page gives that line. The last step is
-  `net.ipv4.fib_multipath_hash_policy`, from the manual page `ip-sysctl`.
-- **The home page:** `plan.json` has parts made of chapters, and no row for a part made of projects. So the site does
-  not show this part yet.
+- **A home router from nothing:** **online**, from [projects/home-router.md](projects/home-router.md). The step for the manual is `dhcp-host` in
+  `man dnsmasq`. The guest needed nothing new. In the last step a neighbour at the same provider gets in through the
+  router, which shows that address translation is no firewall.
+- **One address, many programs:** **online**, from [projects/many-programs.md](projects/many-programs.md). Its two kernel modules, `nft_numgen` (shares
+  connections out) and `nft_hash` (keeps a client with one program), come with the page, from `site/nft-modules/`, so it needs no new
+  machine. The client is on another network than the programs, or the replies would go around the translation.
+- **Containers on two machines:** **online**, from [projects/two-machines.md](projects/two-machines.md). It has two hosts, and the containers are namespaces on them, as in
+  chapter 22, with no router in the middle. In the guest, building it took 12 s, and 16 s for the start of the last step, and it left 27 of 95 MB free. New command on the page:
+  `ip neigh replace ADDRESS lladdr HARDWARE-ADDRESS dev INTERFACE`. The page makes the VXLAN tunnel, and the learner enters the other machine by hand, as Flannel does. The word of the
+  manual is `dst` of `bridge fdb add`. After a packet that is too large for the tunnel, a container remembers 1450 for ten minutes, so the step with BGP begins with
+  `ip route flush cache`. Linux limits *Destination Net Unreachable* also when `net.ipv4.icmp_ratelimit` is 0, so nothing pings in the background where the learner looks for this message.
+- **One address, three servers:** **online**, from [projects/three-servers.md](projects/three-servers.md). The address stays the same from ARP to BGP. In
+  step 2 the router keeps an ARP entry for an hour or more, so that waiting does not mend the network, and the page explains `arping`. `merge paths on` is the learner's to
+  remember from 27.2, and only a hint names the lesson. "Compare" is a choice that the page checks: with ARP all the visitors get nothing until another server takes over, and with BGP only those of the server
+  that stopped. The last step is `net.ipv4.fib_multipath_hash_policy`, from the manual page `ip-sysctl`.
+- **The home page:** settled on 2026-12-29. `plan.json` has this part with `projects` in place of `chapters`, and the two practice pages, so
+  the home page shows them, planned or online.
 
 ---
 
@@ -833,6 +835,6 @@ eBPF part does without them. The shared runtime does not serve this guest; the c
 2. **Host tabs above the terminal.** Approved on 2026-12-27.
 3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. A final part has four larger
    projects, "Rebuild real systems", and Parts 2 and 3 have an optional practice page, "Find the fault" (both added on
-   2026-12-28). `plan.json` has no row for either yet, so the site does not show them. "Write it yourself" pages are
+   2026-12-28). `plan.json` has rows for both since 2026-12-29. "Write it yourself" pages are
    left out: this is a course about systems and tools, not about writing programs.
 4. **The course name.** "Network Lab" is a working title.
