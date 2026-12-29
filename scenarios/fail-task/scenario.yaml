@@ -270,6 +270,7 @@ faults:
       - {host: r2, run: "sed -i 's/interval 200 ms;/interval 2000 ms;/' /etc/bird/bfd.conf && birdc configure && ip route add 10.7.1.0/24 via 10.7.12.1"}
       - {host: r1, run: "for i in $(seq 150); do ip route | grep -q '10.7.2.0/24 via 10.7.12.2 ' && birdc show protocols r2 | grep -q Established && [ $(birdc show route for 10.7.2.0/24 | grep -c unicast) = 1 ] && exit 0; sleep 0.2; done; exit 1"}
       - {host: r2, run: "for i in $(seq 100); do ip route show proto bird | grep -q '10.7.1.0/24 via 10.7.12.1 ' && exit 0; sleep 0.2; done; exit 1"}
+      - {host: r3, run: "for i in $(seq 100); do birdc show protocols r2 | grep -q 'Bad peer AS' && exit 0; sleep 0.2; done; exit 1"}
     revert:
       - {host: r3, run: "sed -i 's/as 65002;/as 65020;/' /etc/bird/r2.conf && birdc configure"}
       - {host: r1, run: "sed -i 's/bfd off;/bfd on;/' /etc/bird/r2.conf && birdc configure"}
