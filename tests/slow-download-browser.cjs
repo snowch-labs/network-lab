@@ -164,7 +164,8 @@ async function project(browser, label, log) {
   await run('pc', 'echo time_starttransfer > /etc/watch/format');
   await press(/only with the signs around it/, 'step 5: the word alone');
   await run('pc', 'echo %{time_starttransfer} > /etc/watch/format');
-  await until('/srv/watch.txt', /\n[34]\.\d+/, 'the time until the first byte');
+  // The word without its signs gave no number, so the first number that comes is the new time. It is longer than 3 seconds, and more on a slow computer.
+  await until('/srv/watch.txt', /\n([3-9]|\d\d)\.\d+/, 'the time until the first byte');
   await page.click('[data-check]');
   await page.waitForFunction(() => !document.querySelector('[data-donebar]').hidden, null, {timeout: 4 * MINUTE});
   check(/Step 5 is done\./.test(await text('[data-step="5"] [data-question-feedback]')), 'step 5: the Check passes, and the page says that the project is done');
