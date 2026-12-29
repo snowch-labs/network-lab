@@ -140,10 +140,16 @@ export function mountAgain(id, question) {
 // A question that the page checks: a word to type, or a choice (radio inputs), in a [data-question] with a form and a
 // [data-question-feedback]. The reply is chosen by what was typed, or by the value of the choice, and the answer is there after
 // three wrong tries: {accept, replies: [[pattern, html]], other, answer, right}. The reply does not depend on capitals, unless keepCase is
-// true. misses() is how many answers were wrong before; missed() counts one more, and right() follows a right one.
+// true. A form can have several choices, each with a name of its own: they count as one answer, their values in the order of the page with
+// a space between them. misses() is how many answers were wrong before; missed() counts one more, and right() follows a right one.
 export function askQuestion(box, question, {misses, missed, right}) {
   const form = box.querySelector('form'), reply = box.querySelector('[data-question-feedback]');
-  const choice = form.querySelector('input[type=radio]'), input = form.querySelector('input:not([type=radio])');
+  const radios = [...form.querySelectorAll('input[type=radio]')], input = form.querySelector('input:not([type=radio])');
+  const choices = [...new Set(radios.map(radio => radio.name))].map(name => radios.filter(radio => radio.name === name));
+  const fold = text => question.keepCase ? text : text.toLowerCase();
+  // The radio of each choice that together make the right answer.
+  const rightOnes = (left = choices, taken = []) => left.length ? left[0].map(radio => rightOnes(left.slice(1), [...taken, radio])).find(Boolean)
+    : question.accept.test(fold(taken.map(radio => radio.value).join(' '))) ? taken : undefined;
   function say(good, html) {
     reply.hidden = false;
     reply.classList.toggle('is-wrong', !good);
@@ -152,8 +158,9 @@ export function askQuestion(box, question, {misses, missed, right}) {
   const enough = () => misses() >= TRIES ? `<details class="lesson-try"><summary>Show the answer</summary>${question.answer}</details>` : '';
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const given = choice ? form.querySelector('input:checked')?.value ?? '' : input.value;
-    const plain = given.trim().replace(/\s+/g, ' '), typed = question.keepCase ? plain : plain.toLowerCase();
+    const picked = choices.map(group => group.find(radio => radio.checked)?.value);
+    if (picked.includes(undefined)) return say(false, choices.length > 1 ? 'Choose one answer to each question first.' : 'Choose an answer first.');
+    const typed = fold((radios.length ? picked.join(' ') : input.value).trim().replace(/\s+/g, ' '));
     if (!typed) return;
     if (question.accept.test(typed)) return right();
     missed();
@@ -164,12 +171,10 @@ export function askQuestion(box, question, {misses, missed, right}) {
     box, reply, say,
     // The answer that three wrong tries have earned, after a reload.
     offer() { if (enough()) say(true, enough()); },
-    // on: the question is answered. A choice then shows the right one.
+    // on: the question is answered. A choice then shows the right one, also on a later visit.
     lock(on) {
-      for (const part of form.querySelectorAll('input, button')) {
-        part.disabled = on;
-        if (on && part.type === 'radio') part.checked = question.accept.test(question.keepCase ? part.value : part.value.toLowerCase());
-      }
+      for (const part of form.querySelectorAll('input, button')) part.disabled = on;
+      if (on && radios.length) for (const radio of rightOnes() ?? []) radio.checked = true;
     },
   };
 }
