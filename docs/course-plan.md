@@ -5,13 +5,14 @@ Every lab is a small network of real Linux hosts. They are built as network name
 guest, and the learner types real commands: `ip`, `ping`, `traceroute`, `tcpdump`, `ss`, `nft`, `birdc`.
 
 `plan.json` holds every part and chapter in order, in the same form as C Foundry's. This file plans
-the lessons of each chapter. Six are drafted: chapter 1, "Your first network", in
+the lessons of each chapter. Seven are drafted: chapter 1, "Your first network", in
 [chapters/first-network.md](chapters/first-network.md), chapter 2, "Ethernet and ARP", in
 [chapters/ethernet-arp.md](chapters/ethernet-arp.md), chapter 3, "Addresses and subnets", in
 [chapters/subnets.md](chapters/subnets.md), chapter 4, "Switches and broadcasts", in
 [chapters/switches.md](chapters/switches.md), chapter 5, "Routers and forwarding", in
-[chapters/routers.md](chapters/routers.md), and chapter 6, "Routing tables", in
-[chapters/routing-tables.md](chapters/routing-tables.md).
+[chapters/routers.md](chapters/routers.md), chapter 6, "Routing tables", in
+[chapters/routing-tables.md](chapters/routing-tables.md), and chapter 7, "ICMP, TTL and packet size", in
+[chapters/icmp-mtu.md](chapters/icmp-mtu.md).
 
 "Network Lab" is a working title.
 
@@ -63,7 +64,7 @@ says what each one means and which chapter comes back to it, as under the first 
 Lesson 1.2 is online, so lesson 5.4 no longer has a note of its own on reading ping's output.
 
 **Relies on.** Each chapter lists the ideas from earlier lessons that its lessons use, so a gap shows
-before a lesson is written. Chapters 1 to 6 have the list now; the others get it when they are written.
+before a lesson is written. Chapters 1 to 7 have the list now; the others get it when they are written.
 
 ## What the runtime has to provide
 
@@ -222,13 +223,28 @@ interface where it came in; the scenarios turn that off, because no lesson expla
 
 ### 7. ICMP, TTL and packet size
 
+New commands: `ping -s`, `ping -M do` and `ip link set … mtu` (7.3), `nft list ruleset` and `nft delete table ip NAME` (7.4). Shown, and not
+needed later: `ping -t` and the setting `net.ipv4.ip_default_ttl` (7.2). New words: ICMP message (7.1), MTU, header, fragment and DF (7.3),
+firewall and path MTU discovery (7.4). New messages: `Destination Port Unreachable` and `Redirect Host`, in a table (7.1), `Frag needed and DF set`
+and `message too long` (7.3). The option `--mtu` of traceroute is the answer of the task's manual question. **Drafted:**
+[chapters/icmp-mtu.md](chapters/icmp-mtu.md).
+
+Relies on: `ip addr` (1.1), ping and its output, the echo request and echo reply (1.2), turning an interface on and off (1.3), `ip link` (1.4),
+reading a manual page (2.1), tcpdump (2.2, 2.4), ARP (2.3), `ip route` (5.1), `ip route add` (5.2), traceroute and the TTL (5.3), `sysctl` (5.4), a route
+back (5.5), and the messages `Destination Net Unreachable` (6.1) and `Time to live exceeded` (6.3).
+
+Tried in the guest: a host remembers the MTU that a router told it for ten minutes, and then the same ping prints another line. The scenarios set that time to
+one second (`net.ipv4.route.mtu_expires`), and 7.3 says so. An interface silently drops a packet that is bigger than its own MTU, so both ends of a link need the same
+one. When `net.ipv4.icmp_ratelimit` is 0, Linux sends no `Net Unreachable` for a second after another message, so leave it as it is where a lesson needs that message.
+Chapter 10 can build on 7.4, which shows one rule of a firewall, and leaves the words around it to chapter 10.
+
 | Lesson | The idea | Fix step |
 |---|---|---|
-| 7.1 Messages that routers send back | Unreachable and time exceeded, in tcpdump | Read which router sent the error |
-| 7.2 TTL counts the routers | The TTL in a reply tells how far away the sender is | Predict the TTL of a reply |
-| 7.3 MTU and fragments | A large ping is split, or refused with "frag needed" | A link with a small MTU |
-| 7.4 A path that drops large packets | Path MTU discovery fails when ICMP is blocked | Find the link and the blocked message |
-| Task | Find the smallest MTU on a path | |
+| 7.1 When a packet does not arrive | The router that drops a packet tells its sender why: unreachable and time exceeded, in ping and in tcpdump | A reply is lost, so the message goes to the server: read there which router sent it, and give that router its route |
+| 7.2 What a reply's TTL tells you | The start, less the TTL in the reply, is the number of routers on the way back | The server starts its packets with 3, so only the routers get its replies |
+| 7.3 When a packet is too big | A packet with its headers has to fit the MTU. If not, it is split, or refused with "frag needed" | One router's interface has an MTU of 1000 on a link that carries 1500 |
+| 7.4 A narrow link behind a firewall | Path MTU discovery fails when ICMP is blocked | Two routers have a firewall: find the one that drops the message, and take its rule away |
+| Task | Find the smallest MTU on a path with three narrow links, and give it to the pc. Then find in the manual the option of traceroute that does this by itself | |
 
 ### 8. DHCP and DNS
 

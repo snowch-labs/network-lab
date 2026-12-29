@@ -1,0 +1,110 @@
+# Three routers in a line, and one interface with a wrong MTU: the network to fix in lesson 7.3.
+#
+#   pc ---- net1 ---- r1 ---- net12 ---- r2 ---- net23 ---- r3 ---- net3 ---- server
+#   10.7.1.10   10.7.1.1  10.7.12.1  10.7.12.2 10.7.23.2  10.7.23.3 10.7.3.1  10.7.3.10
+#
+# Every link carries 1500 bytes. The fault gives r2's interface on net23 an MTU of 1000.
+version: 1
+name: mtu-wrong-setting
+title: An interface with a wrong MTU
+description: A pc, three routers and a server. Every link carries 1500 bytes, but one interface is set to less.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  forgets-soon:
+    description: >-
+      a host remembers the MTU that a router has told it for ten minutes; here for one second, so that a mended
+      network works at once
+    start: 'echo 1 > /proc/sys/net/ipv4/route/mtu_expires'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/route/mtu_expires'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "pc's network"}
+  net12: {subnet: 10.7.12.0/24, description: "link between r1 and r2"}
+  net23: {subnet: 10.7.23.0/24, description: "link between r2 and r3"}
+  net3: {subnet: 10.7.3.0/24, description: "server's network"}
+
+hosts:
+  pc:
+    description: the host you test from
+    networks: {net1: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [forgets-soon]
+  r1:
+    description: joins net1 and net12
+    networks: {net1: 10.7.1.1, net12: 10.7.12.1}
+    forwarding: true
+    gateway: 10.7.12.2
+  r2:
+    description: joins net12 and net23
+    networks: {net12: 10.7.12.2, net23: 10.7.23.2}
+    forwarding: true
+    gateway: 10.7.23.3
+    routes: [{to: 10.7.1.0/24, via: 10.7.12.1}]
+  r3:
+    description: joins net23 and net3
+    networks: {net23: 10.7.23.3, net3: 10.7.3.1}
+    forwarding: true
+    gateway: 10.7.23.2
+  server:
+    description: the host that the pc wants to reach
+    networks: {net3: 10.7.3.10}
+    gateway: 10.7.3.1
+    services: [forgets-soon]
+
+faults:
+  r2-says-1000:
+    description: r2's interface on the link to r3 has an MTU of 1000
+    apply:
+      - {host: r2, run: "ip link set {if:net23} mtu 1000"}
+    revert:
+      - {host: r2, run: "ip link set {if:net23} mtu 1500"}
+
+checks:
+  large-gets-through:
+    description: a packet of 1500 bytes gets from the pc to the server and back in one piece
+    host: pc
+    run: sleep 2; ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) -M do -s 1472 10.7.3.10
+    timeout: 30
+    expect: {regex: "1 (packets )?received"}
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.10
+    expect: {regex: "1 (packets )?received"}
+  r2-link-is-1500:
+    description: r2's interface on net23 has an MTU of 1500
+    host: r2
+    run: cat /sys/class/net/{if:net23}/mtu
+    expect: {stdout: "1500"}
+  r2-link-is-1000:
+    description: r2's interface on net23 still has an MTU of 1000
+    host: r2
+    run: cat /sys/class/net/{if:net23}/mtu
+    expect: {stdout: "1000"}
+  pc-is-1500:
+    description: the pc's interface has an MTU of 1500
+    host: pc
+    run: cat /sys/class/net/eth0/mtu
+    expect: {stdout: "1500"}
+  r1-is-1500:
+    description: both of r1's interfaces have an MTU of 1500
+    host: r1
+    run: cat /sys/class/net/eth0/mtu /sys/class/net/eth1/mtu | sort -u
+    expect: {stdout: "1500"}
+  r2-other-is-1500:
+    description: r2's interface on net12 has an MTU of 1500
+    host: r2
+    run: cat /sys/class/net/{if:net12}/mtu
+    expect: {stdout: "1500"}
+  r3-is-1500:
+    description: both of r3's interfaces have an MTU of 1500
+    host: r3
+    run: cat /sys/class/net/eth0/mtu /sys/class/net/eth1/mtu | sort -u
+    expect: {stdout: "1500"}
+  server-is-1500:
+    description: the server's interface has an MTU of 1500
+    host: server
+    run: cat /sys/class/net/eth0/mtu
+    expect: {stdout: "1500"}

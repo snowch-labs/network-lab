@@ -1,0 +1,65 @@
+# Three routers between a pc and a server, and a host that starts its TTL at 128: the example of lesson 7.2.
+#
+#   pc ---- net1 ---- r1 ---- net12 ---- r2 ---- net23 ---- r3 ---- net3 ---- server
+#   10.0.1.10   10.0.1.1  10.0.12.1  10.0.12.2 | 10.0.23.2  10.0.23.3 10.0.3.1  10.0.3.10
+#                                            net2
+#                                              | 10.0.2.1
+#                                            office
+#                                            10.0.2.20
+version: 1
+name: ttl-far-server
+title: Three routers on the way
+description: A pc and a server with three routers between them, and an office computer behind the second one.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  starts-at-128:
+    description: this host starts the TTL of its packets at 128, as Windows does
+    start: 'echo 128 > /proc/sys/net/ipv4/ip_default_ttl'
+    stop: 'true'
+    check: 'grep -qx 128 /proc/sys/net/ipv4/ip_default_ttl'
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "pc's network"}
+  net12: {subnet: 10.0.12.0/24, description: "link between r1 and r2"}
+  net23: {subnet: 10.0.23.0/24, description: "link between r2 and r3"}
+  net3: {subnet: 10.0.3.0/24, description: "server's network"}
+  net2: {subnet: 10.0.2.0/24, description: "office's network"}
+
+hosts:
+  pc:
+    description: the host you test from
+    networks: {net1: 10.0.1.10}
+    gateway: 10.0.1.1
+  r1:
+    description: joins net1 and net12
+    networks: {net1: 10.0.1.1, net12: 10.0.12.1}
+    forwarding: true
+    gateway: 10.0.12.2
+  r2:
+    description: joins net12, net23 and net2
+    networks: {net12: 10.0.12.2, net23: 10.0.23.2, net2: 10.0.2.1}
+    forwarding: true
+    gateway: 10.0.23.3
+    routes: [{to: 10.0.1.0/24, via: 10.0.12.1}]
+  r3:
+    description: joins net23 and net3
+    networks: {net23: 10.0.23.3, net3: 10.0.3.1}
+    forwarding: true
+    gateway: 10.0.23.2
+  server:
+    description: the host that the pc pings
+    networks: {net3: 10.0.3.10}
+    gateway: 10.0.3.1
+  office:
+    description: a computer that starts its packets with 128, as Windows does
+    networks: {net2: 10.0.2.20}
+    gateway: 10.0.2.1
+    services: [starts-at-128]
+
+checks:
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.3.10
+    expect: {regex: "1 (packets )?received"}

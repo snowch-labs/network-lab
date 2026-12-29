@@ -1,0 +1,67 @@
+# A narrow link behind a firewall: the example of lesson 7.4.
+#
+#   pc ---- net1 ---- r1 ---- net12 ---- r2 ---- net3 ---- server
+#   10.0.1.10   10.0.1.1  10.0.12.1   10.0.12.2  10.0.3.1  10.0.3.10
+#                                                MTU 1400  MTU 1400
+#
+# r1 has a firewall that lets ping's packets through and drops the message that says "too big".
+version: 1
+name: mtu-firewall
+title: A narrow link behind a firewall
+description: A pc, two routers and a server. One router drops the messages that the other one sends.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  mtu-1400:
+    description: the server's link carries at most 1400 bytes, so both of its ends have this MTU
+    start: 'i=$(ip -o -4 addr show | sed -n "s/^[0-9]*: \([^ ]*\) .* 10\.0\.3\..*/\1/p"); ip link set "$i" mtu 1400'
+    stop: 'true'
+    check: 'ip link | grep -q " mtu 1400 "'
+  firewall:
+    description: drops the ICMP messages called destination unreachable, and with them the one that says "too big"
+    start: "nft add table ip strict && nft add chain ip strict transit '{ type filter hook forward priority 0; }' && nft add rule ip strict transit icmp type destination-unreachable drop"
+    stop: 'nft delete table ip strict'
+    check: 'nft list table ip strict'
+  forgets-soon:
+    description: >-
+      a host remembers the MTU that a router has told it for ten minutes; here for one second, so that the same
+      command prints the same again
+    start: 'echo 1 > /proc/sys/net/ipv4/route/mtu_expires'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/route/mtu_expires'
+
+networks:
+  net1: {subnet: 10.0.1.0/24, description: "pc's network"}
+  net12: {subnet: 10.0.12.0/24, description: "link between r1 and r2"}
+  net3: {subnet: 10.0.3.0/24, description: "server's network, MTU 1400"}
+
+hosts:
+  pc:
+    description: the host you test from
+    networks: {net1: 10.0.1.10}
+    gateway: 10.0.1.1
+    services: [forgets-soon]
+  r1:
+    description: joins net1 and net12, and has a firewall
+    networks: {net1: 10.0.1.1, net12: 10.0.12.1}
+    forwarding: true
+    gateway: 10.0.12.2
+    services: [firewall]
+  r2:
+    description: joins net12 and net3
+    networks: {net12: 10.0.12.2, net3: 10.0.3.1}
+    forwarding: true
+    gateway: 10.0.12.1
+    services: [mtu-1400]
+  server:
+    description: the host that the pc pings
+    networks: {net3: 10.0.3.10}
+    gateway: 10.0.3.1
+    services: [mtu-1400, forgets-soon]
+
+checks:
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.0.3.10
+    expect: {regex: "1 (packets )?received"}

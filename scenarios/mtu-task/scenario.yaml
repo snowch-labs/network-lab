@@ -1,0 +1,124 @@
+# Four links, each narrower than the one before: the network of chapter 7's task.
+#
+#   pc ---- net1 ---- r1 ---- net12 ---- r2 ---- net23 ---- r3 ---- net3 ---- server
+#   10.7.1.10   10.7.1.1  10.7.12.1  10.7.12.2 10.7.23.2  10.7.23.3 10.7.3.1  10.7.3.10
+#   MTU 1500              MTU 1420             MTU 1360             MTU 1316
+version: 1
+name: mtu-task
+title: The smallest MTU on a path
+description: A pc, three routers and a server. The links carry packets of different sizes.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  forgets-soon:
+    description: >-
+      a host remembers the MTU that a router has told it for ten minutes; here for one second, so that the same
+      command prints the same again
+    start: 'echo 1 > /proc/sys/net/ipv4/route/mtu_expires'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv4/route/mtu_expires'
+
+networks:
+  net1: {subnet: 10.7.1.0/24, description: "pc's network"}
+  net12: {subnet: 10.7.12.0/24, description: "link between r1 and r2"}
+  net23: {subnet: 10.7.23.0/24, description: "link between r2 and r3"}
+  net3: {subnet: 10.7.3.0/24, description: "server's network"}
+
+hosts:
+  pc:
+    description: the host that sends large packets
+    networks: {net1: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [forgets-soon]
+  r1:
+    description: joins net1 and net12
+    networks: {net1: 10.7.1.1, net12: 10.7.12.1}
+    forwarding: true
+    gateway: 10.7.12.2
+  r2:
+    description: joins net12 and net23
+    networks: {net12: 10.7.12.2, net23: 10.7.23.2}
+    forwarding: true
+    gateway: 10.7.23.3
+    routes: [{to: 10.7.1.0/24, via: 10.7.12.1}]
+  r3:
+    description: joins net23 and net3
+    networks: {net23: 10.7.23.3, net3: 10.7.3.1}
+    forwarding: true
+    gateway: 10.7.23.2
+  server:
+    description: the host that the pc sends to
+    networks: {net3: 10.7.3.10}
+    gateway: 10.7.3.1
+    services: [forgets-soon]
+
+faults:
+  narrow-links:
+    description: three of the links carry less than 1500 bytes
+    apply:
+      - {host: r1, run: "ip link set {if:net12} mtu 1420"}
+      - {host: r2, run: "ip link set {if:net12} mtu 1420 && ip link set {if:net23} mtu 1360"}
+      - {host: r3, run: "ip link set {if:net23} mtu 1360 && ip link set {if:net3} mtu 1316"}
+      - {host: server, run: "ip link set {if:net3} mtu 1316"}
+    revert:
+      - {host: r1, run: "ip link set {if:net12} mtu 1500"}
+      - {host: r2, run: "ip link set {if:net12} mtu 1500 && ip link set {if:net23} mtu 1500"}
+      - {host: r3, run: "ip link set {if:net23} mtu 1500 && ip link set {if:net3} mtu 1500"}
+      - {host: server, run: "ip link set {if:net3} mtu 1500"}
+
+checks:
+  pc-sends-what-fits:
+    description: the pc's interface has the smallest MTU of the way
+    host: pc
+    run: cat /sys/class/net/eth0/mtu
+    expect: {stdout: "1316"}
+  largest-gets-through:
+    description: a packet of 1316 bytes gets from the pc to the server and back in one piece
+    host: pc
+    run: ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) -M do -s 1288 10.7.3.10
+    expect: {regex: "1 (packets )?received"}
+  r1-links-as-they-were:
+    description: r1's link to r2 has an MTU of 1420
+    host: r1
+    run: cat /sys/class/net/eth0/mtu /sys/class/net/eth1/mtu | tr '\n' ' '
+    expect: {contains: "1500 1420"}
+  r2-links-as-they-were:
+    description: r2's links have an MTU of 1420 and 1360
+    host: r2
+    run: cat /sys/class/net/eth0/mtu /sys/class/net/eth1/mtu | tr '\n' ' '
+    expect: {contains: "1420 1360"}
+  r3-links-as-they-were:
+    description: r3's links have an MTU of 1360 and 1316
+    host: r3
+    run: cat /sys/class/net/eth0/mtu /sys/class/net/eth1/mtu | tr '\n' ' '
+    expect: {contains: "1360 1316"}
+  server-link-as-it-was:
+    description: the server's link has an MTU of 1316
+    host: server
+    run: cat /sys/class/net/eth0/mtu
+    expect: {stdout: "1316"}
+  pc-not-too-large:
+    description: the pc's interface has no larger MTU than the narrowest link
+    host: pc
+    run: '[ "$(cat /sys/class/net/eth0/mtu)" -le 1316 ]'
+    expect: {status: 0}
+  pc-is-1500:
+    description: the pc's interface has the MTU that it had at first
+    host: pc
+    run: cat /sys/class/net/eth0/mtu
+    expect: {stdout: "1500"}
+  pc-is-1420:
+    description: the pc's interface has the MTU of the first narrow link
+    host: pc
+    run: cat /sys/class/net/eth0/mtu
+    expect: {stdout: "1420"}
+  pc-is-1360:
+    description: the pc's interface has the MTU of the second narrow link
+    host: pc
+    run: cat /sys/class/net/eth0/mtu
+    expect: {stdout: "1360"}
+  pc-is-1288:
+    description: the pc's interface has the number of data bytes that fit, without the headers
+    host: pc
+    run: cat /sys/class/net/eth0/mtu
+    expect: {stdout: "1288"}
