@@ -1,4 +1,5 @@
 // Check the example network of lesson 5.4 in the full-disk guest.
+import { putNetworks } from "./networks.mjs";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const browser = await chromium.launch(); const page = await browser.newPage();
@@ -12,6 +13,7 @@ async function sh(cmd) {
   const out = await page.evaluate(n => window.lab.serial.slice(n), n);
   console.log(`$ ${cmd}\n${out.slice(out.indexOf("\n") + 1, out.lastIndexOf(tag)).replace(/\r/g, "").trimEnd()}\n`);
 }
+await putNetworks(page, ["r2-not-forwarding"]);
 await sh("dmesg -n 1; export LAB_TIMEOUT_SCALE=10; cd /root/scn/r2-not-forwarding && sh up.sh 2>&1 | tail -1");
 await sh("for c in checks/*.sh; do printf '%-26s' $(basename $c .sh); if sh $c >/dev/null 2>&1; then echo pass; else echo FAIL; fi; done");
 await sh("ip netns exec r1 ping -c 3 10.0.23.2");

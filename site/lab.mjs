@@ -7,6 +7,10 @@
 // network namespace, `lab-up NAME [FAULT]` builds a network and prints LAB-UP, and
 // `lab-check CHECK...` prints LAB-CHECK name=pass|fail for each check.
 //
+// The page counts on one network in the machine, the one that is up in the saved state. Each other network that it
+// names is a small file of the site, networks/NAME.tar.gz (networks.mjs in the repository makes them).
+// The page loads it beside the machine, and unpacks it in the guest's /root/scn before lab-up needs it.
+//
 // The lesson page loads libv86.js before this module, which defines V86.
 //
 // The guest has no `man`. A `man PAGE` typed in a terminal never reaches it: the page
@@ -77,6 +81,47 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
       failed = true;
       settle(false);
       status(`Could not start the ${noun}: ` + error.message + '. Reload the page to try again.', null);
+    }
+  }
+
+  // The networks that the page is going to use, the file of each in base64, and which of them the guest has:
+  // {name: a promise}. The guest has the network of the saved state from the start.
+  const expected = new Set(), files = new Map(), placed = new Map([[start, Promise.resolve(true)]]);
+  // Keeps the promise that make gives for a name, unless it fails: then the next call tries again.
+  function once(map, name, make) {
+    if (!map.has(name)) {
+      const made = make(name);
+      map.set(name, made);
+      made.then(done => done || map.delete(name), () => map.delete(name));
+    }
+    return map.get(name);
+  }
+  const load = name => once(files, name, async () => {
+    // no-cache: ask the site whether the file changed, so that an earlier one never meets a newer page. A request that
+    // is never answered ends, because every later network and Check waits behind it.
+    const response = await fetch(new URL(`networks/${name}.tar.gz`, import.meta.url), {cache: 'no-cache', signal: AbortSignal.timeout(30000)});
+    if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
+    const file = await response.blob();
+    // This throws when the file is damaged, or is another page, such as the sign-in page of a network.
+    await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    // In lines, because a terminal takes no line of more than 4095 signs. The last sign is Ctrl+D, the end of the file.
+    return btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join('')).replace(/.{1,1000}/g, '$&\n') + '\x04';
+  });
+  // Puts a network into the guest: false when that did not work. The file follows once the command reads it.
+  const place = name => once(placed, name, async () => {
+    try {
+      const file = await load(name);
+      return (await shell('base64 -d | tar xz -C /root/scn', null, () => emulator.serial0_send(file))).code === 0;
+    } catch {
+      return false;
+    }
+  });
+  // Loads the files of these networks while the machine loads. Each is put into the guest once the first network is up.
+  function expect(networks) {
+    for (const [name] of networks) {
+      expected.add(name);
+      if (!placed.has(name)) load(name).catch(() => {});
     }
   }
 
@@ -184,6 +229,10 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
     const [name, label, fault = ''] = network;
     if (current === key(network)) return true;
     status(`Building ${label}…`, null);
+    if (!(await place(name))) {
+      status('The network did not load. Check your connection, then try again, or reload the page.', null);
+      return false;
+    }
     // The network is up without its fault, as in the saved state: add the fault to it.
     const result = await shell(fault && current === name && !fault.includes(' ')
       ? `sh /root/scn/${name}/faults/${fault}.apply.sh >/dev/null && echo LAB-UP ${name} ${fault}`
@@ -195,6 +244,7 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
     }
     current = key(network);
     status(`The ${noun} are running: ${label}.`, null);
+    for (const other of expected) place(other);
     return true;
   }
 
@@ -218,7 +268,7 @@ export function createLab({base, engine = base, bytes, status, start, noun = 'ro
   }
 
   return {
-    boot, shell, onHost, typed, interrupt, stop, useNetwork, goOn,
+    boot, expect, place, shell, onHost, typed, interrupt, stop, useNetwork, goOn,
     get booted() { return booted; },
     get failed() { return failed; },
     // True when the machine runs, false when it could not start.

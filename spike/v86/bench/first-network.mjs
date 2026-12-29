@@ -1,12 +1,13 @@
-// Run every command that a chapter quotes, and prove its checks: chapter 1 (docs/chapters/first-network.md),
-// with --steps ./ethernet-arp-steps.mjs chapter 2 (docs/chapters/ethernet-arp.md), with
-// --steps ./subnets-steps.mjs chapter 3 (docs/chapters/subnets.md), with --steps ./switches-steps.mjs chapter 4
-// (docs/chapters/switches.md), with --steps ./routing-tables-steps.mjs chapter 6 (docs/chapters/routing-tables.md), with --steps ./icmp-mtu-steps.mjs chapter 7 (docs/chapters/icmp-mtu.md), with --steps ./dhcp-dns-steps.mjs chapter 8 (docs/chapters/dhcp-dns.md), with --steps ./nat-steps.mjs chapter 9 (docs/chapters/nat.md), with --steps ./firewalls-steps.mjs chapter 10 (docs/chapters/firewalls.md), with --steps ./ipv6-steps.mjs chapter 11 (docs/chapters/ipv6.md), with --steps ./ports-udp-steps.mjs chapter 12 (docs/chapters/ports-udp.md), or with --steps ./small-office-steps.mjs the project of Part 1 (docs/projects/small-office.md).
+// Run every command that a chapter quotes, and prove its checks: --steps ./FOLDER-steps.mjs for the chapter in
+// docs/chapters/FOLDER.md, or ./small-office-steps.mjs for the project of Part 1. Without --steps, chapter 1.
 // A steps file may also export before: steps that run once, after which every section starts.
 // Usage: node bench/first-network.mjs [--steps FILE] [SECTION...]   (default: every section, one guest each, in parallel)
-// Needs the guest built with the chapter's scenarios compiled into guest/scn, and bench/server.mjs on port 8086.
+// Needs bench/server.mjs on port 8086. The networks come from scenarios/ as they are now. The guest is the one that
+// was built into web/ (../README.md) or, without web/initrd-min.img, the site's own machine, so that a chapter that
+// needs no new program needs no build.
 import fs from "node:fs";
 import { createRequire } from "node:module";
+import { namesIn, putNetworks } from "./networks.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const want = process.argv.slice(2), file = want[0] === "--steps" ? want.splice(0, 2)[1] : "./first-network-steps.mjs";
 const { sections, before } = await import(new URL(file, import.meta.url));
@@ -24,7 +25,11 @@ async function save(page, file) {
   });
   fs.writeFileSync(file, Buffer.from(b64, "base64"));
 }
-if (!fs.existsSync(state) || fs.statSync(state).mtimeMs < fs.statSync("web/initrd-min.img").mtimeMs) {
+if (!fs.existsSync("web/initrd-min.img")) {
+  const machine = new URL("../../../site/lessons/machine/", import.meta.url);
+  for (const name of ["libv86.js", "v86.wasm", "seabios.bin", "vgabios.bin"]) fs.copyFileSync(new URL(name, machine), "web/" + name);
+  fs.copyFileSync(new URL("lab.bin.gz", machine), state);
+} else if (!fs.existsSync(state) || fs.statSync(state).mtimeMs < fs.statSync("web/initrd-min.img").mtimeMs) {
   const page = await browser.newPage();
   await page.goto("http://localhost:8086/dev-index.html?mem=128");
   await page.waitForFunction(() => window.lab && window.lab.serial.includes("LAB-READY"), null, { timeout: 120000, polling: 250 });
@@ -46,7 +51,7 @@ async function steps(name, page, log, list = sections[name]) {
   await page.waitForFunction(() => window.lab && window.lab.marks.ready, null, { timeout: 30000, polling: 100 });
   await page.waitForTimeout(500);
   await page.evaluate(() => window.lab.send(""));
-  await page.waitForFunction(() => /\nLAB-READY\r\n(.*\r\n)*lab:~# $/.test(window.lab.serial), null, { timeout: 30000, polling: 100 });
+  await page.waitForFunction(() => /(^|\n)LAB-READY\r\n[^]*lab:~# $/.test(window.lab.serial), null, { timeout: 30000, polling: 100 });
   await page.waitForTimeout(500);
   let k = 0;
   // Print a mark before and after the command, so the echo of the typed line is never taken for output.
@@ -62,6 +67,7 @@ async function steps(name, page, log, list = sections[name]) {
     return out.slice(out.indexOf(`\x1eS${id}`) + `\x1eS${id}`.length, out.indexOf(`\x1eE${id}\r`)).replace(/\r/g, "").replace(/^\n/, "").trimEnd();
   }
   await sh("dmesg -n 1; stty cols 200");
+  await putNetworks(page, namesIn(list.map(([cmd]) => cmd).join("\n")));
   for (const [cmd, expect, stopAfter] of list) {
     const out = await sh(cmd, stopAfter).catch(e => { throw new Error(`${cmd}: ${e.message}`); });
     let mark = "";
