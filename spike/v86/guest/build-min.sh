@@ -17,7 +17,7 @@ apt-get update -qq
 export DEBIAN_FRONTEND=noninteractive
 apt-get install -y -qq --no-install-recommends linux-image-686 kmod busybox-static coreutils \
   iproute2 bird2 tcpdump iperf3 nftables iputils-ping traceroute ethtool procps cpio xz-utils util-linux tini \
-  dnsmasq-base unbound bind9-dnsutils isc-dhcp-client binutils squashfs-tools >/dev/null
+  dnsmasq-base unbound bind9-dnsutils isc-dhcp-client netcat-openbsd socat binutils squashfs-tools >/dev/null
 R=/min; mkdir -p $R/bin $R/lib $R/etc $R/root $R/proc $R/sys $R/dev $R/run $R/tmp $R/var
 ln -s /run $R/var/run   # as in Debian; each host of a lab has a /run of its own
 ln -s bin $R/sbin; ln -s . $R/usr
@@ -28,17 +28,19 @@ for b in dash bash ip bridge tc ss bird birdc tcpdump iperf3 nft ping traceroute
   ldd $p 2>/dev/null | awk '/=>/ {print $3} /ld-linux/ {print $1}' | while read l; do [ -f "$l" ] && echo "$l" >> /tmp/guest-files && cp -Ln "$l" $R/lib/ 2>/dev/null || true; done
 done
 mkdir -p $R/lib/i386-linux-gnu; cp -L /lib/ld-linux.so.2 $R/lib/; for l in $R/lib/*.so*; do ln -sf ../$(basename $l) $R/lib/i386-linux-gnu/; done
-# The programs of chapter 8 and the libraries that only they need: 26 MB, and the guest's files are in its memory.
+# The programs of chapters 8 and 12 and the libraries that only they need: 26 MB, and the guest's files are in its memory.
 # So they are in a compressed image, /sw.img, which init mounts at /sw, with a link to each file from its usual place.
 # The kernel then keeps in memory only what is in use.
 SW=/sw-root; mkdir -p $SW/bin $SW/lib
 stow() { cp -L "$1" "$SW/$2/"; rm -f "$R/$2/$(basename "$1")"; ln -s "/sw/$2/$(basename "$1")" "$R/$2/$(basename "$1")"; echo "$1" >> /tmp/guest-files; }
-for b in dnsmasq unbound dig dhclient; do
+for b in dnsmasq unbound dig dhclient nc.openbsd socat; do
   p=$(command -v $b); stow "$p" bin
   ldd $p | awk '/=>/ {print $3}' | while read l; do
     n=$(basename "$l"); [ -e "$R/lib/$n" ] || [ -L "$R/lib/$n" ] || [ "${n#libicudata}" != "$n" ] || { stow "$l" lib; ln -sf ../$n $R/lib/i386-linux-gnu/$n; }
   done
 done
+# nc is the one of OpenBSD, which knows UDP. BusyBox's does not.
+rm -f $R/bin/nc; ln -s nc.openbsd $R/bin/nc
 # dig needs libxml2, which needs ICU, whose data library has 31 MB of tables. Nothing here reads them, so the guest
 # has an empty library of that name in its place, made here. It holds the one symbol that libicuuc asks for.
 printf '.section .rodata\n.balign 16\n.globl icudt72_dat\n.type icudt72_dat,@object\nicudt72_dat: .fill 256,1,0\n.size icudt72_dat,.-icudt72_dat\n.section .note.GNU-stack,"",@progbits\n' | as --32 -o /tmp/icu.o -
@@ -106,7 +108,7 @@ depmod -b $R $K
 cp /src/init-min $R/init; chmod +x $R/init
 mkdir -p $R/root/lab; cp /src/lab/*.sh $R/root/lab/; chmod +x $R/root/lab/*.sh
 mkdir -p $R/root/scn $R/etc/netns; cp -r /src/scn/. $R/root/scn/
-cp /src/lesson/on /src/lesson/lab-up /src/lesson/lab-check $R/bin/; chmod +x $R/bin/on $R/bin/lab-up $R/bin/lab-check
+cp /src/lesson/on /src/lesson/lab-up /src/lesson/lab-check /src/lesson/lab-listen $R/bin/; chmod +x $R/bin/on $R/bin/lab-up $R/bin/lab-check $R/bin/lab-listen
 sed -i 's#^\#!/bin/sh#\#!/bin/sh#' $R/root/lab/*.sh
 du -sh $R; du -sh $R/lib/modules $R/lib $R/bin
 (cd $R && find . | cpio -o -H newc --quiet | xz --check=crc32 --lzma2=preset=9e,dict=1MiB) > /out/initrd-min.img

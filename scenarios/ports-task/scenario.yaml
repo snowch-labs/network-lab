@@ -1,0 +1,141 @@
+# A gate that opens for a message: the task of chapter 12.
+#
+#   desk ---- office ---- r1 ---- yard ----+---- depot   10.7.2.80
+#   10.7.1.10     10.7.1.1  10.7.2.1       +---- shed    10.7.2.20
+#
+# depot has three programs: lights waits at UDP port 6021, camera at 6044 and gate at 6077. The faults of the task: gate waits
+# only at 127.0.0.1, and r1 has no rule for its port. The gate opens when the desk sends the word open.
+version: 1
+name: ports-task
+title: Open the gate from the office
+description: An office, a router with a firewall, and a depot with a gate that a program opens.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  only-ipv4:
+    description: this lab is about IPv4, and tcpdump should show nothing else
+    start: 'for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done'
+    stop: 'true'
+    check: 'grep -qx 1 /proc/sys/net/ipv6/conf/eth0/disable_ipv6'
+  lights:
+    description: writes down which lights are on, at port 6021
+    start: 'setsid lab-listen lights 0.0.0.0 6021 "ok" >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x lights'
+    check: 'ss -lnu "sport = :6021" | grep -q UNCONN'
+  camera:
+    description: turns the camera, at port 6044. Nobody outside the yard may use it
+    start: 'setsid lab-listen camera 0.0.0.0 6044 "Camera: ready." >/dev/null 2>&1 </dev/null &'
+    stop: 'pkill -x camera'
+    check: 'ss -lnu "sport = :6044" | grep -q UNCONN'
+  gate:
+    description: >-
+      opens the gate when the word open comes to port 6077. When somebody stops it, it starts again, and reads its file
+    start: |-
+      setsid sh -c "while :; do lab-listen gate \$(sed -n s/^address=//p /etc/gate/gate.conf) 6077 \"The gate is open.\" open; sleep 1; done" >/dev/null 2>&1 </dev/null & echo $! >/run/gate.pid
+    stop: 'kill $(cat /run/gate.pid); pkill -x gate'
+    check: 'ss -lnu "sport = :6077" | grep -q UNCONN'
+  firewall:
+    description: lets answers, pings, and the messages for lights and gate through; drops the rest
+    start: "nft add table ip shield && nft add chain ip shield transit '{ type filter hook forward priority 0; policy drop; }' && nft add rule ip shield transit ct state established,related accept && nft add rule ip shield transit icmp type echo-request accept && nft add rule ip shield transit udp dport 6021 accept && nft add rule ip shield transit udp dport 6077 accept"
+    stop: 'nft delete table ip shield'
+    check: 'nft list table ip shield'
+  reports-lights:
+    description: >-
+      tells the depot every three seconds that the lights are on
+    start: 'setsid sh -c "while :; do echo lights on | nc -u -w 1 10.7.2.80 6021; sleep 2; done" >/dev/null 2>&1 </dev/null & echo $! >/run/lights.pid'
+    stop: 'kill $(cat /run/lights.pid)'
+    check: 'kill -0 $(cat /run/lights.pid)'
+
+networks:
+  office: {subnet: 10.7.1.0/24, description: "the office"}
+  yard: {subnet: 10.7.2.0/24, description: "the yard with the gate"}
+
+hosts:
+  desk:
+    description: the pc in the office
+    networks: {office: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [only-ipv4]
+  r1:
+    description: the router between the office and the yard
+    networks: {office: 10.7.1.1, yard: 10.7.2.1}
+    forwarding: true
+    services: [only-ipv4, firewall]
+  depot:
+    description: the host that the gate, the lights and the camera hang on
+    networks: {yard: 10.7.2.80}
+    gateway: 10.7.2.1
+    services: [only-ipv4, lights, camera, gate]
+    private_dirs: [/srv, /etc/gate]
+    files:
+      /etc/gate/gate.conf: {content: "# The program gate reads this file when it starts.\naddress=10.7.2.80\n"}
+  shed:
+    description: reports its lights
+    networks: {yard: 10.7.2.20}
+    gateway: 10.7.2.1
+    services: [only-ipv4, reports-lights]
+
+faults:
+  gate-shut:
+    description: the program gate waits only at 127.0.0.1, and r1 has no rule for it
+    apply:
+      - {host: depot, run: "sed -i s/10.7.2.80/127.0.0.1/ /etc/gate/gate.conf; pkill -x gate; sleep 2; : > /srv/gate.txt"}
+      - {host: r1, run: "nft flush chain ip shield transit && nft add rule ip shield transit ct state established,related accept && nft add rule ip shield transit icmp type echo-request accept && nft add rule ip shield transit udp dport 6021 accept"}
+    revert:
+      - {host: depot, run: "sed -i s/127.0.0.1/10.7.2.80/ /etc/gate/gate.conf; pkill -x gate"}
+      - {host: r1, run: "nft add rule ip shield transit udp dport 6077 accept"}
+
+checks:
+  desk-has-opened-the-gate:
+    description: the word open has come from the desk
+    host: depot
+    run: cat /srv/gate.txt
+    expect: {regex: " 10\\.7\\.1\\.10: open$"}
+  desk-gets-an-answer:
+    description: the program gate answers the desk
+    host: desk
+    run: echo test | nc -u -w $((2 * LAB_TIMEOUT_SCALE)) 10.7.2.80 6077
+    timeout: 60
+    expect: {stdout: "I do not know this word."}
+  camera-is-closed:
+    description: the desk gets no answer from the program camera
+    host: desk
+    run: if echo hello | nc -u -w $LAB_TIMEOUT_SCALE 10.7.2.80 6044 | grep -q .; then echo open; else echo closed; fi
+    timeout: 60
+    expect: {stdout: "closed"}
+  depot-has-its-programs:
+    description: lights and camera wait on the depot
+    host: depot
+    run: ss -Hlunp | grep -c -e ':6021 .*"lights"' -e ':6044 .*"camera"'
+    expect: {stdout: "2"}
+  r1-drops-the-rest:
+    description: r1 drops what its list does not name, and lets the messages about the lights through
+    host: r1
+    run: nft list chain ip shield transit | grep -c -e "policy drop" -e "udp dport 6021 accept"
+    expect: {stdout: "2"}
+  gate-waits-in-the-yard:
+    description: the program gate waits at an address that others can reach
+    host: depot
+    run: ss -Hlun "sport = :6077"
+    expect: {regex: "(10\\.7\\.2\\.80|0\\.0\\.0\\.0):6077 "}
+  gate-waits-at-all:
+    description: the program gate waits for messages. After somebody has stopped it, it needs a moment to start again
+    host: depot
+    run: for i in $(seq $((3 * LAB_TIMEOUT_SCALE))); do ss -Hlun "sport = :6077" | grep . && break; sleep 1; done
+    timeout: 60
+    expect: {contains: ":6077 "}
+  file-has-the-yard:
+    description: the file of the program gate has an address that others can reach
+    host: depot
+    run: cat /etc/gate/gate.conf
+    expect: {regex: "^address=(10\\.7\\.2\\.80|0\\.0\\.0\\.0)\\s*$"}
+  rule-for-the-gate:
+    description: a rule on r1 accepts UDP port 6077
+    host: r1
+    run: nft list chain ip shield transit
+    expect: {regex: "udp dport (6077|\\{[^}]*6077[^}]*\\}) .*accept"}
+  opened-from-elsewhere:
+    description: the word open has come from a host that is not the desk
+    host: depot
+    run: grep -v " 10\.7\.1\.10:" /srv/gate.txt
+    expect: {contains: ": open"}

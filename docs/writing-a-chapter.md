@@ -65,6 +65,8 @@ something about the work itself, add it here in the same pull request.
   `ldd` first: one library can be larger than the guest. Its settings that are the same in every lab go into `spike/v86/guest/etc/`.
 - The page's terminal has one line and no editor. A learner changes a file with `sed -i s/OLD/NEW/ FILE` (8.2) or `echo LINE > FILE` (8.3), without quotation marks, which are hard to type on a phone.
   The file has to be in a folder of `private_dirs`: `sed -i` cannot replace a file that is mounted by itself.
+- **A program that listens for UDP:** `lab-listen NAME ADDRESS PORT [ANSWER [WORD]]` in a service of the scenario (`spike/v86/guest/lesson/lab-listen`, and `scenarios/ports-*`). It writes what it gets into `/srv/NAME.txt`, so the host needs `/srv` in its
+  `private_dirs`. A loop in a service runs in a shell of its own: write `\$` for the variables in it.
 - To try a scenario without a build, compile it and append it to `initrd-min.img` as a second cpio archive: Linux unpacks both. A steps
   file can export `before`, and the bench then builds a network once for all its sections.
 - `lab.bin.gz` is 35 MB since chapter 8. Commit it once in a chapter, at the end. The site stays under 60 MB.
