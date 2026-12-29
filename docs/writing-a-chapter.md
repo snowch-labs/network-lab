@@ -33,7 +33,7 @@ something about the work itself, add it here in the same pull request.
   idea, and write it under "Decisions" in the document. Do not stop to ask.
 - **A new package** is one that Debian 12 has under a free licence that allows passing it on. Follow the shared licensing checklist, and keep
   `packages.txt`, `NOTICE.txt` and the manual set (`manuals/build.sh`, `manuals/check.py`) in step. If the rights to something are not
-  clear, choose another program.
+  clear, choose another program. Chapter 28 has the one exception: see "Programs for one chapter only" below.
 - **What is not decided here:** a change of the shared repository, of the shared scenario format or of the shared shell. Find a way
   inside this repository. If there is none, leave that part out, say so in the document, and open an issue.
 
@@ -70,11 +70,12 @@ something about the work itself, add it here in the same pull request.
   `ldd` first: one library can be larger than the guest. Its settings that are the same in every lab go into `spike/v86/guest/etc/`.
 - The page's terminal has one line and no editor. A learner changes a file with `sed -i s/OLD/NEW/ FILE` (8.2) or `echo LINE > FILE` (8.3), without quotation marks, which are hard to type on a phone.
   The file has to be in a folder of `private_dirs`: `sed -i` cannot replace a file that is mounted by itself.
+- **Programs for one chapter only** need no new machine: the page can put a file of the site into the running machine, as chapter 26 does with its C compiler (`site/programs.mjs`, `tools` in `lab.mjs`; the file and its licences are in a folder of `site/`).
+  A steps file that exports `tools = true` has them too, and one that exports `tools = "FOLDER"` has those of another folder.
+  Chapter 28's BIRD 2.20.1 is the one program that is not a package of Debian 12, because Debian 12's BIRD has no EVPN, and FRR, which has it, does not fit into the guest. It is built from Debian's own source package, and the site has the source beside it. A page can have a field for a file of a host (`site/file-field.mjs`, `files` in `lesson-form.mjs`).
 - **A program that listens for UDP:** `lab-listen NAME ADDRESS PORT [ANSWER [WORD]]` in a service of the scenario (`spike/v86/guest/lesson/lab-listen`, and `scenarios/ports-*`). It writes what it gets into `/srv/NAME.txt`, so the host needs `/srv` in its
   `private_dirs`. A loop in a service runs in a shell of its own: write `\$` for the variables in it.
 - **The services of a scenario start host by host.** One that waits for the routes of others has to be on the host that starts last.
-- **Programs for one chapter only** need no new machine: the page can put a file of the site into the running machine, as chapter 26 does with its C compiler (`site/programs.mjs`, `tools` in `lab.mjs`; the file and its licences are in a folder of `site/`).
-  A steps file that exports `tools = true` has them too. A page can have a field for a file of a host (`site/file-field.mjs`, `files` in `lesson-form.mjs`).
 - A steps file can export `before`, and the bench then builds a network once for all its sections.
 - **IPv6 in a scenario:** the shared format knows IPv4 only, and a service's variables take no colon. Give the host a file `/etc/lab/ipv6` and the service `ipv6`, as in `scenarios/ip6-*`: one line for each
   address, route or hardware address, and one for forwarding.

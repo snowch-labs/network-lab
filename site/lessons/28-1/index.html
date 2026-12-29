@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>28.1 One network in two racks · Chapter 28 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=adb3251125a2">
+<link rel="stylesheet" href="../../shell/app-status.css?v=adb3251125a2">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=adb3251125a2">
+<link rel="stylesheet" href="../../network-lab.css?v=adb3251125a2">
+<script src="../../theme.js?v=adb3251125a2"></script>
+<script src="../machine/libv86.js?v=adb3251125a2"></script>
+<script type="module" src="lesson.mjs?v=adb3251125a2"></script>
+<script type="module" src="../../app.mjs?v=adb3251125a2"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/vxlan-evpn/">Chapter 28: VXLAN with EVPN</a> <span>Lesson 1 of 3</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="vxlan-evpn-1">
+<h1 aria-describedby="lesson-place">28.1 One network in two racks</h1>
+<div class="intro">
+<p>The pc is in rack 1, and the server is in rack 2. Both belong to one network, 10.0.5.0/24. Between the racks is a fabric, as in chapter 27. One spine is enough here.</p><p>leaf1 and leaf2 carry this network from rack to rack in a VXLAN tunnel, as two switches did in lesson 24.3. The pc pings the server every three seconds, and gets all the replies.</p><p>Every one of these packets goes through spine1. The command shows its routes.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">One network, 10.0.5.0/24, in two racks</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 298" role="img" aria-label="A spine and two leaves. spine1 has a cable to leaf1 and one to leaf2. leaf1 has the address 10.255.0.1, and leaf2 has 10.255.0.2. The pc, 10.0.5.10, is behind leaf1. The server, 10.0.5.20, is behind leaf2."><line class="net-wire" x1="206" y1="60" x2="88" y2="134"/><line class="net-wire" x1="206" y1="60" x2="306" y2="134"/><line class="net-wire" x1="88" y1="174" x2="88" y2="228"/><line class="net-wire" x1="306" y1="174" x2="306" y2="228"/><rect class="net-box" x="160" y="20" width="92" height="40" rx="8"/><text class="net-name" x="206" y="46" text-anchor="middle">spine1</text><rect class="net-box" x="42" y="134" width="92" height="40" rx="8"/><text class="net-name" x="88" y="160" text-anchor="middle">leaf1</text><rect class="net-box" x="260" y="134" width="92" height="40" rx="8"/><text class="net-name" x="306" y="160" text-anchor="middle">leaf2</text><rect class="net-box" x="42" y="228" width="92" height="40" rx="8"/><text class="net-name" x="88" y="254" text-anchor="middle">pc</text><text class="net-addr" x="88" y="286" text-anchor="middle">10.0.5.10</text><rect class="net-box" x="260" y="228" width="92" height="40" rx="8"/><text class="net-name" x="306" y="254" text-anchor="middle">server</text><text class="net-addr" x="306" y="286" text-anchor="middle">10.0.5.20</text><text class="net-addr" x="96" y="192" text-anchor="start">10.255.0.1</text><text class="net-addr" x="314" y="192" text-anchor="start">10.255.0.2</text></svg>
+<pre class="net-command code-form"><span class="net-on">on spine1:</span> ip route</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What do the routes of spine1 say about the pc and the server?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span>There is a route for their network, 10.0.5.0/24</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span>There is a route for each of them: 10.0.5.10 and 10.0.5.20</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Nothing: no route begins with 10.0.5</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> leaf1 puts each frame of the pc into a packet from leaf1 to leaf2. spine1 reads only this outer packet, so it needs no route for the network inside.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> leaf1 puts each frame of the pc into a packet from leaf1 to leaf2. spine1 reads only this outer packet, so it does not have to know where a host is.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> leaf1 puts each frame of the pc into a packet from leaf1 to leaf2. spine1 reads only this outer packet, so a route to each leaf is enough.</template>
+<template data-feedback=""><strong>The answer is C.</strong> leaf1 puts each frame of the pc into a packet from leaf1 to leaf2. spine1 reads only this outer packet, so a route to each leaf is enough.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on spine1, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">10.0.11.0/24 dev eth0 proto kernel scope link src 10.0.11.1
+10.0.12.0/24 dev eth1 proto kernel scope link src 10.0.12.1
+10.255.0.1 via 10.0.11.2 dev eth0 proto bird metric 32
+10.255.0.2 via 10.0.12.2 dev eth1 proto bird metric 32</pre><p>The first two lines are the cables to the leaves. The other two came with BGP. Each is for one address only, so it has no slash: 10.255.0.1 is leaf1, and 10.255.0.2 is leaf2.</p><h3>Two packets in one</h3><p>On spine1, tcpdump shows one of the pings like this:</p><pre class="output output-fixed">IP 10.255.0.1.34542 &gt; 10.255.0.2.4789: VXLAN, flags [I] (0x08), vni 10
+IP 10.0.5.10 &gt; 10.0.5.20: ICMP echo request, id 24, seq 4, length 64</pre><p>The first line is the outer packet, from leaf to leaf. The second line is what is inside, from the pc to the server. In this lab, the number of the network is 10.</p><h3>Why does a leaf have one address more?</h3><p>On leaf1, this line is in the output of <em>ip addr</em>, under the interface <code>lo</code>:</p><pre class="output output-fixed">inet 10.255.0.1/32 scope global lo</pre><p>The /32 says that it is one address, and not a network. In a real fabric, a leaf has a cable to several spines. An address on one of these cables would be lost with the cable. Loopback has no cable. So this address can be reached as long as any way to the leaf is left. BIRD announces it, as it announced the networks of the racks in chapter 27.</p><h3>How the tunnel was made</h3><p>On leaf1, it was this command:</p><pre class="code-block code-form">ip link add vxlan10 type vxlan id 10 local 10.255.0.1 dstport 4789 nolearning</pre><div class="table-box"><table>
+<thead><tr><th>Part</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><em>local 10.255.0.1</em></td><td>The outer packets come from this address</td></tr>
+<tr><td><code>nolearning</code></td><td>The tunnel does not learn from its packets which host is behind which leaf</td></tr>
+</tbody>
+</table></div><p>The rest is as in 24.3. There, the word <code>remote</code> named the one other end. It is missing here, because a fabric can have many leaves. So something else has to tell leaf1 which leaf a frame should go to. That is lesson 28.2.</p><h3>What this is good for</h3><p>A new network needs nothing new on the spines. Only the leaves that have hosts in it have to know it.</p><h3>Watch for</h3><p>A host sees nothing of the fabric. When the way between the leaves is broken, ping only says that the other host cannot be reached, as if it were switched off.</p>
+<p class="takeaway"><strong>Remember:</strong> a spine needs a way to each leaf, and no route for the networks inside the tunnels.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On spine1, watch a ping and its reply. Each of them is two lines. Which addresses are in the outer packet? Now and then, one of the two is an ARP question or answer, because these go through the tunnel too.<pre class="code-block code-form">tcpdump -n -c 2 udp</pre></li>
+<li>On the pc, list the way to the server. Does a leaf or the spine show?<pre class="code-block code-form">traceroute -n 10.0.5.20</pre></li>
+<li>On spine1, ping the pc. Why does it not work?<pre class="code-block code-form">ping -c 1 10.0.5.10</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 298" role="img" aria-label="A spine and three leaves. spine1 has a cable to each leaf. leaf1 has the address 10.255.7.1, leaf2 has 10.255.7.2, and leaf3 has 10.255.7.3 in the plan. The pc, 10.7.5.10, is behind leaf1. The server, 10.7.5.20, is behind leaf3."><line class="net-wire" x1="206" y1="60" x2="58" y2="134"/><line class="net-wire" x1="206" y1="60" x2="206" y2="134"/><line class="net-wire" x1="206" y1="60" x2="354" y2="134"/><line class="net-wire" x1="58" y1="174" x2="58" y2="228"/><line class="net-wire" x1="354" y1="174" x2="354" y2="228"/><rect class="net-box" x="160" y="20" width="92" height="40" rx="8"/><text class="net-name" x="206" y="46" text-anchor="middle">spine1</text><rect class="net-box" x="12" y="134" width="92" height="40" rx="8"/><text class="net-name" x="58" y="160" text-anchor="middle">leaf1</text><rect class="net-box" x="160" y="134" width="92" height="40" rx="8"/><text class="net-name" x="206" y="160" text-anchor="middle">leaf2</text><rect class="net-box" x="308" y="134" width="92" height="40" rx="8"/><text class="net-name" x="354" y="160" text-anchor="middle">leaf3</text><rect class="net-box" x="12" y="228" width="92" height="40" rx="8"/><text class="net-name" x="58" y="254" text-anchor="middle">pc</text><text class="net-addr" x="58" y="286" text-anchor="middle">10.7.5.10</text><rect class="net-box" x="308" y="228" width="92" height="40" rx="8"/><text class="net-name" x="354" y="254" text-anchor="middle">server</text><text class="net-addr" x="354" y="286" text-anchor="middle">10.7.5.20</text><text class="net-addr" x="66" y="192" text-anchor="start">10.255.7.1</text><text class="net-addr" x="214" y="192" text-anchor="start">10.255.7.2</text><text class="net-addr" x="346" y="212" text-anchor="end">10.255.7.3</text><text class="net-label" x="206" y="254" text-anchor="middle">rack 2 is empty</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network.</strong> This fabric has three racks. The pc is in rack 1 and the server in rack 3, and both belong to the network 10.7.5.0/24. But the pc gets no reply from the server.</p><p>All cables are in, and every leaf has a session with spine1. One leaf was set up anew this morning.</p><p>The plan gives each leaf an address on <code>lo</code>: 10.255.7.1 for leaf1, 10.255.7.2 for leaf2, and 10.255.7.3 for leaf3, each with /32.</p><p><strong>Should work:</strong> the pc gets a reply from 10.7.5.20, and every leaf has the address of the plan.</p>
+<ol class="step-how">
+<li>On spine1, look at the routes. Which leaf is missing?<pre class="code-block code-form">ip route</pre></li>
+<li>On this leaf, look at the addresses of <code>lo</code>:<pre class="code-block code-form">ip addr</pre></li>
+<li>Give it the address of the plan:<pre class="code-block code-form">ip addr add ADDRESS/32 dev lo</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 28.1 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/vxlan-evpn/">Back to Chapter 28</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-route.8","anchor":"description","note":"ip route shows the routes of a host."},{"page":"ip-address.8","anchor":"description","note":"ip addr shows, adds and takes away the addresses of a host."},{"page":"tcpdump.8","anchor":"n","note":"tcpdump -n shows addresses and ports as numbers, and looks up no names."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../chapters/vxlan-evpn/">Chapter 28 lessons</a><a rel="next" href="../28-2/">28.2 A server that rack 1 has not met</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The switches and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator, and BIRD 2.20.1, which is newer. Each switch and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../bird-evpn/NOTICE.txt">Licence and source of BIRD 2.20.1</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>
