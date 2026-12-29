@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>7.4 A narrow link behind a firewall · Chapter 7 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=f45b4ea0094f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=f45b4ea0094f">
+<link rel="stylesheet" href="../../network-lab.css?v=f45b4ea0094f">
+<script src="../../theme.js?v=f45b4ea0094f"></script>
+<script src="../machine/libv86.js?v=f45b4ea0094f"></script>
+<script type="module" src="lesson.mjs?v=f45b4ea0094f"></script>
+<script type="module" src="../../app.mjs?v=f45b4ea0094f"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/icmp-mtu/">Chapter 7: ICMP, TTL and packet size</a> <span>Lesson 4 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="icmp-mtu-4">
+<h1 aria-describedby="lesson-place">7.4 A narrow link behind a firewall</h1>
+<div class="intro">
+<p>The server's link has an MTU of 1400. r1 has a <strong>firewall</strong>, a list of rules that say which packets may pass. It lets every ping through, and it drops each ICMP message that says <em>unreachable</em>. Such a rule is meant to hide the network.</p>
+<p>A small ping to the server gets a reply. The command sends a packet of 1428 bytes that nobody may split.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network, its firewall and its narrow link</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 234" role="img" aria-label="The pc at 10.0.1.10 is on net1 with r1. r1 has a firewall. r1 has 10.0.1.1 and 10.0.12.1. r2 has 10.0.12.2 on net12, and 10.0.3.1 on net3. The server has 10.0.3.10 on net3. net3 has an MTU of 1400."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.12.1</text><text class="net-label" x="206" y="128" text-anchor="middle">firewall</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.12.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.3.1</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">server</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.0.3.10</text><text class="net-label" x="132" y="34" text-anchor="middle">net1</text><text class="net-label" x="280" y="34" text-anchor="middle">net12</text><text class="net-label" x="346" y="142" text-anchor="end">net3, MTU 1400</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> ping -c 1 -M do -s 1400 10.0.3.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="C">
+<p><span class="lesson-question" id="question">What does ping print between its first line and the statistics?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">From 10.0.12.2 icmp_seq=1 Frag needed and DF set (mtu = 1400)</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">1408 bytes from 10.0.3.10: icmp_seq=1 ttl=62</code> and a time</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span>Nothing</span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> r2 did send this message. But ICMP counts it as one kind of <em>unreachable</em>, so r1's firewall dropped it.</template>
+<template data-feedback="B"><strong>Your guess was not right.</strong> The firewall let the ping through, but the packet is too big for the server's link. r2 dropped it, and r1 dropped the message about it.</template>
+<template data-feedback="C"><strong>Your guess was right.</strong> r2 dropped the packet and sent a message. That message is one kind of <em>unreachable</em>, so r1's firewall dropped it.</template>
+<template data-feedback=""><strong>The answer is C.</strong> r2 dropped the packet and sent a message. That message is one kind of <em>unreachable</em>, so r1's firewall dropped it.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING 10.0.3.10 (10.0.3.10) 1400(1428) bytes of data.
+
+--- 10.0.3.10 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms</pre><p>Small packets arrive, large ones vanish, and nobody says why. tcpdump on r2 shows that the message was sent:</p><pre class="output output-fixed">IP 10.0.1.10 &gt; 10.0.3.10: ICMP echo request, id 20, seq 1, length 1408
+IP 10.0.12.2 &gt; 10.0.1.10: ICMP 10.0.3.10 unreachable - need to frag (mtu 1400), length 556</pre><p>The second line is what ping calls <em>Frag needed</em>. Here you see the word <em>unreachable</em>, which the rule is about. Its length of 556 is that of the message, which carries the beginning of the lost packet.</p><h3>Programs need this message</h3><p>Most of them mark their packets <em>don't fragment</em>. When a router says which size fits, the sender uses that size from then on. This is called <strong>path MTU discovery</strong>. Without the message, the sender goes on with packets that are too big. A web page then begins to load, and stops: the request is small, and the answer is large.</p><h3>The rules of a firewall</h3><p>On Linux, this command shows them:</p><pre class="code-block">nft list ruleset</pre><p>On r1 it prints this:</p><pre class="output output-fixed">table ip strict {
+  chain transit {
+    type filter hook forward priority filter; policy accept;
+    icmp type destination-unreachable drop
+  }
+}</pre><p>The last line inside is the rule: drop every ICMP message of the type <em>destination unreachable</em>. The rest you can leave for chapter 10:</p><div class="table-box"><table>
+<thead><tr><th>Word</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>table ip strict</td><td>A set of rules for IPv4, with the name <em>strict</em></td></tr>
+<tr><td>chain transit</td><td>A list of rules inside it, with the name <em>transit</em></td></tr>
+<tr><td>hook forward</td><td>The list is for packets that this router passes on</td></tr>
+<tr><td>policy accept</td><td>A packet that no rule names may pass</td></tr>
+</tbody>
+</table></div><p>The words <em>type filter</em> and <em>priority filter</em> are there in most such lists.</p><h3>To take a table away</h3><p>This takes all its rules away too:</p><pre class="code-block code-form">nft delete table ip NAME</pre><p>On a real firewall you would change only the one rule. Chapter 10 shows how.</p><h3>Watch for</h3><p>The same rule also hides <em>Net Unreachable</em> and <em>Host Unreachable</em>. So silence can mean a firewall that drops the message.</p>
+<p class="takeaway"><strong>Remember:</strong> when small packets pass and large ones vanish, look for a narrow link, and for a firewall that drops the message about it.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>The pc also sends such a ping by itself, every three seconds. Watch two packets on r2, and then on r1. Which router does not pass the message on?<pre class="code-block">tcpdump -n -c 2 icmp</pre></li>
+<li>On r1, look at the rules:<pre class="code-block">nft list ruleset</pre></li>
+<li>On r1, take the table away:<pre class="code-block">nft delete table ip strict</pre>Then ping from the pc again. What does it print now?<pre class="code-block code-form">ping -c 1 -M do -s 1400 10.0.3.10</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 254" role="img" aria-label="Three routers in a line between a pc and a server. The pc at 10.7.1.10 is on net1 with r1. r1 has 10.7.1.1, and 10.7.12.1 on net12. r2 has 10.7.12.2, and 10.7.23.2 on net23. r3 has 10.7.23.3, and 10.7.3.1 on net3. The server has 10.7.3.10. net3 has an MTU of 1300."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><line class="net-wire" x1="252" y1="180" x2="308" y2="180"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.12.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.23.2</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">r3</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.7.23.3</text><text class="net-addr" x="354" y="244" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">server</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.7.3.10</text><text class="net-label" x="132" y="34" text-anchor="middle">net1</text><text class="net-label" x="280" y="34" text-anchor="middle">net12</text><text class="net-label" x="346" y="142" text-anchor="end">net23</text><text class="net-label" x="280" y="170" text-anchor="middle">net3</text><text class="net-label" x="280" y="198" text-anchor="middle">MTU</text><text class="net-label" x="280" y="213" text-anchor="middle">1300</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network, with three routers in a line.</strong> Small pings to the server get a reply. Large ones get none, and no message. The server's link is narrow, and that cannot be changed. The pc should hear about it, but one router drops the message.</p>
+<p><strong>Should work:</strong> a large ping on the pc prints the message <em>Frag needed</em> from r3. Every MTU, and each rule that does no harm, stays as it is.</p>
+<ol class="step-how">
+<li>The pc sends the server a ping of this size every three seconds. Watch two packets on r3. Does r3 send the message?<pre class="code-block">tcpdump -n -c 2 icmp</pre></li>
+<li>Do the same on r2, and then on r1. Each one shows the packets on the link towards the pc. Which router gets the message, and does not pass it on?</li>
+<li>On that router, look at the rules, and take away the table that drops the message:<pre class="code-block">nft list ruleset</pre><pre class="code-block code-form">nft delete table ip NAME</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 7.4 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/icmp-mtu/">Back to Chapter 7</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"tcpdump.8","anchor":"description","note":"tcpdump -n -c 2 icmp prints a line for each of two ICMP packets: pings, or the messages of routers."},{"page":"nft.8","anchor":"ruleset","note":"nft list ruleset shows all rules of the firewall on this host."},{"page":"nft.8","anchor":"tables","note":"nft delete table ip NAME takes a table away, with all its rules."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../7-3/">7.3 When a packet is too big</a><a rel="next" href="../7-task/">Chapter 7 task</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

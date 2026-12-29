@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>7.3 When a packet is too big · Chapter 7 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=f45b4ea0094f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=f45b4ea0094f">
+<link rel="stylesheet" href="../../network-lab.css?v=f45b4ea0094f">
+<script src="../../theme.js?v=f45b4ea0094f"></script>
+<script src="../machine/libv86.js?v=f45b4ea0094f"></script>
+<script type="module" src="lesson.mjs?v=f45b4ea0094f"></script>
+<script type="module" src="../../app.mjs?v=f45b4ea0094f"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/icmp-mtu/">Chapter 7: ICMP, TTL and packet size</a> <span>Lesson 3 of 4</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="icmp-mtu-3">
+<h1 aria-describedby="lesson-place">7.3 When a packet is too big</h1>
+<div class="intro">
+<p>A link's <strong>MTU</strong> is the size of the biggest packet that it carries in one piece, in bytes. It is 1500 on most links, and here it is 1400 between r1 and r2.</p>
+<p>The command sends a ping with 1400 bytes of data: <code>-s</code> sets the size. The option <strong>-M do</strong> says that nobody may split the packet.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<ol class="steps">
+<li class="step" data-step="read">
+<h2 class="step-title" id="step-1">Read and guess</h2>
+<div class="step-body">
+<div class="step-slot" data-slot="read">
+<figure class="net-figure" data-net="example">
+<figcaption class="net-caption">The network, and its narrow link</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 234" role="img" aria-label="The pc at 10.0.1.10 is on net1 with r1. r1 has 10.0.1.1 and 10.0.12.1. r2 has 10.0.12.2 on net12, and 10.0.3.1 on net3. The server has 10.0.3.10 on net3. net12 has an MTU of 1400."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.0.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.0.12.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.0.12.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.0.3.1</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">server</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.0.3.10</text><text class="net-label" x="132" y="34" text-anchor="middle">net1</text><text class="net-label" x="280" y="34" text-anchor="middle">net12</text><text class="net-label" x="280" y="62" text-anchor="middle">MTU</text><text class="net-label" x="280" y="77" text-anchor="middle">1400</text><text class="net-label" x="346" y="142" text-anchor="end">net3</text></svg>
+<pre class="net-command code-form"><span class="net-on">on pc:</span> ping -c 1 -M do -s 1400 10.0.3.10</pre>
+</figure>
+</div>
+<div class="lesson-predict" data-predict data-answer="B">
+<p><span class="lesson-question" id="question">Which line does ping print?</span></p>
+<fieldset class="lesson-choices" data-choices aria-labelledby="question">
+<label class="lesson-choice"><input type="radio" name="guess" value="A" autocomplete="off"><span class="lesson-letter">A</span><span><code class="choice-output">1408 bytes from 10.0.3.10: icmp_seq=1 ttl=62</code> and a time</span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">From 10.0.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1400)</code></span></label>
+<label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">ping: local error: message too long, mtu=1400</code></span></label>
+</fieldset>
+<template data-feedback="A"><strong>Your guess was not right.</strong> The 1400 bytes are only the data. With its headers the packet has 1428 bytes, and that is too much for the link between r1 and r2.</template>
+<template data-feedback="B"><strong>Your guess was right.</strong> With its headers the packet has 1428 bytes. r1 may not split it, so it drops the packet, and tells the pc which size fits.</template>
+<template data-feedback="C"><strong>Your guess was not right.</strong> The pc knows only the MTU of its own interface, 1500, and the packet fits that. r1 finds that the next link is too small, and tells the pc.</template>
+<template data-feedback=""><strong>The answer is B.</strong> With its headers the packet has 1428 bytes. r1 may not split it, so it drops the packet, and tells the pc which size fits.</template>
+</div>
+<p class="step-next"><button type="button" class="primary" data-go-run>Skip the guess, and run it</button></p>
+</div>
+</li>
+<li class="step" data-step="run">
+<h2 class="step-title" id="step-2">Run it</h2>
+<div class="step-body">
+<p>The command runs on the pc, in the network in the picture.</p>
+<details class="step-more" data-show-network><summary>Show the network</summary><div class="step-slot" data-slot="run"></div></details>
+<div class="lesson-card lesson-run">
+<div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
+<h3 class="output-title" id="output-title">Output</h3>
+<pre class="output output-tall" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre>
+</div>
+<div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
+<div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>
+</div>
+</li>
+<li class="step" data-step="why">
+<h2 class="step-title" id="step-3">What happened</h2>
+<div class="step-body">
+<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
+<div class="lesson-explain" data-explain>
+<p>This is the output of one run:</p><pre class="output output-fixed">PING 10.0.3.10 (10.0.3.10) 1400(1428) bytes of data.
+From 10.0.1.1 icmp_seq=1 Frag needed and DF set (mtu = 1400)
+
+--- 10.0.3.10 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms</pre><h3>The size counts the headers</h3><p>A <em>header</em> is the label at the front of a packet. The IP header has 20 bytes, and ping's own has 8. So the packet has 1400 + 28 = 1428 bytes, and ping shows both numbers in its first line. A line for a reply counts the data and ping's own header, and says 1408. For an MTU of 1400, the largest ping has 1372 bytes of data.</p><h3>The message</h3><p>It comes from r1, the router in front of the narrow link:</p>
+<ul>
+<li><em>Frag needed</em>: the packet would have to be split. A piece of a packet is called a <em>fragment</em>.</li>
+<li><em>DF set</em>: the packet has the mark <em>don't fragment</em>. The option <strong>-M do</strong> set it.</li>
+<li><em>mtu = 1400</em>: the next link carries this much.</li>
+</ul>
+<h3>Without that mark, a packet can be split</h3><p>Then a host or a router cuts it into fragments that fit, and the host at the other end puts them together again. Here a ping with 3000 bytes leaves the pc as three packets:</p><pre class="output output-fixed">IP 10.0.1.10 &gt; 10.0.3.10: ICMP echo request, id 23, seq 1, length 1480
+IP 10.0.1.10 &gt; 10.0.3.10: ip-proto-1
+IP 10.0.1.10 &gt; 10.0.3.10: ip-proto-1</pre><p>Only the first one has ping's header. For the other two, tcpdump can say only that they belong to protocol 1, and that is ICMP.</p>
+<p>Splitting has a price: when one fragment is lost, all of the packet is lost. So most programs set the mark, and send smaller packets when a router tells them the size.</p><h3>To give an interface another MTU</h3><pre class="code-block code-form">ip link set INTERFACE mtu NUMBER</pre><p>Both ends of a link need the same MTU. When a packet <em>arrives</em> at an interface with a smaller MTU, it is dropped, and nobody sends a message. The router's message comes only when it has to send the packet <em>out</em>.</p><h3>Watch for</h3>
+<ul>
+<li>On a real host, a second ping can print <em>message too long, mtu=1400</em>. For ten minutes, Linux remembers what the router said, and does not send a packet that is too big. In these labs it forgets at once, so that you always see the router's message.</li>
+<li>Use <strong>-M do</strong> for every such test. Without it, Linux still sets the mark on a packet that fits its own interface, and splits only a larger one. That can change from one ping to the next, when Linux remembers a size.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> a packet with its headers has to fit the MTU of every link on the way. If it may not be split, a router refuses it, and says which size fits.</p>
+</div>
+<details class="lesson-try" open>
+<summary>Try it (optional)</summary>
+<p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
+<ol>
+<li>On the pc, try the largest size that fits, and then one byte more:<pre class="code-block code-form">ping -c 1 -M do -s 1372 10.0.3.10</pre><pre class="code-block code-form">ping -c 1 -M do -s 1373 10.0.3.10</pre></li>
+<li>The pc also sends a ping with 3000 bytes of data by itself, every four seconds, and without the mark. On r1, watch the next three packets. How many pings do they belong to?<pre class="code-block">tcpdump -n -c 3 icmp</pre></li>
+<li>On r1, look at the interfaces. Which one has the MTU of 1400?<pre class="code-block">ip link</pre></li>
+</ol>
+<div class="step-slot" data-slot="why"></div>
+<div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>
+</details>
+<p class="step-next"><button type="button" class="primary" data-go-fix>Next: fix a network</button></p>
+</div>
+</li>
+<li class="step" data-step="fix">
+<h2 class="step-title" id="step-4">Fix the network and check it</h2>
+<div class="step-body">
+<section class="lesson-fix" data-fix aria-label="Fix this network">
+<div class="step-slot" data-slot="fix">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The network to fix</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 254" role="img" aria-label="Three routers in a line between a pc and a server. The pc at 10.7.1.10 is on net1 with r1. r1 has 10.7.1.1, and 10.7.12.1 on net12. r2 has 10.7.12.2, and 10.7.23.2 on net23. r3 has 10.7.23.3, and 10.7.3.1 on net3. The server has 10.7.3.10."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><line class="net-wire" x1="252" y1="180" x2="308" y2="180"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.12.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.23.2</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">r3</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.7.23.3</text><text class="net-addr" x="354" y="244" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">server</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.7.3.10</text><text class="net-label" x="132" y="34" text-anchor="middle">net1</text><text class="net-label" x="280" y="34" text-anchor="middle">net12</text><text class="net-label" x="346" y="142" text-anchor="end">net23</text><text class="net-label" x="280" y="170" text-anchor="middle">net3</text></svg>
+</figure>
+</div>
+<p data-fix-goal><strong>This is another network, with three routers in a line.</strong> Every link here carries 1500 bytes. But a ping of that size does not get through, because somebody gave one interface a smaller MTU.</p>
+<p><strong>Should work:</strong> a packet of 1500 bytes gets from the pc to the server, 10.7.3.10, in one piece, and every interface has an MTU of 1500.</p>
+<ol class="step-how">
+<li>On the pc, send a packet of 1500 bytes. That is 1472 bytes of data, and 28 of headers:<pre class="code-block code-form">ping -c 1 -M do -s 1472 10.7.3.10</pre></li>
+<li>Which router sent the message, and which MTU does it name? On that router, find the interface:<pre class="code-block">ip link</pre></li>
+<li>Give that interface the right MTU:<pre class="code-block code-form">ip link set INTERFACE mtu NUMBER</pre></li>
+</ol>
+<p>Then choose <strong>Check</strong>.</p>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Lesson 7.3 done.</strong> The contents page now shows this lesson as done.</p><a class="button primary" href="../../chapters/icmp-mtu/">Back to Chapter 7</a></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this lesson again</button></p>
+</div>
+</li>
+</ol>
+</div>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","anchor":"s","note":"-s 1400 sends 1400 bytes of data."},{"page":"ping.8","anchor":"M","note":"-M do says that nobody may split the packet."},{"page":"ip-link.8","anchor":"mtu","note":"ip link set INTERFACE mtu NUMBER sets the biggest packet that an interface sends in one piece."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../7-2/">7.2 What a reply's TTL tells you</a><a rel="next" href="../7-4/">7.4 A narrow link behind a firewall</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Task Find the smallest MTU on a path · Chapter 7 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=f45b4ea0094f">
+<link rel="stylesheet" href="../../shell/app-status.css?v=f45b4ea0094f">
+<link rel="stylesheet" href="../../network-lab.css?v=f45b4ea0094f">
+<script src="../../theme.js?v=f45b4ea0094f"></script>
+<script src="../machine/libv86.js?v=f45b4ea0094f"></script>
+<script type="module" src="lesson.mjs?v=f45b4ea0094f"></script>
+<script type="module" src="../../app.mjs?v=f45b4ea0094f"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../chapters/icmp-mtu/">Chapter 7: ICMP, TTL and packet size</a> <span>Chapter task</span></p>
+<article id="lesson" class="lab-lesson" data-lesson="icmp-mtu-task">
+<h1 aria-describedby="lesson-place">Task Find the smallest MTU on a path</h1>
+<div class="intro">
+<p>The pc sends large packets to the server, and nobody may split them. Some links on the way are narrower than the pc's own.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="task-part" aria-labelledby="task-goal">
+<figure class="net-figure" data-net="fix">
+<figcaption class="net-caption">The way from the pc to the server</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 412 254" role="img" aria-label="Three routers in a line between a pc and a server. The pc at 10.7.1.10 is on net1 with r1. r1 has 10.7.1.1, and 10.7.12.1 on net12. r2 has 10.7.12.2, and 10.7.23.2 on net23. r3 has 10.7.23.3, and 10.7.3.1 on net3. The server has 10.7.3.10."><line class="net-wire" x1="104" y1="44" x2="160" y2="44"/><line class="net-wire" x1="252" y1="44" x2="308" y2="44"/><line class="net-wire" x1="354" y1="114" x2="354" y2="160"/><line class="net-wire" x1="252" y1="180" x2="308" y2="180"/><rect class="net-box" x="12" y="24" width="92" height="40" rx="8"/><text class="net-name" x="58" y="50" text-anchor="middle">pc</text><text class="net-addr" x="58" y="88" text-anchor="middle">10.7.1.10</text><rect class="net-box" x="160" y="24" width="92" height="40" rx="8"/><text class="net-name" x="206" y="50" text-anchor="middle">r1</text><text class="net-addr" x="206" y="88" text-anchor="middle">10.7.1.1</text><text class="net-addr" x="206" y="108" text-anchor="middle">10.7.12.1</text><rect class="net-box" x="308" y="24" width="92" height="40" rx="8"/><text class="net-name" x="354" y="50" text-anchor="middle">r2</text><text class="net-addr" x="354" y="88" text-anchor="middle">10.7.12.2</text><text class="net-addr" x="354" y="108" text-anchor="middle">10.7.23.2</text><rect class="net-box" x="308" y="160" width="92" height="40" rx="8"/><text class="net-name" x="354" y="186" text-anchor="middle">r3</text><text class="net-addr" x="354" y="224" text-anchor="middle">10.7.23.3</text><text class="net-addr" x="354" y="244" text-anchor="middle">10.7.3.1</text><rect class="net-box" x="160" y="160" width="92" height="40" rx="8"/><text class="net-name" x="206" y="186" text-anchor="middle">server</text><text class="net-addr" x="206" y="224" text-anchor="middle">10.7.3.10</text><text class="net-label" x="132" y="34" text-anchor="middle">net1</text><text class="net-label" x="280" y="34" text-anchor="middle">net12</text><text class="net-label" x="346" y="142" text-anchor="end">net23</text><text class="net-label" x="280" y="170" text-anchor="middle">net3</text></svg>
+</figure>
+<h2 id="task-goal">Part 1: a size that fits</h2>
+<p data-fix-goal>Find the largest packet that gets from the pc to the server, 10.7.3.10, in one piece. Then give the pc's interface that MTU, so that the pc never sends a larger one. Test from the pc, as if the routers belonged to somebody else.</p>
+<p><strong>Done when:</strong> <code>eth0</code> on the pc has the smallest MTU of the way, and no other MTU has changed.</p>
+<p>A router names only the MTU of its own next link, so ask again after each answer.</p>
+<p>Leave r1 as it is, although it is at the other end of the pc's link. Everything that comes from the server has already passed the narrowest link, so it is small enough for the pc.</p>
+<h3>Where to look</h3>
+<ul>
+<li>The largest ping for an MTU, and the command that sets one: <a href="../7-3/">7.3 When a packet is too big</a></li>
+</ul>
+</section>
+<section class="task-part lesson-fix" data-fix aria-label="Set the MTU">
+<h2>The hosts</h2>
+<div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<section class="task-part" data-question aria-labelledby="question-title">
+<h2 id="question-title">Part 2: find an option in the manual</h2>
+<p>traceroute can do this search by itself. One of its options shows, in a single run, where on the way a smaller size begins.</p>
+<p><strong>Which option?</strong> Type it as the manual writes it.</p>
+<p>The answer is in the manual page for traceroute. Look through the options:</p>
+<pre class="code-block">man traceroute</pre>
+<form class="term-form"><label for="question-word">The option</label><input id="question-word" class="term-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button type="submit">Check the option</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Chapter 7 done.</strong> You found the narrowest link from the outside, and the option that finds it for you.</p><a class="button primary" href="../../chapters/icmp-mtu/">Back to Chapter 7</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this task again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"traceroute.1","anchor":"options","note":"The options of traceroute. The one that part 2 asks for is among them."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../7-4/">7.4 A narrow link behind a firewall</a><a rel="next" href="../../chapters/icmp-mtu/">Chapter 7 lessons</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The routers and hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each router and host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this lesson</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/dd8802bb3b5ed35d2e881672f672af83ff5e6b15">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -904,6 +904,17 @@ The course has these pages already. In 7.3 and 7.4 the panel does not say which 
 
 ---
 
+## The pages
+
+`site/lessons/7-1/` to `7-4/` and `7-task/`, with `site/chapters/icmp-mtu/`. They follow the text above. Commands with spaces stand
+in blocks, as the shared guide asks, so some sentences say "look at the rules" where a hint here names the command. Every network of the
+chapter is built in the page; the saved machine starts with chapter 1's.
+
+`tests/chapter7-browser.cjs` does each lesson from the guess to the done mark in Chromium, with the real hosts. On each network to fix it first runs commands of the example, and the first Check still fails. It runs each example again after Try it, types right and wrong options in the
+task, and checks that the page shows neither the sizes nor the option before the learner has found them.
+
+---
+
 ## What I verified
 
 In the course's guest (Debian 12, kernel 6.1, 32-bit, 128 MB, under v86 in headless Chromium), built with
