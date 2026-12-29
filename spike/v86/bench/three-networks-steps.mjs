@@ -113,7 +113,8 @@ export const sections = {
   "3 to 4": [
     sh(...UP4), ["on pc ping -c 1 -W 1 10.7.1.1", "0 received"], ["on pc ping -c 1 -W 1 10.7.4.10", "0 received"], ["on r1 ip route", /10\.7\.1\.0\/25 via 10\.7\.12\.2 dev eth1 proto bird/], ["on r1 birdc show route for 10.7.1.10", /10\.7\.1\.0\/25 .*\[AS65020i\]/],
     ["on r4 birdc show route for 10.7.1.10", /10\.7\.1\.0\/25 +blackhole \[static1 /],
-    check(4, off("false-route-is-gone", ...GUARDS, ...TAKES, ...unfilled(...OUTER), ...EAST, "pc-reaches-r1", "pc-reaches-server")),
+    // A form that BIRD cannot read has no filter to ask, so the checks of all filters fail.
+    check(4, off("false-route-is-gone", ...TELLS.slice(1), ...GUARDS, ...TAKES, ...unfilled(...OUTER), ...EAST, "pc-reaches-r1", "pc-reaches-server")),
     // One door is not enough: the pc has its replies again, and r3 names the wrong network.
     set("r2", "r4.conf", "s/OWN/10.7.1.0/"), configure("r2"), ["sleep 2; on pc ping -c 1 10.7.4.10", "1 received"],
     ["on r4 'sed -i s/OWN/10.7.4.0/ /etc/bird/r*.conf'"], ["on r5 'sed -i s/OWN/10.7.5.0/ /etc/bird/r*.conf'"], configure("r4", "r5"),
