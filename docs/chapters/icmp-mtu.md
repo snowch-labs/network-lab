@@ -345,7 +345,7 @@ pc ── net1 ── r1 ── net12 ── r2 ── net23 ── r3 ── ne
 >
 >    ```text
 >    sysctl net.ipv4.ip_default_ttl
->    sysctl -w net.ipv4.ip_default_ttl=NUMBER
+>    sysctl -w net.ipv4.ip_default_ttl=N
 >    ```
 >
 > Then choose **Check**.
@@ -731,7 +731,7 @@ pc ── net1 ── r1 ── net12 ── r2 ── net23 ── r3 ══ ne
 >
 > **Should work:** on the pc, `ping -c 1 -M do -s 1400 10.7.3.10` prints the message *Frag needed* from r3. Every MTU, and each rule that does no harm, stays as it is.
 >
-> 1. The pc sends the server a ping of this size every three seconds. Watch two packets on r3. Does r3 send the message?
+> 1. The pc sends the server a ping with 1400 bytes of data every three seconds. Watch two packets on r3. Does r3 send the message?
 >
 >    ```sh
 >    tcpdump -n -c 2 icmp
@@ -861,10 +861,11 @@ The learner types the option. The page takes `--mtu`, also in capitals, in quota
 
 | Typed | Reply |
 |---|---|
+| `--mtu` with other words around it | Almost. The right option is in there. Type it alone. |
 | `mtu` or `-mtu` | Almost. The manual writes it with two dashes in front. |
 | `-F`, `-f`, `--dont-fragment` | Not this one. -F only forbids splitting, and -f sets the first line. Look for the option that finds the size. |
 | `packet_len` or a number | Not this one. That sets the size of the probes. Look for the option that finds the size. |
-| `-m`, `--max-hops` | Not this one. It sets how many routers traceroute tries at most. Look for the option that finds the size. |
+| `-m`, `-M`, `--max-hops` | Not this one. -m sets how many routers traceroute tries at most, and -M chooses the kind of probe. Look for the option that finds the size. |
 | `tracepath` | Not this one. That is another program that finds the size too. Here it is an option of traceroute. |
 | Anything else | Not this one. In the manual, look for an option that finds something out along the path. |
 

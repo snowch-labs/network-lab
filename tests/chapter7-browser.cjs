@@ -124,7 +124,7 @@ async function lesson(context, name, label, log) {
       await page.click('#step-3');
     }
     if (L.putBack) {
-      // Try it took a route away. The next run says so, and the page offers the network as the lesson gave it.
+      // Try it took the firewall's table away. The next run says so, and the page offers the network as the lesson gave it.
       await page.click('#step-2');
       await page.click('[data-run]');
       const back = page.getByRole('button', {name: 'Put the network back, and run again'});
@@ -168,7 +168,7 @@ async function lesson(context, name, label, log) {
 async function word(page, check) {
   const RIGHT = /^Right: --mtu\./;
   check(!await page.locator('[data-donebar]').isVisible(), 'part 1 alone does not finish the task');
-  for (const [typed, want] of [['-F', /only forbids splitting/], ['--dont-fragment', /only forbids splitting/], ['-m', /how many routers/], ['--max-hops', /how many routers/], ['1400', /size of the probes/], ['tracepath', /another program/], ['--back', /finds something out along the path/], ['mtu', /^Almost/], ['-mtu', /^Almost/],
+  for (const [typed, want] of [['-F', /only forbids splitting/], ['--dont-fragment', /only forbids splitting/], ['-m', /how many routers/], ['--max-hops', /how many routers/], ['-M do', /chooses the kind of probe/], ['the option --mtu', /^Almost.*Type it alone/], ['1400', /size of the probes/], ['tracepath', /another program/], ['--back', /finds something out along the path/], ['mtu', /^Almost/], ['-mtu', /^Almost/],
     ['--MTU', RIGHT], ['"--mtu"', RIGHT], ['\u2018--mtu\u2019', RIGHT], ['\u2014mtu', RIGHT], ['--mtu.', RIGHT], ['traceroute --mtu', RIGHT], ['traceroute -n --mtu 10.7.3.10', RIGHT], ['--mtu', RIGHT]]) {
     await page.fill('#question-word', typed);
     await page.press('#question-word', 'Enter');

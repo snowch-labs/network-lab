@@ -7,13 +7,13 @@
 <title>7.4 A narrow link behind a firewall · Chapter 7 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=f45b4ea0094f">
-<link rel="stylesheet" href="../../shell/app-status.css?v=f45b4ea0094f">
-<link rel="stylesheet" href="../../network-lab.css?v=f45b4ea0094f">
-<script src="../../theme.js?v=f45b4ea0094f"></script>
-<script src="../machine/libv86.js?v=f45b4ea0094f"></script>
-<script type="module" src="lesson.mjs?v=f45b4ea0094f"></script>
-<script type="module" src="../../app.mjs?v=f45b4ea0094f"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a74c8ce06872">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a74c8ce06872">
+<link rel="stylesheet" href="../../network-lab.css?v=a74c8ce06872">
+<script src="../../theme.js?v=a74c8ce06872"></script>
+<script src="../machine/libv86.js?v=a74c8ce06872"></script>
+<script type="module" src="lesson.mjs?v=a74c8ce06872"></script>
+<script type="module" src="../../app.mjs?v=a74c8ce06872"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/icmp-mtu/">Chapter 7: ICMP, TTL and packet size</a> <span>Lesson 4 of 4</span></p>
@@ -117,7 +117,7 @@ IP 10.0.12.2 &gt; 10.0.1.10: ICMP 10.0.3.10 unreachable - need to frag (mtu 1400
 <p data-fix-goal><strong>This is another network, with three routers in a line.</strong> Small pings to the server get a reply. Large ones get none, and no message. The server's link is narrow, and that cannot be changed. The pc should hear about it, but one router drops the message.</p>
 <p><strong>Should work:</strong> a large ping on the pc prints the message <em>Frag needed</em> from r3. Every MTU, and each rule that does no harm, stays as it is.</p>
 <ol class="step-how">
-<li>The pc sends the server a ping of this size every three seconds. Watch two packets on r3. Does r3 send the message?<pre class="code-block">tcpdump -n -c 2 icmp</pre></li>
+<li>The pc sends the server a ping with 1400 bytes of data every three seconds. Watch two packets on r3. Does r3 send the message?<pre class="code-block">tcpdump -n -c 2 icmp</pre></li>
 <li>Do the same on r2, and then on r1. Each one shows the packets on the link towards the pc. Which router gets the message, and does not pass it on?</li>
 <li>On that router, look at the rules, and take away the table that drops the message:<pre class="code-block">nft list ruleset</pre><pre class="code-block code-form">nft delete table ip NAME</pre></li>
 </ol>

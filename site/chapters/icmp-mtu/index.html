@@ -7,23 +7,23 @@
 <title>Chapter 7: ICMP, TTL and packet size · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=f45b4ea0094f">
-<link rel="stylesheet" href="../../shell/app-status.css?v=f45b4ea0094f">
-<link rel="stylesheet" href="../../network-lab.css?v=f45b4ea0094f">
-<script src="../../theme.js?v=f45b4ea0094f"></script>
-<script type="module" src="../../app.mjs?v=f45b4ea0094f"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a74c8ce06872">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a74c8ce06872">
+<link rel="stylesheet" href="../../network-lab.css?v=a74c8ce06872">
+<script src="../../theme.js?v=a74c8ce06872"></script>
+<script type="module" src="../../app.mjs?v=a74c8ce06872"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main data-chapter-lessons>
 <p class="place"><a href="../../">Contents</a></p>
 <h1>Chapter 7: ICMP, TTL and packet size</h1>
-<p class="lead">Read the messages that routers send back, count routers with one ping, and find a link that drops large packets.</p>
+<p class="lead">Find out why a packet did not arrive, count routers with one ping, and see what the size of a packet changes.</p>
 <p>All four lessons and the chapter task are online.</p>
 <ol class="lessons">
-<li data-lesson="icmp-mtu-1"><a href="../../lessons/7-1/"><span class="tick" aria-hidden="true"></span><span class="n">7.1</span> <span class="what"><span class="name">When a packet does not arrive</span> <span class="objective">See who tells you that a packet was lost, and what the message says.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="icmp-mtu-1"><a href="../../lessons/7-1/"><span class="tick" aria-hidden="true"></span><span class="n">7.1</span> <span class="what"><span class="name">When a packet does not arrive</span> <span class="objective">Ping an address that no host has, and see what ping prints.</span></span><span class="state" data-state></span></a></li>
 <li data-lesson="icmp-mtu-2"><a href="../../lessons/7-2/"><span class="tick" aria-hidden="true"></span><span class="n">7.2</span> <span class="what"><span class="name">What a reply's TTL tells you</span> <span class="objective">Read from one ping how far away a host is.</span></span><span class="state" data-state></span></a></li>
-<li data-lesson="icmp-mtu-3"><a href="../../lessons/7-3/"><span class="tick" aria-hidden="true"></span><span class="n">7.3</span> <span class="what"><span class="name">When a packet is too big</span> <span class="objective">Send a packet that is larger than a link can carry.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="icmp-mtu-3"><a href="../../lessons/7-3/"><span class="tick" aria-hidden="true"></span><span class="n">7.3</span> <span class="what"><span class="name">When a packet is too big</span> <span class="objective">Send a ping of 1400 bytes over a link with an MTU of 1400.</span></span><span class="state" data-state></span></a></li>
 <li data-lesson="icmp-mtu-4"><a href="../../lessons/7-4/"><span class="tick" aria-hidden="true"></span><span class="n">7.4</span> <span class="what"><span class="name">A narrow link behind a firewall</span> <span class="objective">See what happens to a large packet when a firewall drops messages.</span></span><span class="state" data-state></span></a></li>
-<li data-lesson="icmp-mtu-task"><a href="../../lessons/7-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Find the smallest MTU on a path</span> <span class="objective">Find the largest packet that gets through three links, and an option in the manual.</span></span><span class="state" data-state></span></a></li>
+<li data-lesson="icmp-mtu-task"><a href="../../lessons/7-task/"><span class="tick" aria-hidden="true"></span><span class="n">Task</span> <span class="what"><span class="name">Find the smallest MTU on a path</span> <span class="objective">Find the largest packet that gets all the way to the server, and an option in the manual.</span></span><span class="state" data-state></span></a></li>
 </ol>
 </main>
 <footer>

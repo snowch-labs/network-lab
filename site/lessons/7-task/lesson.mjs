@@ -36,10 +36,11 @@ mountTask({
     // The option alone, or in a whole command. Some phones make one long dash of two short ones.
     accept: /^["'\u2018\u2019\u201c\u201d]?(?:option )?(?:traceroute (?:\S+ )*)?(?:--|[\u2013\u2014])mtu(?: \S+)*["'\u2018\u2019\u201c\u201d]?\.?["'\u2018\u2019\u201c\u201d]?$/,
     replies: [
+      [/(?:--|[\u2013\u2014])mtu\b/, '<p><strong>Almost.</strong> The right option is in there. Type it alone.</p>'],
       [/^["'\u2018\u2019\u201c\u201d]?(?:traceroute (?:\S+ )*)?-?mtu\b/, '<p><strong>Almost.</strong> The manual writes it with two dashes in front.</p>'],
       [/^tracepath\b/, '<p><strong>Not this one.</strong> That is another program that finds the size too. Here it is an option of traceroute.</p>'],
       [/^(?:-f|--dont-fragment|(?:--|[\u2013\u2014])?dont-fragment)$/, '<p><strong>Not this one.</strong> <strong>-F</strong> only forbids splitting, and <strong>-f</strong> sets the first line. Look for the option that finds the size.</p>'],
-      [/^(?:-m|(?:--|[\u2013\u2014])?max-hops)\b/, '<p><strong>Not this one.</strong> It sets how many routers traceroute tries at most. Look for the option that finds the size.</p>'],
+      [/^(?:-m|(?:--|[\u2013\u2014])?max-hops)\b/, '<p><strong>Not this one.</strong> <strong>-m</strong> sets how many routers traceroute tries at most, and <strong>-M</strong> chooses the kind of probe. Look for the option that finds the size.</p>'],
       [/^(?:packet_?len|\d+)$/, '<p><strong>Not this one.</strong> That sets the size of the probes. Look for the option that finds the size.</p>'],
     ],
     other: '<p><strong>Not this one.</strong> In the manual, look for an option that finds something out along the path.</p>',
