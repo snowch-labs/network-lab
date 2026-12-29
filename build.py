@@ -19,7 +19,7 @@ import shutil
 import sys
 
 SHARED = Path('.work/shared')
-REV = 'efa9ea5ba155d4ad4d3c5b87ddb7df62c0121c94'
+REV = '076e755cb9792741c09b91161b5b26b9affed5ae'
 SITE = Path('.work/web/network-lab')
 COURSE = Path('site')
 # The manual set that manuals/build.sh made and manuals/check.py checks. The site has it
