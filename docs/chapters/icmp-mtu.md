@@ -869,7 +869,7 @@ The learner types the option. The page takes `--mtu`, also in capitals, in quota
 | Anything else | Not this one. In the manual, look for an option that finds something out along the path. |
 
 Right: "**Right: --mtu.** When part 1 is done, choose **Reset network**, so that the pc has its 1500 again. Then run this on the pc:", with
-`traceroute -n -q 1 -w 1 --mtu 10.7.3.10` in a block. "A number after *F=* is the largest packet that gets as far as this line. It stands there each time that it gets smaller."
+`traceroute --mtu -n -q 1 -w 1 10.7.3.10` in a block. "A number after *F=* is the largest packet that gets as far as this line. It stands there each time that it gets smaller."
 
 Answer (shown after three wrong tries): "The option is `--mtu`."
 

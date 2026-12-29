@@ -135,7 +135,7 @@ export const sections = {
     up("mtu-task", "narrow-links"), checks(task(false, "pc-is-1500")),
     ...[[1472, "10.7.1.1", 1420], [1392, "10.7.12.2", 1360], [1332, "10.7.23.3", 1316]].map(([size, address, next]) => ping("pc", `-M do -s ${size} 10.7.3.10`, tooBig(address, next))),
     ping("pc", "-M do -s 1288 10.7.3.10", reply("10.7.3.10", 61, 1296)), ping("pc", "-M do -s 1289 10.7.3.10", tooBig("10.7.23.3", 1316)),
-    ["on pc traceroute -n -q 1 -w 1 --mtu 10.7.3.10", /\n +1  10\.7\.1\.1  [\d.]+ ms F=1500 ?\n +2  10\.7\.12\.2  [\d.]+ ms F=1420 ?\n +3  10\.7\.23\.3  [\d.]+ ms F=1360 ?\n +4  10\.7\.3\.10  [\d.]+ ms F=1316 ?$/],
+    ["on pc traceroute --mtu -n -q 1 -w 1 10.7.3.10", /\n +1  10\.7\.1\.1  [\d.]+ ms F=1500 ?\n +2  10\.7\.12\.2  [\d.]+ ms F=1420 ?\n +3  10\.7\.23\.3  [\d.]+ ms F=1360 ?\n +4  10\.7\.3\.10  [\d.]+ ms F=1316 ?$/],
     ...[1420, 1360].flatMap(n => [mtu("pc", "eth0", n), checks(task(false, `pc-is-${n}`))]), mtu("pc", "eth0", 1344), checks(task(false)),
     mtu("pc", "eth0", 1288), checks({...task(false, "pc-is-1288", true), "largest-gets-through": false}), mtu("pc", "eth0", 1000), checks({...task(false, "", true), "largest-gets-through": false}),
     mtu("pc", "eth0", 1316), checks(task(true)), ping("pc", "-M do -s 1288 10.7.3.10", reply("10.7.3.10", 61, 1296)),
