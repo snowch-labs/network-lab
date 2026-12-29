@@ -18,7 +18,7 @@ const SHOTS = process.env.SHOTS || '.work/shots', PORT = 8186, BASE = `http://12
 const NONE = /# [^\n]*\n$/, esc = text => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const quiet = (host, command) => [host, command, NONE], tcc = (host, name) => quiet(host, `tcc -o /srv/${name} /srv/${name}.c`);
 const edit = (name, from, to) => ({file: `/srv/${name}.c`, from, to});
-const listens = (at, program) => new RegExp(`LISTEN +0 +0 +${esc(at)} +0\\.0\\.0\\.0:\\* +users:\\(\\("${program}",`);
+const listens = (at, program) => new RegExp(`LISTEN +0 +\\d+ +${esc(at)} +0\\.0\\.0\\.0:\\* +users:\\(\\("${program}",`);
 const socket = '\\nsocket\\(AF_INET, SOCK_STREAM, IPPROTO_IP\\) = \\d+\\n', connect = (address, port, back) => `connect\\(\\d+, \\{sa_family=AF_INET, sin_port=htons\\(${port}\\), sin_addr=inet_addr\\("${esc(address)}"\\)\\}, 16\\) = ${back}\\n`;
 const REFUSED = '-1 ECONNREFUSED \\(Connection refused\\)', NODELAY = 'int c = accept(s, NULL, NULL), n;';
 const RECORDED = /seq 8:13, ack 4[^\n]*\n[^\n]*\[\.\], ack 13[^\n]*\n[^\n]*seq 13:15, ack 4/;
