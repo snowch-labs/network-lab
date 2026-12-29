@@ -484,10 +484,10 @@ checks:
     timeout: 60
     expect: {stdout: "For the staff only."}
   till-reaches-the-office:
-    description: the till gets a reply from ns
+    description: the till gets a reply from ns and from the pc
     host: till
     run: |-
-      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.53
+      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.53 >/dev/null && ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.1.10
     expect: {regex: "1 (packets )?received"}
   ns-opens-www:
     description: ns gets the first page, so the way is open for the whole office
@@ -693,7 +693,7 @@ checks:
     description: a rule on r2 lets in what belongs to a conversation
     host: r2
     run: nft list chain ip shield transit
-    expect: {regex: "ct state [^ ]*established.* accept"}
+    expect: {regex: "ct (state (!= new|.*established.*)|direction reply) accept"}
   web-hears-routers:
     description: web drops nothing that a router tells it
     host: web
@@ -737,6 +737,16 @@ checks:
     run: |-
       nft list chain ip shield transit | grep 'dport 80 ' | sed 's/ *$//;s/.* //' | xargs
     expect: {regex: "^drop.* accept"}
+  r2-accepts-www:
+    description: a rule of r2 accepts port 80
+    host: r2
+    run: nft list chain ip shield transit
+    expect: {regex: "dport (80|\\{.*[ ,]80[ ,].*\\}) .*accept"}
+  pc-file-has-ns:
+    description: the file of the pc names ns, perhaps beside others
+    host: pc
+    run: cat /etc/resolv.conf
+    expect: {regex: "^nameserver 10\\.7\\.1\\.53\\s*$"}
   file-has-www:
     description: the file of ns has the right address of www.bikes.test
     host: ns

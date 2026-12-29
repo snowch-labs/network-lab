@@ -60,7 +60,7 @@ exports.testPractice = async ({folder, port, wrong, number, walk}) => {
     async function hint() {
       const before = await page.locator('[data-hints] li').count();
       await page.click('[data-hint]');
-      await page.waitForFunction(before => document.querySelectorAll('[data-hints] li').length > before, before, {timeout: 3 * MINUTE});
+      await page.waitForFunction(before => document.querySelectorAll('[data-hints] li').length > before && !document.querySelector('[data-hint]').disabled, before, {timeout: 3 * MINUTE});
       return (await page.locator('[data-hints] li').last().textContent()).trim();
     }
     // Nothing on the page, and nothing that the terminal has said by itself, names the fault.
@@ -81,8 +81,11 @@ exports.testPractice = async ({folder, port, wrong, number, walk}) => {
     await page.goto(`${PAGE}?practice-fault=${mine.map(({key}) => key).join(',')}`);
     await running();
     await secret(mine[0]);
-    const cut = await page.evaluate(() => [...document.querySelectorAll('main .code-block')].filter(box => box.scrollWidth > box.clientWidth + 1).map(box => box.textContent));
-    check(!cut.length && !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `every command shows whole, and the page does not scroll sideways ${cut.join(' | ')}`);
+    const whole = async part => {
+      const cut = await page.evaluate(() => [...document.querySelectorAll('main .code-block')].filter(box => box.scrollWidth > box.clientWidth + 1).map(box => box.textContent));
+      check(!cut.length && !(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${part}: every command shows whole, and the page does not scroll sideways ${cut.join(' | ')}`);
+    };
+    await whole('the page');
     await shot('start');
     const found = [];
     for (const [n, fault] of mine.entries()) {
@@ -110,11 +113,17 @@ exports.testPractice = async ({folder, port, wrong, number, walk}) => {
       if (n === 1) {
         await page.click('[data-answer]');
         check((await said()).includes(name), `${key}: the answer names the fault`);
+        await whole('the answer');
         await shot('answer');
       }
       if (wrong[key]) {
         for (const [host, command] of wrong[key].run) await run(host, command);
         await press(wrong[key].says, `${key}: a wrong mend gets its hint`);
+        if (wrong[key].hint) {
+          let words = '';
+          for (let press = 0; press < data.layers.length + 2 && !wrong[key].hint.test(words); press++) words = await hint();
+          check(wrong[key].hint.test(words), `${key}: Hint speaks about the wrong mend too: ${words.slice(0, 120)}`);
+        }
         await page.click('[data-reset-network]');
         await page.waitForFunction(() => document.querySelector('#term-practice .term-out').textContent === 'The network was built again, with the same fault.', null, {timeout: 6 * MINUTE});
       }
