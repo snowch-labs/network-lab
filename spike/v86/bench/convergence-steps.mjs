@@ -22,6 +22,7 @@ const has = (...l) => new RegExp(lines(...l).source.slice(1, -1));
 const pings = (every, count, address, least, most) => [`on pc 'ping -q -i ${every} -c ${count} ${address}' | tee /tmp/p; n=$(sed -n 's/.* \\([0-9]*\\) received.*/\\1/p' /tmp/p); l=$((${count} - n)); [ $l -ge ${least} ] && [ $l -le ${most} ] && echo as-it-should`, "as-it-should"];
 const file = (host, name, ...l) => on(host, `cat /etc/bird/${name}.conf`, lines(...l));
 const change = (host, name, from, to) => on(host, `sed -i s/${from}/${to}/ /etc/bird/${name}.conf`, NONE);
+const line = (host, name, n, from, to) => on(host, `sed -i ${n}s/${from}/${to}/ /etc/bird/${name}.conf`, NONE);   // only in line n
 const configure = (host, says = "Reconfigur") => on(host, "birdc configure", says);
 const session = (host, name, says) => on(host, `birdc show protocols ${name}`, new RegExp(`\\n${name} +BGP +--- +(up|start) +[\\d:.]+ +(\\w+) +${esc(says)}`));
 const UP = (host, name) => on(host, `birdc show protocols ${name}`, /\n\w+ +BGP +--- +up +[\d:.]+ +Established/);
@@ -82,7 +83,7 @@ export const sections = {
   ],
   "21.2-more": [
     up("fail-long-timer", "long-timer"), change("r1", "r2", 90, 9), checks(but(OLD2, "r1-file-has-a-short-time")), configure("r1", "Reconfiguration in progress"), checks(but(OK2, "r2-file-has-a-short-time")),
-    change("r1", "r2", 9, 2), configure("r1", "/etc/bird/r2.conf:4:12 Hold time must be in range 3-65535 or zero"), change("r1", "r2", "time.2", "time.3"), configure("r1"), checks(but(OK2, "r2-file-has-a-short-time")), change("r1", "r2", "time.3", "time.0"), configure("r1"), checks(OLD2),
+    change("r1", "r2", 9, 2), configure("r1", "/etc/bird/r2.conf:4:12 Hold time must be in range 3-65535 or zero"), line("r1", "r2", 4, 2, 3), configure("r1"), checks(but(OK2, "r2-file-has-a-short-time")), line("r1", "r2", 4, 3, 0), configure("r1"), checks(OLD2),
     change("r1", "r2", "all", "none"), configure("r1"), wait(3), checks(but(OLD2, "r1-knows-two-ways")),
   ],
   "21.3": [
@@ -97,8 +98,8 @@ export const sections = {
   ],
   "21.3-more": [
     // The file alone; then a shorter hold time in place of BFD, and BFD off on both.
-    up("fail-bfd-unheard", "one-side"), change("r2", "r1", "off", "on"), checks(but(OLD3, "r2-asks-for-bfd")), change("r2", "r1", "on\\;", "off\\;"), change("r2", "r1", 9, 3), configure("r2"), checks(but(OLD3, "r2-keeps-its-times")),
-    change("r1", "r2", "on\\;", "off\\;"), configure("r1"), checks(but(OLD3, "r2-keeps-its-times", "r1-asks-for-bfd")),
+    up("fail-bfd-unheard", "one-side"), change("r2", "r1", "off", "on"), checks(but(OLD3, "r2-asks-for-bfd")), line("r2", "r1", 5, "on", "off"), change("r2", "r1", 9, 3), configure("r2"), checks(but(OLD3, "r2-keeps-its-times")),
+    line("r1", "r2", 5, "on", "off"), configure("r1"), checks(but(OLD3, "r2-keeps-its-times", "r1-asks-for-bfd")),
   ],
   "21.4": [
     up("gateway-shared"), on("r1", `cat ${KEEPALIVED}`, lines("vrrp_instance office {", "  interface eth0", "  virtual_router_id 1", "  priority 200", "  advert_int 1", "  virtual_ipaddress {", "    10.0.1.1/24", "  }", "}")), eth0("r1", "10.0.1.2", "10.0.1.1"), eth0("r2", "10.0.1.3"),
@@ -126,7 +127,7 @@ export const sections = {
   ],
   "task-one-left": [
     // The conditions are enough and all needed: with one mistake left, the pc waits longer. First the typed route, then BFD.
-    up("fail-task", "as-found"), ...mend.as, ...mend.slow, ...mend.off, wait(5), checks(but(OK5, "nobody-typed-a-route-on-r2")), back(false), wait(30), ...mend.typed, checks(OK5), change("r1", "r2", "on\\;", "off\\;"), configure("r1"), checks(but(OK5, "r1-hears-its-neighbour", "r2-hears-its-neighbour", "r1-asks-for-bfd")), back(false),
+    up("fail-task", "as-found"), ...mend.as, ...mend.slow, ...mend.off, wait(5), checks(but(OK5, "nobody-typed-a-route-on-r2")), back(false), wait(30), ...mend.typed, checks(OK5), line("r1", "r2", 5, "on", "off"), configure("r1"), checks(but(OK5, "r1-hears-its-neighbour", "r2-hears-its-neighbour", "r1-asks-for-bfd")), back(false),
   ],
   "task-other-numbers": [
     // A number on r2 changed in place of the one on r3, and an interval that is short enough and not the plan's.
