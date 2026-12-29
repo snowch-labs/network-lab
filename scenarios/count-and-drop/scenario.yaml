@@ -444,7 +444,7 @@ checks:
     expect: {stdout: "0", status: 1}
   the-kernel-refuses-none:
     description: >-
-      used to choose a hint - no UDP packet came as far as the search for a program that listens (prints how many did). Run it after listen-at-the-door
+      no UDP packet came as far as the search for a program that listens (prints how many did). Run it after listen-at-the-door
     host: server
     run: cat /run/refused
     expect: {stdout: "0"}
@@ -480,10 +480,10 @@ checks:
     host: server
     run: '/etc/lab/map closed | grep "^69 "'
     expect: {status: 0}
-  a-needed-port-is-in-the-map:
-    description: used to choose a hint - the map closed has an entry for port 123 or 80
+  a-strange-port-is-in-the-map:
+    description: used to choose a hint - the map closed has an entry for a port other than 161 and 69
     host: server
-    run: '/etc/lab/map closed | grep -E "^(123|80) "'
+    run: '/etc/lab/map closed | grep -vE "^(161|69) "'
     expect: {status: 0}
   counts-what-it-drops:
     description: the numbers of both ports in the map closed grow

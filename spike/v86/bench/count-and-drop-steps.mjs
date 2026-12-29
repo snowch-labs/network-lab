@@ -7,16 +7,16 @@ const sh = (...faults) => [`for f in ${faults.join(" ")}; do sh /root/scn/${S}/f
 const TIME = "visitors-get-the-time", PAGE = "visitors-get-the-page", OTHER = "other-ports-go-on", FROM = "a-senders-port-does-not-count", SENDS = "device-still-sends";
 const ASK = "visitors-ask", LET_IN = [TIME, PAGE, OTHER, FROM], file = name => [`${name}-compiles`, `${name}-is-taken`, `${name}-is-loaded`];
 const LISTEN = "listen-at-the-door", NO161 = "no-packet-for-161", NO69 = "no-packet-for-69", AT = "a-program-is-at-eth0", MAP = "has-the-map-closed", NONE = "the-kernel-refuses-none";
-const ANOTHER = ["close-another-port", "another-port-is-closed", "open-it-again", "it-is-open-again"], COUNTS = "counts-what-it-drops";
-const IN161 = "port-161-is-in-the-map", IN69 = "port-69-is-in-the-map", NEEDED = "a-needed-port-is-in-the-map";
+const ANOTHER = ["close-another-port", "another-port-is-closed", "open-it-again", "it-is-open-again"], CLOSED = ANOTHER.slice(0, 3), COUNTS = "counts-what-it-drops";
+const IN161 = "port-161-is-in-the-map", IN69 = "port-69-is-in-the-map", STRANGE = "a-strange-port-is-in-the-map";
 const UDP = "counts-udp-by-port", TCP = "counts-tcp-by-port", BACK = "counts-back-to-front", SENDER = "counts-the-senders-port", ONE = "counts-in-one-entry", PORTS = "has-the-map-ports";
 const KEEPS = "script-keeps-the-numbers", ADDS = "script-adds-what-is-missing", ERROR = "script-says-an-error";
 // The checks of a step as the page has them: those that must pass, and those that only choose a hint.
 export const STEPS = {
   1: [[ASK, ...LET_IN, SENDS, "map-before", "known-packets", "map-after", UDP, TCP], [BACK, SENDER, ONE, PORTS, AT, ...file("count")]],
-  2: [[ASK, ...LET_IN, SENDS, LISTEN, NO161], [NONE, AT, ...file("drop")]],
-  3: [[ASK, ...LET_IN, SENDS, MAP, LISTEN, NO161, NO69, ...ANOTHER, COUNTS], [NONE, AT, IN161, IN69, NEEDED, ...file("list")]],
-  4: [[ASK, ...LET_IN, SENDS, MAP, LISTEN, NO161, NO69, KEEPS, ADDS], [ERROR, AT, IN161, IN69, NEEDED]],
+  2: [[ASK, ...LET_IN, SENDS, LISTEN, NONE, NO161], [AT, ...file("drop")]],
+  3: [[ASK, ...LET_IN, SENDS, MAP, LISTEN, NONE, NO161, NO69, ...ANOTHER, COUNTS], [AT, IN161, IN69, STRANGE, ...file("list")]],
+  4: [[ASK, ...LET_IN, SENDS, MAP, LISTEN, NONE, NO161, NO69, KEEPS, ADDS], [ERROR, AT, IN161, IN69, STRANGE]],
 };
 // want: {name: false or true} for the checks that do not have their usual result (pass, and for a hint check fail); null is either.
 const check = (step, want = {}) => {
@@ -31,8 +31,8 @@ const off = (...names) => to(false, names), on = (...names) => to(true, names), 
 const edit = (name, ...changes) => {
   const js = changes.map(([a, b]) => [Buffer.from(a).toString("base64"), Buffer.from(b).toString("base64")]);
   // awk replaces the first place, over the ends of lines too.
-  return [`on server 'cp -n /srv/${name} /run/first.${name}; cp /run/first.${name} /srv/${name}'; ` + js.map(([a, b]) =>
-    `on server 'a=$(echo ${a} | base64 -d); b=$(echo ${b} | base64 -d); A="$a" B="$b" awk "BEGIN {RS = sprintf(\\"%c\\", 1); ORS = \\"\\"} {i = index(\\$0, ENVIRON[\\"A\\"]); if (!i) {print \\"NOT FOUND\\" > \\"/dev/stderr\\"; exit 1} print substr(\\$0, 1, i - 1) ENVIRON[\\"B\\"] substr(\\$0, i + length(ENVIRON[\\"A\\"]))}" /srv/${name} > /run/new && cat /run/new > /srv/${name}'`).join(" && "), /^$/];
+  return [`on server 'cp /run/first/${name} /srv/${name}'` + js.map(([a, b]) =>
+    ` && on server 'a=$(echo ${a} | base64 -d); b=$(echo ${b} | base64 -d); A="$a" B="$b" awk "BEGIN {RS = sprintf(\\"%c\\", 1); ORS = \\"\\"} {i = index(\\$0, ENVIRON[\\"A\\"]); if (!i) {print \\"NOT FOUND\\" > \\"/dev/stderr\\"; exit 1} print substr(\\$0, 1, i - 1) ENVIRON[\\"B\\"] substr(\\$0, i + length(ENVIRON[\\"A\\"]))}" /srv/${name} > /run/new && cat /run/new > /srv/${name}'`).join(""), /^$/];
 };
 const make = name => [`on server bpf-cc -o /srv/${name}.o /srv/${name}.c`, /^$/];
 const OFF = ["on server ip link set dev eth0 xdp off; sleep 1", /^$/];
@@ -48,7 +48,8 @@ const IS = "if (ip->protocol == IPPROTO_UDP &&\n      udp->dest == bpf_htons(161
 const RIGHT3 = "if (n) {\n    *n += 1;\n    return XDP_DROP;\n  }", REFUSED = /BPF program load failed: Permission denied/;
 const add = (port, more = "") => [`on server bpftool map update name closed key ${port} 0 0 0 value 0 0 0 0${more}`, /^$/];
 
-export const before = [[`lab-up ${S}`, `LAB-UP ${S}`]];
+// The files as the scenario has them, because done-N changes them.
+export const before = [[`lab-up ${S}`, `LAB-UP ${S}`], ["on server 'mkdir /run/first && cp /srv/*.c /srv/rules.sh /run/first/'", /^$/]];
 export const sections = {
   "1 count": [
     VISIT, check(1, {...off(UDP, TCP), ...on("count-compiles", "count-is-taken")}),
@@ -61,12 +62,13 @@ export const sections = {
   "1 wrong": [
     ...use("count", [L1, "port = udp->dest;"]), check(1, {...off(UDP, TCP), ...on(BACK, PORTS), ...LOADED("count")}),
     ...use("count", [L1, "port = bpf_ntohs(udp->source);"]), check(1, {...off(UDP, TCP), ...on(SENDER, PORTS), ...LOADED("count")}),
+    ...use("count", [L1, "port = bpf_ntohl(udp->dest);"]), check(1, {...off(UDP, TCP), ...on(PORTS), ...LOADED("count")}),
     ...use("count", [L1, "port = ip->protocol;"]), check(1, {...off(UDP, TCP), ...on(PORTS), ...LOADED("count")}),
   ],
   "1 on the way": [
     // The file is right, and the program is still the old one; then it does not compile.
     make("count"), load("count"), edit("count.c", [L1, "port = bpf_ntohs(udp->dest);"]), check(1, {...off(UDP, TCP), ...on(ONE, PORTS, AT, "count-compiles", "count-is-taken")}),
-    edit("count.c", [L1, "port = bpf_ntohs(udp->dest)"]), ["on server bpf-cc -o /srv/count.o /srv/count.c 2>&1", "/srv/count.c:34: error: ';' expected at the end of this line"],
+    edit("count.c", [L1, "port = bpf_ntohs(udp->dest)"]), ["on server bpf-cc -o /srv/count.o /srv/count.c 2>&1", "/srv/count.c:33: error: ';' expected at the end of this line"],
     check(1, {...off(UDP, TCP), ...on(ONE, PORTS, AT)}),
     // An old program is in the way.
     edit("count.c", [L1, "port = bpf_ntohs(udp->dest);"]), make("count"), ["on server ip link set dev eth0 xdp obj /srv/count.o sec xdp 2>&1", "XDP program already attached"],
@@ -78,64 +80,79 @@ export const sections = {
     ...use("count", [L1, "port = udp->dest >> 8 |\n    (udp->dest & 0xff) << 8;"], ["*n += 1;", "__sync_fetch_and_add(n, 1);"]), check(1, {...on(PORTS), ...LOADED("count")}),
   ],
   "2 drop": [
-    sh(...UP2), check(2, {...off(NO161), ...on(AT, "drop-compiles", "drop-is-taken")}),
+    sh(...UP2), check(2, {...off(NONE, NO161), ...on(AT, "drop-compiles", "drop-is-taken")}),
+    // The file as it is, attached.
+    ...use("drop"), check(2, {...off(NONE, NO161), ...LOADED("drop")}),
     // Without a look at the end of the packet, the verifier does not take it.
     edit("drop.c", [L2, IS]), make("drop"), OFF,
     ["on server ip link set dev eth0 xdp obj /srv/drop.o sec xdp 2>&1 | tail -n 14", /; if \(ip->protocol == IPPROTO_UDP &&[^]*invalid access to packet, off=36 size=2, R0\(id=0,off=36,r=34\)\nR0 offset is outside of the packet\n[^]*Permission|; udp->dest == bpf_htons\(161\)\)[^]*invalid access to packet, off=36 size=2, R0\(id=0,off=36,r=34\)\nR0 offset is outside of the packet/],
-    ["on server ip link set dev eth0 xdp obj /srv/drop.o sec xdp 2>&1", REFUSED], check(2, {...off(NO161), ...on("drop-compiles")}),
-    ...use("drop", SHORT, [L2, IS]), check(2, {...on(NONE), ...LOADED("drop")}), VISIT,
+    ["on server ip link set dev eth0 xdp obj /srv/drop.o sec xdp 2>&1", REFUSED], check(2, {...off(NONE, NO161), ...on("drop-compiles")}),
+    ...use("drop", SHORT, [L2, IS]), check(2, {...LOADED("drop")}), VISIT,
   ],
   "2 too much": [
     sh(...UP2),
     // By the address of the sender, which is that of every visitor.
-    ...use("drop", [L2, "if (ip->saddr == bpf_htonl(0x0a070101))\n    return XDP_DROP;"]), check(2, {...off(LET_IN), ...on(NONE), ...LOADED("drop")}),
+    ...use("drop", [L2, "if (ip->saddr == bpf_htonl(0x0a070101))\n    return XDP_DROP;"]), check(2, {...off(LET_IN), ...LOADED("drop")}),
     // Every UDP packet, and all but the two ports that are in use.
-    ...use("drop", [L2, "if (ip->protocol == IPPROTO_UDP)\n    return XDP_DROP;"]), check(2, {...off(TIME, OTHER, FROM), ...on(NONE), ...LOADED("drop")}),
-    ...use("drop", SHORT, [L2, "if (ip->protocol == IPPROTO_UDP &&\n      udp->dest != bpf_htons(123))\n    return XDP_DROP;"]), check(2, {...off(OTHER), ...on(NONE), ...LOADED("drop")}),
+    ...use("drop", [L2, "if (ip->protocol == IPPROTO_UDP)\n    return XDP_DROP;"]), check(2, {...off(TIME, OTHER, FROM), ...LOADED("drop")}),
+    ...use("drop", SHORT, [L2, "if (ip->protocol == IPPROTO_UDP &&\n      udp->dest != bpf_htons(123))\n    return XDP_DROP;"]), check(2, {...off(OTHER), ...LOADED("drop")}),
+  ],
+  "2 other words": [
+    sh(...UP2),
+    // By the length: a visitor whose question is as long as the text of the device gets no answer.
+    ...use("drop", SHORT, [L2, "if (ip->protocol == IPPROTO_UDP &&\n      udp->len == bpf_htons(15))\n    return XDP_DROP;"]), check(2, {...off(TIME), ...LOADED("drop")}), VISIT,
+    // Everything.
+    ...use("drop", [L2, "return XDP_DROP;"], ["\n\n  return XDP_PASS;\n}", "\n}"]), check(2, {...off(LET_IN), ...LOADED("drop")}),
   ],
   "2 too little": [
     sh(...UP2),
-    ...use("drop", SHORT, [L2, "if (udp->dest == 161)\n    return XDP_DROP;"]), check(2, {...off(NO161), ...LOADED("drop")}),
+    ...use("drop", SHORT, [L2, "if (udp->dest == 161)\n    return XDP_DROP;"]), check(2, {...off(NONE, NO161), ...LOADED("drop")}),
     // The port of the sender too, and a firewall that drops after XDP.
-    ...use("drop", SHORT, [L2, "if (udp->dest == bpf_htons(161) ||\n      udp->source == bpf_htons(161))\n    return XDP_DROP;"]), check(2, {...off(FROM), ...on(NONE), ...LOADED("drop")}),
+    ...use("drop", SHORT, [L2, "if (udp->dest == bpf_htons(161) ||\n      udp->source == bpf_htons(161))\n    return XDP_DROP;"]), check(2, {...off(FROM), ...LOADED("drop")}),
     OFF, ["on server \"nft add table ip f; nft add chain ip f input '{ type filter hook input priority 0; }'; nft add rule ip f input udp dport 161 drop\""],
-    check(2, {...off(NO161), ...on(NONE, "drop-compiles", "drop-is-taken")}),
+    check(2, {...off(NO161), ...on("drop-compiles", "drop-is-taken")}),
   ],
   "2 other ways": [
     sh(...UP2),
-    ...use("drop", [L2, "if (ip->protocol != IPPROTO_UDP)\n    return XDP_PASS;\n  if ((void *)(udp + 1) > end)\n    return XDP_PASS;\n  if (bpf_ntohs(udp->dest) == 161)\n    return XDP_DROP;"]), check(2, {...on(NONE), ...LOADED("drop")}),
-    ...use("drop", [L2, "if ((void *)(udp + 1) <= end &&\n      udp->dest == bpf_htons(161))\n    return XDP_DROP;"]), check(2, {...on(NONE), ...LOADED("drop")}),
+    ...use("drop", [L2, "if (ip->protocol != IPPROTO_UDP)\n    return XDP_PASS;\n  if ((void *)(udp + 1) > end)\n    return XDP_PASS;\n  if (bpf_ntohs(udp->dest) == 161)\n    return XDP_DROP;"]), check(2, {...LOADED("drop")}),
+    ...use("drop", [L2, "if ((void *)(udp + 1) <= end &&\n      udp->dest == bpf_htons(161))\n    return XDP_DROP;"]), check(2, {...LOADED("drop")}),
     // The other word for the hook, and -force of the task of chapter 31.
-    OFF, load("drop", "xdpgeneric"), check(2, {...on(NONE), ...LOADED("drop")}), ["on server ip link set dev eth0 xdpgeneric off"],
-    load("count"), ["on server ip -force link set dev eth0 xdp obj /srv/drop.o sec xdp", /^$/], check(2, {...on(NONE), ...LOADED("drop")}),
+    OFF, load("drop", "xdpgeneric"), check(2, {...LOADED("drop")}), ["on server ip link set dev eth0 xdpgeneric off"],
+    load("count"), ["on server ip -force link set dev eth0 xdp obj /srv/drop.o sec xdp", /^$/], check(2, {...LOADED("drop")}),
   ],
   "3 a list": [
-    sh(...UP3), check(3, {...off(MAP, NO69, ANOTHER, COUNTS), ...on(AT, "list-compiles", "list-is-taken")}),
+    sh(...UP3), check(3, {...off(MAP, NONE, NO69, CLOSED, COUNTS), ...on(AT, "list-compiles", "list-is-taken")}),
     ["on server tcpdump -n -c 2 udp and not port 123", /10\.7\.1\.1\.\d+ > 10\.7\.1\.80\.69: /],
-    ...use("list", [L3, RIGHT3]), check(3, {...off(NO161, NO69, COUNTS), ...LOADED("list")}),
-    add(161), check(3, {...off(NO69, COUNTS), ...on(IN161), ...LOADED("list")}),
-    add(69), check(3, {...on(NONE, IN161, IN69), ...LOADED("list")}), VISIT, dump("closed", /"key": 161,\n\s+"value": [1-9]/),
+    ...use("list", [L3, RIGHT3]), check(3, {...off(NONE, NO161, NO69, COUNTS), ...LOADED("list")}),
+    add(161), check(3, {...off(NONE, NO69, COUNTS), ...on(IN161), ...LOADED("list")}),
+    add(69), check(3, {...on(IN161, IN69), ...LOADED("list")}), VISIT, dump("closed", /"key": 161,\n\s+"value": [1-9]/),
   ],
   "3 the verifier": [
     sh(...UP3), edit("list.c", [L3, "*n += 1;\n  return XDP_DROP;"]), make("list"), OFF,
     ["on server ip link set dev eth0 xdp obj /srv/list.o sec xdp 2>&1 | tail -n 9", /; \*n \+= 1;[^]*R0 invalid mem access 'map_value_or_null'/],
-    check(3, {...off(MAP, NO161, NO69, ANOTHER, COUNTS), ...on("list-compiles")}),
+    edit("list.c", [L3, "if (!n)\n    *n += 1;"]), make("list"), ["on server ip link set dev eth0 xdp obj /srv/list.o sec xdp 2>&1 | tail -n 9", /R0 invalid mem access 'scalar'/],
+    check(3, {...off(MAP, NONE, NO161, NO69, CLOSED, COUNTS), ...on("list-compiles")}),
     // The file as it is drops nothing, whatever is in the map.
-    ...use("list"), add(161), add(69), check(3, {...off(NO161, NO69, "another-port-is-closed", COUNTS), ...on(IN161, IN69), ...LOADED("list")}),
+    ...use("list"), add(161), add(69), check(3, {...off(NONE, NO161, NO69, "another-port-is-closed", COUNTS), ...on(IN161, IN69), ...LOADED("list")}),
   ],
   "3 wrong": [
     sh(...UP3),
     // Drops without counting; the other way round; and the time server's port in the map.
-    ...use("list", [L3, "if (n)\n    return XDP_DROP;"]), add(161), add(69), check(3, {...off(COUNTS), ...on(NONE, IN161, IN69), ...LOADED("list")}),
-    ...use("list", [L3, "if (!n)\n    return XDP_DROP;"]), add(161), add(69), check(3, {...off(TIME, OTHER, FROM, NO161, NO69, "another-port-is-closed", "it-is-open-again", COUNTS), ...on(IN161, IN69), ...LOADED("list")}),
-    ...use("list", [L3, RIGHT3]), add(161), add(69), add(123), check(3, {...off(TIME, FROM), ...on(NONE, IN161, IN69, NEEDED), ...LOADED("list")}),
+    ...use("list", [L3, "if (n)\n    return XDP_DROP;"]), add(161), add(69), check(3, {...off(COUNTS), ...on(IN161, IN69), ...LOADED("list")}),
+    // Without braces, only the first line belongs to the if.
+    ...use("list", [L3, "if (n)\n    *n += 1;\n    return XDP_DROP;"]), check(3, {...off(TIME, OTHER, FROM, "it-is-open-again", COUNTS), ...LOADED("list")}),
+    ...use("list", [L3, "if (!n)\n    return XDP_DROP;"]), add(161), add(69), check(3, {...off(TIME, OTHER, FROM, NONE, NO161, NO69, "another-port-is-closed", "it-is-open-again", COUNTS), ...on(IN161, IN69), ...LOADED("list")}),
+    ...use("list", [L3, RIGHT3]), add(161), add(69), add(162), check(3, {...off(OTHER), ...on(IN161, IN69, STRANGE), ...LOADED("list")}),
+    [`on server bpftool map delete name closed key 162 0 0 0`, /^$/], add(123), check(3, {...off(TIME, FROM), ...on(IN161, IN69, STRANGE), ...LOADED("list")}),
   ],
   "3 other ways": [
     sh(...UP3),
     // Both ports in the program, and no list.
-    ...use("drop", SHORT, [L2, "if (udp->dest == bpf_htons(161) ||\n      udp->dest == bpf_htons(69))\n    return XDP_DROP;"]), check(3, {...off(MAP, ANOTHER, COUNTS), ...on(NONE, AT, "list-compiles", "list-is-taken")}),
-    ...use("list", [L3, "if (!n)\n    return XDP_PASS;\n  (*n)++;\n  return XDP_DROP;"]), add(161), add(69), check(3, {...on(NONE, IN161, IN69), ...LOADED("list")}),
-    ...use("list", [L3, "if (n != NULL) {\n    __sync_fetch_and_add(n, 1);\n    return XDP_DROP;\n  }"], ["return XDP_PASS;\n}", "return n ? XDP_DROP : XDP_PASS;\n}"]), add(161), add(69), check(3, {...on(NONE, IN161, IN69), ...LOADED("list")}),
+    ...use("drop", SHORT, [L2, "if (udp->dest == bpf_htons(161) ||\n      udp->dest == bpf_htons(69))\n    return XDP_DROP;"]), check(3, {...off(MAP, CLOSED, COUNTS), ...on(AT, "list-compiles", "list-is-taken")}),
+    // Without braces, only the first line belongs to the if.
+    ...use("list", [L3, "if (n)\n    *n += 1;\n    return XDP_DROP;"]), check(3, {...off(TIME, OTHER, FROM, "it-is-open-again", COUNTS), ...LOADED("list")}),
+    ...use("list", [L3, "if (!n)\n    return XDP_PASS;\n  (*n)++;\n  return XDP_DROP;"]), add(161), add(69), check(3, {...on(IN161, IN69), ...LOADED("list")}),
+    ...use("list", [L3, "if (n != NULL) {\n    __sync_fetch_and_add(n, 1);\n    return XDP_DROP;\n  }"], ["return XDP_PASS;\n}", "return n ? XDP_DROP : XDP_PASS;\n}"]), add(161), add(69), check(3, {...on(IN161, IN69), ...LOADED("list")}),
   ],
   "4 the numbers": [
     sh(...UP4), check(4, {...off(KEEPS), ...on(AT, IN161, IN69)}),
@@ -152,5 +169,5 @@ export const sections = {
     edit("rules.sh", ["bpftool map update", "bpftool map lookup name closed key $port 0 0 0 > /dev/null || bpftool map update"]), check(4, on(AT, IN161, IN69)),
   ],
   // The page builds the start of a step anew after a reload or Reset network. 4 is the longest.
-  "rebuild": [[`time lab-up ${S} ${UP4.join(" ")}`, `LAB-UP ${S} ${UP4.join(" ")}`], check(4, {...off(KEEPS), ...on(AT, IN161, IN69)}), [`lab-up ${S} ${UP3.join(" ")}`, "LAB-UP"], check(3, {...off(MAP, NO69, ANOTHER, COUNTS), ...on(AT, "list-compiles", "list-is-taken")})],
+  "rebuild": [[`time lab-up ${S} ${UP4.join(" ")}`, `LAB-UP ${S} ${UP4.join(" ")}`], check(4, {...off(KEEPS), ...on(AT, IN161, IN69)}), [`lab-up ${S} ${UP3.join(" ")}`, "LAB-UP"], check(3, {...off(MAP, NONE, NO69, CLOSED, COUNTS), ...on(AT, "list-compiles", "list-is-taken")})],
 };

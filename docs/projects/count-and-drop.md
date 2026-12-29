@@ -4,7 +4,7 @@ An optional project at the end of Part 7, in four steps on one network. The netw
 learner completes three short programs in C, and a script. Every command and output below was run in a real guest: see "What I verified".
 
 **Relies on:** chapter 30 (a hook, a map with *key* and *value*, `bpftool map dump`, the verifier), chapter 31 (`ip link set dev eth0 xdp obj FILE sec xdp` and `xdp off`, the verdicts, `bpftool map update`),
-a router that puts its own address into packets (9.1), ports and who listens (12.1, 12.2), *port unreachable* (12.3), `tcpdump -n -c` (2.2), and a file in C that is saved, compiled and run (26.1), with `htons` (26.1). The steps name lessons only where they say so; the
+a router that puts its own address into packets (9.1), ports and who listens (12.1, 12.2), *port unreachable* (12.2), the filter words of tcpdump (12.4), `tcpdump -n -c` (2.2), and a file in C that is saved, compiled and run (26.1), with `htons` (26.1). The steps name lessons only where they say so; the
 closed hints name the others.
 
 ## Summary
@@ -22,10 +22,10 @@ the top, and the first one that fits is shown.
 
 The introduction:
 
-> A server tells the time, and it has a page. Its owner sees more packets than there are visitors. In this project you find out what else comes in, with a small program of your own
+> A server tells the time, and it has a page. Its owner sees more packets than the visitors send. In this project you find out what else comes in, with a small program of your own
 > inside the kernel. Then you change the program: it drops what nobody asked for, and every visitor still gets an answer.
 >
-> You need what chapters 30 and 31 taught, ports from chapter 12, and one word from the manual. You do not write whole programs. Each file is nearly ready, and you complete it. There are four steps, all on
+> You need what chapters 30 and 31 taught, ports from chapter 12, how to save and compile a file in C from 26.1, and one word from the manual. You do not write whole programs. Each file is nearly ready, and you complete it. There are four steps, all on
 > the same network, and the page checks each one. The project is optional.
 >
 > The page remembers your step and what you wrote. The network itself lives in this tab only. When you come back later, the page builds it again as it is
@@ -56,7 +56,7 @@ Picture: yes. It has the question mark, and no name and no address for it.
 > | `ip->protocol` | The number of the protocol: 6 is TCP, and 17 is UDP |
 > | `udp->source` | The port that the packet comes from |
 > | `udp->dest` | The port that the packet is sent to, *destination* |
-> | `bpf_ntohs(…)` | Turns the two bytes of a port from the order of the network into the order of this computer. It is the way back from `htons` in 26.1 |
+> | `bpf_ntohs` | Turns the two bytes of a port round, as `htons` in 26.1 does |
 >
 > The arrow means: this part of the header. A TCP header has its two ports at the same place as a UDP header, so *udp* is right for both.
 
@@ -85,6 +85,8 @@ A closed part, "What is bpf-cc?":
 > ```text
 > clang -target bpf -O2 -g -c count.c -o count.o
 > ```
+>
+> It also needs `packet.h` beside the file, and the package libbpf-dev. On Debian and Ubuntu on a 64-bit PC, add `-I/usr/include/x86_64-linux-gnu`.
 >
 > The first line of the file reads `packet.h`, which has the names of the kernel, such as `XDP_PASS`.
 
@@ -119,15 +121,15 @@ Hints after a wrong Check:
 | `device-still-sends` fails | What nobody asked for does not come any more, and at first it did. Choose **Reset network**. |
 | One of the other four that were right fails | Some visitors get no answer any more. In this step, no packet is dropped: the program ends with `XDP_PASS` for each one. If you changed something else, choose **Reset network**. |
 | `count-compiles` fails | The compiler does not take the file. On the server, compile it and read what it says. After the name of the file stands the number of the line: `bpf-cc -o /srv/count.o /srv/count.c` |
-| `count-is-taken` fails | The file compiles, but the verifier refuses the program. On the server, attach it and read the last lines. |
+| `count-is-taken` fails | The file compiles, but the verifier refuses the program. On the server, attach it and read the end of the list that it prints. |
 | `a-program-is-at-eth0` fails | No XDP program is at eth0 of the server. Compile the file, and attach it: `ip link set dev eth0 xdp obj /srv/count.o sec xdp` |
-| `count-is-loaded` fails | The program at eth0 is not the one that your file makes. Compile the file again. Then take the old program away, and attach the new one: `ip link set dev eth0 xdp off` |
+| `count-is-loaded` fails | The program at eth0 is not the one that your file makes. Compile the file again. Then take the old program away, and attach the new one. If you loaded it with *xdpgeneric*, use that word here too: `ip link set dev eth0 xdp off` |
 | `has-the-map-ports` fails | The program at eth0 has no map with the name *ports*. Leave the first part of the file as it was. |
 | `counts-in-one-entry` passes | Everything is in the entry 0. The program puts nothing into the variable *port* yet. |
 | `counts-back-to-front` passes | Each packet is in an entry of its port, but the two bytes of the number are in the wrong order. The table has the function that turns them. |
 | `counts-the-senders-port` passes | The map counts by the port that a packet comes from. Every new question of a visitor comes from another port, so the map gets longer and longer. Use the other port. |
 | `counts-udp-by-port` passes | UDP packets are in the right entries, but TCP packets are not. The page comes over TCP. Leave the line with `IPPROTO_TCP` as it was. |
-| Any other result | Check sent six packets to UDP port 2000, and the entry 2000 did not grow by six. The variable *port* needs the port that the packet is sent to. |
+| Any other result | Check sent six packets to UDP port 2000, and the entry 2000 did not grow by six. The variable *port* needs the port that the packet is sent to, in the order of this computer. For the two bytes of a port, the function is `bpf_ntohs`. |
 
 The question:
 
@@ -139,7 +141,7 @@ The question:
 
 | Answer | Reply |
 |---|---|
-| 161, also as *port 161* or *udp 161* | Right. It gets four packets a second, more than the time and the page together, and no program listens there. |
+| 161, also as *port 161* or *udp 161* | Right. It gets about four packets a second, and no program listens there. |
 | 123 | Not this one. A program of the server listens at UDP port 123: it tells the time. `ss -lun` shows it. |
 | 80 | Not this one. The web server listens at TCP port 80: visitors ask it for the page. `ss -ltn` shows it. |
 | 162, 2000, 2001, 5000 | Not this one. Check sent a few packets there, to test your program. The port that you look for gets new packets all the time. |
@@ -151,8 +153,8 @@ Answer, after three wrong tries: "Port 161. Its number grows by about four each 
 
 Passed:
 
-> **Step 1 is done.** UDP port 161 belongs to SNMP, with which a program asks machines how they are. Some old device in the town takes your server for its own, and never stops asking. It means no harm, but the server
-> answers each packet with *port unreachable* (12.3), and that is work for nothing.
+> **Step 1 is done.** UDP port 161 belongs to SNMP, with which a program asks machines how they are. Some old device in the town thinks that it has to watch your server, and never stops asking. It means no harm, but the server
+> answers each packet with *port unreachable* (12.2), and that is work for nothing.
 
 Answer (shown after three wrong Checks):
 
@@ -190,18 +192,18 @@ The field: `/srv/drop.c` on server.
 > bpf-cc -o /srv/drop.o /srv/drop.c
 > ```
 >
-> The verifier looks at every program before the kernel takes it (30.1). When it refuses yours, it prints a long list, and the reason stands in the last lines.
+> The verifier looks at every program before the kernel takes it (30.1). When it refuses yours, it prints a long list, and the reason stands near its end.
 >
 > **Done when:** no packet for the port that you found gets past your program, packets for all other ports go on, and every visitor gets an answer.
 
 A closed part, "When the verifier says no":
 
-> This is the end of such a list. Here the program wanted to read `udp->len`:
+> This stands near the end of such a list. Here the program wanted to read `udp->len`:
 >
 > ```text
 > ; if (udp->len == 0)
-> 31: (79) r0 = *(u64 *)(r10 -48)
-> 32: (69) r0 = *(u16 *)(r0 +4)
+> 31: …
+> 32: …
 > invalid access to packet, off=38 size=2, R0(id=0,off=38,r=34)
 > R0 offset is outside of the packet
 > ```
@@ -213,6 +215,7 @@ A closed part, "When the verifier says no":
 > | *invalid access to packet* | The program reads bytes that the packet perhaps does not have |
 > | *off=38 size=2* | It wants to read two bytes, and the first one is number 38. The verifier begins to count at 0 |
 > | *r=34* | So far, the program has made sure of 34 bytes only: the Ethernet header has 14, and the IPv4 header 20 |
+> | the lines after that | They say once more that the program was not loaded |
 > | *Permission denied*, near the beginning | The verifier did not take the program |
 >
 > A packet can be short. So a program first compares the place that it wants to read with the end of the packet, and lets a packet go on that is too short.
@@ -238,26 +241,26 @@ Closed hints:
 |---|---|
 | The first six of step 1 (`visitors-ask` to `device-still-sends`) | pass |
 | `listen-at-the-door` | pass always: tcpdump writes down what it sees for some seconds |
-| `no-packet-for-161` | pass: tcpdump saw no packet for UDP port 161 |
-| `the-kernel-refuses-none`, `a-program-is-at-eth0`, `drop-compiles`, `drop-is-taken`, `drop-is-loaded` | not needed to pass; they only choose a hint |
+| `no-packet-for-161`, `the-kernel-refuses-none` | pass: tcpdump saw no packet for UDP port 161, and in the same time the kernel had no UDP packet to refuse. The second one also holds when tcpdump starts slowly |
+| `a-program-is-at-eth0`, `drop-compiles`, `drop-is-taken`, `drop-is-loaded` | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check:
 
 | Result | Hint |
 |---|---|
 | `device-still-sends` fails | As in step 1 |
-| `drop-is-loaded` passes, and the time and the page fail | No visitor gets an answer any more. Do you drop by the address of the sender? The router gives the same address to all packets from the town. |
-| `drop-is-loaded` passes, `visitors-get-the-time` fails | Nobody gets the time any more. The time comes over UDP too, at port 123. Your program should drop only packets for port 161. |
-| `drop-is-loaded` passes, `visitors-get-the-page` fails | Nobody gets the page any more. Your program should drop only packets for port 161. |
+| `drop-is-loaded` passes, and the time and the page fail | No visitor gets an answer any more. Do you drop every packet, or by the address of the sender? The router gives the same address to all packets from the town. |
+| `drop-is-loaded` passes, `visitors-get-the-time` fails | Not every visitor gets the time. It comes over UDP too, at port 123, and a question can have any length. Look only at the protocol, and at the port that a packet is sent to. |
+| `drop-is-loaded` passes, `visitors-get-the-page` fails | Not every visitor gets the page. Your program should drop only UDP packets for port 161. |
 | `drop-is-loaded` passes, `other-ports-go-on` fails | The visitors get their answers. But the program also drops packets for other ports, where nobody listens yet. Check tried ports 162 and 5000. Drop only what is for port 161. |
 | `drop-is-loaded` passes, `a-senders-port-does-not-count` fails | One visitor got no answer: its own port was 161. A sender can have any port. Look only at the port that the packet is sent to. |
 | One of these four fails, and `drop-is-loaded` too | Some visitors get no answer any more, and the program at eth0 is not the one that your file makes. Take it away, or choose **Reset network**. |
 | `drop-compiles` fails | As `count-compiles`, with `drop` |
-| `drop-is-taken` fails | The file compiles, but the verifier refuses the program. Attach it, and read the last lines. The list above, "When the verifier says no", explains them. |
-| `a-program-is-at-eth0` fails and `the-kernel-refuses-none` passes | No packet for port 161 reaches a program of the server, but tcpdump still sees them. So something drops them later than XDP does. Attach your program at eth0. |
+| `drop-is-taken` fails | The file compiles, but the verifier refuses the program. Attach it, and read the end of the list that it prints. The part above, "When the verifier says no", explains them. |
+| `a-program-is-at-eth0` fails and `the-kernel-refuses-none` passes | The server does not refuse packets for port 161 any more, but tcpdump still sees them. So something drops them later than XDP does. Attach your program at eth0. |
 | `a-program-is-at-eth0` fails | No XDP program is at eth0 of the server. Attach yours: `ip link set dev eth0 xdp obj /srv/drop.o sec xdp` |
 | `drop-is-loaded` fails | As `count-is-loaded`, with `drop` |
-| Any other result | Your program is attached, but packets for port 161 still go on. Compare the number in the program with the one in the packet. Which of them has its bytes in the order of the network? |
+| Any other result | Your program is attached, but packets for port 161 still go on. Is your condition in the file? If it is: a number in your program has its bytes in the order of this computer, and the port in the packet has them in the order of the network. |
 
 Passed:
 
@@ -300,7 +303,7 @@ When the step begins, the device also sends to UDP port 69. Program and rule sta
 
 Picture: that of step 1.
 
-> A few minutes ago, packets for another port began to come. Nobody listens there either. You could write its number into the program too. But then you change the program each time, and while you take the old one away, everything gets in.
+> A few minutes ago, packets for another port began to come. Nobody listens there either. You could write its number into the program too. But then you change, compile and attach the program again for each new port.
 >
 > In 31.2 a program asked a map for each packet. The program below does this with ports: it looks for the port in the map *closed*. After that, `n` is the place of the number that belongs to this port. When the port is not in the map, `n` is `NULL`, which means no place at all.
 >
@@ -326,9 +329,10 @@ A closed part, "When the verifier says no":
 
 > ```text
 > R0 invalid mem access 'map_value_or_null'
+> R0 invalid mem access 'scalar'
 > ```
 >
-> The program uses a place that it got from a map, and this place can be `NULL`. The verifier takes the program when it asks first whether there is a place.
+> The first one: the program uses a place that it got from a map, and this place can be `NULL`. The verifier takes the program when it asks first whether there is a place. The second one: here, the program has no place at all. Does it use `n` just where `n` is `NULL`?
 
 Tabs: as in step 1. Chips: `bpf-cc -o /srv/list.o /srv/list.c`, `ip link set dev eth0 xdp off`, `bpftool map dump name closed`, `ip link show dev eth0`, `sh /srv/visit.sh`.
 
@@ -336,13 +340,13 @@ Closed hints:
 
 > **Hint 1.** In `count.c` of step 1, the program looks into a map too. What does it ask before it adds 1? A star before `n` means: the number at this place.
 >
-> **Hint 2.** For the new port you have two tools: your program *count* from step 1, and tcpdump, which shows the port that a packet is sent to after the last dot of the second address.
->
-> **Hint 3.** While *drop* is attached, tcpdump sees only what goes on. This shows the UDP packets that do not ask for the time:
+> **Hint 2.** tcpdump sees what your program lets go on. This shows the UDP packets that do not ask for the time:
 >
 > ```sh
 > tcpdump -n -c 4 udp and not port 123
 > ```
+>
+> The port that a packet is sent to stands after the last dot of the second address. What comes after it is tcpdump's attempt to read the text, and you do not need it.
 >
 > **Outline**
 >
@@ -355,18 +359,18 @@ Closed hints:
 |---|---|
 | The first six of step 1, and `listen-at-the-door` | pass |
 | `has-the-map-closed` | pass: the program at eth0 has a map *closed*, with a key and a value of four bytes |
-| `no-packet-for-161`, `no-packet-for-69` | pass |
+| `no-packet-for-161`, `no-packet-for-69`, `the-kernel-refuses-none` | pass |
 | `close-another-port`, `another-port-is-closed`, `open-it-again`, `it-is-open-again` | pass: port 200 goes into the map and gets no answer, and comes out of it and gets one |
 | `counts-what-it-drops` | pass: the numbers of both ports grow |
-| `the-kernel-refuses-none`, `a-program-is-at-eth0`, `port-161-is-in-the-map`, `port-69-is-in-the-map`, `a-needed-port-is-in-the-map`, `list-compiles`, `list-is-taken`, `list-is-loaded` | not needed to pass; they only choose a hint |
+| `a-program-is-at-eth0`, `port-161-is-in-the-map`, `port-69-is-in-the-map`, `a-strange-port-is-in-the-map`, `list-compiles`, `list-is-taken`, `list-is-loaded` | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check:
 
 | Result | Hint |
 |---|---|
 | `device-still-sends` fails | As in step 1 |
-| `a-needed-port-is-in-the-map` passes | The map has port 123 or port 80, and visitors need them. Take it out, such as port 123: `bpftool map delete name closed key 123 0 0 0` |
-| `list-is-loaded` passes, and one of the four for visitors fails | The program drops packets for ports that are not in the map. It should drop a packet only when `n` is a place. An exclamation mark turns a condition round: `!n` is true when there is no place. |
+| One of the four for visitors fails, and `a-strange-port-is-in-the-map` passes | The map has a port that does not belong there. Take out every entry except those of the two ports that nobody asked for. This takes out port 7: `bpftool map delete name closed key 7 0 0 0` |
+| `list-is-loaded` passes, and one of the four for visitors fails | The program drops packets for ports that are not in the map. It should drop a packet only when `n` is a place. Without `{` and `}`, only the first line after the `if` belongs to it. An exclamation mark turns a condition round: `!n` is true when there is no place. |
 | One of the four fails, and `list-is-loaded` too | As in step 2 |
 | `list-compiles` fails | As `count-compiles`, with `list` |
 | `list-is-taken` fails | As in step 2, with the closed part of this step |
@@ -374,9 +378,9 @@ Hints after a wrong Check:
 | `list-is-loaded` fails | As `count-is-loaded`, with `list`, and: Its map begins empty, so write the ports into it again. |
 | `has-the-map-closed` fails | The program at eth0 has no map with the name *closed*, or its parts have another size. Leave the first part of the file as it was. |
 | `another-port-is-closed` fails | Check wrote port 200 into your map, and packets for it still went on. The program looks into the map, but does not drop yet when it finds the port. |
-| `port-161-is-in-the-map` fails | Your program works. But port 161 is not in the map, so its packets go on. |
-| `port-69-is-in-the-map` fails, first or second wrong Check | Your program works, and port 161 is closed. The other port is not in the map yet. See which packets still come: `tcpdump -n -c 4 udp and not port 123` |
-| `port-69-is-in-the-map` fails, later wrong Checks | Your program works, and port 161 is closed. The other one is port 69. |
+| `port-161-is-in-the-map` fails | Your program drops what is in its map. But port 161 is not in the map, so its packets go on. |
+| `port-69-is-in-the-map` fails, first or second wrong Check | Port 161 is closed now. The other port is not in the map yet. See which packets still come: `tcpdump -n -c 4 udp and not port 123` |
+| `port-69-is-in-the-map` fails, later wrong Checks | Port 161 is closed now. The other one is port 69. |
 | `counts-what-it-drops` fails | Both ports are closed, but their numbers in the map do not grow. Add 1 to the number at the place `n` before you drop the packet. |
 | Any other result | Something else changed. Choose **Reset network**, and do this step again. |
 
@@ -384,7 +388,7 @@ Passed:
 
 > **Step 3 is done.** Port 69 belongs to TFTP, with which simple devices get a file when they start. The device wants one, and your server has none.
 >
-> Now the program is the tool, and the map is the rule. The next time, one command is enough, and no packet gets in while you change the rule.
+> Now the program is the tool, and the map is the rule. The next time, one command is enough, and the program stays where it is.
 
 Answer:
 
@@ -406,6 +410,8 @@ Answer:
 > bpftool map update name closed key 161 0 0 0 value 0 0 0 0
 > bpftool map update name closed key 69 0 0 0 value 0 0 0 0
 > ```
+
+Why this is not lesson 31.2 again: there the program is ready, and the map has addresses. Here the learner writes what happens after the look into the map, finds the port, and meets the verifier's second rule.
 
 ---
 
@@ -439,7 +445,7 @@ Tabs: as in step 1. Chips: `bpftool map dump name closed`, `sh /srv/rules.sh`, `
 
 Closed hints:
 
-> **Hint 1.** In the manual, search for `update`. The command has a part at its end that you do not have to write, so it stands in brackets.
+> **Hint 1.** In the manual, search for `update`. What stands in brackets you do not have to write. Look at the last one.
 >
 > **Hint 2.** The manual has three words for this part. One of them is what bpftool does when you write none. What do the other two do when the entry is there, and what when it is not?
 >
@@ -457,7 +463,7 @@ Closed hints:
 | Those of step 3, without the four with port 200 and `counts-what-it-drops` | pass |
 | `script-keeps-the-numbers` | pass: the number of port 161 is made very large, the script runs once, and it is still large |
 | `script-adds-what-is-missing` | pass: both ports are taken out, the script runs once, and both are there. The old numbers come back after it |
-| `script-says-an-error`, `a-program-is-at-eth0`, `port-161-is-in-the-map`, `port-69-is-in-the-map`, `a-needed-port-is-in-the-map` | not needed to pass; they only choose a hint |
+| `script-says-an-error`, `a-program-is-at-eth0`, `port-161-is-in-the-map`, `port-69-is-in-the-map`, `a-strange-port-is-in-the-map` | not needed to pass; they only choose a hint |
 
 Hints after a wrong Check:
 
@@ -465,7 +471,7 @@ Hints after a wrong Check:
 |---|---|
 | `device-still-sends` fails | As in step 1 |
 | `has-the-map-closed` fails | The program *list* is not at eth0 any more, or its map has changed. Choose **Reset network**, and change only the file. |
-| `a-needed-port-is-in-the-map` passes | As in step 3 |
+| One of the four for visitors fails, and `a-strange-port-is-in-the-map` passes | As in step 3, with: Is it in the file too? Then take it out there first. |
 | One of the four for visitors fails | Some visitors get no answer any more, and at the start of this step all did. Choose **Reset network**, and change only the file. |
 | `script-adds-what-is-missing` fails, `script-says-an-error` passes | bpftool does not take the command in the file. Run it, and read what it says. The new word comes last, after the four numbers of the value: `sh /srv/rules.sh` |
 | `script-adds-what-is-missing` fails | Check took both ports out of the map and ran the file. After that, one of them was still missing. The file has to write an entry when there is none. |
@@ -502,6 +508,10 @@ Done: "**Project done.** You counted what came in, and found out what nobody ask
 7. **The device is harmless.** It sends four short packets a second to each port. It is not on the page, and no tab leads to it. The page says nothing about how to send unwanted traffic, and step 2 says what such a defence cannot do.
 8. **`bpf-cc` puts every variable on the stack,** so the list of the verifier is longer than with clang. The page shows its end only, and says that the lines with a number are not needed.
 9. **The clock is a program of its own** (`clock.c`, 13 KB). With socat, which starts a process for each question, about one of 50 answers was lost when five visitors asked at once, and here a learner counts them.
+10. **`*n += 1`, and not `__sync_fetch_and_add`.** The first can lose a count when several processors run the program at the same time. The guest has one, and the short form is easier to read. Check takes both.
+11. **All four files are on the server from the start,** because the fields of the page need it. A learner who looks into `/srv/rules.sh` or `/srv/list.c` during step 1 finds the ports, and the line that is missing.
+    The page shows each field only when the learner has come to its step.
+12. **The example of the verifier's list leaves the instructions out.** One of them has the number 69, which is a port that the learner looks for later.
 
 ## Manuals panel for this project
 
@@ -513,3 +523,10 @@ Done: "**Project done.** You counted what came in, and found out what nobody ask
 | `tcpdump` | Shows the packets that XDP lets go on. | `man tcpdump` | [tcpdump(8)](https://manpages.debian.org/bookworm/tcpdump/tcpdump.8.en.html) |
 
 The course has all these pages already. No note names a port, or the word that step 4 looks for.
+
+## In the guest
+
+The page puts two files into the running machine: `site/bpf-tools/` of chapters 30 and 31, for bpftool, and `site/bpf-cc/` (25 KB) with the compiler and the clock. Both are built in a container
+(`spike/v86/guest/build-bpf-cc.sh`), and `tests/site_test.py` compares the archive with the sources. The machine stays as it is, and no other page loads the second file.
+
+`bpf-cc` reads whole numbers, pointers, arrays, structs, unions, bit fields, `if`, loops, maps with `__uint` and `__type`, and seven of the kernel’s helpers. It has the names of the kernel's headers in itself, and passes over an `#include` with `<` and `>`. It does not know `switch`, functions of the learner's own, or global variables, and its message says so.

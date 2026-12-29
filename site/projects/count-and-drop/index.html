@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Project: count unwanted traffic, then drop it · Part 7 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=9c86c06f8a9b">
+<link rel="stylesheet" href="../../shell/app-status.css?v=9c86c06f8a9b">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=9c86c06f8a9b">
+<link rel="stylesheet" href="../../network-lab.css?v=9c86c06f8a9b">
+<script src="../../theme.js?v=9c86c06f8a9b"></script>
+<script src="../../lessons/machine/libv86.js?v=9c86c06f8a9b"></script>
+<script type="module" src="project-steps.mjs?v=9c86c06f8a9b"></script>
+<script type="module" src="../../app.mjs?v=9c86c06f8a9b"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 7: eBPF and fast paths</span></p>
+<article id="part-project" class="lab-lesson" data-lesson="part-7-project">
+<h1 aria-describedby="lesson-place">Project: count unwanted traffic, then drop it</h1>
+<div class="intro">
+<p>A server tells the time, and it has a page. Its owner sees more packets than the visitors send. In this project you find out what else comes in, with a small program of your own inside the kernel. Then you change the program: it drops what nobody asked for, and every visitor still gets an answer.</p>
+<p>You need what chapters 30 and 31 taught, ports from chapter 12, how to save and compile a file in C from <a href="../../lessons/26-1/">26.1</a>, and one word from the manual. You do not write whole programs. Each file is nearly ready, and you complete it. There are four steps, all on the same network, and the page checks each one. The project is optional.</p>
+<p>The page remembers your step and what you wrote. The network itself lives in this tab only. When you come back later, the page builds it again as it is at the start of your step. Then save your file again.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form">
+<ol class="steps project-steps">
+<li class="step" data-step="1">
+<h2 class="step-title" id="step-1">Count what comes in</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The visitors and something else, both behind one router</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 310" role="img" aria-label="The visitors, and something that nobody knows, both send through the router of the town. On the side of the server, the router has the address 10.7.1.1. The server is at 10.7.1.80. It tells the time at UDP port 123, and has a page at TCP port 80."><line class="net-wire" x1="68" y1="60" x2="186" y2="120"/><line class="net-wire" x1="304" y1="60" x2="186" y2="120"/><line class="net-wire" x1="186" y1="160" x2="186" y2="234"/><rect class="net-box" x="12" y="20" width="112" height="40" rx="8"/><text class="net-name" x="68" y="46" text-anchor="middle">visitors</text><rect class="net-box net-unknown" x="248" y="20" width="112" height="40" rx="8"/><text class="net-name" x="304" y="46" text-anchor="middle">?</text><rect class="net-box" x="130" y="120" width="112" height="40" rx="8"/><text class="net-name" x="186" y="146" text-anchor="middle">router</text><rect class="net-box" x="130" y="234" width="112" height="40" rx="8"/><text class="net-name" x="186" y="260" text-anchor="middle">server</text><text class="net-addr" x="196" y="178" text-anchor="start">10.7.1.1</text><text class="net-addr" x="196" y="226" text-anchor="start">10.7.1.80</text><text class="net-label" x="186" y="296" text-anchor="middle">UDP port 123: the time · TCP port 80: the page</text></svg>
+</figure>
+<p>The server listens at two ports: UDP port 123 for the time, and TCP port 80 for the page. Its visitors live in a town. The router of the town puts its own address into every packet that leaves it, as in <a href="../../lessons/9-1/">9.1</a>. So on the server, all packets have the same sender, 10.7.1.1.</p>
+<p>Something in the town also sends packets that nobody asked for. The sender’s address does not tell you which ones they are. But each packet also says for which port it is.</p>
+<p>The file below is an XDP program. It counts packets in the map <em>ports</em>, and lets all of them go on. One line is missing, so it puts everything into the entry 0. Complete it: the map should have an entry for each port that packets are sent to.</p>
+<div class="table-box"><table><thead><tr><th scope="col">In the program</th><th scope="col">What it is</th></tr></thead><tbody><tr><td nowrap><code>ip-&gt;saddr</code></td><td>The address of the sender</td></tr><tr><td nowrap><code>ip-&gt;protocol</code></td><td>The number of the protocol: 6 is TCP, and 17 is UDP</td></tr><tr><td nowrap><code>udp-&gt;source</code></td><td>The port that the packet comes from</td></tr><tr><td nowrap><code>udp-&gt;dest</code></td><td>The port that the packet is sent to, <em>destination</em></td></tr><tr><td><code>bpf_ntohs</code></td><td>Turns the two bytes of a port round, as <code>htons</code> in <a href="../../lessons/26-1/">26.1</a> does</td></tr></tbody></table></div>
+<p>The arrow means: this part of the header. A TCP header has its two ports at the same place as a UDP header, so <em>udp</em> is right for both.</p>
+<div class="lesson-code" data-file="/srv/count.c" data-host="server">
+<div class="bar"><label for="file-1">/srv/count.c on server</label><button type="button" data-save>Save</button></div>
+<div class="editor"><pre class="numbers" aria-hidden="true"></pre><textarea id="file-1" rows="43" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="file-1-said">
+#include "packet.h"
+
+struct {
+  __uint(type, BPF_MAP_TYPE_HASH);
+  __uint(max_entries, 256);
+  __type(key, __u32);
+  __type(value, __u32);
+} ports SEC(".maps");
+
+SEC("xdp")
+int count(struct xdp_md *packet)
+{
+  void *start =
+    (void *)(long)packet-&gt;data;
+  void *end =
+    (void *)(long)packet-&gt;data_end;
+  struct ethhdr *eth = start;
+  struct iphdr *ip =
+    (void *)(eth + 1);
+  struct udphdr *udp =
+    (void *)(ip + 1);
+  __u32 port = 0, one = 1, *n;
+
+  if ((void *)(udp + 1) &gt; end)
+    return XDP_PASS;
+  if (eth-&gt;h_proto !=
+      bpf_htons(ETH_P_IP))
+    return XDP_PASS;
+  if (ip-&gt;protocol != IPPROTO_UDP
+   &amp;&amp; ip-&gt;protocol != IPPROTO_TCP)
+    return XDP_PASS;
+
+  /* Your line: port = ... */
+
+  n = bpf_map_lookup_elem(
+        &amp;ports, &amp;port);
+  if (n)
+    *n += 1;
+  else
+    bpf_map_update_elem(&amp;ports,
+      &amp;port, &amp;one, BPF_ANY);
+  return XDP_PASS;
+}
+</textarea></div>
+<p class="term-wait" id="file-1-said" role="status" data-said></p>
+</div>
+<p>Choose <strong>Save</strong>, and compile the file on the server:</p>
+<pre class="code-block code-form">bpf-cc -o /srv/count.o /srv/count.c</pre>
+<p>Then attach the program at <code>eth0</code> for the hook XDP, as in <a href="../../lessons/31-1/">lesson 31.1</a>. Wait a few seconds, and look at the map <em>ports</em>.</p>
+<p>On visitors, this file asks five times for the time and five times for the page:</p>
+<pre class="code-block">sh /srv/visit.sh</pre>
+<p><strong>Done when:</strong> the map has an entry for each port that packets are sent to, every visitor still gets an answer, and you have found the port that nobody asked for.</p>
+<details class="step-more"><summary>What is bpf-cc?</summary><p>bpf-cc is a small compiler of this course. It knows only as much of C as short programs for packets need. On your own computer you use clang for the same file:</p><pre class="code-block code-form">clang -target bpf -O2 -g -c count.c -o count.o</pre><p>It also needs <em>packet.h</em> beside the file, and the package libbpf-dev. On Debian and Ubuntu on a 64-bit PC, add this:</p><pre class="code-block code-form">-I/usr/include/x86_64-linux-gnu</pre><p>The first line of the file reads <em>packet.h</em>, which has the names of the kernel, such as <code>XDP_PASS</code>.</p></details><details class="step-more"><summary>Hint 1</summary><p>The map shows only the entry 0? Then the file is not complete, not saved, not compiled, or the old program is still attached. An interface has room for one XDP program, so take the old one away first (<a href="../../lessons/31-1/">lesson 31.1</a>).</p></details><details class="step-more"><summary>Hint 2</summary><p>A packet has two ports. Which one tells you what the packet is for: the port that it comes from, or the port that it is sent to?</p></details><details class="step-more"><summary>Hint 3</summary><p>For the question: this shows the UDP ports at which programs listen (<a href="../../lessons/12-2/">lesson 12.2</a>).</p><pre class="code-block">ss -lun</pre><p>And this shows the TCP ports:</p><pre class="code-block">ss -ltn</pre></details><details class="step-more"><summary>Show an outline</summary><ol><li>In the file, put the right port into the variable <em>port</em>, in the order of this computer. The line ends with a semicolon.</li><li>Save, compile, and attach the program.</li><li>Wait some seconds, and look at the map. Each <em>key</em> is a port, and its <em>value</em> is the number of packets.</li><li>Compare the ports with those at which the server listens.</li></ol></details>
+<section class="project-question" data-question aria-labelledby="question-1">
+<h3 id="question-1">Which port gets packets that nobody asked for?</h3>
+<p>Packets for it come all the time, and no program of the server listens there. When you have used Check, the map also has the ports 162, 2000, 2001 and 5000: Check sent a few packets there.</p>
+<form class="term-form"><label for="answer-1">The number of the port</label><input id="answer-1" class="term-input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit">Check the number</button></form>
+<div class="lesson-feedback feedback-text" data-question-feedback role="status" hidden></div>
+</section>
+</div>
+</li>
+<li class="step" data-step="2">
+<h2 class="step-title" id="step-2">Drop what nobody asked for</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">Your program now stands at the door of the server</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 310" role="img" aria-label="The visitors, and something that nobody knows, both send through the router of the town. On the side of the server, the router has the address 10.7.1.1. The server is at 10.7.1.80. It tells the time at UDP port 123, and has a page at TCP port 80."><line class="net-wire" x1="68" y1="60" x2="186" y2="120"/><line class="net-wire" x1="304" y1="60" x2="186" y2="120"/><line class="net-wire" x1="186" y1="160" x2="186" y2="234"/><rect class="net-box" x="12" y="20" width="112" height="40" rx="8"/><text class="net-name" x="68" y="46" text-anchor="middle">visitors</text><rect class="net-box net-unknown" x="248" y="20" width="112" height="40" rx="8"/><text class="net-name" x="304" y="46" text-anchor="middle">?</text><rect class="net-box" x="130" y="120" width="112" height="40" rx="8"/><text class="net-name" x="186" y="146" text-anchor="middle">router</text><rect class="net-box" x="130" y="234" width="112" height="40" rx="8"/><text class="net-name" x="186" y="260" text-anchor="middle">server</text><text class="net-addr" x="196" y="178" text-anchor="start">10.7.1.1</text><text class="net-addr" x="196" y="226" text-anchor="start">10.7.1.80</text><text class="net-label" x="186" y="296" text-anchor="middle">UDP port 123: the time · TCP port 80: the page</text></svg>
+</figure>
+<p>Now drop these packets, and only these. The program below lets everything go on. Write what is missing: which packets are dropped?</p>
+<p>The owner will start more programs on this server later. So packets for all other ports have to go on, also for ports where nobody listens yet.</p>
+<div class="lesson-code" data-file="/srv/drop.c" data-host="server">
+<div class="bar"><label for="file-2">/srv/drop.c on server</label><button type="button" data-save>Save</button></div>
+<div class="editor"><pre class="numbers" aria-hidden="true"></pre><textarea id="file-2" rows="26" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="file-2-said">
+#include "packet.h"
+
+SEC("xdp")
+int drop(struct xdp_md *packet)
+{
+  void *start =
+    (void *)(long)packet-&gt;data;
+  void *end =
+    (void *)(long)packet-&gt;data_end;
+  struct ethhdr *eth = start;
+  struct iphdr *ip =
+    (void *)(eth + 1);
+  struct udphdr *udp =
+    (void *)(ip + 1);
+
+  if ((void *)(ip + 1) &gt; end)
+    return XDP_PASS;
+  if (eth-&gt;h_proto !=
+      bpf_htons(ETH_P_IP))
+    return XDP_PASS;
+
+  /* Your lines: which packets
+     are dropped? */
+
+  return XDP_PASS;
+}
+</textarea></div>
+<p class="term-wait" id="file-2-said" role="status" data-said></p>
+</div>
+<p>Save, compile, and attach the program in the place of <em>count</em>:</p>
+<pre class="code-block code-form">bpf-cc -o /srv/drop.o /srv/drop.c</pre>
+<p>The verifier looks at every program before the kernel takes it (<a href="../../lessons/30-1/">30.1</a>). When it refuses yours, it prints a long list, and the reason stands near its end.</p>
+<p><strong>Done when:</strong> no packet for the port that you found gets past your program, packets for all other ports go on, and every visitor gets an answer.</p>
+<details class="step-more"><summary>When the verifier says no</summary><p>This stands near the end of such a list. Here the program wanted to read <code>udp-&gt;len</code>:</p><pre class="code-block code-form">; if (udp-&gt;len == 0)
+31: …
+32: …
+invalid access to packet, off=38 size=2, R0(id=0,off=38,r=34)
+R0 offset is outside of the packet</pre><div class="table-box"><table><thead><tr><th scope="col">In the list</th><th scope="col">What it means</th></tr></thead><tbody><tr><td>the line after <strong>;</strong></td><td>The line of your program that the verifier was at</td></tr><tr><td>the lines with a number</td><td>What the compiler made of it. You do not need them</td></tr><tr><td><em>invalid access to packet</em></td><td>The program reads bytes that the packet perhaps does not have</td></tr><tr><td><em>off=38 size=2</em></td><td>It wants to read two bytes, and the first one is number 38. The verifier begins to count at 0</td></tr><tr><td><em>r=34</em></td><td>So far, the program has made sure of 34 bytes only: the Ethernet header has 14, and the IPv4 header 20</td></tr><tr><td>the lines after that</td><td>They say once more that the program was not loaded</td></tr><tr><td><em>Permission denied</em>, near the beginning</td><td>The verifier did not take the program</td></tr></tbody></table></div><p>A packet can be short. So a program first compares the place that it wants to read with the end of the packet, and lets a packet go on that is too short.</p></details><details class="step-more"><summary>Hint 1</summary><p>Two things are true for these packets, and not for others: the protocol, and the port that they are sent to. In C, <code>&amp;&amp;</code> between two conditions means that both have to be true.</p></details><details class="step-more"><summary>Hint 2</summary><p>The port in a packet has its bytes in the order of the network, and a number in your program does not. The function <code>bpf_htons</code> puts a number into the order of the network.</p></details><details class="step-more"><summary>Hint 3</summary><p>The verifier says <em>invalid access to packet</em>? Compare the first <code>if</code> of this file with the first <code>if</code> of <em>count.c</em> in step 1. How far does each of them look?</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Write an <code>if</code>: when the protocol is <code>IPPROTO_UDP</code> and the port is the one that you found, the program gives back <code>XDP_DROP</code>.</li><li>Before that, the program has to make sure that the packet has a whole UDP header.</li><li>Save and compile. Take <em>count</em> away, and attach the new program.</li><li>On visitors, look whether everybody gets an answer.</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="3">
+<h2 class="step-title" id="step-3">Change the rule while the program runs</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The rule of the program is now in a map</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 310" role="img" aria-label="The visitors, and something that nobody knows, both send through the router of the town. On the side of the server, the router has the address 10.7.1.1. The server is at 10.7.1.80. It tells the time at UDP port 123, and has a page at TCP port 80."><line class="net-wire" x1="68" y1="60" x2="186" y2="120"/><line class="net-wire" x1="304" y1="60" x2="186" y2="120"/><line class="net-wire" x1="186" y1="160" x2="186" y2="234"/><rect class="net-box" x="12" y="20" width="112" height="40" rx="8"/><text class="net-name" x="68" y="46" text-anchor="middle">visitors</text><rect class="net-box net-unknown" x="248" y="20" width="112" height="40" rx="8"/><text class="net-name" x="304" y="46" text-anchor="middle">?</text><rect class="net-box" x="130" y="120" width="112" height="40" rx="8"/><text class="net-name" x="186" y="146" text-anchor="middle">router</text><rect class="net-box" x="130" y="234" width="112" height="40" rx="8"/><text class="net-name" x="186" y="260" text-anchor="middle">server</text><text class="net-addr" x="196" y="178" text-anchor="start">10.7.1.1</text><text class="net-addr" x="196" y="226" text-anchor="start">10.7.1.80</text><text class="net-label" x="186" y="296" text-anchor="middle">UDP port 123: the time · TCP port 80: the page</text></svg>
+</figure>
+<p>A few minutes ago, packets for another port began to come. Nobody listens there either. You could write its number into the program too. But then you change, compile and attach the program again for each new port.</p>
+<p>In <a href="../../lessons/31-2/">31.2</a> a program asked a map for each packet. The program below does this with ports: it looks for the port in the map <em>closed</em>. After that, <code>n</code> is the place of the number that belongs to this port. When the port is not in the map, <code>n</code> is <code>NULL</code>, which means no place at all.</p>
+<p>Write what follows. When the port is in the map, count the packet there, and drop it. All other packets go on.</p>
+<div class="lesson-code" data-file="/srv/list.c" data-host="server">
+<div class="bar"><label for="file-3">/srv/list.c on server</label><button type="button" data-save>Save</button></div>
+<div class="editor"><pre class="numbers" aria-hidden="true"></pre><textarea id="file-3" rows="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="file-3-said">
+#include "packet.h"
+
+struct {
+  __uint(type, BPF_MAP_TYPE_HASH);
+  __uint(max_entries, 256);
+  __type(key, __u32);
+  __type(value, __u32);
+} closed SEC(".maps");
+
+SEC("xdp")
+int list(struct xdp_md *packet)
+{
+  void *start =
+    (void *)(long)packet-&gt;data;
+  void *end =
+    (void *)(long)packet-&gt;data_end;
+  struct ethhdr *eth = start;
+  struct iphdr *ip =
+    (void *)(eth + 1);
+  struct udphdr *udp =
+    (void *)(ip + 1);
+  __u32 port, *n;
+
+  if ((void *)(udp + 1) &gt; end)
+    return XDP_PASS;
+  if (eth-&gt;h_proto !=
+      bpf_htons(ETH_P_IP))
+    return XDP_PASS;
+  if (ip-&gt;protocol != IPPROTO_UDP)
+    return XDP_PASS;
+
+  port = bpf_ntohs(udp-&gt;dest);
+  n = bpf_map_lookup_elem(
+        &amp;closed, &amp;port);
+
+  /* Your lines: count the packet
+     and drop it, or not? */
+
+  return XDP_PASS;
+}
+</textarea></div>
+<p class="term-wait" id="file-3-said" role="status" data-said></p>
+</div>
+<pre class="code-block code-form">bpf-cc -o /srv/list.o /srv/list.c</pre>
+<p>Attach this program in the place of <em>drop</em>. Find the new port. Then write both ports into the map, while the program runs. Here is port 7:</p>
+<pre class="code-block code-form">bpftool map update name closed key 7 0 0 0 value 0 0 0 0</pre>
+<p>The key has four bytes. For a port below 256, the first one is the port, and the others are 0.</p>
+<p><strong>Done when:</strong> packets for both ports are counted in the map and dropped, a change of the map works at once, and every visitor gets an answer.</p>
+<details class="step-more"><summary>When the verifier says no</summary><pre class="code-block code-form">R0 invalid mem access 'map_value_or_null'
+R0 invalid mem access 'scalar'</pre><p>The first one: the program uses a place that it got from a map, and this place can be <code>NULL</code>. The verifier takes the program when it asks first whether there is a place.</p>
+<p>The second one: here, the program has no place at all. Does it use <code>n</code> just where <code>n</code> is <code>NULL</code>?</p></details><details class="step-more"><summary>Hint 1</summary><p>In <em>count.c</em> of step 1, the program looks into a map too. What does it ask before it adds 1? A star before <code>n</code> means: the number at this place.</p></details><details class="step-more"><summary>Hint 2</summary><p>tcpdump sees what your program lets go on. This shows the UDP packets that do not ask for the time:</p><pre class="code-block code-form">tcpdump -n -c 4 udp and not port 123</pre><p>The port that a packet is sent to stands after the last dot of the second address. What comes after it is tcpdump’s attempt to read the text, and you do not need it.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>Write an <code>if</code>: when <code>n</code> is a place, add 1 to the number there, and give back <code>XDP_DROP</code>. Both lines belong to the <code>if</code>, so they need <code>{</code> and <code>}</code>.</li><li>Save and compile. Take <em>drop</em> away, and attach the new program. Its map is empty, so everything goes on.</li><li>Write the port of step 1 into the map. Find the other port, and write it into the map too.</li><li>Look at the map two times. Do both numbers grow?</li></ol></details>
+</div>
+</li>
+<li class="step" data-step="4">
+<h2 class="step-title" id="step-4">Keep the numbers</h2>
+<div class="step-body">
+<figure class="net-figure">
+<figcaption class="net-caption">The server now writes the rule again and again</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 310" role="img" aria-label="The visitors, and something that nobody knows, both send through the router of the town. On the side of the server, the router has the address 10.7.1.1. The server is at 10.7.1.80. It tells the time at UDP port 123, and has a page at TCP port 80."><line class="net-wire" x1="68" y1="60" x2="186" y2="120"/><line class="net-wire" x1="304" y1="60" x2="186" y2="120"/><line class="net-wire" x1="186" y1="160" x2="186" y2="234"/><rect class="net-box" x="12" y="20" width="112" height="40" rx="8"/><text class="net-name" x="68" y="46" text-anchor="middle">visitors</text><rect class="net-box net-unknown" x="248" y="20" width="112" height="40" rx="8"/><text class="net-name" x="304" y="46" text-anchor="middle">?</text><rect class="net-box" x="130" y="120" width="112" height="40" rx="8"/><text class="net-name" x="186" y="146" text-anchor="middle">router</text><rect class="net-box" x="130" y="234" width="112" height="40" rx="8"/><text class="net-name" x="186" y="260" text-anchor="middle">server</text><text class="net-addr" x="196" y="178" text-anchor="start">10.7.1.1</text><text class="net-addr" x="196" y="226" text-anchor="start">10.7.1.80</text><text class="net-label" x="186" y="296" text-anchor="middle">UDP port 123: the time · TCP port 80: the page</text></svg>
+</figure>
+<p>The owner has written your two commands into the file below, and the server runs it every five seconds. So when somebody adds a port to the file, it is closed a moment later.</p>
+<p>That works. But the owner also wants to know how much was dropped. Look at the map a few times:</p>
+<pre class="code-block">bpftool map dump name closed</pre>
+<p>The numbers begin again at 0 all the time, because bpftool writes the whole entry, and the number is a part of it. It can also leave an entry alone that is there already. The course has not shown how. The answer is in the manual:</p>
+<pre class="code-block">man bpftool-map</pre>
+<p>Change the file. A <code>\</code> at the end of a line means that the command goes on in the next line, and <code>$port</code> is each port of the list in turn.</p>
+<div class="lesson-code" data-file="/srv/rules.sh" data-host="server" data-then="The server runs it every five seconds.">
+<div class="bar"><label for="file-4">/srv/rules.sh on server</label><button type="button" data-save>Save</button></div>
+<div class="editor"><pre class="numbers" aria-hidden="true"></pre><textarea id="file-4" rows="8" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="file-4-said">
+# Closes each port of the list.
+for port in 161 69
+do
+  bpftool map update \
+    name closed \
+    key $port 0 0 0 \
+    value 0 0 0 0
+done
+</textarea></div>
+<p class="term-wait" id="file-4-said" role="status" data-said></p>
+</div>
+<p><strong>Done when:</strong> the file still closes a port that is not in the map, and the number of a port that is in the map goes on.</p>
+<details class="step-more"><summary>Hint 1</summary><p>In the manual, search for <em>update</em>. What stands in brackets you do not have to write. Look at the last one.</p></details><details class="step-more"><summary>Hint 2</summary><p>The manual has three words for this part. One of them is what bpftool does when you write none. What do the other two do when the entry is there, and what when it is not?</p></details><details class="step-more"><summary>Hint 3</summary><p>The word comes last in the command, after the value.</p></details><details class="step-more"><summary>Show an outline</summary><ol><li>In the manual, find what can stand after the value of <em>bpftool map update</em>.</li><li>Choose the word for: write the entry only when there is none.</li><li>Write it at the end of the command in the file, and save.</li><li>Run the file yourself, and read what bpftool says. Then look at the map a few times.</li></ol></details>
+</div>
+</li>
+</ol>
+<section class="project-bench" data-bench aria-labelledby="bench-title">
+<h3 id="bench-title">The hosts</h3>
+<div class="term" id="term-project" data-terminal="project"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-reset-network>Reset network</button></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Project done.</strong> You counted what came in, and found out what nobody asked for. Your own program drops it at the door, and you change its rule while it runs.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this project again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"bpftool-map.8","note":"Shows and changes a map. The answer of step 4 is in this page."},{"page":"ip-link.8","note":"Attaches an XDP program to an interface, and takes it away."},{"page":"ss.8","note":"Shows at which ports programs listen."},{"page":"tcpdump.8","note":"Shows the packets that XDP lets go on."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software in this project</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p>This page adds bpftool from Debian 12, a small compiler for programs in the kernel, and the clock of the server.</p>
+<p class="source-links"><a href="../../bpf-tools/NOTICE.txt">Notice of bpftool</a> <a href="../../bpf-tools/LICENCES.txt">Its licences</a> <a href="../../bpf-cc/NOTICE.txt">Notice of the compiler and the clock</a> <a href="../../bpf-cc/LICENSE.txt">Their licence (MIT)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

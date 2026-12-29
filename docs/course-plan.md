@@ -751,7 +751,9 @@ stay out, and none of the lessons needs them. Not tried on a real phone yet (iss
 Nothing in the guest makes BPF code. The programs are this course's own (`spike/v86/guest/bpf/`), compiled beforehand with clang. They and `bpftool` are one file of
 0.3 MB, which only these chapters' pages load and put into the running machine (`site/bpf-tools/`, built by `spike/v86/guest/build-bpf-tools.sh`).
 
-Project (optional): **Count unwanted traffic, then drop it.** Planned, as `site/projects/count-and-drop`. It uses what chapters 30 and 31 taught.
+Project (optional): **Count unwanted traffic, then drop it.** **Online**, from [projects/count-and-drop.md](projects/count-and-drop.md). A server gets packets that nobody asked for, from behind the same router as its
+visitors. The learner completes three short programs in C: one counts packets by port, one drops one port with XDP, and one asks a map. The last step is a word of `man bpftool-map`. Its page alone brings `bpf-cc` (`site/bpf-cc/`), a small compiler of the course that
+makes BPF code in the guest.
 
 Practice (optional): **Find the fault, with eBPF.** Planned, as `site/practice/find-the-fault-ebpf`. The same idea, with the course's own BPF programs as the tools.
 
