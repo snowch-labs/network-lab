@@ -25,7 +25,7 @@ services:
     stop: 'kill $(cat /run/program-*.pid); pkill -x photos; pkill -x music; pkill -x films'
     check: '[ "$(ss -Hlnt | grep -cE ":600[123] ")" = 3 ]'
   uploads:
-    description: sends each program four pieces of 1000 bytes at once, and then one every second
+    description: sends each program twelve pieces of 1000 bytes at once, more than there is room for, and then one every two seconds
     start: |-
       ethtool -K eth0 tso off gso off >/dev/null
       for p in 6001 6002 6003; do setsid sh /etc/lab/upload $p >/dev/null 2>&1 </dev/null & echo $! >/run/upload-$p.pid; done
@@ -53,10 +53,11 @@ hosts:
           echo $! >/run/program-$1.pid
       /etc/lab/reader:
         content: |
-          # Reads what comes and counts it in /srv/NAME.txt. With HANG=yes it reads nothing, and ends after 10 seconds,
+          # Reads what comes and writes the number of the last piece into /srv/NAME.txt. It starts no other program for that,
+          # because on a slow phone each start takes long. With HANG=yes it reads nothing, and ends after 10 seconds,
           # so that connections which the studio has given up do not pile up.
           exec >/dev/null; while [ "$HANG" ]; do sleep 10 <&-; exit; done
-          while read -r a n x; do echo "$(date +%T <&-) $a $n" > /srv/$NAME.txt; done
+          while read -r a n x; do echo "$a $n" > /srv/$NAME.txt; done
   r1:
     description: the router between the studio and the cellar
     networks: {house: 10.7.1.1, cellar: 10.7.2.1}
@@ -72,13 +73,13 @@ hosts:
         content: |
           # upload PORT: one connection. When nothing moves for 4 seconds, it is given up, and opened again.
           t=$(printf '%0988d' 0 | tr 0 x)
-          while :; do (i=1000; while [ $i -lt 100000 ]; do printf 'piece %s %s\n' $i $t; i=$((i + 1)); [ $i -lt 1004 ] || sleep 1; done) | socat -u -T 4 - TCP4:10.7.2.80:$1,sndbuf=4096,retry=5; sleep 1; done
+          while :; do (i=1000; while [ $i -lt 100000 ]; do printf 'piece %s %s\n' $i $t; i=$((i + 1)); [ $i -lt 1012 ] || sleep 2; done) | socat -u -T 4 - TCP4:10.7.2.80:$1,sndbuf=4096,retry=5; sleep 1; done
 
 faults:
   films-hangs:
     description: the program films hangs, and reads nothing
     apply:
-      - {host: store, run: "pgrep -xo photos > /run/first-photos; pgrep -xo music > /run/first-music; touch /run/hangs-films; sleep 1; pkill -x films; sleep 4; rm -f /srv/films.txt; sleep 4"}
+      - {host: store, run: "pgrep -xo photos > /run/first-photos; pgrep -xo music > /run/first-music; touch /run/hangs-films; sleep 1; pkill -x films; rm -f /srv/films.txt; for i in $(seq 20); do sleep 1; ss -Htn | grep -q '^ESTAB  *[1-9].*:6003 ' && break; done; true"}
     revert:
       - {host: store, run: "pkill -x films; sleep 1.5"}
 

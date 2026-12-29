@@ -54,8 +54,8 @@ export const sections = {
     on("printer", q("echo yes > /srv/paper.txt"), NONE), wait(9), on("pc", PCAP, /win 0, length 0[^]*win [1-9]\d*, length 0[^]*seq 2921:4381,[^]*Flags \[F/), on("pc", PCAP, PRINTER), on("printer", "wc -c /srv/printed.txt", "60000"),
   ],
   "15.2-fix": [
-    up("window-studio", "films-hangs"), checks(OLD2), on("studio", "tcpdump -n -c 30 tcp", /10\.7\.2\.80\.6003 > 10\.7\.1\.10\.\d+: Flags \[\.\], ack \d+, win 0, length 0/), on("studio", "tcpdump -n -c 30 tcp", /10\.7\.2\.80\.600[12] > [^\n]*win [1-9]/),
-    on("store", "ss -tanp", /ESTAB +[1-9]\d{3} +0 +10\.7\.2\.80:6003 +10\.7\.1\.10:\d+ +users:\(\("films"/), ...everywhere(["studio", "store"], EXAMPLES), checks(OLD2), ...[1, 2, 3, 4, 5].map(() => on("studio", "tcpdump -n -c 30 tcp", /6003 > [^\n]*win 0/)), checks(OLD2),
+    up("window-studio", "films-hangs"), checks(OLD2), on("studio", "tcpdump -n -c 20 tcp", /10\.7\.2\.80\.6003 > 10\.7\.1\.10\.\d+: Flags \[\.\], ack \d+, win 0, length 0/), on("studio", "tcpdump -n -c 20 tcp", /10\.7\.2\.80\.600[12] > [^\n]*win [1-9]/),
+    on("store", "ss -tanp", /ESTAB +[1-9]\d{3} +0 +10\.7\.2\.80:6003 +10\.7\.1\.10:\d+ +users:\(\("films"/), ...everywhere(["studio", "store"], EXAMPLES), checks(OLD2), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(() => on("studio", "tcpdump -n -c 20 tcp", /6003 > [^\n]*win 0/)), checks(OLD2),
     wait(45), on("store", q("ss -Htn | grep -c :6003"), /^[0-2]$/), checks(OLD2),
     on("store", "pkill films", NONE), checks(OK2), on("store", "cat /srv/films.txt", /piece \d+$/),
     ...[1, 2, 3, 4].flatMap(() => [up("window-studio", "films-hangs"), checks(OLD2), on("store", "pkill films", NONE), checks(OK2)]),   // also right after the new start

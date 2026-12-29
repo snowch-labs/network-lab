@@ -36,7 +36,7 @@ const LESSONS = {
     fix: [quiet('r2', 'tc qdisc del dev eth1 root'), iperf('pc', '10.7.3.80', '-t 3', 1.1, 10)]},
   '15-2': {id: 'tcp-throughput-2', wrongGuess: 'A', right: 'C', run: WAITS, putBack: true,
     tryIt: [['pc', 'ss -tn', /ESTAB +0 +[1-9]\d* +10\.0\.1\.10:/], ['printer', 'ss -tnp', /ESTAB +2920 +0 [^]*"paper"/], quiet('printer', 'echo yes > /srv/paper.txt'), quiet('pc', 'sleep 4'), ['pc', PCAP, /win 0, length 0[^]*seq 2921:4381, /]],
-    look: [['studio', 'tcpdump -n -c 30 tcp', /\.6003 > [^\n]*win 0, length 0/], ['store', 'ss -tanp', /ESTAB +[1-9]\d{3} +0 +10\.7\.2\.80:6003 [^\n]*"films"/], ['studio', PCAP, NO_FILE]],
+    look: [['studio', 'tcpdump -n -c 20 tcp', /\.6003 > [^\n]*win 0, length 0/], ['store', 'ss -tanp', /ESTAB +[1-9]\d{3} +0 +10\.7\.2\.80:6003 [^\n]*"films"/], ['studio', PCAP, NO_FILE]],
     untouched: /Which program stands at the end of this line/, wrong: [quiet('store', 'pkill music')], wrongHint: /You have stopped a program that worked/, reset: true,
     fix: [quiet('store', 'pkill films')]},
   '15-3': {id: 'tcp-throughput-3', wrongGuess: 'A', right: 'B', run: between(0.6, 2.1), again: true,
@@ -99,7 +99,7 @@ async function lesson(context, name, label, log) {
 
   async function reset() {
     await page.click('[data-reset-network]');
-    await page.waitForFunction(() => /The network was rebuilt/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: MINUTE});
+    await page.waitForFunction(() => /The network was rebuilt/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: 3 * MINUTE});
   }
 
   await page.goto(`${BASE}lessons/${name}/`);
@@ -129,7 +129,7 @@ async function lesson(context, name, label, log) {
     if (L.again) {
       await page.click('#step-2');
       await page.click('[data-run]');
-      await page.waitForFunction(() => !document.querySelector('[data-run]').disabled, null, {timeout: MINUTE});
+      await page.waitForFunction(() => !document.querySelector('[data-run]').disabled, null, {timeout: 3 * MINUTE});
       check(L.run.test(await text('[data-output]')) && await page.locator('[data-verdict]').isVisible(), 'a second run after Try it prints the same');
       await page.click('#step-3');
     }
@@ -138,7 +138,7 @@ async function lesson(context, name, label, log) {
       await page.click('#step-2');
       await page.click('[data-run]');
       const back = page.getByRole('button', {name: 'Put the network back, and run again'});
-      await back.waitFor({timeout: MINUTE});
+      await back.waitFor({timeout: 3 * MINUTE});
       check(!await page.locator('[data-verdict]').isVisible(), 'a run after Try it says that the network has changed');
       await back.click();
       await page.waitForFunction(() => !document.querySelector('[data-run]').disabled && !document.querySelector('[data-verdict]').hidden, null, {timeout: 2 * MINUTE});

@@ -15,7 +15,7 @@ mountLesson({
   },
   fix: {
     network: ['window-studio', 'the network to fix', 'films-hangs'], hosts: ['studio', 'store'],
-    chips: ['tcpdump -n -c 30 tcp', 'ss -tanp'],
+    chips: ['tcpdump -n -c 20 tcp', 'ss -tanp'],
     checks: ['films-arrive', 'photos-was-left-alone', 'music-was-left-alone'],
     notYet: 'Not fixed yet: one program still gets nothing, or one was stopped that worked.',
     hint(ok, wrong) {
