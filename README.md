@@ -45,7 +45,7 @@ chapters 1 to 10, and the manual reader. The other chapters are planned.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built by
   `manuals/build.sh` and checked by `manuals/check.py`. The site's **Manuals** control, its page
   [`manuals/`](https://snowch-labs.github.io/network-lab/manuals/) and `man PAGE` in a lesson's terminal
-  show each page whole, with its licence; they work offline once opened (`site/manuals.mjs`, `site/sw.js`).
+  show each page whole, with its licence; they work offline once opened (`site/manuals.mjs`), as the whole course does once saved (below).
 - [`site/`](site/): the course site, published byte for byte. It uses the shared app shell
   (`site/shell/`, copied by `shell_import.py`), as C Foundry does.
 - [`scenarios/`](scenarios/): the networks for those lessons, in the shared scenario format
@@ -71,7 +71,16 @@ The site is made the way C Foundry's is:
 - `build.py` checks every input against its pin and copies `site/`, and the manual set to `manuals/`,
   into `.work/web/network-lab/`.
   `course.sha256` lists every file of the site, and `pages.sha256` the digest of the built inventory.
-  After any change of `site/`, run `python3 -B build.py seal` and review the diff.
+  After any change of `site/`, run `python3 -B build.py seal` and review the diff. It also writes
+  `site/course-files.json`; `build.py preflight` refuses a stale one.
+- Offline, the course is a course of small pages that pins no runtime (the shared
+  `docs/offline-update-design.md`, "A course of small pages"). `site/course-files.json` lists every
+  file of the built site, the machine and the manual set included, with its size and SHA-256, and
+  `"runtime": null`. CI checks it with the shared `site/shell/course-files.mjs --no-runtime --check`.
+  Settings saves the whole course with one button (`shell/course-offline.mjs`); without that, the
+  pages and files a visit reads are kept. `site/sw.js` is the shared `shell/course-worker.js`, which
+  reads that copy when the site does not answer. `tests/offline-browser.cjs` saves the course, ends
+  every connection, opens every page, and runs a command in a lesson's hosts.
 - `.github/workflows/pages.yml` runs the checks below on every pull request, and on main deploys the
   built site to GitHub Pages.
   Each `tests/NAME-browser.cjs` runs in a job of its own, side by side with the others.
@@ -86,7 +95,7 @@ build downloads nothing.
 set -eu
 mkdir -p .work
 git clone --no-checkout https://github.com/snowch-labs/course-and-lab-shared.git .work/shared
-git -C .work/shared checkout --detach dd8802bb3b5ed35d2e881672f672af83ff5e6b15
+git -C .work/shared checkout --detach 7d5628ea73d6bf43537918123d883511ecd403a8
 python3 -B build.py preflight
 python3 -B tests/site_test.py
 python3 -B manuals/check.py

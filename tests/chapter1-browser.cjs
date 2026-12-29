@@ -214,7 +214,10 @@ async function trouble(browser, options, log) {
   await page.waitForFunction(() => /1 received/.test(document.querySelector('#term-fix .term-out').textContent), null, {timeout: MINUTE});
   say(/^Fixed\./.test(await page.locator('[data-fix-feedback]').textContent()), 'a command typed during a check does not disturb it');
   await page.close();
-  const broken = await context.newPage();
+  await context.close();
+  // A first visit with no worker yet: the course's worker would answer from the hosts that the
+  // lessons above kept on this device, so this page goes to the site itself.
+  const failing = await browser.newContext({...options, serviceWorkers: 'block'}), broken = await failing.newPage();
   await broken.route('**/lab.bin.gz', route => route.fulfill({status: 404, body: ''}));
   await broken.goto(BASE + 'lessons/1-2/');
   await broken.waitForFunction(() => /Could not start the hosts/.test(document.querySelector('[data-machine-text]').textContent));
@@ -224,7 +227,7 @@ async function trouble(browser, options, log) {
   await broken.click('#step-4');
   await broken.click('[data-check]');
   say(/did not start\. Reload the page/.test(await broken.locator('[data-fix-feedback]').textContent()), 'after a failed download, Run and Check say to reload the page');
-  await context.close();
+  await failing.close();
 }
 
 // Commands print long lines, so a lesson has one column at every width: the output has the

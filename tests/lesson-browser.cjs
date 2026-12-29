@@ -260,7 +260,8 @@ async function manuals(browser, {name, width, theme}) {
   await shot('9-offline');
   await page.click('#app-status-open');
   await page.waitForFunction(pages => document.querySelector('[data-manuals-offline]').textContent.includes(`all ${pages} manual pages are saved`), PAGES);
-  check(/no offline copy of its lessons/.test(await page.locator('#app-status-dialog').textContent()), 'Settings says the manual pages are saved, and the lessons are not');
+  await page.waitForFunction(() => /^There is no connection, so the course cannot be saved now\.$/.test(document.querySelector('#network-lab-offline-status').textContent));
+  check(true, 'Settings says the manual pages are saved, and that the course cannot be saved without a connection');
   await context.setOffline(false);
   check(!errors.length, 'no script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await context.close();
