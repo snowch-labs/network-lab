@@ -1,0 +1,602 @@
+# The project of Part 2, "Connect two branch offices" (docs/projects/branch-offices.md): a shop, and its new depot across the town.
+#
+#   till    10.30.4.10/26 --+                                                    +-- desk   10.30.4.130/25
+#                           +-- eth0 r1 eth2 ---- line ---- eth0 r2 eth1 ---- depot
+#   tablet  10.30.4.20/26 --+   .1  | eth1    .65/30   .66/30     .129/25        +-- stock  10.30.4.254/25
+#                                   |
+#                          203.0.113.2/24 ---- internet 203.0.113.1/24, one host that stands for all of it
+#
+# After up.sh the shop works, and has the internet. Nothing in the depot and on the line has an address: this is the start of step 1.
+# For every later step, begin-N is what changes when the step begins, and done-N is what the learner does in it. So step 3 begins
+# after done-1, begin-2, done-2 and begin-3, in this order: `lab-up branch-offices done-1 begin-2 done-2 begin-3`. A learner who goes
+# on in the page gets only begin-N, on the network as it is.
+version: 1
+name: branch-offices
+title: Connect two branch offices
+description: A shop with a line to the internet, its new depot with a router of its own, and a line between the two routers.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  settings:
+    description: >-
+      IPv4 only. A router sends every ICMP error that is due, also soon after another one, and no message about a shorter way. A program
+      that gets no answer when it opens a connection gives up after three seconds
+    start: |-
+      sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 net.ipv4.icmp_ratelimit=0 net.ipv4.tcp_syn_retries=1
+      for i in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $i; done
+    stop: 'true'
+    check: 'grep -qx 0 /proc/sys/net/ipv4/icmp_ratelimit'
+  bare:
+    description: >-
+      takes the addresses in 10.255.0.0/16 away. The format gives every host an address on each network, and here the learner does
+    start: 'ip addr flush to 10.255.0.0/16'
+    stop: 'true'
+    check: 'test -z "$(ip -o addr show to 10.255.0.0/16)"'
+  page:
+    description: a small web server with the pages of one folder
+    vars:
+      folder: {default: /srv/www}
+      port: {default: "80"}
+    start: 'httpd -h {{folder}} -p {{port}}'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :{{port}}" | grep -q LISTEN'
+  orders-page:
+    description: the page of stock with the orders, at port 8080
+    start: 'httpd -h /srv/orders -p 8080'
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :8080" | grep -q LISTEN'
+  shares-the-shop-line:
+    description: r1 puts its own address into what the shop sends to the internet
+    start: "nft add table ip nat && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }' && nft add rule ip nat postrouting ip saddr 10.30.4.0/26 oifname eth1 masquerade"
+    stop: 'nft delete table ip nat'
+    check: 'nft list table ip nat'
+  only-the-till:
+    description: stock gives the orders, at port 8080, to the till and to nobody else
+    start: "nft add table ip guard && nft add chain ip guard incoming '{ type filter hook input priority 0; policy accept; }' && nft add rule ip guard incoming ip saddr 10.30.4.10 tcp dport 8080 accept && nft add rule ip guard incoming tcp dport 8080 drop"
+    stop: 'nft delete table ip guard'
+    check: 'nft list table ip guard'
+
+# The addresses in 10.255.x go when the service bare starts.
+networks:
+  shop: {subnet: 10.30.4.0/26, description: "the network of the shop"}
+  outside: {subnet: 203.0.113.0/24, description: "the shop's line to the internet"}
+  line: {subnet: 10.255.0.0/30, description: "the line between the two routers, 10.30.4.64/30 in step 1"}
+  depot: {subnet: 10.255.1.0/24, description: "the network of the depot, 10.30.4.128/25 in step 1"}
+
+hosts:
+  till:
+    description: the till of the shop
+    networks: {shop: 10.30.4.10}
+    gateway: 10.30.4.1
+    services: [settings]
+  tablet:
+    description: a tablet for the customers of the shop. It has a page with its settings
+    networks: {shop: 10.30.4.20}
+    gateway: 10.30.4.1
+    services: [settings, page]
+    files:
+      /srv/www/index.html: {content: "Tablet: the sound is off.\n"}
+  r1:
+    description: the router of the shop, with the only line to the internet
+    networks: {shop: 10.30.4.1, outside: 203.0.113.2, line: 10.255.0.1}
+    forwarding: true
+    gateway: 203.0.113.1
+    services: [settings, bare, shares-the-shop-line]
+  r2:
+    description: the router of the depot
+    networks: {line: 10.255.0.2, depot: 10.255.1.1}
+    forwarding: true
+    services: [settings, bare]
+  desk:
+    description: a pc in the depot. Its page at port 9100 is only there for a check
+    networks: {depot: 10.255.1.2}
+    services: [settings, bare, {name: page, vars: {port: "9100"}}]
+    files:
+      /srv/www/index.html: {content: "Desk: a page for a check.\n"}
+  stock:
+    description: the server of the depot, with a page for the whole firm and one for the till
+    networks: {depot: 10.255.1.3}
+    services: [settings, bare, page, orders-page, only-the-till]
+    files:
+      /srv/www/index.html: {content: "Parts: 40 chains, 12 saddles, 7 bells.\n"}
+      /srv/orders/index.html: {content: "Orders for today: 3 bells, 1 saddle.\n"}
+  internet:
+    description: one host that stands for the whole internet. It has no route to private addresses
+    networks: {outside: 203.0.113.1}
+    services: [settings, page]
+    files:
+      /srv/www/index.html: {content: "Hello from the internet.\n"}
+
+faults:
+  done-1:
+    description: the line and the depot have their addresses
+    apply:
+      - {host: r1, run: "ip addr add 10.30.4.65/30 dev eth2"}
+      - {host: r2, run: "ip addr add 10.30.4.66/30 dev eth0 && ip addr add 10.30.4.129/25 dev eth1"}
+      - {host: desk, run: "ip addr add 10.30.4.130/25 dev eth0"}
+      - {host: stock, run: "ip addr add 10.30.4.254/25 dev eth0"}
+    revert:
+      - {host: r1, run: "ip addr flush dev eth2"}
+      - {host: r2, run: "ip addr flush dev eth0 && ip addr flush dev eth1"}
+      - {host: desk, run: "ip addr flush dev eth0"}
+      - {host: stock, run: "ip addr flush dev eth0"}
+  begin-2:
+    description: r1 has an old route for the second half of the depot's network, to an address in the shop that nobody has any more
+    apply:
+      - {host: r1, run: "ip route replace 10.30.4.192/26 via 10.30.4.2"}
+    revert:
+      - {host: r1, run: "ip route del 10.30.4.192/26 via 10.30.4.2"}
+  done-2:
+    description: both routers and both hosts of the depot know the way, and the old route is gone
+    apply:
+      - {host: r1, run: "ip route del 10.30.4.192/26 && ip route add 10.30.4.128/25 via 10.30.4.66"}
+      - {host: r2, run: "ip route add default via 10.30.4.65"}
+      - {host: desk, run: "ip route add default via 10.30.4.129"}
+      - {host: stock, run: "ip route add default via 10.30.4.129"}
+    revert:
+      - {host: r1, run: "ip route del 10.30.4.128/25 && ip route add 10.30.4.192/26 via 10.30.4.2"}
+      - {host: r2, run: "ip route del default"}
+      - {host: desk, run: "ip route del default"}
+      - {host: stock, run: "ip route del default"}
+  begin-3:
+    description: every few seconds desk pings the internet, so that the learner has something to watch
+    apply:
+      - host: desk
+        run: >-
+          setsid sh -c 'while :; do ping -c 1 -W 2 203.0.113.1; sleep 2; done' >/dev/null 2>&1 </dev/null & echo $! >/run/desk-pings.pid
+    revert:
+      - {host: desk, run: "kill -- -$(cat /run/desk-pings.pid)"}
+  done-3:
+    description: r1 puts in its own address for everything that goes to the internet
+    apply:
+      - {host: r1, run: "nft flush chain ip nat postrouting && nft add rule ip nat postrouting oifname eth1 masquerade"}
+    revert:
+      - {host: r1, run: "nft flush chain ip nat postrouting && nft add rule ip nat postrouting ip saddr 10.30.4.0/26 oifname eth1 masquerade"}
+  begin-4:
+    description: both routers have a table guard with two empty lists. The pings of desk end
+    apply:
+      - {host: desk, run: "kill -- -$(cat /run/desk-pings.pid) 2>/dev/null; true"}
+      - {host: r1, run: "nft add table ip guard && nft add chain ip guard incoming '{ type filter hook input priority 0; policy accept; }' && nft add chain ip guard passing '{ type filter hook forward priority 0; policy accept; }'"}
+      - {host: r2, run: "nft add table ip guard && nft add chain ip guard incoming '{ type filter hook input priority 0; policy accept; }' && nft add chain ip guard passing '{ type filter hook forward priority 0; policy accept; }'"}
+    revert:
+      - {host: r1, run: "nft delete table ip guard"}
+      - {host: r2, run: "nft delete table ip guard"}
+  done-4:
+    description: r1 drops and counts what the tablet begins with the depot
+    apply:
+      - {host: r1, run: "nft add rule ip guard passing ip saddr 10.30.4.20 oifname eth2 ct state new counter drop"}
+    revert:
+      - {host: r1, run: "nft flush chain ip guard passing"}
+  begin-5:
+    description: r2 puts its own address into everything that goes into the depot. Every few seconds the till pings stock
+    apply:
+      - {host: r2, run: "nft add table ip nat && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }' && nft insert rule ip nat postrouting oifname eth1 masquerade"}
+      - host: till
+        run: >-
+          setsid sh -c 'while :; do ping -c 1 -W 2 10.30.4.254; sleep 2; done' >/dev/null 2>&1 </dev/null & echo $! >/run/till-pings.pid
+    revert:
+      - {host: r2, run: "nft delete table ip nat"}
+      - {host: till, run: "kill -- -$(cat /run/till-pings.pid)"}
+  done-5:
+    description: r2 translates nothing any more
+    apply:
+      - {host: r2, run: "nft delete table ip nat"}
+    revert:
+      - {host: r2, run: "nft add table ip nat && nft add chain ip nat postrouting '{ type nat hook postrouting priority 100; }' && nft add rule ip nat postrouting oifname eth1 masquerade"}
+
+checks:
+  r1-line-has-address:
+    description: >-
+      10.30.4.65/30 is on eth2 of r1
+    host: r1
+    run: >-
+      ip -4 -o addr show dev eth2 | awk '{print $4}'
+    expect: {regex: '^10\.30\.4\.65/30$'}
+  r1-line-has-one:
+    description: >-
+      eth2 of r1 has one address and no more
+    host: r1
+    run: >-
+      ip -4 -o addr show dev eth2 | wc -l
+    expect: {stdout: "1"}
+  r1-line-has-any:
+    description: >-
+      used to choose a hint - eth2 of r1 has an address
+    host: r1
+    run: >-
+      ip -4 -o addr show dev eth2 | awk '{print $4}'
+    expect: {contains: "/"}
+  r1-line-has-prefix:
+    description: >-
+      used to choose a hint - eth2 of r1 has an address with /30
+    host: r1
+    run: >-
+      ip -4 -o addr show dev eth2 | awk '{print $4}'
+    expect: {contains: "/30"}
+  r2-line-has-address:
+    description: >-
+      10.30.4.66/30 is on eth0 of r2
+    host: r2
+    run: >-
+      ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {regex: '^10\.30\.4\.66/30$'}
+  r2-line-has-one:
+    description: >-
+      eth0 of r2 has one address and no more
+    host: r2
+    run: >-
+      ip -4 -o addr show dev eth0 | wc -l
+    expect: {stdout: "1"}
+  r2-line-has-any:
+    description: >-
+      used to choose a hint - eth0 of r2 has an address
+    host: r2
+    run: >-
+      ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/"}
+  r2-line-has-prefix:
+    description: >-
+      used to choose a hint - eth0 of r2 has an address with /30
+    host: r2
+    run: >-
+      ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/30"}
+  r2-depot-has-address:
+    description: >-
+      10.30.4.129/25 is on eth1 of r2
+    host: r2
+    run: >-
+      ip -4 -o addr show dev eth1 | awk '{print $4}'
+    expect: {regex: '^10\.30\.4\.129/25$'}
+  r2-depot-has-one:
+    description: >-
+      eth1 of r2 has one address and no more
+    host: r2
+    run: >-
+      ip -4 -o addr show dev eth1 | wc -l
+    expect: {stdout: "1"}
+  r2-depot-has-any:
+    description: >-
+      used to choose a hint - eth1 of r2 has an address
+    host: r2
+    run: >-
+      ip -4 -o addr show dev eth1 | awk '{print $4}'
+    expect: {contains: "/"}
+  r2-depot-has-prefix:
+    description: >-
+      used to choose a hint - eth1 of r2 has an address with /25
+    host: r2
+    run: >-
+      ip -4 -o addr show dev eth1 | awk '{print $4}'
+    expect: {contains: "/25"}
+  desk-has-address:
+    description: >-
+      10.30.4.130/25 is on eth0 of desk
+    host: desk
+    run: >-
+      ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {regex: '^10\.30\.4\.130/25$'}
+  desk-has-one:
+    description: >-
+      eth0 of desk has one address and no more
+    host: desk
+    run: >-
+      ip -4 -o addr show dev eth0 | wc -l
+    expect: {stdout: "1"}
+  desk-has-any:
+    description: >-
+      used to choose a hint - eth0 of desk has an address
+    host: desk
+    run: >-
+      ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/"}
+  desk-has-prefix:
+    description: >-
+      used to choose a hint - eth0 of desk has an address with /25
+    host: desk
+    run: >-
+      ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/25"}
+  stock-has-address:
+    description: >-
+      10.30.4.254/25 is on eth0 of stock
+    host: stock
+    run: >-
+      ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {regex: '^10\.30\.4\.254/25$'}
+  stock-has-one:
+    description: >-
+      eth0 of stock has one address and no more
+    host: stock
+    run: >-
+      ip -4 -o addr show dev eth0 | wc -l
+    expect: {stdout: "1"}
+  stock-has-any:
+    description: >-
+      used to choose a hint - eth0 of stock has an address
+    host: stock
+    run: >-
+      ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/"}
+  stock-has-prefix:
+    description: >-
+      used to choose a hint - eth0 of stock has an address with /25
+    host: stock
+    run: >-
+      ip -4 -o addr show dev eth0 | awk '{print $4}'
+    expect: {contains: "/25"}
+  r2-other-way-round:
+    description: >-
+      used to choose a hint - r2 has the right addresses, each on the wrong interface
+    host: r2
+    run: >-
+      ip -4 -o addr show | awk '{print $2 $4}'
+    expect: {regex: '^(eth0\s*10\.30\.4\.129|eth1\s*10\.30\.4\.66)/'}
+  r1-keeps-its-addresses:
+    description: >-
+      the addresses of r1 in the shop and on the line to the internet, as at first
+    host: r1
+    run: >-
+      ip -4 -o addr show dev eth0 | awk '{print $4}'; ip -4 -o addr show dev eth1 | awk '{print $4}'
+    expect: {stdout: "10.30.4.1/26\n203.0.113.2/24"}
+  r1-sends-the-depot-to-r2:
+    description: >-
+      r1 sends packets for every part of the depot's network to r2 (prints the addresses that go elsewhere)
+    host: r1
+    run: >-
+      for a in 130 159 190 193 224 254; do ip route get 10.30.4.$a | grep -q 'via 10.30.4.66 dev eth2' || echo $a; done
+    expect: {stdout: ""}
+  r1-sends-half-to-r2:
+    description: >-
+      used to choose a hint - r1 sends packets for the first half of the depot's network to r2
+    host: r1
+    run: >-
+      for a in 130 159 190; do ip route get 10.30.4.$a | grep -q "via 10.30.4.66 dev eth2" || echo $a; done
+    expect: {stdout: ""}
+  r1-has-the-old-route:
+    description: >-
+      used to choose a hint - r1 still has the old route
+    host: r1
+    run: >-
+      ip route
+    expect: {contains: "10.30.4.192/26 via 10.30.4.2 "}
+  r1-knows-the-way-out:
+    description: >-
+      r1 sends the rest to the internet, as at first
+    host: r1
+    run: >-
+      ip route
+    expect: {regex: "^default via 203\\.0\\.113\\.1 dev eth1"}
+  r2-knows-the-way-to-the-shop:
+    description: >-
+      used to choose a hint - r2 sends packets for the shop to r1
+    host: r2
+    run: >-
+      ip route get 10.30.4.10
+    expect: {contains: "via 10.30.4.65 "}
+  desk-knows-the-way-to-the-shop:
+    description: >-
+      used to choose a hint - desk sends packets for the shop to r2
+    host: desk
+    run: >-
+      ip route get 10.30.4.10
+    expect: {contains: "via 10.30.4.129 "}
+  stock-knows-the-way-to-the-shop:
+    description: >-
+      used to choose a hint - stock sends packets for the shop to r2
+    host: stock
+    run: >-
+      ip route get 10.30.4.10
+    expect: {contains: "via 10.30.4.129 "}
+  r2-knows-the-way-out:
+    description: >-
+      used to choose a hint - r2 sends packets for the internet to r1
+    host: r2
+    run: >-
+      ip route get 203.0.113.1
+    expect: {contains: "via 10.30.4.65 "}
+  desk-knows-the-way-out:
+    description: >-
+      used to choose a hint - desk sends packets for the internet to r2
+    host: desk
+    run: >-
+      ip route get 203.0.113.1
+    expect: {contains: "via 10.30.4.129 "}
+  stock-knows-the-way-out:
+    description: >-
+      used to choose a hint - stock sends packets for the internet to r2
+    host: stock
+    run: >-
+      ip route get 203.0.113.1
+    expect: {contains: "via 10.30.4.129 "}
+  r1-passes-packets-on:
+    description: >-
+      r1 passes packets on, as at first
+    host: r1
+    run: >-
+      cat /proc/sys/net/ipv4/ip_forward
+    expect: {stdout: "1"}
+  r2-passes-packets-on:
+    description: >-
+      r2 passes packets on, as at first
+    host: r2
+    run: >-
+      cat /proc/sys/net/ipv4/ip_forward
+    expect: {stdout: "1"}
+  till-reaches-desk:
+    description: >-
+      the till gets a reply from desk
+    host: till
+    run: >-
+      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.30.4.130
+    expect: {regex: "1 (packets )?received"}
+  desk-reaches-till:
+    description: >-
+      desk gets a reply from the till
+    host: desk
+    run: >-
+      ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.30.4.10
+    expect: {regex: "1 (packets )?received"}
+  till-gets-the-parts:
+    description: >-
+      the till gets the list of parts from stock
+    host: till
+    run: >-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.4.254
+    timeout: 60
+    expect: {stdout: "Parts: 40 chains, 12 saddles, 7 bells."}
+  till-gets-the-orders:
+    description: >-
+      the till gets the orders from stock, which gives them only to the address of the till
+    host: till
+    run: >-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.4.254:8080
+    timeout: 60
+    expect: {stdout: "Orders for today: 3 bells, 1 saddle."}
+  stock-has-both-pages:
+    description: >-
+      both pages of stock are there, as at first
+    host: stock
+    run: >-
+      cat /srv/www/index.html /srv/orders/index.html; ss -lnt | grep -cE ":(80|8080) "
+    expect: {stdout: "Parts: 40 chains, 12 saddles, 7 bells.\nOrders for today: 3 bells, 1 saddle.\n2"}
+  stock-keeps-its-rules:
+    description: >-
+      stock has its two rules, and no other: the orders are for the till only
+    host: stock
+    run: >-
+      nft list ruleset | grep -E 'accept|drop|reject|snat|dnat|masquerade|redirect' | grep -v policy | tr -s '\t\n' ' '
+    expect: {regex: '^ ip saddr 10\.30\.4\.10 tcp dport 8080 accept tcp dport 8080 drop $'}
+  till-gets-the-internet:
+    description: >-
+      till gets the page of the internet
+    host: till
+    run: >-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 203.0.113.1
+    timeout: 60
+    expect: {stdout: "Hello from the internet."}
+  tablet-gets-the-internet:
+    description: >-
+      tablet gets the page of the internet
+    host: tablet
+    run: >-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 203.0.113.1
+    timeout: 60
+    expect: {stdout: "Hello from the internet."}
+  desk-gets-the-internet:
+    description: >-
+      desk gets the page of the internet
+    host: desk
+    run: >-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 203.0.113.1
+    timeout: 60
+    expect: {stdout: "Hello from the internet."}
+  stock-gets-the-internet:
+    description: >-
+      stock gets the page of the internet
+    host: stock
+    run: >-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 203.0.113.1
+    timeout: 60
+    expect: {stdout: "Hello from the internet."}
+  internet-as-it-was:
+    description: >-
+      the host that stands for the internet has its page, and no route to the offices, as at first
+    host: internet
+    run: >-
+      ip route | grep -v ' proto kernel '; ip -4 -o addr show dev eth0 | awk '{print $4}'; timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 127.0.0.1
+    timeout: 60
+    expect: {stdout: "203.0.113.1/24\nHello from the internet."}
+  r1-translates-only-outwards:
+    description: >-
+      r1 puts in another address only for packets to the internet (prints the other rules)
+    host: r1
+    run: >-
+      nft list ruleset | grep -E 'masquerade|snat' | grep -vE 'oif(name)? ("eth1"|!= [{] "eth0", "eth2" [}])|ip daddr (203\.0\.113\.|!= 10\.)'; true
+    expect: {stdout: ""}
+  r2-translates-nothing:
+    description: >-
+      r2 puts in no other address (prints the rules that do)
+    host: r2
+    run: >-
+      nft list ruleset | grep -E 'masquerade|snat|dnat|redirect'; true
+    expect: {stdout: ""}
+  r1-has-the-rule-for-the-depot:
+    description: >-
+      used to choose a hint - a rule of r1 for the internet fits the depot
+    host: r1
+    run: >-
+      nft list ruleset | grep -E 'masquerade|snat' | grep -vE 'ip saddr 10\.30\.4\.(0/26|0/25|10|20) '
+    expect: {contains: "eth1"}
+  tablet-is-stopped:
+    description: >-
+      the tablet gets nothing from desk and stock, whatever it asks for (prints what it gets)
+    host: tablet
+    run: >-
+      (ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.30.4.130 >/dev/null 2>&1 && echo desk) & (ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.30.4.254 >/dev/null 2>&1 && echo stock) & timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.4.130:9100 2>/dev/null & timeout $((2 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.4.254 2>/dev/null & wait
+    timeout: 30
+    expect: {stdout: ""}
+  desk-reads-the-tablet:
+    description: >-
+      desk gets the page of the tablet
+    host: desk
+    run: >-
+      timeout $((3 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.4.20
+    timeout: 60
+    expect: {stdout: "Tablet: the sound is off."}
+  r1-notes-its-count:
+    description: >-
+      writes down how many packets the rules of r1 have counted. Run it before tablet-is-stopped
+    host: r1
+    run: >-
+      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r1-count-before; cat /tmp/r1-count-before
+    expect: {regex: '^[0-9]+$'}
+  r1-counts-the-tablet:
+    description: >-
+      r1 has counted packets since r1-notes-its-count. Run it after tablet-is-stopped
+    host: r1
+    run: >-
+      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r1-count-after; [ $(cat /tmp/r1-count-after) -gt $(cat /tmp/r1-count-before) ]
+    expect: {status: 0}
+  r1-counts-others:
+    description: >-
+      used to choose a hint - r1 has counted packets since r1-counts-the-tablet, and the tablet was not stopped in this time. Run it last
+    host: r1
+    run: >-
+      [ $(nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}') -gt $(cat /tmp/r1-count-after) ]
+    expect: {status: 0}
+  r1-rule-for-itself:
+    description: >-
+      used to choose a hint - r1 drops something in the list for packets to the router itself
+    host: r1
+    run: >-
+      nft list chain ip guard incoming
+    expect: {regex: '(drop|reject)'}
+  r2-notes-its-count:
+    description: >-
+      writes down how many packets the rules of r2 have counted. Run it before tablet-is-stopped
+    host: r2
+    run: >-
+      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r2-count-before; cat /tmp/r2-count-before
+    expect: {regex: '^[0-9]+$'}
+  r2-counts-the-tablet:
+    description: >-
+      r2 has counted packets since r2-notes-its-count. Run it after tablet-is-stopped
+    host: r2
+    run: >-
+      nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}' >/tmp/r2-count-after; [ $(cat /tmp/r2-count-after) -gt $(cat /tmp/r2-count-before) ]
+    expect: {status: 0}
+  r2-counts-others:
+    description: >-
+      used to choose a hint - r2 has counted packets since r2-counts-the-tablet, and the tablet was not stopped in this time. Run it last
+    host: r2
+    run: >-
+      [ $(nft list ruleset | awk '/accept|masquerade|snat/ {next} {for (i = 1; i < NF; i++) if ($i == "packets") s += $(i + 1)} END {print s + 0}') -gt $(cat /tmp/r2-count-after) ]
+    expect: {status: 0}
+  r2-rule-for-itself:
+    description: >-
+      used to choose a hint - r2 drops something in the list for packets to the router itself
+    host: r2
+    run: >-
+      nft list chain ip guard incoming
+    expect: {regex: '(drop|reject)'}
