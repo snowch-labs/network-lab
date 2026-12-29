@@ -7,14 +7,14 @@
 <title>31.3 Two visitors · Chapter 31 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=616177d2ca2d">
-<link rel="stylesheet" href="../../shell/app-status.css?v=616177d2ca2d">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=616177d2ca2d">
-<link rel="stylesheet" href="../../network-lab.css?v=616177d2ca2d">
-<script src="../../theme.js?v=616177d2ca2d"></script>
-<script src="../machine/libv86.js?v=616177d2ca2d"></script>
-<script type="module" src="lesson.mjs?v=616177d2ca2d"></script>
-<script type="module" src="../../app.mjs?v=616177d2ca2d"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=af8e1aa46061">
+<link rel="stylesheet" href="../../shell/app-status.css?v=af8e1aa46061">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=af8e1aa46061">
+<link rel="stylesheet" href="../../network-lab.css?v=af8e1aa46061">
+<script src="../../theme.js?v=af8e1aa46061"></script>
+<script src="../machine/libv86.js?v=af8e1aa46061"></script>
+<script type="module" src="lesson.mjs?v=af8e1aa46061"></script>
+<script type="module" src="../../app.mjs?v=af8e1aa46061"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/xdp/">Chapter 31: Dropping packets early with XDP</a> <span>Lesson 3 of 3</span></p>
@@ -91,7 +91,7 @@ listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
 <tr><td>tcpdump</td><td>nothing</td><td>shows</td></tr>
 <tr><td>The counter of the rule in nft</td><td>nothing</td><td>counts</td></tr>
 </tbody>
-</table></div><p>The last line of tcpdump says <em>0 packets dropped by kernel</em>. That is only about packets that tcpdump itself was too slow for. It does not count what XDP or nft drops.</p><h3>What this is good for</h3><p>When a host gets far too many packets, each one costs work, even one that will be dropped. XDP ends that work as early as possible. Before nft sees a packet, the kernel has already made a record of it and passed it through several places.</p><p>How much that saves, this lab cannot show. Its network cards are made of software, and a browser plays the processor. When we dropped 20000 pings here, XDP was a little faster than one rule of nft, and a little slower than another. That says nothing about a real network card. The authors of XDP wrote in 2018 that their system handled up to 24 million packets in a second, with one core of a processor (<a href="https://doi.org/10.1145/3281411.3281443">The eXpress Data Path</a>).</p><h3>Which one to use</h3><div class="table-box"><table>
+</table></div><p>The last line of tcpdump says <em>0 packets dropped by kernel</em>. That is only about packets that tcpdump itself was too slow for. It does not count what XDP or nft drops.</p><h3>What this is good for</h3><p>When a host gets far too many packets, each one costs work, even one that will be dropped. XDP ends that work as early as possible. Before nft sees a packet, the kernel has already made a record of it and passed it through several places.</p><p>How much that saves, this lab cannot show. Its network cards are made of software, and a browser plays the processor. When we dropped 20000 pings here, XDP was a little faster than one rule of nft, and a little slower than another. That says nothing about a real network card. The authors of XDP wrote in 2018 that their system handled up to 24 million packets in a second, with one core of a processor (<a href="https://doi.org/10.1145/3281411.3281443">The eXpress Data Path</a>).</p><h3>Which one to use</h3><div class="table-box table-tight"><table>
 <thead><tr><td></td><th>XDP</th><th>nft</th></tr></thead>
 <tbody>
 <tr><td>Sees</td><td>one packet, as it comes in</td><td>packets that come in, go out or pass through, and their conversations</td></tr>
