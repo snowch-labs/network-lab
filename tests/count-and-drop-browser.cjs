@@ -50,10 +50,11 @@ async function project(browser, label, log) {
     return last;
   }
   async function press(want, message) {
+    const began = Date.now();
     await page.click('[data-check]');
     await page.waitForFunction(() => /^(Step|The check|The Check|You have)/.test(document.querySelector('[data-fix-feedback]').textContent), null, {timeout: 5 * MINUTE});
     const said = (await text('[data-fix-feedback]')).replace(/\s+/g, ' ');
-    check(want.test(said), `${message}: ${said.slice(0, 170)}`);
+    check(want.test(said), `${message}, after ${Math.round((Date.now() - began) / 1000)} s: ${said.slice(0, 170)}`);
   }
   // Changes the file of a step in its field: from is a part of the file as it is at first, or of what the learner wrote. Then Save.
   const first = {};
