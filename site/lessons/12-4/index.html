@@ -7,14 +7,14 @@
 <title>12.4 Two tills on one line · Chapter 12 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=8b2bcfd31865">
-<link rel="stylesheet" href="../../shell/app-status.css?v=8b2bcfd31865">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=8b2bcfd31865">
-<link rel="stylesheet" href="../../network-lab.css?v=8b2bcfd31865">
-<script src="../../theme.js?v=8b2bcfd31865"></script>
-<script src="../machine/libv86.js?v=8b2bcfd31865"></script>
-<script type="module" src="lesson.mjs?v=8b2bcfd31865"></script>
-<script type="module" src="../../app.mjs?v=8b2bcfd31865"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a381c80d5ff0">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a381c80d5ff0">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=a381c80d5ff0">
+<link rel="stylesheet" href="../../network-lab.css?v=a381c80d5ff0">
+<script src="../../theme.js?v=a381c80d5ff0"></script>
+<script src="../machine/libv86.js?v=a381c80d5ff0"></script>
+<script type="module" src="lesson.mjs?v=a381c80d5ff0"></script>
+<script type="module" src="../../app.mjs?v=a381c80d5ff0"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/ports-udp/">Chapter 12: Ports and UDP</a> <span>Lesson 4 of 4</span></p>
@@ -74,7 +74,7 @@ IP 10.0.1.80.5001 &gt; 10.0.1.10.56394: UDP, length 3</code></span></label>
 <div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
 <p>This is the output of one run:</p><pre class="output output-fixed">IP 10.0.1.10.56394 &gt; 10.0.1.80.5001: UDP, length 11
-IP 10.0.1.80.5001 &gt; 10.0.1.10.56394: UDP, length 3</pre><h3>A filter has small parts:</h3><div class="table-box"><table>
+IP 10.0.1.80.5001 &gt; 10.0.1.10.56394: UDP, length 3</pre><h3>A filter has small parts</h3><p>These are the ones that you need most:</p><div class="table-box"><table>
 <thead><tr><th>Part</th><th>Fits packets</th></tr></thead>
 <tbody>
 <tr><td>host 10.0.1.10</td><td>from this address, or to it</td></tr>
@@ -83,7 +83,7 @@ IP 10.0.1.80.5001 &gt; 10.0.1.10.56394: UDP, length 3</pre><h3>A filter has smal
 <tr><td>dst port 5001</td><td>only to this port: <em>destination</em></td></tr>
 <tr><td><code>udp</code>, <code>tcp</code>, <code>icmp</code>, <code>arp</code></td><td>of this kind</td></tr>
 </tbody>
-</table></div><h3>Three words join them:</h3><div class="table-box"><table>
+</table></div><h3>Three words join them</h3><div class="table-box"><table>
 <thead><tr><th>Word</th><th>Example</th><th>Fits</th></tr></thead>
 <tbody>
 <tr><td><code>and</code></td><td>host 10.0.1.10 and udp</td><td>when both parts fit</td></tr>

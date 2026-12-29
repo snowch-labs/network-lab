@@ -672,7 +672,7 @@ IP 10.0.1.10.56394 > 10.0.1.80.5001: UDP, length 11
 IP 10.0.1.80.5001 > 10.0.1.10.56394: UDP, length 3
 ```
 
-> **A filter has small parts:**
+> **A filter has small parts.** These are the ones that you need most:
 >
 > | Part | Fits packets |
 > |---|---|
@@ -682,7 +682,7 @@ IP 10.0.1.80.5001 > 10.0.1.10.56394: UDP, length 3
 > | `dst port 5001` | only to this port: *destination* |
 > | `udp`, `tcp`, `icmp`, `arp` | of this kind |
 >
-> **Three words join them:**
+> **Three words join them.**
 >
 > | Word | Example | Fits |
 > |---|---|---|
