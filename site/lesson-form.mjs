@@ -99,7 +99,7 @@ function mountFix(lab, record, save, {name, fix, changed, complete = () => true,
 
   async function reset() {
     if (!lab.booted || checking) return;
-    if (files?.touched() && !confirm('Build the network again? What you wrote in the field goes too, and the first text comes back.')) return;
+    if (files?.touched() && !confirm('Build the network again? What you wrote in the field goes too, and the first text comes back. To keep your text, choose Cancel and reload the page.')) return;
     resetButton.disabled = true;
     lab.interrupt();
     lab.forget();

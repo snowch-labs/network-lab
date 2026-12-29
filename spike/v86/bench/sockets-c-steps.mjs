@@ -49,7 +49,7 @@ const answer = text => [write("server", "/srv/answer.c", text), tcc("server", "a
 
 export const sections = {
   "26.1": [
-    up("c-first-sender"), on("pc", "/srv/order", exactly("sendto gave back 5")), sed("pc", 5001, 5002, "/srv/order.c"), tcc("pc", "order"), on("pc", "/srv/order", exactly("sendto gave back 5")), on("cafe", "cat /srv/bar.txt", /^[\d:]{8} 10\.0\.1\.10: soup$/),
+    up("c-first-sender"), on("pc", "/srv/order", exactly("sendto gave back 5")), sed("pc", 5001, 5002, "/srv/order.c"), tcc("pc", "order"), on("pc", "/srv/order", exactly("sendto gave back 5")), wait(1), on("cafe", "cat /srv/bar.txt", /^[\d:]{8} 10\.0\.1\.10: soup$/),
     // The answer of the cafe comes after sendto has come back.
     sed("pc", 5002, 5001, "/srv/order.c"), tcc("pc", "order"), ["(sleep 1; on pc /srv/order) & on cafe timeout 15 tcpdump -n -c 2 udp or icmp", /10\.0\.1\.80\.5001: UDP, length 5\n[^\n]*ICMP 10\.0\.1\.80 udp port 5001 unreachable/],
   ],
@@ -80,7 +80,7 @@ export const sections = {
     // An address with a slip in it: the program listens at 255.255.255.255. And another answer.
     up("c-old-address", "address-of-before"), sed("server", "10.7.1.8", "10.7.1.800", T), tcc("server", "tickets"), wait(1.5), checks(but(OLD2, "listens-at-the-port", "file-has-the-old-address")),
     sed("server", "10.7.1.800", "0.0.0.0", T), sed("server", "tickets left", "seats free", T), tcc("server", "tickets"), stop("server", "tickets"), wait(1.5), checks(but(OLD2, "listens-at-the-port", "file-has-the-old-address")),
-    up("c-old-address", "address-of-before"), on("server", "ip addr add 10.7.1.8/24 dev eth0", NONE), wait(1.5), checks(but(OLD2, "server-has-its-address")),
+    up("c-old-address", "address-of-before"), on("server", "ip addr add 10.7.1.8/24 dev eth0", NONE), wait(1.5), checks(but(OLD2, "server-has-its-address", "listens-at-the-port")),
   ],
   "26.3": [
     up("c-closed-kitchen"), on("pc", "strace -e trace=network /srv/order", trace(SOCKET, connect("10.0.1.80", 5001, REFUSAL), "No order today.", "+++ exited with 1 +++")),
@@ -134,6 +134,7 @@ export const sections = {
     // Any line will do: the client's own line back, a line that is another one each time, and a zero byte behind the line.
     up("c-one-line", "nothing-written"), ...answer(server("0.0.0.0", LOOP.replace("read(c, t, sizeof t); write(c, \"It is me.\\n\", 10)", "int n = read(c, t, sizeof t); write(c, t, n)"))), ...ask(client("10.7.1.80", TALK)), checks(OK5), on("pc", "/srv/ask", exactly("Who is there?")),
     ...answer(server("0.0.0.0", LOOP.replace("for (;;) {", "int k = 0; for (;;) { k++;").replace('write(c, "It is me.\\n", 10)', 'dprintf(c, "You are number %d.\\n", k)'))), checks(OK5), on("pc", "/srv/ask", /^You are number \d+\.$/),
+    ...ask(client("10.7.1.80", 'write(s, "Hello\\n", 6); char c; while (read(s, &c, 1) > 0) write(1, &c, 1);')), checks(OK5),
     ...answer(server().replace("10);", "11);")), ...ask(client("10.7.1.80", TALK.replace("14)", "15)"))), checks(OK5),
   ],
   "26-task-client": [
