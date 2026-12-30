@@ -21,7 +21,7 @@ import subprocess
 import sys
 
 SHARED = Path('.work/shared')
-REV = 'a448b0d63afec15f75fda3c43abb5c82248664da'
+REV = '8cc21ff42826025f422fc99a33fa9431ec3cc59e'
 SITE = Path('.work/web/network-lab')
 COURSE = Path('site')
 # The manual set that shared's platform/manuals builds and checks (manual_set.py). The site has
