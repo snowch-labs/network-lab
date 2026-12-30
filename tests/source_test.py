@@ -59,6 +59,7 @@ for a in bad['assets']:
     if a['name'] == asset:
         a['digest'] = 'sha256:' + 'f' * 64
 cases.append(('bad hash on the release', inventory, bad, 'another size or SHA-256'))
+cases.append(('no release', inventory, {'missing': ['Not Found (HTTP 404)'], 'assets': []}, 'cannot be read'))
 for label, inv, rel, words in cases:
     expect(label, sr.check(inv, release=rel), words)
 

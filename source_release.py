@@ -145,7 +145,9 @@ def check(inventory, site=SITE, release=None):
     for asset, pin in sorted(assets.items()):
         if not re.fullmatch(r'[0-9a-f]{64}', pin.get('sha256', '')) or not isinstance(pin.get('size'), int):
             err(f'{asset}: needs its SHA-256 and size')
-    if release is not None:
+    if release is not None and release.get('missing') is not None:
+        err(f"the release {inventory['release']['tag']} cannot be read: {' '.join(release['missing'])}")
+    elif release is not None:
         on_release = {a['name']: a for a in release.get('assets', [])}
         for asset, pin in sorted(assets.items()):
             got = on_release.get(pin.get('name', asset))
@@ -196,9 +198,11 @@ def listings(inventory):
 
 def release_listing(inventory):
     tag = inventory['release']['tag']
-    out = subprocess.run(['gh', 'api', f'repos/{REPO}/releases/tags/{tag}', '--paginate', '--jq', '.assets[] | {name, size, digest}'],
-                         check=True, capture_output=True, text=True).stdout
-    return {'assets': [json.loads(row) for row in out.splitlines() if row.strip()]}
+    result = subprocess.run(['gh', 'api', f'repos/{REPO}/releases/tags/{tag}', '--jq', '.assets[] | {name, size, digest}'],
+                            capture_output=True, text=True)
+    if result.returncode:
+        return {'missing': (result.stderr or result.stdout).strip().splitlines()[-1:], 'assets': []}
+    return {'assets': [json.loads(row) for row in result.stdout.splitlines() if row.strip()]}
 
 
 def download_check(inventory, folder):
