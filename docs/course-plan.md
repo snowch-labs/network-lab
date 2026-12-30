@@ -87,7 +87,9 @@ a switch: give each host an address, make every pair reach each other, and find 
 second switch with a spare cable, and find a stranger who has the server's address. The owner approved the last two steps on
 2026-12-28: chapters 1 to 4 teach most of the first three one at a time.
 
-Practice (optional): **Find the fault, in one network.** Planned, as `site/practice/find-the-fault-one-network`. The same idea as at the end of Part 2, with only what chapters 1 to 4 taught.
+Practice (optional): **Find the fault, in one network.** **Online**, from [practice/find-the-fault-one-network.md](practice/find-the-fault-one-network.md). The learner's first
+practice page: a farm with five hosts and two switches, broken by one of 12 faults, each from a lesson of chapters 1 to 4. The order of checking has four points: link, address, hardware address,
+switch. It explains the way of working more fully than the page of Part 2.
 
 ### 1. Your first network
 
@@ -684,7 +686,7 @@ Project (optional): **Keep a small data centre running.** **Online**, from [proj
 a new leaf, whose AS number the learner chooses · one network in both racks, with VXLAN and EVPN · a strong server and a weak one, with weights in one route, which only the manual shows · a spine taken out of use before a repair ·
 that spine comes back with old files, and the other one fails. No chapter relies on it.
 
-Practice (optional): **Find the fault, in a data centre.** Planned, as `site/practice/find-the-fault-data-centre`. The same idea, in a small fabric.
+Practice (optional): **Find the fault, in a data centre.** **Online**, from [practice/find-the-fault-data-centre.md](practice/find-the-fault-data-centre.md). The same idea, in a small fabric of a weather service: ten faults from chapters 27 to 29, and half of them stop nothing.
 
 ### 27. Spine and leaf
 
@@ -754,9 +756,11 @@ stay out, and none of the lessons needs them. Not tried on a real phone yet (iss
 Nothing in the machine of the lessons makes BPF code. The programs are this course's own (`spike/v86/guest/bpf/`), compiled beforehand with clang. They and `bpftool` are one file of
 0.3 MB, which only the pages of this part load and put into the running machine (`site/bpf-tools/`, built by `spike/v86/guest/build-bpf-tools.sh`).
 
-Project (optional): **Count unwanted traffic, then drop it.** Planned, as `site/projects/count-and-drop`. It uses what chapters 30 and 31 taught.
+Project (optional): **Count unwanted traffic, then drop it.** **Online**, from [projects/count-and-drop.md](projects/count-and-drop.md). A server gets packets that nobody asked for, from behind the same router as its
+visitors. The learner completes three short programs in C: one counts packets by port, one drops one port with XDP, and one asks a map. The last step is a word of `man bpftool-map`. Its page alone brings `bpf-cc` (`site/bpf-cc/`), a small compiler of the course that
+makes BPF code in the guest.
 
-Practice (optional): **Find the fault, with eBPF.** Planned, as `site/practice/find-the-fault-ebpf`. The same idea, with the course's own BPF programs as the tools.
+Practice (optional): **Find the fault, with eBPF.** **Online**, from [practice/find-the-fault-ebpf.md](practice/find-the-fault-ebpf.md). The gate of a small museum counts what comes in and drops what a robot sends, with the programs of chapters 30 and 31. One of 7 faults breaks it, in one of these programs or in something older, and the learner finds out where a packet was seen last. The learner writes no C.
 
 ### 30. Watching the network with eBPF
 

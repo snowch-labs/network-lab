@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Practice: Find the fault, with eBPF · Part 7 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=aba288e5797c">
+<link rel="stylesheet" href="../../shell/app-status.css?v=aba288e5797c">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=aba288e5797c">
+<link rel="stylesheet" href="../../network-lab.css?v=aba288e5797c">
+<script src="../../theme.js?v=aba288e5797c"></script>
+<script src="../../lessons/machine/libv86.js?v=aba288e5797c"></script>
+<script type="module" src="page.mjs?v=aba288e5797c"></script>
+<script type="module" src="../../app.mjs?v=aba288e5797c"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 7: eBPF and fast paths</span></p>
+<article id="practice" class="lab-lesson" data-lesson="practice-7">
+<h1 aria-describedby="lesson-place">Practice: find the fault, with eBPF</h1>
+<div class="intro">
+<p>A program in the kernel does its work without a word. When it drops a packet with XDP, neither tcpdump nor the firewall of that host sees anything of it. So it is easy to forget, and also easy to blame.</p>
+<p>Here, one thing is broken in a network of five hosts. The page chooses it at random from 7 faults, and all of them are faults that you know from this course. The fault can be in an eBPF program, or in something older. There are no points and no clock. The page is optional.</p>
+<p>The page remembers which faults you have found, and which one you are looking for. The network itself lives in this tab only, so after a reload the page builds it again, with the same fault.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="practice-report" aria-labelledby="fault-title">
+<h2 id="fault-title" tabindex="-1">What does not work</h2>
+<blockquote data-say>The page chooses a fault when it has loaded. This needs JavaScript.</blockquote>
+<p>One thing is wrong, in one place. Find it, and mend it there.</p>
+</section>
+<figure class="net-figure">
+<figcaption class="net-caption">A small museum: its house, the street, and the gate between them</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 378" role="img" aria-label="The desk with 10.7.1.20 and web with 10.7.1.80 are in the house. gate has 10.7.1.1 there at eth0, and 10.7.2.1 in the street at eth1. The guest with 10.7.2.36 and the robot with 10.7.2.63 are in the street."><line class="net-wire" x1="96" y1="84" x2="110" y2="112"/><line class="net-wire" x1="276" y1="84" x2="262" y2="112"/><line class="net-wire" x1="186" y1="136" x2="186" y2="176"/><line class="net-wire" x1="186" y1="216" x2="186" y2="256"/><line class="net-wire" x1="110" y1="284" x2="96" y2="308"/><line class="net-wire" x1="262" y1="284" x2="276" y2="308"/><rect class="net-box" x="40" y="20" width="112" height="40" rx="8"/><text class="net-name" x="96" y="46" text-anchor="middle">desk</text><text class="net-addr" x="96" y="78" text-anchor="middle">10.7.1.20</text><rect class="net-box" x="220" y="20" width="112" height="40" rx="8"/><text class="net-name" x="276" y="46" text-anchor="middle">web</text><text class="net-addr" x="276" y="78" text-anchor="middle">10.7.1.80</text><rect class="net-switch" x="66" y="110" width="240" height="28" rx="14"/><text class="net-label" x="186" y="129" text-anchor="middle">house</text><text class="net-label" x="196" y="160">eth0</text><text class="net-addr" x="226" y="160">10.7.1.1</text><rect class="net-box" x="130" y="172" width="112" height="40" rx="8"/><text class="net-name" x="186" y="198" text-anchor="middle">gate</text><text class="net-label" x="196" y="230">eth1</text><text class="net-addr" x="226" y="230">10.7.2.1</text><rect class="net-switch" x="66" y="256" width="240" height="28" rx="14"/><text class="net-label" x="186" y="275" text-anchor="middle">street</text><rect class="net-box" x="40" y="308" width="112" height="40" rx="8"/><text class="net-name" x="96" y="334" text-anchor="middle">guest</text><text class="net-addr" x="96" y="366" text-anchor="middle">10.7.2.36</text><rect class="net-box" x="220" y="308" width="112" height="40" rx="8"/><text class="net-name" x="276" y="334" text-anchor="middle">robot</text><text class="net-addr" x="276" y="366" text-anchor="middle">10.7.2.63</text></svg>
+</figure>
+<details class="practice-part" open><summary><h2>The plan</h2></summary>
+<p>This is how the network is when everything works. Compare it with what you find.</p>
+<ul class="practice-plan">
+<li><strong>gate:</strong> 10.7.1.1/24 at eth0, and 10.7.2.1/24 at eth1. It forwards. Its eth1 has an MTU of 1300, because the line to the street takes no larger packets. All other interfaces have 1500.</li>
+<li><strong>web:</strong> 10.7.1.80/24, default route to 10.7.1.1. The pages of the museum are at TCP port 80, and a page for the staff is at port 8080. The guest book takes messages at UDP port 6001.</li>
+<li><strong>desk:</strong> 10.7.1.20/24, default route to 10.7.1.1. It is the pc of the staff.</li>
+<li><strong>guest:</strong> 10.7.2.36/24, default route to 10.7.2.1. Every few seconds, it opens the list of events and sends a message to the guest book. You do not have to start that.</li>
+<li><strong>robot:</strong> 10.7.2.63/24, default route to 10.7.2.1. It asks for the first page about once in a second, day and night. It belongs to somebody else, so leave it as it is.</li>
+</ul>
+<p>gate has two programs in its kernel, for the packets that come in at eth1. No other interface has a program, on gate or on another host:</p>
+<ul class="practice-plan">
+<li><strong>drop_blocked</strong> is there with XDP. Its map <em>blocked</em> has one address, that of the robot. The file is <code>/srv/blocked.o</code>.</li>
+<li><strong>count</strong> is attached there with <em>tc</em>. Its map <em>packets</em> has a number for each protocol: 1 is ICMP, 6 is TCP and 17 is UDP. The file is <code>/srv/count.o</code>. It comes after XDP, so it does not count what drop_blocked drops.</li>
+</ul>
+<p>After them comes the firewall of gate, for what goes through it. No other host has rules. A rule with <em>counter</em> also shows how many packets it has let in:</p>
+<pre class="code-block practice-code">table ip wall {
+	chain passing {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+		iifname "eth0" accept
+		icmp type echo-request accept
+		tcp dport 80 counter … accept
+		udp dport 6001 counter … accept
+	}
+}</pre>
+<p><strong>What should work:</strong></p>
+<ul class="practice-plan">
+<li>The pages open on the guest and on the desk. The first one prints <em>Welcome to the museum.</em>, and the list of events ends with <em>This is the last line.</em><pre class="code-block practice-code">wget -qO - 10.7.1.80
+wget -qO - 10.7.1.80/events.txt</pre></li>
+<li>The robot gets nothing. There, the first command ends with <em>Connection timed out</em>.</li>
+<li>The page for the staff, at 10.7.1.80:8080, opens on the desk, and not on the guest.</li>
+<li>web answers the pings of the guest and of the desk.</li>
+<li>The messages of the guest come into the guest book. It is a file on web, and the newest message stands at its end:<pre class="code-block practice-code">cat /srv/book.txt</pre></li>
+<li>The counter on gate counts these messages, for the report of the museum. The number of protocol 17 grows with each of them:<pre class="code-block practice-code">bpftool map dump name packets</pre></li>
+</ul>
+</details>
+<details class="practice-part" open><summary><h2>The order of checking</h2></summary>
+<p>Begin on the host that has the trouble, and find out how far its packets get. Then go through these points in this order. Tick what is good, so that you know how far you are.</p>
+<ol class="practice-order">
+<li><label><input type="checkbox" data-note="link"> <strong>Link.</strong></label> Is every interface on (<a href="../../lessons/1-4/">lesson 1.4</a>), and does it have the MTU of the plan (<a href="../../lessons/7-3/">lesson 7.3</a>)?</li>
+<li><label><input type="checkbox" data-note="address"> <strong>Address.</strong></label> Does each host have the address and the prefix of the plan (<a href="../../lessons/3-4/">lesson 3.4</a>)?</li>
+<li><label><input type="checkbox" data-note="route"> <strong>Route.</strong></label> Is there a way there (<a href="../../lessons/5-2/">lesson 5.2</a>), and a way back (<a href="../../lessons/5-5/">lesson 5.5</a>)?</li>
+<li><label><input type="checkbox" data-note="forwarding"> <strong>Forwarding.</strong></label> Does gate pass packets on (<a href="../../lessons/5-4/">lesson 5.4</a>)?</li>
+<li><label><input type="checkbox" data-note="xdp"> <strong>XDP.</strong></label> Which interfaces have a program, and which program is it (<a href="../../lessons/31-1/">lesson 31.1</a>)? Whom does its map name (<a href="../../lessons/31-2/">lesson 31.2</a>)? What does tcpdump on that host not show (<a href="../../lessons/31-3/">lesson 31.3</a>)?</li>
+<li><label><input type="checkbox" data-note="counter"> <strong>Counter.</strong></label> Where is the program attached, and for which direction (<a href="../../lessons/30-1/">lesson 30.1</a>)?</li>
+<li><label><input type="checkbox" data-note="firewall"> <strong>Firewall.</strong></label> Does a rule let in the right packets, and only those (<a href="../../lessons/10-4/">lesson 10.4</a>)?</li>
+</ol>
+</details>
+<section class="project-bench" aria-labelledby="bench-title">
+<h2 id="bench-title">The hosts</h2>
+<div class="term" id="term-practice" data-terminal="practice"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-hint>Hint</button> <button type="button" data-reset-network>Reset network</button> <button type="button" data-another>Another fault</button></div>
+<div role="log" aria-label="Hints" data-hint-box hidden><ol class="practice-hints" data-hints></ol></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-answer>Give up, and show the answer</button></p>
+<p>Reset network builds the network again with the same fault. The hosts of this lab share one kernel, so bpftool shows the maps of gate on every host.</p>
+</section>
+<section aria-labelledby="found-title">
+<h2 id="found-title">The faults you have found</h2>
+<p data-count role="status">None yet.</p>
+<details class="step-more" data-found hidden><summary>Show them</summary><ul data-found-list></ul></details>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Practice done.</strong> You found all 7 faults, in the kernel’s own programs and beside them.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this practice again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ip-link.8","note":"Shows an interface and its XDP program, and changes both."},{"page":"ip-address.8","note":"Shows, adds and takes away addresses."},{"page":"ip-route.8","note":"Shows the routes, and adds, changes and takes them away."},{"page":"ping.8","note":"Asks a host for a reply."},{"page":"tcpdump.8","note":"Shows the packets that a host sends and gets."},{"page":"bpftool-map.8","anchor":"map-commands","note":"What bpftool can do with a map."},{"page":"tc-bpf.8","anchor":"description","note":"Programs that the kernel runs for the packets of an interface."},{"page":"nft.8","note":"Shows and changes the rules of a firewall."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../lessons/31-task/">Chapter 31 task: Too many pings</a><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software on this page</a> <a href="../../bpf-tools/NOTICE.txt">Licences of bpftool and the programs</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/587ab1952e33885c70de49a0a148fff9026d7c53">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "99614645612003fcb23885e6d9015e686a9e7e52d59015e18681427da9d5e664",
+ "id": "117d4a070a4dd34aafe6ecfed27081eb2200298397f770a114630f232f44a4e6",
  "runtime": null,
- "bytes": 58831247,
+ "bytes": 59084980,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -48,6 +48,21 @@
    "path": "bird-evpn/source/build-bird-evpn.sh",
    "bytes": 6537,
    "sha256": "23c5bcb709fe5094b6f6a45124dc1ecab1b54e4eda796b1978444ab4e3b9b91b"
+  },
+  {
+   "path": "bpf-cc/LICENSE.txt",
+   "bytes": 1068,
+   "sha256": "24700d5c103e920b70d5bf742bbc8df53cb9cb519b5fb6c41807ab7387370e63"
+  },
+  {
+   "path": "bpf-cc/NOTICE.txt",
+   "bytes": 591,
+   "sha256": "875eccb7bd537da739ab634d291e8202d9c6fd6b68d1a6e87a1d9c820ee333b8"
+  },
+  {
+   "path": "bpf-cc/bpf-cc.tar.gz",
+   "bytes": 28019,
+   "sha256": "808ceabb94b7e8b43627909e07ebfb99f98a0e73ee2bf1a163ce229ed2900a53"
   },
   {
    "path": "bpf-tools/LICENCES.txt",
@@ -266,8 +281,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 32530,
-   "sha256": "5e7c6e3c67ab5a850898503fabd90ea7a80c7c71d2ac5c7ee36085f1b1a9abc2"
+   "bytes": 32869,
+   "sha256": "a240165f2a6c52aebd5c8bdc3620acbd0758845cf30e7b44528abb841a030298"
   },
   {
    "path": "lab.mjs",
@@ -3045,6 +3060,11 @@
    "sha256": "68c2bb3c0304cf7641559e4463b0f9225fe642b268cb24406cc932c1be161bee"
   },
   {
+   "path": "networks/count-and-drop.tar.gz",
+   "bytes": 14520,
+   "sha256": "5cd9fd9f7fe091caf80b9b23ac90e67640ea8392fdc24d8d52363259cb1f6b50"
+  },
+  {
    "path": "networks/delay-small-window.tar.gz",
    "bytes": 7204,
    "sha256": "bb2a8f7a25c78330715e0a2e58d2b6061b8eb4176bacc4c1336d20c6b412e583"
@@ -3690,6 +3710,16 @@
    "sha256": "e2d449079af0f00258dde9f1368b4906e61a9950683f71b47ac2f00029690de4"
   },
   {
+   "path": "networks/practice-data-centre.tar.gz",
+   "bytes": 21196,
+   "sha256": "e88337219675c28874813d6bf0c0beb1a16134b09db30ca4b39e173cb94c3234"
+  },
+  {
+   "path": "networks/practice-ebpf.tar.gz",
+   "bytes": 17085,
+   "sha256": "4cc4716ba1190ec43facb2761cd8ffdb89f10eecd9f7aaeb925ffd4a9b2acdd8"
+  },
+  {
    "path": "networks/practice-inside-linux.tar.gz",
    "bytes": 19028,
    "sha256": "25f5d1cabecf1c025bfc7fb3e64de1827b7f501070fc737c3295e173873231a7"
@@ -3698,6 +3728,11 @@
    "path": "networks/practice-office.tar.gz",
    "bytes": 16763,
    "sha256": "ca9c18b6eacfa924152f2c09e9b12e45201cfc5a27f9ea0eefba5b3f1464c387"
+  },
+  {
+   "path": "networks/practice-one-network.tar.gz",
+   "bytes": 15737,
+   "sha256": "f871bef5746aa34669228c79347bfffa2b1c7d9131381abf28067b170fee715f"
   },
   {
    "path": "networks/practice-programs.tar.gz",
@@ -4245,6 +4280,36 @@
    "sha256": "07284923307af32ff56aa730119655259b18d2b77849bd247e0d1950f01f769d"
   },
   {
+   "path": "practice/find-the-fault-data-centre/index.html",
+   "bytes": 16817,
+   "sha256": "59206d25fddc56df966150b1bf9601b311a83b8d85ff62bd022a1ac382a968cd"
+  },
+  {
+   "path": "practice/find-the-fault-data-centre/page.mjs",
+   "bytes": 229,
+   "sha256": "30cb08fd426cc86452cfb3b726ecd0618049ca32b76d359b5ef8b74cf3618906"
+  },
+  {
+   "path": "practice/find-the-fault-data-centre/practice-faults.mjs",
+   "bytes": 21237,
+   "sha256": "97f162b41167dfe3a067892f7c0364d35d0a20ab8cd0c220b537647a06088b93"
+  },
+  {
+   "path": "practice/find-the-fault-ebpf/index.html",
+   "bytes": 14207,
+   "sha256": "a0d08a4762ed32c4c621f85b028886aebc810f2a9b316a678c2f510c0092b269"
+  },
+  {
+   "path": "practice/find-the-fault-ebpf/page.mjs",
+   "bytes": 229,
+   "sha256": "30cb08fd426cc86452cfb3b726ecd0618049ca32b76d359b5ef8b74cf3618906"
+  },
+  {
+   "path": "practice/find-the-fault-ebpf/practice-faults.mjs",
+   "bytes": 18281,
+   "sha256": "0f51e901ed2bd15ffd8d4be0508b3e783f08d94830aad85539c5626802ec59f4"
+  },
+  {
    "path": "practice/find-the-fault-inside-linux/index.html",
    "bytes": 17756,
    "sha256": "a919fa6881af87ef58491ce9b5ce3f20893435c7236c64cc185232e4e66f0631"
@@ -4258,6 +4323,21 @@
    "path": "practice/find-the-fault-inside-linux/practice-faults.mjs",
    "bytes": 21257,
    "sha256": "eadfab2cb50adfb9c46242e4e8561744dff9191067dcec3124bda5cf0ec77f6b"
+  },
+  {
+   "path": "practice/find-the-fault-one-network/index.html",
+   "bytes": 17225,
+   "sha256": "703e9950ea3fb66b2a8616c4a61f86735797f8218e081361906392fa34c5a534"
+  },
+  {
+   "path": "practice/find-the-fault-one-network/page.mjs",
+   "bytes": 229,
+   "sha256": "d3155ae52b51ec817d3fa85be30d70a82043f5868d664c4c3864f53c880d851a"
+  },
+  {
+   "path": "practice/find-the-fault-one-network/practice-faults.mjs",
+   "bytes": 20289,
+   "sha256": "26a074e002c6df8c15530452b6f74ba15373f8306bb3488a267bde0a175a0805"
   },
   {
    "path": "practice/find-the-fault-programs/index.html",
@@ -4338,6 +4418,16 @@
    "path": "projects/container-network/project-steps.mjs",
    "bytes": 19716,
    "sha256": "6c2fb15c56de29eebce6e778a2b5f29514807b38cbaf12c45c4805db64dd48ff"
+  },
+  {
+   "path": "projects/count-and-drop/index.html",
+   "bytes": 30220,
+   "sha256": "b5747b30eb13ac0bb083d8525df9b252ba79bffa5381a0725ea904467dbad030"
+  },
+  {
+   "path": "projects/count-and-drop/project-steps.mjs",
+   "bytes": 16215,
+   "sha256": "b2d54dbcf1c97f4e47400b77477f9fcf643f1b1a7492a63527e7e56b553a97cc"
   },
   {
    "path": "projects/home-router/index.html",
