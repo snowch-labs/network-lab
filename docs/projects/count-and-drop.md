@@ -516,8 +516,8 @@ Done: "**Project done.** You counted what came in, and found out what nobody ask
 12. **The example of the verifier's list leaves the instructions out.** One of them has the number 69, which is a port that the learner looks for later.
 13. **Headers of a fixed length.** The programs take the IPv4 header as 20 bytes long, as those of chapter 31 do. A learner who uses `ip->ihl` first works out the place of the UDP header, and then compares that place with the end. The verifier
     does not take a place that is worked out a second time after the comparison.
-14. **What runs beside the learner is small.** The device was a loop in the shell first, with a new process for each packet, and the visitors asked every second. That kept 20% of a fast guest busy. On a computer at a sixth of the speed, Check of step 4 then took more than five minutes.
-    Now the device is a program that sleeps (`old-device.c`, 14 KB), the visitors ask every five seconds or so, and all of it together takes 5%.
+14. **What runs beside the learner is small.** The device was a loop in the shell first, with a new process for each packet, and the visitors asked every second. That kept 20% of a fast guest busy. With the browser at a third of its speed and a load of 15 on four processors, a Check of step 4 then took more than five minutes.
+    Now the device is a program that sleeps (`old-device.c`, 14 KB), the visitors ask every five seconds or so, all of it together takes 5%, and the same Check takes two and a half.
 
 ## Manuals panel for this project
 
@@ -557,7 +557,7 @@ node bench/first-network.mjs --steps ./count-and-drop-steps.mjs "2 drop"
   short ones showed were mended. What stays: C that bpf-cc refuses with a message, such as `switch`, a comma or `static`, and the place that is worked out twice (decision 13). Clang 14 also takes the three files of the page, as they are and completed.
 
 `tests/count-and-drop-browser.cjs` does all four steps in Chromium at 390 px light and 1200 px dark. It also passes with the browser's processor at a third of its
-speed (`SLOW=3`), beside the two browsers of the small office's test.
+speed (`SLOW=3`) beside four other emulators, at a mean load of 15 on four processors. The longest Check took 160 s there. At a load of 21 the machine did not start within the four minutes that the test waits.
 
 **Not verified**
 
