@@ -162,10 +162,10 @@ async function manual(browser, log) {
   await page.fill('#term-fix input', 'man ip-address');
   await page.press('#term-fix input', 'Enter');
   await page.waitForFunction(() => document.querySelector('#manuals-dialog')?.matches(':popover-open') && document.querySelector('#manuals-dialog article[data-page^="ip-address"]'));
-  await page.fill('#manuals-dialog [data-man-find] input', 'broadcast address');
-  await page.press('#manuals-dialog [data-man-find] input', 'Enter');
-  await page.waitForFunction(() => /^1 of \d+$/.test(document.querySelector('#manuals-dialog [data-man-found]').textContent));
-  const around = await page.evaluate(() => [...document.querySelectorAll('#manuals-dialog mark.man-hit')].map(hit => (hit.closest('dd') ?? hit.parentElement).textContent.replace(/\s+/g, ' ')).join('\n'));
+  await page.fill('#manuals-dialog [data-manual-find] input', 'broadcast address');
+  await page.press('#manuals-dialog [data-manual-find] input', 'Enter');
+  await page.waitForFunction(() => /^1 of \d+$/.test(document.querySelector('#manuals-dialog [data-manual-found]').textContent));
+  const around = await page.evaluate(() => [...document.querySelectorAll('#manuals-dialog mark.manual-hit')].map(hit => (hit.closest('dd') ?? hit.parentElement).textContent.replace(/\s+/g, ' ')).join('\n'));
   if (!/special symbols '\+' and '-'/.test(around)) throw new Error(`"broadcast address" does not lead to the sign: ${around.slice(0, 600)}`);
   log.push('  ok man ip-address: "broadcast address" leads to the two signs');
   await context.close();

@@ -111,7 +111,7 @@ async function main() {
 
     // Manuals, and Settings.
     await other.goto(BASE + 'manuals/?page=ping.8#c');
-    await other.waitForFunction(() => document.querySelector('[data-man-reader] .is-target')?.id === 'c', null, {timeout: 20_000});
+    await other.waitForFunction(() => document.querySelector('[data-manual-reader] .is-target')?.id === 'c', null, {timeout: 20_000});
     ok('the manual reader opens ping(8) at -c');
     await other.locator('#app-status-open:enabled').click();
     await says(other, /^Every lesson, its hosts and the manual pages are saved on this device\. You can use this course without a connection\.$/);

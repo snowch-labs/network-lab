@@ -320,7 +320,7 @@ def render_chapter(text, folder, number):
 
 # The manual pages without scripts: one plain link to each page's file.
 MANUALS_PAGE = SITE/'manuals'/'index.html'
-STATIC_START, STATIC_END = '<ul class="man-pages" data-man-static>', '</ul>'
+STATIC_START, STATIC_END = '<ul class="manual-pages" data-manual-static>', '</ul>'
 
 
 def render_manuals(text, root=Path(__file__).parent):

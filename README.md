@@ -28,7 +28,7 @@ chapters are online. Nothing here has to be changed when a chapter goes online.
 - [`manuals/`](manuals/): the manual pages of the course's tools, from Debian 12, built and checked by
   shared's `platform/manuals` at the pinned shared commit (`manual_set.py`). The site's **Manuals** control, its page
   [`manuals/`](https://snowch-labs.github.io/network-lab/manuals/) and `man PAGE` in a lesson's terminal
-  show each page whole, with its licence; they work offline once opened (`site/manuals.mjs`), as the whole course does once saved (below).
+  show each page whole, with its licence, in the shared manual reader (`site/shell/manuals.mjs` and `manual-reader.mjs`, set up by `site/manuals.mjs`). A lesson keeps the pages it names, and each page opened, for use offline; the whole set is kept once the course is saved (below).
 - [`site/`](site/): the course site, published byte for byte. It uses the shared app shell
   (`site/shell/`, copied by `shell_import.py`), as C Foundry does.
 - [`scenarios/`](scenarios/): the networks for those lessons, in the shared scenario format
@@ -86,7 +86,7 @@ build downloads nothing; `networks.mjs` installs the shared compiler's two packa
 set -eu
 mkdir -p .work
 git clone --no-checkout https://github.com/snowch-labs/course-and-lab-shared.git .work/shared
-git -C .work/shared checkout --detach 587ab1952e33885c70de49a0a148fff9026d7c53
+git -C .work/shared checkout --detach 8cc21ff42826025f422fc99a33fa9431ec3cc59e
 python3 -B build.py preflight
 python3 -B tests/site_test.py
 python3 -B tests/ci_test.py

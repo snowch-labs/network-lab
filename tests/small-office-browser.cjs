@@ -193,7 +193,7 @@ async function project(browser, label, log) {
   await run('switch-2', 'man ip-link');
   await page.waitForFunction(() => document.querySelector('#manuals-dialog')?.matches(':popover-open') && document.querySelector('#manuals-dialog article[data-page^="ip-link"]'));
   check(/alias NAME give the device a symbolic name for easy reference/.test((await page.locator('#manuals-dialog article[data-page^="ip-link"]').textContent()).replace(/\s+/g, ' ')), 'the manual page of ip link has the word for the note');
-  check(/In this project/.test(await page.locator('#manuals-dialog').textContent()), 'Manuals lists the pages of this project');
+  check(/tools in this project/.test(await page.locator('#manuals-dialog').textContent()), 'Manuals lists the pages of this project');
   await page.keyboard.press('Escape');
   // Reset network builds the start of step 5, from nothing.
   await reset(5);
