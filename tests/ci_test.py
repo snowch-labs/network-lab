@@ -25,6 +25,7 @@ CASES = [
     (['scenarios/both/scenario.yaml'], {'offline', 'chapter1', 'small-office', 'networks', 'chapter2'}),
     (['scenarios/not-used-yet/scenario.yaml', 'docs/writing-a-chapter.md', 'course.sha256'], {'networks'}),
     (['docs/writing-a-chapter.md', 'README.md', 'spike/v86/guest/build-min.sh'], set()),
+    (['CONFORMANCE.json', 'tests/conformance_test.py'], set()),
     (['tests/lesson-browser.cjs'], {'lesson', 'chapter1'}),
     # Shared, or not known: everything.
     *(([path, 'site/lessons/13-1/index.html'], set(ALL)) for path in (MACHINE, 'site/lab.mjs', 'site/programs.mjs', 'site/project.mjs', 'site/practice.mjs', 'site/nft-modules/nft-modules.tar.gz', 'site/file-field.mjs', 'site/c-tools/c-tools.tar.gz', 'site/network-lab.css', 'site/shell/course-parts.css', 'site/index.html',
