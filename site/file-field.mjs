@@ -6,6 +6,8 @@
 //   <p class="term-wait" role="status" data-said></p>
 //   </div>
 //
+// data-then on the box is what stands after "Saved on pc." in place of "Now compile it.".
+//
 // The page has the text that the file has when the network is new, so nothing has to be read from the host first. Save
 // writes the field into the file. When the learner changed the file in the terminal, the field takes that over as soon as
 // they come back to it. What the learner wrote stays in the lesson's record in this browser (progress.mjs). Nothing here compiles the program: that is the learner's part.
@@ -14,19 +16,23 @@ const PIECE = 1200;
 const encode = bytes => btoa(String.fromCharCode(...bytes));
 const decode = text => new TextDecoder().decode(Uint8Array.from(atob(text.replace(/\s/g, '')), sign => sign.charCodeAt(0)));
 
-function mountFile(box, number, {lab, network, record, save: keepRecord}) {
+// The fields of the page so far: each has a number of its own.
+let count = 0;
+
+function mountFile(box, {lab, network, record, save: keepRecord}) {
   const area = box.querySelector('textarea'), numbers = box.querySelector('.numbers'), button = box.querySelector('[data-save]'), said = box.querySelector('[data-said]');
   const {file, host} = box.dataset, id = `${host}:${file}`;
   // Where the pieces of this field come together: a file of its own, because two fields can be saved at the same time.
-  const whole = `/tmp/file-field-${number}`;
+  const whole = `/tmp/file-field-${count++}`;
   // first is the file of a new network, and saved what the file on the host has. saving is true while Save works, done is
   // the end of the last Save, and held is true while Reset network builds the network again.
   const first = area.value;
-  let saved = first, saving = false, done = Promise.resolve(), held = false;
+  // locked: the learner has left the step of a project that the field stands in.
+  let saved = first, saving = false, done = Promise.resolve(), held = false, locked = false;
   const lines = () => {
-    const count = area.value.split('\n').length - (area.value.endsWith('\n') ? 1 : 0);
-    numbers.textContent = Array.from({length: count}, (_, i) => i + 1).join('\n');
-    area.rows = count + (area.value.endsWith('\n') ? 1 : 0);
+    const rows = area.value.split('\n').length - (area.value.endsWith('\n') ? 1 : 0);
+    numbers.textContent = Array.from({length: rows}, (_, i) => i + 1).join('\n');
+    area.rows = rows + (area.value.endsWith('\n') ? 1 : 0);
   };
   const put = text => { area.value = text; lines(); };
   const changed = () => area.value !== saved;
@@ -35,10 +41,10 @@ function mountFile(box, number, {lab, network, record, save: keepRecord}) {
     // While another network is up, or none: this one is going to be built again, and has the first file then.
     if (!lab.isUp(network)) saved = first;
     button.disabled = saving || held;
-    said.textContent = message ?? (changed() ? 'Not saved yet.' : '');
+    said.textContent = locked ? '' : message ?? (changed() ? 'Not saved yet.' : '');
   }
   async function save() {
-    if (saving || held) return;
+    if (saving || held || locked) return;
     if (!lab.booted) return show(lab.notReady());
     saving = true;
     show('Saving…');
@@ -59,7 +65,7 @@ function mountFile(box, number, {lab, network, record, save: keepRecord}) {
     saved = text;
     if (area.value + '\n' === text) put(text);
     keep();
-    show(changed() ? undefined : `Saved on ${host}. Now compile it.`);
+    show(changed() ? undefined : `Saved on ${host}. ${box.dataset.then ?? 'Now compile it.'}`);
   }
   // What the learner did to the file in the terminal.
   async function look() {
@@ -85,6 +91,10 @@ function mountFile(box, number, {lab, network, record, save: keepRecord}) {
   if (typeof record.files?.[id] === 'string') area.value = record.files[id];
   lines();
   return {
+    lock(on) {
+      box.hidden = on === null;
+      area.readOnly = button.hidden = locked = Boolean(on);
+    },
     name: `the file ${file}`, changed, show, touched: () => area.value !== first,
     hold() { held = true; show(); return done; },
     release(built) {
@@ -95,12 +105,15 @@ function mountFile(box, number, {lab, network, record, save: keepRecord}) {
   };
 }
 
-// All the fields of the page: {unsaved(): the name of a file whose field was changed and not saved, or null;
+// All the fields of the page, or of root, such as one step of a project: {unsaved(): the name of a file whose field was changed and not saved, or null;
 // touched(): whether a field has another text than at first; show(): something about the machine changed; hold(): the network
-// is going to be built again, so no Save begins, and the promise waits for one that runs; release(built): it is there, or not}.
-export function mountFiles(given) {
-  const fields = [...document.querySelectorAll('[data-file]')].map((box, number) => mountFile(box, number, given));
+// is going to be built again, so no Save begins, and the promise waits for one that runs; release(built): it is there, or not;
+// lock(on): true when the learner has left the step, so that a field can only be read, null when they have not come to it, so that it
+// is out of sight, and false in the step that they are at}.
+export function mountFiles({root = document, ...given}) {
+  const fields = [...root.querySelectorAll('[data-file]')].map(box => mountFile(box, given));
   return {
+    lock(on) { for (const field of fields) field.lock(on); },
     show() { for (const field of fields) field.show(); },
     touched: () => fields.some(field => field.touched()),
     unsaved: () => fields.find(field => field.changed())?.name ?? null,

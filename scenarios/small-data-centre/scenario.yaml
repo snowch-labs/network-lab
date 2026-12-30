@@ -1,0 +1,1054 @@
+# The project "Keep a small data centre running" (docs/projects/small-data-centre.md): a fabric that grows by a rack, and works on while a
+# spine is taken out for repair and the other one loses its power.
+#
+#          spine1            spine2          a cable from each spine to each leaf
+#
+#   visitors ── leaf1            leaf2       leaf1 is the switch of rack 1, and the way in. leaf2 is that of rack 2
+#                 │                │
+#               web1             web2        both in the network of the shop, 10.6.5.0/24, and both with its address, 10.6.50.1
+#
+# The cable between spine S and leaf L is 10.6.SL.0/24, with .1 on the spine and .2 on the leaf. Leaf L has 10.255.6.L on lo.
+#
+# After up.sh, leaf2 has its cables, and nobody has filled in the files about it: this is the start of step 1. For every later step, begin-N is what
+# changes when the step begins, and done-N is what the learner does in it. So step 3 begins after done-1, begin-2, done-2 and begin-3, in
+# this order. A learner who goes on in the page gets only begin-N, on the network as it is. Step 4 has no begin-4, because nothing changes.
+#
+# BIRD goes on with what it has read before while a file about a neighbour has a word in capitals. BIRD is 2.20.1 of site/bird-evpn, which the page puts into the machine.
+version: 1
+name: small-data-centre
+title: Keep a small data centre running
+description: Two spines and two leaves, a web shop with a server in each rack, and its visitors.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  quiet:
+    description: this host has no IPv6, so nothing of it is in the outputs, and it sends every ICMP error (chapter 7)
+    start: 'sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 net.ipv4.icmp_ratelimit=0 net.ipv4.icmp_errors_use_inbound_ifaddr=1'
+    stop: 'true'
+    check: 'true'
+  many:
+    description: this host has the addresses of sixteen visitors
+    start: 'for i in $(seq 22 36); do ip addr add 10.6.9.$i/24 dev eth0; done'
+    stop: 'true'
+    check: '[ $(ip -4 -o addr show dev eth0 | wc -l) = 16 ]'
+  shop:
+    description: >-
+      a web server of the shop, with one page that names it. It has the address of the shop on lo. Every cable is a network of its own in
+      this file, so eth0 gets the server's real address here. The MTU is what fits into the tunnel
+    vars: {address: {default: 10.6.5.11}}
+    start: |-
+      ip link set eth0 mtu 1450
+      ip addr flush dev eth0 && ip addr add {{address}}/24 dev eth0 && ip addr add 10.6.50.1/32 dev lo && ip route add default via 10.6.5.1 || exit 1
+      httpd -h /srv/www
+    stop: 'pkill httpd'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  leaf:
+    description: the leaf's address on lo, and a switch, br0, for the network of the shop. The server of the rack is at eth0
+    vars: {own: {default: 10.255.6.1}}
+    start: |-
+      ip addr add {{own}}/32 dev lo
+      ip link add br0 type bridge forward_delay 0 mcast_snooping 0 vlan_default_pvid 0 && ip link set br0 up || exit 1
+      ip addr flush dev eth0 && ip link set eth0 master br0
+    stop: 'ip link del br0; ip addr del {{own}}/32 dev lo'
+    check: 'bridge link show dev eth0 | grep -q "state forwarding"'
+  way-in:
+    description: >-
+      leaf1 is the gateway of the shop, has a tunnel for its network, and sends what the visitors want to web1. Later its tunnel leads to leaf2
+    start: |-
+      ip addr add 10.6.5.1/24 dev br0 && ip route add 10.6.50.1 via 10.6.5.11 proto static || exit 1
+      sh /etc/rack/tunnel 30 10.255.6.1
+    stop: 'ip link del vxlan0'
+    check: 'bridge link show dev vxlan0 | grep -q "state forwarding"'
+  bird:
+    description: >-
+      BIRD speaks BGP with the addresses of the leaves and, for EVPN, with the hardware addresses of the hosts. Its settings are in
+      /etc/bird/bird.conf, and what the learner reads and changes is in short files beside it. It tries again after two seconds, so that nobody has to wait
+    private_dirs: [/etc/bird]
+    start: 'mkdir -p /run/bird && bird'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  bird-knows-leaf1:
+    description: as bird, on a spine that knows only leaf1, because the file about leaf2 is not filled in
+    private_dirs: [/etc/bird]
+    start: 'sh /etc/lab/old-start'
+    stop: 'pkill bird'
+    check: 'birdc show status | grep -q "up and running"'
+  bird-is-set-up:
+    description: BIRD has its files here, and does not run yet
+    private_dirs: [/etc/bird]
+    start: 'mkdir -p /run/bird'
+    stop: 'pkill bird || true'
+    check: '[ -d /run/bird ]'
+  ready-leaf1:
+    description: the network is ready when leaf1 has its session with each spine
+    start: 'true'
+    stop: 'true'
+    check: '[ $(birdc show protocols | grep -c "^spine.*Established") = 2 ]'
+
+# Every cable is a network of its own, because the switches are hosts here. The addresses on the cable of a server go when the services start.
+networks:
+  users: {subnet: 10.6.9.0/24, description: "the network of the visitors"}
+  cable-web1: {subnet: 10.254.1.0/30, description: "from web1 to leaf1"}
+  cable-web2: {subnet: 10.254.2.0/30, description: "from web2 to leaf2"}
+  link11: {subnet: 10.6.11.0/24, description: "cable between spine1 and leaf1"}
+  link12: {subnet: 10.6.12.0/24, description: "cable between spine1 and leaf2"}
+  link21: {subnet: 10.6.21.0/24, description: "cable between spine2 and leaf1"}
+  link22: {subnet: 10.6.22.0/24, description: "cable between spine2 and leaf2"}
+
+hosts:
+  visitors:
+    description: stands for sixteen visitors of the shop
+    networks: {users: 10.6.9.21}
+    gateway: 10.6.9.1
+    services: [quiet, many]
+    files:
+      /etc/visitors:
+        content: |
+          interface = 10.6.9.21
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.22
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.23
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.24
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.25
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.26
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.27
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.28
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.29
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.30
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.31
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.32
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.33
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.34
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.35
+          connect-timeout = 1
+          url = http://10.6.50.1
+          next
+          interface = 10.6.9.36
+          connect-timeout = 1
+          url = http://10.6.50.1
+  web1:
+    description: the server of the shop in rack 1
+    networks: {cable-web1: 10.254.1.1}
+    services: [quiet, {name: shop, vars: {address: 10.6.5.11}}]
+    files:
+      /srv/www/index.html: {content: "This is web1, in rack 1.\n"}
+  web2:
+    description: the server of the shop in rack 2
+    networks: {cable-web2: 10.254.2.1}
+    services: [quiet, {name: shop, vars: {address: 10.6.5.12}}]
+    files:
+      /srv/www/index.html: {content: "This is web2, in rack 2.\n"}
+  spine1:
+    description: joins the leaves
+    networks: {link11: 10.6.11.1, link12: 10.6.12.1}
+    forwarding: true
+    services: [quiet, bird-knows-leaf1]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as leaf1.conf.
+          router id 10.255.6.101;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          protocol device { scan time 1; }
+          protocol kernel {
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp leaf1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf1.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+          protocol bgp leaf2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf2.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+      /etc/bird/leaf1.conf:
+        content: |
+          local as 65100;
+          neighbor 10.6.11.2 as 65001;
+          ipv4 {
+            import all;
+            export all;
+          };
+      /etc/bird/leaf2.conf:
+        content: |
+          local as 65100;
+          neighbor 10.6.12.2 as THEIR-AS;
+          ipv4 {
+            import all;
+            export all;
+          };
+      /etc/lab/old-start:
+        content: |
+          #!/bin/sh
+          # BIRD starts with what it knew before rack 2 was there: everything but the lines about leaf2.
+          cd /etc/bird && mkdir -p /run/bird && cp bird.conf /run/bird/all || exit 1
+          sed '/^protocol bgp leaf2/,/^}/d' /run/bird/all > bird.conf; bird; code=$?
+          cat /run/bird/all > bird.conf; exit $code
+      /etc/lab/old/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as leaf1.conf.
+          router id 10.255.6.101;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          protocol device { scan time 1; }
+          protocol kernel {
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp leaf1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf1.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+          protocol bgp leaf2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf2.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+      /etc/lab/old/leaf1.conf:
+        content: |
+          local as 65100;
+          neighbor 10.6.11.2 as 65001;
+          ipv4 {
+            import all;
+            export all;
+          };
+      /etc/lab/old/leaf2.conf:
+        content: |
+          local as 65100;
+          neighbor 10.6.12.2 as THEIR-AS;
+          ipv4 {
+            import all;
+            export all;
+          };
+  spine2:
+    description: joins the leaves
+    networks: {link21: 10.6.21.1, link22: 10.6.22.1}
+    forwarding: true
+    services: [quiet, bird-knows-leaf1]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as leaf1.conf.
+          router id 10.255.6.102;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          protocol device { scan time 1; }
+          protocol kernel {
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp leaf1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf1.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+          protocol bgp leaf2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf2.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+      /etc/bird/leaf1.conf:
+        content: |
+          local as 65100;
+          neighbor 10.6.21.2 as 65001;
+          ipv4 {
+            import all;
+            export all;
+          };
+      /etc/bird/leaf2.conf:
+        content: |
+          local as 65100;
+          neighbor 10.6.22.2 as THEIR-AS;
+          ipv4 {
+            import all;
+            export all;
+          };
+      /etc/lab/old-start:
+        content: |
+          #!/bin/sh
+          # BIRD starts with what it knew before rack 2 was there: everything but the lines about leaf2.
+          cd /etc/bird && mkdir -p /run/bird && cp bird.conf /run/bird/all || exit 1
+          sed '/^protocol bgp leaf2/,/^}/d' /run/bird/all > bird.conf; bird; code=$?
+          cat /run/bird/all > bird.conf; exit $code
+  leaf2:
+    description: the switch of rack 2, which is new
+    networks: {cable-web2: 10.254.2.2, link12: 10.6.12.2, link22: 10.6.22.2}
+    forwarding: true
+    services: [quiet, {name: leaf, vars: {own: 10.255.6.2}}, bird-is-set-up]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a spine are in a file with its name, and those about the network of the shop in shop.conf.
+          router id 10.255.6.2;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          eth table ethtab;
+          protocol device { scan time 1; }
+          protocol direct {
+            ipv4 { import where net.len = 32; };
+            interface "lo";
+          }
+          protocol kernel {
+            merge paths on;
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp spine1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine1.conf";
+            evpn { import all; export where source != RTS_BGP; next hop keep; gateway recursive; igp table master4; };
+          }
+          protocol bgp spine2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine2.conf";
+            evpn { import all; export where source != RTS_BGP; next hop keep; gateway recursive; igp table master4; };
+          }
+      /etc/bird/spine1.conf:
+        content: |
+          local as MY-AS;
+          neighbor 10.6.12.1 as THEIR-AS;
+          ipv4 {
+            import all;
+            export all;
+          };
+      /etc/bird/spine2.conf:
+        content: |
+          local as MY-AS;
+          neighbor 10.6.22.1 as THEIR-AS;
+          ipv4 {
+            import all;
+            export all;
+          };
+      /etc/bird/shop.conf:
+        content: |
+          # Nothing yet.
+      /etc/lab/2/shop.conf:
+        content: |
+          vni VNI;
+          route target (rt, 65000, TARGET);
+      /etc/lab/2/more.conf:
+        content: |
+          # What the switch learns at its own ports goes to BGP, and what BGP says goes into the table of the switch.
+          protocol bridge br0 {
+            eth { table ethtab; preference 200; import where kbr_source = KBR_SRC_DYNAMIC; export all; };
+            bridge device "br0";
+            scan time 2 s;
+          }
+          protocol evpn shop {
+            eth { table ethtab; };
+            evpn { table evpntab; };
+            rd 10.255.6.2:30;
+            encapsulation vxlan { tunnel device "vxlan0"; router address 10.255.6.2; };
+            include "/etc/bird/shop.conf";
+          }
+      /etc/rack/tunnel:
+        content: |
+          ip link del vxlan0 2>/dev/null
+          ip link add vxlan0 type vxlan id $1 local $2 dstport 4789 nolearning
+          ip link set vxlan0 mtu 1450 master br0 up
+          bridge link set dev vxlan0 learning off
+          sleep 2  # until BIRD has seen it
+  leaf1:
+    description: the switch of rack 1, and the way in for the visitors
+    networks: {cable-web1: 10.254.1.2, link11: 10.6.11.2, link21: 10.6.21.2, users: 10.6.9.1}
+    forwarding: true
+    services: [quiet, {name: leaf, vars: {own: 10.255.6.1}}, way-in, bird, ready-leaf1]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a spine are in a file with its name, and those about the network of the shop in shop.conf.
+          router id 10.255.6.1;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          eth table ethtab;
+          protocol device { scan time 1; }
+          protocol direct {
+            ipv4 { import where net.len = 32; };
+            interface "lo";
+          }
+          protocol kernel {
+            merge paths on;
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp spine1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine1.conf";
+            evpn { import all; export where source != RTS_BGP; next hop keep; gateway recursive; igp table master4; };
+          }
+          protocol bgp spine2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine2.conf";
+            evpn { import all; export where source != RTS_BGP; next hop keep; gateway recursive; igp table master4; };
+          }
+          # What the switch learns at its own ports goes to BGP, and what BGP says goes into the table of the switch.
+          protocol bridge br0 {
+            eth { table ethtab; preference 200; import where kbr_source = KBR_SRC_DYNAMIC; export all; };
+            bridge device "br0";
+            scan time 2 s;
+          }
+          protocol evpn shop {
+            eth { table ethtab; };
+            evpn { table evpntab; };
+            rd 10.255.6.1:30;
+            encapsulation vxlan { tunnel device "vxlan0"; router address 10.255.6.1; };
+            include "/etc/bird/shop.conf";
+          }
+      /etc/bird/spine1.conf:
+        content: |
+          local as 65001;
+          neighbor 10.6.11.1 as 65100;
+          ipv4 {
+            import all;
+            export all;
+          };
+      /etc/bird/spine2.conf:
+        content: |
+          local as 65001;
+          neighbor 10.6.21.1 as 65100;
+          ipv4 {
+            import all;
+            export all;
+          };
+      /etc/bird/shop.conf:
+        content: |
+          vni 30;
+          route target (rt, 65000, 30);
+      /etc/rack/tunnel:
+        content: |
+          ip link del vxlan0 2>/dev/null
+          ip link add vxlan0 type vxlan id $1 local $2 dstport 4789 nolearning
+          ip link set vxlan0 mtu 1450 master br0 up
+          bridge link set dev vxlan0 learning off
+          sleep 2  # until BIRD has seen it
+
+faults:
+  done-1:
+    description: >-
+      leaf2 has a number of its own, both spines know it, and BIRD runs on leaf2. Waits until each leaf has both ways to the other
+    apply:
+      - host: spine1
+        run: >-
+          sed -i s/THEIR-AS/65002/ /etc/bird/leaf2.conf && birdc configure >/dev/null
+      - host: spine2
+        run: >-
+          sed -i s/THEIR-AS/65002/ /etc/bird/leaf2.conf && birdc configure >/dev/null
+      - host: leaf2
+        run: >-
+          sed -i 's/MY-AS/65002/; s/THEIR-AS/65100/' /etc/bird/spine1.conf /etc/bird/spine2.conf && bird; for i in $(seq 60); do [ $(ip route show 10.255.6.1 proto bird | grep -cE "nexthop via 10[.]6[.][12]2[.]1 ") = 2 ] && exit 0; sleep 0.5; done; exit 1
+      - host: leaf1
+        run: >-
+          for i in $(seq 60); do [ $(ip route show 10.255.6.2 proto bird | grep -cE "nexthop via 10[.]6[.][12]1[.]1 ") = 2 ] && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: leaf2
+        run: >-
+          pkill bird
+  begin-2:
+    description: >-
+      leaf2 has a form for the network of the shop
+    apply:
+      - host: leaf2
+        run: >-
+          cp /etc/lab/2/shop.conf /etc/bird/shop.conf; grep -q "^protocol evpn" /etc/bird/bird.conf || cat /etc/lab/2/more.conf >> /etc/bird/bird.conf
+    revert:
+      - host: leaf2
+        run: >-
+          sed -i "/^# What the switch/,$ d" /etc/bird/bird.conf
+  done-2:
+    description: >-
+      leaf2 has a tunnel, and its file says the same as that of leaf1. Waits until the leaves have found each other
+    apply:
+      - host: leaf2
+        run: >-
+          sh /etc/rack/tunnel 30 10.255.6.2; sed -i 's/VNI/30/; s/TARGET/30/' /etc/bird/shop.conf && birdc configure >/dev/null; for i in $(seq 60); do bridge fdb show dev vxlan0 | grep -q "^00:00:00:00:00:00 dst 10.255.6.1 .*extern_learn" && exit 0; sleep 0.5; done; exit 1
+      - host: leaf1
+        run: >-
+          for i in $(seq 60); do bridge fdb show dev vxlan0 | grep -q "^00:00:00:00:00:00 dst 10.255.6.2 .*extern_learn" && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: leaf2
+        run: >-
+          ip link del vxlan0; cp /etc/lab/2/shop.conf /etc/bird/shop.conf
+  done-3:
+    description: >-
+      leaf1 sends one part of the visitors to web1, and three parts to web2
+    apply:
+      - host: leaf1
+        run: >-
+          ip route replace 10.6.50.1 proto static nexthop via 10.6.5.11 weight 1 nexthop via 10.6.5.12 weight 3
+    revert:
+      - host: leaf1
+        run: >-
+          ip route replace 10.6.50.1 via 10.6.5.11 proto static
+  done-4:
+    description: >-
+      spine1 announces nothing any more. Waits until each leaf has only the way through spine2
+    apply:
+      - host: spine1
+        run: >-
+          sed -i 5s/all/none/ /etc/bird/leaf1.conf /etc/bird/leaf2.conf && birdc configure >/dev/null
+      - host: leaf1
+        run: >-
+          for i in $(seq 60); do ip route show 10.255.6.2 proto bird | grep -q "^10.255.6.2 via 10.6.21.1 " && exit 0; sleep 0.5; done; exit 1
+      - host: leaf2
+        run: >-
+          for i in $(seq 60); do ip route show 10.255.6.1 proto bird | grep -q "^10.255.6.1 via 10.6.22.1 " && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: spine1
+        run: >-
+          sed -i 5s/none/all/ /etc/bird/leaf1.conf /etc/bird/leaf2.conf && birdc configure
+  begin-5:
+    description: >-
+      spine1 is back, with files from before rack 2 was there. Then spine2 loses its power. The leaves notice at once, so that nobody has to wait until the hold time is over
+    apply:
+      - host: spine1
+        run: >-
+          for d in eth0 eth1; do ip link set $d up; done; pkill bird; for i in $(seq 20); do pgrep -x bird >/dev/null || break; sleep 0.2; done; cp /etc/lab/old/*.conf /etc/bird/ && sh /etc/lab/old-start
+      - host: spine2
+        run: >-
+          for d in eth0 eth1; do ip link set $d down; done; pkill bird; true
+      - host: leaf2
+        run: >-
+          birdc restart spine1 >/dev/null; birdc restart spine2 >/dev/null; for i in $(seq 60); do [ -z "$(ip route show 10.255.6.1)" ] && exit 0; sleep 0.5; done; exit 1
+      - host: leaf1
+        run: >-
+          birdc restart spine1 >/dev/null; birdc restart spine2 >/dev/null; for i in $(seq 60); do [ -z "$(ip route show 10.255.6.2)" ] && birdc show protocols | grep -q "^spine1 .*Established" && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: spine2
+        run: >-
+          for d in eth0 eth1; do ip link set $d up; done; bird
+  done-5:
+    description: >-
+      spine1 knows leaf2 again. Waits until each leaf has its way through spine1
+    apply:
+      - host: spine1
+        run: >-
+          sed -i s/THEIR-AS/65002/ /etc/bird/leaf2.conf && birdc configure >/dev/null
+      - host: leaf2
+        run: >-
+          for i in $(seq 60); do ip route show 10.255.6.1 proto bird | grep -q "^10.255.6.1 via 10.6.12.1 " && exit 0; sleep 0.5; done; exit 1
+      - host: leaf1
+        run: >-
+          for i in $(seq 60); do ip route show 10.255.6.2 proto bird | grep -q "^10.255.6.2 via 10.6.11.1 " && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: spine1
+        run: >-
+          cp /etc/lab/old/leaf2.conf /etc/bird/
+
+checks:
+  spine1-is-as-it-was:
+    description: spine1 has the addresses of the plan and no others, its interfaces are on, it passes packets on, and nobody typed a route
+    host: spine1
+    run: >-
+      [ "$(ip -4 -o addr show | awk '$4 != "127.0.0.1/8" {print $2 "=" $4}' | LC_ALL=C sort | xargs)" = "eth0=10.6.11.1/24 eth1=10.6.12.1/24" ] && [ $(ip -o link show up | grep -cE "^[0-9]+: (eth[0-9]|br0)[@:].*LOWER_UP") = 2 ] && [ "$(sysctl -n net.ipv4.ip_forward)" = 1 ] && [ -z "$(ip route show | grep -vE "proto (bird|kernel)|^[[:space:]]")" ]
+    timeout: 20
+    expect: {status: 0}
+  spine1-runs-bird:
+    description: used to choose a hint - BIRD runs on spine1
+    host: spine1
+    run: >-
+      pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  spine1-files-are-whole:
+    description: used to choose a hint - BIRD on spine1 can read its files
+    host: spine1
+    run: >-
+      bird -p -c /etc/bird/bird.conf
+    timeout: 20
+    expect: {status: 0}
+  spine1-has-both-sessions:
+    description: spine1 has a session with each of its two neighbours
+    host: spine1
+    run: >-
+      [ $(birdc show protocols | grep -cE "^(spine|leaf)[12] .*Established") = 2 ]
+    timeout: 20
+    expect: {status: 0}
+  spine2-is-as-it-was:
+    description: spine2 has the addresses of the plan and no others, its interfaces are on, it passes packets on, and nobody typed a route
+    host: spine2
+    run: >-
+      [ "$(ip -4 -o addr show | awk '$4 != "127.0.0.1/8" {print $2 "=" $4}' | LC_ALL=C sort | xargs)" = "eth0=10.6.21.1/24 eth1=10.6.22.1/24" ] && [ $(ip -o link show up | grep -cE "^[0-9]+: (eth[0-9]|br0)[@:].*LOWER_UP") = 2 ] && [ "$(sysctl -n net.ipv4.ip_forward)" = 1 ] && [ -z "$(ip route show | grep -vE "proto (bird|kernel)|^[[:space:]]")" ]
+    timeout: 20
+    expect: {status: 0}
+  spine2-runs-bird:
+    description: used to choose a hint - BIRD runs on spine2
+    host: spine2
+    run: >-
+      pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  spine2-files-are-whole:
+    description: used to choose a hint - BIRD on spine2 can read its files
+    host: spine2
+    run: >-
+      bird -p -c /etc/bird/bird.conf
+    timeout: 20
+    expect: {status: 0}
+  spine2-has-both-sessions:
+    description: spine2 has a session with each of its two neighbours
+    host: spine2
+    run: >-
+      [ $(birdc show protocols | grep -cE "^(spine|leaf)[12] .*Established") = 2 ]
+    timeout: 20
+    expect: {status: 0}
+  leaf1-is-as-it-was:
+    description: leaf1 has the addresses of the plan and no others, its interfaces are on, it passes packets on, and nobody typed a route but that of the shop
+    host: leaf1
+    run: >-
+      [ "$(ip -4 -o addr show | awk '$4 != "127.0.0.1/8" {print $2 "=" $4}' | LC_ALL=C sort | xargs)" = "br0=10.6.5.1/24 eth1=10.6.11.2/24 eth2=10.6.21.2/24 eth3=10.6.9.1/24 lo=10.255.6.1/32" ] && [ $(ip -o link show up | grep -cE "^[0-9]+: (eth[0-9]|br0)[@:].*LOWER_UP") = 5 ] && [ "$(sysctl -n net.ipv4.ip_forward)" = 1 ] && [ -z "$(ip route show | grep -vE "proto (bird|kernel)|^[[:space:]]" | grep -v "^10.6.50.1 ")" ] && bridge link show dev eth0 | grep -q "master br0 .*state forwarding"
+    timeout: 20
+    expect: {status: 0}
+  leaf1-runs-bird:
+    description: used to choose a hint - BIRD runs on leaf1
+    host: leaf1
+    run: >-
+      pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  leaf1-files-are-whole:
+    description: used to choose a hint - BIRD on leaf1 can read its files
+    host: leaf1
+    run: >-
+      bird -p -c /etc/bird/bird.conf
+    timeout: 20
+    expect: {status: 0}
+  leaf1-has-both-sessions:
+    description: leaf1 has a session with each of its two neighbours
+    host: leaf1
+    run: >-
+      [ $(birdc show protocols | grep -cE "^(spine|leaf)[12] .*Established") = 2 ]
+    timeout: 20
+    expect: {status: 0}
+  leaf2-is-as-it-was:
+    description: leaf2 has the addresses of the plan and no others, its interfaces are on, it passes packets on, and nobody typed a route
+    host: leaf2
+    run: >-
+      [ "$(ip -4 -o addr show | awk '$4 != "127.0.0.1/8" {print $2 "=" $4}' | LC_ALL=C sort | xargs)" = "eth1=10.6.12.2/24 eth2=10.6.22.2/24 lo=10.255.6.2/32" ] && [ $(ip -o link show up | grep -cE "^[0-9]+: (eth[0-9]|br0)[@:].*LOWER_UP") = 4 ] && [ "$(sysctl -n net.ipv4.ip_forward)" = 1 ] && [ -z "$(ip route show | grep -vE "proto (bird|kernel)|^[[:space:]]")" ] && bridge link show dev eth0 | grep -q "master br0 .*state forwarding"
+    timeout: 20
+    expect: {status: 0}
+  leaf2-runs-bird:
+    description: used to choose a hint - BIRD runs on leaf2
+    host: leaf2
+    run: >-
+      pgrep -x bird
+    timeout: 20
+    expect: {status: 0}
+  leaf2-files-are-whole:
+    description: used to choose a hint - BIRD on leaf2 can read its files
+    host: leaf2
+    run: >-
+      bird -p -c /etc/bird/bird.conf
+    timeout: 20
+    expect: {status: 0}
+  leaf2-has-both-sessions:
+    description: leaf2 has a session with each of its two neighbours
+    host: leaf2
+    run: >-
+      [ $(birdc show protocols | grep -cE "^(spine|leaf)[12] .*Established") = 2 ]
+    timeout: 20
+    expect: {status: 0}
+  spine1-waits-for-leaf2:
+    description: waits until spine1 has a session with leaf2, for up to 10 seconds, and not at all while the file about leaf2 is not filled in or BIRD does not run
+    host: spine1
+    run: >-
+      sed 's/#.*//' /etc/bird/leaf2.conf | grep -qE "[A-Z]-AS" && exit 1; for i in $(seq 20); do birdc show protocols | grep -q "^leaf2 .*Established" && exit 0; pgrep -x bird >/dev/null || exit 1; sleep 0.5; done; exit 1
+    timeout: 40
+    expect: {status: 0}
+  spine1-waits-for-leaf1:
+    description: waits until spine1 has a session with leaf1, for up to 10 seconds, and not at all when BIRD does not run
+    host: spine1
+    run: >-
+      for i in $(seq 20); do birdc show protocols | grep -q "^leaf1 .*Established" && exit 0; pgrep -x bird >/dev/null || exit 1; sleep 0.5; done; exit 1
+    timeout: 40
+    expect: {status: 0}
+  spine2-waits-for-leaf2:
+    description: waits until spine2 has a session with leaf2, for up to 5 seconds, and not at all while the file about leaf2 is not filled in or BIRD does not run
+    host: spine2
+    run: >-
+      sed 's/#.*//' /etc/bird/leaf2.conf | grep -qE "[A-Z]-AS" && exit 1; for i in $(seq 10); do birdc show protocols | grep -q "^leaf2 .*Established" && exit 0; pgrep -x bird >/dev/null || exit 1; sleep 0.5; done; exit 1
+    timeout: 40
+    expect: {status: 0}
+  spine2-waits-for-leaf1:
+    description: waits until spine2 has a session with leaf1, for up to 5 seconds, and not at all when BIRD does not run
+    host: spine2
+    run: >-
+      for i in $(seq 10); do birdc show protocols | grep -q "^leaf1 .*Established" && exit 0; pgrep -x bird >/dev/null || exit 1; sleep 0.5; done; exit 1
+    timeout: 40
+    expect: {status: 0}
+  leaf1-numbers-are-right:
+    description: leaf1 is AS 65001 and both spines are AS 65100, as BIRD on leaf1 has them now
+    host: leaf1
+    run: >-
+      [ "$(birdc show protocols all spine1 | awk '/Neighbor AS:/ {n = $3} /Local AS:/ {l = $3} END {print l "-" n}')" = 65001-65100 ] && [ "$(birdc show protocols all spine2 | awk '/Neighbor AS:/ {n = $3} /Local AS:/ {l = $3} END {print l "-" n}')" = 65001-65100 ]
+    timeout: 20
+    expect: {status: 0}
+  leaf2-has-a-free-number:
+    description: BIRD on leaf2 has one number of its own, from 65002 to 65099, in both sessions, and both spines are AS 65100
+    host: leaf2
+    run: >-
+      a=$(birdc show protocols all spine1 | awk '/Neighbor AS:/ {n = $3} /Local AS:/ {l = $3} END {print l "-" n}'); b=$(birdc show protocols all spine2 | awk '/Neighbor AS:/ {n = $3} /Local AS:/ {l = $3} END {print l "-" n}'); [ "$a" = "$b" ] && echo "$a" | grep -qE "^650(0[2-9]|[1-9][0-9])-65100$"
+    timeout: 20
+    expect: {status: 0}
+  leaf2-form-is-filled:
+    description: used to choose a hint - the files on leaf2 about the spines have no word in capitals any more
+    host: leaf2
+    run: >-
+      ! sed 's/#.*//' /etc/bird/spine1.conf /etc/bird/spine2.conf | grep -qE "[A-Z]-AS"
+    timeout: 20
+    expect: {status: 0}
+  spine1-form-is-filled:
+    description: used to choose a hint - the file on spine1 about leaf2 has no word in capitals any more
+    host: spine1
+    run: >-
+      ! sed 's/#.*//' /etc/bird/leaf2.conf | grep -qE "[A-Z]-AS"
+    timeout: 20
+    expect: {status: 0}
+  spine1-has-a-session-with-leaf1:
+    description: used to choose a hint - spine1 has a session with leaf1
+    host: spine1
+    run: >-
+      birdc show protocols | grep -q "^leaf1 .*Established"
+    timeout: 20
+    expect: {status: 0}
+  spine1-has-a-session-with-leaf2:
+    description: used to choose a hint - spine1 has a session with leaf2
+    host: spine1
+    run: >-
+      birdc show protocols | grep -q "^leaf2 .*Established"
+    timeout: 20
+    expect: {status: 0}
+  spine2-form-is-filled:
+    description: used to choose a hint - the file on spine2 about leaf2 has no word in capitals any more
+    host: spine2
+    run: >-
+      ! sed 's/#.*//' /etc/bird/leaf2.conf | grep -qE "[A-Z]-AS"
+    timeout: 20
+    expect: {status: 0}
+  spine2-has-a-session-with-leaf1:
+    description: used to choose a hint - spine2 has a session with leaf1
+    host: spine2
+    run: >-
+      birdc show protocols | grep -q "^leaf1 .*Established"
+    timeout: 20
+    expect: {status: 0}
+  spine2-has-a-session-with-leaf2:
+    description: used to choose a hint - spine2 has a session with leaf2
+    host: spine2
+    run: >-
+      birdc show protocols | grep -q "^leaf2 .*Established"
+    timeout: 20
+    expect: {status: 0}
+  leaf2-files-have-one-number:
+    description: used to choose a hint - the files on leaf2 have the same number for leaf2
+    host: leaf2
+    run: >-
+      [ $(sed 's/#.*//' /etc/bird/spine1.conf /etc/bird/spine2.conf | grep -oE 'local( +[0-9.]+)? +as +[0-9]+' | grep -oE '[0-9]+$' | sort -u | wc -l) = 1 ]
+    timeout: 20
+    expect: {status: 0}
+  leaf2-number-is-taken:
+    description: used to choose a hint - the number of leaf2 in its files belongs to another switch
+    host: leaf2
+    run: >-
+      sed 's/#.*//' /etc/bird/spine1.conf /etc/bird/spine2.conf | grep -oE 'local( +[0-9.]+)? +as +[0-9]+' | grep -oE '[0-9]+$' | sort -u | grep -qxE "65001|65100"
+    timeout: 20
+    expect: {status: 0}
+  leaf2-number-is-in-the-range:
+    description: used to choose a hint - the number of leaf2 in its files is from 65001 to 65099
+    host: leaf2
+    run: >-
+      ! sed 's/#.*//' /etc/bird/spine1.conf /etc/bird/spine2.conf | grep -oE 'local( +[0-9.]+)? +as +[0-9]+' | grep -oE '[0-9]+$' | sort -u | grep -qvxE "650(0[1-9]|[1-9][0-9])"
+    timeout: 20
+    expect: {status: 0}
+  leaf2-names-the-spines:
+    description: used to choose a hint - the files on leaf2 have 65100 for both spines
+    host: leaf2
+    run: >-
+      [ $(sed 's/#.*//' /etc/bird/spine1.conf /etc/bird/spine2.conf | grep -cE "neighbor +[0-9.]+ +as +65100 *;") = 2 ]
+    timeout: 20
+    expect: {status: 0}
+  leaf1-has-both-ways:
+    description: leaf1 has two ways to leaf2, one through each spine, from BIRD
+    host: leaf1
+    run: >-
+      for i in $(seq 6); do [ $(ip route show 10.255.6.2 proto bird | grep -cE "nexthop via 10[.]6[.][12]1[.]1 ") = 2 ] && exit 0; sleep 0.5; done; exit 1
+    timeout: 20
+    expect: {status: 0}
+  leaf1-uses-only-spine1:
+    description: leaf1 has one way to leaf2, through spine1, from BIRD
+    host: leaf1
+    run: >-
+      for i in $(seq 6); do ip route show 10.255.6.2 proto bird | grep -q "^10.255.6.2 via 10.6.11.1 " && exit 0; sleep 0.5; done; exit 1
+    timeout: 20
+    expect: {status: 0}
+  leaf1-uses-only-spine2:
+    description: leaf1 has one way to leaf2, through spine2, from BIRD
+    host: leaf1
+    run: >-
+      for i in $(seq 6); do ip route show 10.255.6.2 proto bird | grep -q "^10.255.6.2 via 10.6.21.1 " && exit 0; sleep 0.5; done; exit 1
+    timeout: 20
+    expect: {status: 0}
+  leaf1-hears-from-spine1:
+    description: used to choose a hint - BIRD on leaf1 has a way to leaf2 from spine1, used or not
+    host: leaf1
+    run: >-
+      birdc show route for 10.255.6.2 protocol spine1 | grep -q 10.255.6.2/32
+    timeout: 20
+    expect: {status: 0}
+  leaf2-has-both-ways:
+    description: leaf2 has two ways to leaf1, one through each spine, from BIRD
+    host: leaf2
+    run: >-
+      for i in $(seq 6); do [ $(ip route show 10.255.6.1 proto bird | grep -cE "nexthop via 10[.]6[.][12]2[.]1 ") = 2 ] && exit 0; sleep 0.5; done; exit 1
+    timeout: 20
+    expect: {status: 0}
+  leaf2-uses-only-spine1:
+    description: leaf2 has one way to leaf1, through spine1, from BIRD
+    host: leaf2
+    run: >-
+      for i in $(seq 6); do ip route show 10.255.6.1 proto bird | grep -q "^10.255.6.1 via 10.6.12.1 " && exit 0; sleep 0.5; done; exit 1
+    timeout: 20
+    expect: {status: 0}
+  leaf2-uses-only-spine2:
+    description: leaf2 has one way to leaf1, through spine2, from BIRD
+    host: leaf2
+    run: >-
+      for i in $(seq 6); do ip route show 10.255.6.1 proto bird | grep -q "^10.255.6.1 via 10.6.22.1 " && exit 0; sleep 0.5; done; exit 1
+    timeout: 20
+    expect: {status: 0}
+  leaf2-hears-from-spine1:
+    description: used to choose a hint - BIRD on leaf2 has a way to leaf1 from spine1, used or not
+    host: leaf2
+    run: >-
+      birdc show route for 10.255.6.1 protocol spine1 | grep -q 10.255.6.1/32
+    timeout: 20
+    expect: {status: 0}
+  spine1-tells-leaf1:
+    description: used to choose a hint - spine1 announces leaf2 to leaf1
+    host: spine1
+    run: >-
+      birdc show route export leaf1 table master4 | grep -q 10.255.6.2/32
+    timeout: 20
+    expect: {status: 0}
+  spine1-tells-leaf2:
+    description: used to choose a hint - spine1 announces leaf1 to leaf2
+    host: spine1
+    run: >-
+      birdc show route export leaf2 table master4 | grep -q 10.255.6.1/32
+    timeout: 20
+    expect: {status: 0}
+  spine1-knows-leaf1:
+    description: spine1 has a route from BIRD to leaf1, so it can pass packets on to it
+    host: spine1
+    run: >-
+      ip route show 10.255.6.1 proto bird | grep -q "^10.255.6.1 via 10.6.11.2 "
+    timeout: 20
+    expect: {status: 0}
+  spine1-knows-leaf2:
+    description: spine1 has a route from BIRD to leaf2, so it can pass packets on to it
+    host: spine1
+    run: >-
+      ip route show 10.255.6.2 proto bird | grep -q "^10.255.6.2 via 10.6.12.2 "
+    timeout: 20
+    expect: {status: 0}
+  leaf1-tunnel-is-right:
+    description: leaf1 has the tunnel vxlan0 with the number 30, which begins at its address on lo, names no other end, and is on and a port of br0
+    host: leaf1
+    run: >-
+      t=$(ip -d link show dev vxlan0 | grep "vxlan id") && echo "$t" | grep -qE "vxlan id 30 (.* )?local 10[.]255[.]6[.]1 (.* )?dstport 4789 " && ! echo "$t" | grep -qE "(remote|group) " && bridge link show dev vxlan0 | grep -q "master br0 .*state forwarding"
+    timeout: 20
+    expect: {status: 0}
+  leaf2-tunnel-is-right:
+    description: leaf2 has the tunnel vxlan0 with the number 30, which begins at its address on lo, names no other end, and is on and a port of br0
+    host: leaf2
+    run: >-
+      t=$(ip -d link show dev vxlan0 | grep "vxlan id") && echo "$t" | grep -qE "vxlan id 30 (.* )?local 10[.]255[.]6[.]2 (.* )?dstport 4789 " && ! echo "$t" | grep -qE "(remote|group) " && bridge link show dev vxlan0 | grep -q "master br0 .*state forwarding"
+    timeout: 20
+    expect: {status: 0}
+  leaf2-has-a-tunnel:
+    description: used to choose a hint - leaf2 has a tunnel named vxlan0
+    host: leaf2
+    run: >-
+      ip -d link show dev vxlan0
+    timeout: 20
+    expect: {status: 0}
+  leaf2-tunnel-has-the-number:
+    description: used to choose a hint - the tunnel on leaf2 has the number 30
+    host: leaf2
+    run: >-
+      ip -d link show dev vxlan0 | grep -q "vxlan id 30 "
+    timeout: 20
+    expect: {status: 0}
+  leaf2-tunnel-begins-at-lo:
+    description: used to choose a hint - the tunnel on leaf2 begins at its address on lo
+    host: leaf2
+    run: >-
+      ip -d link show dev vxlan0 | grep -q " local 10.255.6.2 "
+    timeout: 20
+    expect: {status: 0}
+  leaf2-shop-form-is-filled:
+    description: used to choose a hint - the file about the shop on leaf2 has no word in capitals any more
+    host: leaf2
+    run: >-
+      ! sed 's/#.*//' /etc/bird/shop.conf | grep -qE "VNI|TARGET"
+    timeout: 20
+    expect: {status: 0}
+  leaf1-shop-file-is-right:
+    description: used to choose a hint - the file about the shop on leaf1 has the numbers of the network
+    host: leaf1
+    run: >-
+      sed 's/#.*//' /etc/bird/shop.conf | tr "\n" " " | grep -qE "(^|[; ])vni +30 *;" && sed 's/#.*//' /etc/bird/shop.conf | grep -qE "route +target +[(] *rt *, *65000 *, *30 *[)] *;"
+    timeout: 20
+    expect: {status: 0}
+  leaf1-knows-rack-2:
+    description: BIRD has told the tunnel of leaf1 about leaf2
+    host: leaf1
+    run: >-
+      for i in $(seq 6); do bridge fdb show dev vxlan0 | grep -q "^00:00:00:00:00:00 dst 10.255.6.2 .*extern_learn" && exit 0; sleep 0.5; done; exit 1
+    timeout: 20
+    expect: {status: 0}
+  web1-is-as-it-was:
+    description: web1 has its address, that of the shop and its gateway, and its web server runs
+    host: web1
+    run: >-
+      [ "$(ip -4 -o addr show | awk '$4 != "127.0.0.1/8" {print $2 "=" $4}' | LC_ALL=C sort | xargs)" = "eth0=10.6.5.11/24 lo=10.6.50.1/32" ] && ip route show default | grep -q "via 10.6.5.1 dev eth0" && curl -s -m 8 http://127.0.0.1 | grep -q "^This is web1,"
+    timeout: 20
+    expect: {status: 0}
+  leaf2-shop-file-is-right:
+    description: used to choose a hint - the file about the shop on leaf2 has the numbers of the network
+    host: leaf2
+    run: >-
+      sed 's/#.*//' /etc/bird/shop.conf | tr "\n" " " | grep -qE "(^|[; ])vni +30 *;" && sed 's/#.*//' /etc/bird/shop.conf | grep -qE "route +target +[(] *rt *, *65000 *, *30 *[)] *;"
+    timeout: 20
+    expect: {status: 0}
+  leaf2-knows-rack-1:
+    description: BIRD has told the tunnel of leaf2 about leaf1
+    host: leaf2
+    run: >-
+      for i in $(seq 6); do bridge fdb show dev vxlan0 | grep -q "^00:00:00:00:00:00 dst 10.255.6.1 .*extern_learn" && exit 0; sleep 0.5; done; exit 1
+    timeout: 20
+    expect: {status: 0}
+  web2-is-as-it-was:
+    description: web2 has its address, that of the shop and its gateway, and its web server runs
+    host: web2
+    run: >-
+      [ "$(ip -4 -o addr show | awk '$4 != "127.0.0.1/8" {print $2 "=" $4}' | LC_ALL=C sort | xargs)" = "eth0=10.6.5.12/24 lo=10.6.50.1/32" ] && ip route show default | grep -q "via 10.6.5.1 dev eth0" && curl -s -m 8 http://127.0.0.1 | grep -q "^This is web2,"
+    timeout: 20
+    expect: {status: 0}
+  web1-reaches-web2:
+    description: web1 gets a reply from web2
+    host: web1
+    run: >-
+      for i in 1 2 3; do ping -c 1 -W 2 10.6.5.12 >/dev/null && exit 0; done; exit 1
+    timeout: 20
+    expect: {status: 0}
+  leaf1-shares-one-to-three:
+    description: leaf1 has one route to the shop, which sends three times as much to web2 as to web1
+    host: leaf1
+    run: >-
+      ip route show 10.6.50.1 | awk '/^10/ {n++} {w = 1; v = ""; for (i = 1; i < NF; i++) {if ($i == "via") v = $(i + 1); if ($i == "weight") w = $(i + 1)} if (v == "10.6.5.11") a += w; else if (v == "10.6.5.12") b += w; else if (v != "") x++} END {exit !(n == 1 && !x && a > 0 && b == 3 * a)}'
+    timeout: 20
+    expect: {status: 0}
+  leaf1-uses-both-servers:
+    description: used to choose a hint - the route of leaf1 to the shop has a way to each server
+    host: leaf1
+    run: >-
+      ip route show 10.6.50.1 | awk '/^10/ {n++} {w = 1; v = ""; for (i = 1; i < NF; i++) {if ($i == "via") v = $(i + 1); if ($i == "weight") w = $(i + 1)} if (v == "10.6.5.11") a += w; else if (v == "10.6.5.12") b += w; else if (v != "") x++} END {exit !(n == 1 && !x && a > 0 && b > 0)}'
+    timeout: 20
+    expect: {status: 0}
+  leaf1-shares-three-to-one:
+    description: used to choose a hint - the route of leaf1 sends three times as much to web1 as to web2
+    host: leaf1
+    run: >-
+      ip route show 10.6.50.1 | awk '/^10/ {n++} {w = 1; v = ""; for (i = 1; i < NF; i++) {if ($i == "via") v = $(i + 1); if ($i == "weight") w = $(i + 1)} if (v == "10.6.5.11") a += w; else if (v == "10.6.5.12") b += w; else if (v != "") x++} END {exit !(n == 1 && !x && b > 0 && a == 3 * b)}'
+    timeout: 20
+    expect: {status: 0}
+  leaf1-has-one-route-to-the-shop:
+    description: used to choose a hint - leaf1 has one route to the shop, and all its ways lead to web1 or web2
+    host: leaf1
+    run: >-
+      ip route show 10.6.50.1 | awk '/^10/ {n++} {w = 1; v = ""; for (i = 1; i < NF; i++) {if ($i == "via") v = $(i + 1); if ($i == "weight") w = $(i + 1)} if (v == "10.6.5.11") a += w; else if (v == "10.6.5.12") b += w; else if (v != "") x++} END {exit !(n == 1 && !x && a + b > 0)}'
+    timeout: 20
+    expect: {status: 0}
+  every-visitor-gets-a-page:
+    description: each of the sixteen visitors gets a page
+    host: visitors
+    run: >-
+      set --; for i in $(seq 21 36); do [ $# = 0 ] || set -- "$@" --next; set -- "$@" -s --interface 10.6.9.$i --connect-timeout 5 -m 10 http://10.6.50.1; done; [ $(curl --fail-early "$@" | grep -c "^This is web") = 16 ]
+    timeout: 60
+    expect: {status: 0}

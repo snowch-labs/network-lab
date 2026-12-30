@@ -1,0 +1,1446 @@
+# draft
+version: 1
+name: practice-data-centre
+title: The network of a weather service
+description: Two spines and two leaves, two servers with one shared address, and a network that reaches from rack to rack.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  as-planned:
+    description: sets up what the format does not (/etc/lab/start), and starts BIRD and nginx where the plan has them
+    start: 'sh /etc/lab/start'
+    stop: 'true'
+    check: '[ ! -d /run/plan-bird ] || birdc show status | grep -q "up and running"'
+  ready:
+    description: the network is ready when this leaf has every way that it will have, and knows the other leaf
+    start: 'true'
+    stop: 'true'
+    check: '[ -z "$(sh /etc/lab/compare)" ] && bridge fdb show dev vxlan20 | grep -q "^00:00:00:00:00:00 dst 10.255.7.2 "'
+
+networks:
+  rack1: {subnet: 10.7.1.0/24, description: "the network of rack 1"}
+  rack2: {subnet: 10.7.2.0/24, description: "the network of rack 2"}
+  link11: {subnet: 10.7.11.0/24, description: "cable between spine1 and leaf1"}
+  link12: {subnet: 10.7.12.0/24, description: "cable between spine1 and leaf2"}
+  link21: {subnet: 10.7.21.0/24, description: "cable between spine2 and leaf1"}
+  link22: {subnet: 10.7.22.0/24, description: "cable between spine2 and leaf2"}
+  inner1: {subnet: 10.254.1.0/24, description: "the part of network 20 in rack 1. The hosts get their addresses in 10.7.5.0/24 when they start"}
+  inner2: {subnet: 10.254.2.0/24, description: "the part of network 20 in rack 2"}
+hosts:
+  spine1:
+    description: joins the leaves
+    networks: {link11: 10.7.11.1, link12: 10.7.12.1}
+    forwarding: true
+    private_dirs: [/etc/bird]
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A switch answers a trace from the
+          # address where the packet came in. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          [ -d /run/plan-bird ] || cp -r /etc/bird /run/plan-bird
+          mkdir -p /run/bird; pgrep -x bird >/dev/null || bird
+      /etc/lab/plan:
+        content: |
+          # Puts spine1 back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip addr add 127.0.0.1/8 dev lo 2>/dev/null
+          for i in eth0 eth1; do tc qdisc del dev $i root 2>/dev/null; ip link set $i mtu 1500 up; done
+          [ -z "$(sh /etc/lab/compare address)" ] || { ip -4 addr flush dev eth0; ip -4 addr flush dev eth1; ip -4 addr flush dev lo scope global; ip addr add 10.7.11.1/24 dev eth0; ip addr add 10.7.12.1/24 dev eth1; }
+          ip -4 route flush table main proto boot; ip -4 route flush table main proto static
+          sysctl -qw net.ipv4.ip_forward=1
+          rm -rf /etc/bird/*; cp /run/plan-bird/* /etc/bird/; birdc configure
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then [ "$(ip -o link show up | grep -cE "^[0-9]+: (eth[0-9])[@:]")" = 2 ] || echo link; fi
+          if see address; then [ "$(ip -o -4 addr show scope global | awk '{print $2, $4}' | sort | tr '\n' ' ')" = "eth0 10.7.11.1/24 eth1 10.7.12.1/24 " ] || echo address; fi
+          plain() { sed "s/#.*//" /etc/bird/$1 | tr -d " \t\n"; }  # a file of BIRD without its comments and blanks
+          if see session; then [ "$(birdc show protocols all | awk '$2 == "BGP" {p = $1} /Neighbor address:/ {a = $3} /Neighbor AS:/ {n = $3} /Local AS:/ {print p, a, n, $3}' | sort | tr '\n' ' ')" = "leaf1 10.7.11.2 65010 65200 leaf2 10.7.12.2 65020 65200 " ] && cmp -s /run/plan-bird/bird.conf /etc/bird/bird.conf && [ "$(plain leaf1.conf)" = "localas65200;neighbor10.7.11.2as65010;ipv4{importall;exportall;};" ] && [ "$(plain leaf2.conf)" = "localas65200;neighbor10.7.12.2as65020;ipv4{importall;exportall;};" ] || echo session; fi
+          # When no server has the shared address, BIRD knows no way to it. That is not the fault of a route.
+          ways() { t=$1; shift; r=$(ip route get fibmatch "$t" 2>/dev/null) || { [ "$t" = 10.7.50.1 ] && [ -z "$(birdc show route for $t | grep unicast)" ]; return; }; [ "$(echo "$r" | grep -c via)" = $# ] || return 1; for v; do case "$r " in *" $v "*) ;; *) return 1;; esac; done; }
+          if see route; then ways 10.7.1.11 10.7.11.2 && ways 10.7.2.11 10.7.12.2 && ways 10.7.50.1 10.7.12.2 &&
+            [ -z "$(ip route show | grep -vE 'proto (bird|kernel)|nexthop')" ] && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ] || echo route; fi
+      /etc/lab/settle:
+        content: |
+          # Waits until BIRD has nothing left to do: this switch is as planned, or nothing has changed here for longer than the longest timer of BIRD
+          # (9 seconds). Every session has one of the four switches at an end, so they see them all.
+          two() { [ "$(ip route get fibmatch $1 2>/dev/null | grep -c via)" = "$2" ]; }
+          ready() { [ -z "$(sh /etc/lab/compare)" ] && [ "$(birdc show protocols | grep -c Established)" = 2 ] && two 10.255.7.1 1 && two 10.255.7.2 1 && two 10.7.50.1 1; }
+          now() { birdc show protocols | awk '$2 == "BGP" {print $1, $NF == "Established"}'; ip route show; bridge fdb show 2>/dev/null | grep dst; }
+          old=start; read -r since x < /proc/uptime; since=${since%.*}; end=$((since + 60))
+          while read -r t x < /proc/uptime; t=${t%.*}; [ $t -lt $end ]; do
+            new=$(now)
+            if [ "$new" != "$old" ]; then ready && exit 0; old=$new; since=$t; fi
+            [ $((t - since)) -ge 12 ] && exit 0
+            sleep 0.5
+          done
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as leaf1.conf.
+          router id 10.255.7.101;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          protocol device { scan time 2; }
+          protocol kernel {
+            scan time 5;
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp leaf1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf1.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+          protocol bgp leaf2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf2.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+      /etc/bird/leaf1.conf:
+        content: |
+          local as 65200;
+          neighbor 10.7.11.2 as 65010;
+          ipv4 { import all; export all; };
+      /etc/bird/leaf2.conf:
+        content: |
+          local as 65200;
+          neighbor 10.7.12.2 as 65020;
+          ipv4 { import all; export all; };
+  spine2:
+    description: joins the leaves
+    networks: {link21: 10.7.21.1, link22: 10.7.22.1}
+    forwarding: true
+    private_dirs: [/etc/bird]
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A switch answers a trace from the
+          # address where the packet came in. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          [ -d /run/plan-bird ] || cp -r /etc/bird /run/plan-bird
+          mkdir -p /run/bird; pgrep -x bird >/dev/null || bird
+      /etc/lab/plan:
+        content: |
+          # Puts spine2 back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip addr add 127.0.0.1/8 dev lo 2>/dev/null
+          for i in eth0 eth1; do tc qdisc del dev $i root 2>/dev/null; ip link set $i mtu 1500 up; done
+          [ -z "$(sh /etc/lab/compare address)" ] || { ip -4 addr flush dev eth0; ip -4 addr flush dev eth1; ip -4 addr flush dev lo scope global; ip addr add 10.7.21.1/24 dev eth0; ip addr add 10.7.22.1/24 dev eth1; }
+          ip -4 route flush table main proto boot; ip -4 route flush table main proto static
+          sysctl -qw net.ipv4.ip_forward=1
+          rm -rf /etc/bird/*; cp /run/plan-bird/* /etc/bird/; birdc configure
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then [ "$(ip -o link show up | grep -cE "^[0-9]+: (eth[0-9])[@:]")" = 2 ] || echo link; fi
+          if see address; then [ "$(ip -o -4 addr show scope global | awk '{print $2, $4}' | sort | tr '\n' ' ')" = "eth0 10.7.21.1/24 eth1 10.7.22.1/24 " ] || echo address; fi
+          plain() { sed "s/#.*//" /etc/bird/$1 | tr -d " \t\n"; }  # a file of BIRD without its comments and blanks
+          if see session; then [ "$(birdc show protocols all | awk '$2 == "BGP" {p = $1} /Neighbor address:/ {a = $3} /Neighbor AS:/ {n = $3} /Local AS:/ {print p, a, n, $3}' | sort | tr '\n' ' ')" = "leaf1 10.7.21.2 65010 65200 leaf2 10.7.22.2 65020 65200 " ] && cmp -s /run/plan-bird/bird.conf /etc/bird/bird.conf && [ "$(plain leaf1.conf)" = "localas65200;neighbor10.7.21.2as65010;ipv4{importall;exportall;};" ] && [ "$(plain leaf2.conf)" = "localas65200;neighbor10.7.22.2as65020;ipv4{importall;exportall;};" ] || echo session; fi
+          # When no server has the shared address, BIRD knows no way to it. That is not the fault of a route.
+          ways() { t=$1; shift; r=$(ip route get fibmatch "$t" 2>/dev/null) || { [ "$t" = 10.7.50.1 ] && [ -z "$(birdc show route for $t | grep unicast)" ]; return; }; [ "$(echo "$r" | grep -c via)" = $# ] || return 1; for v; do case "$r " in *" $v "*) ;; *) return 1;; esac; done; }
+          if see route; then ways 10.7.1.11 10.7.21.2 && ways 10.7.2.11 10.7.22.2 && ways 10.7.50.1 10.7.22.2 &&
+            [ -z "$(ip route show | grep -vE 'proto (bird|kernel)|nexthop')" ] && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ] || echo route; fi
+      /etc/lab/settle:
+        content: |
+          # Waits until BIRD has nothing left to do: this switch is as planned, or nothing has changed here for longer than the longest timer of BIRD
+          # (9 seconds). Every session has one of the four switches at an end, so they see them all.
+          two() { [ "$(ip route get fibmatch $1 2>/dev/null | grep -c via)" = "$2" ]; }
+          ready() { [ -z "$(sh /etc/lab/compare)" ] && [ "$(birdc show protocols | grep -c Established)" = 2 ] && two 10.255.7.1 1 && two 10.255.7.2 1 && two 10.7.50.1 1; }
+          now() { birdc show protocols | awk '$2 == "BGP" {print $1, $NF == "Established"}'; ip route show; bridge fdb show 2>/dev/null | grep dst; }
+          old=start; read -r since x < /proc/uptime; since=${since%.*}; end=$((since + 60))
+          while read -r t x < /proc/uptime; t=${t%.*}; [ $t -lt $end ]; do
+            new=$(now)
+            if [ "$new" != "$old" ]; then ready && exit 0; old=$new; since=$t; fi
+            [ $((t - since)) -ge 12 ] && exit 0
+            sleep 0.5
+          done
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as leaf1.conf.
+          router id 10.255.7.102;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          protocol device { scan time 2; }
+          protocol kernel {
+            scan time 5;
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp leaf1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf1.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+          protocol bgp leaf2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf2.conf";
+            evpn { import all; export all; next hop keep; gateway recursive; igp table master4; };
+          }
+      /etc/bird/leaf1.conf:
+        content: |
+          local as 65200;
+          neighbor 10.7.21.2 as 65010;
+          ipv4 { import all; export all; };
+      /etc/bird/leaf2.conf:
+        content: |
+          local as 65200;
+          neighbor 10.7.22.2 as 65020;
+          ipv4 { import all; export all; };
+  web1:
+    description: a server that gives the forecast
+    networks: {rack2: 10.7.2.11, inner2: 10.254.2.11}
+    gateway: 10.7.2.1
+    private_dirs: [/etc/bird, /etc/nginx/conf.d]
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A switch answers a trace from the
+          # address where the packet came in. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          [ "$(cat /sys/class/net/eth1/address)" = 02:00:00:00:00:0b ] || { ip addr flush dev eth1; ip link set eth1 address 02:00:00:00:00:0b; ip addr add 10.7.5.11/24 dev eth1; }
+          ip link set eth1 mtu 1450
+          ip addr replace 10.7.50.1/24 dev lo
+          mkdir -p /var/log/nginx; pgrep -x nginx >/dev/null || nginx
+          [ -d /run/plan-bird ] || cp -r /etc/bird /run/plan-bird
+          mkdir -p /run/bird; pgrep -x bird >/dev/null || bird
+          [ -d /run/plan-nginx ] || cp -r /etc/nginx/conf.d /run/plan-nginx
+      /etc/lab/plan:
+        content: |
+          # Puts web1 back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip addr add 127.0.0.1/8 dev lo 2>/dev/null
+          for i in eth0 eth1; do tc qdisc del dev $i root 2>/dev/null; ip link set $i mtu 1500 up; done
+          [ -z "$(sh /etc/lab/compare address)" ] || { ip -4 addr flush dev eth0; ip -4 addr flush dev eth1; ip addr add 10.7.2.11/24 dev eth0; ip addr add 10.7.5.11/24 dev eth1; }
+          ip -4 route flush table main proto boot; ip -4 route flush table main proto static
+          ip route add default via 10.7.2.1
+          [ -z "$(sh /etc/lab/compare service)" ] || ip -4 addr flush dev lo scope global
+          diff -r /run/plan-nginx /etc/nginx/conf.d >/dev/null || { rm -rf /etc/nginx/conf.d/*; cp /run/plan-nginx/* /etc/nginx/conf.d/; pkill -x nginx; while pgrep -x nginx >/dev/null; do sleep 0.1; done; }
+          rm -rf /etc/bird/*; cp /run/plan-bird/* /etc/bird/; birdc configure
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then [ "$(ip -o link show up | grep -cE "^[0-9]+: (eth[0-9])[@:]")" = 2 ] || echo link; fi
+          if see address; then [ "$(ip -o -4 addr show scope global | awk '{print $2, $4}' | grep -v '^lo ' | sort | tr '\n' ' ')" = "eth0 10.7.2.11/24 eth1 10.7.5.11/24 " ] || echo address; fi
+          plain() { sed "s/#.*//" /etc/bird/$1 | tr -d " \t\n"; }  # a file of BIRD without its comments and blanks
+          if see session; then [ "$(birdc show protocols all | awk '$2 == "BGP" {p = $1} /Neighbor address:/ {a = $3} /Neighbor AS:/ {n = $3} /Local AS:/ {print p, a, n, $3}' | sort | tr '\n' ' ')" = "leaf2 10.7.2.1 65020 65060 " ] && cmp -s /run/plan-bird/bird.conf /etc/bird/bird.conf && [ "$(plain leaf2.conf)" = "localas65060;neighbor10.7.2.1as65020;ipv4{importnone;exportall;};" ] || echo session; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in *"$2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.1.11 "via 10.7.2.1" && way 192.0.2.1 "via 10.7.2.1" && way 10.7.5.10 "dev eth1" || echo route; fi
+          if see service; then [ "$(ip -o -4 addr show dev lo scope global | awk '{print $4}' | tr '\n' ' ')" = "10.7.50.1/24 " ] && timeout $((3 * ${LAB_TIMEOUT_SCALE:-1})) curl -s http://10.7.2.11 | grep -q "from web1[.]" || echo service; fi
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this server. The lines about a neighbour are in a file with its name: leaf2.conf.
+          router id 10.255.7.201;
+          log "/run/bird.log" all;
+          protocol device { scan time 2; }
+          protocol direct {
+            ipv4;
+            interface "lo";
+          }
+          protocol bgp leaf2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf2.conf";
+          }
+      /etc/bird/leaf2.conf:
+        content: |
+          local as 65060;
+          neighbor 10.7.2.1 as 65020;
+          ipv4 { import none; export all; };
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            return 200 "Sun all day. Forecast for $remote_addr from web1.\n";
+          }
+  web2:
+    description: a server that gives the forecast
+    networks: {rack2: 10.7.2.12, inner2: 10.254.2.12}
+    gateway: 10.7.2.1
+    private_dirs: [/etc/bird, /etc/nginx/conf.d]
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A switch answers a trace from the
+          # address where the packet came in. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          [ "$(cat /sys/class/net/eth1/address)" = 02:00:00:00:00:0c ] || { ip addr flush dev eth1; ip link set eth1 address 02:00:00:00:00:0c; ip addr add 10.7.5.12/24 dev eth1; }
+          ip link set eth1 mtu 1450
+          ip addr replace 10.7.50.1/24 dev lo
+          mkdir -p /var/log/nginx; pgrep -x nginx >/dev/null || nginx
+          [ -d /run/plan-bird ] || cp -r /etc/bird /run/plan-bird
+          mkdir -p /run/bird; pgrep -x bird >/dev/null || bird
+          [ -d /run/plan-nginx ] || cp -r /etc/nginx/conf.d /run/plan-nginx
+      /etc/lab/plan:
+        content: |
+          # Puts web2 back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip addr add 127.0.0.1/8 dev lo 2>/dev/null
+          for i in eth0 eth1; do tc qdisc del dev $i root 2>/dev/null; ip link set $i mtu 1500 up; done
+          [ -z "$(sh /etc/lab/compare address)" ] || { ip -4 addr flush dev eth0; ip -4 addr flush dev eth1; ip addr add 10.7.2.12/24 dev eth0; ip addr add 10.7.5.12/24 dev eth1; }
+          ip -4 route flush table main proto boot; ip -4 route flush table main proto static
+          ip route add default via 10.7.2.1
+          [ -z "$(sh /etc/lab/compare service)" ] || ip -4 addr flush dev lo scope global
+          diff -r /run/plan-nginx /etc/nginx/conf.d >/dev/null || { rm -rf /etc/nginx/conf.d/*; cp /run/plan-nginx/* /etc/nginx/conf.d/; pkill -x nginx; while pgrep -x nginx >/dev/null; do sleep 0.1; done; }
+          rm -rf /etc/bird/*; cp /run/plan-bird/* /etc/bird/; birdc configure
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then [ "$(ip -o link show up | grep -cE "^[0-9]+: (eth[0-9])[@:]")" = 2 ] || echo link; fi
+          if see address; then [ "$(ip -o -4 addr show scope global | awk '{print $2, $4}' | grep -v '^lo ' | sort | tr '\n' ' ')" = "eth0 10.7.2.12/24 eth1 10.7.5.12/24 " ] || echo address; fi
+          plain() { sed "s/#.*//" /etc/bird/$1 | tr -d " \t\n"; }  # a file of BIRD without its comments and blanks
+          if see session; then [ "$(birdc show protocols all | awk '$2 == "BGP" {p = $1} /Neighbor address:/ {a = $3} /Neighbor AS:/ {n = $3} /Local AS:/ {print p, a, n, $3}' | sort | tr '\n' ' ')" = "leaf2 10.7.2.1 65020 65060 " ] && cmp -s /run/plan-bird/bird.conf /etc/bird/bird.conf && [ "$(plain leaf2.conf)" = "localas65060;neighbor10.7.2.1as65020;ipv4{importnone;exportall;};" ] || echo session; fi
+          way() { r=$(ip route get "$1" 2>/dev/null); case "$r " in *"$2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.1.11 "via 10.7.2.1" && way 192.0.2.1 "via 10.7.2.1" && way 10.7.5.10 "dev eth1" || echo route; fi
+          if see service; then [ "$(ip -o -4 addr show dev lo scope global | awk '{print $4}' | tr '\n' ' ')" = "10.7.50.1/24 " ] && timeout $((3 * ${LAB_TIMEOUT_SCALE:-1})) curl -s http://10.7.2.12 | grep -q "from web2[.]" || echo service; fi
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this server. The lines about a neighbour are in a file with its name: leaf2.conf.
+          router id 10.255.7.202;
+          log "/run/bird.log" all;
+          protocol device { scan time 2; }
+          protocol direct {
+            ipv4;
+            interface "lo";
+          }
+          protocol bgp leaf2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/leaf2.conf";
+          }
+      /etc/bird/leaf2.conf:
+        content: |
+          local as 65060;
+          neighbor 10.7.2.1 as 65020;
+          ipv4 { import none; export all; };
+      /etc/nginx/conf.d/page.conf:
+        content: |
+          server {
+            listen 80;
+            return 200 "Sun all day. Forecast for $remote_addr from web2.\n";
+          }
+  leaf2:
+    description: the switch of rack 2
+    networks: {rack2: 10.7.2.1, link12: 10.7.12.2, link22: 10.7.22.2, inner2: 10.254.2.1}
+    forwarding: true
+    private_dirs: [/etc/bird]
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A switch answers a trace from the
+          # address where the packet came in. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          [ -e /sys/class/net/br20 ] || { ip link add br20 type bridge forward_delay 0 mcast_snooping 0 vlan_default_pvid 0; ip addr flush dev eth3; }
+          [ -e /sys/class/net/vxlan20 ] || ip link add vxlan20 type vxlan id 20 local 10.255.7.2 dstport 4789 nolearning
+          ip link set br20 up; ip link set vxlan20 mtu 1450 up
+          # Only when it is needed: after a change of this port, BIRD forgets for a moment that vxlan20 is a tunnel.
+          bridge link show dev eth3 | grep -q "master br20" || ip link set eth3 master br20
+          bridge -d link show dev vxlan20 | tr -d '\n' | grep -q "master br20 .*learning off" || { ip link set vxlan20 master br20; bridge link set dev vxlan20 learning off; }
+          ip addr replace 10.255.7.2/32 dev lo
+          [ -d /run/plan-bird ] || cp -r /etc/bird /run/plan-bird
+          mkdir -p /run/bird; pgrep -x bird >/dev/null || bird
+      /etc/lab/plan:
+        content: |
+          # Puts leaf2 back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip addr add 127.0.0.1/8 dev lo 2>/dev/null
+          for i in eth0 eth1 eth2 eth3; do tc qdisc del dev $i root 2>/dev/null; ip link set $i mtu 1500 up; done
+          [ -z "$(sh /etc/lab/compare address)" ] || { ip -4 addr flush dev eth0; ip -4 addr flush dev eth1; ip -4 addr flush dev eth2; ip -4 addr flush dev eth3; ip addr add 10.7.2.1/24 dev eth0; ip addr add 10.7.12.2/24 dev eth1; ip addr add 10.7.22.2/24 dev eth2; }
+          ip -4 route flush table main proto boot; ip -4 route flush table main proto static
+          sysctl -qw net.ipv4.ip_forward=1
+          [ -z "$(sh /etc/lab/compare tunnel)" ] || { ip -4 addr flush dev lo scope global; ip link del vxlan20; }
+          rm -rf /etc/bird/*; cp /run/plan-bird/* /etc/bird/; birdc configure
+          [ -z "$(sh /etc/lab/compare network)" ] || birdc restart net20
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then [ "$(ip -o link show up | grep -cE "^[0-9]+: (eth[0-9]|br20|vxlan20)[@:]")" = 6 ] || echo link; fi
+          if see address; then [ "$(ip -o -4 addr show scope global | awk '{print $2, $4}' | grep -v '^lo ' | sort | tr '\n' ' ')" = "eth0 10.7.2.1/24 eth1 10.7.12.2/24 eth2 10.7.22.2/24 " ] || echo address; fi
+          plain() { sed "s/#.*//" /etc/bird/$1 | tr -d " \t\n"; }  # a file of BIRD without its comments and blanks
+          if see session; then [ "$(birdc show protocols all | awk '$2 == "BGP" {p = $1} /Neighbor address:/ {a = $3} /Neighbor AS:/ {n = $3} /Local AS:/ {print p, a, n, $3}' | sort | tr '\n' ' ')" = "spine1 10.7.12.1 65200 65020 spine2 10.7.22.1 65200 65020 web1 10.7.2.11 65060 65020 web2 10.7.2.12 65060 65020 " ] && cmp -s /run/plan-bird/bird.conf /etc/bird/bird.conf && [ "$(plain spine1.conf)" = "localas65020;neighbor10.7.12.1as65200;ipv4{importall;exportall;};" ] && [ "$(plain spine2.conf)" = "localas65020;neighbor10.7.22.1as65200;ipv4{importall;exportall;};" ] && [ "$(plain web1.conf)" = "localas65020;neighbor10.7.2.11as65060;ipv4{importall;exportnone;};" ] && [ "$(plain web2.conf)" = "localas65020;neighbor10.7.2.12as65060;ipv4{importall;exportnone;};" ] || echo session; fi
+          # When no server has the shared address, BIRD knows no way to it. That is not the fault of a route.
+          ways() { t=$1; shift; r=$(ip route get fibmatch "$t" 2>/dev/null) || { [ "$t" = 10.7.50.1 ] && [ -z "$(birdc show route for $t | grep unicast)" ]; return; }; [ "$(echo "$r" | grep -c via)" = $# ] || return 1; for v; do case "$r " in *" $v "*) ;; *) return 1;; esac; done; }
+          if see route; then ways 10.7.1.11 eth1 eth2 &&
+            plain ways.conf | grep -qE "^mergepaths(on|yes)?(limit[0-9]+)?;$" && [ -z "$(ip route show | grep -vE 'proto (bird|kernel)|nexthop')" ] && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ] || echo route; fi
+          if see tunnel; then [ "$(ip -o -4 addr show dev lo scope global | awk '{print $4}' | tr '\n' ' ')" = "10.255.7.2/32 " ] && ip -d link show dev vxlan20 2>/dev/null | grep -q "vxlan id 20 local 10.255.7.2 .*dstport 4789 nolearning" || echo tunnel; fi
+          if see network; then [ "$(bridge link show | grep -cE " (eth3|vxlan20)[@:].* master br20 state forwarding")" = 2 ] && [ "$(plain net20.conf)" = "vni20;routetarget(rt,65000,20);" ] && birdc show route table evpntab protocol net20 all | grep -A 9 "^evpn imet 10.255.7.2:20 " | grep -q "(rt, 65000, 20)" || echo network; fi
+      /etc/lab/settle:
+        content: |
+          # Waits until BIRD has nothing left to do: this switch is as planned, or nothing has changed here for longer than the longest timer of BIRD
+          # (9 seconds). Every session has one of the four switches at an end, so they see them all.
+          two() { [ "$(ip route get fibmatch $1 2>/dev/null | grep -c via)" = "$2" ]; }
+          ready() { [ -z "$(sh /etc/lab/compare)" ] && [ "$(birdc show protocols | grep -c Established)" = 4 ] && two 10.255.7.1 2 && two 10.7.50.1 2 && bridge fdb show dev vxlan20 | grep -q "^00:00:00:00:00:00 dst 10.255.7.1 "; }
+          now() { birdc show protocols | awk '$2 == "BGP" {print $1, $NF == "Established"}'; ip route show; bridge fdb show 2>/dev/null | grep dst; }
+          old=start; read -r since x < /proc/uptime; since=${since%.*}; end=$((since + 60))
+          while read -r t x < /proc/uptime; t=${t%.*}; [ $t -lt $end ]; do
+            new=$(now)
+            if [ "$new" != "$old" ]; then ready && exit 0; old=$new; since=$t; fi
+            [ $((t - since)) -ge 12 ] && exit 0
+            sleep 0.5
+          done
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as spine1.conf. Those about the
+          # network of the hosts are in net20.conf, and ways.conf says whether equally good ways are all used.
+          router id 10.255.7.2;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          eth table ethtab;
+          protocol device { scan time 2; }
+          protocol direct rack {
+            ipv4;
+            interface "eth0";
+          }
+          protocol direct own {
+            ipv4 { import where net.len = 32; };
+            interface "lo";
+          }
+          protocol kernel {
+            scan time 5;
+            include "/etc/bird/ways.conf";
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp spine1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine1.conf";
+            evpn { import all; export where source != RTS_BGP; next hop keep; gateway recursive; igp table master4; };
+          }
+          protocol bgp spine2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine2.conf";
+            evpn { import all; export where source != RTS_BGP; next hop keep; gateway recursive; igp table master4; };
+          }
+          protocol bgp web1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/web1.conf";
+          }
+          protocol bgp web2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/web2.conf";
+          }
+          # What the switch learns at its own ports goes to BGP, and what BGP says goes into the table of the switch.
+          protocol bridge br20 {
+            eth { table ethtab; preference 200; import where kbr_source = KBR_SRC_DYNAMIC; export all; };
+            bridge device "br20";
+            scan time 2 s;
+          }
+          protocol evpn net20 {
+            eth { table ethtab; };
+            evpn { table evpntab; };
+            rd 10.255.7.2:20;
+            encapsulation vxlan { tunnel device "vxlan20"; router address 10.255.7.2; };
+            include "/etc/bird/net20.conf";
+          }
+      /etc/bird/ways.conf:
+        content: |
+          merge paths on;
+      /etc/bird/net20.conf:
+        content: |
+          vni 20;
+          route target (rt, 65000, 20);
+      /etc/bird/spine1.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.12.1 as 65200;
+          ipv4 { import all; export all; };
+      /etc/bird/spine2.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.22.1 as 65200;
+          ipv4 { import all; export all; };
+      /etc/bird/web1.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.2.11 as 65060;
+          ipv4 { import all; export none; };
+      /etc/bird/web2.conf:
+        content: |
+          local as 65020;
+          neighbor 10.7.2.12 as 65060;
+          ipv4 { import all; export none; };
+  leaf1:
+    description: the switch of rack 1
+    networks: {rack1: 10.7.1.1, link11: 10.7.11.2, link21: 10.7.21.2, inner1: 10.254.1.1}
+    forwarding: true
+    private_dirs: [/etc/bird]
+    services: [as-planned, ready]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A switch answers a trace from the
+          # address where the packet came in. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          [ -e /sys/class/net/br20 ] || { ip link add br20 type bridge forward_delay 0 mcast_snooping 0 vlan_default_pvid 0; ip addr flush dev eth3; }
+          [ -e /sys/class/net/vxlan20 ] || ip link add vxlan20 type vxlan id 20 local 10.255.7.1 dstport 4789 nolearning
+          ip link set br20 up; ip link set vxlan20 mtu 1450 up
+          # Only when it is needed: after a change of this port, BIRD forgets for a moment that vxlan20 is a tunnel.
+          bridge link show dev eth3 | grep -q "master br20" || ip link set eth3 master br20
+          bridge -d link show dev vxlan20 | tr -d '\n' | grep -q "master br20 .*learning off" || { ip link set vxlan20 master br20; bridge link set dev vxlan20 learning off; }
+          ip addr replace 10.255.7.1/32 dev lo
+          [ -d /run/plan-bird ] || cp -r /etc/bird /run/plan-bird
+          mkdir -p /run/bird; pgrep -x bird >/dev/null || bird
+      /etc/lab/plan:
+        content: |
+          # Puts leaf1 back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip addr add 127.0.0.1/8 dev lo 2>/dev/null
+          for i in eth0 eth1 eth2 eth3; do tc qdisc del dev $i root 2>/dev/null; ip link set $i mtu 1500 up; done
+          [ -z "$(sh /etc/lab/compare address)" ] || { ip -4 addr flush dev eth0; ip -4 addr flush dev eth1; ip -4 addr flush dev eth2; ip -4 addr flush dev eth3; ip addr add 10.7.1.1/24 dev eth0; ip addr add 10.7.11.2/24 dev eth1; ip addr add 10.7.21.2/24 dev eth2; }
+          ip -4 route flush table main proto boot; ip -4 route flush table main proto static
+          sysctl -qw net.ipv4.ip_forward=1
+          [ -z "$(sh /etc/lab/compare tunnel)" ] || { ip -4 addr flush dev lo scope global; ip link del vxlan20; }
+          rm -rf /etc/bird/*; cp /run/plan-bird/* /etc/bird/; birdc configure
+          [ -z "$(sh /etc/lab/compare network)" ] || birdc restart net20
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then [ "$(ip -o link show up | grep -cE "^[0-9]+: (eth[0-9]|br20|vxlan20)[@:]")" = 6 ] || echo link; fi
+          if see address; then [ "$(ip -o -4 addr show scope global | awk '{print $2, $4}' | grep -v '^lo ' | sort | tr '\n' ' ')" = "eth0 10.7.1.1/24 eth1 10.7.11.2/24 eth2 10.7.21.2/24 " ] || echo address; fi
+          plain() { sed "s/#.*//" /etc/bird/$1 | tr -d " \t\n"; }  # a file of BIRD without its comments and blanks
+          if see session; then [ "$(birdc show protocols all | awk '$2 == "BGP" {p = $1} /Neighbor address:/ {a = $3} /Neighbor AS:/ {n = $3} /Local AS:/ {print p, a, n, $3}' | sort | tr '\n' ' ')" = "spine1 10.7.11.1 65200 65010 spine2 10.7.21.1 65200 65010 " ] && cmp -s /run/plan-bird/bird.conf /etc/bird/bird.conf && [ "$(plain spine1.conf)" = "localas65010;neighbor10.7.11.1as65200;ipv4{importall;exportall;};" ] && [ "$(plain spine2.conf)" = "localas65010;neighbor10.7.21.1as65200;ipv4{importall;exportall;};" ] || echo session; fi
+          # When no server has the shared address, BIRD knows no way to it. That is not the fault of a route.
+          ways() { t=$1; shift; r=$(ip route get fibmatch "$t" 2>/dev/null) || { [ "$t" = 10.7.50.1 ] && [ -z "$(birdc show route for $t | grep unicast)" ]; return; }; [ "$(echo "$r" | grep -c via)" = $# ] || return 1; for v; do case "$r " in *" $v "*) ;; *) return 1;; esac; done; }
+          if see route; then ways 10.7.2.11 eth1 eth2 && ways 10.7.50.1 eth1 eth2 &&
+            plain ways.conf | grep -qE "^mergepaths(on|yes)?(limit[0-9]+)?;$" && [ -z "$(ip route show | grep -vE 'proto (bird|kernel)|nexthop')" ] && [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ] || echo route; fi
+          if see tunnel; then [ "$(ip -o -4 addr show dev lo scope global | awk '{print $4}' | tr '\n' ' ')" = "10.255.7.1/32 " ] && ip -d link show dev vxlan20 2>/dev/null | grep -q "vxlan id 20 local 10.255.7.1 .*dstport 4789 nolearning" || echo tunnel; fi
+          if see network; then [ "$(bridge link show | grep -cE " (eth3|vxlan20)[@:].* master br20 state forwarding")" = 2 ] && [ "$(plain net20.conf)" = "vni20;routetarget(rt,65000,20);" ] && birdc show route table evpntab protocol net20 all | grep -A 9 "^evpn imet 10.255.7.1:20 " | grep -q "(rt, 65000, 20)" || echo network; fi
+      /etc/lab/settle:
+        content: |
+          # Waits until BIRD has nothing left to do: this switch is as planned, or nothing has changed here for longer than the longest timer of BIRD
+          # (9 seconds). Every session has one of the four switches at an end, so they see them all.
+          two() { [ "$(ip route get fibmatch $1 2>/dev/null | grep -c via)" = "$2" ]; }
+          ready() { [ -z "$(sh /etc/lab/compare)" ] && [ "$(birdc show protocols | grep -c Established)" = 2 ] && two 10.255.7.2 2 && two 10.7.50.1 2 && bridge fdb show dev vxlan20 | grep -q "^00:00:00:00:00:00 dst 10.255.7.2 "; }
+          now() { birdc show protocols | awk '$2 == "BGP" {print $1, $NF == "Established"}'; ip route show; bridge fdb show 2>/dev/null | grep dst; }
+          old=start; read -r since x < /proc/uptime; since=${since%.*}; end=$((since + 60))
+          while read -r t x < /proc/uptime; t=${t%.*}; [ $t -lt $end ]; do
+            new=$(now)
+            if [ "$new" != "$old" ]; then ready && exit 0; old=$new; since=$t; fi
+            [ $((t - since)) -ge 12 ] && exit 0
+            sleep 0.5
+          done
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this switch. The lines about a neighbour are in a file with its name, such as spine1.conf. Those about the
+          # network of the hosts are in net20.conf, and ways.conf says whether equally good ways are all used.
+          router id 10.255.7.1;
+          log "/run/bird.log" all;
+          ipv4 table master4;
+          evpn table evpntab;
+          eth table ethtab;
+          protocol device { scan time 2; }
+          protocol direct rack {
+            ipv4;
+            interface "eth0";
+          }
+          protocol direct own {
+            ipv4 { import where net.len = 32; };
+            interface "lo";
+          }
+          protocol kernel {
+            scan time 5;
+            include "/etc/bird/ways.conf";
+            ipv4 { export where source = RTS_BGP; };
+          }
+          protocol bgp spine1 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine1.conf";
+            evpn { import all; export where source != RTS_BGP; next hop keep; gateway recursive; igp table master4; };
+          }
+          protocol bgp spine2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            hold time 9;
+            include "/etc/bird/spine2.conf";
+            evpn { import all; export where source != RTS_BGP; next hop keep; gateway recursive; igp table master4; };
+          }
+          # What the switch learns at its own ports goes to BGP, and what BGP says goes into the table of the switch.
+          protocol bridge br20 {
+            eth { table ethtab; preference 200; import where kbr_source = KBR_SRC_DYNAMIC; export all; };
+            bridge device "br20";
+            scan time 2 s;
+          }
+          protocol evpn net20 {
+            eth { table ethtab; };
+            evpn { table evpntab; };
+            rd 10.255.7.1:20;
+            encapsulation vxlan { tunnel device "vxlan20"; router address 10.255.7.1; };
+            include "/etc/bird/net20.conf";
+          }
+      /etc/bird/ways.conf:
+        content: |
+          merge paths on;
+      /etc/bird/net20.conf:
+        content: |
+          vni 20;
+          route target (rt, 65000, 20);
+      /etc/bird/spine1.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.11.1 as 65200;
+          ipv4 { import all; export all; };
+      /etc/bird/spine2.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.21.1 as 65200;
+          ipv4 { import all; export all; };
+  office:
+    description: stands for the twelve computers of the office
+    networks: {rack1: 10.7.1.11, inner1: 10.254.1.10}
+    gateway: 10.7.1.1
+    services: [as-planned]
+    files:
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A switch answers a trace from the
+          # address where the packet came in. A connection that gets no answer is given up after three seconds.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          [ "$(cat /sys/class/net/eth1/address)" = 02:00:00:00:00:0a ] || { ip addr flush dev eth1; ip link set eth1 address 02:00:00:00:00:0a; ip addr add 10.7.5.10/24 dev eth1; }
+          ip link set eth1 mtu 1450
+          for i in $(seq 12 22); do ip addr replace 10.7.1.$i/24 dev eth0; done
+      /etc/lab/plan:
+        content: |
+          # Puts office back to the plan, whatever was changed. The page runs this before another fault.
+          nft flush ruleset; ip link set lo up; ip addr add 127.0.0.1/8 dev lo 2>/dev/null
+          for i in eth0 eth1; do tc qdisc del dev $i root 2>/dev/null; ip link set $i mtu 1500 up; done
+          [ -z "$(sh /etc/lab/compare address)" ] || { ip -4 addr flush dev eth0; ip -4 addr flush dev eth1; ip -4 addr flush dev lo scope global; ip addr add 10.7.1.11/24 dev eth0; ip addr add 10.7.1.12/24 dev eth0; ip addr add 10.7.1.13/24 dev eth0; ip addr add 10.7.1.14/24 dev eth0; ip addr add 10.7.1.15/24 dev eth0; ip addr add 10.7.1.16/24 dev eth0; ip addr add 10.7.1.17/24 dev eth0; ip addr add 10.7.1.18/24 dev eth0; ip addr add 10.7.1.19/24 dev eth0; ip addr add 10.7.1.20/24 dev eth0; ip addr add 10.7.1.21/24 dev eth0; ip addr add 10.7.1.22/24 dev eth0; ip addr add 10.7.5.10/24 dev eth1; }
+          ip -4 route flush table main proto boot; ip -4 route flush table main proto static
+          ip route add default via 10.7.1.1
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer.
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then [ "$(ip -o link show up | grep -cE "^[0-9]+: (eth[0-9])[@:]")" = 2 ] || echo link; fi
+          if see address; then [ "$(ip -o -4 addr show scope global | awk '{print $2, $4}' | sort | tr '\n' ' ')" = "eth0 10.7.1.11/24 eth0 10.7.1.12/24 eth0 10.7.1.13/24 eth0 10.7.1.14/24 eth0 10.7.1.15/24 eth0 10.7.1.16/24 eth0 10.7.1.17/24 eth0 10.7.1.18/24 eth0 10.7.1.19/24 eth0 10.7.1.20/24 eth0 10.7.1.21/24 eth0 10.7.1.22/24 eth1 10.7.5.10/24 " ] || echo address; fi
+          way() { r=$(ip route get "$1" from "$3" 2>/dev/null); case "$r " in *"$2 "*) ;; *) return 1;; esac; }
+          if see route; then way 10.7.50.1 "via 10.7.1.1" 10.7.1.11 && way 10.7.2.12 "via 10.7.1.1" 10.7.1.22 && way 192.0.2.1 "via 10.7.1.1" 10.7.1.11 && way 10.7.5.12 "dev eth1" 10.7.5.10 || echo route; fi
+      /etc/twelve:
+        content: |
+          interface = 10.7.1.11
+          url = http://10.7.50.1
+          next
+          interface = 10.7.1.12
+          url = http://10.7.50.1
+          next
+          interface = 10.7.1.13
+          url = http://10.7.50.1
+          next
+          interface = 10.7.1.14
+          url = http://10.7.50.1
+          next
+          interface = 10.7.1.15
+          url = http://10.7.50.1
+          next
+          interface = 10.7.1.16
+          url = http://10.7.50.1
+          next
+          interface = 10.7.1.17
+          url = http://10.7.50.1
+          next
+          interface = 10.7.1.18
+          url = http://10.7.50.1
+          next
+          interface = 10.7.1.19
+          url = http://10.7.50.1
+          next
+          interface = 10.7.1.20
+          url = http://10.7.50.1
+          next
+          interface = 10.7.1.21
+          url = http://10.7.50.1
+          next
+          interface = 10.7.1.22
+          url = http://10.7.50.1
+
+faults:
+  as-planned:
+    description: not a fault of the page. Every host is put back to the plan
+    apply:
+      - host: spine1
+        run: |-
+          sh /etc/lab/plan
+      - host: spine2
+        run: |-
+          sh /etc/lab/plan
+      - host: web1
+        run: |-
+          sh /etc/lab/plan
+      - host: web2
+        run: |-
+          sh /etc/lab/plan
+      - host: leaf2
+        run: |-
+          sh /etc/lab/plan
+      - host: leaf1
+        run: |-
+          sh /etc/lab/plan
+      - host: office
+        run: |-
+          sh /etc/lab/plan
+      - host: leaf2
+        run: |-
+          sh /etc/lab/settle
+      - host: leaf1
+        run: |-
+          sh /etc/lab/settle
+      - host: spine1
+        run: |-
+          sh /etc/lab/settle
+      - host: spine2
+        run: |-
+          sh /etc/lab/settle
+    revert:
+      - host: office
+        run: |-
+          true
+  cable-off:
+    description: the interface of leaf1 to spine2 is off
+    apply:
+      - host: leaf1
+        run: |-
+          ip link set eth2 down
+      - host: leaf2
+        run: |-
+          for i in $(seq 80); do [ "$(ip route get fibmatch 10.7.1.11 | grep -c via)" = 1 ] && exit 0; sleep 0.5; done; exit 1
+      - host: leaf1
+        run: |-
+          for i in $(seq 80); do [ "$(ip route get fibmatch 10.7.2.11 | grep -c via)" = 1 ] && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: leaf1
+        run: |-
+          ip link set eth2 up
+  cable-address:
+    description: spine2 has a wrong address on its cable to leaf2
+    apply:
+      - host: spine2
+        run: |-
+          ip addr del 10.7.22.1/24 dev eth1; ip addr add 10.7.22.11/24 dev eth1
+      - host: leaf2
+        run: |-
+          for i in $(seq 80); do [ "$(ip route get fibmatch 10.7.1.11 | grep -c via)" = 1 ] && exit 0; sleep 0.5; done; exit 1
+      - host: leaf1
+        run: |-
+          for i in $(seq 80); do [ "$(ip route get fibmatch 10.7.2.11 | grep -c via)" = 1 ] && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: spine2
+        run: |-
+          ip addr del 10.7.22.11/24 dev eth1; ip addr add 10.7.22.1/24 dev eth1
+  web2-number:
+    description: web2 expects another AS number from leaf2
+    apply:
+      - host: web2
+        run: |-
+          sed -i s/65020/65010/ /etc/bird/leaf2.conf && birdc configure
+      - host: leaf2
+        run: |-
+          for i in $(seq 80); do [ -z "$(ip route get fibmatch 10.7.50.1 | grep 10.7.2.12)" ] && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: web2
+        run: |-
+          sed -i s/65010/65020/ /etc/bird/leaf2.conf && birdc configure
+  one-way:
+    description: leaf1 gives Linux only one of its equally good ways
+    apply:
+      - host: leaf1
+        run: |-
+          sed -i s/on/off/ /etc/bird/ways.conf && birdc configure; for i in $(seq 80); do [ "$(ip route get fibmatch 10.7.2.11 | grep -c via)" = 1 ] && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: leaf1
+        run: |-
+          sed -i s/off/on/ /etc/bird/ways.conf && birdc configure
+  typed-route:
+    description: spine1 has a typed route for the shared address, and it leads to leaf1
+    apply:
+      - host: spine1
+        run: |-
+          ip route add 10.7.50.0/24 via 10.7.11.2
+    revert:
+      - host: spine1
+        run: |-
+          ip route del 10.7.50.0/24 via 10.7.11.2
+  same-end:
+    description: leaf2 has the own address of leaf1 on lo
+    apply:
+      - host: leaf2
+        run: |-
+          ip addr del 10.255.7.2/32 dev lo; ip addr add 10.255.7.1/32 dev lo
+      - host: leaf1
+        run: |-
+          for i in $(seq 80); do [ -z "$(ip route show 10.255.7.2)" ] && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: leaf2
+        run: |-
+          ip addr del 10.255.7.1/32 dev lo; ip addr add 10.255.7.2/32 dev lo
+  other-mark:
+    description: leaf1 has another route target than leaf2
+    apply:
+      - host: leaf1
+        run: |-
+          sed -i s/65000/65010/ /etc/bird/net20.conf && birdc configure && birdc restart net20
+      - host: leaf2
+        run: |-
+          for i in $(seq 80); do [ -z "$(bridge fdb show dev vxlan20 | grep "dst 10.255.7.1 ")" ] && exit 0; sleep 0.5; done; exit 1
+      - host: leaf1
+        run: |-
+          for i in $(seq 80); do [ -z "$(bridge fdb show dev vxlan20 | grep "dst 10.255.7.2 ")" ] && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: leaf1
+        run: |-
+          sed -i s/65010/65000/ /etc/bird/net20.conf && birdc configure && birdc restart net20
+  port-out:
+    description: the port of the servers in network 20 is not in the switch of leaf2
+    apply:
+      - host: leaf2
+        run: |-
+          ip link set eth3 nomaster
+    revert:
+      - host: leaf2
+        run: |-
+          ip link set eth3 master br20
+  longer-prefix:
+    description: web1 has the shared address with /25, so it gets every visitor
+    apply:
+      - host: web1
+        run: |-
+          ip addr del 10.7.50.1/24 dev lo; ip addr add 10.7.50.1/25 dev lo
+      - host: leaf2
+        run: |-
+          for i in $(seq 80); do ip route get fibmatch 10.7.50.1 | grep -q "^10.7.50.0/25 via 10.7.2.11 " && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: web1
+        run: |-
+          ip addr del 10.7.50.1/25 dev lo; ip addr add 10.7.50.1/24 dev lo
+  page-off:
+    description: nginx does not run on web2
+    apply:
+      - host: web2
+        run: |-
+          pkill -x nginx; for i in $(seq 80); do [ -z "$(pgrep -x nginx)" ] && exit 0; sleep 0.5; done; exit 1
+    revert:
+      - host: web2
+        run: |-
+          nginx
+
+checks:
+  # What works for the people of the weather service.
+  office-gets-the-forecast:
+    description: each of the twelve computers gets the page at the shared address
+    host: office
+    run: |-
+      timeout $((7 * LAB_TIMEOUT_SCALE)) curl -s -Z -K /etc/twelve | grep -oE "for 10[.]7[.]1[.][0-9]+ from web[12]" | sort -u | wc -l
+    timeout: 60
+    expect: {stdout: "12"}
+  both-servers-get-visitors:
+    description: leaf2 has an equally good way to the shared address through each server
+    host: leaf2
+    run: |-
+      r=$(ip route get fibmatch 10.7.50.1); echo "$r" | grep -q "via 10.7.2.11 " && echo "$r" | grep -q "via 10.7.2.12 "
+    timeout: 30
+    expect: {status: 0}
+  rack1-uses-both-spines:
+    description: leaf1 has two ways to the servers, one through each spine
+    host: leaf1
+    run: |-
+      [ "$(ip route get fibmatch 10.7.2.11 | grep -cE "via .* dev eth[12] ")" = 2 ]
+    timeout: 30
+    expect: {status: 0}
+  rack2-uses-both-spines:
+    description: leaf2 has two ways to the office, one through each spine
+    host: leaf2
+    run: |-
+      [ "$(ip route get fibmatch 10.7.1.11 | grep -cE "via .* dev eth[12] ")" = 2 ]
+    timeout: 30
+    expect: {status: 0}
+  office-reaches-web1:
+    description: the office gets a reply from web1 in network 20
+    host: office
+    run: |-
+      for i in 1 2; do ping -c 1 -W $LAB_TIMEOUT_SCALE 10.7.5.11 && exit 0; done; exit 1
+    timeout: 30
+    expect: {status: 0}
+  office-reaches-web2:
+    description: the office gets a reply from web2 in network 20
+    host: office
+    run: |-
+      for i in 1 2; do ping -c 1 -W $LAB_TIMEOUT_SCALE 10.7.5.12 && exit 0; done; exit 1
+    timeout: 30
+    expect: {status: 0}
+  # The plan. HOST-plan is all of a host at once; the others are its layers, for the page to say which one it is.
+  spine1-plan:
+    description: every layer of spine1 is as the plan says
+    host: spine1
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  spine1-link:
+    description: layer link of spine1. Every interface is on
+    host: spine1
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  spine1-address:
+    description: layer address of spine1. The addresses of the plan on its cables, and no others
+    host: spine1
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  spine1-session:
+    description: layer session of spine1. BIRD runs, and has the numbers of the plan for each neighbour
+    host: spine1
+    run: |-
+      sh /etc/lab/compare session
+    timeout: 30
+    expect: {stdout: ""}
+  spine1-route:
+    description: layer route of spine1. Packets go the ways that the plan says, and nobody typed a route
+    host: spine1
+    run: |-
+      sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  spine2-plan:
+    description: every layer of spine2 is as the plan says
+    host: spine2
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  spine2-link:
+    description: layer link of spine2. Every interface is on
+    host: spine2
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  spine2-address:
+    description: layer address of spine2. The addresses of the plan on its cables, and no others
+    host: spine2
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  spine2-session:
+    description: layer session of spine2. BIRD runs, and has the numbers of the plan for each neighbour
+    host: spine2
+    run: |-
+      sh /etc/lab/compare session
+    timeout: 30
+    expect: {stdout: ""}
+  spine2-route:
+    description: layer route of spine2. Packets go the ways that the plan says, and nobody typed a route
+    host: spine2
+    run: |-
+      sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  web1-plan:
+    description: every layer of web1 is as the plan says
+    host: web1
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  web1-link:
+    description: layer link of web1. Every interface is on
+    host: web1
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  web1-address:
+    description: layer address of web1. The addresses of the plan on its cables, and no others
+    host: web1
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  web1-session:
+    description: layer session of web1. BIRD runs, and has the numbers of the plan for each neighbour
+    host: web1
+    run: |-
+      sh /etc/lab/compare session
+    timeout: 30
+    expect: {stdout: ""}
+  web1-route:
+    description: layer route of web1. Packets go the ways that the plan says, and nobody typed a route
+    host: web1
+    run: |-
+      sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  web1-service:
+    description: layer service of web1. The shared address on lo, and nginx gives the page
+    host: web1
+    run: |-
+      sh /etc/lab/compare service
+    timeout: 30
+    expect: {stdout: ""}
+  web2-plan:
+    description: every layer of web2 is as the plan says
+    host: web2
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  web2-link:
+    description: layer link of web2. Every interface is on
+    host: web2
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  web2-address:
+    description: layer address of web2. The addresses of the plan on its cables, and no others
+    host: web2
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  web2-session:
+    description: layer session of web2. BIRD runs, and has the numbers of the plan for each neighbour
+    host: web2
+    run: |-
+      sh /etc/lab/compare session
+    timeout: 30
+    expect: {stdout: ""}
+  web2-route:
+    description: layer route of web2. Packets go the ways that the plan says, and nobody typed a route
+    host: web2
+    run: |-
+      sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  web2-service:
+    description: layer service of web2. The shared address on lo, and nginx gives the page
+    host: web2
+    run: |-
+      sh /etc/lab/compare service
+    timeout: 30
+    expect: {stdout: ""}
+  leaf2-plan:
+    description: every layer of leaf2 is as the plan says
+    host: leaf2
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  leaf2-link:
+    description: layer link of leaf2. Every interface is on
+    host: leaf2
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  leaf2-address:
+    description: layer address of leaf2. The addresses of the plan on its cables, and no others
+    host: leaf2
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  leaf2-session:
+    description: layer session of leaf2. BIRD runs, and has the numbers of the plan for each neighbour
+    host: leaf2
+    run: |-
+      sh /etc/lab/compare session
+    timeout: 30
+    expect: {stdout: ""}
+  leaf2-route:
+    description: layer route of leaf2. Packets go the ways that the plan says, and nobody typed a route
+    host: leaf2
+    run: |-
+      sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  leaf2-tunnel:
+    description: layer tunnel of leaf2. Its own address on lo, and a tunnel that begins there
+    host: leaf2
+    run: |-
+      sh /etc/lab/compare tunnel
+    timeout: 30
+    expect: {stdout: ""}
+  leaf2-network:
+    description: layer network of leaf2. The port of network 20 is in the switch, and the number and the route target are those of the plan
+    host: leaf2
+    run: |-
+      sh /etc/lab/compare network
+    timeout: 30
+    expect: {stdout: ""}
+  leaf1-plan:
+    description: every layer of leaf1 is as the plan says
+    host: leaf1
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  leaf1-link:
+    description: layer link of leaf1. Every interface is on
+    host: leaf1
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  leaf1-address:
+    description: layer address of leaf1. The addresses of the plan on its cables, and no others
+    host: leaf1
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  leaf1-session:
+    description: layer session of leaf1. BIRD runs, and has the numbers of the plan for each neighbour
+    host: leaf1
+    run: |-
+      sh /etc/lab/compare session
+    timeout: 30
+    expect: {stdout: ""}
+  leaf1-route:
+    description: layer route of leaf1. Packets go the ways that the plan says, and nobody typed a route
+    host: leaf1
+    run: |-
+      sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  leaf1-tunnel:
+    description: layer tunnel of leaf1. Its own address on lo, and a tunnel that begins there
+    host: leaf1
+    run: |-
+      sh /etc/lab/compare tunnel
+    timeout: 30
+    expect: {stdout: ""}
+  leaf1-network:
+    description: layer network of leaf1. The port of network 20 is in the switch, and the number and the route target are those of the plan
+    host: leaf1
+    run: |-
+      sh /etc/lab/compare network
+    timeout: 30
+    expect: {stdout: ""}
+  office-plan:
+    description: every layer of office is as the plan says
+    host: office
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  office-link:
+    description: layer link of office. Every interface is on
+    host: office
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  office-address:
+    description: layer address of office. The addresses of the plan on its cables, and no others
+    host: office
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  office-route:
+    description: layer route of office. Packets go the ways that the plan says, and nobody typed a route
+    host: office
+    run: |-
+      sh /etc/lab/compare route
+    timeout: 30
+    expect: {stdout: ""}
+  spine1-knows-both-leaves:
+    description: spine1 has a session with each leaf
+    host: spine1
+    run: |-
+      [ "$(birdc show protocols | grep -c Established)" = 2 ]
+    timeout: 30
+    expect: {status: 0}
+  spine2-knows-both-leaves:
+    description: spine2 has a session with each leaf
+    host: spine2
+    run: |-
+      [ "$(birdc show protocols | grep -c Established)" = 2 ]
+    timeout: 30
+    expect: {status: 0}
+  leaf2-knows-both-servers:
+    description: leaf2 has a session with each server
+    host: leaf2
+    run: |-
+      [ "$(birdc show protocols | grep -cE "^web[12] .*Established")" = 2 ]
+    timeout: 30
+    expect: {status: 0}
+  leaf1-has-a-way-to-leaf2:
+    description: leaf1 has a route to the own address of leaf2
+    host: leaf1
+    run: |-
+      ip route get fibmatch 10.255.7.2 | grep -q "^10.255.7.2 "
+    timeout: 30
+    expect: {status: 0}
+  leaf2-has-a-way-to-leaf1:
+    description: leaf2 has a route to the own address of leaf1
+    host: leaf2
+    run: |-
+      ip route get fibmatch 10.255.7.1 | grep -q "^10.255.7.1 "
+    timeout: 30
+    expect: {status: 0}
+  leaf1-has-the-other-end:
+    description: leaf1 has leaf2 in its list for broadcasts
+    host: leaf1
+    run: |-
+      bridge fdb show dev vxlan20 | grep -q "^00:00:00:00:00:00 dst 10.255.7.2 "
+    timeout: 30
+    expect: {status: 0}
+  leaf2-has-the-other-end:
+    description: leaf2 has leaf1 in its list for broadcasts
+    host: leaf2
+    run: |-
+      bridge fdb show dev vxlan20 | grep -q "^00:00:00:00:00:00 dst 10.255.7.1 "
+    timeout: 30
+    expect: {status: 0}
+  # These always pass. They wait until BIRD has settled, so the page runs them before the others.
+  spine1-settles:
+    description: waits until spine1 is as planned, or nothing has changed there for some seconds
+    host: spine1
+    run: |-
+      sh /etc/lab/settle
+    timeout: 70
+    expect: {status: 0}
+  spine2-settles:
+    description: waits until spine2 is as planned, or nothing has changed there for some seconds
+    host: spine2
+    run: |-
+      sh /etc/lab/settle
+    timeout: 70
+    expect: {status: 0}
+  leaf1-settles:
+    description: waits until leaf1 is as planned, or nothing has changed there for some seconds
+    host: leaf1
+    run: |-
+      sh /etc/lab/settle
+    timeout: 70
+    expect: {status: 0}
+  leaf2-settles:
+    description: waits until leaf2 is as planned, or nothing has changed there for some seconds
+    host: leaf2
+    run: |-
+      sh /etc/lab/settle
+    timeout: 70
+    expect: {status: 0}
+  # These only choose a hint.
+  spine1-runs-bird:
+    description: BIRD runs on spine1
+    host: spine1
+    run: |-
+      pgrep -x bird
+    timeout: 30
+    expect: {status: 0}
+  spine2-runs-bird:
+    description: BIRD runs on spine2
+    host: spine2
+    run: |-
+      pgrep -x bird
+    timeout: 30
+    expect: {status: 0}
+  leaf1-runs-bird:
+    description: BIRD runs on leaf1
+    host: leaf1
+    run: |-
+      pgrep -x bird
+    timeout: 30
+    expect: {status: 0}
+  leaf2-runs-bird:
+    description: BIRD runs on leaf2
+    host: leaf2
+    run: |-
+      pgrep -x bird
+    timeout: 30
+    expect: {status: 0}
+  web1-runs-bird:
+    description: BIRD runs on web1
+    host: web1
+    run: |-
+      pgrep -x bird
+    timeout: 30
+    expect: {status: 0}
+  web2-runs-bird:
+    description: BIRD runs on web2
+    host: web2
+    run: |-
+      pgrep -x bird
+    timeout: 30
+    expect: {status: 0}
+  leaf1-has-no-typed-route:
+    description: nobody typed a route on leaf1
+    host: leaf1
+    run: |-
+      [ -z "$(ip route show proto boot; ip route show proto static)" ]
+    timeout: 30
+    expect: {status: 0}
+  leaf2-has-no-typed-route:
+    description: nobody typed a route on leaf2
+    host: leaf2
+    run: |-
+      [ -z "$(ip route show proto boot; ip route show proto static)" ]
+    timeout: 30
+    expect: {status: 0}
+  spine2-has-no-typed-route:
+    description: nobody typed a route on spine2
+    host: spine2
+    run: |-
+      [ -z "$(ip route show proto boot; ip route show proto static)" ]
+    timeout: 30
+    expect: {status: 0}
+  spine1-has-no-typed-route:
+    description: nobody typed a route on spine1
+    host: spine1
+    run: |-
+      [ -z "$(ip route show proto boot; ip route show proto static)" ]
+    timeout: 30
+    expect: {status: 0}
+  spine2-has-the-planned-address:
+    description: eth1 of spine2 has the address of the plan, whatever else it has
+    host: spine2
+    run: |-
+      ip -o -4 addr show dev eth1 | grep -q " 10.7.22.1/24 "
+    timeout: 30
+    expect: {status: 0}
+  spine2-lost-the-other-address:
+    description: spine2 has no 10.7.22.11 any more
+    host: spine2
+    run: |-
+      [ -z "$(ip -o -4 addr show | grep " 10.7.22.11/")" ]
+    timeout: 30
+    expect: {status: 0}
+  leaf2-looks-for-spine2:
+    description: the file about spine2 on leaf2 names the address of the plan
+    host: leaf2
+    run: |-
+      grep -qE "^ *neighbor 10.7.22.1 as" /etc/bird/spine2.conf
+    timeout: 30
+    expect: {status: 0}
+  web2-file-is-right:
+    description: the file about leaf2 on web2 has the numbers of the plan
+    host: web2
+    run: |-
+      grep -qE "^ *local as 65060;" /etc/bird/leaf2.conf && grep -qE "^ *neighbor 10.7.2.1 as 65020;" /etc/bird/leaf2.conf
+    timeout: 30
+    expect: {status: 0}
+  leaf1-ways-are-right:
+    description: the file on leaf1 lets it use all equally good ways
+    host: leaf1
+    run: |-
+      grep -qE '^ *merge paths( on| yes)?( limit [0-9]+)?;' /etc/bird/ways.conf
+    timeout: 30
+    expect: {status: 0}
+  leaf2-lost-the-other-address:
+    description: leaf2 has no 10.255.7.1 any more
+    host: leaf2
+    run: |-
+      [ -z "$(ip -o -4 addr show | grep " 10.255.7.1/")" ]
+    timeout: 30
+    expect: {status: 0}
+  leaf1-file-is-right:
+    description: the file about network 20 on leaf1 has the numbers of the plan
+    host: leaf1
+    run: |-
+      grep -qE '^ *vni 20;' /etc/bird/net20.conf && grep -qE '^ *route target +[(]rt, *65000, *20[)];' /etc/bird/net20.conf
+    timeout: 30
+    expect: {status: 0}
+  leaf1-has-the-mark:
+    description: what leaf1 announces about network 20 has the route target of the plan
+    host: leaf1
+    run: |-
+      birdc show route table evpntab protocol net20 all | grep -A 9 "^evpn imet 10.255.7.1:20 " | grep -q "(rt, 65000, 20)"
+    timeout: 30
+    expect: {status: 0}
+  web1-has-a-24:
+    description: web1 has the shared address with the prefix of the plan, whatever else it has
+    host: web1
+    run: |-
+      ip -o -4 addr show dev lo | grep -q " 10.7.50.1/24 "
+    timeout: 30
+    expect: {status: 0}
+  web1-has-a-25:
+    description: web1 has the shared address with the prefix /25, whatever else it has
+    host: web1
+    run: |-
+      ip -o -4 addr show dev lo | grep -q " 10.7.50.1/25 "
+    timeout: 30
+    expect: {status: 0}
+  web2-gets-visitors:
+    description: leaf2 has a way to the shared address through web2
+    host: leaf2
+    run: |-
+      ip route get fibmatch 10.7.50.1 | grep -q "via 10.7.2.12 "
+    timeout: 30
+    expect: {status: 0}
+  leaf1-net20-is-up:
+    description: in BIRD on leaf1, the part about network 20 is up
+    host: leaf1
+    run: |-
+      birdc show protocols net20 | grep -qE "^net20 +EVPN .* up "
+    timeout: 30
+    expect: {status: 0}
+  leaf2-net20-is-up:
+    description: in BIRD on leaf2, the part about network 20 is up
+    host: leaf2
+    run: |-
+      birdc show protocols net20 | grep -qE "^net20 +EVPN .* up "
+    timeout: 30
+    expect: {status: 0}
