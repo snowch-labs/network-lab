@@ -16,6 +16,8 @@ const [root = '.work/web', ...wanted] = process.argv.slice(2);
 const SHOTS = process.env.SHOTS || '.work/shots', SLOW = +process.env.SLOW || 1, PORT = 8202, BASE = `http://127.0.0.1:${PORT}/network-lab/`, MINUTE = 60_000;
 const PAGE = BASE + 'projects/three-servers/', KEY = 'network-lab:lesson:rebuild-4-project', TERM = '#term-project';
 const runs = wanted.length ? wanted : ['390-light', '1200-dark'], WEB = ['web1', 'web2', 'web3'];
+// A visitor that gets no page: curl could not connect (7), or had no answer within connect-timeout (28).
+const NO_CONNECTION = /curl: \((?:7\) Failed to connect|28\) Connection timed? ?out after \d+ m)/g;
 
 async function project(browser, label, log) {
   const [width, theme] = label.split('-');
@@ -78,7 +80,7 @@ async function project(browser, label, log) {
   // The visitors ask: how many get a page, how many get none, and which servers send the pages.
   async function ask(file = 'visitors') {
     const out = await run('visitors', `curl -K /etc/${file}`), pages = [...out.matchAll(/This is (web[123])/g)].map(match => match[1]);
-    return {pages: pages.length, none: (out.match(/Failed to connect/g) ?? []).length, servers: [...new Set(pages)].sort(), out};
+    return {pages: pages.length, none: (out.match(NO_CONNECTION) ?? []).length, servers: [...new Set(pages)].sort(), out};
   }
 
   await page.goto(PAGE);
