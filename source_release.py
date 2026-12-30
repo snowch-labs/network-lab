@@ -2,10 +2,20 @@
 
     python3 -B source_release.py check               # offline: sources.json covers every served binary (below)
     python3 -B source_release.py check --release     # and each source file is on the release, with its size and SHA-256
+    python3 -B source_release.py check --release --pending-ok
+                                                     # the same, but a release whose tag does not exist at all yet passes:
+                                                     # a pull request's check, as the merge publishes it
     python3 -B source_release.py check --download D  # and each source file downloads without signing in, with its SHA-256
     python3 -B source_release.py fetch D KEYRING     # download and verify every source file into D, and write sources.json
+    python3 -B source_release.py fetch D KEYRING --check
+                                                     # the same, but compare with sources.json instead of writing it
     python3 -B source_release.py notices             # write each SOURCE.txt beside the binaries, from sources.json
-    python3 -B source_release.py publish D           # the owner: put the files of D on the release, then check it
+
+Publishing is not done here. After the merge to main, the job "release" of pages.yml runs shared's reusable
+workflow course-source-release.yml (platform/source-release/course.py in snowch-labs/course-and-lab-shared). It runs
+`fetch D KEYRING --check`, requires every file's size and SHA-256 to be the ones in sources.json, publishes the
+release with the notes of source-release-notes.md, and downloads every file without signing in. Once the release is
+published it only checks it again.
 
 A binary is a served file that is not UTF-8 text, or has a suffix of a binary or an archive, or is
 compiled (COMPILED); the site's files (site/) and the manual set (manuals/, as build.py serves it) are
@@ -21,7 +31,10 @@ The check fails on:
   - a file that no_source_needed exempts but that is not what the exemption says: a network archive
     (TEXT_ARCHIVES) with a member that is not text, or a source file whose SHA-256 sources.json does not pin;
   - a NOTICE.txt beside the binaries without the reporting routes (REPORT);
-  - with --release, a pinned file that is not on the release, or has another size or SHA-256;
+  - with --release, a pinned file that is not on the release, or has another size or SHA-256, or a release that is
+    not published (with --pending-ok, only if its tag exists: no release and no tag passes, as the merge publishes it);
+  - release.repository and release.target that are not this repository and course.commit;
+  - release notes (NOTES) without the reporting routes;
   - a SOURCE.txt beside the binaries that is not the one that `notices` writes.
 
 `fetch` takes Debian's files from deb.debian.org. It checks each archive's InRelease against
@@ -45,6 +58,7 @@ ROOT = Path(__file__).resolve().parent
 SITE = ROOT / 'site'
 MANUALS = ROOT / 'manuals'
 INVENTORY = ROOT / 'sources.json'
+NOTES = ROOT / 'source-release-notes.md'
 REPO = 'snowch-labs/network-lab'
 GUEST = ROOT / 'spike/v86/guest/packages.txt'
 # The bundles whose notice lists the Debian packages they were taken from.
@@ -148,7 +162,7 @@ def text_archive_problems(path):
     return bad
 
 
-def check(inventory, site=SITE, release=None, manuals=MANUALS):
+def check(inventory, site=SITE, release=None, manuals=MANUALS, pending_ok=False, notes=None):
     errors, err = fail_list()
     assets, sources, served = inventory['assets'], inventory['sources'], inventory['served']
     others = inventory.get('no_source_needed', {})
@@ -213,8 +227,18 @@ def check(inventory, site=SITE, release=None, manuals=MANUALS):
     for asset, pin in sorted(assets.items()):
         if not re.fullmatch(r'[0-9a-f]{64}', pin.get('sha256', '')) or not isinstance(pin.get('size'), int):
             err(f'{asset}: needs its SHA-256 and size')
+    tag = inventory['release'].get('tag')
+    if inventory['release'].get('repository') != REPO or inventory['release'].get('target') != inventory['course']['commit']:
+        err(f'release: its repository must be {REPO} and its target course.commit, the commit whose files it holds')
+    if REPORT not in (notes if notes is not None else NOTES.read_text()):
+        err(f'{NOTES.name} does not give the reporting routes (source_release.py REPORT)')
     if release is not None and release.get('missing') is not None:
-        err(f"the release {inventory['release']['tag']} cannot be read: {' '.join(release['missing'])}")
+        err(f"the release {tag} cannot be read: {' '.join(release['missing'])}")
+    elif release is not None and release.get('state') == 'tag':
+        err(f'the tag {tag} exists, but no published release has it. Find out where it came from; do not reuse it')
+    elif release is not None and release.get('state') == 'absent':
+        if not pending_ok:
+            err(f'the release {tag} is not published, and its tag does not exist')
     elif release is not None:
         on_release = {a['name']: a for a in release.get('assets', [])}
         for asset, pin in sorted(assets.items()):
@@ -268,13 +292,26 @@ def listings(inventory):
     return out
 
 
-def release_listing(inventory):
+def release_listing(inventory, run=subprocess.run):
+    """The release's files, from the paginated assets endpoint (the release's own listing may be cut short).
+
+    {'state': 'absent'} when there is no published release and no tag of that name, {'state': 'tag'} when the tag
+    exists without a published release, and {'missing': [why]} when GitHub could not be read."""
     tag = inventory['release']['tag']
-    result = subprocess.run(['gh', 'api', f'repos/{REPO}/releases/tags/{tag}', '--jq', '.assets[] | {name, size, digest}'],
-                            capture_output=True, text=True)
+    gh = lambda *a: run(['gh', 'api', *a], capture_output=True, text=True)
+    result = gh(f'repos/{REPO}/releases/tags/{tag}', '--jq', '.id')
+    if result.returncode and 'HTTP 404' in result.stderr:
+        refs = gh(f'repos/{REPO}/git/matching-refs/tags/{tag}', '--jq', '.[].ref')
+        if refs.returncode:
+            return {'missing': (refs.stderr or refs.stdout).strip().splitlines()[-1:], 'assets': []}
+        return {'state': 'tag' if f'refs/tags/{tag}' in refs.stdout.split() else 'absent', 'assets': []}
     if result.returncode:
         return {'missing': (result.stderr or result.stdout).strip().splitlines()[-1:], 'assets': []}
-    return {'assets': [json.loads(row) for row in result.stdout.splitlines() if row.strip()]}
+    listing = gh('--paginate', f'repos/{REPO}/releases/{result.stdout.strip()}/assets?per_page=100',
+                 '--jq', '.[] | {name, size, digest}')
+    if listing.returncode:
+        return {'missing': (listing.stderr or listing.stdout).strip().splitlines()[-1:], 'assets': []}
+    return {'state': 'published', 'assets': [json.loads(row) for row in listing.stdout.splitlines() if row.strip()]}
 
 
 def download_check(inventory, folder):
@@ -390,7 +427,47 @@ def copyright_sections(path):
     return {k: '\n'.join(v) for k, v in sections.items()}
 
 
-def fetch(out, keyring):
+def without_dates(value):
+    """The inventory with the dates of Debian's indexes left out: those change with each index, the files do not."""
+    if isinstance(value, dict):
+        return {k: without_dates(v) for k, v in value.items() if k != 'date'}
+    if isinstance(value, list):
+        return [without_dates(v) for v in value]
+    if isinstance(value, str):
+        return re.sub(r'whose InRelease of [^;]*? UTC is signed', 'whose InRelease of (date) is signed', value)
+    return value
+
+
+def compare(fetched, committed):
+    """Errors where the fetched inventory differs from sources.json beyond the dates of Debian's indexes.
+
+    The release, every file and every source must be the same. A served binary's part may differ only in how it was
+    verified: a package that today's Packages index has dropped says so. That is printed, not an error."""
+    errors, err = fail_list()
+    old, new = without_dates(committed), without_dates(fetched)
+    for section in sorted(set(old) | set(new)):
+        if section == 'served':
+            continue
+        if section == 'assets':
+            for name in sorted(set(old.get('assets', {})) | set(new.get('assets', {}))):
+                a, b = old.get('assets', {}).get(name), new.get('assets', {}).get(name)
+                if a != b:
+                    err(f'{name}: fetched as {b and {k: b[k] for k in ("size", "sha256")}}, '
+                        f'sources.json has {a and {k: a[k] for k in ("size", "sha256")}}'
+                        + ('' if not a or not b or (a['size'], a['sha256']) != (b['size'], b['sha256'])
+                           else ' (the same bytes; its "from" or "verified" differs)'))
+        elif old.get(section) != new.get(section):
+            keys = old.get(section, {}), new.get(section, {})
+            changed = sorted(k for k in set(keys[0]) | set(keys[1]) if keys[0].get(k) != keys[1].get(k)) \
+                if all(isinstance(x, dict) for x in keys) else ['(whole)']
+            err(f'{section}: fetched differently from sources.json: {", ".join(changed[:10])}')
+    if old.get('served') != new.get('served'):
+        print('Note: the parts of served binaries differ beyond the dates (for example a package that today\'s '
+              'Packages index no longer has). The source files are what counts here; sources.json is unchanged.')
+    return errors
+
+
+def fetch(out, keyring, check_only=False):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     work = out.parent / (out.name + '.index')
@@ -420,7 +497,12 @@ def fetch(out, keyring):
         if key in sources:
             return key
         if (package, version) not in debsrc:
-            raise SystemExit(f'{package} {version}: not in the Sources of {", ".join(indexes)}')
+            raise SystemExit(f'{package} {version}: not in the Sources of {", ".join(indexes)} today. Debian has '
+                             'dropped it from the archive that sources.json took it from (a newer security or point '
+                             'release replaced it), so it cannot be fetched and checked as pinned. Nothing is published. '
+                             'Pin the version that Debian has now, and rebuild what uses it, in a new pull request with '
+                             'a new release tag; or take the pinned files from snapshot.debian.org by hand and check '
+                             'them against the .dsc and the SHA-256 in sources.json.')
         suite, entry = debsrc[(package, version)]
         index = indexes[suite]
         files = {}
@@ -536,61 +618,32 @@ def fetch(out, keyring):
         entry['sha256'] = sha256(SITE / name)
         inventory['served'][name] = {'sha256': entry.pop('sha256'), **entry}
     inventory['indexes'] = {suite: {'archive': i['archive'], 'date': i['date'], 'signed_by': i['signers']} for suite, i in indexes.items()}
+    if check_only:
+        errors = compare(inventory, plan)
+        print('\n'.join(errors) or f'ok: the fetched files and sources are those of sources.json '
+              f'({len(assets)} files, {sum(a["size"] for a in assets.values())} bytes); only the index dates may differ')
+        return 1 if errors else 0
     INVENTORY.write_text(json.dumps(inventory, indent=1, ensure_ascii=False) + '\n')
     print(f"{len(assets)} files, {sum(a['size'] for a in assets.values())} bytes, {len(sources)} sources, {len(inventory['served'])} binaries")
 
 
-RELEASE_NOTES = '''The source of the programs that https://snowch-labs.github.io/network-lab/ serves: every Debian package in them,
-SeaBIOS, v86 and the course's own build scripts. That covers every part whose licence asks for its source (GPL, LGPL,
-MPL and the like). The few parts that sources.json lists with no file here are under licences that do not ask for it.
-
-Each file is pinned by its SHA-256 and size in sources.json in this repository, which says, for each binary the site
-serves, each part's licence, which of these files is its source, and how that source was verified. A SOURCE.txt beside
-the binaries on the site lists the same files. Each debian-source_*.tar holds one Debian source package, unchanged, in one
-folder: unpack it and run dpkg-source -x on its .dsc, which checks its files.
-
-The files of this release are never replaced or deleted (shared's licence compliance policy).
-This is engineering towards the shared licensing policy, not a legal opinion.
-
-''' + REPORT
-
-
-def publish(inventory, folder):
-    """Put every pinned file of FOLDER on the release, as a draft first, then publish it, not as the latest release."""
-    folder = Path(folder)
-    tag, title = inventory['release']['tag'], inventory['release']['title']
-    files = []
-    for asset, pin in sorted(inventory['assets'].items()):
-        path = folder / pin.get('name', asset)
-        if sha256(path) != pin['sha256']:
-            raise SystemExit(f'{path}: not the file that sources.json pins')
-        files.append(str(path))
-    notes = folder.parent / (folder.name + '.notes.md')
-    notes.write_text(RELEASE_NOTES)
-    run = lambda *a: subprocess.run(['gh', *a], check=True, cwd=ROOT)
-    run('release', 'create', tag, '--repo', REPO, '--draft', '--latest=false', '--title', title, '--notes-file', str(notes),
-        '--target', inventory['course']['commit'])
-    for i in range(0, len(files), 20):
-        run('release', 'upload', tag, '--repo', REPO, *files[i:i + 20])
-    run('release', 'edit', tag, '--repo', REPO, '--draft=false', '--latest=false')
-
-
 def main(argv):
-    if argv[:1] == ['fetch'] and len(argv) == 3:
-        return fetch(argv[1], argv[2])
+    if argv[:1] == ['fetch'] and len(argv) in (3, 4) and argv[3:] in ([], ['--check']):
+        return fetch(argv[1], argv[2], check_only='--check' in argv)
     inventory = json.loads(INVENTORY.read_text())
     if argv == ['notices']:
         return write_notices(inventory)
-    if argv[:1] == ['publish'] and len(argv) == 2:
-        publish(inventory, argv[1])
-        argv = ['check', '--release', '--download', argv[1] + '.downloaded']
     if argv[:1] == ['check']:
         release = release_listing(inventory) if '--release' in argv else None
-        errors = check(inventory, release=release)
+        pending_ok = '--pending-ok' in argv
+        errors = check(inventory, release=release, pending_ok=pending_ok)
+        if release is not None and release.get('state') == 'absent' and pending_ok and not errors:
+            print(f"::notice::The release {inventory['release']['tag']} has no release and no tag yet. It will be "
+                  f"published when this merges (pages.yml, job release). Every other check ran.")
         if '--download' in argv:
             errors += download_check(inventory, argv[argv.index('--download') + 1])
         print('\n'.join(errors) or f"ok: {len(inventory['served'])} binaries, {len(inventory['assets'])} source files"
-              f"{' on the release' if release is not None else ''}")
+              f"{' on the release' if release is not None and release.get('state') == 'published' else ''}")
         return 1 if errors else 0
     raise SystemExit(__doc__)
 

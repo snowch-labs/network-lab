@@ -134,11 +134,34 @@ jobs:
         run: |
           python3 -B build.py preflight
           python3 -B manual_set.py verify
+  # The source release of sources.json, by shared's reusable workflow (platform/source-release/README.md there,
+  # "Course source releases"). On a pull request it only reads, and says what the merge will do. On main it checks
+  # the published release against sources.json and changes nothing, or, once, fetches every pinned file, requires
+  # its size and SHA-256, publishes the release and downloads every file without signing in. Merging is the approval.
+  # Only its publish job asks for contents: write, and it runs only on main and runs no course code.
+  release:
+    permissions:
+      contents: write
+    uses: snowch-labs/course-and-lab-shared/.github/workflows/course-source-release.yml@4c7a022da4351fe91ac36e24980aae45a5652a26
+    with:
+      inventory: sources.json
+      notes: source-release-notes.md
+      # Debian's keyring from the debian:bookworm image, by digest, and checked by SHA-256.
+      fetch: |
+        docker run --rm debian:bookworm@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6 \
+          cat /usr/share/keyrings/debian-archive-keyring.gpg > "$RUNNER_TEMP/debian-archive-keyring.gpg"
+        echo "506b815cbb32d9b6066b4a2aa524071e071761e7e7f68c3ac74f3061ba852017  $RUNNER_TEMP/debian-archive-keyring.gpg" | sha256sum -c -
+        python3 -B source_release.py fetch "$SOURCE_DIR" "$RUNNER_TEMP/debian-archive-keyring.gpg" --check
   # The source files of sources.json are on this repository's release, with the sizes and SHA-256 that the API's
-  # listing gives. It is a job of its own, so that the other checks still give their result while the release is
-  # missing; "tested", and so the deploy, wait for it. The weekly workflow source.yml downloads every file
-  # without signing in.
+  # paginated listing gives. It is a job of its own, so that the other checks still give their result while the
+  # release is missing. On a pull request a release whose tag does not exist at all passes, with a notice that the
+  # merge publishes it; a tag without a published release fails, and so does any offline check. On main it runs
+  # after the job release and needs the release published. "tested", and so the deploy, wait for both.
+  # The weekly workflow source.yml downloads every file without signing in.
   source:
+    needs: release
+    if: >-
+      !cancelled() && (github.event_name == 'pull_request' || needs.release.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -148,7 +171,8 @@ jobs:
       - name: Check that every source file is on the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -B source_release.py check --release
+          PENDING: ${{ github.event_name == 'pull_request' && '--pending-ok' || '' }}
+        run: python3 -B source_release.py check --release $PENDING
   # The chapters, projects and practice pages that browser_tests.py chose, in a real browser, at phone and desktop widths, light and dark: guess, run, terminal
   # tabs, Stop, Check with its hints, the fix, the done mark. A job runs a few
   # tests/NAME-browser.cjs one after the other. The jobs run side by side on the same built site. A new test needs no change here.
@@ -195,9 +219,10 @@ jobs:
   # One result for all of them, and the tested bytes for the deploy.
   # A run whose site was tested before, or that changes nothing a browser test sees, has no browser job.
   tested:
-    needs: [check, browser, manuals, source]
+    needs: [check, browser, manuals, source, release]
     if: >-
       !cancelled() && needs.check.result == 'success' && needs.manuals.result == 'success' && needs.source.result == 'success' &&
+      needs.release.result == 'success' &&
       (needs.browser.result == 'success' || needs.browser.result == 'skipped' && needs.check.outputs.jobs == '[]')
     runs-on: ubuntu-24.04
     timeout-minutes: 10

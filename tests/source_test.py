@@ -71,6 +71,67 @@ cases.append(('no release', inventory, {'missing': ['Not Found (HTTP 404)'], 'as
 for label, inv, rel, words in cases:
     expect(label, sr.check(inv, release=rel), words)
 
+# A release that does not exist yet. On a pull request (--pending-ok) it passes only when neither the release nor
+# its tag exists, and every other check still runs; on main it fails.
+absent, tag_only = {'state': 'absent', 'assets': []}, {'state': 'tag', 'assets': []}
+pending = [('no release on main', sr.check(inventory, release=absent), 'is not published, and its tag does not exist'),
+           ('a tag without a release', sr.check(inventory, release=tag_only, pending_ok=True), 'exists, but no published release'),
+           ('offline check while pending', sr.check(cases[0][1], release=absent, pending_ok=True),
+            'a served binary that sources.json does not list')]
+for label, errors, words in pending:
+    expect(label, errors, words)
+if sr.check(inventory, release=absent, pending_ok=True):
+    fail.append(f'no release and no tag, on a pull request: {sr.check(inventory, release=absent, pending_ok=True)[:3]}')
+broken = copy.deepcopy(inventory); broken['release']['target'] = '0' * 40
+pending.append(('release target', sr.check(broken), 'its target course.commit'))
+expect(*pending[-1])
+pending.append(('notes without the routes', sr.check(inventory, notes='The source.\n'), 'does not give the reporting routes'))
+expect(*pending[-1])
+
+
+# release_listing reads GitHub with gh: a missing release with and without its tag, and a release's paged listing.
+class Done:
+    def __init__(self, code, out='', err=''):
+        self.returncode, self.stdout, self.stderr = code, out, err
+
+
+def fake(answers):
+    def run(argv, **_):
+        for key, answer in answers.items():
+            if key in ' '.join(argv):
+                return answer
+        raise AssertionError(argv)
+    return run
+
+
+tag = inventory['release']['tag']
+missing = Done(1, err='gh: Not Found (HTTP 404)')
+listing_cases = [
+    ('no release, no tag', {'releases/tags/': missing, 'matching-refs': Done(0, '')}, {'state': 'absent', 'assets': []}),
+    ('a tag, no release', {'releases/tags/': missing, 'matching-refs': Done(0, f'refs/tags/{tag}\n')}, {'state': 'tag', 'assets': []}),
+    ('a longer tag only', {'releases/tags/': missing, 'matching-refs': Done(0, f'refs/tags/{tag}-2\n')}, {'state': 'absent', 'assets': []}),
+    ('published', {'releases/tags/': Done(0, '7\n'), '--paginate repos/snowch-labs/network-lab/releases/7/assets?per_page=100':
+                   Done(0, '{"name": "a", "size": 1, "digest": "sha256:00"}\n')},
+     {'state': 'published', 'assets': [{'name': 'a', 'size': 1, 'digest': 'sha256:00'}]}),
+    ('cannot read', {'releases/tags/': Done(1, err='gh: Server Error (HTTP 502)')}, {'missing': ['gh: Server Error (HTTP 502)'], 'assets': []}),
+]
+for label, answers, want in listing_cases:
+    got = sr.release_listing(inventory, run=fake(answers))
+    if got != want:
+        fail.append(f'release_listing, {label}: {got}')
+
+# fetch --check: only the dates of Debian's indexes may differ.
+later_day = json.loads(json.dumps(inventory).replace('Wed, 30 Dec 2026 11:14:01 UTC', 'Thu, 31 Dec 2026 09:00:00 UTC'))
+if later_day == inventory or sr.compare(later_day, inventory):
+    fail.append(f'fetch --check: a later index date is refused, or did not change: {sr.compare(later_day, inventory)[:3]}')
+changed = copy.deepcopy(inventory); changed['assets'][asset]['sha256'] = '1' * 64
+expect('fetch --check, another file', sr.compare(changed, inventory), f'{asset}: fetched as')
+changed = copy.deepcopy(inventory); changed['sources'][linux]['files'] = {}
+expect('fetch --check, another source', sr.compare(changed, inventory), 'sources: fetched differently')
+changed = copy.deepcopy(inventory); changed['served']['lessons/machine/lab.bin.gz']['parts'][0]['verified'] = 'dropped today'
+if sr.compare(changed, inventory):
+    fail.append('fetch --check: a part verified differently today is refused')
+
 # In a copy of the site and the manual set: a new binary, a stale SOURCE.txt, a notice without the reporting
 # routes, a program in a network's archive, a new file beside the bird source, and a binary in the manuals.
 import io
@@ -106,5 +167,6 @@ with tempfile.TemporaryDirectory() as tmp:
     expect('changed bird source file', errors, 'bird-evpn/source/bird2_2.20.1.orig.tar.xz: exempt as a source file, but no source')
     later.append(('changed bird source file', ''))
 
-print('\n'.join(fail) or f'ok: {len(cases) + len(later)} ways of breaking it, each caught')
+print('\n'.join(fail) or f'ok: {len(cases) + len(later) + len(pending)} ways of breaking it, each caught; '
+      f'{len(listing_cases)} release listings and 4 fetch comparisons as expected')
 sys.exit(1 if fail else 0)
