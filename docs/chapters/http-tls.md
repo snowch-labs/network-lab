@@ -1,11 +1,11 @@
 # Chapter 16: HTTP and TLS
 
 Written in the shared lesson form (read and guess, run it, what happened, fix one fault and check it), like
-[chapter 9](nat.md). The networks are scenarios in the shared format, in `scenarios/http-*`, `tls-*`, `proxy-*` and `redirect-*`. Every
+[chapter 9](nat.md). The networks are scenarios in the shared format, in `scenarios/http-*`, `tls-*`, `proxy-*`, `redirect-*` and `ws-*`. Every
 command and output below was run in a real guest: see "What I verified".
 
 **Relies on:** names and addresses of a host (1.2), reading a manual page (2.1), the envelope and `tcpdump` (2.2), `ip neigh` (2.3), switches (4.1), the gateway and the hardware addresses along a way (5.2), `Network is unreachable` (5.2), `cat`, `sed -i` and `pkill` (8.2), a name server, `/etc/resolv.conf` and `echo LINE > FILE` (8.3),
-address translation (9.1), `tcpdump -i any` (9.2), `wget`, a port forward and private addresses (9.3), `nft list ruleset` (9.1), ports, *to listen* and `echo TEXT |` (12.1, 12.2), `ss -ltn` (12.2), tcpdump's filter words (12.4), a TCP connection and tcpdump's flags (13.1). Nothing here relies on chapters 14 and 15.
+address translation (9.1), `tcpdump -i any` (9.2), `wget`, a port forward and private addresses (9.3), `nft list ruleset` (9.1), ports, *to listen* and `echo TEXT |` (12.1, 12.2), `ss -ltn` (12.2), tcpdump's filter words (12.4), a TCP connection and tcpdump's flags (13.1), keepalive (13.5). Nothing here relies on chapters 14 and 15.
 
 ## Summary
 
@@ -18,11 +18,13 @@ address translation (9.1), `tcpdump -i any` (9.2), `wget`, a port forward and pr
 | 16.5 A proxy in front of the server | Yes, 3 choices | A proxy passes packets on, as a port forward does | One of two servers behind a proxy is off |
 | 16.6 A proxy on the client's side | Yes, 3 choices | If the web works, ping works | The client sends requests for its own network to the proxy too |
 | 16.7 The visitor is sent on | Yes, 3 choices | Address translation also changes addresses in the text | A server gives out an address that only its own network knows |
+| 16.8 A connection that stays open | Yes, 3 choices | Each piece of news needs a request, or the server opens the connection | A proxy leaves out the lines that ask for a WebSocket |
+| 16.9 The live page goes quiet | Yes, 3 choices | A connection stays open until one of its two ends closes it | Two proxies cut a silent connection, and one of them is somebody else's |
 | Chapter 16 task | No (checked task) | — | A web server without a certificate |
 
-Commands this chapter teaches, in order: `curl ADDRESS`, `curl -v`, `curl -H LINE` (16.1), `tcpdump -e` in one line with HTTP, `tcpdump -A`, the filter word `greater`, `nginx -s reload`, and in hints `nginx -t` and `nginx` (16.2), `curl -k`, `openssl s_client -connect NAME:443`, `openssl x509 -noout -subject -issuer -in FILE`, `ls FOLDER` (16.3), `openssl req -new`, `openssl x509 -req`, `openssl x509 -dates`, `date` (16.4), `noproxy` in `.curlrc`, `echo LINE >> FILE` (16.6), `curl -L` (16.7), `openssl ecparam -genkey`, `openssl req -x509`, `cp` (task).
-New words: **HTTP**, **request**, **response**, **header line**, **status** (16.1), **layer**, **OSI model** (16.2), **certificate**, **TLS**, **HTTPS**, **key**, **certificate authority** or CA, **chain**, **self-signed** (16.3), **proxy**, **reverse proxy**, **layer 7 load balancer** (16.5), **forward proxy** (16.6), **redirect** (16.7). Statuses: 200, 301, 404, 500 to 599 (16.1), 502, 503 and 504 (16.5). The word of the task's manual question is `-checkend`.
-New messages: `(60) SSL certificate problem: self-signed certificate` (16.3), the same with `certificate has expired`, and `(60) SSL: no alternative certificate subject name matches target host name` (16.4), `502 Bad Gateway` (16.5), `500 Unable to connect` of tinyproxy (16.6), `(7) Failed to connect to ADDRESS port PORT` (16.7), and `signal process started` of nginx (16.2).
+Commands this chapter teaches, in order: `curl ADDRESS`, `curl -v`, `curl -H LINE` (16.1), `tcpdump -e` in one line with HTTP, `tcpdump -A`, the filter word `greater`, `nginx -s reload`, and in hints `nginx -t` and `nginx` (16.2), `curl -k`, `openssl s_client -connect NAME:443`, `openssl x509 -noout -subject -issuer -in FILE`, `ls FOLDER` (16.3), `openssl req -new`, `openssl x509 -req`, `openssl x509 -dates`, `date` (16.4), `noproxy` in `.curlrc`, `echo LINE >> FILE` (16.6), `curl -L` (16.7), `lab-ws` with `-v`, `-c` and `-s` (16.8) and with `-p` (16.9), `openssl ecparam -genkey`, `openssl req -x509`, `cp` (task).
+New words: **HTTP**, **request**, **response**, **header line**, **status** (16.1), **layer**, **OSI model** (16.2), **certificate**, **TLS**, **HTTPS**, **key**, **certificate authority** or CA, **chain**, **self-signed** (16.3), **proxy**, **reverse proxy**, **layer 7 load balancer** (16.5), **forward proxy** (16.6), **redirect** (16.7), **WebSocket**, **protocol**, **message** (16.8), **tunnel**, **ping** and **pong** of a WebSocket (16.9). Statuses: 200, 301, 404, 500 to 599 (16.1), 502, 503 and 504 (16.5), 101, 400 and 426 (16.8), 403 (16.9). The word of the task's manual question is `-checkend`.
+New messages: `(60) SSL certificate problem: self-signed certificate` (16.3), the same with `certificate has expired`, and `(60) SSL: no alternative certificate subject name matches target host name` (16.4), `502 Bad Gateway` (16.5), `500 Unable to connect` of tinyproxy (16.6), `(7) Failed to connect to ADDRESS port PORT` (16.7), `no WebSocket. The answer is not 101, but STATUS` (16.8), `the connection was cut after N s, without a goodbye` and `the proxy opens no tunnel to port 80: 403 Access violation` (16.9), and `signal process started` of nginx (16.2).
 
 Each lesson's idea in one sentence:
 
@@ -33,6 +35,8 @@ Each lesson's idea in one sentence:
 - **16.5** A reverse proxy makes a connection of its own, so the server sees the proxy's address.
 - **16.6** Only programs that know about a forward proxy can use it.
 - **16.7** Address translation changes the packets and not the message.
+- **16.8** A WebSocket begins as one web request, and after status 101 both sides can speak at any time.
+- **16.9** A proxy on the way ends a connection that is silent for too long.
 
 How to read this draft: quoted text (`>`) is what the learner reads. In the tables a command stands inside the sentence to save space; on the page, a command with arguments gets a block of its own, as the shared
 guide asks. Hints are tried from the top, and the first one that fits is shown.
@@ -1544,6 +1548,465 @@ Why this fix step is not the example: the example asks for an explanation, and c
 
 ---
 
+## 16.8 A connection that stays open
+
+### The example network (scenario `ws-live-score`, no fault)
+
+```text
+pc ──── net ──── web
+10.0.1.10        10.0.1.80
+                 www.match.test
+```
+
+Picture: yes. It has the names and addresses above.
+
+Text before the choices:
+
+> The page of a football match shows the score. When somebody scores, the page should show it at once.
+>
+> web can do that with a **WebSocket**, a connection for messages. Its address begins with *ws://*, as that of a page begins with *http://*. The small program `lab-ws` belongs to this course, and opens one. With `-v` it also shows what the two programs say to each other, with the signs of curl: `>` for what the pc sends, and `<` for what web sends. With *-c 3* it ends after three messages.
+
+The command, on pc:
+
+```sh
+lab-ws -v -c 3 ws://www.match.test/live
+```
+
+### Prediction
+
+**Three scores come, one after the other. Who asks for them?**
+
+| Choice | Shown as output | Real mistake it names |
+|---|---|---|
+| A | The pc asks for each score. `> GET` before each of the three lines | "A web server only answers. So each score needs a request." |
+| B (answer) | The pc asks once. `> GET`, and then the three lines | — |
+| C | web asks the pc, when it has news. `< GET`, and then the three lines | "web has the news, so web opens the connection." |
+
+Feedback after the run:
+
+- **A:** Not right. That is how a page works: one answer for each request. Here the pc asks once, and in this request it asks for something other than a page. After that, web sends a score whenever it has one.
+- **B:** Right. The pc asks once, and in this request it asks for something other than a page. After that, web sends a score whenever it has one.
+- **C:** Not right. The pc begins, as it does for every page. But one request is enough here. After it, web sends a score whenever it has one.
+- **No guess:** Answer: B. The pc asks once, and in this request it asks for something other than a page. After that, web sends a score whenever it has one.
+
+### What happened
+
+Output (verified):
+
+```text
+* Connected to www.match.test, port 80
+> GET /live HTTP/1.1
+> Host: www.match.test
+> Upgrade: websocket
+> Connection: Upgrade
+> Sec-WebSocket-Key: JbmDkLOg4NFjSOkGl5/t6g==
+> Sec-WebSocket-Version: 13
+> 
+< HTTP/1.1 101 Switching Protocols
+< Upgrade: websocket
+< Connection: Upgrade
+< Sec-WebSocket-Accept: TOXVUvJK4PRtBxg+6LfTws8LaNU=
+< 
+  0 s  Kick-off. 0:0
+  2 s  Goal! 1:0
+  4 s  Goal! 1:1
+* 3 messages: lab-ws says goodbye
+```
+
+> The two long texts of letters and digits are new each time. A line without a sign is a message. In front of it stand the seconds since the switch.
+>
+> **It begins as a normal web request.** You know *GET* and *Host* from 16.1. Two lines are new:
+>
+> | Line | What the pc says with it |
+> |---|---|
+> | `Upgrade: websocket` | I want to go on with WebSocket on this connection |
+> | `Connection: Upgrade` | The line *Upgrade* is only for the program at the other end of this connection |
+>
+> **web agrees with status 101,** *Switching Protocols*. A **protocol** is a language that two programs speak. After the empty line, nobody on this connection speaks HTTP any more. The two send **messages**: short pieces, each with a small header of its own. The TCP connection is still the same one.
+>
+> **Now both sides can speak at any time.** That is the difference from a page, over HTTP or over HTTPS:
+>
+> | | A page | A WebSocket |
+> |---|---|---|
+> | Who begins | The client | The client |
+> | Who speaks then | The server, once for each request | Both, at any time |
+> | Addresses, and usual ports | *http://*, 80, and *https://*, 443 | *ws://*, 80, and *wss://*, 443 |
+>
+> *wss://* is a WebSocket inside TLS, as *https://* is a page inside TLS.
+>
+> Without a WebSocket, many pages ask again and again, and most answers say that nothing is new. web cannot call the pc: at home or in an office, address translation lets no new connection in (9.3). So the pc opens the connection, and keeps it open.
+>
+> You meet this in chats, in games, on maps with moving buses, and in documents that several people write at once.
+>
+> ### Watch for
+>
+> - Any status other than 101 means that there is no WebSocket. Which one you get depends on the server: 400, 404 and 426 are usual, and some servers send a page with status 200.
+> - *lab-ws*, and the program on web, are made for this course only. Elsewhere people use websocat or wscat for this, or the tools for developers in a browser.
+>
+> **Remember:** a WebSocket begins as one web request, and after status 101 both sides can speak at any time.
+
+> **What do the other words mean?** (closed on the page)
+>
+> | Part | Meaning |
+> |---|---|
+> | `/live` | The page of the match says that the score is there. Any name would do. |
+> | `Sec-WebSocket-Key` | A random text. It keeps nothing secret, although it is called a key. |
+> | `Sec-WebSocket-Accept` | web works this out from the random text. So the pc sees that web has understood this request, and that it is no old answer. |
+> | `Sec-WebSocket-Version: 13` | The version of WebSocket. All programs use this one. |
+> | `426 Upgrade Required` | In *Try it*: there is no page at this address, only a WebSocket. |
+> | `400 Bad Request` | The server cannot use the request as it is. The text below the status says why. |
+> | `Connection: close` | The connection ends after this answer. nginx writes it to web too, if its settings say nothing else. |
+> | `says goodbye` | The side that has finished sends a last message for this, and then the connection ends. |
+
+### Try it (optional)
+
+> The lesson is done when you mend the network in the last step.
+>
+> 1. On the pc, get the page of the match. Then ask for the score as if it were a page. What is the status?
+>
+>    ```sh
+>    curl http://www.match.test
+>    curl -v http://www.match.test/live
+>    ```
+>
+> 2. The pc can speak too. With `-s` it sends a message of its own first. web gives it to all who listen, after the scores:
+>
+>    ```sh
+>    lab-ws -v -s Hello -c 4 ws://www.match.test/live
+>    ```
+>
+> 3. On web, look at the file with the lines that web sends. Where is your message?
+>
+>    ```sh
+>    cat /srv/site/live.txt
+>    ```
+
+For the reviewer: 1 has the status 426 *Upgrade Required*, and the text *Only WebSocket here, and this request does not ask for one.* 2 shows *A visitor says: Hello* as the fourth message, 6 seconds after the switch. 3 has it as the last line.
+
+### Fix the network and check it (scenario `ws-behind-a-proxy`, fault `no-switch`)
+
+```text
+visitor ──── internet ──── proxy ──── inside ──── web
+203.0.113.50     203.0.113.7  10.7.1.1        10.7.1.80
+```
+
+> **This is another network.** A ferry company has a proxy in front of its web server, as in 16.5. The page loads. The live times of the ferries never start.
+>
+> **Should work:** on the visitor, this prints *09:10 to Skye, on time* and one more line. The program on web is right, so leave web as it is.
+>
+> ```sh
+> lab-ws -c 2 ws://www.ferry.test/live
+> ```
+>
+> 1. On the visitor, get the page, and then the live times. What does the visitor ask for, and what comes back?
+>
+>    ```sh
+>    curl http://www.ferry.test
+>    lab-ws -v ws://www.ferry.test/live
+>    ```
+>
+> 2. In this lab, web writes down the newest request for the live times, as it arrived. On web, compare it with what the visitor sent:
+>
+>    ```sh
+>    cat /srv/site/request.txt
+>    ```
+>
+> 3. On the proxy, look at the settings. A line that begins with `#` is off: nginx does not read it.
+>
+>    ```sh
+>    cat /etc/nginx/conf.d/proxy.conf
+>    ```
+>
+> 4. Turn on the lines that are needed. Then let nginx read its settings again:
+>
+>    ```text
+>    sed -i s/#WORD/WORD/ FILE
+>    nginx -s reload
+>    ```
+>
+> Then choose **Check**.
+
+> **What do the lines with # mean?** (closed on the page)
+>
+> | Part | Meaning |
+> |---|---|
+> | `proxy_buffering off` | Hand on a long answer piece by piece, and do not collect it first. |
+> | `client_max_body_size 5m` | A visitor may send at most 5 megabytes in a request. |
+> | `proxy_http_version 1.1` | Ask web in version 1.1 of HTTP. Without this line, this nginx uses version 1.0. |
+> | `proxy_set_header Upgrade $http_upgrade` | Write a line *Upgrade* into the request to web, with what the visitor wrote there. |
+> | `proxy_set_header Connection upgrade` | Write a line *Connection* with the word *upgrade*. |
+
+The terminal starts on visitor.
+
+| Check | Must |
+|---|---|
+| `visitor-gets-the-times`, `visitor-gets-the-page`, `web-as-it-was` | pass |
+| `settings-are-right`, `settings-are-there`, `proxy-listens`, `file-has-upgrade`, `file-has-connection`, `file-has-version` | not needed to pass; they only choose a hint |
+
+Hints:
+
+| Result | Hint |
+|---|---|
+| `web-as-it-was` fails | The program on web, or its list of ferries, is not as it was at first, and both were right. Choose **Reset network**, and change only the settings of the proxy. |
+| `settings-are-right` fails | nginx cannot read its settings now. This command, on the proxy, names the line. If the file is lost, choose **Reset network**. `nginx -t` |
+| `settings-are-there` fails | The settings of the proxy have lost the line with *listen* or the one with *proxy_pass*. The page needs both. Choose **Reset network**, and take away only the sign `#`. |
+| `proxy-listens` fails | nginx does not listen at port 80 of the proxy any more, and at first it did. Start it there. If that does not help, choose **Reset network**. `nginx` |
+| `visitor-gets-the-page` fails | The visitor does not get the page any more, and at first it came. Choose **Reset network**, and take away only the sign `#`. |
+| All three `file-has-` pass | The three lines are on now, but nginx may still have the old settings. Tell it to read them again. If that does not help, choose **Reset network**. `nginx -s reload` |
+| None of the three passes, first or second wrong check | The page comes, so the way to web is open. The visitor sends *Upgrade: websocket*. Is this line in the request that arrived on web? |
+| `file-has-upgrade` fails | web never hears that the visitor wants to switch: the proxy leaves out the line *Upgrade*. Turn on the setting that writes it. |
+| `file-has-connection` fails | The setting for the line *Upgrade* is on now. web needs the line *Connection* with the word *upgrade* too, and the proxy still writes *close* there. Turn on that setting. |
+| Any other result: `file-has-version` fails | The settings for the lines *Upgrade* and *Connection* are on now. But the proxy still asks web in version 1.0 of HTTP, and a WebSocket needs 1.1. Turn on that setting. |
+
+Done: "Lesson 16.8 done. The live times come through the proxy. The line *Upgrade* is only for the next program on the way, so a proxy leaves it out, unless its settings say otherwise."
+
+Answer (shown after three wrong checks):
+
+> The proxy makes a request of its own (16.5), and left out the lines that ask for the switch. If you have changed the file in another way, choose **Reset network** first. On the proxy:
+>
+> ```sh
+> sed -i s/#proxy_http/proxy_http/ /etc/nginx/conf.d/proxy.conf
+> sed -i s/#proxy_set/proxy_set/ /etc/nginx/conf.d/proxy.conf
+> nginx -s reload
+> ```
+
+Why this fix step is not the example: in the example nothing stands between the two. Here a proxy does, and the same request does not arrive as it was sent.
+
+### Decisions for 16.8
+
+1. **The title** is the one that the owner approved. It fits choices A and B, because a page can keep its connection open too (16.1). The question is who speaks.
+2. **Programs of the course's own.** nginx cannot be a WebSocket server, and curl 7.88 can only make the first request. Of what Debian 12 has, websocketd needs 5 MB and is only a server, and the test programs of libwebsockets speak a protocol of their own. So `lab-ws` and `lab-live` are two short programs in C, 12 KB together: `spike/v86/guest/ws/`. They are in `site/ws-tools/`, and only the pages of 16.8 and 16.9 load them.
+3. **The signs of curl** in the output, so that the learner reads it as in 16.1.
+4. **web keeps the newest request** in a file. The learner sees what the proxy left out, and need not take it on trust. The page says that only this lab does so.
+5. **The settings are there, and off.** The page's terminal has no editor, and three lines with `$` and semicolons are hard to type on a phone. Two more lines are off, so that the learner chooses. Turning on all five is right too.
+6. **426 comes from `lab-live`.** RFC 6455 asks for *an appropriate error code (such as 400 Bad Request)*. So *Watch for* says that the status depends on the server.
+7. **The manual of nginx has *map*** for a proxy with pages and WebSockets under one address, so that a page does not get *Connection: upgrade*. Here that does no harm, and the lesson leaves it out.
+
+---
+
+## 16.9 The live page goes quiet
+
+### The example network (scenario `ws-half-time`, no fault)
+
+```text
+pc ──── office ──── proxy ──── internet ──── web
+10.0.1.10      10.0.1.3  203.0.113.3         203.0.113.80
+                                             www.match.test
+```
+
+Picture: yes. It has the names and addresses above.
+
+Text before the choices:
+
+> The pc is in an office whose only way out is a proxy, as in 16.6. It follows the match of 16.8, now with *wss://*: a WebSocket inside TLS.
+>
+> It is half-time. web sends the score once, and then has nothing to say for 30 seconds. These lines are in the settings of the proxy:
+>
+> ```text
+> Port 8080
+> ConnectPort 443
+> Timeout 10
+> ```
+>
+> As curl does, `lab-ws` reads the file `/root/.curlrc` to find the proxy. Without `-c` it waits for messages until the connection ends.
+
+The command, on pc:
+
+```sh
+lab-ws wss://www.match.test/live
+```
+
+### Prediction
+
+**What does the pc show?**
+
+| Choice | Shown as output | Real mistake it names |
+|---|---|---|
+| A | The score at 0 s, and at 30 s `The second half begins.` | "The connection stays open until one of the two ends it." |
+| B (answer) | The score at 0 s, and then `lab-ws: the connection was cut after 10 s, without a goodbye` | — |
+| C | `lab-ws: the proxy opens no tunnel to port 443: 403 Access violation` | "The proxy knows only web pages, so it does not let a WebSocket through." |
+
+Feedback after the run:
+
+- **A:** Not right. The pc and web would both have waited. But the connection goes through the proxy, and the proxy ends it when nothing has moved for 10 seconds.
+- **B:** Right. The pc and web would both have waited. But the connection goes through the proxy, and the proxy ends it when nothing has moved for 10 seconds.
+- **C:** Not right. The proxy opens a tunnel to port 443, as it does for a page over HTTPS, and does not see what is in it. But it ends a connection when nothing has moved for 10 seconds.
+- **No guess:** Answer: B. The pc and web would both have waited. But the connection goes through the proxy, and the proxy ends it when nothing has moved for 10 seconds.
+
+### What happened
+
+Output (verified):
+
+```text
+  0 s  Half-time. 1:1
+lab-ws: the connection was cut after 10 s, without a goodbye
+```
+
+> The time can be a second more or less.
+>
+> **The one in the middle ended it.** With *Timeout 10*, the proxy closes a connection on which nothing has moved for 10 seconds. The lab has such a short limit so that you need not wait. One minute or some minutes are usual: nginx takes 60 seconds if nothing is set.
+>
+> **Why does a proxy do that?** Each open connection costs it some memory. And when a laptop goes to sleep or loses its network, it says no goodbye. For the proxy, such a dead connection looks the same as a silent one. So it waits for a time, and then gives up. Firewalls and home routers forget silent connections too (13.5).
+>
+> **Why does a page seldom have this trouble?** Most pages come within a moment, and nothing waits after that. If the proxy closes the connection, the browser opens a new one for the next page. With a WebSocket, only web knows that there is news, and web cannot call the pc.
+>
+> **What does the proxy see?** Here are four addresses, all through the same proxy:
+>
+> | Address on the pc | What the proxy gets | What it does here |
+> |---|---|---|
+> | *http://* | *GET* with the whole address | Fetches the page |
+> | *https://* | *CONNECT* to port 443 | Opens a tunnel |
+> | *ws://* | *CONNECT* to port 80 | Refuses: status 403 |
+> | *wss://* | *CONNECT* to port 443 | Opens a tunnel |
+>
+> A **tunnel** is what 16.6 showed for HTTPS: the proxy passes on bytes, and cannot read them. With *ConnectPort 443*, the proxy opens tunnels to this port only, and many companies set their proxy like this. So *wss://* often gets through where *ws://* does not: for the proxy, it looks like any page over HTTPS.
+>
+> RFC 6455, the description of WebSocket, says that a client asks for a tunnel for *ws://* too, and `lab-ws` does that. Some clients may send a *GET* to the proxy instead. That fails here as well, because tinyproxy leaves out the line *Upgrade*.
+>
+> **Two things help against silence:**
+>
+> - **A longer limit** in the settings of the proxy.
+> - **A ping** every few seconds. WebSocket has a small message for this, and the other side has to answer it with a **pong**. It is not the ping of 1.2, but the idea is the same. Either side may send it. The program in a web page cannot, so the server usually does it. A ping keeps bytes moving, and it also shows whether the other side is still there.
+>
+> The keepalive of 13.5 does not help here. It goes only as far as the proxy, and the proxy passes nothing on for it.
+>
+> ### Watch for
+>
+> - A browser shows no error when this happens. The page stays as it was, and is out of date. Only the program in the page is told, with the number 1006: closed without a goodbye. A good page then connects again.
+> - Some companies have a proxy that opens TLS and reads what is inside. The pc then gets a certificate from the company's own CA. Such a proxy sees the request itself. If it does not know WebSocket, it leaves out the line *Upgrade*, as in 16.8. Then *wss://* fails too, and pages still work.
+>
+> **Remember:** a proxy on the way ends a connection that is silent for too long, even when both ends want to keep it. Inside a tunnel it sees only that bytes move, and not what they are.
+
+> **What do the other words mean?** (closed on the page)
+>
+> | Part | Meaning |
+> |---|---|
+> | `Port 8080` | The port at which the proxy listens. |
+> | `ConnectPort` | A port to which the proxy opens tunnels. Without such a line, tinyproxy opens tunnels to every port. |
+> | `Timeout` | How many seconds a connection may be silent. |
+> | `Proxy-agent` | With `-v`: the program that opened the tunnel. |
+> | `without a goodbye` | The connection ended, and no side had sent the last message of a WebSocket. |
+> | `403 Access violation` | The proxy's own answer: it does not do this. |
+
+### Try it (optional)
+
+> The lesson is done when you mend the network in the last step.
+>
+> 1. On the pc, try the other three addresses of the table:
+>
+>    ```sh
+>    curl http://www.match.test
+>    curl https://www.match.test
+>    lab-ws -v ws://www.match.test/live
+>    ```
+>
+> 2. On the pc, send a ping every 4 seconds with *-p 4*. This takes half a minute. Does the second half begin?
+>
+>    ```sh
+>    lab-ws -v -p 4 -c 2 wss://www.match.test/live
+>    ```
+
+For the reviewer: 1 prints the page twice, and then the 403 of tinyproxy. 2 shows a ping and a pong every 4 seconds, and *The second half begins.* after about 30.
+
+### Fix the network and check it (scenario `ws-auction`, fault `no-pings`)
+
+```text
+pc ──── company ──── gate ──── internet ──── proxy ──── inside ──── web
+10.7.1.10     10.7.1.3  203.0.113.3   203.0.113.80  10.7.2.1    10.7.2.80
+```
+
+> **This is another network.** An auction house sends its bids live. proxy and web belong to it, and you look after both. A bidder sits at the pc, in a company with a proxy of its own, gate. The bidder sees the first line, and then nothing more.
+>
+> **Should work:** on the pc, this prints the second line too, *40 from the lady in red.* It comes after 20 seconds of silence, and that is right: nobody hurries an auction. The pc and gate belong to the company, so leave them as they are. The bidder's program sends no pings, and you cannot change that.
+>
+> ```sh
+> lab-ws -c 2 wss://www.auction.test/live
+> ```
+>
+> 1. On the pc, see when the connection ends:
+>
+>    ```sh
+>    lab-ws wss://www.auction.test/live
+>    ```
+>
+> 2. Look at the settings of the two proxies, first on gate, and then on proxy. On proxy, the line with `proxy_read_timeout` says how long nginx waits for more from web:
+>
+>    ```sh
+>    cat /etc/tinyproxy/tinyproxy.conf
+>    cat /etc/nginx/conf.d/proxy.conf
+>    ```
+>
+> 3. On web, look at the settings of the live program. The time between two bids is `pause`, and the time between two pings is `ping`, both in seconds. 0 means that it sends no ping:
+>
+>    ```sh
+>    cat /etc/live/live.conf
+>    ```
+>
+> 4. Change what helps this bidder:
+>
+>    ```text
+>    sed -i s/OLD/NEW/ FILE
+>    ```
+>
+> The live program reads its settings for each new connection. nginx reads its settings after *nginx -s reload*.
+>
+> Then choose **Check**. It waits for the second line, so it takes about half a minute.
+
+> **What do the other lines mean?** (closed on the page)
+>
+> | Part | Meaning |
+> |---|---|
+> | `MaxClients` | On gate: how many connections it takes at the same time. |
+> | `User`, `Group` | On gate: the program runs with the few rights of this user. |
+> | `DefaultErrorFile` | On gate: the page that it sends with an error. |
+> | `listen 443 ssl` | On proxy: TLS ends here. Between proxy and web goes plain HTTP. |
+> | `proxy_http_version`, `proxy_set_header` | On proxy: these lines pass on the request for a WebSocket, as in 16.8. |
+
+The terminal starts on pc.
+
+| Check | Must |
+|---|---|
+| `pc-hears-the-next-bid`, `ping-leaves-room`, `gate-as-it-was`, `pc-as-it-was`, `auction-as-it-was` | pass |
+| `pc-gets-the-page`, `web-sends-pings`, `proxy-is-patient` | not needed to pass; they only choose a hint |
+
+Hints:
+
+| Result | Hint |
+|---|---|
+| `gate-as-it-was` fails | gate has other settings than at first, or its program does not run. It belongs to the company, and the auction house cannot change it. Choose **Reset network**, and mend it on proxy or web. |
+| `pc-as-it-was` fails | The settings on the pc have changed. The auction house cannot do that for its bidders. Choose **Reset network**, and mend it on proxy or web. |
+| `auction-as-it-was` fails | The bids, or the time between them, are not as at first. The auction is right, and the silence belongs to it. Choose **Reset network**. The line with *pause* has to stay. |
+| `pc-gets-the-page` fails | The pc does not even get the page of the auction house now, and at first it did. Choose **Reset network**, and change only times in the settings. |
+| `web-sends-pings` fails, `proxy-is-patient` passes | The settings of your proxy have a longer limit now. But there is a second proxy on the way, gate, and its limit is still 10 seconds. You cannot change that one. What could web do, so that neither of them sees silence? |
+| `web-sends-pings` fails, first or second wrong check | The connection ends after 10 seconds. On the way to web there are two proxies. What is the limit of each? And which of the two can you change? |
+| The same, later wrong checks | gate ends a connection that is silent for 10 seconds, and gate is not yours. So something has to move before that. web can send a ping, and its settings have none now: the line has to be *ping=* and a number of seconds. |
+| `ping-leaves-room` fails | web sends pings now, but not often enough. gate ends a connection after 10 seconds of silence. A ping has to come well before that, also when a network is slow: every 8 seconds or more often. |
+| Any other result | web sends pings often enough now, and the second line still does not come. Something else changed. Choose **Reset network**, and change only the line with *ping* on web. |
+
+Done: "Lesson 16.9 done. A ping keeps bytes moving through every proxy on the way. A longer limit helps only at a proxy that you can change, and here gate was not yours."
+
+Answer (shown after three wrong checks):
+
+> Two proxies end a connection that is silent for 10 seconds, and gate belongs to somebody else. If you have changed a file already, choose **Reset network** first. On web:
+>
+> ```sh
+> sed -i s/ping=0/ping=3/ /etc/live/live.conf
+> ```
+
+Why this fix step is not the example: in the example one proxy ends the connection, and the learner only watches. Here there are two, one of them out of reach, and the learner has to choose between the longer limit and the ping.
+
+### Decisions for 16.9
+
+1. **One idea: the one in the middle sees only whether bytes move.** So it cannot tell a silent connection from a dead one, and cannot tell what is in a tunnel. That it refuses *ws://* is a setting for ports, and belongs to the comparison with pages that the owner asked for: one table, through the same proxy. There is no third lesson.
+2. **10 seconds.** A lesson cannot wait for a minute. The page says that the limit is short. A ping every 3 or 4 seconds leaves room on a slow phone. Check refuses more than 8, so that a ping at the last moment does not pass by luck.
+3. **The guess shows the settings of the proxy,** as 16.7 shows the redirect. Without them nobody could know that there is a limit.
+4. **The company's proxy cannot be changed.** With one proxy alone, the longer limit would be as good as the ping, and there would be nothing to compare. A learner who sets a longer limit on proxy gets a hint of its own, and need not take it back.
+5. **`lab-ws` asks for a tunnel for *ws://* too,** as RFC 6455 says in section 4.1.
+6. **The proxy that opens TLS is only described.** The labs have no program for it.
+7. **The match has a recording.** Each visitor sees it from the start, so the example is the same at each run.
+
+---
+
 ## Chapter 16 task: A page over HTTPS
 
 ### The network (scenario `tls-own-ca`, fault `no-certificate-yet`)
@@ -1727,6 +2190,8 @@ every host, and the network is still broken afterwards.
 - **16.5** web-1 and web-2 in turn, and 502 for every second request. Refused: web-2 taken out of the proxy's list.
 - **16.6** `Network is unreachable`, the page through the proxy, *CONNECT* with HTTPS, and `https_proxy` as a variable. Accepted: *.office.test* too. Refused: the proxy's line lost, `*`, *files* alone, and the name told to the proxy.
 - **16.7** The error at 10.0.1.80, and the page at the address with */flowers/*. Refused: no port, another address, a path alone, no redirect, a route on the visitor, and a second forward on r1.
+- **16.8** One request and three messages, and the page and the status 426 with curl. `lab-live` gives the answer that RFC 6455 has in section 1.3 for its key. In the fix step, each of the three lines alone and in pairs, with the hint for that state. Accepted: all five lines on. Refused: a file that nginx has not read, words that nginx does not know, *proxy_pass* lost, nginx or the program on web off.
+- **16.9** The cut after 10 seconds, all four addresses through one proxy, and a ping every 4 seconds through 30 seconds of silence. In the fix step, accepted: a ping every 3 and every 8 seconds, with and without a longer limit on proxy. Refused: the longer limit alone, a ping every 15 seconds, gate changed, and an auction that goes faster.
 - **Task** The eight commands in their order, with Check after each: every hint fits its state. Refused: the CA's key or web's key on the stick, and a certificate that web signs itself. A new key of the CA gets a hint of its own.
 
 **Memory and time.** With the networks of this chapter up, `free` shows 24 to 28 of 95 MB available. A network takes 6 to 12 seconds to build on this computer, and longer beside others. The slowest, the example of 16.3, took 49 seconds with the browser slowed to a quarter. curl gets a page in 0.3 seconds over HTTP and in 0.5 over HTTPS; with the browser slowed to a quarter, in 0.9 and 2.3. A key takes 0.3 to
@@ -1741,6 +2206,14 @@ every host, and the network is still broken afterwards.
 - vsftpd: Debian's vsftpd.conf(5) says of `pasv_address`: "override the IP address that vsftpd will advertise in response to the PASV command".
 - MongoDB, Cassandra and Grafana: this session's network does not allow their sites. A web search of only these sites showed what the pages say about each setting. The pages themselves were not opened.
 
+**Lessons 16.8 and 16.9** came on 30 December 2026. Their steps are in `spike/v86/bench/websocket-steps.mjs`. The facts, and where they were read, all in packages of Debian 12:
+
+- RFC 6455 (package doc-rfc-std-proposed): the request and the answer 101 (4.1, 4.2), *an appropriate error code (such as 400 Bad Request)* for a request that does not fit (4.2.1), a ping must be answered with a pong and *may serve either as a keepalive or as a means to verify that the remote endpoint is still responsive* (5.5.2), 1006 (7.4.1). With a proxy, a client *SHOULD connect to that proxy and ask it to open a TCP connection*, with *CONNECT example.com:80* as the example (4.1).
+- RFC 9110 (package doc-rfc-std): *Upgrade* is for the next program on the way only, and one that passes a request on takes it out (7.6.1). 426 (15.5.22).
+- nginx 1.22.1, its source: it asks in HTTP/1.0, sets *Connection: close* and leaves out *Upgrade*, if the settings do not say otherwise. The limit is 60 seconds. A web search of nginx.org showed the same for the limit, and that its page on WebSocket names the longer limit and the pings.
+- tinyproxy 1.11.1: its manual page tinyproxy.conf(5) for `ConnectPort` and `Timeout`, and its source, which takes *Upgrade* out of a request. Its example file has a limit of 600 seconds.
+- Squid 5.7: its settings file allows tunnels only to port 443.
+
 **The manual page.** openssl-x509(1) says of `-checkend`: "Checks if the certificate expires within the next *arg* seconds".
 
 **The wording.** The shared guide's `humanizer` skill was not there, so its questions were answered by hand for all the text above. Two reviewers who did not write the chapter read the text, one after the other, and tried it in the guest; what they found is mended.
@@ -1749,4 +2222,7 @@ every host, and the network is still broken afterwards.
 
 - The links to the six manuals, except Kafka's, and to manpages.debian.org: this session's network does not allow those hosts.
 - That MongoDB's clients learn the members from the replica set, that many certificates are good for 90 days, what browsers and home routers do, and what is usual in offices: common knowledge, not measurements.
+- The pages rfc-editor.org and nginx.org themselves: this session's network does not allow them.
+- What browsers do with *ws://* and a proxy. A report to WebKit of 2023 says that Firefox and Chrome ask with *CONNECT*, and older reports say otherwise for Firefox. So the page says only what the RFC and `lab-ws` do.
+- Which status other servers send in place of 101, that home routers forget silent connections, and what a proxy that opens TLS does with a WebSocket: common knowledge, not measurements.
 - Nothing was run on a real phone. No learner has tried the text.

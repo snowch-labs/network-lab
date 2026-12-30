@@ -1,0 +1,51 @@
+# A match with a live score: the example of lesson 16.8.
+#
+#   pc ---- net ---- web
+#   10.0.1.10        10.0.1.80
+#
+# lab-live on web gives the page of the match, and at /live a WebSocket with a line every two seconds. The line comes from
+# /srv/site/live.txt. The pages of this scenario load lab-live and lab-ws: site/ws-tools.
+version: 1
+name: ws-live-score
+title: A match with a live score
+description: A pc and a web server with the page of a match, which also sends the score over a WebSocket.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  live-site:
+    description: lab-live, a page and a WebSocket at /live, with the settings in /etc/live/live.conf (site/ws-tools)
+    start: 'lab-live 80 /srv/site'
+    stop: 'pkill lab-live'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+
+networks:
+  net: {subnet: 10.0.1.0/24, description: "the network of both"}
+
+hosts:
+  pc:
+    description: a pc that follows the match
+    networks: {net: 10.0.1.10}
+    etc_hosts: {10.0.1.80: www.match.test}
+  web:
+    description: the web server with the match
+    networks: {net: 10.0.1.80}
+    services: [live-site]
+    private_dirs: [/srv, /etc/live]
+    files:
+      /srv/site/index.html: {content: "Aberdeen against Dundee. The score is at /live.\n"}
+      /srv/site/live.txt: {content: "Kick-off. 0:0\nGoal! 1:0\nGoal! 1:1\n"}
+      /etc/live/live.conf: {content: "pause=2\nping=0\n"}
+
+checks:
+  pc-gets-the-page:
+    description: the pc gets the page of the match
+    host: pc
+    run: timeout $((5 * LAB_TIMEOUT_SCALE)) curl -s http://www.match.test
+    timeout: 60
+    expect: {contains: "Aberdeen against Dundee"}
+  pc-gets-the-score:
+    description: the pc gets the first line of the live score
+    host: pc
+    run: timeout $((5 * LAB_TIMEOUT_SCALE)) lab-ws -c 1 ws://www.match.test/live
+    timeout: 60
+    expect: {contains: "Kick-off. 0:0"}

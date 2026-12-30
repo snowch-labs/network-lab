@@ -1,0 +1,155 @@
+# An auction house whose bids stop coming: the fix step of lesson 16.9.
+#
+#   pc ---- company ---- gate ---- internet ---- proxy ---- inside ---- web
+#   10.7.1.10       10.7.1.3  203.0.113.3    203.0.113.80  10.7.2.1    10.7.2.80
+#
+# gate is the forward proxy of the bidder's company, and nobody at the auction house can change it. proxy is the reverse proxy of the
+# auction house. Both close a connection on which nothing has moved for ten seconds: much shorter than usual, so that nobody has to wait.
+# After the first line, web sends nothing for 20 seconds. The fault takes the pings away. The pages of this scenario load lab-live and lab-ws: site/ws-tools.
+version: 1
+name: ws-auction
+title: An auction with live bids
+description: A bidder in a company with a proxy, and an auction house with a proxy and a web server.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  forward-proxy:
+    description: tinyproxy, with a short limit for silence, and tunnels to port 443 only
+    start: 'tinyproxy -c /etc/tinyproxy/tinyproxy.conf'
+    stop: 'pkill tinyproxy'
+    check: 'ss -lnt "sport = :8080" | grep -q LISTEN'
+  knows-the-ca:
+    description: this host has the labs' CA on its list of those it trusts (lab-cert in spike/v86/guest/lesson)
+    start: 'lab-cert ca'
+    stop: 'true'
+    check: 'grep -q BEGIN /etc/ssl/certs/ca-certificates.crt'
+  live-site:
+    description: lab-live, a page and a WebSocket at /live, with the settings in /etc/live/live.conf (site/ws-tools)
+    start: 'lab-live 80 /srv/site'
+    stop: 'pkill lab-live'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  secure-site:
+    description: nginx, with the site over HTTP and over HTTPS
+    start: 'lab-cert key /etc/nginx/tls/auction.key && lab-cert sign /etc/nginx/tls/auction.crt /etc/nginx/tls/auction.key www.auction.test && mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :443" | grep -q LISTEN'
+
+networks:
+  company: {subnet: 10.7.1.0/24, description: "the network of the bidder's company"}
+  internet: {subnet: 203.0.113.0/24, description: "stands for the internet"}
+  inside: {subnet: 10.7.2.0/24, description: "the network of the auction house"}
+
+hosts:
+  pc:
+    description: the pc of a bidder, without a gateway
+    networks: {company: 10.7.1.10}
+    services: [knows-the-ca]
+    files:
+      /root/.curlrc: {content: "proxy = http://10.7.1.3:8080\n"}
+  gate:
+    description: the proxy of the bidder's company
+    networks: {company: 10.7.1.3, internet: 203.0.113.3}
+    etc_hosts: {203.0.113.80: www.auction.test}
+    services: [forward-proxy]
+    private_dirs: [/etc/tinyproxy]
+    files:
+      /etc/tinyproxy/tinyproxy.conf:
+        content: |
+          Port 8080
+          ConnectPort 443
+          Timeout 10
+          MaxClients 5
+          User nobody
+          Group nogroup
+          DefaultErrorFile "/etc/tinyproxy/error.html"
+      /etc/tinyproxy/error.html:
+        content: |
+          {errno} {cause}. {detail}
+          This answer is from tinyproxy, and not from a web server.
+  proxy:
+    description: nginx as a proxy in front of the web server of the auction house
+    networks: {internet: 203.0.113.80, inside: 10.7.2.1}
+    services: [secure-site]
+    private_dirs: [/etc/nginx/conf.d, /etc/nginx/tls]
+    files:
+      /etc/nginx/conf.d/proxy.conf:
+        content: |
+          server {
+            listen 80;
+            listen 443 ssl;
+            server_name www.auction.test;
+            ssl_certificate /etc/nginx/tls/auction.crt;
+            ssl_certificate_key /etc/nginx/tls/auction.key;
+            location / {
+              proxy_pass http://10.7.2.80;
+              proxy_set_header Host $host;
+              proxy_http_version 1.1;
+              proxy_set_header Upgrade $http_upgrade;
+              proxy_set_header Connection upgrade;
+              proxy_read_timeout 10s;
+            }
+          }
+  web:
+    description: the web server of the auction house
+    networks: {inside: 10.7.2.80}
+    services: [live-site]
+    private_dirs: [/srv, /etc/live]
+    files:
+      /srv/site/index.html: {content: "Auction today. The bids are at /live.\n"}
+      /srv/site/live.txt: {content: "The old clock. Who bids 40?\n40 from the lady in red.\n"}
+      /etc/live/live.conf: {content: "pause=20\nping=3\n"}
+
+faults:
+  no-pings:
+    description: web sends no pings
+    apply:
+      - {host: web, run: "sed -i s/^ping=.*/ping=0/ /etc/live/live.conf"}
+    revert:
+      - {host: web, run: "sed -i s/^ping=.*/ping=3/ /etc/live/live.conf"}
+
+checks:
+  pc-hears-the-next-bid:
+    description: the pc still has its connection when the next bid comes, after 20 seconds of silence
+    host: pc
+    run: timeout 60 lab-ws -c 2 wss://www.auction.test/live
+    timeout: 60
+    expect: {contains: "40 from the lady in red."}
+  ping-leaves-room:
+    description: web sends a ping at least every 8 seconds, so that none comes at the last moment
+    host: web
+    run: |-
+      awk -F= '$1 == "ping" {p = $2 + 0} END {if (p <= 0) print "none"; else if (p <= 8) print "in time"; else print "too late"}' /etc/live/live.conf
+    expect: {stdout: "in time"}
+  web-sends-pings:
+    description: the settings of web have pings at all
+    host: web
+    run: |-
+      awk -F= '$1 == "ping" {p = $2 + 0} END {if (p <= 0) exit 1}' /etc/live/live.conf
+    expect: {status: 0}
+  gate-as-it-was:
+    description: the settings of the company's proxy are as at first, and it runs
+    host: gate
+    run: grep -cxE "Port 8080|ConnectPort 443|Timeout 10" /etc/tinyproxy/tinyproxy.conf && pgrep -x tinyproxy >/dev/null && echo runs
+    expect: {stdout: "3\nruns"}
+  pc-as-it-was:
+    description: the pc still gives its requests to the company's proxy
+    host: pc
+    run: cat /root/.curlrc
+    expect: {stdout: "proxy = http://10.7.1.3:8080"}
+  auction-as-it-was:
+    description: the bids and the time between them are as at first
+    host: web
+    run: grep -x pause=20 /etc/live/live.conf && head -n 2 /srv/site/live.txt
+    expect: {stdout: "pause=20\nThe old clock. Who bids 40?\n40 from the lady in red."}
+  pc-gets-the-page:
+    description: the pc gets the page through both proxies
+    host: pc
+    run: timeout $((5 * LAB_TIMEOUT_SCALE)) curl -s https://www.auction.test
+    timeout: 60
+    expect: {contains: "Auction today"}
+  proxy-is-patient:
+    description: the proxy of the auction house waits more than 10 seconds
+    host: proxy
+    run: |-
+      v=$(sed -n "s/^ *proxy_read_timeout *//p" /etc/nginx/conf.d/proxy.conf | tail -n 1); case $v in ""|[1-9]s*|10s*|[1-9]\;|10\;|*ms*) exit 1;; esac
+    expect: {status: 0}
