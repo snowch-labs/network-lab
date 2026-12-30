@@ -3,6 +3,13 @@ Third-party software in the lessons of the course
 Every lesson runs the files of this folder: the v86 emulator, its BIOS files and one saved
 state of the emulated machine.
 
+The complete source of every program in these files, and of the rest of them, is on this course's
+release source-2026-12-30: https://github.com/snowch-labs/network-lab/releases/tag/source-2026-12-30
+SOURCE.txt in this folder lists each source file with its size, SHA-256 and address:
+https://snowch-labs.github.io/network-lab/lessons/machine/SOURCE.txt
+sources.json in https://github.com/snowch-labs/network-lab says which file is the source of which part,
+and how each was checked against Debian's signed archive or the upstream project's commit.
+
 libv86.js and v86.wasm
   The v86 emulator, version 0.5.530, by the v86 contributors: the two files of the npm package v86 0.5.530,
   unchanged. That version was built from commit 02983caf881d0f6b45552d112bf71487185ec33f of v86
@@ -45,7 +52,7 @@ lab.bin.gz
   Debian's unchanged source package keepalived 1:2.2.7-1, without its parts for load balancing, SNMP, systemd,
   iptables and nftables. The options are in packages.txt. Its source is at
   https://snapshot.debian.org/package/keepalived/1:2.2.7-1/
-  To fetch the source of a package, open https://snapshot.debian.org/package/SOURCE/VERSION/
+  Each source package is on the release above. To fetch it from Debian too, open https://snapshot.debian.org/package/SOURCE/VERSION/
   with the source package and source version from the list, for example
   https://snapshot.debian.org/package/iproute2/6.1.0-3/ ; the same sources are also at
   https://sources.debian.org/

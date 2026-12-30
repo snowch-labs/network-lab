@@ -1,0 +1,23 @@
+The source of the programs in this folder
+
+Written by source_release.py from sources.json in https://github.com/snowch-labs/network-lab
+Every file below is on the release source-2026-12-30 of that repository:
+  https://github.com/snowch-labs/network-lab/releases/tag/source-2026-12-30
+Each line: the file's SHA-256, its size in bytes and its address. sources.json says, for each part of each
+binary, its licence, which source is its own and how that source was verified.
+
+c-tools.tar.gz (SHA-256 7bbce38a17895a00363ff97076b73f0db67d1f5b01918483ae795cfecda1668d)
+
+  debian:glibc 2.36-9+deb12u15: Debian's source package glibc 2.36-9+deb12u15, unchanged: its files in the folder glibc_2.36-9_deb12u15/ of the tar
+    a26aecc1d0e697280427380826798fcd892d6ca13bc45d833c743ad9a076c37e    20316160  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/debian-source_glibc_2.36-9_deb12u15.tar
+
+  debian:linux 6.1.195-1: Debian's source package linux 6.1.195-1, unchanged: its files in the folder linux_6.1.195-1/ of the tar
+    38c1619909159cb28642626fb00d0933cf83877c660638294c349219a76f7fb0   141219840  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/debian-source_linux_6.1.195-1.tar
+
+  debian:strace 6.1-0.1: Debian's source package strace 6.1-0.1, unchanged: its files in the folder strace_6.1-0.1/ of the tar
+    74f1af883fa7d563a3719564d99d1cf76ec154bea028bc164c0530e621ab0c7f     2385920  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/debian-source_strace_6.1-0.1.tar
+
+  debian:tcc 0.9.27+git20200814.62c30a4a-1: Debian's source package tcc 0.9.27+git20200814.62c30a4a-1, unchanged: its files in the folder tcc_0.9.27_git20200814.62c30a4a-1/ of the tar
+    7596a4f3a6f3cb1c3374a88da998d3c80d59a3078511c371981b825f4bd8ed55      737280  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/debian-source_tcc_0.9.27_git20200814.62c30a4a-1.tar
+
+To report a missing source or a licence problem, see the course's notice in this folder.

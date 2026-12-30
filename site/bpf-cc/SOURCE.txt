@@ -1,0 +1,14 @@
+The source of the programs in this folder
+
+Written by source_release.py from sources.json in https://github.com/snowch-labs/network-lab
+Every file below is on the release source-2026-12-30 of that repository:
+  https://github.com/snowch-labs/network-lab/releases/tag/source-2026-12-30
+Each line: the file's SHA-256, its size in bytes and its address. sources.json says, for each part of each
+binary, its licence, which source is its own and how that source was verified.
+
+bpf-cc.tar.gz (SHA-256 808ceabb94b7e8b43627909e07ebfb99f98a0e73ee2bf1a163ce229ed2900a53)
+
+  network-lab build scripts: The course's build scripts and its own sources (spike/v86/guest/, spike/v86/run386.sh and spike/README.md) at commit 6bd57952c9b5cb690c8016a781958c7e26932ab5 of network-lab, which built the binaries that the site serves
+    fd1009b7a7c9f8cc91986252df3871483cc202c311f7c50923a6f0b5726c7c17      215040  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/network-lab-6bd5795-build.tar
+
+To report a missing source or a licence problem, see the course's notice in this folder.

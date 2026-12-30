@@ -42,6 +42,9 @@ done
   echo
   echo "To fetch the source of a package, open https://snapshot.debian.org/package/SOURCE/VERSION/ with its source package"
   echo "and source version. The same sources are at https://sources.debian.org/"
+  echo
+  echo "The source of each package above, unchanged, is also on this course's release source-2026-12-30, each file with its size"
+  echo "and SHA-256 in SOURCE.txt in this folder: https://github.com/snowch-labs/network-lab/releases/tag/source-2026-12-30"
 } > /site/NOTICE.txt
 {
   echo "The copyright file of the Debian package bpftool, and the licence texts that it names."

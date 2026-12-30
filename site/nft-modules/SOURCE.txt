@@ -1,0 +1,17 @@
+The source of the programs in this folder
+
+Written by source_release.py from sources.json in https://github.com/snowch-labs/network-lab
+Every file below is on the release source-2026-12-30 of that repository:
+  https://github.com/snowch-labs/network-lab/releases/tag/source-2026-12-30
+Each line: the file's SHA-256, its size in bytes and its address. sources.json says, for each part of each
+binary, its licence, which source is its own and how that source was verified.
+
+nft-modules.tar.gz (SHA-256 102ceb33369f67271cf273c7a6901c38f7c130ad4883ea1f8082d0e7cbcdbf46)
+
+  debian:linux 6.1.195-1: Debian's source package linux 6.1.195-1, unchanged: its files in the folder linux_6.1.195-1/ of the tar
+    38c1619909159cb28642626fb00d0933cf83877c660638294c349219a76f7fb0   141219840  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/debian-source_linux_6.1.195-1.tar
+
+  debian:linux-signed-i386 6.1.195+1: Debian's source package linux-signed-i386 6.1.195+1, unchanged: its files in the folder linux-signed-i386_6.1.195_1/ of the tar
+    df07ae467f1355c5721833530f96b6e4940a650d112f838020840360124d0e71     1054720  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/debian-source_linux-signed-i386_6.1.195_1.tar
+
+To report a missing source or a licence problem, see the course's notice in this folder.

@@ -44,6 +44,16 @@ jobs:
       # "does-not-meet" has an issue. The rules and the validator are those of the pinned commit.
       - name: Check the answers to the shared rules
         run: python3 -B .work/shared/conformance/validate.py CONFORMANCE.json --rules .work/shared/conformance/rules.json
+      # Every binary that the site serves is in sources.json, with its SHA-256, and every part under a GPL-family
+      # licence has its source: files on this repository's release, each pinned by size and SHA-256, which the
+      # API's listing of the release must match. tests/source_test.py shows that a missing entry, a missing file and
+      # a wrong hash each fail. The weekly workflow source.yml downloads every file without signing in.
+      - name: Check that every served binary has its source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B tests/source_test.py
+          python3 -B source_release.py check --release
       # The manual pages the course ships, with shared's platform/manuals/check.py at the pinned
       # commit: each ends with its notice, and its licence text, its unmodified source and its line
       # in NOTICE.md and LICENCES.md are there, and every file is the one checksums.json lists.

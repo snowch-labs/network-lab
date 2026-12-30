@@ -19,3 +19,6 @@ the archive of Debian 12.15 (i386). Each line: binary package, its version, its 
 
 To fetch the source of a package, open https://snapshot.debian.org/package/SOURCE/VERSION/ with its source package
 and source version. The same sources are at https://sources.debian.org/
+
+The source of each package above, unchanged, is also on this course's release source-2026-12-30, each file with its size
+and SHA-256 in SOURCE.txt in this folder: https://github.com/snowch-labs/network-lab/releases/tag/source-2026-12-30
