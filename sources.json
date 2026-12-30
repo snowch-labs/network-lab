@@ -3139,13 +3139,13 @@
      "verified": "objdump and readelf of the bundle: each program's _start calls __libc_start_main, its .init and .fini are glibc's crti.o and crtn.o, and it imports _ITM_registerTMCloneTable and __cxa_finalize as gcc's crtbeginS.o does"
     },
     {
-     "name": "gcc-12 12.2.0-14+deb12u1: the startup files crtbeginS.o and crtendS.o of libgcc, linked into each program",
+     "name": "gcc-12 12.2.0-14+deb12u1: crtbeginS.o, crtendS.o and the 64-bit division routines of libgcc.a (__divdi3, __moddi3, __udivdi3, __umoddi3), linked into the programs",
      "licence": "GPL-3.0-or-later WITH GCC-exception-3.1",
      "source": [
       "debian:gcc-12 12.2.0-14+deb12u1"
      ],
      "note": "The GCC Runtime Library Exception lets a program compiled with GCC carry these files under its own terms",
-     "verified": "objdump and readelf of the bundle: each program's _start calls __libc_start_main, its .init and .fini are glibc's crti.o and crtn.o, and it imports _ITM_registerTMCloneTable and __cxa_finalize as gcc's crtbeginS.o does"
+     "verified": "objdump and readelf of the bundle: each program's _start calls __libc_start_main, its .init and .fini are glibc's crti.o and crtn.o, and it imports _ITM_registerTMCloneTable and __cxa_finalize as gcc's crtbeginS.o does. bpf-cc also holds four routines after its own code, each with bsr and divl and each called once from the constant folding of bpf-cc.c (its 64-bit / and %), as libgcc.a's __divdi3, __moddi3, __udivdi3 and __umoddi3 are; clock and old-device have none"
     }
    ]
   }
@@ -3360,13 +3360,13 @@
       "verified": "objdump and readelf of the bundle: each program's _start calls __libc_start_main, its .init and .fini are glibc's crti.o and crtn.o, and it imports _ITM_registerTMCloneTable and __cxa_finalize as gcc's crtbeginS.o does"
      },
      {
-      "name": "gcc-12 12.2.0-14+deb12u1: the startup files crtbeginS.o and crtendS.o of libgcc, linked into each program",
+      "name": "gcc-12 12.2.0-14+deb12u1: crtbeginS.o, crtendS.o and the 64-bit division routines of libgcc.a (__divdi3, __moddi3, __udivdi3, __umoddi3), linked into the programs",
       "licence": "GPL-3.0-or-later WITH GCC-exception-3.1",
       "source": [
        "debian:gcc-12 12.2.0-14+deb12u1"
       ],
       "note": "The GCC Runtime Library Exception lets a program compiled with GCC carry these files under its own terms",
-      "verified": "objdump and readelf of the bundle: each program's _start calls __libc_start_main, its .init and .fini are glibc's crti.o and crtn.o, and it imports _ITM_registerTMCloneTable and __cxa_finalize as gcc's crtbeginS.o does"
+      "verified": "objdump and readelf of the bundle: each program's _start calls __libc_start_main, its .init and .fini are glibc's crti.o and crtn.o, and it imports _ITM_registerTMCloneTable and __cxa_finalize as gcc's crtbeginS.o does. bpf-cc also holds four routines after its own code, each with bsr and divl and each called once from the constant folding of bpf-cc.c (its 64-bit / and %), as libgcc.a's __divdi3, __moddi3, __udivdi3 and __umoddi3 are; clock and old-device have none"
      }
     ]
    }
