@@ -100,9 +100,10 @@ jobs:
   # The manual set built again from its pinned inputs in shared's containers, with every page converted
   # again by the pinned converters (check.py --reconvert), and compared file by file with the committed
   # set. It downloads the Debian packages, so it runs when the set, its tool or this workflow changes
-  # (on a pull request and on main), every Monday, and on "Run workflow". The check job checks the
-  # committed set on every run (manual_set.py check). When only Debian's archive changes, the weekly
-  # run fails, and a change that does not touch the set still deploys.
+  # (on a pull request; on main, since the newest commit whose run succeeded), every Monday, and on
+  # "Run workflow". The check job checks the committed set on every run (manual_set.py check). When
+  # only Debian's archive changes, the weekly run fails, and a change that does not touch the set
+  # still deploys.
   manuals:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -117,28 +118,18 @@ jobs:
           ref: 8fe7ae3a5de5fe221379eaf883f0e06ba544c554
           path: .work/shared
           persist-credentials: false
+      # manual_set.py rebuild-needed: a pull request compares with the commit it merges into, a push
+      # to main with the newest commit of main whose run of this workflow succeeded, so that a
+      # cancelled or failed run cannot let a change of the set through without a rebuild.
       - name: Choose whether to rebuild
         id: changed
         env:
-          EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          inputs='^(manuals/|manual_set\.py$|build\.py$|shared\.sha256$|\.github/workflows/pages\.yml$)'
-          # A push compares with what main was before it (all its commits); if that commit cannot be
-          # fetched, it rebuilds.
-          base=HEAD^1
-          if [ "$EVENT" = push ]; then
-            base=
-            case "$BEFORE" in *[!0]*) git fetch -q --depth=1 origin "$BEFORE" 2>/dev/null && base=$BEFORE || true ;; esac
-          fi
-          if [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_dispatch ] || [ -z "$base" ] ||
-             git diff --name-only "$base" HEAD | grep -qE "$inputs"; then
-            echo rebuild=true >> "$GITHUB_OUTPUT"
-          else
-            echo "No change to the manual set, its tool or this workflow since $base"
-            echo rebuild=false >> "$GITHUB_OUTPUT"
-          fi
+          # set -e stops the job if the decision itself fails, rather than skipping the rebuild.
+          rebuild=$(python3 -B manual_set.py rebuild-needed)
+          echo "rebuild=$rebuild" >> "$GITHUB_OUTPUT"
       - name: Rebuild the manual set and compare it with the committed one
         if: steps.changed.outputs.rebuild == 'true'
         run: |

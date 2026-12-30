@@ -4,6 +4,7 @@ and the kernel's ip-sysctl document.
     python3 -B manual_set.py check    # the committed set, as CI checks it (Python only)
     python3 -B manual_set.py verify   # build it again with Docker and compare it with the committed set
     python3 -B manual_set.py build    # build it again with Docker, check it, and write it into manuals/
+    python3 -B manual_set.py rebuild-needed   # in CI: print true when the manuals job must run verify
 
 manuals/pages.json says which pages the set has and where each licence was read.
 manuals/packages.lock pins the Debian packages, and the converters, by version and SHA-256.
@@ -24,8 +25,16 @@ fetches the pinned file from Debian's pool or snapshot.debian.org (fetch_pinned.
 it only with the pinned SHA-256. When neither has it, `verify` and `build` end by naming the
 line of packages.lock that it is.
 
+`rebuild-needed` decides for the manuals job of pages.yml. A pull request rebuilds when it changes
+an input (INPUTS). A push to main rebuilds when an input changed since the newest commit of main
+whose run of pages.yml succeeded: that run rebuilt the set, or found it unchanged since an earlier
+such commit. If there is none, or it cannot be fetched, it rebuilds. A scheduled run and "Run
+workflow" always rebuild.
+
 It follows C Foundry's manual_set.py.
 """
+import json
+import os
 import re
 import shutil
 import subprocess
@@ -41,9 +50,11 @@ def check():
     subprocess.run([sys.executable, '-B', str(TOOL/'check.py'), str(build.MANUALS)], check=True)
 
 
-# What apt says when the archive does not list a version: apt-get download, and apt-get source.
+# What apt says when the archive does not list a version (apt-get download, and apt-get source), and
+# what shared's stage.sh says then, which also covers a source whose apt errors it hides.
 NOT_FOUND = (re.compile(r"E: Version '(?P<version>[^']+)' for '(?P<package>[^']+)' was not found"),
-             re.compile(r"E: Can not find version '(?P<version>[^']+)' of package '(?P<package>[^']+)'"))
+             re.compile(r"E: Can not find version '(?P<version>[^']+)' of package '(?P<package>[^']+)'"),
+             re.compile(r"stage\.sh: apt has no (?P<package>\S+) (?P<version>\S+): fetching"))
 
 
 def fetched(output, package, version):
@@ -89,11 +100,74 @@ def run_tool(args):
         raise SystemExit(explain(lines) if lines else f'manual_set.py: build.sh failed ({proc.returncode})')
 
 
+# What the manual set is built from: a change to any of these rebuilds it.
+INPUTS = re.compile(r'^(manuals/|manual_set\.py$|build\.py$|shared\.sha256$|\.github/workflows/pages\.yml$)')
+WORKFLOW = '.github/workflows/pages.yml'
+
+
+def last_verified(runs):
+    """The head commit of the newest successful run of pages.yml on main in this repository (not a
+    pull request's), from the Actions API's list of runs, newest first; or None."""
+    for run in runs:
+        if (run.get('conclusion') == 'success' and run.get('head_branch') == 'main'
+                and run.get('event') in ('push', 'schedule', 'workflow_dispatch')
+                and (run.get('path') or '').split('@')[0] == WORKFLOW
+                and (run.get('head_repository') or {}).get('id') == (run.get('repository') or {}).get('id')
+                and re.fullmatch('[0-9a-f]{40}', run.get('head_sha') or '')):
+            return run['head_sha']
+    return None
+
+
+def needs_rebuild(event, base, changed):
+    """(rebuild, why). base is the commit compared with, changed the paths changed since it (None
+    when they are not known)."""
+    if event in ('schedule', 'workflow_dispatch'):
+        return True, f'a {event} run always rebuilds'
+    if not base:
+        return True, 'no commit to compare with'
+    if changed is None:
+        return True, f'could not compare with {base}'
+    hits = [path for path in changed if INPUTS.match(path)]
+    if hits:
+        return True, f'{", ".join(hits[:5])} changed since {base}'
+    return False, f'no change to the manual set, its tool or this workflow since {base}'
+
+
+def git(*args):
+    return subprocess.run(['git', *args], capture_output=True, text=True)
+
+
+def changed_since(base):
+    if git('cat-file', '-e', base + '^{commit}').returncode and git('fetch', '-q', '--depth=1', 'origin', base).returncode:
+        return None
+    diff = git('diff', '--name-only', base, 'HEAD')
+    return None if diff.returncode else diff.stdout.split()
+
+
+def rebuild_needed(event):
+    base = None
+    if event == 'pull_request':
+        base = 'HEAD^1'
+    elif event == 'push':
+        try:
+            repo = os.environ['GITHUB_REPOSITORY']
+            runs = json.loads(subprocess.check_output(
+                ['gh', 'api', f'repos/{repo}/actions/workflows/pages.yml/runs?branch=main&status=success&per_page=50'], text=True))
+            base = last_verified(runs.get('workflow_runs', []))
+        except (KeyError, ValueError, AttributeError, OSError, subprocess.CalledProcessError) as error:
+            print('Could not look up the last successful run on main:', error, file=sys.stderr)
+    rebuild, why = needs_rebuild(event, base, changed_since(base) if base else None)
+    print(f'Rebuild: {why}', file=sys.stderr)
+    return rebuild
+
+
 def main(argv):
     if argv == ['check']:
         check()
     elif argv == ['verify']:
         run_tool(['--verify'])
+    elif argv == ['rebuild-needed']:
+        print('true' if rebuild_needed(os.environ.get('GITHUB_EVENT_NAME', '')) else 'false')
     elif argv == ['build']:
         run_tool([])
         # build.sh leaves its work folder beside the set. It is not part of the course.
