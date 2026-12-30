@@ -91,6 +91,13 @@ export const sections = {
     // The same answer four times more, one after the other, so that the time of the next try is not luck.
     ...[1, 2, 3, 4].flatMap(() => [up("loss-radio-hour", "radio-off"), write("hut", 6, RADIO), checks(OK3)]),
   ],
+  "14.3-slow": [
+    // A slow computer: the handshake takes 40 ms more, so the next try comes at about 7.5 (issue #97). 6 is right all the same.
+    up("loss-radio-hour", "radio-off"), on("valley", "tc qdisc replace dev eth0 root netem delay 40ms", NONE), write("hut", 6, RADIO), checks(OK3), on("hut", "tcpdump -n -ttttt -r /srv/last.pcap", /\n 00:00:0[78]\.\d+ IP [^\n]*seq 1:14, [^\n]*\n 00:00:0[78]\.\d+ IP 10\.7\.1\.80\.6001 > [^\n]*ack 14,/),
+    write("hut", 5, RADIO), checks(EARLY), write("hut", 8, RADIO), checks(LATE),
+    // The recording was slow too: 7 is what it leads to, and both numbers are right.
+    on("hut", `'sh /run/send.sh "" 4.8; mv /run/new.pcap /srv/hut.pcap; sh /run/look.sh; cat /run/next' 2>/dev/null`, exactly("7")), write("hut", 7, RADIO), checks(OK3), write("hut", 6, RADIO), checks(OK3), write("hut", 5, RADIO), checks(EARLY), write("hut", 9, RADIO), checks(LATE),
+  ],
   "14.task": [
     up("loss-three-lines", "each-loses"), checks(OLD4), loses("r1", "10.7.2.2", 17, 43), loses("r1", "10.7.3.2", 4, 22), loses("r1", "10.7.4.2", 0, 7), loses("pc", "10.7.8.80", 17, 43), on("r1", "ip route", /^default via 10\.7\.2\.2 dev eth1/),
     ...everywhere(["r1", "pc"], ["tcpdump -n -ttttt -c 8 -r /srv/pc.pcap", "tc qdisc show"]), checks(OLD4), on("r1", "ip route replace default via 10.7.3.2", NONE), checks(but(OLD4, "office-uses-line-a", "office-uses-line-b")), on("r1", "ip route replace default via 10.7.4.2", NONE), checks(OK4), loses("pc", "10.7.8.80", 0, 7),

@@ -588,6 +588,7 @@ Why this fix step is not the example: the example shows how the waits grow. Here
 3. **`-c 8`,** because the pc goes on trying, and the recording grows.
 4. **Short waits.** The recordings are made while the network is built. The fix step needs one try that comes after 6.5 seconds, and a Check takes up to about ten seconds with a number near the right one.
 5. **One second of radio, and whole numbers.** The next try came between 6.4 and 6.7 seconds in all runs, so 6 is safe. The radio opens 0.2 seconds early and closes on time, so that a slow computer has it open by then. A learner who types 6.5 also gets the radio at 6.
+   On a slow device every try comes later, because the first wait has the time of the handshake in it: with a handshake of 27 ms the next try would come at about 7.5, and 6 was refused (issue #97). So the valley measures when the fourth new try comes, and moves the radio's second by as much. 6 is right on every device, and so is the second that the learner's own recording leads to.
 6. **Not below 4.** With 0, 1 or 3 the radio would catch one of the tries that the recording shows, and nothing would have to be worked out.
 7. **A later try counts too.** The one after the next comes at about 13.2, and a number that catches it passes, because the message has come.
 
@@ -730,7 +731,7 @@ the hosts of the network to fix, and then the checks. The network was still brok
 
 - **14.1** 200 requests lost between 65 % and 85 %, and about 50 % after one end was mended. In the network to fix, ping to r1 lost nothing, and to r2 and the server about 25 %. Accepted: the setting taken away on r2; `loss 0%` there. Refused: the setting for the test bench taken away; a loss set on r1 or left on the pc.
 - **14.2** The pc sent only *seq 101:201* again, after three repeats of *ack 101*, less than 0.22 seconds after the last packet, in all of five builds of the network. In the network to fix, nothing was sent again to north, one packet to east and three to south. Accepted: *south*, also with a capital. Refused: *north*, *east*, a word that is no shop.
-- **14.3** Waits of 0.21, 0.42, 0.83, 1.66, 3.4 and 6.7 seconds, and a clock in ss that counts down. In the network to fix, the next try came 6.4 to 6.7 seconds after the first in every run. Accepted: 6 and 6.5, and 6 in 16 new builds with four guests side by side. Refused: 0, 1, 3, 4, 5, 7, 10 and 60, and a word.
+- **14.3** Waits of 0.21, 0.42, 0.83, 1.66, 3.4 and 6.7 seconds, and a clock in ss that counts down. In the network to fix, the next try came 6.4 to 6.7 seconds after the first in every run. Accepted: 6 and 6.5, and 6 in 16 new builds with four guests side by side. With 40 ms more for each packet, as on a slow device, the next try came at 7.9 seconds, and 6 and 7 were accepted, and 5, 8 and 9 refused; before issue #97 was mended, 6 was refused there. Refused: 0, 1, 3, 4, 5, 7, 10 and 60, and a word.
 - **Task** The three lines lost about 30 %, 12 % and 2 %. Accepted: a default route over line-c, and one for the server's network alone. Refused: line-a, line-b, no default route, one over the pc, and address translation taken away.
 
 **The manual page.** tcp(7) says of `tcp_retries2`: "The maximum number of times a TCP packet is retransmitted in established state before giving up." It says 13 to 30 minutes, and the kernel's own text says at least 924.6 seconds.
