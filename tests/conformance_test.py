@@ -12,7 +12,7 @@ import build
 
 VALIDATE = 'python3 -B .work/shared/conformance/validate.py CONFORMANCE.json --rules .work/shared/conformance/rules.json'
 PROFILE = {'managed-environment', 'browser-guest', 'snapshot', 'multi-document', 'offline-copy', 'tool-references',
-           'teaches-tool', 'terminal', 'part-projects', 'ships-references'}
+           'teaches-tool', 'terminal', 'several-files', 'part-projects', 'ships-references'}
 
 answers = json.loads((ROOT/'CONFORMANCE.json').read_text())
 flow = (ROOT/'.github/workflows/pages.yml').read_text()
@@ -29,6 +29,9 @@ if len(steps) != 1 or flow.count('conformance/validate.py') != 1:
     fail.append('The check job does not run the shared validator once, as ' + VALIDATE)
 elif re.search(r'^\s+(if|continue-on-error):', steps[0], re.M) or re.search(r'^    (if|continue-on-error):', check, re.M):
     fail.append('The check of the answers has a condition')
+# The command is the validator and nothing more, so that nothing such as `|| true` can swallow its failure.
+elif re.findall(r'^\s+run:(.*)$', steps[0], re.M) != [' ' + VALIDATE]:
+    fail.append('The step must run exactly: ' + VALIDATE)
 held = {name for name, value in answers['profile'].items() if value}
 if held != PROFILE:
     fail.append(f'The profile holds {sorted(held)}, not the reviewed {sorted(PROFILE)}')

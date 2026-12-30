@@ -34,6 +34,11 @@ CASES = [
     (['site/lessons/7-1/index.html'], set(ALL)),
 ]
 fail = [f'{paths}: {got}, not {want}' for paths, want in CASES if (got := set(ci.select(paths, ALL, FOLDERS, USES)[0])) != want]
+# The header check runs whenever a page changes, and not when nothing that a browser sees has changed.
+for paths, want in ((['site/lessons/5-4/index.html'], {'chapter5', 'lesson', 'networks', 'chapter1', 'header'}), (['plan.json'], {'lesson', 'header'}),
+                    (['README.md'], set()), (['scenarios/not-used-yet/scenario.yaml'], {'networks'})):
+    if (got := set(ci.select(paths, [*ALL, 'header'], FOLDERS, USES)[0])) != want:
+        fail.append(f'with the header check, {paths}: {got}, not {want}')
 if len({tuple(ci.select(['site/lessons/13-1/index.html'], ALL, FOLDERS, USES, pick)[0]) for pick in range(3)}) != 3:
     fail.append('the other chapter is always the same one')
 # The jobs are few, hold every test once, and are about as long as each other.

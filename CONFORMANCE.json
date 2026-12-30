@@ -15,7 +15,7 @@
     "pinned-runtime": false,
     "release-pipeline": false,
     "rc4-guest": false,
-    "several-files": false,
+    "several-files": true,
     "part-projects": true,
     "write-it-yourself": false,
     "ships-references": true
@@ -23,11 +23,11 @@
   "answers": {
     "HC-1": {
       "verdict": "meets",
-      "evidence": "site/index.html:20 and every page: the home link '>_ Network Lab' (data-home). Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1: one-row header at 320 to 1440 px, both themes."
+      "evidence": "site/index.html:19 and every page: the home link '>_ Network Lab' (data-home). Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320 to 1440 px, both themes."
     },
     "HC-2": {
       "verdict": "meets",
-      "evidence": "site/index.html:20: <small class=\"header-subtitle\">Networking on real Linux in your browser</small>. site/network-lab.css:3 hides it only below 40rem, so it shows at 1120 px and wider."
+      "evidence": "site/index.html:19: <small class=\"header-subtitle\">Networking on real Linux in your browser</small>. site/network-lab.css:3 hides it only below 40rem, so it shows at 1120 px and wider."
     },
     "HC-3": {
       "verdict": "does-not-meet",
@@ -36,15 +36,15 @@
     },
     "HC-4": {
       "verdict": "meets",
-      "evidence": "Manuals is the shell's control (site/app.mjs mountCourseManuals). tests/lesson-browser.cjs: 'the header has the Manuals control', 'Manuals stands before Settings', 'the control is at least 44 px'. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1."
+      "evidence": "Manuals is the shell's control (site/app.mjs mountCourseManuals). tests/lesson-browser.cjs: 'the header has the Manuals control', 'Manuals stands before Settings', 'the control is at least 44 px'. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
     },
     "HC-5": {
       "verdict": "meets",
-      "evidence": "One Settings control (site/app.mjs mountSettings, id app-status-open), decorated by shell/header-controls.mjs, with the offline copy's state from shell/course-offline.mjs. No Offline, App status or Theme control. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1."
+      "evidence": "One Settings control (site/app.mjs mountSettings, id app-status-open), decorated by shell/header-controls.mjs, with the offline copy's state from shell/course-offline.mjs. No Offline, App status or Theme control. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
     },
     "HC-6": {
       "verdict": "meets",
-      "evidence": "Theme group from shared shell/header-controls.mjs in the Settings dialog. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1: Settings with its theme choices, and the theme persists across a reload."
+      "evidence": "Theme group from shared shell/header-controls.mjs in the Settings dialog. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): Settings with its theme choices, and the theme persists across a reload."
     },
     "HC-7": {
       "verdict": "meets",
@@ -68,19 +68,19 @@
     },
     "HC-12": {
       "verdict": "meets",
-      "evidence": "Shell header-controls.mjs with its bundled Material Symbols (site/shell/header-controls.LICENSE.txt). Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1 (icons)."
+      "evidence": "Shell header-controls.mjs with its bundled Material Symbols (site/shell/header-controls.LICENSE.txt). Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (icons)."
     },
     "HC-13": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1: labels and icon-only widths. The Source and licences link is beside Run, not in the header (site/lessons/1-2/index.html, data-source-link)."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): labels and icon-only widths. The Source and licences link is beside Run, not in the header (site/lessons/1-2/index.html, data-source-link)."
     },
     "HC-14": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1 (48 px targets). tests/lesson-browser.cjs: 'the control is at least 44 px'."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (48 px targets). tests/lesson-browser.cjs: 'the control is at least 44 px'."
     },
     "HC-15": {
       "verdict": "meets",
-      "evidence": "Names come from shell/header-controls.mjs and shell/course-offline.mjs. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1 (names and labels)."
+      "evidence": "Names come from shell/header-controls.mjs and shell/course-offline.mjs. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (names and labels)."
     },
     "HC-16": {
       "verdict": "does-not-meet",
@@ -93,8 +93,9 @@
       "issue": "https://github.com/snowch-labs/network-lab/issues/115"
     },
     "HC-18": {
-      "verdict": "meets",
-      "evidence": "One status line per lesson page for the hosts ([data-machine] role=status, site/lessons/1-2/index.html). No legend, pill or status column."
+      "verdict": "partly",
+      "evidence": "The rule is in the section on the runner's status badge. The course has no badge (HC-16). The hosts' state is shown instead in its own line above the steps ([data-machine] role=status, site/lessons/1-2/index.html:30). It is the only status line on the page, so it is not a second one in the literal sense. But it is a status line outside the header, which the badge is meant to replace, so the answer is partly until #115 decides on the runner.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
     },
     "HC-19": {
       "verdict": "meets",
@@ -112,7 +113,7 @@
     },
     "HC-22": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1: one-row header at 320, 390, 820 and 1440 px, keyboard order, panels inside the viewport."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320, 390, 820 and 1440 px, keyboard order, panels inside the viewport."
     },
     "HC-23": {
       "verdict": "meets",
@@ -161,19 +162,19 @@
     },
     "HC-31": {
       "verdict": "needs-person",
-      "evidence": "Keyboard and focus are tested for the header, Settings and Manuals (Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1; tests/lesson-browser.cjs focus checks). The steps, terminal forms and Check have not been checked against the table by a person with a keyboard."
+      "evidence": "Keyboard and focus are tested for the header, Settings and Manuals (Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader); tests/lesson-browser.cjs focus checks). The steps, terminal forms and Check have not been checked against the table by a person with a keyboard."
     },
     "HC-32": {
       "verdict": "needs-person",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1 covers both themes at 320 to 1440 px. 200% zoom and reduced motion were not checked."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) covers both themes at 320 to 1440 px. 200% zoom and reduced motion were not checked."
     },
     "HC-33": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1: theme persists across a reload. site/theme.js applies the stored choice before the page draws."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): theme persists across a reload. site/theme.js applies the stored choice before the page draws."
     },
     "HC-34": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff) passed on 2026-12-30 against the built site served by tests/serve.cjs, for the home page and lesson 1.1: 'PASS ... one-row header, icons, targets, both themes, widths, keyboard/modal and persistence' for both pages. CI does not run this check; it was run by hand for this review."
+      "evidence": "tests/header-browser.cjs runs shared's platform/shell/tests/header-controls.cjs at the pinned commit, unchanged, on nine pages of every kind, with the shared locked harness (playwright-core) and a small expect() for the matchers it uses, as C Foundry's tests/header-check.cjs does. browser_tests.py runs it whenever a page changes (tests/ci_test.py). Locally on 2026-12-30: PASS for all nine pages; with a page that has no header it fails."
     },
     "HC-35": {
       "verdict": "partly",
@@ -412,8 +413,8 @@
       "evidence": "site/manuals.mjs keeps a lesson's pages in the background. tests/lesson-browser.cjs: 'offline, the reader opens traceroute(1), a page lesson 5.4 names, at -q, with its notice' and 'the worker keeps the page that was read'."
     },
     "CDG-1": {
-      "verdict": "meets",
-      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Each lesson runs one command on a network of two to six hosts. docs/course-plan.md gives each chapter its new commands and a 'Relies on' line, and every chapter document has one (grep of docs/chapters/*.md)."
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Each lesson runs one command on a network of two to six hosts. docs/course-plan.md gives each chapter its new commands and a 'Relies on' line, and every chapter document has one (grep of docs/chapters/*.md). This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (concepts in prerequisite order across the course) needs a person to read the whole course."
     },
     "CDG-2": {
       "verdict": "meets",
@@ -424,12 +425,12 @@
       "evidence": "site/steps.mjs and site/lesson-form.mjs: the answer is in <template data-feedback> and shows only after the run or the skip. tests/chapter1-browser.cjs: 'the verdict says the guess was not right', 'step 1 has a cross'."
     },
     "CDG-4": {
-      "verdict": "meets",
-      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Words and tools come where the command needs them (1.2 explains ttl and ICMP in place and names the chapter that teaches them fully); docs/course-plan.md lists new commands per chapter."
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Words and tools come where the command needs them (1.2 explains ttl and ICMP in place and names the chapter that teaches them fully); docs/course-plan.md lists new commands per chapter. This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (teaching at the point of need in every lesson) needs a person to read the whole course."
     },
     "CDG-5": {
-      "verdict": "meets",
-      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Timings appear where they are the lesson (ping's time in 1.2, chapter 25's delays), with the line on why they vary."
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Timings appear where they are the lesson (ping's time in 1.2, chapter 25's delays), with the line on why they vary. This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (no timings or traces shown only because the platform has them) needs a person to read the whole course."
     },
     "CDG-6": {
       "verdict": "not-applicable",
@@ -437,11 +438,11 @@
     },
     "CDG-7": {
       "verdict": "meets",
-      "evidence": "Each lesson has one question and one takeaway ('Remember:' line, p.takeaway). docs/chapters/*.md state one idea per lesson in the 'The idea' column of docs/course-plan.md."
+      "evidence": "Each of the 124 lessons has exactly one takeaway line (p.takeaway, 'Remember:'), one question and one fix step (script over site/lessons/*/index.html). docs/course-plan.md gives each lesson one idea in its 'The idea' column."
     },
     "CDG-8": {
-      "verdict": "meets",
-      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Each opens with the problem (1.2: how ping asks for a reply; 13.2: what seq says about the second order; 22.4: which interfaces a file of commands made)."
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Each opens with the problem (1.2: how ping asks for a reply; 13.2: what seq says about the second order; 22.4: which interfaces a file of commands made). This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (each lesson opening with its question) needs a person to read the whole course."
     },
     "CDG-170": {
       "verdict": "partly",
@@ -449,8 +450,8 @@
       "issue": "https://github.com/snowch-labs/network-lab/issues/120"
     },
     "CDG-9": {
-      "verdict": "meets",
-      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. New words are bold or explained where the task needs them (1.2: packet, header, router; 13.2: sequence number)."
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. New words are bold or explained where the task needs them (1.2: packet, header, router; 13.2: sequence number). This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (vocabulary brought in when the task needs it) needs a person to read the whole course."
     },
     "CDG-10": {
       "verdict": "meets",
@@ -466,8 +467,8 @@
       "evidence": "A person must judge whether a lesson is much longer than its neighbours. The structure scan found the longest intros in chapters 22, 24 and 30."
     },
     "CDG-13": {
-      "verdict": "meets",
-      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. 1.2 names the surprise of the 'From' line and '+1 errors' under 'Watch for'; 13.2 says that ack does not mean the program read the text."
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. 1.2 names the surprise of the 'From' line and '+1 errors' under 'Watch for'; 13.2 says that ack does not mean the program read the text. This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (each lesson naming the surprises its wording invites) needs a person to read the whole course."
     },
     "CDG-14": {
       "verdict": "not-applicable",
@@ -495,8 +496,8 @@
       "evidence": "No settings change what an example shows. The only settings are theme, reset and the offline copy (site/app.mjs)."
     },
     "CDG-20": {
-      "verdict": "meets",
-      "evidence": "docs/writing-a-chapter.md:58 gives the course's wording rules (short plain English, inline code rules). Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md."
+      "verdict": "needs-person",
+      "evidence": "docs/writing-a-chapter.md:58 gives the course's wording rules (short plain English, inline code rules). Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (the clear wording rules in every lesson) needs a person to read the whole course."
     },
     "CDG-21": {
       "verdict": "meets",
@@ -504,20 +505,21 @@
     },
     "CDG-22": {
       "verdict": "partly",
-      "evidence": "tests/site_test.py:64-77 fails on inline code with a space or operator in lessons, projects and practice pages. Lesson 5.4's feedback and hints are exempt (#30), and 'at most two per sentence' is not checked.",
+      "evidence": "tests/site_test.py:64-77 fails on inline code with a space or operator in lessons, projects and practice pages. Lesson 5.4's feedback and hints are exempt, and 'at most two per sentence' is not checked; #30 tracks both.",
       "issue": "https://github.com/snowch-labs/network-lab/issues/30"
     },
     "CDG-23": {
-      "verdict": "meets",
-      "evidence": "Command blocks (pre.code-block) in Try it and fix steps can be tapped to put the command into the terminal (site/lessons/1-2/index.html: 'type a command or tap one')."
+      "verdict": "partly",
+      "evidence": "Command blocks (pre.code-block) in Try it and the fix steps have no run or copy control, and no script handles a tap on them. Some commands have a chip under the terminal that runs them (.term-chips, site/lab.mjs:377-380). No page has a copy control.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
     },
     "CDG-24": {
       "verdict": "meets",
       "evidence": "Output and code blocks scroll sideways inside their box; tests/lesson-browser.cjs and chapter tests check 'no page-wide horizontal scrolling' at 390 px."
     },
     "CDG-25": {
-      "verdict": "meets",
-      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Each command's name and purpose stand beside it (1.2: ping and -c; 22.4: each line of the file has a note)."
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Each command's name and purpose stand beside it (1.2: ping and -c; 22.4: each line of the file has a note). This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (explanations anchored to visible source in every lesson) needs a person to read the whole course."
     },
     "CDG-163": {
       "verdict": "meets",
@@ -533,7 +535,7 @@
     },
     "CDG-171": {
       "verdict": "meets",
-      "evidence": "site/steps.mjs and site/lesson-form.mjs show one step at a time with its own text; without scripts every step is open in order (site/steps.mjs header). The network picture moves with the open step (mountPicture). The page is whole when printed (steps.mjs beforeprint)."
+      "evidence": "site/steps.mjs and site/lesson-form.mjs show one step at a time with its own text; without scripts every step is open in order (site/steps.mjs header). The network picture moves with the open step (mountPicture), and beforeprint (site/steps.mjs:101) puts it back in step 1. A printed page shows every step through course-parts.css @media print."
     },
     "CDG-173": {
       "verdict": "meets",
@@ -804,7 +806,7 @@
     },
     "CDG-176": {
       "verdict": "meets",
-      "evidence": "site/index.html:24 'How can I run a whole network in a browser tab?' leads to site/how-it-works/index.html: what happens to a command, what is real and different, v86 named, 'The makers of v86, Linux and Debian have no part in this course', the 60 s limit and 'Where your work is kept'. tests/site_test.py checks the link."
+      "evidence": "site/index.html:23 'How can I run a whole network in a browser tab?' leads to site/how-it-works/index.html: what happens to a command, what is real and different, v86 named, 'The makers of v86, Linux and Debian have no part in this course', the 60 s limit and 'Where your work is kept'. tests/site_test.py checks the link."
     },
     "CDG-69": {
       "verdict": "meets",
@@ -825,7 +827,7 @@
     },
     "CDG-74": {
       "verdict": "meets",
-      "evidence": "Shared header check: one-row header from 320 px. tests/chapter1-browser.cjs: 'the whole list fits the screen' at 390 px."
+      "evidence": "Shared header check (tests/header-browser.cjs in CI, HC-34): one-row header from 320 px. tests/lesson-browser.cjs:60: 'the whole list fits the screen' at 390 px."
     },
     "CDG-75": {
       "verdict": "meets",
@@ -844,8 +846,8 @@
       "evidence": "docs/chapters/first-network.md gives each wrong choice its mistake (for example 1.1 A: 'One network, so one address.'); other chapter documents do the same."
     },
     "CDG-79": {
-      "verdict": "meets",
-      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. The question names the line or field (1.2: 'After its first line ... How does each of them begin?'; 13.2: 'What stands after seq in the packet with the tea?')."
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. The question names the line or field (1.2: 'After its first line ... How does each of them begin?'; 13.2: 'What stands after seq in the packet with the tea?'). This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (each question asking only the part in doubt) needs a person to read the whole course."
     },
     "CDG-80": {
       "verdict": "meets",
@@ -901,7 +903,7 @@
     },
     "CDG-88": {
       "verdict": "meets",
-      "evidence": "Four steps in site/steps.mjs: one open, the others rows with their result; all open without scripts and when printed (beforeprint)."
+      "evidence": "Four steps in site/steps.mjs: one open, the others rows with their result. Without scripts all are open in order, and when printed site/shell/course-parts.css (@media print) opens every step body."
     },
     "CDG-89": {
       "verdict": "meets",
@@ -927,7 +929,7 @@
     },
     "CDG-180": {
       "verdict": "meets",
-      "evidence": "Each of Parts 1 to 7 ends with one optional project row (site/index.html, data-project); docs/projects/*.md give four to six checked steps, hints, and the answer after three wrong tries (site/project.mjs, TRIES)."
+      "evidence": "Each of Parts 1 to 7 ends with one optional project row (site/index.html, data-project); docs/projects/*.md give four or five checked steps, hints, and the answer after three wrong tries (site/project.mjs, TRIES)."
     },
     "CDG-182": {
       "verdict": "meets",
@@ -941,6 +943,25 @@
     "CDG-184": {
       "verdict": "meets",
       "evidence": "Hints are chosen by the network's checks, which look at the whole state, not by matching printed output (site/lesson-form.mjs hint(ok, wrong))."
+    },
+    "CDG-185": {
+      "verdict": "partly",
+      "evidence": "The three programs of the count-and-drop project (count.c, drop.c, list.c) each include packet.h, a short header with the kernel's includes and the licence line, which the scenario writes onto the server (scenarios/count-and-drop/scenario.yaml:114; site/projects/count-and-drop/index.html:49, 122, 175). Splitting the program is not the project's idea, no lesson brings in a second file, and the learner edits only the .c file.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
+    },
+    "CDG-186": {
+      "verdict": "meets",
+      "evidence": "The only programs of several files are count-and-drop's: two files, the learner's .c file and packet.h, which has 10 lines. No third file is used."
+    },
+    "CDG-187": {
+      "verdict": "does-not-meet",
+      "evidence": "The page shows only the .c file in its field (site/file-field.mjs). packet.h has no tab, and the page says nothing about how many files make the program, except in the closed note 'What is bpf-cc?' (site/projects/count-and-drop/index.html:101).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
+    },
+    "CDG-188": {
+      "verdict": "partly",
+      "evidence": "bpf-cc names the file and the line in its errors (spike/v86/guest/bpf-cc/bpf-cc.c:34-36, fail_at prints FILE:LINE: error). The page cannot open packet.h; only the terminal can (cat /srv/packet.h).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
     },
     "CDG-94": {
       "verdict": "meets",
@@ -1070,7 +1091,7 @@
     },
     "LC-1": {
       "verdict": "partly",
-      "evidence": "The parts are recorded across several files: site/lessons/machine/NOTICE.txt and files.sha256 (v86 0.5.530, SeaBIOS rel-1.16.2, the guest), spike/v86/guest/packages.txt (every Debian package with source version), the bundles' NOTICE.txt files, manuals/packages.lock and checksums.json, shell.sha256 and course.sha256. There is no single inventory with origin, revision, digest and licence for every input.",
+      "evidence": "The parts are recorded across several files: site/lessons/machine/NOTICE.txt and files.sha256 (v86 0.5.530, SeaBIOS rel-1.16.2, the guest), spike/v86/guest/packages.txt (every Debian package with source version), the bundles' NOTICE.txt files, manuals/packages.lock and checksums.json, shell.sha256 and course.sha256. There is no single inventory with origin, revision, digest and licence for every input, the SeaBIOS files have no pinned source revision, and the kernel's source package is recorded as linux-signed-i386 instead of linux (LCR-2).",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LC-2": {
@@ -1113,7 +1134,7 @@
     },
     "LC-11": {
       "verdict": "meets",
-      "evidence": "No page is under GFDL-*: the 57 pages are GPL-2.0-only (20), Linux-man-pages-1-para (10), GPL-2.0-or-later (9), Apache-2.0 (4), BSD-3-Clause (3) and others (manuals/pages.json). The shared tool refuses a GFDL page without gfdl_approved (#101)."
+      "evidence": "No page is under GFDL-*. Of the 56 entries of manuals/pages.json 'pages': GPL-2.0-only 20, Linux-man-pages-1-para 10, GPL-2.0-or-later 9, Apache-2.0 4, BSD-3-Clause 3 and others; the kernel document ip-sysctl ('kernel' in pages.json) is GPL-2.0-only too, so 57 pages in all. The shared tool refuses a GFDL page without gfdl_approved (#101)."
     },
     "LC-12": {
       "verdict": "not-applicable",
@@ -1179,7 +1200,7 @@
     },
     "LCR-2": {
       "verdict": "does-not-meet",
-      "evidence": "The guest's binaries (Linux 6.1 under GPL-2.0, BusyBox, bash, iproute2 and others), keepalived built by the course, and the c-tools, bpf-tools and nft-modules bundles are served without their source. Their notices point to snapshot.debian.org and sources.debian.org (site/lessons/machine/NOTICE.txt; site/c-tools/NOTICE.txt). Shared's policy asks for complete corresponding source with each binary and never a binary-only interval. Only site/bird-evpn/ ships its source. Whether pointing to Debian's archive is enough is a legal question for the owner; this is an automated review, not a legal opinion.",
+      "evidence": "The site serves GPL and LGPL binaries without their source: the guest in lab.bin.gz (Linux 6.1 under GPL-2.0, BusyBox, bash, iproute2 and others), keepalived built by the course, the c-tools and nft-modules bundles, and seabios.bin and vgabios.bin (LGPL-3.0). For source, the notices point to snapshot.debian.org and sources.debian.org (site/lessons/machine/NOTICE.txt; site/c-tools/NOTICE.txt), and for the BIOS files to seabios.org and the v86 repository's master branch, which is not pinned. Two pointers mislead: the kernel's and the nft modules' notices name the source package linux-signed-i386 6.1.195+1 (spike/v86/guest/packages.txt:109; site/nft-modules/NOTICE.txt:9). Debian's linux-signed-i386_6.1.195+1.tar.xz (SHA-256 a1d8fe4b..., fetched from deb.debian.org on 2026-12-30) holds 50 packaging and signing files and no kernel source; the kernel's source is linux 6.1.195-1, which its .dsc names in Build-Depends. bpf-tools counts too: bpftool is offered under GPL-2.0 or BSD-2-Clause, but the binary also has the kernel's BPF disassembler built in (its strings match kernel/bpf/disasm.c, under the GPL-2 'Files: *' stanza of its copyright file). Shared's policy asks for complete corresponding source with each binary and never a binary-only interval. Only site/bird-evpn/ ships its source. Whether this is enough is a legal question for the owner; this is an automated review, not a legal opinion.",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LCR-3": {
@@ -1194,12 +1215,13 @@
     },
     "LCR-5": {
       "verdict": "partly",
-      "evidence": "Notices, licence texts and copyright files are in the served files beside each binary, and the source block opens without the guest. Binaries are matched to Debian versions (packages.txt), not to sources that the course serves, except BIRD 2.20.1 (site/bird-evpn/source/).",
+      "evidence": "Notices, licence texts and copyright files are in the served files beside each binary, and the source block opens without the guest. Binaries are matched to Debian versions (packages.txt), not to sources that the course serves, except BIRD 2.20.1 (site/bird-evpn/source/). The kernel's and the nft modules' notices name linux-signed-i386, which does not hold the kernel's source (LCR-2), and the BIOS files' source link is not pinned.",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LCR-6": {
-      "verdict": "meets",
-      "evidence": "No check is skipped: the checks in pages.yml have no continue-on-error, and pins change only with build.py seal from their sources (README.md). Pin changes are reviewed in their pull requests."
+      "verdict": "partly",
+      "evidence": "No check is bypassed: the checks in pages.yml have no continue-on-error, and pins change only through build.py seal from their sources (README.md). But the rule also asks for an independent review of changed inputs and pins, and none is recorded for course.sha256, files.sha256 or the guest's package list (LC-25).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LCR-7": {
       "verdict": "not-applicable",

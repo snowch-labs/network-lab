@@ -74,6 +74,8 @@ The site is made the way C Foundry's is:
   pull request that changes only some chapters runs the tests of those and of one other chapter, and everything shared runs all of them.
   Main deploys a site that a green run has tested with the same tests without testing it again. The run's summary says what was chosen, and
   why. "Run workflow" on the Actions page runs every test.
+- `tests/header-browser.cjs` runs shared's header check (`platform/shell/tests/header-controls.cjs`) unchanged on one page of each kind.
+  `browser_tests.py` runs it whenever a page changes.
 - `merge_main.py` merges the newest main into a branch and makes the generated files again.
 - [`docs/writing-a-chapter.md`](docs/writing-a-chapter.md): how a chapter is written, checked and put online.
 
