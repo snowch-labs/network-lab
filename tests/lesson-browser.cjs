@@ -58,6 +58,13 @@ async function lesson(browser, {name, width, theme}) {
   // With every part open, long names of projects fit, on a phone too.
   await page.evaluate(() => { for (const part of document.querySelectorAll('.home-part')) part.open = true; });
   check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'the whole list fits the screen');
+  // The footer's Source and licences block links the private route of shared's licence policy (LCR-1).
+  await page.locator('footer summary').first().click();
+  const report = page.locator('footer a', {hasText: 'Report a licence concern'});
+  const reportBox = await report.boundingBox();
+  check(await report.isVisible() && reportBox.height >= 44 && (await report.getAttribute('href')).endsWith('/docs/licence-compliance-and-remediation.md#report-a-concern'),
+    'the open footer links the route to report a licence concern, at least 44 px high');
+  check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'the open footer fits the screen');
   await shot('1-home');
   await page.goto(BASE + 'chapters/routers/');
   await page.click('li[data-lesson="routers-4"] a');
