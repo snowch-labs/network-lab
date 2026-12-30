@@ -158,7 +158,7 @@ jobs:
     permissions:
       contents: write
       statuses: write   # the publish job records the one full download without signing in
-    uses: snowch-labs/course-and-lab-shared/.github/workflows/course-source-release.yml@18440fa4025ee484dd864a5b22683dc022197fe2
+    uses: snowch-labs/course-and-lab-shared/.github/workflows/course-source-release.yml@d0ebf3c2730395430bfcda3d3040acad0d2057b8
     with:
       inventory: sources.json
       notes: source-release-notes.md
