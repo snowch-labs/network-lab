@@ -8,6 +8,12 @@ binary, its licence, which source is its own and how that source was verified.
 
 bpf-cc.tar.gz (SHA-256 808ceabb94b7e8b43627909e07ebfb99f98a0e73ee2bf1a163ce229ed2900a53)
 
+  debian:gcc-12 12.2.0-14+deb12u1: Debian's source package gcc-12 12.2.0-14+deb12u1, unchanged: its files in the folder gcc-12_12.2.0-14_deb12u1/ of the tar
+    ac78d23e44b2a6999b1ca74fd295256fadefdc203bbd997c00b652f3c88fa114    88801280  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/debian-source_gcc-12_12.2.0-14_deb12u1.tar
+
+  debian:glibc 2.36-9+deb12u15: Debian's source package glibc 2.36-9+deb12u15, unchanged: its files in the folder glibc_2.36-9_deb12u15/ of the tar
+    a26aecc1d0e697280427380826798fcd892d6ca13bc45d833c743ad9a076c37e    20316160  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/debian-source_glibc_2.36-9_deb12u15.tar
+
   network-lab build scripts: The course's build scripts and its own sources (spike/v86/guest/, spike/v86/run386.sh and spike/README.md) at commit 6bd57952c9b5cb690c8016a781958c7e26932ab5 of network-lab, which built the binaries that the site serves
     fd1009b7a7c9f8cc91986252df3871483cc202c311f7c50923a6f0b5726c7c17      215040  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/network-lab-6bd5795-build.tar
 

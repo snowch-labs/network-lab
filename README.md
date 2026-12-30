@@ -95,7 +95,9 @@ The site is made the way C Foundry's is:
 - `served-files.json` lists every file the site serves, by path or pattern, with its SPDX licence and origin, in the
   form of shared's licence check (`platform/licence-check/README.md` there). Each binary has its SHA-256 and its parts,
   with their sources on the release (`release:NAME` of `sources.json`) or beside it on the site (`site:PATH`); the manual
-  set is covered by its `checksums.json`. CI's job `licence` runs shared's reusable workflow `course-licence-check.yml`
+  set is covered by its `checksums.json`. `LicenseRef-Debian-copyright-files` is the label of a `LICENCES*.txt` file
+  that holds Debian's copyright files unchanged, with the licence texts they name: each section gives the terms of its
+  own package, and the file is shipped as those licences ask. CI's job `licence` runs shared's reusable workflow `course-licence-check.yml`
   on the site that the check job built: it fails when a served file is not listed, a copyleft part has no pinned source,
   a page does not link a notice and the reporting route, the manual set fails shared's check, `CONFORMANCE.json` does
   not validate, or this workflow stops calling the check as shared's rule LC-27 asks. `tested`, and so the deploy, wait

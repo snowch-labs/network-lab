@@ -299,13 +299,13 @@
           "note": "the binary package and its version are in Debian's signed Packages index"
         },
         {
-          "name": "keepalived 1:2.2.7-1+b2",
+          "name": "keepalived 1:2.2.7-1, built by the course",
           "licence": "not machine-readable: see the copyright file",
           "source": [
             "release:debian:keepalived 1:2.2.7-1",
             "release:network-lab build scripts"
           ],
-          "note": "built by spike/v86/guest/build-min.sh from the .dsc whose SHA-256 the script pins, with the options in packages.txt"
+          "note": "built by spike/v86/guest/build-min.sh from Debian's source keepalived 1:2.2.7-1, the .dsc whose SHA-256 the script pins, with the options in packages.txt; packages.txt names Debian's own build of that source, 1:2.2.7-1+b2, which the course does not ship"
         },
         {
           "name": "kmod 30+20221128-1",
@@ -1219,9 +1219,9 @@
       ]
     },
     "lessons/machine/LICENSE-v86.txt": {
-      "licence": "BSD-2-Clause AND MIT AND BSD-3-Clause AND Apache-2.0",
+      "licence": "BSD-2-Clause AND MIT AND BSD-3-Clause",
       "origin": "licence-text",
-      "note": "v86's licence, and the notices of the code under other licences in libv86.js and v86.wasm"
+      "note": "v86's licence (BSD-2-Clause), and the notices of the code under other licences in libv86.js and v86.wasm: the floppy controller (MIT), zstd and Berkeley SoftFloat (BSD-3-Clause), and Rust's standard library and the crates it uses, which the course takes under MIT"
     },
     "lessons/machine/LICENCES-guest.txt": {
       "licence": "LicenseRef-Debian-copyright-files",
@@ -1445,9 +1445,25 @@
             "release:network-lab build scripts"
           ],
           "note": "tests/site_test.py: the programs and their sources match spike/v86/guest/ws/programs.sha256"
+        },
+        {
+          "name": "glibc 2.36-9+deb12u15: the startup files Scrt1.o, crti.o and crtn.o of libc6-dev, linked into each program",
+          "licence": "LGPL-2.1-or-later",
+          "source": [
+            "release:debian:glibc 2.36-9+deb12u15"
+          ],
+          "note": "glibc's licence for these files adds unlimited permission to link them into other programs and distribute those programs without restriction coming from them. objdump and readelf of the bundle: each program's _start calls __libc_start_main, its .init and .fini are glibc's crti.o and crtn.o, and it imports _ITM_registerTMCloneTable and __cxa_finalize as gcc's crtbeginS.o does"
+        },
+        {
+          "name": "gcc-12 12.2.0-14+deb12u1: the startup files crtbeginS.o and crtendS.o of libgcc, linked into each program",
+          "licence": "GPL-3.0-or-later WITH GCC-exception-3.1",
+          "source": [
+            "release:debian:gcc-12 12.2.0-14+deb12u1"
+          ],
+          "note": "The GCC Runtime Library Exception lets a program compiled with GCC carry these files under its own terms. objdump and readelf of the bundle: each program's _start calls __libc_start_main, its .init and .fini are glibc's crti.o and crtn.o, and it imports _ITM_registerTMCloneTable and __cxa_finalize as gcc's crtbeginS.o does"
         }
       ],
-      "note": "lab-ws and lab-live, the course's own, built by spike/v86/guest/build-ws-tools.sh"
+      "note": "lab-ws and lab-live, the course's own, built by spike/v86/guest/build-ws-tools.sh, linked with glibc's and libgcc's startup files"
     },
     "ws-tools/LICENCES.txt": {
       "licence": "MIT",
@@ -1483,9 +1499,25 @@
             "release:network-lab build scripts"
           ],
           "note": "tests/site_test.py: the programs and their sources match spike/v86/guest/bpf-cc/build.sha256"
+        },
+        {
+          "name": "glibc 2.36-9+deb12u15: the startup files Scrt1.o, crti.o and crtn.o of libc6-dev, linked into each program",
+          "licence": "LGPL-2.1-or-later",
+          "source": [
+            "release:debian:glibc 2.36-9+deb12u15"
+          ],
+          "note": "glibc's licence for these files adds unlimited permission to link them into other programs and distribute those programs without restriction coming from them. build-bpf-cc.sh records gcc but not libc6-dev; this is the libc6-dev of Debian 12.15, which build-ws-tools.sh records for the same release. objdump and readelf of the bundle: each program's _start calls __libc_start_main, its .init and .fini are glibc's crti.o and crtn.o, and it imports _ITM_registerTMCloneTable and __cxa_finalize as gcc's crtbeginS.o does"
+        },
+        {
+          "name": "gcc-12 12.2.0-14+deb12u1: the startup files crtbeginS.o and crtendS.o of libgcc, linked into each program",
+          "licence": "GPL-3.0-or-later WITH GCC-exception-3.1",
+          "source": [
+            "release:debian:gcc-12 12.2.0-14+deb12u1"
+          ],
+          "note": "The GCC Runtime Library Exception lets a program compiled with GCC carry these files under its own terms. objdump and readelf of the bundle: each program's _start calls __libc_start_main, its .init and .fini are glibc's crti.o and crtn.o, and it imports _ITM_registerTMCloneTable and __cxa_finalize as gcc's crtbeginS.o does"
         }
       ],
-      "note": "bpf-cc, clock and old-device, the course's own, built by spike/v86/guest/build-bpf-cc.sh"
+      "note": "bpf-cc, clock and old-device, the course's own, built by spike/v86/guest/build-bpf-cc.sh, linked with glibc's and libgcc's startup files"
     },
     "bpf-cc/LICENSE.txt": {
       "licence": "MIT",
@@ -1517,7 +1549,7 @@
       "parts": [
         {
           "name": "bird and birdcl, BIRD 2.20.1-1, built by the course",
-          "licence": "GPL-2.0-only AND GPL-2.0-or-later",
+          "licence": "GPL-2 AND GPL-2+ AND LGPL-2+ AND public-domain",
           "source": [
             "site:bird-evpn/source/bird2_2.20.1-1.dsc",
             "site:bird-evpn/source/bird2_2.20.1-1.debian.tar.xz",
