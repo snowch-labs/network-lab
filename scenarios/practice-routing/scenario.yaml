@@ -1,0 +1,1644 @@
+# The network of the page "Find the fault, with routing" (docs/practice/find-the-fault-routing.md): a firm between two providers.
+#
+#   the firm, AS 65010                                          AS 65040
+#   pc ---- r1 ==== fast, cost 10 ==== r2 ------ cheap -------- r4 ---- server 10.7.4.10
+#   10.7.1.10 \____ slow, cost 100 ____/ \                       |
+#                                         \                      |
+#                                          expensive ---------- r3 ---- user 10.7.3.10
+#                                                              AS 65030
+#
+# r1 and r2 speak OSPF with each other, and r2, r3 and r4 speak BGP. Without a fault everything is as the page's plan says.
+#
+# Each fault of the page is one fault here. as-planned is not one of them: it puts every host back to the plan, whatever a learner has
+# changed. A fault ends when the network shows it, so that nobody looks before it is there.
+version: 1
+name: practice-routing
+title: A firm between two providers
+description: A firm with two routers and two lines between them, and two providers. OSPF inside the firm, BGP between the three owners.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  as-planned:
+    description: sets up what the format does not (/etc/lab/start), and starts BIRD on a router. Its settings are short files in /etc/bird
+    private_dirs: [/etc/bird, /etc/lab]
+    start: 'sh /etc/lab/start'
+    stop: 'pkill -x bird || true'
+    check: '[ ! -d /run/bird ] || birdc show status | grep -q "up and running"'
+  settled:
+    description: waits until this router has its neighbours, its sessions and the ways of the plan. r1 starts last
+    start: 'for i in 1 2 3; do sh /etc/lab/settled 20 && break; done'
+    stop: 'true'
+    check: 'true'
+
+networks:
+  lan1: {subnet: 10.7.1.0/24, description: "the firm's network"}
+  lan3: {subnet: 10.7.3.0/24, description: "the network of the user, behind r3"}
+  lan4: {subnet: 10.7.4.0/24, description: "the network of the server, behind r4"}
+  fast: {subnet: 10.7.12.0/24, description: "the fast line between r1 and r2"}
+  slow: {subnet: 10.7.21.0/24, description: "the slow line between r1 and r2"}
+  link23: {subnet: 10.7.23.0/24, description: "the expensive line between r2 and r3"}
+  link24: {subnet: 10.7.24.0/24, description: "the cheap line between r2 and r4"}
+  link34: {subnet: 10.7.34.0/24, description: "between the two providers"}
+
+hosts:
+  r3:
+    description: the router of the provider with the expensive line, AS 65030
+    networks: {lan3: 10.7.3.1, link23: 10.7.23.3, link34: 10.7.34.3}
+    forwarding: true
+    services: [as-planned]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines that people change are in the short files beside this one.
+          router id 3.3.3.3;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          # The false announcement that the plan speaks of. Only the neighbours hear of it: Linux on this router does not use it.
+          protocol static {
+            ipv4;
+            route 10.7.4.0/25 blackhole;
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r2.conf";
+          }
+          protocol bgp r4 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r4.conf";
+          }
+      /etc/bird/r2.conf:
+        content: |
+          local as 65030;
+          neighbor 10.7.23.2 as 65010;
+          default bgp_local_pref 200;
+          ipv4 { import all; export all; };
+          hold time 9;
+      /etc/bird/r4.conf:
+        content: |
+          local as 65030;
+          neighbor 10.7.34.4 as 65040;
+          default bgp_local_pref 100;
+          ipv4 { import all; export all; };
+          hold time 9;
+      /etc/lab/me:
+        content: |
+          # What compare, plan and settled need to know about this router.
+          ADDR="eth0 10.7.3.1/24 eth1 10.7.23.3/24 eth2 10.7.34.3/24"
+          PEERS="r2 r4"
+          OWN=65030
+          SIDES="10.7.23.2 65010 10.7.34.4 65040"
+          OUT="+10.7.3.0/24,10.7.4.0/24 +10.7.1.0/24,10.7.3.0/24"
+          IN="+10.7.1.0/24 +10.7.1.0/24,10.7.4.0/24"
+          PREFER="r2 r4 10.7.1.0/24"
+          WAYS="10.7.1.10 10.7.23.2 10.7.4.10 10.7.34.4"
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A router answers a trace from the
+          # address where the packet came in, because here the way back is often another one.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr
+
+          . /etc/lab/me
+          [ -z "$SLOW" ] || tc qdisc replace dev $SLOW root netem delay 20ms
+          [ -d /run/plan ] || cp -r /etc/bird /run/plan
+          mkdir -p /run/bird; pgrep -x bird >/dev/null || bird
+      /etc/lab/plan:
+        content: |
+          # Puts this router back to the plan, whatever was changed. The page runs this before another fault. BIRD starts again only when it has to:
+          # what it does not find changed goes on, and the network settles sooner.
+          . /etc/lab/me
+          nft flush ruleset
+          rm -f /etc/bird/*.conf; cp /run/plan/*.conf /etc/bird/
+          if sh /etc/lab/compare link && sh /etc/lab/compare kernel && birdc show status >/dev/null 2>&1; then birdc configure >/dev/null; exit 0; fi
+          pkill -x bird; while pgrep -x bird >/dev/null; do sleep 0.1; done
+          ip link set lo up; ip -4 route flush table main
+          set -- $ADDR
+          while [ $# -gt 0 ]; do
+            tc qdisc del dev $1 root 2>/dev/null; ip link set $1 down; ip -4 addr flush dev $1; ip link set $1 mtu 1500 up; ip addr add $2 dev $1; shift 2
+          done
+          sysctl -qw net.ipv4.conf.all.forwarding=1
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # compare [LAYER]: says which layers of this router are not as the plan says, one word for each. With a word, only that layer. True when it
+          # says nothing. It asks Linux and BIRD what they do, and the filters what they let through. So it does not matter how a line is written.
+          only=$1; . /etc/lab/me; bad=; c=
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }
+          no() { bad="$bad $1"; }
+          if see link; then
+            a=$(echo $(ip -o -4 addr show up scope global | while read -r n i f a x; do echo $i $a; done))
+            [ "$a" = "$ADDR" ] && [ "$(sort -u /proc/sys/net/ipv4/conf/eth*/forwarding)" = 1 ] && [ -z "$(nft list ruleset)" ] || no link
+          fi
+          if [ -n "$OSPF" ]; then
+            o=$(birdc show ospf interface)
+            if see neighbour; then
+              n=$(birdc show ospf neighbors); ok=1
+              for i in $OSPF; do
+                echo "$n" | grep -Eq "^$OTHER .*Full.*[[:space:]]$i[[:space:]]" || ok=
+                echo "$o" | awk -v i=$i '/^Interface/ {on = $2 == i} on && /Hello timer: 1$/ {h = 1} on && /Dead timer: 4$/ {d = 1} END {exit !(h && d)}' || ok=
+              done
+              [ -z "$TELLS" ] || birdc show ospf state | grep -Eq "stubnet $TELLS " || ok=
+              [ -n "$ok" ] || no neighbour
+            fi
+            if see chosen; then
+              [ "$(echo $(echo "$o" | awk '/^Interface/ {i = $2} /Cost:/ && i != "eth0" || /Cost:/ && all {print i, $2}' all=$ALL))" = "$COST" ] || c=1
+            fi
+          fi
+          if [ -n "$PEERS" ]; then
+            if see session; then
+              # The numbers and addresses have to be the real ones: two false numbers that fit bring a session up too.
+              set -- $SIDES; ok=1
+              for r in $PEERS; do
+                case "$(echo $(birdc show protocols all $r))" in *"Established BGP state: Established Neighbor address: $1 Neighbor AS: $2 Local AS: $OWN "*) ;; *) ok= ;; esac
+                shift 2
+              done
+              [ -n "$ok" ] || no session
+            fi
+            if see announced; then
+              sh /etc/lab/filters export $PEERS | sh /etc/lab/fits $OUT || no announced
+            fi
+            if see accepted; then
+              sh /etc/lab/filters import $PEERS | sh /etc/lab/fits $IN || no accepted
+            fi
+            # FIRST SECOND NETWORK: the routes from FIRST have the higher local preference. With one of the two alone, there is nothing to choose.
+            if see chosen; then
+              set -- $PREFER
+              while [ $# -gt 0 ]; do
+                birdc show route $3 all | awk -v a=$1 -v b=$2 '/unicast \[/ {r = $0; sub(/.*unicast \[/, "", r); sub(/ .*/, "", r)} /BGP.local_pref:/ {n[r] = $2} END {exit (a in n) && (b in n) && n[a] <= n[b]}' || c=1
+                shift 3
+              done
+            fi
+          fi
+          [ -z "$c" ] || no chosen
+          if see kernel; then [ -z "$(ip route show | grep -Ev 'proto (bird|kernel) |^[[:space:]]')" ] && [ "$(ip rule | wc -l)" = 3 ] || no kernel; fi
+          if see ready; then
+            ok=1; sh /etc/lab/read-files || ok=
+            for r in $PEERS; do
+              s=$(birdc show protocols all $r)
+              case $s in *Established*) echo "$s" | awk '/Hold timer:/ {split($3, t, "/"); if (t[2] <= 9) f = 1} END {exit !f}' || ok=
+                [ "$r" != "$BFD" ] || birdc show bfd sessions | awk '$1 == a && $3 == "Up" && $6 <= 2 {f = 1} END {exit !f}' a=$BFDAT || ok= ;; esac
+            done
+            [ -n "$ok" ] || no ready
+          fi
+          [ -z "$bad" ] || { echo $bad; exit 1; }
+      /etc/lab/filters:
+        content: |
+          # filters import|export NEIGHBOUR...: which of some networks the filter in the file about each neighbour lets through, a line for each. A second
+          # BIRD, which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; mkdir -p /run/ask; cd /run/ask || exit 1
+          nets='1.0/24 1.0/25 1.128/25 1.10/32 3.0/24 3.0/25 3.128/25 3.10/32 4.0/24 4.0/25 4.128/25 4.10/32 0.0/16 12.0/24 21.0/24 23.0/24 24.0/24 34.0/24 99.0/24'
+          {
+            echo 'router id 9.9.9.9; log "/dev/null" all; protocol device { } protocol static { ipv4; route 0.0.0.0/0 blackhole;'
+            for n in $nets; do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for r in "$@"; do
+              f=$(sed 's/#.*//' /etc/bird/$r.conf | tr -s '\n\t ' ' ' | awk '{while ((a = index($0, "/*")) && (b = index(substr($0, a + 2), "*/"))) $0 = substr($0, 1, a - 1) " " substr($0, a + b + 3); print}'); k=$((k + 1))
+              case $f in *"$way "*) f=${f#*"$way "} ;; *) f=none ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          # One that a timeout has left behind would keep a new one from starting.
+          pkill -KILL -f '^bird -c asked[.]conf '; rm -f asked.ctl
+          if bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1; then
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^20 of 20' && break; sleep 0.1; done
+            for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+            kill $(cat asked.pid)
+          fi
+      /etc/lab/fits:
+        content: |
+          # fits WANT...: one word for each line that comes in. =A,B: exactly these networks. +A,B: these, and others may be there. +A,B!C: the
+          # same, but none that begins with C.
+          n=0
+          while read -r line; do
+            n=$((n + 1)); want=$1; shift
+            case $want in
+              =*) [ "$(echo $line | tr ' ' ,)" = "${want#=}" ] || exit 1 ;;
+              *) not=${want#*!}; [ "$not" = "$want" ] && not=; must=${want%%!*}
+                for m in $(echo ${must#+} | tr , ' '); do case " $line " in *" $m "*) ;; *) exit 1 ;; esac; done
+                [ -z "$not" ] || case " $line " in *" $not"*) exit 1 ;; esac ;;
+            esac
+          done
+          [ $# = 0 ]
+      /etc/lab/read-files:
+        content: |
+          # read-files: true when BIRD can read its files, and has read them after the last change of one of them. When no BIRD runs, only the first.
+          bird -p >/dev/null 2>&1 || exit 1
+          birdc show status >/dev/null 2>&1 || exit 0
+          last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
+      /etc/lab/settled:
+        content: |
+          # settled [SECONDS]: waits until this router has its neighbours, its sessions and the ways of the plan, and is true then. It gives up when nothing has
+          # changed for seven seconds, which is longer than any timer here, or when the time is over.
+          . /etc/lab/me
+          good() {
+            set -- $WAYS
+            while [ $# -gt 0 ]; do case "$(ip route get $1 2>/dev/null) " in "$1 via $2 "*) ;; *) return 1 ;; esac; shift 2; done
+            if [ -n "$OSPF" ]; then [ $(birdc show ospf neighbors | grep -c Full) = 2 ] || return 1; fi
+            if [ -n "$PEERS" ]; then [ $(birdc show protocols | grep -c Established) = 2 ] || return 1; fi
+            if [ -n "$BFD" ]; then birdc show bfd sessions | grep -q " Up " || return 1; fi
+          }
+          now() { ip route; birdc show ospf neighbors | grep -Eo 'Full|eth[0-9]'; birdc show protocols | grep Established; birdc show bfd sessions | grep -o ' Up '; birdc show status | grep Last; }
+          t=$(date +%s); end=$((t + ${1:-25})); since=$t; was=
+          while [ $t -lt $end ]; do
+            good && exit 0
+            is=$(now 2>/dev/null); [ "$is" = "$was" ] || { was=$is; since=$t; }
+            [ $((t - since)) -lt 7 ] || [ -n "$1" ] || exit 1
+            sleep 0.5; t=$(date +%s)
+          done
+          exit 1
+      /etc/lab/goes:
+        content: |
+          # goes ADDRESS ROUTER: waits until this router sends to this address by that router, or has no route when the word is none.
+          end=$(($(date +%s) + 60))
+          while [ $(date +%s) -lt $end ]; do
+            case "$(ip route get $1 2>/dev/null) " in "$1 via $2 "*) exit 0 ;; " ") [ $2 = none ] && exit 0 ;; esac
+            sleep 0.2
+          done
+          exit 1
+  r4:
+    description: the router of the provider with the cheap line, AS 65040
+    networks: {lan4: 10.7.4.1, link24: 10.7.24.4, link34: 10.7.34.4}
+    forwarding: true
+    services: [as-planned]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines that people change are in the short files beside this one.
+          router id 4.4.4.4;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol direct {
+            ipv4;
+            interface "eth0";
+          }
+          protocol bfd {
+            include "/etc/bird/bfd.conf";
+          }
+          protocol bgp r2 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r2.conf";
+          }
+          protocol bgp r3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r3.conf";
+          }
+      /etc/bird/r2.conf:
+        content: |
+          local as 65040;
+          neighbor 10.7.24.2 as 65010;
+          default bgp_local_pref 200;
+          ipv4 { import all; export all; };
+          hold time 9;
+          bfd on;
+      /etc/bird/r3.conf:
+        content: |
+          local as 65040;
+          neighbor 10.7.34.3 as 65030;
+          default bgp_local_pref 100;
+          ipv4 { import filter {
+            if net ~ 10.7.4.0/24 then reject;
+            accept;
+          }; export all; };
+          hold time 9;
+      /etc/bird/bfd.conf:
+        content: |
+          interface "eth1" { interval 500 ms; multiplier 3; };
+      /etc/lab/me:
+        content: |
+          # What compare, plan and settled need to know about this router.
+          ADDR="eth0 10.7.4.1/24 eth1 10.7.24.4/24 eth2 10.7.34.4/24"
+          PEERS="r2 r3"
+          OWN=65040
+          SIDES="10.7.24.2 65010 10.7.34.3 65030"
+          OUT="+10.7.3.0/24,10.7.4.0/24 +10.7.1.0/24,10.7.4.0/24"
+          IN="+10.7.1.0/24 +10.7.1.0/24,10.7.3.0/24!10.7.4."
+          PREFER="r2 r3 10.7.1.0/24"
+          BFD=r2
+          BFDAT=10.7.24.2
+          WAYS="10.7.1.10 10.7.24.2 10.7.3.10 10.7.34.3"
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A router answers a trace from the
+          # address where the packet came in, because here the way back is often another one.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr
+
+          . /etc/lab/me
+          [ -z "$SLOW" ] || tc qdisc replace dev $SLOW root netem delay 20ms
+          [ -d /run/plan ] || cp -r /etc/bird /run/plan
+          mkdir -p /run/bird; pgrep -x bird >/dev/null || bird
+      /etc/lab/plan:
+        content: |
+          # Puts this router back to the plan, whatever was changed. The page runs this before another fault. BIRD starts again only when it has to:
+          # what it does not find changed goes on, and the network settles sooner.
+          . /etc/lab/me
+          nft flush ruleset
+          rm -f /etc/bird/*.conf; cp /run/plan/*.conf /etc/bird/
+          if sh /etc/lab/compare link && sh /etc/lab/compare kernel && birdc show status >/dev/null 2>&1; then birdc configure >/dev/null; exit 0; fi
+          pkill -x bird; while pgrep -x bird >/dev/null; do sleep 0.1; done
+          ip link set lo up; ip -4 route flush table main
+          set -- $ADDR
+          while [ $# -gt 0 ]; do
+            tc qdisc del dev $1 root 2>/dev/null; ip link set $1 down; ip -4 addr flush dev $1; ip link set $1 mtu 1500 up; ip addr add $2 dev $1; shift 2
+          done
+          sysctl -qw net.ipv4.conf.all.forwarding=1
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # compare [LAYER]: says which layers of this router are not as the plan says, one word for each. With a word, only that layer. True when it
+          # says nothing. It asks Linux and BIRD what they do, and the filters what they let through. So it does not matter how a line is written.
+          only=$1; . /etc/lab/me; bad=; c=
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }
+          no() { bad="$bad $1"; }
+          if see link; then
+            a=$(echo $(ip -o -4 addr show up scope global | while read -r n i f a x; do echo $i $a; done))
+            [ "$a" = "$ADDR" ] && [ "$(sort -u /proc/sys/net/ipv4/conf/eth*/forwarding)" = 1 ] && [ -z "$(nft list ruleset)" ] || no link
+          fi
+          if [ -n "$OSPF" ]; then
+            o=$(birdc show ospf interface)
+            if see neighbour; then
+              n=$(birdc show ospf neighbors); ok=1
+              for i in $OSPF; do
+                echo "$n" | grep -Eq "^$OTHER .*Full.*[[:space:]]$i[[:space:]]" || ok=
+                echo "$o" | awk -v i=$i '/^Interface/ {on = $2 == i} on && /Hello timer: 1$/ {h = 1} on && /Dead timer: 4$/ {d = 1} END {exit !(h && d)}' || ok=
+              done
+              [ -z "$TELLS" ] || birdc show ospf state | grep -Eq "stubnet $TELLS " || ok=
+              [ -n "$ok" ] || no neighbour
+            fi
+            if see chosen; then
+              [ "$(echo $(echo "$o" | awk '/^Interface/ {i = $2} /Cost:/ && i != "eth0" || /Cost:/ && all {print i, $2}' all=$ALL))" = "$COST" ] || c=1
+            fi
+          fi
+          if [ -n "$PEERS" ]; then
+            if see session; then
+              # The numbers and addresses have to be the real ones: two false numbers that fit bring a session up too.
+              set -- $SIDES; ok=1
+              for r in $PEERS; do
+                case "$(echo $(birdc show protocols all $r))" in *"Established BGP state: Established Neighbor address: $1 Neighbor AS: $2 Local AS: $OWN "*) ;; *) ok= ;; esac
+                shift 2
+              done
+              [ -n "$ok" ] || no session
+            fi
+            if see announced; then
+              sh /etc/lab/filters export $PEERS | sh /etc/lab/fits $OUT || no announced
+            fi
+            if see accepted; then
+              sh /etc/lab/filters import $PEERS | sh /etc/lab/fits $IN || no accepted
+            fi
+            # FIRST SECOND NETWORK: the routes from FIRST have the higher local preference. With one of the two alone, there is nothing to choose.
+            if see chosen; then
+              set -- $PREFER
+              while [ $# -gt 0 ]; do
+                birdc show route $3 all | awk -v a=$1 -v b=$2 '/unicast \[/ {r = $0; sub(/.*unicast \[/, "", r); sub(/ .*/, "", r)} /BGP.local_pref:/ {n[r] = $2} END {exit (a in n) && (b in n) && n[a] <= n[b]}' || c=1
+                shift 3
+              done
+            fi
+          fi
+          [ -z "$c" ] || no chosen
+          if see kernel; then [ -z "$(ip route show | grep -Ev 'proto (bird|kernel) |^[[:space:]]')" ] && [ "$(ip rule | wc -l)" = 3 ] || no kernel; fi
+          if see ready; then
+            ok=1; sh /etc/lab/read-files || ok=
+            for r in $PEERS; do
+              s=$(birdc show protocols all $r)
+              case $s in *Established*) echo "$s" | awk '/Hold timer:/ {split($3, t, "/"); if (t[2] <= 9) f = 1} END {exit !f}' || ok=
+                [ "$r" != "$BFD" ] || birdc show bfd sessions | awk '$1 == a && $3 == "Up" && $6 <= 2 {f = 1} END {exit !f}' a=$BFDAT || ok= ;; esac
+            done
+            [ -n "$ok" ] || no ready
+          fi
+          [ -z "$bad" ] || { echo $bad; exit 1; }
+      /etc/lab/filters:
+        content: |
+          # filters import|export NEIGHBOUR...: which of some networks the filter in the file about each neighbour lets through, a line for each. A second
+          # BIRD, which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; mkdir -p /run/ask; cd /run/ask || exit 1
+          nets='1.0/24 1.0/25 1.128/25 1.10/32 3.0/24 3.0/25 3.128/25 3.10/32 4.0/24 4.0/25 4.128/25 4.10/32 0.0/16 12.0/24 21.0/24 23.0/24 24.0/24 34.0/24 99.0/24'
+          {
+            echo 'router id 9.9.9.9; log "/dev/null" all; protocol device { } protocol static { ipv4; route 0.0.0.0/0 blackhole;'
+            for n in $nets; do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for r in "$@"; do
+              f=$(sed 's/#.*//' /etc/bird/$r.conf | tr -s '\n\t ' ' ' | awk '{while ((a = index($0, "/*")) && (b = index(substr($0, a + 2), "*/"))) $0 = substr($0, 1, a - 1) " " substr($0, a + b + 3); print}'); k=$((k + 1))
+              case $f in *"$way "*) f=${f#*"$way "} ;; *) f=none ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          # One that a timeout has left behind would keep a new one from starting.
+          pkill -KILL -f '^bird -c asked[.]conf '; rm -f asked.ctl
+          if bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1; then
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^20 of 20' && break; sleep 0.1; done
+            for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+            kill $(cat asked.pid)
+          fi
+      /etc/lab/fits:
+        content: |
+          # fits WANT...: one word for each line that comes in. =A,B: exactly these networks. +A,B: these, and others may be there. +A,B!C: the
+          # same, but none that begins with C.
+          n=0
+          while read -r line; do
+            n=$((n + 1)); want=$1; shift
+            case $want in
+              =*) [ "$(echo $line | tr ' ' ,)" = "${want#=}" ] || exit 1 ;;
+              *) not=${want#*!}; [ "$not" = "$want" ] && not=; must=${want%%!*}
+                for m in $(echo ${must#+} | tr , ' '); do case " $line " in *" $m "*) ;; *) exit 1 ;; esac; done
+                [ -z "$not" ] || case " $line " in *" $not"*) exit 1 ;; esac ;;
+            esac
+          done
+          [ $# = 0 ]
+      /etc/lab/read-files:
+        content: |
+          # read-files: true when BIRD can read its files, and has read them after the last change of one of them. When no BIRD runs, only the first.
+          bird -p >/dev/null 2>&1 || exit 1
+          birdc show status >/dev/null 2>&1 || exit 0
+          last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
+      /etc/lab/settled:
+        content: |
+          # settled [SECONDS]: waits until this router has its neighbours, its sessions and the ways of the plan, and is true then. It gives up when nothing has
+          # changed for seven seconds, which is longer than any timer here, or when the time is over.
+          . /etc/lab/me
+          good() {
+            set -- $WAYS
+            while [ $# -gt 0 ]; do case "$(ip route get $1 2>/dev/null) " in "$1 via $2 "*) ;; *) return 1 ;; esac; shift 2; done
+            if [ -n "$OSPF" ]; then [ $(birdc show ospf neighbors | grep -c Full) = 2 ] || return 1; fi
+            if [ -n "$PEERS" ]; then [ $(birdc show protocols | grep -c Established) = 2 ] || return 1; fi
+            if [ -n "$BFD" ]; then birdc show bfd sessions | grep -q " Up " || return 1; fi
+          }
+          now() { ip route; birdc show ospf neighbors | grep -Eo 'Full|eth[0-9]'; birdc show protocols | grep Established; birdc show bfd sessions | grep -o ' Up '; birdc show status | grep Last; }
+          t=$(date +%s); end=$((t + ${1:-25})); since=$t; was=
+          while [ $t -lt $end ]; do
+            good && exit 0
+            is=$(now 2>/dev/null); [ "$is" = "$was" ] || { was=$is; since=$t; }
+            [ $((t - since)) -lt 7 ] || [ -n "$1" ] || exit 1
+            sleep 0.5; t=$(date +%s)
+          done
+          exit 1
+      /etc/lab/goes:
+        content: |
+          # goes ADDRESS ROUTER: waits until this router sends to this address by that router, or has no route when the word is none.
+          end=$(($(date +%s) + 60))
+          while [ $(date +%s) -lt $end ]; do
+            case "$(ip route get $1 2>/dev/null) " in "$1 via $2 "*) exit 0 ;; " ") [ $2 = none ] && exit 0 ;; esac
+            sleep 0.2
+          done
+          exit 1
+  r2:
+    description: the router of the firm at its border, AS 65010
+    networks: {fast: 10.7.12.2, slow: 10.7.21.2, link23: 10.7.23.2, link24: 10.7.24.2}
+    forwarding: true
+    services: [as-planned]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines that people change are in the short files beside this one.
+          router id 2.2.2.2;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { export where source = RTS_BGP; };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+          protocol bfd {
+            include "/etc/bird/bfd.conf";
+          }
+          protocol bgp r3 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r3.conf";
+          }
+          protocol bgp r4 {
+            connect delay time 1;
+            connect retry time 2;
+            error wait time 1, 2;
+            include "/etc/bird/r4.conf";
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { type ptp; cost 10; hello 1; dead 4; };
+          interface "eth1" { type ptp; cost 100; hello 1; dead 4; };
+      /etc/bird/r3.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.23.3 as 65030;
+          default bgp_local_pref 100;
+          ipv4 { import filter {
+            if net = 10.7.3.0/24 then accept;
+            if net = 10.7.4.0/24 then accept;
+            reject;
+          }; export filter {
+            if net = 10.7.1.0/24 then accept;
+            reject;
+          }; };
+          hold time 9;
+      /etc/bird/r4.conf:
+        content: |
+          local as 65010;
+          neighbor 10.7.24.4 as 65040;
+          default bgp_local_pref 200;
+          ipv4 { import filter {
+            if net = 10.7.3.0/24 then accept;
+            if net = 10.7.4.0/24 then accept;
+            reject;
+          }; export filter {
+            if net = 10.7.1.0/24 then accept;
+            reject;
+          }; };
+          hold time 9;
+          bfd on;
+      /etc/bird/bfd.conf:
+        content: |
+          interface "eth3" { interval 500 ms; multiplier 3; };
+      /etc/lab/me:
+        content: |
+          # What compare, plan and settled need to know about this router.
+          ADDR="eth0 10.7.12.2/24 eth1 10.7.21.2/24 eth2 10.7.23.2/24 eth3 10.7.24.2/24"
+          SLOW=eth1
+          OSPF="eth0 eth1"
+          OTHER=1.1.1.1
+          ALL=1
+          COST="eth0 10 eth1 100"
+          PEERS="r3 r4"
+          OWN=65010
+          SIDES="10.7.23.3 65030 10.7.24.4 65040"
+          OUT="=10.7.1.0/24 =10.7.1.0/24"
+          IN="=10.7.3.0/24,10.7.4.0/24 =10.7.3.0/24,10.7.4.0/24"
+          PREFER="r4 r3 10.7.3.0/24 r4 r3 10.7.4.0/24"
+          BFD=r4
+          BFDAT=10.7.24.4
+          WAYS="10.7.1.10 10.7.12.1 10.7.3.10 10.7.24.4 10.7.4.10 10.7.24.4"
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A router answers a trace from the
+          # address where the packet came in, because here the way back is often another one.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr
+
+          . /etc/lab/me
+          [ -z "$SLOW" ] || tc qdisc replace dev $SLOW root netem delay 20ms
+          [ -d /run/plan ] || cp -r /etc/bird /run/plan
+          mkdir -p /run/bird; pgrep -x bird >/dev/null || bird
+      /etc/lab/plan:
+        content: |
+          # Puts this router back to the plan, whatever was changed. The page runs this before another fault. BIRD starts again only when it has to:
+          # what it does not find changed goes on, and the network settles sooner.
+          . /etc/lab/me
+          nft flush ruleset
+          rm -f /etc/bird/*.conf; cp /run/plan/*.conf /etc/bird/
+          if sh /etc/lab/compare link && sh /etc/lab/compare kernel && birdc show status >/dev/null 2>&1; then birdc configure >/dev/null; exit 0; fi
+          pkill -x bird; while pgrep -x bird >/dev/null; do sleep 0.1; done
+          ip link set lo up; ip -4 route flush table main
+          set -- $ADDR
+          while [ $# -gt 0 ]; do
+            tc qdisc del dev $1 root 2>/dev/null; ip link set $1 down; ip -4 addr flush dev $1; ip link set $1 mtu 1500 up; ip addr add $2 dev $1; shift 2
+          done
+          sysctl -qw net.ipv4.conf.all.forwarding=1
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # compare [LAYER]: says which layers of this router are not as the plan says, one word for each. With a word, only that layer. True when it
+          # says nothing. It asks Linux and BIRD what they do, and the filters what they let through. So it does not matter how a line is written.
+          only=$1; . /etc/lab/me; bad=; c=
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }
+          no() { bad="$bad $1"; }
+          if see link; then
+            a=$(echo $(ip -o -4 addr show up scope global | while read -r n i f a x; do echo $i $a; done))
+            [ "$a" = "$ADDR" ] && [ "$(sort -u /proc/sys/net/ipv4/conf/eth*/forwarding)" = 1 ] && [ -z "$(nft list ruleset)" ] || no link
+          fi
+          if [ -n "$OSPF" ]; then
+            o=$(birdc show ospf interface)
+            if see neighbour; then
+              n=$(birdc show ospf neighbors); ok=1
+              for i in $OSPF; do
+                echo "$n" | grep -Eq "^$OTHER .*Full.*[[:space:]]$i[[:space:]]" || ok=
+                echo "$o" | awk -v i=$i '/^Interface/ {on = $2 == i} on && /Hello timer: 1$/ {h = 1} on && /Dead timer: 4$/ {d = 1} END {exit !(h && d)}' || ok=
+              done
+              [ -z "$TELLS" ] || birdc show ospf state | grep -Eq "stubnet $TELLS " || ok=
+              [ -n "$ok" ] || no neighbour
+            fi
+            if see chosen; then
+              [ "$(echo $(echo "$o" | awk '/^Interface/ {i = $2} /Cost:/ && i != "eth0" || /Cost:/ && all {print i, $2}' all=$ALL))" = "$COST" ] || c=1
+            fi
+          fi
+          if [ -n "$PEERS" ]; then
+            if see session; then
+              # The numbers and addresses have to be the real ones: two false numbers that fit bring a session up too.
+              set -- $SIDES; ok=1
+              for r in $PEERS; do
+                case "$(echo $(birdc show protocols all $r))" in *"Established BGP state: Established Neighbor address: $1 Neighbor AS: $2 Local AS: $OWN "*) ;; *) ok= ;; esac
+                shift 2
+              done
+              [ -n "$ok" ] || no session
+            fi
+            if see announced; then
+              sh /etc/lab/filters export $PEERS | sh /etc/lab/fits $OUT || no announced
+            fi
+            if see accepted; then
+              sh /etc/lab/filters import $PEERS | sh /etc/lab/fits $IN || no accepted
+            fi
+            # FIRST SECOND NETWORK: the routes from FIRST have the higher local preference. With one of the two alone, there is nothing to choose.
+            if see chosen; then
+              set -- $PREFER
+              while [ $# -gt 0 ]; do
+                birdc show route $3 all | awk -v a=$1 -v b=$2 '/unicast \[/ {r = $0; sub(/.*unicast \[/, "", r); sub(/ .*/, "", r)} /BGP.local_pref:/ {n[r] = $2} END {exit (a in n) && (b in n) && n[a] <= n[b]}' || c=1
+                shift 3
+              done
+            fi
+          fi
+          [ -z "$c" ] || no chosen
+          if see kernel; then [ -z "$(ip route show | grep -Ev 'proto (bird|kernel) |^[[:space:]]')" ] && [ "$(ip rule | wc -l)" = 3 ] || no kernel; fi
+          if see ready; then
+            ok=1; sh /etc/lab/read-files || ok=
+            for r in $PEERS; do
+              s=$(birdc show protocols all $r)
+              case $s in *Established*) echo "$s" | awk '/Hold timer:/ {split($3, t, "/"); if (t[2] <= 9) f = 1} END {exit !f}' || ok=
+                [ "$r" != "$BFD" ] || birdc show bfd sessions | awk '$1 == a && $3 == "Up" && $6 <= 2 {f = 1} END {exit !f}' a=$BFDAT || ok= ;; esac
+            done
+            [ -n "$ok" ] || no ready
+          fi
+          [ -z "$bad" ] || { echo $bad; exit 1; }
+      /etc/lab/filters:
+        content: |
+          # filters import|export NEIGHBOUR...: which of some networks the filter in the file about each neighbour lets through, a line for each. A second
+          # BIRD, which talks to nobody, has a route to each network, and asks the filters. So every way to write a filter counts, and not only one text.
+          way=$1; shift; k=0; mkdir -p /run/ask; cd /run/ask || exit 1
+          nets='1.0/24 1.0/25 1.128/25 1.10/32 3.0/24 3.0/25 3.128/25 3.10/32 4.0/24 4.0/25 4.128/25 4.10/32 0.0/16 12.0/24 21.0/24 23.0/24 24.0/24 34.0/24 99.0/24'
+          {
+            echo 'router id 9.9.9.9; log "/dev/null" all; protocol device { } protocol static { ipv4; route 0.0.0.0/0 blackhole;'
+            for n in $nets; do echo "route 10.7.$n blackhole;"; done
+            echo '}'
+            for r in "$@"; do
+              f=$(sed 's/#.*//' /etc/bird/$r.conf | tr -s '\n\t ' ' ' | awk '{while ((a = index($0, "/*")) && (b = index(substr($0, a + 2), "*/"))) $0 = substr($0, 1, a - 1) " " substr($0, a + b + 3); print}'); k=$((k + 1))
+              case $f in *"$way "*) f=${f#*"$way "} ;; *) f=none ;; esac
+              case $f in
+                all*) f='accept;' ;;
+                where*) f=${f#where }; f="if ${f%%;*} then accept; reject;" ;;
+                filter*) f=$(echo "$f" | awk '{d = 1; for (i = index($0, "{") + 1; i <= length($0); i++) {c = substr($0, i, 1); if (c == "{") d++; if (c == "}" && !--d) break; r = r c} print r}') ;;
+                *) f='reject;' ;;
+              esac
+              echo "filter asked$k { $f }"
+            done
+          } >asked.conf
+          # One that a timeout has left behind would keep a new one from starting.
+          pkill -KILL -f '^bird -c asked[.]conf '; rm -f asked.ctl
+          if bird -c asked.conf -s asked.ctl -P asked.pid >/dev/null 2>&1; then
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do birdc -s asked.ctl show route count 2>/dev/null | grep -q '^20 of 20' && break; sleep 0.1; done
+            for n in $(seq $k); do echo $(birdc -s asked.ctl show route filter asked$n | grep -o '^[0-9.]*/[0-9]*' | sort -u); done
+            kill $(cat asked.pid)
+          fi
+      /etc/lab/fits:
+        content: |
+          # fits WANT...: one word for each line that comes in. =A,B: exactly these networks. +A,B: these, and others may be there. +A,B!C: the
+          # same, but none that begins with C.
+          n=0
+          while read -r line; do
+            n=$((n + 1)); want=$1; shift
+            case $want in
+              =*) [ "$(echo $line | tr ' ' ,)" = "${want#=}" ] || exit 1 ;;
+              *) not=${want#*!}; [ "$not" = "$want" ] && not=; must=${want%%!*}
+                for m in $(echo ${must#+} | tr , ' '); do case " $line " in *" $m "*) ;; *) exit 1 ;; esac; done
+                [ -z "$not" ] || case " $line " in *" $not"*) exit 1 ;; esac ;;
+            esac
+          done
+          [ $# = 0 ]
+      /etc/lab/read-files:
+        content: |
+          # read-files: true when BIRD can read its files, and has read them after the last change of one of them. When no BIRD runs, only the first.
+          bird -p >/dev/null 2>&1 || exit 1
+          birdc show status >/dev/null 2>&1 || exit 0
+          last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
+      /etc/lab/settled:
+        content: |
+          # settled [SECONDS]: waits until this router has its neighbours, its sessions and the ways of the plan, and is true then. It gives up when nothing has
+          # changed for seven seconds, which is longer than any timer here, or when the time is over.
+          . /etc/lab/me
+          good() {
+            set -- $WAYS
+            while [ $# -gt 0 ]; do case "$(ip route get $1 2>/dev/null) " in "$1 via $2 "*) ;; *) return 1 ;; esac; shift 2; done
+            if [ -n "$OSPF" ]; then [ $(birdc show ospf neighbors | grep -c Full) = 2 ] || return 1; fi
+            if [ -n "$PEERS" ]; then [ $(birdc show protocols | grep -c Established) = 2 ] || return 1; fi
+            if [ -n "$BFD" ]; then birdc show bfd sessions | grep -q " Up " || return 1; fi
+          }
+          now() { ip route; birdc show ospf neighbors | grep -Eo 'Full|eth[0-9]'; birdc show protocols | grep Established; birdc show bfd sessions | grep -o ' Up '; birdc show status | grep Last; }
+          t=$(date +%s); end=$((t + ${1:-25})); since=$t; was=
+          while [ $t -lt $end ]; do
+            good && exit 0
+            is=$(now 2>/dev/null); [ "$is" = "$was" ] || { was=$is; since=$t; }
+            [ $((t - since)) -lt 7 ] || [ -n "$1" ] || exit 1
+            sleep 0.5; t=$(date +%s)
+          done
+          exit 1
+      /etc/lab/goes:
+        content: |
+          # goes ADDRESS ROUTER: waits until this router sends to this address by that router, or has no route when the word is none.
+          end=$(($(date +%s) + 60))
+          while [ $(date +%s) -lt $end ]; do
+            case "$(ip route get $1 2>/dev/null) " in "$1 via $2 "*) exit 0 ;; " ") [ $2 = none ] && exit 0 ;; esac
+            sleep 0.2
+          done
+          exit 1
+  r1:
+    description: the router of the firm that is the gateway of the pc, AS 65010
+    networks: {lan1: 10.7.1.1, fast: 10.7.12.1, slow: 10.7.21.1}
+    forwarding: true
+    services: [as-planned, settled]
+    files:
+      /etc/bird/bird.conf:
+        content: |
+          # BIRD on this router. The lines that people change are in the short files beside this one.
+          router id 1.1.1.1;
+          log "/run/bird.log" all;
+          protocol device { }
+          protocol kernel {
+            ipv4 { export where gw != ::; };
+          }
+          protocol ospf v2 {
+            ipv4 { };
+            area 0 {
+              include "/etc/bird/ospf.conf";
+            };
+          }
+      /etc/bird/ospf.conf:
+        content: |
+          interface "eth0" { stub; };
+          interface "eth1" { type ptp; cost 10; hello 1; dead 4; };
+          interface "eth2" { type ptp; cost 100; hello 1; dead 4; };
+      /etc/lab/me:
+        content: |
+          # What compare, plan and settled need to know about this router.
+          ADDR="eth0 10.7.1.1/24 eth1 10.7.12.1/24 eth2 10.7.21.1/24"
+          SLOW=eth2
+          OSPF="eth1 eth2"
+          OTHER=2.2.2.2
+          TELLS=10.7.1.0/24
+          COST="eth1 10 eth2 100"
+          WAYS="10.7.3.10 10.7.12.2 10.7.4.10 10.7.12.2"
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A router answers a trace from the
+          # address where the packet came in, because here the way back is often another one.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr
+
+          . /etc/lab/me
+          [ -z "$SLOW" ] || tc qdisc replace dev $SLOW root netem delay 20ms
+          [ -d /run/plan ] || cp -r /etc/bird /run/plan
+          mkdir -p /run/bird; pgrep -x bird >/dev/null || bird
+      /etc/lab/plan:
+        content: |
+          # Puts this router back to the plan, whatever was changed. The page runs this before another fault. BIRD starts again only when it has to:
+          # what it does not find changed goes on, and the network settles sooner.
+          . /etc/lab/me
+          nft flush ruleset
+          rm -f /etc/bird/*.conf; cp /run/plan/*.conf /etc/bird/
+          if sh /etc/lab/compare link && sh /etc/lab/compare kernel && birdc show status >/dev/null 2>&1; then birdc configure >/dev/null; exit 0; fi
+          pkill -x bird; while pgrep -x bird >/dev/null; do sleep 0.1; done
+          ip link set lo up; ip -4 route flush table main
+          set -- $ADDR
+          while [ $# -gt 0 ]; do
+            tc qdisc del dev $1 root 2>/dev/null; ip link set $1 down; ip -4 addr flush dev $1; ip link set $1 mtu 1500 up; ip addr add $2 dev $1; shift 2
+          done
+          sysctl -qw net.ipv4.conf.all.forwarding=1
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # compare [LAYER]: says which layers of this router are not as the plan says, one word for each. With a word, only that layer. True when it
+          # says nothing. It asks Linux and BIRD what they do, and the filters what they let through. So it does not matter how a line is written.
+          only=$1; . /etc/lab/me; bad=; c=
+          see() { [ -z "$only" ] || [ "$only" = "$1" ]; }
+          no() { bad="$bad $1"; }
+          if see link; then
+            a=$(echo $(ip -o -4 addr show up scope global | while read -r n i f a x; do echo $i $a; done))
+            [ "$a" = "$ADDR" ] && [ "$(sort -u /proc/sys/net/ipv4/conf/eth*/forwarding)" = 1 ] && [ -z "$(nft list ruleset)" ] || no link
+          fi
+          if [ -n "$OSPF" ]; then
+            o=$(birdc show ospf interface)
+            if see neighbour; then
+              n=$(birdc show ospf neighbors); ok=1
+              for i in $OSPF; do
+                echo "$n" | grep -Eq "^$OTHER .*Full.*[[:space:]]$i[[:space:]]" || ok=
+                echo "$o" | awk -v i=$i '/^Interface/ {on = $2 == i} on && /Hello timer: 1$/ {h = 1} on && /Dead timer: 4$/ {d = 1} END {exit !(h && d)}' || ok=
+              done
+              [ -z "$TELLS" ] || birdc show ospf state | grep -Eq "stubnet $TELLS " || ok=
+              [ -n "$ok" ] || no neighbour
+            fi
+            if see chosen; then
+              [ "$(echo $(echo "$o" | awk '/^Interface/ {i = $2} /Cost:/ && i != "eth0" || /Cost:/ && all {print i, $2}' all=$ALL))" = "$COST" ] || c=1
+            fi
+          fi
+          if [ -n "$PEERS" ]; then
+            if see session; then
+              # The numbers and addresses have to be the real ones: two false numbers that fit bring a session up too.
+              set -- $SIDES; ok=1
+              for r in $PEERS; do
+                case "$(echo $(birdc show protocols all $r))" in *"Established BGP state: Established Neighbor address: $1 Neighbor AS: $2 Local AS: $OWN "*) ;; *) ok= ;; esac
+                shift 2
+              done
+              [ -n "$ok" ] || no session
+            fi
+            if see announced; then
+              sh /etc/lab/filters export $PEERS | sh /etc/lab/fits $OUT || no announced
+            fi
+            if see accepted; then
+              sh /etc/lab/filters import $PEERS | sh /etc/lab/fits $IN || no accepted
+            fi
+            # FIRST SECOND NETWORK: the routes from FIRST have the higher local preference. With one of the two alone, there is nothing to choose.
+            if see chosen; then
+              set -- $PREFER
+              while [ $# -gt 0 ]; do
+                birdc show route $3 all | awk -v a=$1 -v b=$2 '/unicast \[/ {r = $0; sub(/.*unicast \[/, "", r); sub(/ .*/, "", r)} /BGP.local_pref:/ {n[r] = $2} END {exit (a in n) && (b in n) && n[a] <= n[b]}' || c=1
+                shift 3
+              done
+            fi
+          fi
+          [ -z "$c" ] || no chosen
+          if see kernel; then [ -z "$(ip route show | grep -Ev 'proto (bird|kernel) |^[[:space:]]')" ] && [ "$(ip rule | wc -l)" = 3 ] || no kernel; fi
+          if see ready; then
+            ok=1; sh /etc/lab/read-files || ok=
+            for r in $PEERS; do
+              s=$(birdc show protocols all $r)
+              case $s in *Established*) echo "$s" | awk '/Hold timer:/ {split($3, t, "/"); if (t[2] <= 9) f = 1} END {exit !f}' || ok=
+                [ "$r" != "$BFD" ] || birdc show bfd sessions | awk '$1 == a && $3 == "Up" && $6 <= 2 {f = 1} END {exit !f}' a=$BFDAT || ok= ;; esac
+            done
+            [ -n "$ok" ] || no ready
+          fi
+          [ -z "$bad" ] || { echo $bad; exit 1; }
+      /etc/lab/read-files:
+        content: |
+          # read-files: true when BIRD can read its files, and has read them after the last change of one of them. When no BIRD runs, only the first.
+          bird -p >/dev/null 2>&1 || exit 1
+          birdc show status >/dev/null 2>&1 || exit 0
+          last=$(birdc show status | sed -n 's/^Last reconfiguration on //p')
+          [ -n "$last" ] && [ $(date -d "${last%.*}" +%s) -ge $(stat -c %Y /etc/bird/*.conf | sort -n | tail -n 1) ]
+      /etc/lab/settled:
+        content: |
+          # settled [SECONDS]: waits until this router has its neighbours, its sessions and the ways of the plan, and is true then. It gives up when nothing has
+          # changed for seven seconds, which is longer than any timer here, or when the time is over.
+          . /etc/lab/me
+          good() {
+            set -- $WAYS
+            while [ $# -gt 0 ]; do case "$(ip route get $1 2>/dev/null) " in "$1 via $2 "*) ;; *) return 1 ;; esac; shift 2; done
+            if [ -n "$OSPF" ]; then [ $(birdc show ospf neighbors | grep -c Full) = 2 ] || return 1; fi
+            if [ -n "$PEERS" ]; then [ $(birdc show protocols | grep -c Established) = 2 ] || return 1; fi
+            if [ -n "$BFD" ]; then birdc show bfd sessions | grep -q " Up " || return 1; fi
+          }
+          now() { ip route; birdc show ospf neighbors | grep -Eo 'Full|eth[0-9]'; birdc show protocols | grep Established; birdc show bfd sessions | grep -o ' Up '; birdc show status | grep Last; }
+          t=$(date +%s); end=$((t + ${1:-25})); since=$t; was=
+          while [ $t -lt $end ]; do
+            good && exit 0
+            is=$(now 2>/dev/null); [ "$is" = "$was" ] || { was=$is; since=$t; }
+            [ $((t - since)) -lt 7 ] || [ -n "$1" ] || exit 1
+            sleep 0.5; t=$(date +%s)
+          done
+          exit 1
+      /etc/lab/goes:
+        content: |
+          # goes ADDRESS ROUTER: waits until this router sends to this address by that router, or has no route when the word is none.
+          end=$(($(date +%s) + 60))
+          while [ $(date +%s) -lt $end ]; do
+            case "$(ip route get $1 2>/dev/null) " in "$1 via $2 "*) exit 0 ;; " ") [ $2 = none ] && exit 0 ;; esac
+            sleep 0.2
+          done
+          exit 1
+  server:
+    description: the server, behind r4
+    networks: {lan4: 10.7.4.10}
+    gateway: 10.7.4.1
+    services: [as-planned]
+    files:
+      /etc/lab/me:
+        content: |
+          ADDR="eth0 10.7.4.10/24"
+          GATE=10.7.4.1
+          OTHERS="10.7.1.10 10.7.3.10 192.0.2.1"
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A router answers a trace from the
+          # address where the packet came in, because here the way back is often another one.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr
+      /etc/lab/plan:
+        content: |
+          # Puts this host back to the plan, whatever was changed. The page runs this before another fault.
+          . /etc/lab/me
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          tc qdisc del dev eth0 root 2>/dev/null; ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add ${ADDR#* } dev eth0
+          ip route add default via $GATE
+          sysctl -qw net.ipv4.conf.all.forwarding=0
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # compare [LAYER]: says which layers of this host are not as the plan says, one word for each. True when it says nothing.
+          . /etc/lab/me; bad=
+          ways() { for a in $OTHERS; do case "$(ip route get $a 2>/dev/null) " in "$a via $GATE dev eth0 "*) ;; *) return 1 ;; esac; done; }
+          [ "$(echo $(ip -o -4 addr show up scope global | while read -r n i f a x; do echo $i $a; done))" = "$ADDR" ] && ways &&
+            [ -z "$(nft list ruleset)" ] || bad=link
+          [ -z "$bad" ] || { echo $bad; exit 1; }
+  user:
+    description: a user of the other provider, behind r3
+    networks: {lan3: 10.7.3.10}
+    gateway: 10.7.3.1
+    services: [as-planned]
+    files:
+      /etc/lab/me:
+        content: |
+          ADDR="eth0 10.7.3.10/24"
+          GATE=10.7.3.1
+          OTHERS="10.7.1.10 10.7.4.10 192.0.2.1"
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A router answers a trace from the
+          # address where the packet came in, because here the way back is often another one.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr
+      /etc/lab/plan:
+        content: |
+          # Puts this host back to the plan, whatever was changed. The page runs this before another fault.
+          . /etc/lab/me
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          tc qdisc del dev eth0 root 2>/dev/null; ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add ${ADDR#* } dev eth0
+          ip route add default via $GATE
+          sysctl -qw net.ipv4.conf.all.forwarding=0
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # compare [LAYER]: says which layers of this host are not as the plan says, one word for each. True when it says nothing.
+          . /etc/lab/me; bad=
+          ways() { for a in $OTHERS; do case "$(ip route get $a 2>/dev/null) " in "$a via $GATE dev eth0 "*) ;; *) return 1 ;; esac; done; }
+          [ "$(echo $(ip -o -4 addr show up scope global | while read -r n i f a x; do echo $i $a; done))" = "$ADDR" ] && ways &&
+            [ -z "$(nft list ruleset)" ] || bad=link
+          [ -z "$bad" ] || { echo $bad; exit 1; }
+  pc:
+    description: the pc of the firm
+    networks: {lan1: 10.7.1.10}
+    gateway: 10.7.1.1
+    services: [as-planned]
+    files:
+      /etc/lab/me:
+        content: |
+          ADDR="eth0 10.7.1.10/24"
+          GATE=10.7.1.1
+          OTHERS="10.7.3.10 10.7.4.10 192.0.2.1"
+      /etc/lab/start:
+        content: |
+          # Only IPv4, so that what you read is short. No limit on ICMP messages, or a second trace shows stars. A router answers a trace from the
+          # address where the packet came in, because here the way back is often another one.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/icmp_errors_use_inbound_ifaddr
+      /etc/lab/plan:
+        content: |
+          # Puts this host back to the plan, whatever was changed. The page runs this before another fault.
+          . /etc/lab/me
+          nft flush ruleset; ip link set lo up; ip -4 route flush table main
+          tc qdisc del dev eth0 root 2>/dev/null; ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 mtu 1500 up; ip addr add ${ADDR#* } dev eth0
+          ip route add default via $GATE
+          sysctl -qw net.ipv4.conf.all.forwarding=0
+          sh /etc/lab/start
+      /etc/lab/compare:
+        content: |
+          # compare [LAYER]: says which layers of this host are not as the plan says, one word for each. True when it says nothing.
+          . /etc/lab/me; bad=
+          ways() { for a in $OTHERS; do case "$(ip route get $a 2>/dev/null) " in "$a via $GATE dev eth0 "*) ;; *) return 1 ;; esac; done; }
+          [ "$(echo $(ip -o -4 addr show up scope global | while read -r n i f a x; do echo $i $a; done))" = "$ADDR" ] && ways &&
+            [ -z "$(nft list ruleset)" ] || bad=link
+          [ -z "$bad" ] || { echo $bad; exit 1; }
+
+faults:
+  as-planned:
+    description: not a fault of the page. Every host is put back to the plan, and the routers get the time to settle
+    apply:
+      - {host: pc, run: "sh /etc/lab/plan"}
+      - {host: user, run: "sh /etc/lab/plan"}
+      - {host: server, run: "sh /etc/lab/plan"}
+      - {host: r3, run: "sh /etc/lab/plan"}
+      - {host: r4, run: "sh /etc/lab/plan"}
+      - {host: r2, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+      - {host: r2, run: "sh /etc/lab/settled 40"}
+      - {host: r3, run: "sh /etc/lab/settled 40"}
+      - {host: r4, run: "sh /etc/lab/settled 40"}
+    revert:
+      - {host: pc, run: "true"}
+  line-off:
+    description: the interface of r2 on the cheap line is off
+    apply:
+      - {host: r2, run: "ip link set eth3 down"}
+      - {host: r2, run: "sh /etc/lab/goes 10.7.4.10 10.7.23.3"}
+      - {host: r4, run: "sh /etc/lab/goes 10.7.1.10 10.7.34.3"}
+      - {host: r3, run: "sh /etc/lab/goes 10.7.1.10 10.7.23.2"}
+    revert:
+      - {host: r2, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+  times-differ:
+    description: r1 sends its hellos on the fast line every two seconds, and r2 every second, so the two are not neighbours there
+    apply:
+      - {host: r1, run: "sed -i '/eth1/s/hello 1/hello 2/' /etc/bird/ospf.conf && birdc configure"}
+      - {host: r1, run: "sh /etc/lab/goes 10.7.4.10 10.7.21.2"}
+      - {host: r2, run: "sh /etc/lab/goes 10.7.1.10 10.7.21.1"}
+    revert:
+      - {host: r1, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+  left-out:
+    description: the file of r1 names eth3 in the place of eth0, so nobody hears of the network of the pc
+    apply:
+      - {host: r1, run: "sed -i 's/eth0/eth3/' /etc/bird/ospf.conf && birdc configure"}
+      - {host: r2, run: "sh /etc/lab/goes 10.7.1.10 none"}
+      - {host: r3, run: "sh /etc/lab/goes 10.7.1.10 none"}
+      - {host: r4, run: "sh /etc/lab/goes 10.7.1.10 none"}
+    revert:
+      - {host: r1, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+  wrong-number:
+    description: r3 expects another AS number from r2
+    apply:
+      - {host: r3, run: "sed -i 's/65010/65100/' /etc/bird/r2.conf && birdc configure"}
+      - {host: r3, run: "sh /etc/lab/goes 10.7.1.10 10.7.34.4"}
+    revert:
+      - {host: r3, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+  r4-silent:
+    description: BIRD does not run on r4
+    apply:
+      - {host: r4, run: "pkill -x bird"}
+      - {host: r2, run: "sh /etc/lab/goes 10.7.4.10 none"}
+      - {host: r1, run: "sh /etc/lab/goes 10.7.4.10 none"}
+      - {host: r3, run: "sh /etc/lab/goes 10.7.4.10 none"}
+    revert:
+      - {host: r4, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+  says-nothing:
+    description: r2 has a wrong network in its filter, so it announces nothing to r3
+    apply:
+      - {host: r2, run: "sed -i 's/10.7.1.0/10.7.11.0/' /etc/bird/r3.conf && birdc configure"}
+      - {host: r3, run: "sh /etc/lab/goes 10.7.1.10 10.7.34.4"}
+    revert:
+      - {host: r2, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+  leak:
+    description: r2 passes on to r3 what it has heard from r4
+    apply:
+      - {host: r2, run: "sed -i '/net = 10.7.1.0/s/$/\\n  if net = 10.7.4.0\\/24 then accept;/' /etc/bird/r3.conf && birdc configure"}
+      - {host: r3, run: "sh /etc/lab/goes 10.7.4.10 10.7.23.2"}
+    revert:
+      - {host: r2, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+  open-door:
+    description: a rule on r2 takes every part of a network from r3, and r3 announces a half
+    apply:
+      - {host: r2, run: "sed -i 's/net = 10.7.4.0/net ~ 10.7.4.0/' /etc/bird/r3.conf && birdc configure"}
+      - {host: r2, run: "sh /etc/lab/goes 10.7.4.10 10.7.23.3"}
+    revert:
+      - {host: r2, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+  wrong-favourite:
+    description: r2 gives the expensive line the higher local preference
+    apply:
+      - {host: r2, run: "sed -i 's/pref 100/pref 300/' /etc/bird/r3.conf && birdc configure"}
+      - {host: r2, run: "sh /etc/lab/goes 10.7.4.10 10.7.23.3"}
+      - {host: r3, run: "sh /etc/lab/goes 10.7.1.10 10.7.23.2"}
+    revert:
+      - {host: r2, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+  low-cost:
+    description: r2 has a cost of 5 on the slow line
+    apply:
+      - {host: r2, run: "sed -i 's/cost 100/cost 5/' /etc/bird/ospf.conf && birdc configure"}
+      - {host: r2, run: "sh /etc/lab/goes 10.7.1.10 10.7.21.1"}
+    revert:
+      - {host: r2, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+  typed-route:
+    description: r2 has a typed route to the server over the expensive line
+    apply:
+      - {host: r2, run: "ip route add 10.7.4.0/24 via 10.7.23.3"}
+    revert:
+      - {host: r2, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+  one-sided:
+    description: r4 does not use BFD, and r2 does
+    apply:
+      - {host: r4, run: "sed -i 's/bfd on/bfd off/' /etc/bird/r2.conf && birdc configure"}
+      - {host: r2, run: "for i in $(seq 200); do birdc show bfd sessions | grep -q \" Up \" || { birdc show protocols r4 | grep -q Established && exit 0; }; sleep 0.2; done; exit 1"}
+      - {host: r2, run: "sh /etc/lab/goes 10.7.4.10 10.7.24.4"}
+      - {host: r4, run: "sh /etc/lab/goes 10.7.1.10 10.7.24.2"}
+    revert:
+      - {host: r4, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/settled 40"}
+
+checks:
+  # What the traffic does.
+  pc-reaches-server:
+    description: the pc gets a reply from the server
+    host: pc
+    run: |-
+      for i in 1 2 3; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.4.10 >/dev/null && exit 0; done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  pc-reaches-user:
+    description: the pc gets a reply from the user
+    host: pc
+    run: |-
+      for i in 1 2 3; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.3.10 >/dev/null && exit 0; done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  user-reaches-server:
+    description: the user gets a reply from the server
+    host: user
+    run: |-
+      for i in 1 2 3; do ping -c 1 -W $((2 * LAB_TIMEOUT_SCALE)) 10.7.4.10 >/dev/null && exit 0; done; exit 1
+    timeout: 60
+    expect: {status: 0}
+  pc-to-server:
+    description: the packets of the pc to the server take the way of the plan
+    host: pc
+    run: |-
+      for i in 1 2 3; do
+        t=$(echo $(traceroute -n -q 1 -w $LAB_TIMEOUT_SCALE -m 6 10.7.4.10 | awk 'NR > 1 {print $2}'))
+        case $t in *'*'*) ;; *) break ;; esac
+      done
+      echo $t
+    timeout: 90
+    expect: {stdout: "10.7.1.1 10.7.12.2 10.7.24.4 10.7.4.10"}
+  server-to-pc:
+    description: the packets of the server to the pc take the way of the plan
+    host: server
+    run: |-
+      for i in 1 2 3; do
+        t=$(echo $(traceroute -n -q 1 -w $LAB_TIMEOUT_SCALE -m 6 10.7.1.10 | awk 'NR > 1 {print $2}'))
+        case $t in *'*'*) ;; *) break ;; esac
+      done
+      echo $t
+    timeout: 90
+    expect: {stdout: "10.7.4.1 10.7.24.2 10.7.12.1 10.7.1.10"}
+  pc-to-user:
+    description: the packets of the pc to the user take the way of the plan
+    host: pc
+    run: |-
+      for i in 1 2 3; do
+        t=$(echo $(traceroute -n -q 1 -w $LAB_TIMEOUT_SCALE -m 6 10.7.3.10 | awk 'NR > 1 {print $2}'))
+        case $t in *'*'*) ;; *) break ;; esac
+      done
+      echo $t
+    timeout: 90
+    expect: {stdout: "10.7.1.1 10.7.12.2 10.7.24.4 10.7.34.3 10.7.3.10"}
+  user-to-pc:
+    description: the packets of the user to the pc take the way of the plan
+    host: user
+    run: |-
+      for i in 1 2 3; do
+        t=$(echo $(traceroute -n -q 1 -w $LAB_TIMEOUT_SCALE -m 6 10.7.1.10 | awk 'NR > 1 {print $2}'))
+        case $t in *'*'*) ;; *) break ;; esac
+      done
+      echo $t
+    timeout: 90
+    expect: {stdout: "10.7.3.1 10.7.23.2 10.7.12.1 10.7.1.10"}
+  user-to-server:
+    description: the packets of the user to the server stay with the providers
+    host: user
+    run: |-
+      for i in 1 2 3; do
+        t=$(echo $(traceroute -n -q 1 -w $LAB_TIMEOUT_SCALE -m 6 10.7.4.10 | awk 'NR > 1 {print $2}'))
+        case $t in *'*'*) ;; *) break ;; esac
+      done
+      echo $t
+    timeout: 90
+    expect: {stdout: "10.7.3.1 10.7.34.4 10.7.4.10"}
+  # The plan. HOST-plan is all of a host at once; the others are its layers, for the page to say which one it is.
+  pc-plan:
+    description: every layer of pc is that of the plan
+    host: pc
+    run: |-
+      sh /etc/lab/compare
+    timeout: 90
+    expect: {status: 0}
+  pc-link:
+    description: layer link of pc
+    host: pc
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 60
+    expect: {status: 0}
+  r1-plan:
+    description: every layer of r1 is that of the plan
+    host: r1
+    run: |-
+      sh /etc/lab/compare
+    timeout: 90
+    expect: {status: 0}
+  r1-link:
+    description: layer link of r1
+    host: r1
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 60
+    expect: {status: 0}
+  r1-neighbour:
+    description: layer neighbour of r1
+    host: r1
+    run: |-
+      sh /etc/lab/compare neighbour
+    timeout: 60
+    expect: {status: 0}
+  r1-chosen:
+    description: layer chosen of r1
+    host: r1
+    run: |-
+      sh /etc/lab/compare chosen
+    timeout: 60
+    expect: {status: 0}
+  r1-kernel:
+    description: layer kernel of r1
+    host: r1
+    run: |-
+      sh /etc/lab/compare kernel
+    timeout: 60
+    expect: {status: 0}
+  r1-ready:
+    description: layer ready of r1
+    host: r1
+    run: |-
+      sh /etc/lab/compare ready
+    timeout: 60
+    expect: {status: 0}
+  r2-plan:
+    description: every layer of r2 is that of the plan
+    host: r2
+    run: |-
+      sh /etc/lab/compare
+    timeout: 90
+    expect: {status: 0}
+  r2-link:
+    description: layer link of r2
+    host: r2
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 60
+    expect: {status: 0}
+  r2-neighbour:
+    description: layer neighbour of r2
+    host: r2
+    run: |-
+      sh /etc/lab/compare neighbour
+    timeout: 60
+    expect: {status: 0}
+  r2-session:
+    description: layer session of r2
+    host: r2
+    run: |-
+      sh /etc/lab/compare session
+    timeout: 60
+    expect: {status: 0}
+  r2-announced:
+    description: layer announced of r2
+    host: r2
+    run: |-
+      sh /etc/lab/compare announced
+    timeout: 60
+    expect: {status: 0}
+  r2-accepted:
+    description: layer accepted of r2
+    host: r2
+    run: |-
+      sh /etc/lab/compare accepted
+    timeout: 60
+    expect: {status: 0}
+  r2-chosen:
+    description: layer chosen of r2
+    host: r2
+    run: |-
+      sh /etc/lab/compare chosen
+    timeout: 60
+    expect: {status: 0}
+  r2-kernel:
+    description: layer kernel of r2
+    host: r2
+    run: |-
+      sh /etc/lab/compare kernel
+    timeout: 60
+    expect: {status: 0}
+  r2-ready:
+    description: layer ready of r2
+    host: r2
+    run: |-
+      sh /etc/lab/compare ready
+    timeout: 60
+    expect: {status: 0}
+  r3-plan:
+    description: every layer of r3 is that of the plan
+    host: r3
+    run: |-
+      sh /etc/lab/compare
+    timeout: 90
+    expect: {status: 0}
+  r3-link:
+    description: layer link of r3
+    host: r3
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 60
+    expect: {status: 0}
+  r3-session:
+    description: layer session of r3
+    host: r3
+    run: |-
+      sh /etc/lab/compare session
+    timeout: 60
+    expect: {status: 0}
+  r3-announced:
+    description: layer announced of r3
+    host: r3
+    run: |-
+      sh /etc/lab/compare announced
+    timeout: 60
+    expect: {status: 0}
+  r3-accepted:
+    description: layer accepted of r3
+    host: r3
+    run: |-
+      sh /etc/lab/compare accepted
+    timeout: 60
+    expect: {status: 0}
+  r3-chosen:
+    description: layer chosen of r3
+    host: r3
+    run: |-
+      sh /etc/lab/compare chosen
+    timeout: 60
+    expect: {status: 0}
+  r3-kernel:
+    description: layer kernel of r3
+    host: r3
+    run: |-
+      sh /etc/lab/compare kernel
+    timeout: 60
+    expect: {status: 0}
+  r3-ready:
+    description: layer ready of r3
+    host: r3
+    run: |-
+      sh /etc/lab/compare ready
+    timeout: 60
+    expect: {status: 0}
+  r4-plan:
+    description: every layer of r4 is that of the plan
+    host: r4
+    run: |-
+      sh /etc/lab/compare
+    timeout: 90
+    expect: {status: 0}
+  r4-link:
+    description: layer link of r4
+    host: r4
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 60
+    expect: {status: 0}
+  r4-session:
+    description: layer session of r4
+    host: r4
+    run: |-
+      sh /etc/lab/compare session
+    timeout: 60
+    expect: {status: 0}
+  r4-announced:
+    description: layer announced of r4
+    host: r4
+    run: |-
+      sh /etc/lab/compare announced
+    timeout: 60
+    expect: {status: 0}
+  r4-accepted:
+    description: layer accepted of r4
+    host: r4
+    run: |-
+      sh /etc/lab/compare accepted
+    timeout: 60
+    expect: {status: 0}
+  r4-chosen:
+    description: layer chosen of r4
+    host: r4
+    run: |-
+      sh /etc/lab/compare chosen
+    timeout: 60
+    expect: {status: 0}
+  r4-kernel:
+    description: layer kernel of r4
+    host: r4
+    run: |-
+      sh /etc/lab/compare kernel
+    timeout: 60
+    expect: {status: 0}
+  r4-ready:
+    description: layer ready of r4
+    host: r4
+    run: |-
+      sh /etc/lab/compare ready
+    timeout: 60
+    expect: {status: 0}
+  user-plan:
+    description: every layer of user is that of the plan
+    host: user
+    run: |-
+      sh /etc/lab/compare
+    timeout: 90
+    expect: {status: 0}
+  user-link:
+    description: layer link of user
+    host: user
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 60
+    expect: {status: 0}
+  server-plan:
+    description: every layer of server is that of the plan
+    host: server
+    run: |-
+      sh /etc/lab/compare
+    timeout: 90
+    expect: {status: 0}
+  server-link:
+    description: layer link of server
+    host: server
+    run: |-
+      sh /etc/lab/compare link
+    timeout: 60
+    expect: {status: 0}
+  # These only wait, each on its own router, so that nobody judges a network that has not settled.
+  r1-settled:
+    description: waits until r1 is as planned, or nothing moves any more
+    host: r1
+    run: |-
+      sh /etc/lab/settled
+    timeout: 40
+    expect: {status: 0}
+  r2-settled:
+    description: waits until r2 is as planned, or nothing moves any more
+    host: r2
+    run: |-
+      sh /etc/lab/settled
+    timeout: 40
+    expect: {status: 0}
+  r3-settled:
+    description: waits until r3 is as planned, or nothing moves any more
+    host: r3
+    run: |-
+      sh /etc/lab/settled
+    timeout: 40
+    expect: {status: 0}
+  r4-settled:
+    description: waits until r4 is as planned, or nothing moves any more
+    host: r4
+    run: |-
+      sh /etc/lab/settled
+    timeout: 40
+    expect: {status: 0}
+  # These only choose a hint.
+  r1-runs-bird:
+    description: BIRD runs on r1
+    host: r1
+    run: |-
+      birdc show status | grep -q "up and running"
+    timeout: 60
+    expect: {status: 0}
+  r1-files:
+    description: BIRD on r1 can read its files, and has read them after their last change
+    host: r1
+    run: |-
+      sh /etc/lab/read-files
+    timeout: 60
+    expect: {status: 0}
+  r2-runs-bird:
+    description: BIRD runs on r2
+    host: r2
+    run: |-
+      birdc show status | grep -q "up and running"
+    timeout: 60
+    expect: {status: 0}
+  r2-files:
+    description: BIRD on r2 can read its files, and has read them after their last change
+    host: r2
+    run: |-
+      sh /etc/lab/read-files
+    timeout: 60
+    expect: {status: 0}
+  r3-runs-bird:
+    description: BIRD runs on r3
+    host: r3
+    run: |-
+      birdc show status | grep -q "up and running"
+    timeout: 60
+    expect: {status: 0}
+  r3-files:
+    description: BIRD on r3 can read its files, and has read them after their last change
+    host: r3
+    run: |-
+      sh /etc/lab/read-files
+    timeout: 60
+    expect: {status: 0}
+  r4-runs-bird:
+    description: BIRD runs on r4
+    host: r4
+    run: |-
+      birdc show status | grep -q "up and running"
+    timeout: 60
+    expect: {status: 0}
+  r4-files:
+    description: BIRD on r4 can read its files, and has read them after their last change
+    host: r4
+    run: |-
+      sh /etc/lab/read-files
+    timeout: 60
+    expect: {status: 0}
+  fast-line-has-neighbours:
+    description: r1 and r2 are neighbours on the fast line, whatever their times are
+    host: r1
+    run: |-
+      birdc show ospf neighbors | grep -Eq '^2[.]2[.]2[.]2 .*Full.*[[:space:]]eth1[[:space:]]'
+    timeout: 60
+    expect: {status: 0}
+  r2-r3-session:
+    description: r2 and r3 have a session, with whatever numbers
+    host: r2
+    run: |-
+      birdc show protocols r3 | grep -q Established
+    timeout: 60
+    expect: {status: 0}
+  r2-tells-r3-its-own:
+    description: the filter about r3 on r2 lets the network of the firm out, whatever else it does
+    host: r2
+    run: |-
+      sh /etc/lab/filters export r3 | sh /etc/lab/fits +10.7.1.0/24
+    timeout: 60
+    expect: {status: 0}
+  r2-tells-r3-as-planned:
+    description: the filter about r3 on r2 lets the network of the firm out, and nothing else
+    host: r2
+    run: |-
+      sh /etc/lab/filters export r3 | sh /etc/lab/fits =10.7.1.0/24
+    timeout: 60
+    expect: {status: 0}
+  r2-numbers-are-equal:
+    description: both ways of r2 to the server have the same local preference
+    host: r2
+    run: |-
+      [ "$(birdc show route 10.7.4.0/24 all | awk '/BGP.local_pref:/ {print $2}' | uniq -d | wc -l)" = 1 ]
+    timeout: 60
+    expect: {status: 0}
+  r2-watches-r4:
+    description: BIRD on r2 has a session of BFD with r4, up or down
+    host: r2
+    run: |-
+      birdc show bfd sessions | grep -q '^10[.]7[.]24[.]4 '
+    timeout: 60
+    expect: {status: 0}
+  hold-time-is-shorter:
+    description: r2 and r4 would give each other up after less than nine seconds, by the clock of BGP
+    host: r2
+    run: |-
+      birdc show protocols all r4 | awk '/Hold timer:/ {split($3, t, "/"); if (t[2] < 9) f = 1} END {exit !f}'
+    timeout: 60
+    expect: {status: 0}

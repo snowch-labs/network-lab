@@ -9,7 +9,7 @@ network, which the learner sees with its whole plan, and breaks it with one of 1
 | Find the fault, with programs | `site/practice/find-the-fault-programs/`, id `practice-3` | `scenarios/practice-programs` | chapters 1 to 16 |
 
 The texts of a page are in its `index.html`, and those of its faults in its `practice-faults.mjs`: symptom, hints, wrong mends, and the answer. The steps file and the
-browser test read that file too, so all of them are about the same words. `site/practice.mjs` runs both pages.
+browser test read that file too, so all of them are about the same words. `site/practice.mjs` runs both pages, and those of the other parts, which have a document each.
 
 ## How a practice page works
 

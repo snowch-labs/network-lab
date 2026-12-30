@@ -6,7 +6,8 @@ link; its lessons are on the chapter page, which lists every lesson planned for
 the chapter. A lesson that is online is a link there; the others are plain rows,
 marked Planned. Any chapter without a page is plain text, marked Planned. A
 part's optional project is a link to its page in site/projects/, and its optional practice page one to
-site/practice/. Until it has a page it is a plain row: Optional project, or Optional practice, Planned. A part can have
+site/practice/. Until it has a page it is a plain row: Optional project, or Optional practice, Planned. In a part of chapters that is optional as a whole, such a
+row does not say Optional again. A part can have
 "projects" in place of chapters, and then has one row for each of them. Projects and practice pages count for themselves and not towards
 the course, so they are not in the course's data, and Continue never leads to one. Every part is in the same list, in the same form, so the page shows the
 whole course. The parts with "optional": true stand last, under Optional.
@@ -201,21 +202,22 @@ def planned_html(chapter):
             f'<span class="what">{escape(chapter["title"])}</span> <span class="state">Planned</span></span></li>')
 
 
-def extra_html(kind, extra, site=SITE, named=False):
+def extra_html(kind, extra, site=SITE, named=False, plain=False):
     """An optional project, or practice page, of a part: a link to its page, or a plain row, marked Planned. named: a part
-    of projects has a row with each one's own title. The others say what kind of page it is."""
+    of projects has a row with each one's own title. The others say what kind of page it is. plain: in a part that is optional as a whole, the
+    row does not say Optional again."""
     if not extra:
         return []
     folder, name = {'project': 'projects', 'practice': 'practice'}[kind], f'{kind.capitalize()}: {extra["title"][0].lower() + extra["title"][1:]}'
     page = site/folder/extra['folder']/'index.html'
     if not page.is_file():
-        return [f'<li><span class="home-planned"><span class="n"></span> <span class="what">{escape(extra["title"]) if named else "Optional " + kind}</span> '
+        return [f'<li><span class="home-planned"><span class="n"></span> <span class="what">{escape(extra["title"]) if named else kind.capitalize() if plain else "Optional " + kind}</span> '
                 '<span class="state">Planned</span></span></li>']
     text = page.read_text()
     require(ChapterPage(text).title == name, f'The heading of {page} is not "{name}", as in plan.json')
     require(f'data-lesson="{extra["id"]}"' in text, f'{page} does not have the id {extra["id"]} of plan.json')
     return [f'<li><a href="{folder}/{extra["folder"]}/" data-{kind}="{extra["id"]}"><span class="n"></span> '
-            f'<span class="what">{escape(extra["title"] if named else name)}</span> <span class="state" data-state>Optional</span></a></li>']
+            f'<span class="what">{escape(extra["title"] if named else name)}</span> <span class="state" data-state{" data-plain></span>" if plain else ">Optional</span>"}</a></li>']
 
 
 def part_html(number, part, live, opened):
@@ -225,7 +227,7 @@ def part_html(number, part, live, opened):
             f'<p class="home-small">{escape(part["summary"])}</p>', '<ol class="home-rows">',
             *(live_html(live[chapter['folder']]) if chapter['folder'] in live else planned_html(chapter) for chapter in part['chapters']),
             *(row for project in part['projects'] for row in extra_html('project', project, named=True)),
-            *extra_html('practice', part.get('practice')), *extra_html('project', part.get('project')), '</ol>', '</details>']
+            *(row for kind in ('practice', 'project') for row in extra_html(kind, part.get(kind), plain=part['optional'])), '</ol>', '</details>']
 
 
 def parts_html(plan, live):
