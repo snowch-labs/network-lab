@@ -686,7 +686,7 @@ Project (optional): **Keep a small data centre running.** **Online**, from [proj
 a new leaf, whose AS number the learner chooses · one network in both racks, with VXLAN and EVPN · a strong server and a weak one, with weights in one route, which only the manual shows · a spine taken out of use before a repair ·
 that spine comes back with old files, and the other one fails. No chapter relies on it.
 
-Practice (optional): **Find the fault, in a data centre.** Planned, as `site/practice/find-the-fault-data-centre`. The same idea, in a small fabric.
+Practice (optional): **Find the fault, in a data centre.** **Online**, from [practice/find-the-fault-data-centre.md](practice/find-the-fault-data-centre.md). The same idea, in a small fabric of a weather service: ten faults from chapters 27 to 29, and half of them stop nothing.
 
 ### 27. Spine and leaf
 
