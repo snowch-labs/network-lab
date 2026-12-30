@@ -232,13 +232,29 @@ jobs:
           test -z "$failed" || { echo "::error::Failed:$failed"; exit 1; }
       - name: Verify the tested bytes
         run: python3 -B build.py verify
+  # Shared's licence check (LC-27; platform/licence-check/README.md there) on the site that the check job built and
+  # uploaded, the bytes that "tested" verifies and the deploy publishes: every served file is in served-files.json
+  # with its licence and origin, every copyleft part has a source pinned in sources.json, every page links a notice
+  # and the reporting route, the manual set passes the shared manual-set check, CONFORMANCE.json validates, and this
+  # workflow calls the check as LC-27 asks. It runs only shared's code, at the pinned commit, with a read-only
+  # token. The check job's "shared commits are on shared's main" covers this pin too. "tested", and so the
+  # deploy, wait for it. It has no if: a job it needs may have none either.
+  licence:
+    needs: check
+    permissions:
+      contents: read
+    uses: snowch-labs/course-and-lab-shared/.github/workflows/course-licence-check.yml@0806a3f4668777bc4b1b03f15798f84dad270838
+    with:
+      artifact: site
+      site: web/network-lab
+      sources: sources.json
   # One result for all of them, and the tested bytes for the deploy.
   # A run whose site was tested before, or that changes nothing a browser test sees, has no browser job.
   tested:
-    needs: [check, browser, manuals, source, release]
+    needs: [check, browser, manuals, source, release, licence]
     if: >-
       !cancelled() && needs.check.result == 'success' && needs.manuals.result == 'success' && needs.source.result == 'success' &&
-      needs.release.result == 'success' &&
+      needs.release.result == 'success' && needs.licence.result == 'success' &&
       (needs.browser.result == 'success' || needs.browser.result == 'skipped' && needs.check.outputs.jobs == '[]')
     runs-on: ubuntu-24.04
     timeout-minutes: 10

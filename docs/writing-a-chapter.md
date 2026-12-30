@@ -32,7 +32,8 @@ something about the work itself, add it here in the same pull request.
 - **Follow the plan's rows.** Where the guest or the teaching shows that a row does not work, choose the nearest thing that teaches the same
   idea, and write it under "Decisions" in the document. Do not stop to ask.
 - **A new package** is one that Debian 12 has under a free licence that allows passing it on. Follow the shared licensing checklist, and keep
-  `packages.txt`, `NOTICE.txt` and the manual set (`manuals/pages.json`, built with `manual_set.py build`) in step. If the rights to something are not
+  `packages.txt`, `NOTICE.txt` and the manual set (`manuals/pages.json`, built with `manual_set.py build`) in step. A new machine or bundle also changes its
+  entries in `sources.json` and `served-files.json`, which must agree (README, "The course site"). If the rights to something are not
   clear, choose another program. Chapter 28 has the one exception: see "Programs for one chapter only" below.
 - **What is not decided here:** a change of the shared repository, of the shared scenario format or of the shared shell. Find a way
   inside this repository. If there is none, leave that part out, say so in the document, and open an issue.

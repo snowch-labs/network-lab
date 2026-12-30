@@ -26,6 +26,7 @@ CASES = [
     (['scenarios/not-used-yet/scenario.yaml', 'docs/writing-a-chapter.md', 'course.sha256'], {'networks'}),
     (['docs/writing-a-chapter.md', 'README.md', 'spike/v86/guest/build-min.sh'], set()),
     (['CONFORMANCE.json', 'tests/conformance_test.py'], set()),
+    (['served-files.json'], set()),
     (['tests/lesson-browser.cjs'], {'lesson', 'chapter1'}),
     # Shared, or not known: everything.
     *(([path, 'site/lessons/13-1/index.html'], set(ALL)) for path in (MACHINE, 'site/lab.mjs', 'site/programs.mjs', 'site/project.mjs', 'site/practice.mjs', 'site/nft-modules/nft-modules.tar.gz', 'site/file-field.mjs', 'site/c-tools/c-tools.tar.gz', 'site/network-lab.css', 'site/shell/course-parts.css', 'site/index.html',
@@ -41,6 +42,29 @@ workflow = (ROOT / '.github/workflows/pages.yml').read_text()
 pins = re.findall(r'uses: snowch-labs/course-and-lab-shared/\.github/workflows/course-source-release\.yml@(\S+)', workflow)
 if len(pins) != 1 or not re.fullmatch('[0-9a-f]{40}', pins[0]):
     fail.append(f'pages.yml: the reusable workflow must be pinned once by full commit, not {pins}')
+# Shared's licence check (LC-27) too, and its own reading of the workflows (callers.py of the pinned shared commit) passes:
+# it runs on every pull request and push to main, with no if, and the deploy waits for it.
+pins = re.findall(r'uses: snowch-labs/course-and-lab-shared/\.github/workflows/course-licence-check\.yml@(\S+)', workflow)
+if len(pins) != 1 or not re.fullmatch('[0-9a-f]{40}', pins[0]):
+    fail.append(f'pages.yml: the licence check must be called once, pinned by full commit, not {pins}')
+callers = ROOT / '.work/shared/platform/licence-check/callers.py'
+if callers.exists():
+    import subprocess
+    run = subprocess.run([sys.executable, '-I', '-B', str(callers), str(ROOT / '.github/workflows')], capture_output=True, text=True)
+    if run.returncode:
+        fail.append('callers.py of shared: ' + (run.stderr.strip() or run.stdout.strip()))
+else:
+    fail.append('.work/shared has no platform/licence-check/callers.py: check out the pinned shared commit')
+# An if that ${{ }} wraps only in part is a string to GitHub, so it is always true, and a deploy with one would not wait
+# (shared issue 156). No if in the workflows uses ${{ }}: an if is an expression without it. Read with callers.py's reader.
+if callers.exists():
+    sys.path.insert(0, str(callers.parent))
+    import callers as reader
+    for path in sorted((ROOT / '.github/workflows').glob('*.yml')):
+        for name, job in (reader.load(path.read_text()).get('jobs') or {}).items():
+            for where, item in [(name, job), *((f'{name}, a step', step) for step in job.get('steps') or [])]:
+                if '${{' in str(item.get('if', '')):
+                    fail.append(f'{path.name}: job {where} has an if with ${{{{ }}}}: write the expression without it')
 step = workflow.split("name: Check that the shared commits are on shared's main", 1)[-1].split('- name:', 1)[0]
 if 'course-and-lab-shared/\\.github/workflows/' not in step or 'compare/main...$rev' not in step:
     fail.append("pages.yml: the check that shared's commits are on its main does not cover the reusable workflow's pin")

@@ -167,6 +167,19 @@ with tempfile.TemporaryDirectory() as tmp:
     expect('changed bird source file', errors, 'bird-evpn/source/bird2_2.20.1.orig.tar.xz: exempt as a source file, but no source')
     later.append(('changed bird source file', ''))
 
+# served-files.json, which shared's licence check reads (LC-27), gives each binary of sources.json the same
+# SHA-256, and each part the same name, licence and sources (as release:NAME), so that the two never disagree.
+served = json.loads((ROOT / 'served-files.json').read_text())['files']
+for key, entry in inventory['served'].items():
+    listed = served.get(key, {})
+    if listed.get('sha256') != entry['sha256']:
+        fail.append(f'served-files.json: {key} has not the SHA-256 of sources.json')
+    want = [(p['name'], p['licence'], ['release:' + s for s in p.get('source', [])]) for p in entry['parts']]
+    got = [(p.get('name'), p.get('licence'), [s for s in p.get('source', []) if s.startswith('release:')])
+           for p in listed.get('parts', [])]
+    if got != want:
+        fail.append(f'served-files.json: the parts of {key} are not those of sources.json')
+
 print('\n'.join(fail) or f'ok: {len(cases) + len(later) + len(pending)} ways of breaking it, each caught; '
       f'{len(listing_cases)} release listings and 4 fetch comparisons as expected')
 sys.exit(1 if fail else 0)
