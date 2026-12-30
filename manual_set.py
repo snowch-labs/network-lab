@@ -19,8 +19,10 @@ from the guest's package version. `verify` and `build` also convert every page a
 inside the build's container, with the pinned converters (check.py --reconvert).
 
 Debian's archive lists only the newest version of a package in each suite, so a pinned
-version can go from it after a security update or a point release. When apt then finds no
-pinned version, `verify` and `build` end by naming the line of packages.lock that it is.
+version can go from it after a security update or a point release. Shared's stage.sh then
+fetches the pinned file from Debian's pool or snapshot.debian.org (fetch_pinned.py), and keeps
+it only with the pinned SHA-256. When neither has it, `verify` and `build` end by naming the
+line of packages.lock that it is.
 
 It follows C Foundry's manual_set.py.
 """
@@ -44,9 +46,19 @@ NOT_FOUND = (re.compile(r"E: Version '(?P<version>[^']+)' for '(?P<package>[^']+
              re.compile(r"E: Can not find version '(?P<version>[^']+)' of package '(?P<package>[^']+)'"))
 
 
+def fetched(output, package, version):
+    """Whether fetch_pinned.py found the pinned file by URL after apt did not (a .deb, or a .dsc,
+    which it writes last)."""
+    name = re.escape(f"{package}_{version.split(':', 1)[-1]}")
+    done = re.compile(rf"fetch_pinned\.py: {name}(_[^_ ]+\.deb|\.dsc): the pinned bytes")
+    return any(done.search(line) for line in output)
+
+
 def missing_pins(output, lock):
-    """The lines of packages.lock (its text) whose version apt did not find, in its output."""
+    """The lines of packages.lock (its text) whose version apt did not find, in its output, and
+    that were not fetched by URL either."""
     found = {(m['package'], m['version']) for line in output for pattern in NOT_FOUND if (m := pattern.search(line))}
+    found = {pin for pin in found if not fetched(output, *pin)}
     return [line for line in lock.splitlines()
             if len(f := line.split()) >= 3 and f[0] in ('bin', 'src', 'tool') and (f[1], f[2]) in found]
 
@@ -54,7 +66,8 @@ def missing_pins(output, lock):
 def explain(lines):
     names = ', '.join(f"{line.split()[1]} {line.split()[2]}" for line in lines)
     return '\n'.join([
-        f'manual_set.py: Debian\'s archive no longer lists {names}, pinned by manuals/packages.lock:',
+        f'manual_set.py: Debian\'s archive no longer lists {names}, pinned by manuals/packages.lock,',
+        'and no copy with the pinned SHA-256 was found in its pool or on snapshot.debian.org:',
         *(f'  {line}' for line in lines),
         'Debian lists only the newest version of a package in each suite. To pin the version it has now, run',
         '`UPDATE_LOCK=1 python3 -B manual_set.py build`, review packages.lock and the pages that change, then',

@@ -20,7 +20,15 @@ for output, want in (
         (["E: Version '1.14.6-1+b1' for 'mandoc' was not found\n"], ['tool mandoc 1.14.6-1+b1 7b88']),
         # Another failure, or another version of a pinned package: no line.
         (["build.sh --verify: pages differs from the committed set\n"], []),
-        (["E: Version '7.1.0+6.1.196-1' for 'bpftool' was not found\n"], [])):
+        (["E: Version '7.1.0+6.1.196-1' for 'bpftool' was not found\n"], []),
+        # Found by URL (shared's fetch_pinned.py), and the build failed later: not a missing pin.
+        (["E: Version '7.1.0+6.1.195-1' for 'bpftool' was not found\n",
+          "fetch_pinned.py: bpftool_7.1.0+6.1.195-1_i386.deb: the pinned bytes\n", "check.py: an error\n"], []),
+        (["E: Can not find version '6.1.195-1' of package 'linux'\n",
+          "fetch_pinned.py: linux_6.1.195-1.dsc: the pinned bytes\n"], []),
+        # Not found by URL either.
+        (["E: Version '7.1.0+6.1.195-1' for 'bpftool' was not found\n",
+          "fetch_pinned.py: no place has the pinned bpftool 7.1.0+6.1.195-1 (8ad9): ...\n"], ['bin bpftool 7.1.0+6.1.195-1 8ad9'])):
     if (got := manual_set.missing_pins(output, LOCK)) != want:
         fail.append(f'{output}: {got}, not {want}')
 message = manual_set.explain(['bin bpftool 7.1.0+6.1.195-1 8ad9'])

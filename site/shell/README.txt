@@ -2,7 +2,7 @@ App shell files
 
 The other files in this folder are copied unchanged from the shared
 project, snowch-labs/course-and-lab-shared, folder platform/shell/src,
-at revision 996e712b73c241637852f40f68d1d3db57d7cf17
+at revision 8fe7ae3a5de5fe221379eaf883f0e06ba544c554
 (@lab-platform/shell 0.1.0). shell.sha256 in the course repository pins
 each copy, and build.py checks it against that revision.
 
