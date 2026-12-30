@@ -1091,7 +1091,7 @@
     },
     "LC-1": {
       "verdict": "partly",
-      "evidence": "The parts are recorded across several files: site/lessons/machine/NOTICE.txt and files.sha256 (v86 0.5.530, SeaBIOS rel-1.16.2, the guest), spike/v86/guest/packages.txt (every Debian package with source version), the bundles' NOTICE.txt files, manuals/packages.lock and checksums.json, shell.sha256 and course.sha256. There is no single inventory with origin, revision, digest and licence for every input, the SeaBIOS files have no pinned source revision, and the kernel's source package is recorded as linux-signed-i386 instead of linux (LCR-2).",
+      "evidence": "The parts are recorded across several files: site/lessons/machine/NOTICE.txt and files.sha256 (v86 0.5.530 from commit 02983caf, SeaBIOS rel-1.16.2 with v86's configuration at b8a39b11, the guest), spike/v86/guest/packages.txt (every Debian package with its source version; the kernel as linux 6.1.195-1), the bundles' NOTICE.txt files, manuals/packages.lock and checksums.json, shell.sha256 and course.sha256. There is no single inventory with origin, revision, digest and licence for every input.",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LC-2": {
@@ -1200,7 +1200,7 @@
     },
     "LCR-2": {
       "verdict": "does-not-meet",
-      "evidence": "The site serves GPL and LGPL binaries without their source: the guest in lab.bin.gz (Linux 6.1 under GPL-2.0, BusyBox, bash, iproute2 and others), keepalived built by the course, the c-tools and nft-modules bundles, and seabios.bin and vgabios.bin (LGPL-3.0). For source, the notices point to snapshot.debian.org and sources.debian.org (site/lessons/machine/NOTICE.txt; site/c-tools/NOTICE.txt), and for the BIOS files to seabios.org and the v86 repository's master branch, which is not pinned. Two pointers mislead: the kernel's and the nft modules' notices name the source package linux-signed-i386 6.1.195+1 (spike/v86/guest/packages.txt:109; site/nft-modules/NOTICE.txt:9). Debian's linux-signed-i386_6.1.195+1.tar.xz (SHA-256 a1d8fe4b..., fetched from deb.debian.org on 2026-12-30) holds 50 packaging and signing files and no kernel source; the kernel's source is linux 6.1.195-1, which its .dsc names in Build-Depends. bpf-tools counts too: bpftool is offered under GPL-2.0 or BSD-2-Clause, but the binary also has the kernel's BPF disassembler built in (its strings match kernel/bpf/disasm.c, under the GPL-2 'Files: *' stanza of its copyright file). Shared's policy asks for complete corresponding source with each binary and never a binary-only interval. Only site/bird-evpn/ ships its source. Whether this is enough is a legal question for the owner; this is an automated review, not a legal opinion.",
+      "evidence": "The site serves GPL and LGPL binaries without their source: the guest in lab.bin.gz (Linux 6.1 under GPL-2.0, BusyBox, bash, iproute2 and others), keepalived built by the course, the c-tools, bpf-tools and nft-modules bundles, and seabios.bin and vgabios.bin (LGPL-3.0). The notices name each exact source: Debian source packages and versions (spike/v86/guest/packages.txt; site/c-tools/NOTICE.txt), the kernel as Debian's source package linux 6.1.195-1 (packages.txt and site/nft-modules/NOTICE.txt; until the correction of 2026-12-30 they named linux-signed-i386 6.1.195+1, which holds only signing and packaging files), and the BIOS files as SeaBIOS rel-1.16.2 (commit ea1b7a07) built with the configuration and script at v86 commit b8a39b11 (site/lessons/machine/NOTICE.txt). But for source they point to snapshot.debian.org, sources.debian.org and GitHub, not to source that the course serves. bpf-tools counts too: bpftool is offered under GPL-2.0 or BSD-2-Clause, but the binary also has the kernel's BPF disassembler built in (its strings match kernel/bpf/disasm.c, under the GPL-2 'Files: *' stanza of its copyright file). Shared's policy asks for complete corresponding source with each binary and never a binary-only interval. Only site/bird-evpn/ ships its source. Whether this is enough is a legal question for the owner; this is an automated review, not a legal opinion.",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LCR-3": {
@@ -1215,7 +1215,7 @@
     },
     "LCR-5": {
       "verdict": "partly",
-      "evidence": "Notices, licence texts and copyright files are in the served files beside each binary, and the source block opens without the guest. Binaries are matched to Debian versions (packages.txt), not to sources that the course serves, except BIRD 2.20.1 (site/bird-evpn/source/). The kernel's and the nft modules' notices name linux-signed-i386, which does not hold the kernel's source (LCR-2), and the BIOS files' source link is not pinned.",
+      "evidence": "Notices, licence texts and copyright files are in the served files beside each binary, and the source block opens without the guest. Binaries are matched to exact Debian source versions (packages.txt; the kernel to linux 6.1.195-1 since 2026-12-30), and the BIOS files to SeaBIOS rel-1.16.2 and v86 commit b8a39b11, but not to sources that the course serves, except BIRD 2.20.1 (site/bird-evpn/source/).",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LCR-6": {

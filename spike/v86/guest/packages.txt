@@ -8,6 +8,8 @@
 # Built at 20261229T093142Z. To repeat the build, run it with
 # DEBIAN_SNAPSHOT set to a snapshot.debian.org time that has all the archive dates above, such as the
 # build time. Each source package is at https://snapshot.debian.org/package/SOURCE/VERSION/
+# The kernel's image is from Debian's linux-signed-i386, which holds only its signatures and packaging. Its source
+# is the package linux that the image names in Built-Using, so its line names that.
 # keepalived is not Debian's binary: build-min.sh built it from Debian's source of this version, with
 #   --disable-lvs --disable-systemd --disable-iptables --disable-nftables --disable-track-process
 #   --disable-checksum-compat --disable-vrrp-auth --disable-routes --disable-linkbeat --disable-dynamic-linking
@@ -106,7 +108,7 @@ libwrap0 7.6.q-32 tcp-wrappers 7.6.q-32
 libxml2 2.9.14+dfsg-1.3~deb12u6 libxml2 2.9.14+dfsg-1.3~deb12u6
 libxtables12 1.8.9-2 iptables 1.8.9-2
 libzstd1 1.5.4+dfsg2-5+deb12u1 libzstd 1.5.4+dfsg2-5+deb12u1
-linux-image-6.1.0-59-686 6.1.195-1 linux-signed-i386 6.1.195+1
+linux-image-6.1.0-59-686 6.1.195-1 linux 6.1.195-1
 mount 2.38.1-5+deb12u4 util-linux 2.38.1-5+deb12u4
 netcat-openbsd 1.219-1 netcat-openbsd 1.219-1
 nftables 1.0.6-2+deb12u2 nftables 1.0.6-2+deb12u2

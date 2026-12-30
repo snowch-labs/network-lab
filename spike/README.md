@@ -86,7 +86,8 @@ Needs Docker with 32-bit (linux/386) images, and HTTPS access to deb.debian.org.
 ```sh
 cd v86
 ./run386.sh -v $PWD/guest:/src debian:bookworm sh /src/build-min.sh   # writes out/bzImage, out/initrd-min.img, out/packages.txt
-# fetch v86 itself (BSD-2-Clause): npm pack v86, plus bios/seabios.bin and bios/vgabios.bin from github.com/copy/v86
+# fetch v86 itself (BSD-2-Clause): npm pack v86@0.5.530, plus bios/seabios.bin and bios/vgabios.bin (LGPL-3.0) from
+# github.com/copy/v86 at 02983caf881d0f6b45552d112bf71487185ec33f; site/lessons/machine/NOTICE.txt names their sources
 # then put libv86.js, v86.wasm, the BIOS files, bzImage and initrd-min.img in web/ and run:
 node bench/server.mjs web 8086 &
 node bench/drive.mjs 128 min
