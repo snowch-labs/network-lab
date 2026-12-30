@@ -87,6 +87,10 @@ a switch: give each host an address, make every pair reach each other, and find 
 second switch with a spare cable, and find a stranger who has the server's address. The owner approved the last two steps on
 2026-12-28: chapters 1 to 4 teach most of the first three one at a time.
 
+Practice (optional): **Find the fault, in one network.** **Online**, from [practice/find-the-fault-one-network.md](practice/find-the-fault-one-network.md). The learner's first
+practice page: a farm with five hosts and two switches, broken by one of 12 faults, each from a lesson of chapters 1 to 4. The order of checking has four points: link, address, hardware address,
+switch. It explains the way of working more fully than the page of Part 2.
+
 ### 1. Your first network
 
 New commands: `ip addr`, `ping`, `ip link`. **Online**, from [chapters/first-network.md](chapters/first-network.md).
@@ -435,14 +439,15 @@ Tried in the guest: with `netem loss`, CUBIC and BBR differ clearly in some runs
 ### 16. HTTP and TLS
 
 New commands: `curl`, `curl -v` and `curl -H LINE` (16.1), `tcpdump -A`, the filter word `greater`, `nginx -s reload`, and in hints `nginx -t` and `nginx` (16.2), `curl -k`, `openssl s_client -connect NAME:443`, `openssl x509 -noout -subject -issuer -in FILE` and `ls` (16.3), `openssl req -new`, `openssl x509 -req`, `openssl x509 -dates` and `date`
-(16.4), a line with `noproxy` in `/root/.curlrc`, and `echo LINE >> FILE` (16.6), `curl -L` (16.7), `openssl ecparam -genkey`, `openssl req -x509` and `cp` (task). New words: HTTP, request, response, header line, status (16.1), layer, OSI model, layer 2 and layer 3 switch (16.2), certificate, TLS, HTTPS, key, certificate authority, chain,
-self-signed (16.3), proxy, reverse proxy, layer 7 load balancer (16.5), forward proxy (16.6), redirect (16.7). The option `-checkend` is the answer of the task's manual question. **Online**, from [chapters/http-tls.md](chapters/http-tls.md).
+(16.4), a line with `noproxy` in `/root/.curlrc`, and `echo LINE >> FILE` (16.6), `curl -L` (16.7), `lab-ws` (16.8, 16.9), `openssl ecparam -genkey`, `openssl req -x509` and `cp` (task). New words: HTTP, request, response, header line, status (16.1), layer, OSI model, layer 2 and layer 3 switch (16.2), certificate, TLS, HTTPS, key, certificate authority, chain,
+self-signed (16.3), proxy, reverse proxy, layer 7 load balancer (16.5), forward proxy (16.6), redirect (16.7), WebSocket, protocol (16.8), tunnel (16.9). The option `-checkend` is the answer of the task's manual question. **Online**, from [chapters/http-tls.md](chapters/http-tls.md).
 
-Relies on: the envelope and tcpdump (2.2), `ip neigh` (2.3), the default gateway (5.2), `cat`, `sed -i` and `pkill` (8.2), a name server and `echo LINE > FILE` (8.3), address translation (9.1), a port forward (9.3), ports and `ss -ltn` (12.1, 12.2), filter words (12.4), and a TCP connection (13.1). Nothing of chapters 14 and 15.
+Relies on: the envelope and tcpdump (2.2), `ip neigh` (2.3), the default gateway (5.2), `cat`, `sed -i` and `pkill` (8.2), a name server and `echo LINE > FILE` (8.3), address translation (9.1), a port forward (9.3), ports and `ss -ltn` (12.1, 12.2), filter words (12.4), a TCP connection (13.1), and keepalive (13.5). Nothing of chapters 14 and 15.
 
 Tried in the guest: nginx is the web server, the server for HTTPS, the redirect and the reverse proxy; tinyproxy is the forward proxy, because nginx takes no `CONNECT`. Each takes about 1 MB. nginx tries the next server by itself, so the labs set `proxy_next_upstream off` and `max_fails=0`. An RSA key takes 24 seconds, so every key is an elliptic-curve
 one (0.3 to 0.6 seconds). `lab-cert` in the guest makes the keys and certificates when a network is built, so no key stands in the repository. The guest's clock goes on from the time when the machine was saved, so these certificates are good on any day, and one that ended on 1 April 2025 has always expired. curl reads `/root/.curlrc`
 at each command. The table of 16.7, "Where you meet this again", is in the chapter's document, with what was checked for each service.
+nginx cannot be a WebSocket server, and curl 7.88 can only make the first request. So 16.8 and 16.9 bring a small client and server of the course's own, `lab-ws` and `lab-live` (12 KB, `site/ws-tools/`, built from `spike/v86/guest/ws/` by `build-ws-tools.sh`), which only their pages load.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
@@ -453,6 +458,8 @@ at each command. The table of 16.7, "Where you meet this again", is in the chapt
 | 16.5 A proxy in front of the server | A reverse proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Every second request fails with 502: find the server behind the proxy that does not listen |
 | 16.6 A proxy on the client's side | A forward proxy makes the requests for a client that has no way out. Only programs that know about it can use it, so ping still fails | The client sends requests for its own network's server to the proxy too: name the exception |
 | 16.7 The visitor is sent on | A port forward changes the address on the packets, and not the one inside the message | A redirect names an address that works only inside: give out the router's outside address and the forwarded port |
+| 16.8 A connection that stays open | A WebSocket begins as one web request, and after status 101 both sides can speak at any time | Behind a reverse proxy the page loads, and the live messages never start: turn on the lines that pass on the request to switch |
+| 16.9 The live page goes quiet | A proxy on the way ends a connection that is silent for too long. In a tunnel it sees only that bytes move. Through a forward proxy that opens tunnels to port 443 only, *wss://* works as pages do, and *ws://* does not | Two proxies end the silent connection, and one belongs to somebody else: a longer limit does not help, and a ping does |
 | Task | Serve a page over HTTPS with your own certificate authority: its key, its certificate, a request, a signature, and the list of the pc. Then find in the manual the option that tells whether a certificate ends soon | |
 
 ---
@@ -464,6 +471,8 @@ them, a policy for each, and a failure to survive, in five steps on one network:
 inside one of them, what three owners want as local preferences and filters, a false route to one's own network, and a radio link that falls silent. New here, and
 explained on the page: a BGP session inside a network. The command `ip rule` is the answer that is only in the manual. It has five routers and not the six of the spike's ring,
 because one network with several routers is enough.
+
+Practice (optional): **Find the fault, with routing.** **Online**, from [practice/find-the-fault-routing.md](practice/find-the-fault-routing.md). A firm with two routers between two providers, broken by one of 12 faults, with what chapters 17 to 21 taught. Ten of them stop nothing: the packets take a way that nobody wanted, or a line would fail for too long.
 
 ### 17. OSPF inside one network
 
@@ -573,6 +582,9 @@ bridge, with NAT to the outside and one published port: what a container runtime
 the way out · a port for visitors, and for the host itself · the containers come back with each other's address.
 It explains `ip daddr`, `mkdir`, `$1` in a file, and `httpd -h FOLDER`. No chapter relies on it.
 
+Practice (optional): **Find the fault, inside Linux.** **Online**, from [practice/find-the-fault-inside-linux.md](practice/find-the-fault-inside-linux.md). The same idea, with 12 faults from chapters 22 to 25: two containers on a host, two VLANs over two trunks,
+a WireGuard tunnel, and a limit at each end of a thin line. It explains `httpd -h FOLDER`. No chapter relies on it.
+
 ### 22. Namespaces, veth and bridges
 
 New commands: `ip netns`, `ip netns add NAME`, `ip netns exec NAME COMMAND` and `ip netns del NAME` (22.1), `ip link add NAME type veth peer name NAME`, `ip link set INTERFACE netns NAME` and `ip link del INTERFACE` (22.2), `ip link add NAME type bridge` and `ip addr add` on a bridge (22.3), `ip -n NAME`,
@@ -673,6 +685,12 @@ Tried in the guest: tcc compiles a small program in about a second, and gcc is t
 
 Tried in the guest: EVPN with BIRD 2.20.1, for chapter 28. FRR needs 15 to 16 MB for each router, and does not fit.
 
+Project (optional): **Keep a small data centre running.** **Online**, from [projects/small-data-centre.md](projects/small-data-centre.md). It uses what chapters 27 to 29 taught, in five steps on one network of a web shop:
+a new leaf, whose AS number the learner chooses · one network in both racks, with VXLAN and EVPN · a strong server and a weak one, with weights in one route, which only the manual shows · a spine taken out of use before a repair ·
+that spine comes back with old files, and the other one fails. No chapter relies on it.
+
+Practice (optional): **Find the fault, in a data centre.** **Online**, from [practice/find-the-fault-data-centre.md](practice/find-the-fault-data-centre.md). The same idea, in a small fabric of a weather service: ten faults from chapters 27 to 29, and half of them stop nothing.
+
 ### 27. Spine and leaf
 
 New commands: none. New words: rack, leaf, spine and fabric (27.1), equal-cost multipath or ECMP (27.2). New in the output: `nexthop` and `weight 1` in `ip route` (27.2). In the files for BIRD: `merge paths on` and `off`, in `/etc/bird/ways.conf` (27.2).
@@ -738,8 +756,14 @@ desktop. That was tried on 2026-12-29, and is not so. The guest's kernel runs BP
 `sock_ops`. It has no BTF of its own, and Debian's other 32-bit kernel has none either. So `bpftrace` (which has no 32-bit package anyway) and programs that ask for the kernel's own types
 stay out, and none of the lessons needs them. Not tried on a real phone yet (issue #64).
 
-Nothing in the guest makes BPF code. The programs are this course's own (`spike/v86/guest/bpf/`), compiled beforehand with clang. They and `bpftool` are one file of
-0.3 MB, which only these chapters' pages load and put into the running machine (`site/bpf-tools/`, built by `spike/v86/guest/build-bpf-tools.sh`).
+Nothing in the machine of the lessons makes BPF code. The programs are this course's own (`spike/v86/guest/bpf/`), compiled beforehand with clang. They and `bpftool` are one file of
+0.3 MB, which only the pages of this part load and put into the running machine (`site/bpf-tools/`, built by `spike/v86/guest/build-bpf-tools.sh`).
+
+Project (optional): **Count unwanted traffic, then drop it.** **Online**, from [projects/count-and-drop.md](projects/count-and-drop.md). A server gets packets that nobody asked for, from behind the same router as its
+visitors. The learner completes three short programs in C: one counts packets by port, one drops one port with XDP, and one asks a map. The last step is a word of `man bpftool-map`. Its page alone brings `bpf-cc` (`site/bpf-cc/`), a small compiler of the course that
+makes BPF code in the guest.
+
+Practice (optional): **Find the fault, with eBPF.** **Online**, from [practice/find-the-fault-ebpf.md](practice/find-the-fault-ebpf.md). The gate of a small museum counts what comes in and drops what a robot sends, with the programs of chapters 30 and 31. One of 7 faults breaks it, in one of these programs or in something older, and the learner finds out where a packet was seen last. The learner writes no C.
 
 ### 30. Watching the network with eBPF
 
@@ -810,8 +834,8 @@ Settled when they were written:
   step 2 the router keeps an ARP entry for an hour or more, so that waiting does not mend the network, and the page explains `arping`. `merge paths on` is the learner's to
   remember from 27.2, and only a hint names the lesson. "Compare" is a choice that the page checks: with ARP all the visitors get nothing until another server takes over, and with BGP only those of the server
   that stopped. The last step is `net.ipv4.fib_multipath_hash_policy`, from the manual page `ip-sysctl`.
-- **The home page:** settled on 2026-12-29. `plan.json` has this part with `projects` in place of `chapters`, and the two practice pages, so
-  the home page shows them, planned or online.
+- **The home page:** settled on 2026-12-29. `plan.json` has this part with `projects` in place of `chapters`, and every practice page, so
+  the home page shows them, planned or online. In Parts 6 and 7, which are optional as a whole, the rows of the project and of the practice page do not say Optional again.
 
 ---
 
@@ -835,6 +859,7 @@ eBPF part does without them. The shared runtime does not serve this guest; the c
 2. **Host tabs above the terminal.** Approved on 2026-12-27.
 3. **Part projects and chapter tasks.** Planned here for every part, as in C Foundry. A final part has four larger
    projects, "Rebuild real systems", and Parts 2 and 3 have an optional practice page, "Find the fault" (both added on
-   2026-12-28). `plan.json` has rows for both since 2026-12-29. "Write it yourself" pages are
+   2026-12-28). `plan.json` has rows for both since 2026-12-29. On that day the owner asked for the rest: each of Parts 1 to 7 has one practice
+   page and one project, and Part 8 has projects only. "Write it yourself" pages are
    left out: this is a course about systems and tools, not about writing programs.
 4. **The course name.** "Network Lab" is a working title.

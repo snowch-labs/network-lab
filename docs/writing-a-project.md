@@ -1,7 +1,7 @@
-# How to write a project and put it online
+# How to write a project or a practice page and put it online
 
-For the projects at the end of Parts 2 to 5, and the four of the part "Rebuild real systems". The two practice pages, "Find the
-fault", use the parts below that name them. Read [writing-a-chapter.md](writing-a-chapter.md) first: its rules for the text, the scenarios,
+For the projects at the end of Parts 1 to 7, the four of the part "Rebuild real systems", and the practice pages, "Find the fault", at the end of Parts 1
+to 7. A practice page has a section of its own below, and everything after it holds for both. Read [writing-a-chapter.md](writing-a-chapter.md) first: its rules for the text, the scenarios,
 the guest and the reviews hold here too. The model is the project of Part 1: [projects/small-office.md](projects/small-office.md),
 `scenarios/small-office/`, `site/projects/small-office/` and `tests/small-office-browser.cjs`.
 
@@ -22,8 +22,9 @@ The heading is `Project: ` and the title with a small first letter, and `data-le
 line is `Part 2: Between networks` or, for the last part, `Part 8: Rebuild real systems`. The last step has its answer in the manual only, unless the plan
 names another step.
 
-Ports of the browser tests: find-the-fault 8192, find-the-fault-programs 8193, branch-offices 8194, slow-download 8203, three-networks 8196,
-container-network 8197, home-router 8208, many-programs 8209, two-machines 8201, three-servers 8202.
+Ports of the browser tests: find-the-fault 8192, find-the-fault-programs 8193, branch-offices 8194, three-networks 8196, container-network 8197,
+two-machines 8201, three-servers 8202, slow-download 8203, home-router 8208, many-programs 8209, find-the-fault-one-network 8210, find-the-fault-routing 8211,
+find-the-fault-inside-linux 8212, find-the-fault-data-centre 8213, find-the-fault-ebpf 8214, small-data-centre 8215, count-and-drop 8216. The next free one is 8217.
 
 ## The steps
 
@@ -84,13 +85,73 @@ For a word, the form is that of a chapter task: `<form class="term-form">` with 
 
 A project that only asks for commands is a list to type. Let the learner decide something in each step: which size, which host, which way.
 
+**Fields for files.** `mountProject({..., files: mountFiles})`, with `mountFiles` from `site/file-field.mjs`. A field is a `lesson-code` box with `data-file` and `data-host`, as in lesson 26.1, inside
+`step-body` of the step that it belongs to. It is out of sight until the learner has come to the step, and can only be read when they have left it. Each step has files of its own, and the scenario
+has all of them from the start, or gets the file of step N in `begin-N`, with exactly the text that the page has. `ls` and `cat` show a file that is there too early, so one that gives an answer away comes with its step. The host needs their folder in `private_dirs`.
+
 **More programs, or a kernel module.** `machine: {...machine, tools: programs('nft-modules', 'two parts of nftables')}`, with `programs` from `site/programs.mjs`, and
-`export const tools = "nft-modules";` in the steps file. A module needs no new machine: `site/nft-modules/` has two, and its build script is the model for others. A service of the
+`export const tools = "nft-modules";` in the steps file, or a list such as `["bpf-tools", "nft-modules"]`. A module needs no new machine: `site/nft-modules/` has two, and its build script is the model for others. A service of the
 scenario loads them:
 
 ```sh
 modprobe nf_tables; for m in nft_numgen nft_hash; do [ -e /sys/module/$m ] || insmod /lib/modules/nft/$m.ko || exit 1; done
 ```
+
+## A practice page
+
+One network that the learner sees with its whole plan, broken by one of several faults. The page says only what does not work. The model is
+`site/practice/find-the-fault/`, and [practice/find-the-fault.md](practice/find-the-fault.md) says how the page works and why.
+
+| File | What it is |
+|---|---|
+| `docs/practice/FOLDER.md` | The network, its plan, the hints of the layers, every fault with its mends and refused mends, decisions, and "What I verified" |
+| `scenarios/NAME/scenario.yaml` | The network without a fault, one fault for each fault of the page, and `as-planned`. Its name begins with `practice-` |
+| `spike/v86/bench/FOLDER-steps.mjs` | `sectionsOf(data, usually, cases)` of `practice.mjs` makes it from the page's data. Copy `find-the-fault-steps.mjs` |
+| `site/practice/FOLDER/index.html` | The page: copy the one of `find-the-fault`. The texts, the picture, the plan, the order of checking, the Manuals list and the number of faults are the page's own |
+| `site/practice/FOLDER/page.mjs` | Copy it as it is |
+| `site/practice/FOLDER/practice-faults.mjs` | All data: the comments at the top of the one in `find-the-fault` and of `site/practice.mjs` say what each part means |
+| `tests/FOLDER-browser.cjs` | One call of `testPractice` in `tests/practice.cjs`, with the port, some wrong mends, `walk`, and `slower: 2` when the network needs long to settle |
+
+**The faults.** From 7 to 14, and each is one that a lesson of the course up to this part taught: `lesson` names it, with its title. Several faults share one sentence of `say`, which
+names no layer, no program and no host that is to blame. A fault is in one place, stays until it is mended there, and can be found with commands that the learner knows, one at a time. What depends
+on chance, or on the speed of the computer, is no fault.
+
+**The layers** are the page's own: any keys and names, in the order in which the learner checks. Each has a box to tick on the page, `data-note="KEY"`. A key is one word in small letters. `plan` of a layer
+has the checks that say that the network is as planned, and `hints` those that only choose a hint. Every host that a fault, or a likely wrong mend, can change needs a check in some `plan`:
+otherwise Check says that nothing else is broken, and that is false.
+
+**One check for a host.** The checks in `plan` that are named `HOST-LAYER`, such as `r1-link` and `r1-route`, are run as one check, `HOST-plan`, and one by one only when that fails. So the scenario has `HOST-plan`
+for every host that has one of them, and it fails when any of them does. `hostLayers: ['link', 'address']` does this for some layers only, and `hostLayers: []` for none.
+
+**What a page can set in its data,** when the usual is not right:
+
+| Name | What it does |
+|---|---|
+| `place: 'the network of the club'` | What the page calls the network, as inside a sentence. The browser test waits for it too. Without it, "the network of the firm" |
+| `machine: {...machine, tools: programs('bird-evpn', 'BIRD')}` | More programs for the machine, from `site/programs.mjs`. The steps file then has `export const tools = "bird-evpn";` |
+| `first: ['settled']` | Checks that wait until the network has settled. They run side by side before all others, and decide nothing |
+| `first: false` on a layer | Hint does not wait before it looks at this layer, such as Link and Address |
+| `hostLayers` | See above |
+| `rebuild: true` | Another fault builds the network from nothing, and the scenario needs no `as-planned` |
+
+**A network with BIRD, or with anything else that needs time.** After a build, and after each mend, the sessions need seconds. A check that looks at once says that a good mend is wrong. So:
+
+- A check such as `settled`, or one for each router, passes as soon as every session and every route of the plan is there. With the fault still there that never comes, so it gives up at its `timeout`, and each Check waits that long.
+  Make it end early when nothing moves any more, for example when the output of `birdc show protocols` and `ip route` was the same for some seconds, longer than the longest timer that a mend starts.
+- `LAB_TIMEOUT_SCALE` is 2 on the page, and `timeout` of a check is multiplied by it. A loop of your own is not, unless you write it.
+- Choose short timers in the settings of BIRD (hello, dead, hold, connect retry), and say so in the plan when the learner sees them.
+- The scenario's `apply` of a fault ends when the fault shows: wait in a loop until the route is gone. The page looks at `sign` right after it, and builds the network again when `sign` still passes.
+- `as-planned` ends when everything is there again.
+
+**`as-planned` or `rebuild`.** `as-planned` puts every host back to the plan, whatever the learner has changed, and is faster than a build. Where a learner makes things that are hard to take
+back, such as namespaces, interfaces, or programs in the kernel, take `rebuild: true`. The learner then waits as long as a build takes.
+
+**Wrong mends.** `slips` are hints for them. A hint must not fit before the learner has changed anything, or it gives the fault away: `sectionsOf` refuses such a one.
+
+**The words that differ from page to page.** The quote is what somebody says who uses the network, in the page's own story: a firm, a club, a provider. Nothing on the page, in a file that the learner reads, in a
+prompt or in the name of an interface gives the fault away. `tests/site_test.py` compares the faults with the scenario, their lessons with the titles, and the numbers of faults on the page with the data.
+
+**The browser test** goes through half of the faults at each width, so it needs at least four, and gets longer with each. Tell the session of the shared parts how many minutes it takes.
 
 ## Faults that showed only on slow computers
 
@@ -110,9 +171,9 @@ browsers too, and with the browser's processor slowed to a third (`Emulation.set
 
 ## Before you give it to the batch
 
-1. Build on `claude/projects-shared`: merge that branch into yours again when it has moved. Change nothing that is shared: `site/*.mjs`, the styles, `plan.json`,
-   `contents.py`, `build.py`, `browser_tests.py`, `tests/site_test.py`, the README. Say what you need there to the session of the shared parts. The practice session
-   owns `site/practice.mjs`.
+1. Build on the branch of the shared parts, such as `claude/seven-shared`: merge that branch into yours again when it has moved. Change nothing that is shared: `site/*.mjs`, the styles, `plan.json`,
+   `contents.py`, `build.py`, `browser_tests.py`, `tests/site_test.py`, the README. `tests/practice.cjs` and
+   `spike/v86/bench/practice.mjs` are shared too. Say what you need there to the session of the shared parts.
 2. `python3 -B contents.py && python3 -B build.py seal`, then `tests/site_test.py`, `tests/ci_test.py`, `node networks.mjs --check`, and the course-style check on the built site.
 3. In `docs/course-plan.md`, change only the paragraph or the row of your own project.
 4. The steps file, and the browser test at both widths, also beside other browsers and slowed down.

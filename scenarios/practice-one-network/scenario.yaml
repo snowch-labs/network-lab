@@ -1,0 +1,750 @@
+# The farm of the page "Find the fault, in one network": a house and a barn, one network, two switches.
+#
+#   switch-1, in the house                      switch-2, in the barn
+#     eth0  pc      10.6.8.10/25                  eth0  the cable to the house
+#     eth1  disk    10.6.8.126/25                 eth1  the spare cable, off
+#     eth2  the cable to the barn                 eth2  camera  10.6.8.30/25
+#     eth3  the spare cable, off                  eth3  scales  10.6.8.20/25
+#     eth4  the guest room, on switch guests      eth4  pump    10.6.8.40/25
+#
+# Each fault of the page is one fault here (docs/practice/find-the-fault-one-network.md). as-planned is not one of them: it puts
+# every host back to the plan, whatever a learner has changed, so that the page can go on with another fault in seconds. The page
+# runs the checks after it, and builds the network anew when one of them does not pass.
+#
+# The two cables between the switches are slow on purpose, as in chapter 4: every frame waits 100 ms at each end, and at most 3 wait
+# at a time. So a loop goes on for ever, but stays small enough for the emulator on a phone. Broadcasts have a queue of their own.
+# STP's own messages do not wait.
+version: 1
+name: practice-one-network
+title: A house and a barn
+description: One network on a farm, with five hosts and two switches.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  as-planned:
+    description: sets the host up as the plan says (/etc/lab/plan)
+    start: 'sh /etc/lab/plan'
+    stop: 'true'
+    check: '[ -z "$(sh /etc/lab/compare)" ]'
+
+# Every cable is a network of its own, because the switches are hosts here. These addresses go when the services start.
+networks:
+  cable-1: {subnet: 10.255.0.0/30, description: "from the pc to eth0 of switch-1"}
+  cable-2: {subnet: 10.255.1.0/30, description: "from the disk to eth1 of switch-1"}
+  link-1: {subnet: 10.255.2.0/30, description: "from eth2 of switch-1 to eth0 of switch-2"}
+  link-2: {subnet: 10.255.3.0/30, description: "the spare cable, from eth3 of switch-1 to eth1 of switch-2"}
+  cable-3: {subnet: 10.255.4.0/30, description: "from the camera to eth2 of switch-2"}
+  cable-4: {subnet: 10.255.5.0/30, description: "from the scales to eth3 of switch-2"}
+  cable-5: {subnet: 10.255.6.0/30, description: "from the pump to eth4 of switch-2"}
+  cable-6: {subnet: 10.255.7.0/30, description: "from the guest room to eth4 of switch-1. Nothing is plugged in there"}
+
+hosts:
+  pc:
+    description: the pc in the house
+    networks: {cable-1: 10.255.0.1}
+    services: [as-planned]
+    files:
+      /etc/lab/plan:
+        content: |
+          # Puts pc back to the plan, whatever was changed. The page runs this before another fault.
+          # Only IPv4, so that what you read is short. No limit on ICMP messages.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit
+          nft flush ruleset; ip link set lo up; tc qdisc del dev eth0 root 2>/dev/null
+          ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 address 0a:4e:17:c2:60:3b mtu 1500 up; ip addr add 10.6.8.10/25 dev eth0
+          ip neigh flush dev eth0
+      /etc/lab/compare:
+        content: |
+          # Says what of this host is not as the plan says, one word for each. With a word, only that. entries has to be asked for.
+          see() { [ -z "$only" ] && [ $1 != entries ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then for i in lo eth0; do ip -o link show up dev $i | grep -q . || { echo link; break; }; done; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.6.8.10/25" ] || echo address; fi
+          if see entries; then ip -4 neigh show nud permanent | while read -r a d i l m x; do case "$(cat /etc/lab/cards)" in *"$a $m"*) ;; *"$a "*) echo entries;; esac; done; fi
+      /etc/lab/cards:
+        content: |
+          # The hardware address of each host
+          10.6.8.10 0a:4e:17:c2:60:3b
+          10.6.8.126 06:b1:5d:08:e7:94
+          10.6.8.30 0e:72:a3:49:1c:d5
+          10.6.8.20 02:f8:36:9b:50:6e
+          10.6.8.40 0a:c9:84:2d:f3:17
+  disk:
+    description: a small computer in the house that keeps the pictures and the weights
+    networks: {cable-2: 10.255.1.1}
+    services: [as-planned]
+    files:
+      /etc/lab/plan:
+        content: |
+          # Puts disk back to the plan, whatever was changed. The page runs this before another fault.
+          # Only IPv4, so that what you read is short. No limit on ICMP messages.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit
+          nft flush ruleset; ip link set lo up; tc qdisc del dev eth0 root 2>/dev/null
+          ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 address 06:b1:5d:08:e7:94 mtu 1500 up; ip addr add 10.6.8.126/25 dev eth0
+          ip neigh flush dev eth0
+      /etc/lab/compare:
+        content: |
+          # Says what of this host is not as the plan says, one word for each. With a word, only that. entries has to be asked for.
+          see() { [ -z "$only" ] && [ $1 != entries ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then for i in lo eth0; do ip -o link show up dev $i | grep -q . || { echo link; break; }; done; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.6.8.126/25" ] || echo address; fi
+          if see entries; then ip -4 neigh show nud permanent | while read -r a d i l m x; do case "$(cat /etc/lab/cards)" in *"$a $m"*) ;; *"$a "*) echo entries;; esac; done; fi
+      /etc/lab/cards:
+        content: |
+          # The hardware address of each host
+          10.6.8.10 0a:4e:17:c2:60:3b
+          10.6.8.126 06:b1:5d:08:e7:94
+          10.6.8.30 0e:72:a3:49:1c:d5
+          10.6.8.20 02:f8:36:9b:50:6e
+          10.6.8.40 0a:c9:84:2d:f3:17
+  camera:
+    description: the camera in the barn
+    networks: {cable-3: 10.255.4.1}
+    services: [as-planned]
+    files:
+      /etc/lab/plan:
+        content: |
+          # Puts camera back to the plan, whatever was changed. The page runs this before another fault.
+          # Only IPv4, so that what you read is short. No limit on ICMP messages.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit
+          nft flush ruleset; ip link set lo up; tc qdisc del dev eth0 root 2>/dev/null
+          ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 address 0e:72:a3:49:1c:d5 mtu 1500 up; ip addr add 10.6.8.30/25 dev eth0
+          ip neigh flush dev eth0
+      /etc/lab/compare:
+        content: |
+          # Says what of this host is not as the plan says, one word for each. With a word, only that. entries has to be asked for.
+          see() { [ -z "$only" ] && [ $1 != entries ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then for i in lo eth0; do ip -o link show up dev $i | grep -q . || { echo link; break; }; done; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.6.8.30/25" ] || echo address; fi
+          if see entries; then ip -4 neigh show nud permanent | while read -r a d i l m x; do case "$(cat /etc/lab/cards)" in *"$a $m"*) ;; *"$a "*) echo entries;; esac; done; fi
+      /etc/lab/cards:
+        content: |
+          # The hardware address of each host
+          10.6.8.10 0a:4e:17:c2:60:3b
+          10.6.8.126 06:b1:5d:08:e7:94
+          10.6.8.30 0e:72:a3:49:1c:d5
+          10.6.8.20 02:f8:36:9b:50:6e
+          10.6.8.40 0a:c9:84:2d:f3:17
+  scales:
+    description: the scales in the barn
+    networks: {cable-4: 10.255.5.1}
+    services: [as-planned]
+    files:
+      /etc/lab/plan:
+        content: |
+          # Puts scales back to the plan, whatever was changed. The page runs this before another fault.
+          # Only IPv4, so that what you read is short. No limit on ICMP messages.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit
+          nft flush ruleset; ip link set lo up; tc qdisc del dev eth0 root 2>/dev/null
+          ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 address 02:f8:36:9b:50:6e mtu 1500 up; ip addr add 10.6.8.20/25 dev eth0
+          ip neigh flush dev eth0
+      /etc/lab/compare:
+        content: |
+          # Says what of this host is not as the plan says, one word for each. With a word, only that. entries has to be asked for.
+          see() { [ -z "$only" ] && [ $1 != entries ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then for i in lo eth0; do ip -o link show up dev $i | grep -q . || { echo link; break; }; done; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.6.8.20/25" ] || echo address; fi
+          if see entries; then ip -4 neigh show nud permanent | while read -r a d i l m x; do case "$(cat /etc/lab/cards)" in *"$a $m"*) ;; *"$a "*) echo entries;; esac; done; fi
+      /etc/lab/cards:
+        content: |
+          # The hardware address of each host
+          10.6.8.10 0a:4e:17:c2:60:3b
+          10.6.8.126 06:b1:5d:08:e7:94
+          10.6.8.30 0e:72:a3:49:1c:d5
+          10.6.8.20 02:f8:36:9b:50:6e
+          10.6.8.40 0a:c9:84:2d:f3:17
+  pump:
+    description: the water pump in the barn
+    networks: {cable-5: 10.255.6.1}
+    services: [as-planned]
+    files:
+      /etc/lab/plan:
+        content: |
+          # Puts pump back to the plan, whatever was changed. The page runs this before another fault.
+          # Only IPv4, so that what you read is short. No limit on ICMP messages.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit
+          nft flush ruleset; ip link set lo up; tc qdisc del dev eth0 root 2>/dev/null
+          ip link set eth0 down; ip -4 addr flush dev eth0; ip link set eth0 address 0a:c9:84:2d:f3:17 mtu 1500 up; ip addr add 10.6.8.40/25 dev eth0
+          ip neigh flush dev eth0
+      /etc/lab/compare:
+        content: |
+          # Says what of this host is not as the plan says, one word for each. With a word, only that. entries has to be asked for.
+          see() { [ -z "$only" ] && [ $1 != entries ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then for i in lo eth0; do ip -o link show up dev $i | grep -q . || { echo link; break; }; done; fi
+          if see address; then set -- $(ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done); [ "$*" = "eth0 10.6.8.40/25" ] || echo address; fi
+          if see entries; then ip -4 neigh show nud permanent | while read -r a d i l m x; do case "$(cat /etc/lab/cards)" in *"$a $m"*) ;; *"$a "*) echo entries;; esac; done; fi
+      /etc/lab/cards:
+        content: |
+          # The hardware address of each host
+          10.6.8.10 0a:4e:17:c2:60:3b
+          10.6.8.126 06:b1:5d:08:e7:94
+          10.6.8.30 0e:72:a3:49:1c:d5
+          10.6.8.20 02:f8:36:9b:50:6e
+          10.6.8.40 0a:c9:84:2d:f3:17
+  switch-1:
+    description: the switch in the house
+    networks: {cable-1: 10.255.0.2, cable-2: 10.255.1.2, link-1: 10.255.2.1, link-2: 10.255.3.1, cable-6: 10.255.7.2}
+    services: [as-planned]
+    files:
+      /etc/lab/plan:
+        content: |
+          # Puts switch-1 back to the plan, whatever was changed. The page runs this before another fault. The short times of STP let a
+          # port open after 4 seconds, not 30, and the table forgets after 10 seconds, not 300, as in chapter 4.
+          # Only IPv4, so that what you read is short. No limit on ICMP messages.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit
+          nft flush ruleset; ip link set lo up; ip link del farm 2>/dev/null; ip link del guests 2>/dev/null
+          for p in eth0 eth1 eth2 eth3 eth4; do tc qdisc del dev $p root 2>/dev/null; ip link set $p down; ip -4 addr flush dev $p; ip link set $p mtu 1500; done
+          for p in eth2 eth3; do tc qdisc replace dev $p root handle 1: prio && tc qdisc replace dev $p parent 1:2 netem delay 100ms limit 3 && tc qdisc replace dev $p parent 1:3 netem delay 100ms limit 3 || exit 1; done
+          ip link add farm type bridge forward_delay 200 max_age 600 mcast_snooping 0 ageing_time 1000; ip link set farm up
+          for p in eth0 eth1 eth2; do ip link set $p master farm up || exit 1; done; ip link set eth3 master farm
+          ip link add guests type bridge mcast_snooping 0; ip link set guests up; ip link set eth4 master guests up
+          # Broadcasts wait in a queue of their own (1:3). Else the replies that go round in a loop would push the questions out, by chance.
+          nft add table netdev lab; for p in eth0 eth1 eth2 eth3 eth4; do
+            nft "add chain netdev lab $p { type filter hook ingress device $p priority 0; }" && nft add rule netdev lab $p ether daddr ff:ff:ff:ff:ff:ff meta priority set 1:3 || exit 1
+          done
+      /etc/lab/compare:
+        content: |
+          # Says what of this switch is not as the plan says, one word for each. With a word, only that. ports and settings have to be asked for.
+          see() { [ -z "$only" ] && [ $1 != ports ] && [ $1 != settings ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then for i in lo eth0 eth1 eth2 eth4 farm guests; do ip -o link show up dev $i | grep -q . || { echo link; break; }; done; fi
+          if see address; then [ -z "$(ip -o -4 addr show scope global)" ] || echo address; fi
+          if see ports; then for w in eth0:farm eth1:farm eth2:farm eth4:guests; do ip -o link show dev ${w%:*} | grep -q " master ${w#*:} " || { echo ports; break; }; done; ip -o link show dev eth3 | grep master | grep -v " master farm " | sed 's/.*/ports/'; fi
+          # A port that sends everything on: broadcasts, frames for hosts that the switch does not know, and frames for every other port. A
+          # port that is in no switch has no settings. The spare port may be in none.
+          if see settings; then for p in eth0 eth1 eth2 eth3; do
+            ip -o link show dev $p | grep -q " master " || continue
+            set -- $(bridge -d link show dev $p | grep -oE '(bcast_flood|mcast_flood|learning|flood|isolated|locked|neigh_suppress) (on|off)' | sort | xargs)
+            [ "$*" = "bcast_flood on flood on isolated off learning on locked off mcast_flood on neigh_suppress off" ] || { echo settings; break; }
+          done; fi
+  switch-2:
+    description: the switch in the barn
+    networks: {link-1: 10.255.2.2, link-2: 10.255.3.2, cable-3: 10.255.4.2, cable-4: 10.255.5.2, cable-5: 10.255.6.2}
+    services: [as-planned]
+    files:
+      /etc/lab/plan:
+        content: |
+          # Puts switch-2 back to the plan, whatever was changed. The page runs this before another fault. The short times of STP let a
+          # port open after 4 seconds, not 30, and the table forgets after 10 seconds, not 300, as in chapter 4.
+          # Only IPv4, so that what you read is short. No limit on ICMP messages.
+          for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+          echo 0 > /proc/sys/net/ipv4/icmp_ratelimit
+          nft flush ruleset; ip link set lo up; ip link del farm 2>/dev/null; ip link del guests 2>/dev/null
+          for p in eth0 eth1 eth2 eth3 eth4; do tc qdisc del dev $p root 2>/dev/null; ip link set $p down; ip -4 addr flush dev $p; ip link set $p mtu 1500; done
+          for p in eth0 eth1; do tc qdisc replace dev $p root handle 1: prio && tc qdisc replace dev $p parent 1:2 netem delay 100ms limit 3 && tc qdisc replace dev $p parent 1:3 netem delay 100ms limit 3 || exit 1; done
+          ip link add farm type bridge forward_delay 200 max_age 600 mcast_snooping 0 ageing_time 1000; ip link set farm up
+          for p in eth0 eth2 eth3 eth4; do ip link set $p master farm up || exit 1; done; ip link set eth1 master farm
+          # Broadcasts wait in a queue of their own (1:3). Else the replies that go round in a loop would push the questions out, by chance.
+          nft add table netdev lab; for p in eth0 eth1 eth2 eth3 eth4; do
+            nft "add chain netdev lab $p { type filter hook ingress device $p priority 0; }" && nft add rule netdev lab $p ether daddr ff:ff:ff:ff:ff:ff meta priority set 1:3 || exit 1
+          done
+      /etc/lab/compare:
+        content: |
+          # Says what of this switch is not as the plan says, one word for each. With a word, only that. ports and settings have to be asked for.
+          see() { [ -z "$only" ] && [ $1 != ports ] && [ $1 != settings ] || [ "$only" = "$1" ]; }; only=$1
+          if see link; then for i in lo eth0 eth2 eth3 eth4 farm; do ip -o link show up dev $i | grep -q . || { echo link; break; }; done; fi
+          if see address; then [ -z "$(ip -o -4 addr show scope global)" ] || echo address; fi
+          if see ports; then for w in eth0:farm eth2:farm eth3:farm eth4:farm; do ip -o link show dev ${w%:*} | grep -q " master ${w#*:} " || { echo ports; break; }; done; ip -o link show dev eth1 | grep master | grep -v " master farm " | sed 's/.*/ports/'; fi
+          # A port that sends everything on: broadcasts, frames for hosts that the switch does not know, and frames for every other port. A
+          # port that is in no switch has no settings. The spare port may be in none.
+          if see settings; then for p in eth0 eth2 eth3 eth4 eth1; do
+            ip -o link show dev $p | grep -q " master " || continue
+            set -- $(bridge -d link show dev $p | grep -oE '(bcast_flood|mcast_flood|learning|flood|isolated|locked|neigh_suppress) (on|off)' | sort | xargs)
+            [ "$*" = "bcast_flood on flood on isolated off learning on locked off mcast_flood on neigh_suppress off" ] || { echo settings; break; }
+          done; fi
+
+faults:
+  as-planned:
+    description: not a fault of the page. Every host is put back to the plan
+    apply:
+      - {host: switch-1, run: "sh /etc/lab/plan"}
+      - {host: switch-2, run: "sh /etc/lab/plan"}
+      - {host: pc, run: "sh /etc/lab/plan"}
+      - {host: disk, run: "sh /etc/lab/plan"}
+      - {host: camera, run: "sh /etc/lab/plan"}
+      - {host: scales, run: "sh /etc/lab/plan"}
+      - {host: pump, run: "sh /etc/lab/plan"}
+    revert:
+      - {host: pc, run: "true"}
+  scales-off:
+    description: the scales' eth0 is off
+    apply:
+      - {host: scales, run: "ip link set eth0 down"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+      - {host: disk, run: "ip neigh flush dev eth0"}
+      - {host: camera, run: "ip neigh flush dev eth0"}
+      - {host: scales, run: "ip neigh flush dev eth0"}
+      - {host: pump, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: scales, run: "ip link set eth0 up"}
+  barn-cut:
+    description: the port of the cable to the barn is off on switch-1
+    apply:
+      - {host: switch-1, run: "ip link set eth2 down"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+      - {host: disk, run: "ip neigh flush dev eth0"}
+      - {host: camera, run: "ip neigh flush dev eth0"}
+      - {host: scales, run: "ip neigh flush dev eth0"}
+      - {host: pump, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: switch-1, run: "ip link set eth2 up"}
+  pump-moved:
+    description: the pump has another address than the plan
+    apply:
+      - {host: pump, run: "ip addr add 10.6.8.4/25 dev eth0 && ip addr del 10.6.8.40/25 dev eth0"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+      - {host: disk, run: "ip neigh flush dev eth0"}
+      - {host: camera, run: "ip neigh flush dev eth0"}
+      - {host: scales, run: "ip neigh flush dev eth0"}
+      - {host: pump, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: pump, run: "ip addr add 10.6.8.40/25 dev eth0 && ip addr del 10.6.8.4/25 dev eth0"}
+  camera-outside:
+    description: the camera has an address outside the network
+    apply:
+      - {host: camera, run: "ip addr add 10.6.8.130/25 dev eth0 && ip addr del 10.6.8.30/25 dev eth0"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+      - {host: disk, run: "ip neigh flush dev eth0"}
+      - {host: camera, run: "ip neigh flush dev eth0"}
+      - {host: scales, run: "ip neigh flush dev eth0"}
+      - {host: pump, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: camera, run: "ip addr add 10.6.8.30/25 dev eth0 && ip addr del 10.6.8.130/25 dev eth0"}
+  disk-last:
+    description: the disk has the last address of the network, which is not for a host
+    apply:
+      - {host: disk, run: "ip addr add 10.6.8.127/25 dev eth0 && ip addr del 10.6.8.126/25 dev eth0"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+      - {host: disk, run: "ip neigh flush dev eth0"}
+      - {host: camera, run: "ip neigh flush dev eth0"}
+      - {host: scales, run: "ip neigh flush dev eth0"}
+      - {host: pump, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: disk, run: "ip addr add 10.6.8.126/25 dev eth0 && ip addr del 10.6.8.127/25 dev eth0"}
+  pc-prefix:
+    description: the pc has the prefix /26, so the disk is not local for it
+    apply:
+      - {host: pc, run: "ip addr add 10.6.8.10/26 dev eth0 && ip addr del 10.6.8.10/25 dev eth0"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+      - {host: disk, run: "ip neigh flush dev eth0"}
+      - {host: camera, run: "ip neigh flush dev eth0"}
+      - {host: scales, run: "ip neigh flush dev eth0"}
+      - {host: pump, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: pc, run: "ip addr add 10.6.8.10/25 dev eth0 && ip addr del 10.6.8.10/26 dev eth0"}
+  scales-twin:
+    description: the scales have the camera's address in place of their own
+    apply:
+      - {host: scales, run: "ip addr add 10.6.8.30/25 dev eth0 && ip addr del 10.6.8.20/25 dev eth0"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+      - {host: disk, run: "ip neigh flush dev eth0"}
+      - {host: camera, run: "ip neigh flush dev eth0"}
+      - {host: scales, run: "ip neigh flush dev eth0"}
+      - {host: pump, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: scales, run: "ip addr add 10.6.8.20/25 dev eth0 && ip addr del 10.6.8.30/25 dev eth0"}
+  pc-old-entry:
+    description: the pc has a typed entry for the camera, with a hardware address that no host has
+    apply:
+      - {host: pc, run: "ip neigh replace 10.6.8.30 lladdr 5e:21:d0:7f:46:a8 dev eth0 nud permanent"}
+    revert:
+      - {host: pc, run: "ip neigh del 10.6.8.30 dev eth0"}
+  pump-wrong-entry:
+    description: the pump has a typed entry for the pc, with the camera's hardware address
+    apply:
+      - {host: pump, run: "ip neigh replace 10.6.8.10 lladdr 0e:72:a3:49:1c:d5 dev eth0 nud permanent"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: pump, run: "ip neigh del 10.6.8.10 dev eth0"}
+  disk-on-guests:
+    description: the disk's port is on the switch guests
+    apply:
+      - {host: switch-1, run: "ip link set eth1 master guests"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+      - {host: disk, run: "ip neigh flush dev eth0"}
+      - {host: camera, run: "ip neigh flush dev eth0"}
+      - {host: scales, run: "ip neigh flush dev eth0"}
+      - {host: pump, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: switch-1, run: "ip link set eth1 master farm"}
+  pump-not-asked:
+    description: switch-2 sends no broadcasts to the pump's port
+    apply:
+      - {host: switch-2, run: "bridge link set dev eth4 bcast_flood off"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+      - {host: disk, run: "ip neigh flush dev eth0"}
+      - {host: camera, run: "ip neigh flush dev eth0"}
+      - {host: scales, run: "ip neigh flush dev eth0"}
+      - {host: pump, run: "ip neigh flush dev eth0"}
+    revert:
+      - {host: switch-2, run: "bridge link set dev eth4 bcast_flood on"}
+  spare-on:
+    description: the spare cable is on at both ends, so the two cables make a loop, and a question goes round in it
+    apply:
+      - {host: switch-1, run: "ip link set eth3 up"}
+      - {host: switch-2, run: "ip link set eth1 up"}
+      - {host: pc, run: "ip neigh flush dev eth0"}
+      - {host: disk, run: "ip neigh flush dev eth0"}
+      - {host: camera, run: "ip neigh flush dev eth0"}
+      - {host: scales, run: "ip neigh flush dev eth0"}
+      - {host: pump, run: "ip neigh flush dev eth0"}
+      - {host: pc, run: "ping -c 1 -W 1 10.6.8.30 >/dev/null; true"}
+      - {host: camera, run: "ping -c 1 -W 1 10.6.8.126 >/dev/null; true"}
+    revert:
+      - {host: switch-2, run: "ip link set eth1 down"}
+      - {host: switch-1, run: "ip link set eth3 down"}
+
+checks:
+  # What works on the farm. Each host first forgets the hardware addresses that it has learned, and asks again. It forgets them
+  # after it, too: a host that still knows another one does not ask, and then the other one learns nothing from it. They run one after the
+  # other, in this order: a host also learns from a question that it gets, so the pc, which asks for the pump, comes after the pump.
+  camera-reaches-disk:
+    description: the camera asks who has the address of the disk, and gets a reply from it every time
+    host: camera
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126; ip neigh flush dev eth0
+    timeout: 30
+    expect: {contains: "5 received, 0% packet loss"}
+  scales-reach-disk:
+    description: the scales ask who has the address of the disk, and get a reply from it every time
+    host: scales
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126; ip neigh flush dev eth0
+    timeout: 30
+    expect: {contains: "5 received, 0% packet loss"}
+  pump-reaches-pc:
+    description: the pump asks who has the address of the pc, and gets a reply from it every time
+    host: pump
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.10; ip neigh flush dev eth0
+    timeout: 30
+    expect: {contains: "5 received, 0% packet loss"}
+  disk-reaches-camera:
+    description: the disk asks who has the address of the camera, and gets a reply from it every time
+    host: disk
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.30; ip neigh flush dev eth0
+    timeout: 30
+    expect: {contains: "5 received, 0% packet loss"}
+  disk-reaches-scales:
+    description: the disk asks who has the address of the scales, and gets a reply from it every time
+    host: disk
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.20; ip neigh flush dev eth0
+    timeout: 30
+    expect: {contains: "5 received, 0% packet loss"}
+  pc-reaches-disk:
+    description: the pc asks who has the address of the disk, and gets a reply from it every time
+    host: pc
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.126; ip neigh flush dev eth0
+    timeout: 30
+    expect: {contains: "5 received, 0% packet loss"}
+  pc-reaches-camera:
+    description: the pc asks who has the address of the camera, and gets a reply from it every time
+    host: pc
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.30; ip neigh flush dev eth0
+    timeout: 30
+    expect: {contains: "5 received, 0% packet loss"}
+  pc-reaches-scales:
+    description: the pc asks who has the address of the scales, and gets a reply from it every time
+    host: pc
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.20; ip neigh flush dev eth0
+    timeout: 30
+    expect: {contains: "5 received, 0% packet loss"}
+  pc-reaches-pump:
+    description: the pc asks who has the address of the pump, and gets a reply from it every time
+    host: pc
+    run: ip neigh flush dev eth0; ping -c 5 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.6.8.40; ip neigh flush dev eth0
+    timeout: 30
+    expect: {contains: "5 received, 0% packet loss"}
+  # The plan. HOST-plan is its interfaces and addresses at once; the others are its layers, for the page to say which one it is.
+  pc-plan:
+    description: the interfaces and addresses of pc are those of the plan
+    host: pc
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  pc-link:
+    description: every interface of pc that should be on is on
+    host: pc
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  pc-address:
+    description: pc has the address of the plan with its prefix, and no other
+    host: pc
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  disk-plan:
+    description: the interfaces and addresses of disk are those of the plan
+    host: disk
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  disk-link:
+    description: every interface of disk that should be on is on
+    host: disk
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  disk-address:
+    description: disk has the address of the plan with its prefix, and no other
+    host: disk
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  camera-plan:
+    description: the interfaces and addresses of camera are those of the plan
+    host: camera
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  camera-link:
+    description: every interface of camera that should be on is on
+    host: camera
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  camera-address:
+    description: camera has the address of the plan with its prefix, and no other
+    host: camera
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  scales-plan:
+    description: the interfaces and addresses of scales are those of the plan
+    host: scales
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  scales-link:
+    description: every interface of scales that should be on is on
+    host: scales
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  scales-address:
+    description: scales has the address of the plan with its prefix, and no other
+    host: scales
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  pump-plan:
+    description: the interfaces and addresses of pump are those of the plan
+    host: pump
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  pump-link:
+    description: every interface of pump that should be on is on
+    host: pump
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  pump-address:
+    description: pump has the address of the plan with its prefix, and no other
+    host: pump
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  switch-1-plan:
+    description: the interfaces and addresses of switch-1 are those of the plan
+    host: switch-1
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  switch-1-link:
+    description: every interface of switch-1 that should be on is on
+    host: switch-1
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  switch-1-address:
+    description: switch-1 has no address
+    host: switch-1
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  switch-2-plan:
+    description: the interfaces and addresses of switch-2 are those of the plan
+    host: switch-2
+    run: sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  switch-2-link:
+    description: every interface of switch-2 that should be on is on
+    host: switch-2
+    run: sh /etc/lab/compare link
+    timeout: 30
+    expect: {stdout: ""}
+  switch-2-address:
+    description: switch-2 has no address
+    host: switch-2
+    run: sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  pc-entries:
+    description: nobody has typed a wrong hardware address on pc
+    host: pc
+    run: sh /etc/lab/compare entries
+    timeout: 30
+    expect: {stdout: ""}
+  disk-entries:
+    description: nobody has typed a wrong hardware address on disk
+    host: disk
+    run: sh /etc/lab/compare entries
+    timeout: 30
+    expect: {stdout: ""}
+  camera-entries:
+    description: nobody has typed a wrong hardware address on camera
+    host: camera
+    run: sh /etc/lab/compare entries
+    timeout: 30
+    expect: {stdout: ""}
+  scales-entries:
+    description: nobody has typed a wrong hardware address on scales
+    host: scales
+    run: sh /etc/lab/compare entries
+    timeout: 30
+    expect: {stdout: ""}
+  pump-entries:
+    description: nobody has typed a wrong hardware address on pump
+    host: pump
+    run: sh /etc/lab/compare entries
+    timeout: 30
+    expect: {stdout: ""}
+  switch-1-ports:
+    description: the ports of switch-1 are in the switch that the plan says
+    host: switch-1
+    run: sh /etc/lab/compare ports
+    timeout: 30
+    expect: {stdout: ""}
+  switch-2-ports:
+    description: the ports of switch-2 are in the switch that the plan says
+    host: switch-2
+    run: sh /etc/lab/compare ports
+    timeout: 30
+    expect: {stdout: ""}
+  switch-1-settings:
+    description: the ports of switch-1 send on what they should
+    host: switch-1
+    run: sh /etc/lab/compare settings
+    timeout: 30
+    expect: {stdout: ""}
+  switch-2-settings:
+    description: the ports of switch-2 send on what they should
+    host: switch-2
+    run: sh /etc/lab/compare settings
+    timeout: 30
+    expect: {stdout: ""}
+  no-loop:
+    description: >-
+      no question goes round through the two cables between the switches. Asks one, and counts those that come in from each cable. Tries
+      again for a while, because STP needs some seconds to close a port
+    host: switch-1
+    run: |-
+      ip -o link show up dev eth3 | grep -q " master farm " || { echo quiet; exit; }
+      for i in 1 2 3 4; do
+        arping -D -q -c 1 -w 1 -I farm 10.6.8.30 >/dev/null 2>&1
+        [ -n "$(for p in eth2 eth3; do timeout 4 tcpdump -n -i $p -Q in -c 12 ether broadcast >/dev/null 2>&1 && echo $p & done; wait)" ] || { echo quiet; exit; }
+        sleep 2
+      done
+      echo loop
+    timeout: 60
+    expect: {stdout: "quiet"}
+  # These only choose a hint.
+  pump-has-40:
+    description: pump has 10.6.8.40/25, perhaps beside others
+    host: pump
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.40/25 "}
+  camera-has-30:
+    description: camera has 10.6.8.30/25, perhaps beside others
+    host: camera
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.30/25 "}
+  disk-has-126:
+    description: disk has 10.6.8.126/25, perhaps beside others
+    host: disk
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.126/25 "}
+  pump-has-4:
+    description: pump has 10.6.8.4, with any prefix, perhaps beside others
+    host: pump
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.4/"}
+  camera-has-130:
+    description: camera has 10.6.8.130, with any prefix, perhaps beside others
+    host: camera
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.130/"}
+  disk-has-127:
+    description: disk has 10.6.8.127, with any prefix, perhaps beside others
+    host: disk
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.127/"}
+  pc-has-26:
+    description: pc has 10.6.8.10/26, perhaps beside others
+    host: pc
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.10/26 "}
+  disk-other-prefix:
+    description: disk has its address with another prefix than that of the plan
+    host: disk
+    run: |-
+      ip -o -4 addr show dev eth0 | grep -o 'inet 10.6.8.126/[0-9]*' | grep -v '/25$'
+    expect: {contains: "inet"}
+  camera-other-prefix:
+    description: camera has its address with another prefix than that of the plan
+    host: camera
+    run: |-
+      ip -o -4 addr show dev eth0 | grep -o 'inet 10.6.8.30/[0-9]*' | grep -v '/25$'
+    expect: {contains: "inet"}
+  scales-other-prefix:
+    description: scales has its address with another prefix than that of the plan
+    host: scales
+    run: |-
+      ip -o -4 addr show dev eth0 | grep -o 'inet 10.6.8.20/[0-9]*' | grep -v '/25$'
+    expect: {contains: "inet"}
+  pump-other-prefix:
+    description: pump has its address with another prefix than that of the plan
+    host: pump
+    run: |-
+      ip -o -4 addr show dev eth0 | grep -o 'inet 10.6.8.40/[0-9]*' | grep -v '/25$'
+    expect: {contains: "inet"}
+  first-cable-1:
+    description: the port of the first cable is on at switch-1
+    host: switch-1
+    run: |-
+      ip -o link show up dev eth2
+    expect: {contains: "eth2"}
+  first-cable-2:
+    description: the port of the first cable is on at switch-2
+    host: switch-2
+    run: |-
+      ip -o link show up dev eth0
+    expect: {contains: "eth0"}
+  pc-has-25:
+    description: pc has 10.6.8.10/25, perhaps beside others
+    host: pc
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.10/25 "}
+  scales-have-20:
+    description: scales has 10.6.8.20/25, perhaps beside others
+    host: scales
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.20/25 "}
+  scales-have-30:
+    description: scales has 10.6.8.30, with any prefix, perhaps beside others
+    host: scales
+    run: |-
+      ip -o -4 addr show dev eth0 | tr -s ' '
+    expect: {contains: "inet 10.6.8.30/"}

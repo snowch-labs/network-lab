@@ -1,0 +1,121 @@
+# A ferry company whose page loads and whose live times never start: the fix step of lesson 16.8.
+#
+#   visitor ---- internet ---- proxy ---- inside ---- web
+#   203.0.113.50     203.0.113.7   10.7.1.1        10.7.1.80
+#
+# nginx on the proxy passes requests to lab-live on web. The fault puts a # in front of the three lines that pass on the request for
+# a WebSocket. The pages of this scenario load lab-live and lab-ws: site/ws-tools.
+version: 1
+name: ws-behind-a-proxy
+title: A ferry company behind a proxy
+description: A visitor on the internet, a proxy with a leg in both networks, and a web server behind it with a page and a WebSocket.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  live-site:
+    description: lab-live, a page and a WebSocket at /live, with the settings in /etc/live/live.conf (site/ws-tools)
+    start: 'lab-live 80 /srv/site'
+    stop: 'pkill lab-live'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+  reverse-proxy:
+    description: nginx, with the sites in /etc/nginx/conf.d
+    start: 'mkdir -p /var/log/nginx && nginx'
+    stop: 'pkill nginx'
+    check: 'ss -lnt "sport = :80" | grep -q LISTEN'
+
+networks:
+  internet: {subnet: 203.0.113.0/24, description: "stands for the internet"}
+  inside: {subnet: 10.7.1.0/24, description: "the network of the web server"}
+
+hosts:
+  visitor:
+    description: a visitor on the internet
+    networks: {internet: 203.0.113.50}
+    etc_hosts: {203.0.113.7: www.ferry.test}
+  proxy:
+    description: nginx as a proxy in front of the web server
+    networks: {internet: 203.0.113.7, inside: 10.7.1.1}
+    services: [reverse-proxy]
+    private_dirs: [/etc/nginx/conf.d]
+    files:
+      /etc/nginx/conf.d/proxy.conf:
+        content: |
+          server {
+            listen 80;
+            server_name www.ferry.test;
+            location / {
+              proxy_pass http://10.7.1.80;
+              proxy_set_header Host $host;
+              #proxy_buffering off;
+              #client_max_body_size 5m;
+              proxy_http_version 1.1;
+              proxy_set_header Upgrade $http_upgrade;
+              proxy_set_header Connection upgrade;
+            }
+          }
+  web:
+    description: the web server of the ferry company
+    networks: {inside: 10.7.1.80}
+    services: [live-site]
+    private_dirs: [/srv, /etc/live]
+    files:
+      /srv/site/index.html: {content: "Ferries to the islands. The next ones are at /live.\n"}
+      /srv/site/live.txt: {content: "09:10 to Skye, on time\n09:25 to Mull, 5 minutes late\n09:40 to Arran, on time\n"}
+      /etc/live/live.conf: {content: "pause=2\nping=0\n"}
+
+faults:
+  no-switch:
+    description: the proxy does not pass on what asks for a WebSocket
+    apply:
+      - {host: proxy, run: "sed -i -E 's/^( *)(proxy_http_version|proxy_set_header Upgrade|proxy_set_header Connection)/\\1#\\2/' /etc/nginx/conf.d/proxy.conf && nginx -s reload 2>/dev/null; for i in $(seq 50); do curl -s -H Upgrade:websocket http://10.7.1.1/live | grep -q 'does not ask for one' && break; sleep 0.1; done"}
+    revert:
+      - {host: proxy, run: "sed -i -E 's/^( *)#(proxy_http_version|proxy_set_header Upgrade|proxy_set_header Connection)/\\1\\2/' /etc/nginx/conf.d/proxy.conf && nginx -s reload 2>/dev/null; sleep 1"}
+
+checks:
+  visitor-gets-the-times:
+    description: the visitor gets the live times over a WebSocket
+    host: visitor
+    run: timeout $((5 * LAB_TIMEOUT_SCALE)) lab-ws -c 1 ws://www.ferry.test/live
+    timeout: 60
+    expect: {contains: "09:10 to Skye, on time"}
+  visitor-gets-the-page:
+    description: the visitor gets the page
+    host: visitor
+    run: timeout $((5 * LAB_TIMEOUT_SCALE)) curl -s http://www.ferry.test
+    timeout: 60
+    expect: {contains: "Ferries to the islands"}
+  web-as-it-was:
+    description: the program and its lines on web are as at first
+    host: web
+    run: ss -Hlnt "sport = :80" | grep -q ":80 " && head -n 1 /srv/site/live.txt
+    expect: {stdout: "09:10 to Skye, on time"}
+  settings-are-right:
+    description: nginx on the proxy can read its settings
+    host: proxy
+    run: nginx -t
+    expect: {status: 0}
+  settings-are-there:
+    description: the settings of the proxy still have their site, and hand it to web
+    host: proxy
+    run: grep -cE "^ *(listen 80;|proxy_pass http://10\\.7\\.1\\.80(:80)?/?;)" /etc/nginx/conf.d/proxy.conf
+    expect: {stdout: "2"}
+  proxy-listens:
+    description: the proxy listens at port 80
+    host: proxy
+    run: ss -Hlnt "sport = :80"
+    expect: {contains: ":80 "}
+  file-has-upgrade:
+    description: the line that passes on Upgrade is on
+    host: proxy
+    run: cat /etc/nginx/conf.d/proxy.conf
+    expect: {regex: "^\\s*proxy_set_header\\s+[Uu]pgrade\\s+[^;]+;"}
+  file-has-connection:
+    description: the line that writes Connection is on
+    host: proxy
+    run: cat /etc/nginx/conf.d/proxy.conf
+    expect: {regex: "^\\s*proxy_set_header\\s+[Cc]onnection\\s+[^;]*[Uu]pgrade[^;]*;"}
+  file-has-version:
+    description: the line with the version of HTTP is on
+    host: proxy
+    run: cat /etc/nginx/conf.d/proxy.conf
+    expect: {regex: "^\\s*proxy_http_version\\s+1\\.1\\s*;"}

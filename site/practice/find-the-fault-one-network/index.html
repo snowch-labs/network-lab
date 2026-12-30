@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Practice: Find the fault, in one network · Part 1 · Network Lab</title>
+<meta name="network-lab-base" content="../../">
+<link rel="icon" type="image/svg+xml" href="../../icon.svg">
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a6479c352a01">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a6479c352a01">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=a6479c352a01">
+<link rel="stylesheet" href="../../shell/code-runner.css?v=a6479c352a01">
+<link rel="stylesheet" href="../../shell/manuals.css?v=a6479c352a01">
+<link rel="stylesheet" href="../../shell/manual-reader.css?v=a6479c352a01">
+<link rel="stylesheet" href="../../network-lab.css?v=a6479c352a01">
+<script src="../../theme.js?v=a6479c352a01"></script>
+<script src="../../lessons/machine/libv86.js?v=a6479c352a01"></script>
+<script type="module" src="page.mjs?v=a6479c352a01"></script>
+<script type="module" src="../../app.mjs?v=a6479c352a01"></script>
+<header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
+<main>
+<p class="place" id="lesson-place"><a href="../../">Contents</a> <span>Part 1: One network</span></p>
+<article id="practice" class="lab-lesson" data-lesson="practice-1">
+<h1 aria-describedby="lesson-place">Practice: find the fault, in one network</h1>
+<div class="intro">
+<p>A lesson says roughly where to look. In a real network, somebody only says what does not work, and you find out why.</p>
+<p>Here, one thing is broken in a small network on a farm. The page chooses it at random from 12 faults, and all of them are faults that you know from chapters 1 to 4. There are no points and no clock. The page is optional.</p>
+<p>The page remembers which faults you have found, and which one you are looking for. The network itself lives in this tab only, so after a reload the page builds it again, with the same fault.</p>
+</div>
+<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
+<div class="lesson-form is-steps">
+<section class="practice-report" aria-labelledby="fault-title">
+<h2 id="fault-title" tabindex="-1">What does not work</h2>
+<blockquote data-say>The page chooses a fault when it has loaded. This needs JavaScript.</blockquote>
+<p>One thing is wrong, in one place. Find it, and mend it there.</p>
+</section>
+<figure class="net-figure">
+<figcaption class="net-caption">A farm: its house, its barn, and one network for both</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 372 378" role="img" aria-label="switch-1 is in the house. The pc with 10.6.8.10 is at its port eth0, the disk with 10.6.8.126 at eth1, and the guest room at eth4. switch-2 is in the barn. The camera with 10.6.8.30 is at its port eth2, the scales with 10.6.8.20 at eth3, and the pump with 10.6.8.40 at eth4. A cable goes from eth2 of switch-1 to eth0 of switch-2. A spare cable goes from eth3 of switch-1 to eth1 of switch-2, and it is off."><line class="net-wire" x1="62" y1="84" x2="62" y2="124"/><line class="net-wire" x1="186" y1="84" x2="186" y2="124"/><line class="net-wire net-unknown" x1="310" y1="60" x2="310" y2="124"/><line class="net-wire" x1="110" y1="158" x2="110" y2="240"/><line class="net-wire net-unknown" x1="262" y1="158" x2="262" y2="240"/><line class="net-wire" x1="62" y1="274" x2="62" y2="310"/><line class="net-wire" x1="186" y1="274" x2="186" y2="310"/><line class="net-wire" x1="310" y1="274" x2="310" y2="310"/><rect class="net-box" x="6" y="20" width="112" height="40" rx="8"/><text class="net-name" x="62" y="46" text-anchor="middle">pc</text><text class="net-addr" x="62" y="78" text-anchor="middle">10.6.8.10</text><rect class="net-box" x="130" y="20" width="112" height="40" rx="8"/><text class="net-name" x="186" y="46" text-anchor="middle">disk</text><text class="net-addr" x="186" y="78" text-anchor="middle">10.6.8.126</text><rect class="net-box net-unknown" x="254" y="20" width="112" height="40" rx="8"/><text class="net-label" x="310" y="46" text-anchor="middle">guest room</text><rect class="net-switch" x="6" y="124" width="360" height="34" rx="14"/><text class="net-name" x="186" y="147" text-anchor="middle">switch-1, in the house</text><rect class="net-switch" x="6" y="240" width="360" height="34" rx="14"/><text class="net-name" x="186" y="263" text-anchor="middle">switch-2, in the barn</text><text class="net-label" x="70" y="110">eth0</text><text class="net-label" x="194" y="110">eth1</text><text class="net-label" x="318" y="110">eth4</text><text class="net-label" x="118" y="176">eth2</text><text class="net-label" x="118" y="234">eth0</text><text class="net-label" x="270" y="176">eth3</text><text class="net-label" x="270" y="234">eth1</text><text class="net-label" x="270" y="205">spare, off</text><text class="net-label" x="70" y="297">eth2</text><text class="net-label" x="194" y="297">eth3</text><text class="net-label" x="318" y="297">eth4</text><rect class="net-box" x="6" y="310" width="112" height="40" rx="8"/><text class="net-name" x="62" y="336" text-anchor="middle">camera</text><text class="net-addr" x="62" y="368" text-anchor="middle">10.6.8.30</text><rect class="net-box" x="130" y="310" width="112" height="40" rx="8"/><text class="net-name" x="186" y="336" text-anchor="middle">scales</text><text class="net-addr" x="186" y="368" text-anchor="middle">10.6.8.20</text><rect class="net-box" x="254" y="310" width="112" height="40" rx="8"/><text class="net-name" x="310" y="336" text-anchor="middle">pump</text><text class="net-addr" x="310" y="368" text-anchor="middle">10.6.8.40</text></svg>
+</figure>
+<details class="practice-part" open><summary><h2>The plan</h2></summary>
+<p>This is how the network is when everything works. Compare it with what you find. The farm is the network 10.6.8.0/25, so its addresses go from 10.6.8.0 to 10.6.8.127.</p>
+<ul class="practice-plan">
+<li><strong>pc:</strong> 10.6.8.10/25. It shows the picture and the weights, and starts the pump.</li>
+<li><strong>disk:</strong> 10.6.8.126/25. A small computer that keeps the pictures and the weights.</li>
+<li><strong>camera:</strong> 10.6.8.30/25. It sends its picture to the pc and to the disk.</li>
+<li><strong>scales:</strong> 10.6.8.20/25. They send each weight to the pc and to the disk.</li>
+<li><strong>pump:</strong> 10.6.8.40/25. It gives the animals water.</li>
+<li><strong>switch-1:</strong> its box holds two switches. The ports <code>eth0</code>, <code>eth1</code>, <code>eth2</code> and <code>eth3</code> are in the switch farm. The port <code>eth4</code> is in the switch guests. It is for the guest room, and nothing is plugged in there.</li>
+<li><strong>switch-2:</strong> all five ports are in the switch farm.</li>
+</ul>
+<p>Every host has one address, and the switches have none. Nobody has typed a hardware address. Every interface and every port is on, except the two ports of the spare cable: <code>eth3</code> on switch-1 and <code>eth1</code> on switch-2. Every port passes on broadcasts.</p>
+<p><strong>What should work:</strong> every host gets a reply from every other one, each time. To test the camera, for example, run this on the pc:</p>
+<pre class="code-block practice-code">ping -c 1 10.6.8.30</pre>
+<p>The cables between the two switches are slow in this lab. So a reply from the other building takes 200 ms or more, and that is not a fault.</p>
+</details>
+<details class="practice-part" open><summary><h2>How to look for a fault</h2></summary>
+<p>Do not try commands at random. Ask small questions, and let each answer make the place smaller.</p>
+<ol class="practice-order">
+<li><strong>See it for yourself.</strong> The sentence at the top says what does not work. Which two hosts have to reach each other for it? Ping from the one to the other.</li>
+<li><strong>Who else has the trouble?</strong> Ping the other hosts too, and ping from another host.
+<ul class="practice-plan">
+<li>Nobody reaches one host: look at this host, and at its port on the switch.</li>
+<li>Only one host does not reach it, and others do: look at these two hosts, first the one and then the other.</li>
+<li>Nobody in the house reaches anybody in the barn: look at what they share, the two switches and their cables.</li>
+<li>Many pings get lost, and tcpdump shows the same questions many times a second: look for a loop.</li>
+</ul></li>
+<li><strong>Read what ping says.</strong>
+<ul class="practice-plan">
+<li><em>Destination Host Unreachable</em>: the host asked who has the address, and nobody answered (<a href="../../lessons/1-4/">lesson 1.4</a>).</li>
+<li><em>Network is unreachable</em>: the host sent nothing. The address is not local for it, or its own interface is off (<a href="../../lessons/3-1/">lesson 3.1</a>).</li>
+<li>No message, and <em>0 received</em>: the packet left, and no reply came back. Ping waits about ten seconds before it says so. A hardware address can be wrong, at either end (<a href="../../lessons/2-4/">lesson 2.4</a>).</li>
+</ul></li>
+<li><strong>Compare with the plan.</strong> Go through the order of checking below, first on the host or the switch that you suspect. Look, and change nothing yet.</li>
+<li><strong>Change one thing, the one that is wrong.</strong> Then ping again. Hosts and switches remember for a while where the others are. So when the ping still fails, wait ten seconds, and ping once more. If that does not help, put back what you changed.</li>
+<li><strong>Choose Check.</strong> It tests every host, and it also finds what you have broken on the way.</li>
+</ol>
+<details class="step-more"><summary>An example, with a fault that is not on this page</summary>
+<p>Somebody says that the camera gives no picture.</p>
+<ol>
+<li>On the pc, a ping to the camera says <em>Destination Host Unreachable</em>. A ping to the scales gets a reply. So the pc, both switches and the cable between them are good. The place is the camera, or its port.</li>
+<li>On the camera, <em>ip link</em> shows <code>NO-CARRIER</code> for <code>eth0</code>. The interface is on, but it gets no signal. So the cable is out, and the first point of the order has the answer.</li>
+<li>Somebody puts the cable in again. The ping gets a reply, and the picture is there.</li>
+</ol>
+<p>Two pings and one look were enough, because each one left fewer places.</p>
+</details>
+<details class="step-more"><summary>The commands of chapters 1 to 4 that you need</summary>
+<p>To look, on a host:</p>
+<pre class="code-block practice-code">ping -c 1 ADDRESS
+ip link
+ip addr
+ip neigh
+tcpdump -n -c 20 arp
+tcpdump -e -n -c 2 icmp</pre>
+<p>To look, on a switch:</p>
+<pre class="code-block practice-code">bridge link
+bridge -d link
+bridge fdb show dynamic</pre>
+<p>To change something:</p>
+<pre class="code-block practice-code">ip link set INTERFACE up
+ip link set INTERFACE down
+ip addr add ADDRESS/PREFIX dev INTERFACE
+ip addr del ADDRESS/PREFIX dev INTERFACE
+ip neigh del ADDRESS dev INTERFACE
+ip link set INTERFACE master SWITCH
+bridge link set dev INTERFACE SETTING on
+ip link set SWITCH type bridge stp_state 1</pre>
+<p>Write your own words in place of those in capitals. When tcpdump has nothing to show, choose <strong>Stop</strong>.</p>
+</details>
+</details>
+<details class="practice-part" open><summary><h2>The order of checking</h2></summary>
+<p>Go through these points in this order, because each one needs the one before it. Tick what is good, so that you know how far you are.</p>
+<ol class="practice-order">
+<li><label><input type="checkbox" data-note="link"> <strong>Link.</strong></label> Is the interface of each host on, and each port of the switches (<a href="../../lessons/1-4/">lesson 1.4</a>)? In this lab, an interface does not notice when the other end of its cable is off. So look at both ends.</li>
+<li><label><input type="checkbox" data-note="address"> <strong>Address.</strong></label> Does each host have the address of the plan (<a href="../../lessons/1-2/">lesson 1.2</a>), with the same prefix (<a href="../../lessons/3-1/">lesson 3.1</a>)? Is the address inside the network (<a href="../../lessons/3-2/">lesson 3.2</a>), and is it one for a host (<a href="../../lessons/3-3/">lesson 3.3</a>)? Does another host have it too (<a href="../../lessons/2-5/">lesson 2.5</a>)?</li>
+<li><label><input type="checkbox" data-note="hardware"> <strong>Hardware address.</strong></label> Did somebody type an entry in the list of a host, so write it there by hand (<a href="../../lessons/2-3/">lesson 2.3</a>)? It ends in <code>PERMANENT</code>. Look at both ends of a ping: the one that asks, and the one that replies (<a href="../../lessons/2-4/">lesson 2.4</a>).</li>
+<li><label><input type="checkbox" data-note="switch"> <strong>Switch.</strong></label> Is each port in the right switch (<a href="../../lessons/4-1/">lesson 4.1</a>)? Does each port pass on broadcasts (<a href="../../lessons/4-3/">lesson 4.3</a>)? Do two cables make a loop (<a href="../../lessons/4-4/">lesson 4.4</a>)?</li>
+</ol>
+<p>A host learns the hardware address of another one also when that one asks. So a ping can work for a while after the other host has pinged back. Check lets each host forget what it has learned, and ask again.</p>
+</details>
+<section class="project-bench" aria-labelledby="bench-title">
+<h2 id="bench-title">The hosts</h2>
+<div class="term" id="term-practice" data-terminal="practice"><p>The terminal needs JavaScript.</p></div>
+<div class="controls"><button type="button" class="primary" data-check>Check</button> <button type="button" data-hint>Hint</button> <button type="button" data-reset-network>Reset network</button> <button type="button" data-another>Another fault</button></div>
+<div role="log" aria-label="Hints" data-hint-box hidden><ol class="practice-hints" data-hints></ol></div>
+<div class="lesson-feedback feedback-text" data-fix-feedback role="status" hidden></div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-answer>Give up, and show the answer</button></p>
+<p>Reset network builds the network again with the same fault.</p>
+</section>
+<section aria-labelledby="found-title">
+<h2 id="found-title">The faults you have found</h2>
+<p data-count role="status">None yet.</p>
+<details class="step-more" data-found hidden><summary>Show them</summary><ul data-found-list></ul></details>
+</section>
+<div class="lesson-done" data-donebar hidden><p><strong>Practice done.</strong> You found all 12 faults, and each time you had only one sentence to go by.</p><a class="button primary" href="../../">Back to Contents</a></div>
+</div>
+<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start this practice again</button></p>
+</article>
+<script type="application/json" data-lesson-manuals>{"pages":[{"page":"ping.8","note":"Asks a host for a reply."},{"page":"ip-link.8","note":"Shows whether an interface is on, and turns it on or off. Puts a port in a switch."},{"page":"ip-address.8","note":"Shows, adds and takes away addresses."},{"page":"ip-neighbour.8","note":"Shows which hardware address goes with an IP address, and takes an entry away."},{"page":"bridge.8","note":"Shows the ports of a switch and their settings, and changes a setting."},{"page":"tcpdump.8","note":"Shows the packets that a host sends and gets."}]}</script>
+<nav class="pager" aria-label="Previous and next"><a rel="prev" href="../../lessons/4-task/">Chapter 4 task: Bring four hosts together</a><a href="../../">Back to Contents</a></nav>
+</main>
+<footer>
+<details class="source-details">
+<summary><h2 id="source-and-licences-title">Source and licences</h2></summary>
+<section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
+<p>Use trusted code only. Keep secrets out of the guest.</p>
+<p>The hosts run in this browser tab: Debian 12’s Linux kernel and packages in the v86 emulator. Each host is a network namespace. Nothing is sent anywhere; the network exists only in this tab.</p>
+<p class="source-links"><a href="../../lessons/machine/NOTICE.txt">Licences of the software on this page</a> <a href="../../lessons/machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><span>Manual pages:</span> <a href="../../manuals/NOTICE.md">Notices of the manual pages</a> <a href="../../manuals/LICENCES.md">Their licences</a> <a href="../../manuals/">Manuals</a></p>
+<p class="source-links"><span>This course:</span> <a href="../../LICENSE.txt">MIT licence</a> <a href="../../shell/LICENSE.txt">App shell licence (MIT)</a> <a href="../../shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="https://github.com/snowch-labs/network-lab">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/a448b0d63afec15f75fda3c43abb5c82248664da">App shell source</a></p>
+</section>
+</details>
+</footer>
+</html>

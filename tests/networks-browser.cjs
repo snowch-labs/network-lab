@@ -48,6 +48,8 @@ async function every(browser) {
     const got = Object.fromEntries(text.trim().split('\n').map(line => line.trim().split(/\s+/).reverse()));
     const wrong = Object.keys({...want, ...got}).filter(file => got[file] !== want[file]);
     if (!placed || wrong.length) throw new Error(`${name} did not arrive whole: ${wrong.join(', ') || 'the guest refused it'}`);
+    // No page has them all at once, and together they would fill the memory of the guest. The one that is up stays.
+    await page.evaluate(name => lab.shell(`[ ${name} = $(cat /run/lab-current) ] || rm -rf /root/scn/${name}`), name);
   }
   console.log(`  ok all ${names.length} networks arrive in the guest as they were compiled`);
   await page.close();

@@ -52,6 +52,9 @@ async function lesson(browser, {name, width, theme}) {
   check(await page.locator('.home-planned').count() === rows.length - online.length, `the rows without a page, ${rows.length - online.length} of them, say Planned`);
   // Each row that has a page leads to it, in the order of the plan. A part has its chapters or projects, then its practice page and its project.
   check(JSON.stringify(await page.locator('.home-rows a').evaluateAll(links => links.map(link => link.getAttribute('href')))) === JSON.stringify(online.map(([kind, {folder}]) => `${kind}/${folder}/`)), `the other ${online.length} rows lead to their pages, in the plan's order`);
+  // A new learner sees Optional on the rows of projects and practice pages, and nothing where the whole part of chapters is optional.
+  const marks = await page.locator('[data-project] [data-state], [data-practice] [data-state]').evaluateAll(states => states.map(state => state.textContent === (state.hasAttribute('data-plain') ? '' : 'Optional')));
+  check(marks.length && marks.every(Boolean), 'the projects and practice pages are marked as optional, once');
   // With every part open, long names of projects fit, on a phone too.
   await page.evaluate(() => { for (const part of document.querySelectorAll('.home-part')) part.open = true; });
   check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'the whole list fits the screen');

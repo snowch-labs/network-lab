@@ -1,0 +1,727 @@
+# The firm of the page "Find the fault, inside Linux": a house with a machine for containers, two VLANs and a router, and a workshop in
+# another street, joined to it by a tunnel.
+#
+#   box                                      switch                      r1                       r2
+#     orders 10.30.10.50 -- v-orders [10] \    eth0 = trunk = box          eth0 = trunk             eth0 10.30.40.1 -- workshop .40.10
+#     web    10.30.20.80 -- v-web    [20]  sw  eth1 [10] desk  .10.10      eth0.10 10.30.10.1       eth1 203.0.113.2
+#                             eth0 = trunk /   eth2 [20] guest .20.10      eth0.20 10.30.20.1
+#                                              eth3 = trunk = r1           eth1 203.0.113.1 -- line -- r2, with WireGuard (wg0)
+#
+# orders and web are network namespaces that are made on box, as in chapter 22. Each has a small web server. r1 and r2 limit what they send
+# over the line. Without a fault everything works, and everything is as the page's plan says.
+#
+# Each fault of the page is one fault here (docs/practice/find-the-fault-inside-linux.md). as-planned is not one of them: it puts every host
+# back to the plan, whatever a learner has changed, and is what builds the network in the first place.
+version: 1
+name: practice-inside-linux
+title: A house and a workshop
+description: A machine with two containers, a switch with two VLANs, a router, and a WireGuard tunnel to a workshop.
+requires: {arch: any, cpus: 1, memory_mb: 128}
+
+services:
+  planned:
+    description: makes the host as the plan says (/etc/lab/plan). The format gives only the cables
+    start: 'sh /etc/lab/plan'
+    stop: 'true'
+    check: '[ -z "$(sh /etc/lab/compare)" ]'
+
+# Every cable is a network of its own, because the switch is a host here. The addresses of the cables go when the services start.
+networks:
+  cable-box: {subnet: 10.255.0.0/30, description: "from box to eth0 of the switch"}
+  cable-desk: {subnet: 10.255.1.0/30, description: "from the desk to eth1"}
+  cable-guest: {subnet: 10.255.2.0/30, description: "from the guest to eth2"}
+  cable-r1: {subnet: 10.255.3.0/30, description: "from r1 to eth3"}
+  line: {subnet: 203.0.113.0/24, description: "the line between the house and the workshop"}
+  yard: {subnet: 10.30.40.0/24, description: "the network of the workshop"}
+
+hosts:
+  switch:
+    description: joins the four cables of the house, with VLANs
+    networks: {cable-box: 10.255.0.2, cable-desk: 10.255.1.2, cable-guest: 10.255.2.2, cable-r1: 10.255.3.2}
+    services: [planned]
+    files:
+      /etc/lab/common: &common
+        content: |
+          # Read first by the file "plan" of this host. Only IPv4, so that what you read is short. No limit on ICMP messages. A connection
+          # that gets no answer is given up after three seconds. What a learner has made goes away: every interface that is not in $keep.
+          quiet() {
+            for f in /proc/sys/net/ipv6/conf/*/disable_ipv6; do echo 1 > $f; done
+            for f in /proc/sys/net/ipv4/conf/*/send_redirects; do echo 0 > $f; done
+            echo 0 > /proc/sys/net/ipv4/icmp_ratelimit; echo 1 > /proc/sys/net/ipv4/tcp_syn_retries
+          }
+          [ "$1" = quiet ] && { quiet; exit; }
+          nft flush ruleset
+          for i in $(ip -o link | sed 's/^[0-9]*: \([^@:]*\).*/\1/'); do case " lo $keep " in *" $i "*) ;; *) ip link del $i;; esac; done 2>/dev/null
+          ip link set lo up; ip -4 route flush table main; ip neigh flush all
+          for i in $keep; do tc qdisc del dev $i root 2>/dev/null; ip link set $i down nomaster; ip -4 addr flush dev $i; ip link set $i mtu 1500 up; done
+          sysctl -qw net.ipv4.conf.all.forwarding=${forward:-0}
+          quiet
+      /etc/lab/compare: &compare
+        content: |
+          # Says which layers of this host are not as the plan says, one word for each. With a word, only that layer. The file "is" has a
+          # test for each layer that this host has.
+          way() { got=$($in ip route get "$1" 2>/dev/null); case "$got " in "$1 $2 "*) ;; *) return 1;; esac; }
+          addresses() { echo $($in ip -o -4 addr show scope global | while read -r n i f a x; do echo "$i $a"; done | sort); }
+          on() { for i; do [ -n "$(ip -o link show dev $i up 2>/dev/null)" ] || return 1; done; }
+          port() { ip -o link show dev $1 up 2>/dev/null | grep -q " master $2 "; }
+          vlans() { [ "$(echo $(bridge vlan show dev $1 2>/dev/null | sed 1d))" = "$1 $2" ]; }
+          settings() { $in tc qdisc show | grep -v "^qdisc no[a-z]* "; }
+          limit() { [ "$(settings | wc -l)" = 1 ] && settings | grep -qE "^qdisc (tbf .*dev $1 root .*rate 2Mbit burst (([2-9]|[1-9][0-9]{1,2})[0-9.]*Kb|(1[6-9]|[2-9][0-9])[0-9]{2}b|[1-9][0-9]{4,5}b) |netem .*dev $1 root refcnt [0-9]+ limit [1-9][0-9]+ rate 2Mbit *$)"; }
+          tunnel() { on wg0 && [ "$(sh /etc/lab/tunnel)" = "$(cat /run/plan-tunnel)" ]; }
+          is_queue() { [ -z "$(settings)" ]; }
+          . /etc/lab/is
+          for l in namespace port vlan address tunnel queue; do
+            if [ -z "$1" ] || [ "$1" = $l ]; then if type is_$l >/dev/null 2>&1; then is_$l || echo $l; fi; fi
+          done
+      /etc/lab/plan:
+        content: |
+          # Makes switch as the plan says, whatever it was before.
+          keep="eth0 eth1 eth2 eth3"; . /etc/lab/common
+          ip link add br0 type bridge forward_delay 0 mcast_snooping 0 vlan_filtering 1 vlan_default_pvid 0; ip link set br0 up
+          for i in 0 1 2 3; do ip link set eth$i master br0; done
+          bridge vlan add dev eth1 vid 10 pvid untagged; bridge vlan add dev eth2 vid 20 pvid untagged
+          for i in 0 3; do for v in 10 20; do bridge vlan add dev eth$i vid $v; done; done
+      /etc/lab/is:
+        content: |
+          is_port() { on br0 && port eth0 br0 && port eth1 br0 && port eth2 br0 && port eth3 br0; }
+          is_vlan() { grep -q 1 /sys/class/net/br0/bridge/vlan_filtering && vlans eth0 "10 20" && vlans eth1 "10 PVID Egress Untagged" && vlans eth2 "20 PVID Egress Untagged" && vlans eth3 "10 20"; }
+  box:
+    description: the machine with the containers orders and web, which are network namespaces
+    networks: {cable-box: 10.255.0.1}
+    services: [planned]
+    files:
+      /etc/lab/common: *common
+      /etc/lab/compare: *compare
+      /etc/lab/plan:
+        content: |
+          # Makes box as the plan says, whatever it was before.
+          keep="eth0"; . /etc/lab/common
+          # The numbers of the interfaces are chosen so that bridge link never shows the name of another one after the @.
+          pkill -x httpd; for n in $(ip netns | sed 's/ .*//'); do ip netns del $n; done
+          ip link add sw type bridge forward_delay 0 mcast_snooping 0 vlan_filtering 1 vlan_default_pvid 0; ip link set sw up
+          ip link set eth0 master sw; for v in 10 20; do bridge vlan add dev eth0 vid $v; done
+          c() {
+            ip netns add $1; ip netns exec $1 sh /etc/lab/common quiet; ip -n $1 link set lo up
+            ip link add v-$1 index $2 type veth peer name $1-in index $3; ip link set $1-in netns $1; ip link set v-$1 master sw up
+            bridge vlan add dev v-$1 vid $4 pvid untagged
+            ip -n $1 addr add 10.30.$4.$5/24 dev $1-in; ip -n $1 link set $1-in up; ip -n $1 route add default via 10.30.$4.1
+            ip netns exec $1 httpd -h /srv/$1
+          }
+          c orders 101 102 10 50; c web 103 104 20 80
+          ip netns exec orders sh /etc/lab/common quiet; ip netns exec web sh /etc/lab/common quiet
+          quiet
+      /etc/lab/is:
+        content: |
+          # The end on box of the cable of a namespace, whatever it is called. When the namespace has not just one cable: the name of the plan.
+          end() {
+            set -- $1 $(ip -n $1 -o link show type veth 2>/dev/null | sed -n 's/^[0-9]*: [^ ]*@if\([0-9]*\):.*/\1/p')
+            e=$([ $# = 2 ] && ip -o link | sed -n "s/^$2: \([^@:]*\)[@:].*/\1/p"); echo ${e:-v-$1}
+          }
+          both() { for n in orders web; do in="ip netns exec $n"; "$@" || return 1; done; in=; }
+          own() { [ "$(ip -n $n -o link show type veth 2>/dev/null | wc -l)" = 1 ] && [ -n "$(ip -n $n -o link show dev lo up)" ] && sh /etc/lab/gives $n; }
+          plugged() { port $(end $n) sw && [ "$(ip -n $n -o link show type veth | wc -l)" = "$(ip -n $n -o link show type veth up | wc -l)" ]; }
+          is_namespace() { both own; }
+          is_port() { on sw && port eth0 sw && both plugged; }
+          is_vlan() { grep -q 1 /sys/class/net/sw/bridge/vlan_filtering && vlans eth0 "10 20" && vlans $(end orders) "10 PVID Egress Untagged" && vlans $(end web) "20 PVID Egress Untagged"; }
+          lives() {
+            case $n in orders) a=10.30.10.50/24 r=10.30.10.1;; web) a=10.30.20.80/24 r=10.30.20.1;; esac
+            set -- $(addresses); [ $# = 2 ] && [ "$2" = $a ] && way 10.30.40.10 "via $r" && way 192.0.2.1 "via $r"
+          }
+          is_address() { in=; [ -z "$(addresses)" ] && both lives; }
+          no_settings() { [ -z "$(settings)" ]; }
+          is_queue() { in=; no_settings && both no_settings; }
+      /srv/orders/index.html:
+        content: |
+          Orders of today: two pianos.
+      /srv/web/index.html:
+        content: |
+          We repair pianos.
+      /srv/web/prices.txt:
+        content: |
+          Prices, spring
+          1 piano, upright, black     90.00  tuning, new strings where they are needed, and a visit after one month
+          2 piano, upright, white     97.00  tuning, new strings where they are needed, and a visit after one month
+          3 piano, upright, brown     104.00  tuning, new strings where they are needed, and a visit after one month
+          4 piano, upright, red       111.00  tuning, new strings where they are needed, and a visit after one month
+          5 piano, upright, with a crack 118.00  tuning, new strings where they are needed, and a visit after one month
+          6 piano, grand, black       125.00  tuning, new strings where they are needed, and a visit after one month
+          7 piano, grand, white       132.00  tuning, new strings where they are needed, and a visit after one month
+          8 piano, grand, brown       139.00  tuning, new strings where they are needed, and a visit after one month
+          9 piano, grand, red         146.00  tuning, new strings where they are needed, and a visit after one month
+          10 piano, grand, with a crack 153.00  tuning, new strings where they are needed, and a visit after one month
+          11 piano, small grand, black 160.00  tuning, new strings where they are needed, and a visit after one month
+          12 piano, small grand, white 167.00  tuning, new strings where they are needed, and a visit after one month
+          13 piano, small grand, brown 174.00  tuning, new strings where they are needed, and a visit after one month
+          14 piano, small grand, red   181.00  tuning, new strings where they are needed, and a visit after one month
+          15 piano, small grand, with a crack 188.00  tuning, new strings where they are needed, and a visit after one month
+          16 piano, concert grand, black 195.00  tuning, new strings where they are needed, and a visit after one month
+          17 piano, concert grand, white 202.00  tuning, new strings where they are needed, and a visit after one month
+          18 piano, concert grand, brown 209.00  tuning, new strings where they are needed, and a visit after one month
+          19 piano, concert grand, red 216.00  tuning, new strings where they are needed, and a visit after one month
+          20 piano, concert grand, with a crack 223.00  tuning, new strings where they are needed, and a visit after one month
+          21 piano, old, black         230.00  tuning, new strings where they are needed, and a visit after one month
+          22 piano, old, white         237.00  tuning, new strings where they are needed, and a visit after one month
+          23 piano, old, brown         244.00  tuning, new strings where they are needed, and a visit after one month
+          24 piano, old, red           251.00  tuning, new strings where they are needed, and a visit after one month
+          25 piano, old, with a crack  258.00  tuning, new strings where they are needed, and a visit after one month
+          This is the last price.
+      /etc/lab/gives:
+        content: |
+          # Whether the namespace $1 gives its own page, asked from inside: at the loopback, or at its own address
+          case $1 in orders) a=10.30.10.50;; web) a=10.30.20.80;; esac
+          for i in 127.0.0.1 $a; do [ "$(ip netns exec $1 timeout $((5 * ${LAB_TIMEOUT_SCALE:-1})) wget -qO - $i 2>/dev/null)" = "$(cat /srv/$1/index.html)" ] && exit; done; exit 1
+  desk:
+    description: the pc at the desk, in VLAN 10
+    networks: {cable-desk: 10.255.1.1}
+    services: [planned]
+    files:
+      /etc/lab/common: *common
+      /etc/lab/compare: *compare
+      /etc/lab/plan:
+        content: |
+          # Makes desk as the plan says, whatever it was before.
+          keep="eth0"; . /etc/lab/common
+          ip addr add 10.30.10.10/24 dev eth0; ip route add default via 10.30.10.1
+      /etc/lab/is:
+        content: |
+          is_port() { on eth0; }
+          is_address() { [ "$(addresses)" = "eth0 10.30.10.10/24" ] && way 10.30.40.99 "via 10.30.10.1" && way 192.0.2.1 "via 10.30.10.1"; }
+  guest:
+    description: the laptop for customers in the waiting room, in VLAN 20
+    networks: {cable-guest: 10.255.2.1}
+    services: [planned]
+    files:
+      /etc/lab/common: *common
+      /etc/lab/compare: *compare
+      /etc/lab/plan:
+        content: |
+          # Makes guest as the plan says, whatever it was before.
+          keep="eth0"; . /etc/lab/common
+          ip addr add 10.30.20.10/24 dev eth0; ip route add default via 10.30.20.1
+      /etc/lab/is:
+        content: |
+          is_port() { on eth0; }
+          is_address() { [ "$(addresses)" = "eth0 10.30.20.10/24" ] && way 10.30.40.99 "via 10.30.20.1" && way 192.0.2.1 "via 10.30.20.1"; }
+  r1:
+    description: the router of the house, with one cable to the switch and one to the line
+    networks: {cable-r1: 10.255.3.1, line: 203.0.113.1}
+    forwarding: true
+    private_dirs: [/etc/wireguard]
+    services: [planned]
+    files:
+      /etc/lab/common: *common
+      /etc/lab/compare: *compare
+      /etc/lab/wg: &wg
+        content: |
+          # sh /etc/lab/wg MY-NAME THE-OTHER ITS-ADDRESS NETWORK,NETWORK: the tunnel wg0. With "peer" in front: only its other end, as if the two
+          # had never talked. The keys are for this lab only, and nobody's secret: each is made from a line of text that stands here.
+          key() { printf %s "a test key of Network Lab, not a secret, for $1" | sha256sum | cut -c1-64 | xxd -r -p | base64; }
+          if [ "$1" = peer ]; then shift; wg set wg0 peer $(key $2 | wg pubkey) remove; else
+            mkdir -p /etc/wireguard; rm -f /etc/wireguard/*; (umask 077; key $1 > /etc/wireguard/private.key; key "$1 last year" > /etc/wireguard/last-year.key)
+            ip link add wg0 type wireguard; wg set wg0 private-key /etc/wireguard/private.key listen-port 51820; ip link set wg0 up
+          fi
+          wg set wg0 peer $(key $2 | wg pubkey) endpoint $3:51820 allowed-ips $4
+      /etc/lab/tunnel: &tunnel
+        content: |
+          # The tunnel of this host in a few lines: its own key, its port, and what each other end may send. An end that may send nothing is left out.
+          wg show wg0 public-key; wg show wg0 listen-port
+          wg show wg0 allowed-ips | grep -v "(none)" | while read -r k a; do echo $k $(echo $a | tr ' ' '\n' | sort); done | sort
+      /etc/lab/plan:
+        content: |
+          # Makes r1 as the plan says, whatever it was before.
+          keep="eth0 eth1"; forward=1; . /etc/lab/common
+          ip link add link eth0 name eth0.10 type vlan id 10; ip addr add 10.30.10.1/24 dev eth0.10; ip link set eth0.10 up
+          ip link add link eth0 name eth0.20 type vlan id 20; ip addr add 10.30.20.1/24 dev eth0.20; ip link set eth0.20 up
+          ip addr add 203.0.113.1/24 dev eth1; tc qdisc replace dev eth1 root tbf rate 2mbit burst 10kb latency 100ms
+          sh /etc/lab/wg house workshop 203.0.113.2 10.30.40.0/24
+          # What r1 itself sends into the tunnel, such as the message that a host cannot be reached, needs an address that r2 lets in.
+          ip route add 10.30.40.0/24 dev wg0 src 10.30.10.1
+          sh /etc/lab/tunnel > /run/plan-tunnel; quiet
+      /etc/lab/is:
+        content: |
+          id() { ip -d -o link show dev eth0.$1 2>/dev/null | grep -q "vlan protocol 802.1Q id $1 "; }
+          is_port() { on eth0 eth1 && { [ ! -e /sys/class/net/eth0.10 ] || on eth0.10; } && { [ ! -e /sys/class/net/eth0.20 ] || on eth0.20; }; }
+          is_vlan() { id 10 && id 20; }
+          is_address() { [ "$(addresses)" = "eth0.10 10.30.10.1/24 eth0.20 10.30.20.1/24 eth1 203.0.113.1/24" ] && way 10.30.40.10 "dev wg0" && grep -q 1 /proc/sys/net/ipv4/ip_forward; }
+          is_tunnel() { tunnel; }
+          is_queue() { limit eth1; }
+  r2:
+    description: the router of the workshop
+    networks: {yard: 10.30.40.1, line: 203.0.113.2}
+    forwarding: true
+    private_dirs: [/etc/wireguard]
+    services: [planned]
+    files:
+      /etc/lab/common: *common
+      /etc/lab/compare: *compare
+      /etc/lab/wg: *wg
+      /etc/lab/tunnel: *tunnel
+      /etc/lab/plan:
+        content: |
+          # Makes r2 as the plan says, whatever it was before.
+          keep="eth0 eth1"; forward=1; . /etc/lab/common
+          ip addr add 10.30.40.1/24 dev eth0; ip addr add 203.0.113.2/24 dev eth1; tc qdisc replace dev eth1 root tbf rate 2mbit burst 10kb latency 100ms
+          sh /etc/lab/wg workshop house 203.0.113.1 10.30.10.0/24,10.30.20.0/24; for n in 10 20; do ip route add 10.30.$n.0/24 dev wg0; done
+          sh /etc/lab/tunnel > /run/plan-tunnel; quiet
+      /etc/lab/is:
+        content: |
+          is_port() { on eth0 eth1; }
+          is_address() { [ "$(addresses)" = "eth0 10.30.40.1/24 eth1 203.0.113.2/24" ] && way 10.30.10.50 "dev wg0" && way 10.30.20.80 "dev wg0" && grep -q 1 /proc/sys/net/ipv4/ip_forward; }
+          is_tunnel() { tunnel; }
+          is_queue() { limit eth1; }
+  workshop:
+    description: the pc in the workshop
+    networks: {yard: 10.30.40.10}
+    services: [planned]
+    files:
+      /etc/lab/common: *common
+      /etc/lab/compare: *compare
+      /etc/lab/plan:
+        content: |
+          # Makes workshop as the plan says, whatever it was before.
+          keep="eth0"; . /etc/lab/common
+          ip addr add 10.30.40.10/24 dev eth0; ip route add default via 10.30.40.1
+          # The first packet makes the two routers agree on a key.
+          for i in 1 2 3 4 5 6 7 8 9 10; do ping -c 1 -W 1 10.30.10.1 >/dev/null && break; done; true
+      /etc/lab/is:
+        content: |
+          is_port() { on eth0; }
+          is_address() { [ "$(addresses)" = "eth0 10.30.40.10/24" ] && way 10.30.10.99 "via 10.30.40.1" && way 192.0.2.1 "via 10.30.40.1"; }
+
+faults:
+  as-planned:
+    description: not a fault of the page. Every host is put back to the plan
+    apply:
+      - {host: switch, run: "sh /etc/lab/plan"}
+      - {host: box, run: "sh /etc/lab/plan"}
+      - {host: desk, run: "sh /etc/lab/plan"}
+      - {host: guest, run: "sh /etc/lab/plan"}
+      - {host: r1, run: "sh /etc/lab/plan"}
+      - {host: r2, run: "sh /etc/lab/plan"}
+      - {host: workshop, run: "sh /etc/lab/plan"}
+    revert:
+      - {host: desk, run: "true"}
+  end-in-web:
+    description: the inner end of the cable of orders is in the namespace web
+    apply:
+      - {host: box, run: 'ip -n orders link set orders-in netns web && ip -n web link set orders-in up'}
+      - {host: desk, run: 'ip neigh flush all'}
+      - {host: r1, run: 'ip neigh flush all'}
+    revert:
+      - {host: box, run: 'ip -n web link set orders-in netns orders && ip -n orders addr add 10.30.10.50/24 dev orders-in && ip -n orders link set orders-in up && ip -n orders route add default via 10.30.10.1'}
+  page-on-box:
+    description: the web server for the page of web runs on box itself, and not in the namespace web
+    apply:
+      - {host: box, run: 'pkill -f "^httpd -h /srv/web"; while ip netns exec web ss -ltn | grep -q ":80 "; do sleep 0.1; done; httpd -h /srv/web'}
+    revert:
+      - {host: box, run: 'ip netns exec web httpd -h /srv/web'}
+  web-unplugged:
+    description: v-web, the end of the cable of web on box, is in no switch
+    apply:
+      - {host: box, run: 'ip link set v-web nomaster'}
+    revert:
+      - {host: box, run: 'ip link set v-web master sw && bridge vlan add dev v-web vid 20 pvid untagged'}
+  router-port-off:
+    description: the port of the switch where r1 is plugged in is off
+    apply:
+      - {host: switch, run: 'ip link set eth3 down'}
+    revert:
+      - {host: switch, run: 'ip link set eth3 up'}
+  orders-in-20:
+    description: the port of orders on box is in VLAN 20 and not in 10
+    apply:
+      - {host: box, run: 'bridge vlan add dev v-orders vid 20 pvid untagged && bridge vlan del dev v-orders vid 10'}
+      - {host: desk, run: 'ip neigh flush all'}
+      - {host: r1, run: 'ip neigh flush all'}
+    revert:
+      - {host: box, run: 'bridge vlan add dev v-orders vid 10 pvid untagged && bridge vlan del dev v-orders vid 20'}
+  trunk-short:
+    description: on the switch, the trunk to box does not carry VLAN 20
+    apply:
+      - {host: switch, run: 'bridge vlan del dev eth0 vid 20'}
+    revert:
+      - {host: switch, run: 'bridge vlan add dev eth0 vid 20'}
+  address-on-card:
+    description: r1 has its address for VLAN 20 on eth0 and not on eth0.20
+    apply:
+      - {host: r1, run: 'ip addr del 10.30.20.1/24 dev eth0.20 && ip addr add 10.30.20.1/24 dev eth0'}
+    revert:
+      - {host: r1, run: 'ip addr del 10.30.20.1/24 dev eth0 && ip addr add 10.30.20.1/24 dev eth0.20'}
+  no-way-out:
+    description: orders has no default route
+    apply:
+      - {host: box, run: 'ip -n orders route del default'}
+    revert:
+      - {host: box, run: 'ip -n orders route add default via 10.30.10.1'}
+  short-list:
+    description: the list of r2 for the tunnel leaves out the network of VLAN 20
+    apply:
+      - {host: r2, run: 'wg set wg0 peer "$(wg show wg0 peers)" allowed-ips 10.30.10.0/24'}
+    revert:
+      - {host: r2, run: 'wg set wg0 peer "$(wg show wg0 peers)" allowed-ips 10.30.10.0/24,10.30.20.0/24'}
+  last-years-key:
+    description: r2 uses its private key of last year, and the two routers have never agreed on a key with it
+    apply:
+      - {host: r2, run: 'wg set wg0 private-key /etc/wireguard/last-year.key && sh /etc/lab/wg peer workshop house 203.0.113.1 10.30.10.0/24,10.30.20.0/24'}
+      - {host: r1, run: 'sh /etc/lab/wg peer house workshop 203.0.113.2 10.30.40.0/24'}
+    revert:
+      - {host: r2, run: 'wg set wg0 private-key /etc/wireguard/private.key'}
+  small-bucket:
+    description: the limit of r1 for the line has a burst of 1 KB, so a full packet never leaves
+    apply:
+      - {host: r1, run: 'tc qdisc replace dev eth1 root tbf rate 2mbit burst 1kb latency 100ms'}
+    revert:
+      - {host: r1, run: 'tc qdisc replace dev eth1 root tbf rate 2mbit burst 10kb latency 100ms'}
+  orders-late:
+    description: what orders sends is held back for 600 ms
+    apply:
+      - {host: box, run: 'ip netns exec orders tc qdisc replace dev orders-in root netem delay 600ms'}
+    revert:
+      - {host: box, run: 'ip netns exec orders tc qdisc del dev orders-in root'}
+
+checks:
+  # What works for the people in the firm.
+  settled-r1:
+    description: used before the others - r1 forgets the hardware addresses that it has heard, because a new cable has a new one
+    host: r1
+    run: |-
+      ip neigh flush all; echo done
+    expect: {stdout: "done"}
+  settled:
+    description: used before the others - waits until the tunnel works, for about ten seconds at most. Two routers with new keys try again only every five seconds
+    host: workshop
+    run: |-
+      for i in 1 2 3 4 5 6 7 8 9 10; do ping -c 1 -W 1 10.30.10.1 >/dev/null && echo up && break; done
+    timeout: 30
+    expect: {stdout: "up"}
+  desk-opens-orders:
+    description: the desk gets the list of orders
+    host: desk
+    run: |-
+      ip neigh flush all; for i in 1 2; do timeout $((6 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.10.50 && break; done
+    timeout: 60
+    expect: {stdout: "Orders of today: two pianos."}
+  workshop-opens-orders:
+    description: the workshop gets the list of orders
+    host: workshop
+    run: |-
+      ip neigh flush all; for i in 1 2; do timeout $((6 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.10.50 && break; done
+    timeout: 60
+    expect: {stdout: "Orders of today: two pianos."}
+  desk-opens-web:
+    description: the desk gets the web page
+    host: desk
+    run: |-
+      ip neigh flush all; for i in 1 2; do timeout $((6 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.20.80 && break; done
+    timeout: 60
+    expect: {stdout: "We repair pianos."}
+  guest-opens-web:
+    description: the guest gets the web page
+    host: guest
+    run: |-
+      ip neigh flush all; for i in 1 2; do timeout $((6 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.20.80 && break; done
+    timeout: 60
+    expect: {stdout: "We repair pianos."}
+  workshop-opens-web:
+    description: the workshop gets the web page
+    host: workshop
+    run: |-
+      ip neigh flush all; for i in 1 2; do timeout $((6 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.20.80 && break; done
+    timeout: 60
+    expect: {stdout: "We repair pianos."}
+  workshop-gets-the-prices:
+    description: the workshop gets the long price list to its end
+    host: workshop
+    run: |-
+      timeout $((6 * LAB_TIMEOUT_SCALE)) wget -qO - 10.30.20.80/prices.txt
+    timeout: 60
+    expect: {contains: "This is the last price."}
+  orders-answers-soon:
+    description: the fastest of six pings to orders takes less than 400 ms. With the fault, none can take less than 600
+    host: desk
+    run: |-
+      ping -c 6 -i 0.3 -W $((2 * LAB_TIMEOUT_SCALE)) 10.30.10.50 | awk -F 'time=' 'NF > 1 {split($2, t, " "); if (!n++ || t[1] + 0 < m) m = t[1] + 0} END {print (n && m < 400) ? "soon" : "late"}'
+    timeout: 30
+    expect: {stdout: "soon"}
+  # The plan. HOST-plan is all of a host at once; the others are its layers, for the page to say which one it is.
+  box-plan:
+    description: all layers of box are those of the plan
+    host: box
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  box-namespace:
+    description: layer namespace of box. Every end of a cable, every web server and every loopback is where it belongs
+    host: box
+    run: |-
+      sh /etc/lab/compare namespace
+    timeout: 30
+    expect: {stdout: ""}
+  box-port:
+    description: layer port of box. Every interface is on, and in the switch where it belongs
+    host: box
+    run: |-
+      sh /etc/lab/compare port
+    timeout: 30
+    expect: {stdout: ""}
+  box-vlan:
+    description: layer vlan of box. The VLANs of the plan, and no other
+    host: box
+    run: |-
+      sh /etc/lab/compare vlan
+    timeout: 30
+    expect: {stdout: ""}
+  box-address:
+    description: layer address of box. The addresses of the plan, and packets go the way that it says
+    host: box
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  box-queue:
+    description: layer queue of box. No setting of tc but those of the plan
+    host: box
+    run: |-
+      sh /etc/lab/compare queue
+    timeout: 30
+    expect: {stdout: ""}
+  switch-plan:
+    description: all layers of switch are those of the plan
+    host: switch
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  switch-port:
+    description: layer port of switch. Every interface is on, and in the switch where it belongs
+    host: switch
+    run: |-
+      sh /etc/lab/compare port
+    timeout: 30
+    expect: {stdout: ""}
+  switch-vlan:
+    description: layer vlan of switch. The VLANs of the plan, and no other
+    host: switch
+    run: |-
+      sh /etc/lab/compare vlan
+    timeout: 30
+    expect: {stdout: ""}
+  switch-queue:
+    description: layer queue of switch. No setting of tc but those of the plan
+    host: switch
+    run: |-
+      sh /etc/lab/compare queue
+    timeout: 30
+    expect: {stdout: ""}
+  desk-plan:
+    description: all layers of desk are those of the plan
+    host: desk
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  desk-port:
+    description: layer port of desk. Every interface is on, and in the switch where it belongs
+    host: desk
+    run: |-
+      sh /etc/lab/compare port
+    timeout: 30
+    expect: {stdout: ""}
+  desk-address:
+    description: layer address of desk. The addresses of the plan, and packets go the way that it says
+    host: desk
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  desk-queue:
+    description: layer queue of desk. No setting of tc but those of the plan
+    host: desk
+    run: |-
+      sh /etc/lab/compare queue
+    timeout: 30
+    expect: {stdout: ""}
+  guest-plan:
+    description: all layers of guest are those of the plan
+    host: guest
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  guest-port:
+    description: layer port of guest. Every interface is on, and in the switch where it belongs
+    host: guest
+    run: |-
+      sh /etc/lab/compare port
+    timeout: 30
+    expect: {stdout: ""}
+  guest-address:
+    description: layer address of guest. The addresses of the plan, and packets go the way that it says
+    host: guest
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  guest-queue:
+    description: layer queue of guest. No setting of tc but those of the plan
+    host: guest
+    run: |-
+      sh /etc/lab/compare queue
+    timeout: 30
+    expect: {stdout: ""}
+  r1-plan:
+    description: all layers of r1 are those of the plan
+    host: r1
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  r1-port:
+    description: layer port of r1. Every interface is on, and in the switch where it belongs
+    host: r1
+    run: |-
+      sh /etc/lab/compare port
+    timeout: 30
+    expect: {stdout: ""}
+  r1-vlan:
+    description: layer vlan of r1. The VLANs of the plan, and no other
+    host: r1
+    run: |-
+      sh /etc/lab/compare vlan
+    timeout: 30
+    expect: {stdout: ""}
+  r1-address:
+    description: layer address of r1. The addresses of the plan, and packets go the way that it says
+    host: r1
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  r1-tunnel:
+    description: layer tunnel of r1. The keys and the list of the plan
+    host: r1
+    run: |-
+      sh /etc/lab/compare tunnel
+    timeout: 30
+    expect: {stdout: ""}
+  r1-queue:
+    description: layer queue of r1. No setting of tc but those of the plan
+    host: r1
+    run: |-
+      sh /etc/lab/compare queue
+    timeout: 30
+    expect: {stdout: ""}
+  r2-plan:
+    description: all layers of r2 are those of the plan
+    host: r2
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  r2-port:
+    description: layer port of r2. Every interface is on, and in the switch where it belongs
+    host: r2
+    run: |-
+      sh /etc/lab/compare port
+    timeout: 30
+    expect: {stdout: ""}
+  r2-address:
+    description: layer address of r2. The addresses of the plan, and packets go the way that it says
+    host: r2
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  r2-tunnel:
+    description: layer tunnel of r2. The keys and the list of the plan
+    host: r2
+    run: |-
+      sh /etc/lab/compare tunnel
+    timeout: 30
+    expect: {stdout: ""}
+  r2-queue:
+    description: layer queue of r2. No setting of tc but those of the plan
+    host: r2
+    run: |-
+      sh /etc/lab/compare queue
+    timeout: 30
+    expect: {stdout: ""}
+  workshop-plan:
+    description: all layers of workshop are those of the plan
+    host: workshop
+    run: |-
+      sh /etc/lab/compare
+    timeout: 30
+    expect: {stdout: ""}
+  workshop-port:
+    description: layer port of workshop. Every interface is on, and in the switch where it belongs
+    host: workshop
+    run: |-
+      sh /etc/lab/compare port
+    timeout: 30
+    expect: {stdout: ""}
+  workshop-address:
+    description: layer address of workshop. The addresses of the plan, and packets go the way that it says
+    host: workshop
+    run: |-
+      sh /etc/lab/compare address
+    timeout: 30
+    expect: {stdout: ""}
+  workshop-queue:
+    description: layer queue of workshop. No setting of tc but those of the plan
+    host: workshop
+    run: |-
+      sh /etc/lab/compare queue
+    timeout: 30
+    expect: {stdout: ""}
+  # Used only to choose a hint.
+  web-listens:
+    description: a program listens at port 80 in web
+    host: box
+    run: |-
+      ip netns exec web ss -ltn
+    expect: {contains: ":80 "}
+  web-gives-its-page:
+    description: inside web, its web server gives the page of web
+    host: box
+    run: |-
+      sh /etc/lab/gives web && echo yes
+    timeout: 30
+    expect: {stdout: "yes"}
+  trunk-has-20:
+    description: on the switch, the port of box has VLAN 20, with a tag or without
+    host: switch
+    run: |-
+      bridge vlan show dev eth0
+    expect: {regex: "\\s20( |\\n|$)"}
+  eth0-20-has-its-address:
+    description: on r1, eth0.20 has its address
+    host: r1
+    run: |-
+      ip -4 -o addr show dev eth0.20
+    expect: {contains: "inet 10.30.20.1/24 "}
+  eth0-20-lacks-its-prefix:
+    description: on r1, eth0.20 has its address with another prefix
+    host: r1
+    run: |-
+      ip -4 -o addr show dev eth0.20 | grep 'inet 10.30.20.1/' | grep -v '/24 '
+    expect: {contains: "10.30.20.1/"}
+  r2-has-its-key:
+    description: the private key of the plan is in use on r2
+    host: r2
+    run: |-
+      [ "$(wg show wg0 public-key)" = "$(head -n 1 /run/plan-tunnel)" ] && echo yes
+    expect: {stdout: "yes"}
+  r2-file-has-its-key:
+    description: the file private.key on r2 has the key of the plan
+    host: r2
+    run: |-
+      [ "$(wg pubkey < /etc/wireguard/private.key)" = "$(head -n 1 /run/plan-tunnel)" ] && echo yes
+    expect: {stdout: "yes"}
+  r1-has-a-limit:
+    description: r1 has a setting of tc at eth1
+    host: r1
+    run: |-
+      tc qdisc show dev eth1
+    expect: {regex: "(tbf|netem)"}
