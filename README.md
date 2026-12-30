@@ -93,6 +93,7 @@ python3 -B build.py preflight
 python3 -B tests/site_test.py
 python3 -B tests/ci_test.py
 python3 -B tests/conformance_test.py
+python3 -B tests/manual_set_test.py
 python3 -B .work/shared/conformance/validate.py CONFORMANCE.json --rules .work/shared/conformance/rules.json
 node networks.mjs --check
 python3 -B manual_set.py check
