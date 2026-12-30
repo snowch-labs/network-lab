@@ -87,7 +87,9 @@ a switch: give each host an address, make every pair reach each other, and find 
 second switch with a spare cable, and find a stranger who has the server's address. The owner approved the last two steps on
 2026-12-28: chapters 1 to 4 teach most of the first three one at a time.
 
-Practice (optional): **Find the fault, in one network.** Planned, as `site/practice/find-the-fault-one-network`. The same idea as at the end of Part 2, with only what chapters 1 to 4 taught.
+Practice (optional): **Find the fault, in one network.** **Online**, from [practice/find-the-fault-one-network.md](practice/find-the-fault-one-network.md). The learner's first
+practice page: a farm with five hosts and two switches, broken by one of 12 faults, each from a lesson of chapters 1 to 4. The order of checking has four points: link, address, hardware address,
+switch. It explains the way of working more fully than the page of Part 2.
 
 ### 1. Your first network
 
