@@ -86,8 +86,8 @@ The site is made the way C Foundry's is:
   public: an issue). With `--release`, as CI's job `source` runs it, it also fails when a file is not on the release or has another SHA-256.
   Merging publishes the release: CI's job `release` runs shared's reusable workflow `course-source-release.yml`, which on
   main fetches every file again (`fetch --check`), requires the pinned size and SHA-256, publishes the release with
-  `source-release-notes.md` and downloads each file without signing in; the deploy waits for it. Once published, it
-  only checks the release again. On a pull request a release whose tag does not exist yet passes, with a notice.
+  `source-release-notes.md` and downloads each file without signing in; the deploy waits for it. Once published and
+  downloaded in full once, it only checks the release again. On a pull request a release whose tag does not exist yet passes, with a notice.
   `tests/source_test.py` shows each failure. `source_release.py notices` writes the `SOURCE.txt` beside the binaries,
   and `fetch` gets and checks the source files again. A new machine or bundle needs a new release of its source
   (a new tag in `sources.json`; never replace the files of a published one), then `fetch`, `notices` and `build.py seal`.

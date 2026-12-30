@@ -15,7 +15,7 @@ Publishing is not done here. After the merge to main, the job "release" of pages
 workflow course-source-release.yml (platform/source-release/course.py in snowch-labs/course-and-lab-shared). It runs
 `fetch D KEYRING --check`, requires every file's size and SHA-256 to be the ones in sources.json, publishes the
 release with the notes of source-release-notes.md, and downloads every file without signing in. Once the release is
-published it only checks it again.
+published and a run has downloaded every file (a commit status records it), each run only checks it again.
 
 A binary is a served file that is not UTF-8 text, or has a suffix of a binary or an archive, or is
 compiled (COMPILED); the site's files (site/) and the manual set (manuals/, as build.py serves it) are

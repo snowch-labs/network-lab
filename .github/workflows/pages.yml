@@ -56,17 +56,22 @@ jobs:
       # in NOTICE.md and LICENCES.md are there, and every file is the one checksums.json lists.
       - name: Check the manual set
         run: python3 -B manual_set.py check
-      # A draft may try a shared commit that is still in review. Nothing else may.
-      - name: Check that the shared commit is on shared's main
+      # A draft may try a shared commit that is still in review. Nothing else may. The same holds for the pin of
+      # shared's reusable workflow in the job release below.
+      - name: Check that the shared commits are on shared's main
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           rev="$(git -C .work/shared rev-parse HEAD)"
-          status="$(gh api "repos/snowch-labs/course-and-lab-shared/compare/main...$rev" --jq .status)"
-          echo "Shared $rev is $status to main"
-          case "$status" in identical|behind) ;; *) exit 1 ;; esac
+          pins="$(grep -oE 'course-and-lab-shared/\.github/workflows/[a-z-]+\.yml@[0-9a-f]{40}' .github/workflows/*.yml | sed 's/.*@//' | sort -u)"
+          test -n "$pins"
+          for rev in $rev $pins; do
+            status="$(gh api "repos/snowch-labs/course-and-lab-shared/compare/main...$rev" --jq .status)"
+            echo "Shared $rev is $status to main"
+            case "$status" in identical|behind) ;; *) exit 1 ;; esac
+          done
       - name: Check that every script parses
         run: |
           set -eu
@@ -138,11 +143,14 @@ jobs:
   # "Course source releases"). On a pull request it only reads, and says what the merge will do. On main it checks
   # the published release against sources.json and changes nothing, or, once, fetches every pinned file, requires
   # its size and SHA-256, publishes the release and downloads every file without signing in. Merging is the approval.
-  # Only its publish job asks for contents: write, and it runs only on main and runs no course code.
+  # Until a run has downloaded every file without signing in (a commit status records it), each run on main downloads
+  # them again. Only its publish job asks for contents: write and statuses: write; it runs only on main and runs no
+  # course code. The check job's "shared commits are on shared's main" covers this pin too.
   release:
     permissions:
       contents: write
-    uses: snowch-labs/course-and-lab-shared/.github/workflows/course-source-release.yml@4c7a022da4351fe91ac36e24980aae45a5652a26
+      statuses: write   # the publish job records the one full download without signing in
+    uses: snowch-labs/course-and-lab-shared/.github/workflows/course-source-release.yml@7dfcc74d02b406fe71e77e4c691f85849d1a2679
     with:
       inventory: sources.json
       notes: source-release-notes.md
