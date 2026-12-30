@@ -16,8 +16,9 @@ const [root = '.work/web', ...wanted] = process.argv.slice(2);
 const SHOTS = process.env.SHOTS || '.work/shots', SLOW = +process.env.SLOW || 1, PORT = 8202, BASE = `http://127.0.0.1:${PORT}/network-lab/`, MINUTE = 60_000;
 const PAGE = BASE + 'projects/three-servers/', KEY = 'network-lab:lesson:rebuild-4-project', TERM = '#term-project';
 const runs = wanted.length ? wanted : ['390-light', '1200-dark'], WEB = ['web1', 'web2', 'web3'];
-// A visitor that gets no page: curl could not connect (7), or had no answer within connect-timeout (28).
-const NO_CONNECTION = /curl: \((?:7\) Failed to connect|28\) Connection timed? ?out after \d+ m)/g;
+// A visitor that gets no page: curl could not connect, refused (7) or with no answer within connect-timeout (28).
+// curl words a timeout "Failed to connect ... Timeout was reached" or "Connection timeout after N ms".
+const NO_CONNECTION = /curl: \((?:7|28)\) (?:Failed to connect|Connection timed? ?out after)/g;
 
 async function project(browser, label, log) {
   const [width, theme] = label.split('-');
