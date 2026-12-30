@@ -88,11 +88,12 @@ build downloads nothing; `networks.mjs` installs the shared compiler's two packa
 set -eu
 mkdir -p .work
 git clone --no-checkout https://github.com/snowch-labs/course-and-lab-shared.git .work/shared
-git -C .work/shared checkout --detach 8cc21ff42826025f422fc99a33fa9431ec3cc59e
+git -C .work/shared checkout --detach 95f1fe5cc1d555c819022eb6d519143845708e0e
 python3 -B build.py preflight
 python3 -B tests/site_test.py
 python3 -B tests/ci_test.py
 python3 -B tests/conformance_test.py
+python3 -B tests/manual_set_test.py
 python3 -B .work/shared/conformance/validate.py CONFORMANCE.json --rules .work/shared/conformance/rules.json
 node networks.mjs --check
 python3 -B manual_set.py check

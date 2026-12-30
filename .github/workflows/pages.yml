@@ -10,6 +10,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Weekly: the manual set built again from its pinned inputs, to see that Debian (or its pool and
+  # snapshot.debian.org) still has them. It deploys nothing.
+  schedule:
+    - cron: '17 3 * * 1'
 permissions:
   contents: read
   actions: read   # browser_tests.py looks up which sites green runs have tested
@@ -31,7 +35,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: 8cc21ff42826025f422fc99a33fa9431ec3cc59e
+          ref: 95f1fe5cc1d555c819022eb6d519143845708e0e
           path: .work/shared
           persist-credentials: false
       - name: Verify inputs, the shell copies and the home page
@@ -40,6 +44,7 @@ jobs:
           python3 -B tests/site_test.py
           python3 -B tests/ci_test.py
           python3 -B tests/conformance_test.py
+          python3 -B tests/manual_set_test.py
       # Every shared rule that applies to the course has an answer, and an answer "partly" or
       # "does-not-meet" has an issue. The rules and the validator are those of the pinned commit.
       - name: Check the answers to the shared rules
@@ -94,8 +99,11 @@ jobs:
           retention-days: 1
   # The manual set built again from its pinned inputs in shared's containers, with every page converted
   # again by the pinned converters (check.py --reconvert), and compared file by file with the committed
-  # set. It downloads the Debian packages, so it runs when the set, its tool or this workflow changes,
-  # and on main.
+  # set. It downloads the Debian packages, so it runs when the set, its tool or this workflow changes
+  # (on a pull request; on main, since the newest commit whose run succeeded), every Monday, and on
+  # "Run workflow". The check job checks the committed set on every run (manual_set.py check). When
+  # only Debian's archive changes, the weekly run fails, and a change that does not touch the set
+  # still deploys.
   manuals:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -107,21 +115,21 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: 8cc21ff42826025f422fc99a33fa9431ec3cc59e
+          ref: 95f1fe5cc1d555c819022eb6d519143845708e0e
           path: .work/shared
           persist-credentials: false
+      # manual_set.py rebuild-needed: a pull request compares with the commit it merges into, a push
+      # to main with the newest commit of main whose run of this workflow succeeded, so that a
+      # cancelled or failed run cannot let a change of the set through without a rebuild.
       - name: Choose whether to rebuild
         id: changed
         env:
-          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          if [ "$EVENT" != pull_request ] || git diff --name-only HEAD^1 HEAD | grep -qE '^(manuals/|manual_set\.py$|build\.py$|shared\.sha256$|\.github/workflows/pages\.yml$)'; then
-            echo rebuild=true >> "$GITHUB_OUTPUT"
-          else
-            echo "No change to the manual set, its tool or this workflow"
-            echo rebuild=false >> "$GITHUB_OUTPUT"
-          fi
+          # set -e stops the job if the decision itself fails, rather than skipping the rebuild.
+          rebuild=$(python3 -B manual_set.py rebuild-needed)
+          echo "rebuild=$rebuild" >> "$GITHUB_OUTPUT"
       - name: Rebuild the manual set and compare it with the committed one
         if: steps.changed.outputs.rebuild == 'true'
         run: |
@@ -146,7 +154,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: 8cc21ff42826025f422fc99a33fa9431ec3cc59e
+          ref: 95f1fe5cc1d555c819022eb6d519143845708e0e
           path: .work/shared
           persist-credentials: false
       - name: Install the shared project's locked browser harness
@@ -186,7 +194,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: 8cc21ff42826025f422fc99a33fa9431ec3cc59e
+          ref: 95f1fe5cc1d555c819022eb6d519143845708e0e
           path: .work/shared
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -222,7 +230,7 @@ jobs:
     needs: tested
     if: >-
       !cancelled() && needs.tested.result == 'success' && github.repository == 'snowch-labs/network-lab' &&
-      github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
