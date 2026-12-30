@@ -1424,7 +1424,7 @@ curl: (7) Failed to connect to 10.0.1.80 port 80 after 0 ms: Couldn't connect to
 > | **FTP, passive mode:** where to open the second connection | `pasv_address` of vsftpd |
 > | **A web app behind a proxy, such as Grafana:** redirects and links | `root_url` |
 >
-> The manual of each: [Kafka](https://kafka.apache.org/documentation/#brokerconfigs_advertised.listeners), [Redis Cluster](https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/), [MongoDB replica set](https://www.mongodb.com/docs/manual/reference/replica-configuration/), [Cassandra](https://cassandra.apache.org/doc/4.0/cassandra/configuration/cass_yaml_file.html), [FTP](https://manpages.debian.org/bookworm/vsftpd/vsftpd.conf.5.en.html), [A web app behind a proxy](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/).
+> The manual of each: [Kafka](https://kafka.apache.org/44/configuration/broker-configs/#brokerconfigs_advertised.listeners), [Redis Cluster](https://github.com/redis/redis/blob/8.0/redis.conf) (its settings file), [MongoDB replica set](https://www.mongodb.com/docs/manual/reference/replica-configuration/#mongodb-rsconf-rsconf.members-n-.host), [Cassandra](https://cassandra.apache.org/doc/latest/cassandra/managing/configuration/cass_yaml_file.html#broadcast_rpc_address), [FTP](https://manpages.debian.org/bookworm/vsftpd/vsftpd.conf.5.en.html), [A web app behind a proxy](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#root_url).
 >
 > For FTP, many routers do more: they know its messages, and change the address in the text too.
 >
@@ -2205,7 +2205,10 @@ every host, and the network is still broken afterwards.
 - Kafka: its broker settings say of `advertised.listeners` that brokers "will advertise to clients and other brokers" these addresses.
 - Redis: the settings file of Debian's package redis-server lists `cluster-announce-ip` for addresses "NAT-ted" or ports that "are forwarded".
 - vsftpd: Debian's vsftpd.conf(5) says of `pasv_address`: "override the IP address that vsftpd will advertise in response to the PASV command".
-- MongoDB, Cassandra and Grafana: this session's network does not allow their sites. A web search of only these sites showed what the pages say about each setting. The pages themselves were not opened.
+- MongoDB: the page of `members[n].host` says that it is the host name and port of the member. The page of the command `hello` says that drivers use it "to discover additional members of a replica set".
+- Cassandra: its page says of `broadcast_rpc_address`: "RPC address to broadcast to drivers and other Cassandra nodes."
+- Grafana: its page says that `root_url` is "the full URL used to access Grafana from a web browser", and that it is important behind a reverse proxy.
+- All six links were opened on 2026-12-30 (issue #93). Kafka's old link led to its introduction, Redis' page did not name the setting, and Cassandra's was for version 4.0, so these three are new ones. Kafka's names its version, 4.4, because the address without one does not lead to a setting.
 
 **Lessons 16.8 and 16.9** came on 30 December 2026. Their steps are in `spike/v86/bench/websocket-steps.mjs`. The facts, and where they were read, all in packages of Debian 12:
 
@@ -2221,8 +2224,8 @@ every host, and the network is still broken afterwards.
 
 **Not verified**
 
-- The links to the six manuals, except Kafka's, and to manpages.debian.org: this session's network does not allow those hosts.
-- That MongoDB's clients learn the members from the replica set, that many certificates are good for 90 days, what browsers and home routers do, and what is usual in offices: common knowledge, not measurements.
+- The links to manpages.debian.org, except the one for vsftpd: they were not opened.
+- That many certificates are good for 90 days, what browsers and home routers do, and what is usual in offices: common knowledge, not measurements.
 - The pages rfc-editor.org and nginx.org themselves: this session's network does not allow them.
 - What browsers do with *ws://* and a proxy. A report to WebKit of 2023 says that Firefox and Chrome ask with *CONNECT*, and older reports say otherwise for Firefox. So the page says only what the RFC and `lab-ws` do.
 - Which status other servers send in place of 101, that home routers forget silent connections, and what a proxy that opens TLS does with a WebSocket: common knowledge, not measurements.

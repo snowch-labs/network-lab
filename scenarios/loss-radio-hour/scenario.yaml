@@ -9,6 +9,10 @@
 # port 9 one second before. The valley waits for the message, and so many seconds later its radio goes on, for one second. It cannot
 # do so before the fourth second, because an earlier number would catch one of the tries that the recording shows.
 # /srv/last.pcap is the recording of that.
+#
+# On a slow computer every try comes later: the first wait has the time of the handshake in it, and each wait is twice the one
+# before. So the valley measures how late the fourth new try comes, and moves the radio's second by as much. 6 is right on every
+# computer then, and so is the second that the learner's own recording leads to, which the hut knows as /run/next.
 version: 1
 name: loss-radio-hour
 title: One second of radio
@@ -24,14 +28,19 @@ services:
   log:
     description: >-
       writes the message down. The radio is off, and goes on for one second as many seconds after the message as the hut says.
-      It goes on a fifth of a second early, because a slow computer needs time to open it
+      It goes on a fifth of a second early, because a slow computer needs time to open it. When the tries come late, it goes on later by as much
     start: |-
       nft add table ip radio && nft add chain ip radio off '{ type filter hook input priority 0; }' && nft add rule ip radio off 'tcp dport 6001 tcp flags & psh != 0 drop'
       cat > /run/radio.sh <<'EOF'
-      read -r n; setsid sh /run/window.sh $n >/dev/null 2>&1 </dev/null &
+      read -r n last; setsid sh /run/window.sh $n $last >/dev/null 2>&1 </dev/null &
       EOF
       cat > /run/window.sh <<'EOF'
-      [ $1 -ge 4 ] || exit; timeout 10 tcpdump --immediate-mode -Z root -n -c 1 'tcp dst port 6001 and tcp[tcpflags] & tcp-push != 0' >/dev/null 2>&1; sleep $(($1 - 1)).8; nft flush chain ip radio off; sleep 1.2; nft add rule ip radio off 'tcp dport 6001 tcp flags & psh != 0 drop'
+      # $1: the number of the hut, $2: when the fourth new try came in its recording. 3.15 is that time on a computer that is not slow.
+      [ $1 -ge 4 ] || exit; [ $1 = 6 ] && usual=3.15 || usual=$2
+      set -- $1 $(timeout 20 tcpdump --immediate-mode -Z root -n -tt -c 5 'tcp dst port 6001 and tcp[tcpflags] & tcp-push != 0' 2>/dev/null | awk -v n=$1 -v usual=$usual 'NR == 1 {first = $1} NR == 5 {slower = ($1 - first) / usual; printf "%.3f %.3f", first + (n - 0.2) * slower, first + (n + 1) * slower}')
+      [ "$3" ] || exit
+      until_time() { sleep $(awk -v to=$1 -v now=$(date +%s.%N) 'BEGIN {left = to - now; print (left > 0 ? left : 0)}'); }
+      until_time $2; nft flush chain ip radio off; until_time $3; nft add rule ip radio off 'tcp dport 6001 tcp flags & psh != 0 drop'
       EOF
       mkdir -p /run/bin; ln -sf $(command -v socat) /run/bin/log; setsid /run/bin/log -u TCP4-LISTEN:6001,reuseaddr,fork OPEN:/srv/log.txt,creat,trunc >/dev/null 2>&1 </dev/null &
       setsid socat -u UDP4-RECVFROM:9,fork EXEC:"sh /run/radio.sh" >/dev/null 2>&1 </dev/null &
@@ -43,9 +52,16 @@ services:
       cat > /run/send.sh <<'EOF'
       tcpdump -n -U -Z root -w /run/new.pcap tcp >/dev/null 2>&1 </dev/null & t=$!
       sleep 0.7
-      [ "$1" ] && echo $1 | socat -u - UDP4:10.7.1.80:9 && sleep 1
+      [ "$1" ] && echo $1 $(cat /run/last-try) | socat -u - UDP4:10.7.1.80:9 && sleep 1
       (echo "All is well."; exec sleep 100) | socat -u - TCP4:10.7.1.80:6001,nodelay,linger=0 & s=$!
-      sleep $2; kill $t
+      sleep $2
+      # On a slow computer the fifth new try can come later than that.
+      [ "$1" ] && for i in $(seq 16); do [ $(tcpdump -n -r /run/new.pcap 'dst port 6001 and tcp[tcpflags] & tcp-push != 0' 2>/dev/null | wc -l) -ge 6 ] && break; sleep 0.5; done
+      kill $t
+      EOF
+      # When the fourth new try came, and the second in which the next one would come: its wait is twice as long.
+      cat > /run/look.sh <<'EOF'
+      tcpdump -n -tt -r /srv/hut.pcap 'dst port 6001 and tcp[tcpflags] & tcp-push != 0' 2>/dev/null | awk 'NR == 1 {first = $1} NR == 5 {last = $1 - first} END {if (!last) last = 3.15; print last > "/run/last-try"; print int(last * 31 / 15) > "/run/next"}'
       EOF
       cat > /run/wait.sh <<'EOF'
       old=
@@ -55,8 +71,8 @@ services:
         pkill -x socat; sh /run/send.sh "$n" $((n + 2)); mv /run/new.pcap /srv/last.pcap; echo $n > /run/round
       done
       EOF
-      setsid sh -c 'sh /run/send.sh "" 4.8; mv /run/new.pcap /srv/hut.pcap; . /run/wait.sh' >/dev/null 2>&1 </dev/null & echo $! >/run/message.pid
-      while [ ! -s /srv/hut.pcap ]; do sleep 0.2; done
+      setsid sh -c 'sh /run/send.sh "" 4.8; mv /run/new.pcap /srv/hut.pcap; sh /run/look.sh; . /run/wait.sh' >/dev/null 2>&1 </dev/null & echo $! >/run/message.pid
+      while [ ! -s /run/next ]; do sleep 0.2; done
     stop: 'kill $(cat /run/message.pid); pkill socat'
     check: 'kill -0 $(cat /run/message.pid)'
 
@@ -91,7 +107,7 @@ checks:
     host: hut
     run: |-
       n=$(sed 's/^0*\([0-9]\)/\1/; s/[^0-9].*//' /etc/hut/radio-on | head -n 1); [ -n "$n" ] && [ "$n" -le 20 ] || exit 1
-      for i in $(seq $((28 * LAB_TIMEOUT_SCALE))); do [ "$(cat /run/round 2>/dev/null)" = "$n" ] && break; sleep 0.5; done
+      for i in $(seq $((36 * LAB_TIMEOUT_SCALE))); do [ "$(cat /run/round 2>/dev/null)" = "$n" ] && break; sleep 0.5; done
       tcpdump -n -r /srv/last.pcap src 10.7.1.80 2>/dev/null | grep -q 'ack 14,' && echo arrived
     timeout: 60
     expect: {stdout: "arrived"}
@@ -103,10 +119,10 @@ checks:
   too-late:
     description: the radio goes on after the next try
     host: hut
-    run: n=$(sed 's/^0*\([0-9]\)/\1/; s/[^0-9].*//' /etc/hut/radio-on | head -n 1); [ -n "$n" ] && [ "$n" -gt 6 ]
+    run: n=$(sed 's/^0*\([0-9]\)/\1/; s/[^0-9].*//' /etc/hut/radio-on | head -n 1); [ -n "$n" ] && [ "$n" -gt 6 ] && [ "$n" -gt "$(cat /run/next)" ]
     expect: {status: 0}
   too-early:
     description: the radio goes on and off before the next try
     host: hut
-    run: n=$(sed 's/^0*\([0-9]\)/\1/; s/[^0-9].*//' /etc/hut/radio-on | head -n 1); [ -n "$n" ] && [ "$n" -lt 6 ]
+    run: n=$(sed 's/^0*\([0-9]\)/\1/; s/[^0-9].*//' /etc/hut/radio-on | head -n 1); [ -n "$n" ] && { [ "$n" -lt 6 ] || { [ "$n" -gt 6 ] && [ "$n" -lt "$(cat /run/next)" ]; }; }
     expect: {status: 0}
