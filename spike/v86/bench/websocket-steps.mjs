@@ -7,7 +7,7 @@ const all = names => "lab-check " + names;
 // The result of a Check: the names that must fail, and all others pass.
 const fails = (...names) => new RegExp(`^${names.map(name => `(?=.* ${name}=fail)`).join("")}LAB-CHECK(?: (?:${names.map(name => `${name}=fail`).concat("[a-z0-9-]+=pass").join("|")}))+$`);
 const FERRY = all("visitor-gets-the-times visitor-gets-the-page web-as-it-was settings-are-right settings-are-there proxy-listens file-has-upgrade file-has-connection file-has-version");
-const BIDS = all("pc-hears-the-next-bid ping-leaves-room gate-as-it-was pc-as-it-was auction-as-it-was pc-gets-the-page web-sends-pings proxy-is-patient");
+const BIDS = all("pc-hears-the-next-bid ping-leaves-room gate-as-it-was pc-as-it-was auction-as-it-was proxy-names-web pc-gets-the-page web-sends-pings proxy-is-patient");
 const RELOAD = "nginx -s reload; sleep 1", ferry = fault => [`lab-up ws-behind-a-proxy${fault ? " no-switch" : ""}`, "LAB-UP"], auction = ["lab-up ws-auction no-pings", "LAB-UP"];
 const OFF = ["visitor-gets-the-times", "file-has-upgrade", "file-has-connection", "file-has-version"];
 const PROXY = "on proxy", set = (from, to) => [`${PROXY} 'sed -i s/${from}/${to}/ ${CONF}; ${RELOAD}'`, "signal process started"];
@@ -42,6 +42,11 @@ export const sections = {
     set("#proxy_set", "proxy_set"), [FERRY, fails()], ["on visitor 'lab-ws -c 2 ws://www.ferry.test/live'", /^ +0 s  09:10 to Skye, on time\n +2 s  09:25 to Mull, 5 minutes late$/],
     ["on web 'cat /srv/site/request.txt'", /^GET \/live HTTP\/1\.1\n[^]*Upgrade: websocket\nConnection: upgrade\n/]],
   "16.8-other": [ferry(1), set("#proxy_set", "proxy_set"), [FERRY, fails("visitor-gets-the-times", "file-has-version")], ["on visitor 'lab-ws -v ws://www.ferry.test/live'", /400 Bad Request[^]*A WebSocket needs HTTP\/1\.1/],
+    // The other lines alone, and the version with Connection.
+    ferry(1), set("#proxy_set_header.Upgrade", "proxy_set_header\\ Upgrade"), [FERRY, fails("visitor-gets-the-times", "file-has-connection", "file-has-version")],
+    ferry(1), set("#proxy_set_header.Connection", "proxy_set_header\\ Connection"), [FERRY, fails("visitor-gets-the-times", "file-has-upgrade", "file-has-version")],
+    set("#proxy_http", "proxy_http"), [FERRY, fails("visitor-gets-the-times", "file-has-upgrade")]],
+  "16.8-wrong": [
     // Everything on, and a file that nginx has not read yet.
     ferry(1), [`${PROXY} 'sed -i s/#// ${CONF}'`], [FERRY, fails("visitor-gets-the-times")], [`${PROXY} '${RELOAD}'`], [FERRY, fails()],
     // Wrong mends.
@@ -64,7 +69,13 @@ export const sections = {
   "16.9-limit": [auction, set("10s", "1h"), ["on pc 'lab-ws wss://www.auction.test/live'", /cut after (9|10|11) s/], [BIDS, fails("pc-hears-the-next-bid", "ping-leaves-room", "web-sends-pings")],
     [`on web 'sed -i s/ping=0/ping=15/ ${LIVE}'`], [BIDS, fails("pc-hears-the-next-bid", "ping-leaves-room")], [`on web 'sed -i s/ping=15/ping=8/ ${LIVE}'`], [BIDS, fails()]],
   "16.9-other": [auction, ["on gate 'sed -i s/Timeout.10/Timeout\\ 60/ /etc/tinyproxy/tinyproxy.conf; pkill tinyproxy; sleep 1; tinyproxy -c /etc/tinyproxy/tinyproxy.conf'"], [BIDS, fails("pc-hears-the-next-bid", "ping-leaves-room", "web-sends-pings", "proxy-is-patient", "gate-as-it-was")],
+    // One more line on gate, and a longer limit on proxy: the bid comes, and Check does not take it.
+    auction, ["on gate 'echo Timeout 60 >> /etc/tinyproxy/tinyproxy.conf; pkill tinyproxy; sleep 1; tinyproxy -c /etc/tinyproxy/tinyproxy.conf'"], set("10s", "1h"), [BIDS, fails("ping-leaves-room", "web-sends-pings", "gate-as-it-was")]],
+  "16.9-faster": [
     // The auction goes faster: the second line comes, and Check does not take it.
     auction, [`on web 'sed -i s/pause=20/pause=2/ ${LIVE}'`], [BIDS, fails("ping-leaves-room", "web-sends-pings", "proxy-is-patient", "auction-as-it-was")],
+    auction, [`on web 'echo pause=2 >> ${LIVE}; sed -i s/ping=0/ping=3/ ${LIVE}'`], [BIDS, fails("proxy-is-patient", "auction-as-it-was")],
+    // The address of web changed with the time, and nginx still has the old one.
+    auction, [`${PROXY} 'sed -i s/10/60/ ${CONF}'`], [`on web 'sed -i s/ping=0/ping=3/ ${LIVE}'`], [BIDS, fails("proxy-names-web")],
     auction, [`${PROXY} 'pkill nginx'`], [BIDS, fails("pc-hears-the-next-bid", "ping-leaves-room", "web-sends-pings", "proxy-is-patient", "pc-gets-the-page")]],
 };

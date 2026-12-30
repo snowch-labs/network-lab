@@ -1966,7 +1966,7 @@ The terminal starts on pc.
 
 | Check | Must |
 |---|---|
-| `pc-hears-the-next-bid`, `ping-leaves-room`, `gate-as-it-was`, `pc-as-it-was`, `auction-as-it-was` | pass |
+| `pc-hears-the-next-bid`, `ping-leaves-room`, `gate-as-it-was`, `pc-as-it-was`, `auction-as-it-was`, `proxy-names-web` | pass |
 | `pc-gets-the-page`, `web-sends-pings`, `proxy-is-patient` | not needed to pass; they only choose a hint |
 
 Hints:
@@ -1976,6 +1976,7 @@ Hints:
 | `gate-as-it-was` fails | gate has other settings than at first, or its program does not run. It belongs to the company, and the auction house cannot change it. Choose **Reset network**, and mend it on proxy or web. |
 | `pc-as-it-was` fails | The settings on the pc have changed. The auction house cannot do that for its bidders. Choose **Reset network**, and mend it on proxy or web. |
 | `auction-as-it-was` fails | The bids, or the time between them, are not as at first. The auction is right, and the silence belongs to it. Choose **Reset network**. The line with *pause* has to stay. |
+| `proxy-names-web` fails | The settings of proxy have lost the address of web. Choose **Reset network**, and change only times. |
 | `pc-gets-the-page` fails | The pc does not even get the page of the auction house now, and at first it did. Choose **Reset network**, and change only times in the settings. |
 | `web-sends-pings` fails, `proxy-is-patient` passes | The settings of your proxy have a longer limit now. But there is a second proxy on the way, gate, and its limit is still 10 seconds. You cannot change that one. What could web do, so that neither of them sees silence? |
 | `web-sends-pings` fails, first or second wrong check | The connection ends after 10 seconds. On the way to web there are two proxies. What is the limit of each? And which of the two can you change? |
@@ -2191,7 +2192,7 @@ every host, and the network is still broken afterwards.
 - **16.6** `Network is unreachable`, the page through the proxy, *CONNECT* with HTTPS, and `https_proxy` as a variable. Accepted: *.office.test* too. Refused: the proxy's line lost, `*`, *files* alone, and the name told to the proxy.
 - **16.7** The error at 10.0.1.80, and the page at the address with */flowers/*. Refused: no port, another address, a path alone, no redirect, a route on the visitor, and a second forward on r1.
 - **16.8** One request and three messages, and the page and the status 426 with curl. `lab-live` gives the answer that RFC 6455 has in section 1.3 for its key. In the fix step, each of the three lines alone and in pairs, with the hint for that state. Accepted: all five lines on. Refused: a file that nginx has not read, words that nginx does not know, *proxy_pass* lost, nginx or the program on web off.
-- **16.9** The cut after 10 seconds, all four addresses through one proxy, and a ping every 4 seconds through 30 seconds of silence. In the fix step, accepted: a ping every 3 and every 8 seconds, with and without a longer limit on proxy. Refused: the longer limit alone, a ping every 15 seconds, gate changed, and an auction that goes faster.
+- **16.9** The cut after 10 seconds, all four addresses through one proxy, and a ping every 4 seconds through 30 seconds of silence. In the fix step, accepted: a ping every 3 seconds, and every 8 with a longer limit on proxy. Refused: the longer limit alone, a ping every 15 seconds, gate or the address of web changed, also by one more line, and an auction that goes faster.
 - **Task** The eight commands in their order, with Check after each: every hint fits its state. Refused: the CA's key or web's key on the stick, and a certificate that web signs itself. A new key of the CA gets a hint of its own.
 
 **Memory and time.** With the networks of this chapter up, `free` shows 24 to 28 of 95 MB available. A network takes 6 to 12 seconds to build on this computer, and longer beside others. The slowest, the example of 16.3, took 49 seconds with the browser slowed to a quarter. curl gets a page in 0.3 seconds over HTTP and in 0.5 over HTTPS; with the browser slowed to a quarter, in 0.9 and 2.3. A key takes 0.3 to

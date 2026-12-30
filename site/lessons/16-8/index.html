@@ -22,7 +22,7 @@
 <h1 aria-describedby="lesson-place">16.8 A connection that stays open</h1>
 <div class="intro">
 <p>The page of a football match shows the score. When somebody scores, the page should show it at once.</p>
-<p>web can do that with a <strong>WebSocket</strong>, a connection for messages. Its address begins with <em>ws://</em>, as that of a page begins with <em>http://</em>. The small program <code>lab-ws</code> belongs to this course, and opens one. With <code>-v</code> it also shows what the two programs say to each other, with the signs of curl: <code>&gt;</code> for what the pc sends, and <code>&lt;</code> for what web sends. With <em>-c 3</em> it ends after three messages.</p>
+<p>web can do that with a <strong>WebSocket</strong>, a connection for messages. Its address begins with <em>ws://</em>, as that of a page begins with <em>http://</em>. The small program <code>lab-ws</code> belongs to this course, and opens one. With <code>-v</code> it also shows what the two programs say to each other, with the signs of curl: <code>&gt;</code> for what the pc sends, and <code>&lt;</code> for what web sends. With <em>-c 3</em> it ends after three messages.</p>
 </div>
 <div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The hosts start when the page has loaded. They need JavaScript.</span></div>
 <div class="lesson-form is-steps">
@@ -45,15 +45,15 @@
 &gt; GET /live HTTP/1.1
   2 s  Goal! 1:0
 &gt; GET /live HTTP/1.1
-  4 s  Goal! 1:1</code> The pc asks for each score.</span></label>
+  4 s  Goal! 1:1</code><br>The pc asks for each score.</span></label>
 <label class="lesson-choice"><input type="radio" name="guess" value="B" autocomplete="off"><span class="lesson-letter">B</span><span><code class="choice-output">&gt; GET /live HTTP/1.1
   0 s  Kick-off. 0:0
   2 s  Goal! 1:0
-  4 s  Goal! 1:1</code> The pc asks once.</span></label>
+  4 s  Goal! 1:1</code><br>The pc asks once.</span></label>
 <label class="lesson-choice"><input type="radio" name="guess" value="C" autocomplete="off"><span class="lesson-letter">C</span><span><code class="choice-output">&lt; GET /live HTTP/1.1
   0 s  Kick-off. 0:0
   2 s  Goal! 1:0
-  4 s  Goal! 1:1</code> web asks the pc when it has news.</span></label>
+  4 s  Goal! 1:1</code><br>web asks the pc when it has news.</span></label>
 </fieldset>
 <template data-feedback="A"><strong>Your guess was not right.</strong> That is how a page works: one answer for each request. Here the pc asks once, and in this request it asks for something other than a page. After that, web sends a score whenever it has one.</template>
 <template data-feedback="B"><strong>Your guess was right.</strong> The pc asks once, and in this request it asks for something other than a page. After that, web sends a score whenever it has one.</template>

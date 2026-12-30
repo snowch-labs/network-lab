@@ -7,14 +7,14 @@
 <title>16.9 The live page goes quiet · Chapter 16 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=2e3f09b09523">
-<link rel="stylesheet" href="../../shell/app-status.css?v=2e3f09b09523">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=2e3f09b09523">
-<link rel="stylesheet" href="../../network-lab.css?v=2e3f09b09523">
-<script src="../../theme.js?v=2e3f09b09523"></script>
-<script src="../machine/libv86.js?v=2e3f09b09523"></script>
-<script type="module" src="lesson.mjs?v=2e3f09b09523"></script>
-<script type="module" src="../../app.mjs?v=2e3f09b09523"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=74b91c211d19">
+<link rel="stylesheet" href="../../shell/app-status.css?v=74b91c211d19">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=74b91c211d19">
+<link rel="stylesheet" href="../../network-lab.css?v=74b91c211d19">
+<script src="../../theme.js?v=74b91c211d19"></script>
+<script src="../machine/libv86.js?v=74b91c211d19"></script>
+<script type="module" src="lesson.mjs?v=74b91c211d19"></script>
+<script type="module" src="../../app.mjs?v=74b91c211d19"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/http-tls/">Chapter 16: HTTP and TLS</a> <span>Lesson 9 of 9</span></p>
@@ -123,7 +123,7 @@ lab-ws: the connection was cut after 10 s, without a goodbye</pre>
 <p>The lesson is done when you mend the network in the last step. Choose a tab, then type a command or tap one.</p>
 <ol>
 <li>On the pc, try the other three addresses of the table:<pre class="code-block code-form">curl http://www.match.test</pre><pre class="code-block code-form">curl https://www.match.test</pre><pre class="code-block code-form">lab-ws -v ws://www.match.test/live</pre></li>
-<li>On the pc, send a ping every 4 seconds with <em>-p 4</em>. This takes half a minute. Does the second half begin?<pre class="code-block code-form">lab-ws -v -p 4 -c 2 wss://www.match.test/live</pre></li>
+<li>On the pc, send a ping every 4 seconds with <em>-p 4</em>. This takes half a minute. Does the second half begin?<pre class="code-block code-form">lab-ws -v -p 4 -c 2 wss://www.match.test/live</pre></li>
 </ol>
 <div class="step-slot" data-slot="why"></div>
 <div class="term" id="term-example" data-terminal="example"><p>The terminal needs JavaScript.</p></div>

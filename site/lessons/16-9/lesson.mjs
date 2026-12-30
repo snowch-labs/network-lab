@@ -17,13 +17,14 @@ mountLesson({
   fix: {
     network: ['ws-auction', 'the network to fix', 'no-pings'], hosts: ['pc', 'gate', 'proxy', 'web'],
     chips: ['lab-ws wss://www.auction.test/live', 'lab-ws -c 2 wss://www.auction.test/live', 'cat /etc/tinyproxy/tinyproxy.conf', 'cat /etc/nginx/conf.d/proxy.conf', 'cat /etc/live/live.conf', 'nginx -s reload'],
-    checks: ['pc-hears-the-next-bid', 'ping-leaves-room', 'gate-as-it-was', 'pc-as-it-was', 'auction-as-it-was'],
+    checks: ['pc-hears-the-next-bid', 'ping-leaves-room', 'gate-as-it-was', 'pc-as-it-was', 'auction-as-it-was', 'proxy-names-web'],
     hintChecks: ['pc-gets-the-page', 'web-sends-pings', 'proxy-is-patient'],
     notYet: 'Not fixed yet: the bidder does not get the next bid safely, or something changed that has to stay.',
     hint(ok, wrong) {
       if (!ok['gate-as-it-was']) return `<p>gate has other settings than at first, or its program does not run. It belongs to the company, and the auction house cannot change it. Choose <strong>Reset network</strong>, and mend it on proxy or web.</p>`;
       if (!ok['pc-as-it-was']) return `<p>The settings on the pc have changed. The auction house cannot do that for its bidders. Choose <strong>Reset network</strong>, and mend it on proxy or web.</p>`;
       if (!ok['auction-as-it-was']) return `<p>The bids, or the time between them, are not as at first. The auction is right, and the silence belongs to it. Choose <strong>Reset network</strong>. The line with <em>pause</em> has to stay.</p>`;
+      if (!ok['proxy-names-web']) return `<p>The settings of proxy have lost the address of web. Choose <strong>Reset network</strong>, and change only times.</p>`;
       if (!ok['pc-gets-the-page']) return `<p>The pc does not even get the page of the auction house now, and at first it did. Choose <strong>Reset network</strong>, and change only times in the settings.</p>`;
       if (!ok['web-sends-pings'] && ok['proxy-is-patient']) return `<p>The settings of your proxy have a longer limit now. But there is a second proxy on the way, gate, and its limit is still 10 seconds. You cannot change that one. What could web do, so that neither of them sees silence?</p>`;
       if (!ok['web-sends-pings'] && wrong < 3) return `<p>The connection ends after 10 seconds. On the way to web there are two proxies. What is the limit of each? And which of the two can you change?</p>`;

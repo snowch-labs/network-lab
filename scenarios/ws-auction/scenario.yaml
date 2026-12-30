@@ -129,8 +129,8 @@ checks:
   gate-as-it-was:
     description: the settings of the company's proxy are as at first, and it runs
     host: gate
-    run: grep -cxE "Port 8080|ConnectPort 443|Timeout 10" /etc/tinyproxy/tinyproxy.conf && pgrep -x tinyproxy >/dev/null && echo runs
-    expect: {stdout: "3\nruns"}
+    run: grep -E "^ *(Port|ConnectPort|Timeout) " /etc/tinyproxy/tinyproxy.conf && pgrep -x tinyproxy >/dev/null && echo runs
+    expect: {stdout: "Port 8080\nConnectPort 443\nTimeout 10\nruns"}
   pc-as-it-was:
     description: the pc still gives its requests to the company's proxy
     host: pc
@@ -139,8 +139,13 @@ checks:
   auction-as-it-was:
     description: the bids and the time between them are as at first
     host: web
-    run: grep -x pause=20 /etc/live/live.conf && head -n 2 /srv/site/live.txt
+    run: grep ^pause= /etc/live/live.conf && head -n 2 /srv/site/live.txt
     expect: {stdout: "pause=20\nThe old clock. Who bids 40?\n40 from the lady in red."}
+  proxy-names-web:
+    description: the settings of the auction house's proxy still hand everything to web
+    host: proxy
+    run: grep proxy_pass /etc/nginx/conf.d/proxy.conf
+    expect: {regex: "^ *proxy_pass http://10\\.7\\.2\\.80(:80)?/?;$"}
   pc-gets-the-page:
     description: the pc gets the page through both proxies
     host: pc
