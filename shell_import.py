@@ -15,6 +15,7 @@ change first, then run every check (README.md, "Verify locally").
 It is C Foundry's shell_import.py, adapted: Network Lab has no REVIEW.md and pins
 no runtime.
 """
+import json
 from pathlib import Path
 import re
 import shutil
@@ -25,7 +26,9 @@ import build
 
 SOURCE = 'platform/shell/src/'
 # Everything that names the shared commit.
-PLACES = ['build.py', 'README.md', '.github/workflows/pages.yml', 'site/shell/README.txt']
+PLACES = ['build.py', 'README.md', '.github/workflows/pages.yml', 'site/shell/README.txt', 'served-files.json']
+# The shell file that served-files.json pins by SHA-256, because it holds others' work (Material Symbols).
+PINNED = 'header-controls.mjs'
 
 
 def git(*args):
@@ -107,6 +110,9 @@ def main(argv):
         path.write_text(text.replace(old, new))
     readme = copies/build.SHELL_NOTICE
     readme.write_text(notice(readme.read_text()))
+    inventory = json.loads(Path('served-files.json').read_text())
+    inventory['files']['shell/' + PINNED]['sha256'] = build.digest(copies/PINNED)
+    Path('served-files.json').write_text(json.dumps(inventory, indent=2, ensure_ascii=False) + '\n')
     Path('shell.sha256').write_text(sums(names, build.SHARED/SOURCE, SOURCE))
     Path('shared.sha256').write_text(sums(build.pins(Path('shared.sha256')), build.SHARED))
     # A new process, because build.py itself has changed.

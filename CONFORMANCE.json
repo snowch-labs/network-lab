@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "shared_revision": "95f1fe5cc1d555c819022eb6d519143845708e0e",
+  "shared_revision": "a5c4d26ee105d5709aac52c100dde83e6c2b6988",
   "profile": {
     "managed-environment": true,
     "browser-guest": true,
@@ -23,7 +23,7 @@
   "answers": {
     "HC-1": {
       "verdict": "meets",
-      "evidence": "site/index.html:19 and every page: the home link '>_ Network Lab' (data-home). Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320 to 1440 px, both themes."
+      "evidence": "site/index.html:19 and every page: the home link '>_ Network Lab' (data-home). Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320 to 1440 px, both themes."
     },
     "HC-2": {
       "verdict": "meets",
@@ -36,15 +36,15 @@
     },
     "HC-4": {
       "verdict": "meets",
-      "evidence": "Manuals is the shell's control (site/app.mjs mountCourseManuals). tests/lesson-browser.cjs: 'the header has the Manuals control', 'Manuals stands before Settings', 'the control is at least 44 px'. Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
+      "evidence": "Manuals is the shell's control (site/app.mjs mountCourseManuals). tests/lesson-browser.cjs: 'the header has the Manuals control', 'Manuals stands before Settings', 'the control is at least 44 px'. Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
     },
     "HC-5": {
       "verdict": "meets",
-      "evidence": "One Settings control (site/app.mjs mountSettings, id app-status-open), decorated by shell/header-controls.mjs, with the offline copy's state from shell/course-offline.mjs. No Offline, App status or Theme control. Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
+      "evidence": "One Settings control (site/app.mjs mountSettings, id app-status-open), decorated by shell/header-controls.mjs, with the offline copy's state from shell/course-offline.mjs. No Offline, App status or Theme control. Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
     },
     "HC-6": {
       "verdict": "meets",
-      "evidence": "Theme group from shared shell/header-controls.mjs in the Settings dialog. Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): Settings with its theme choices, and the theme persists across a reload."
+      "evidence": "Theme group from shared shell/header-controls.mjs in the Settings dialog. Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): Settings with its theme choices, and the theme persists across a reload."
     },
     "HC-7": {
       "verdict": "meets",
@@ -68,19 +68,19 @@
     },
     "HC-12": {
       "verdict": "meets",
-      "evidence": "Shell header-controls.mjs with its bundled Material Symbols (site/shell/header-controls.LICENSE.txt). Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (icons)."
+      "evidence": "Shell header-controls.mjs with its bundled Material Symbols (site/shell/header-controls.LICENSE.txt). Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (icons)."
     },
     "HC-13": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): labels and icon-only widths. The Source and licences link is beside Run, not in the header (site/lessons/1-2/index.html, data-source-link)."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): labels and icon-only widths. The Source and licences link is beside Run, not in the header (site/lessons/1-2/index.html, data-source-link)."
     },
     "HC-14": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (48 px targets). tests/lesson-browser.cjs: 'the control is at least 44 px'."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (48 px targets). tests/lesson-browser.cjs: 'the control is at least 44 px'."
     },
     "HC-15": {
       "verdict": "meets",
-      "evidence": "Names come from shell/header-controls.mjs and shell/course-offline.mjs. Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (names and labels)."
+      "evidence": "Names come from shell/header-controls.mjs and shell/course-offline.mjs. Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (names and labels)."
     },
     "HC-16": {
       "verdict": "does-not-meet",
@@ -113,7 +113,7 @@
     },
     "HC-22": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320, 390, 820 and 1440 px, keyboard order, panels inside the viewport."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320, 390, 820 and 1440 px, keyboard order, panels inside the viewport."
     },
     "HC-23": {
       "verdict": "meets",
@@ -162,15 +162,15 @@
     },
     "HC-31": {
       "verdict": "needs-person",
-      "evidence": "Keyboard and focus are tested for the header, Settings and Manuals (Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader); tests/lesson-browser.cjs focus checks). The steps, terminal forms and Check have not been checked against the table by a person with a keyboard."
+      "evidence": "Keyboard and focus are tested for the header, Settings and Manuals (Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader); tests/lesson-browser.cjs focus checks). The steps, terminal forms and Check have not been checked against the table by a person with a keyboard."
     },
     "HC-32": {
       "verdict": "needs-person",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) covers both themes at 320 to 1440 px. 200% zoom and reduced motion were not checked."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) covers both themes at 320 to 1440 px. 200% zoom and reduced motion were not checked."
     },
     "HC-33": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): theme persists across a reload. site/theme.js applies the stored choice before the page draws."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): theme persists across a reload. site/theme.js applies the stored choice before the page draws."
     },
     "HC-34": {
       "verdict": "meets",
@@ -406,7 +406,7 @@
     },
     "OU-11": {
       "verdict": "meets",
-      "evidence": "Saving is the shared course-offline.mjs and course-copy.mjs at 95f1fe5, which check decoded bytes against course-files.json and retry with back-off; shared's tests/course-copy.test.mjs covers them."
+      "evidence": "Saving is the shared course-offline.mjs and course-copy.mjs at a5c4d26, which check decoded bytes against course-files.json and retry with back-off; shared's tests/course-copy.test.mjs covers them."
     },
     "OU-20": {
       "verdict": "meets",
@@ -609,7 +609,7 @@
     },
     "CDG-40": {
       "verdict": "partly",
-      "evidence": "Notices and licences ship beside every binary (site/lessons/machine/NOTICE.txt, LICENCES-guest.txt; NOTICE.txt and LICENCES.txt in site/c-tools, bpf-tools, bpf-cc, ws-tools, nft-modules, bird-evpn), and the manual set is checked in CI. The course has no provenance inventory with digests and no licence review record for the guest (LC-1, LC-3).",
+      "evidence": "Notices and licences ship beside every binary (site/lessons/machine/NOTICE.txt, LICENCES-guest.txt; NOTICE.txt and LICENCES.txt in site/c-tools, bpf-tools, bpf-cc, ws-tools, nft-modules, bird-evpn), and the manual set is checked in CI. served-files.json and sources.json record the provenance, licence and digest of every served binary, and shared's licence check runs on every pull request and push to main (LC-27). No licence review is recorded for the guest (LC-3).",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "CDG-41": {
@@ -1038,7 +1038,7 @@
     },
     "LA-8": {
       "verdict": "partly",
-      "evidence": "Licence notices ship beside each binary and the manual set is checked in CI; the source links are in the footer block. There is no recorded licence review of the guest, the guest's GPL binaries point to Debian's archive for source, no reporting route is linked, and no rollback or maintenance owner is written down.",
+      "evidence": "Licence notices ship beside each binary, the manual set is checked in CI, and every page's footer links the notices, the source and the reporting route. The source of every served binary is on the release source-2026-12-30 (LCR-2). There is no recorded licence review of the guest, and no rollback or maintenance owner is written down.",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LA-9": {
@@ -1047,7 +1047,7 @@
     },
     "LA-10": {
       "verdict": "meets",
-      "evidence": "This file answers every applicable rule at the pinned shared revision 95f1fe5. The check job runs that revision's conformance/validate.py on it, and tests/conformance_test.py fails when the shared pin or the profile changes without new answers."
+      "evidence": "This file answers every applicable rule at the pinned shared revision a5c4d26. The check job runs that revision's conformance/validate.py on it, and tests/conformance_test.py fails when the shared pin or the profile changes without new answers."
     },
     "RP-1": {
       "verdict": "does-not-meet",
@@ -1091,7 +1091,7 @@
     },
     "LC-1": {
       "verdict": "partly",
-      "evidence": "sources.json is one inventory of every binary the site serves: path, SHA-256, each part's licence, its source files with size and SHA-256, and how each was verified. Other inputs (the shell, the manual set, fonts and text) are still recorded elsewhere: shell.sha256, manuals/packages.lock and checksums.json, course.sha256. There is no single inventory of every input.",
+      "evidence": "served-files.json lists every file the site serves, by path or pattern, with its SPDX licence and origin: upstream files with their URL and revision, generated files with the course files they are made from, and each binary and bundle with its SHA-256, its parts' licences and their sources in sources.json (release:) or on the site (site:). sources.json pins each source file by size and SHA-256 on the published release source-2026-12-30, and the manual set is covered by manuals/checksums.json and packages.lock. Shared's licence check (LC-27) fails a served file that is not listed. Still not in one inventory: the digests of the course's own files (course.sha256), the shell's pins (shell.sha256) and the inputs that only build or test the site (the shared scenario compiler's npm packages, the browser test harness).",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LC-2": {
@@ -1182,7 +1182,7 @@
     },
     "LC-24": {
       "verdict": "meets",
-      "evidence": "The course uses shared's manual reader since #103 (site/shell/manuals.mjs and manual-reader.mjs at 95f1fe5), reviewed in shared (review history, 2026-12-28 'The shell's manual reader'); shared #145 (e50fed6) changed manuals.mjs only so that an entry with a page may leave out its documentation link. tests/lesson-browser.cjs: the notice is shown whole at the end of each page."
+      "evidence": "The course uses shared's manual reader since #103 (site/shell/manuals.mjs and manual-reader.mjs at a5c4d26), reviewed in shared (review history, 2026-12-28 'The shell's manual reader'); shared #145 (e50fed6) changed manuals.mjs only so that an entry with a page may leave out its documentation link. tests/lesson-browser.cjs: the notice is shown whole at the end of each page."
     },
     "LC-25": {
       "verdict": "partly",
@@ -1195,12 +1195,11 @@
     },
     "LCR-1": {
       "verdict": "meets",
-      "evidence": "Every notice beside a served binary (the NOTICE.txt of lessons/machine, c-tools, bpf-tools, nft-modules, bird-evpn, ws-tools and bpf-cc), every SOURCE.txt and the source release's notes link \"Report a concern or missing source\": shared's policy, docs/licence-compliance-and-remediation.md, whose section \"Report a concern\" lists the private route. They also give this repository's private vulnerability reporting (\"Report a vulnerability\" on the Security tab, enabled on 2026-12-30) as a second private route, and an issue for problems that are not sensitive. Network Lab's files link the policy and do not repeat its address. source_release.py check fails if a notice loses these routes. Monitored: the owner confirmed on 2026-12-30 that they keep that inbox and filter it. Reachable from the distribution: the notices are served beside the binaries, and every lesson page links the machine's notice.",
-      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+      "evidence": "Every page of the site (207 pages, outside the manual set) links shared's route in its \"Source and licences\" footer: \"Report a licence concern\", https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern (tests/site_test.py fails a page without it). Every notice beside a served binary (the NOTICE.txt of lessons/machine, c-tools, bpf-tools, nft-modules, bird-evpn, ws-tools and bpf-cc), every SOURCE.txt and the source release's notes link the same policy, and give this repository's private vulnerability reporting (\"Report a vulnerability\" on the Security tab, enabled on 2026-12-30) as a second private route and an issue for problems that are not sensitive; source_release.py check fails if a notice loses them. Shared's licence check (LC-27, job licence of pages.yml) fails a page that cannot reach the route and a bundle whose notice lacks it. The manual set's pages are reached through the course's pages that link them (Manuals in every footer). Monitored: the owner confirmed on 2026-12-30 that they keep that inbox and filter it."
     },
     "LCR-2": {
-      "verdict": "does-not-meet",
-      "evidence": "The site serves GPL, LGPL and MPL binaries: the guest in lab.bin.gz (Linux 6.1, BusyBox, bash, iproute2, bind9's libraries and others), keepalived built by the course, the c-tools, bpf-tools and nft-modules bundles, and seabios.bin and vgabios.bin (LGPL-3.0). sources.json lists every served binary with each part's licence and source, and the complete source (107 files, 540,057,600 bytes: each Debian source package unchanged, including those that Built-Using names, SeaBIOS rel-1.16.2 with v86's build files, v86 without its prebuilt BIOS files, and the course's build scripts) is pinned by size and SHA-256 for the release source-2026-12-30. Each folder's SOURCE.txt lists those files with their addresses, and the NOTICE.txt of lessons/machine, c-tools, bpf-tools and nft-modules links the release; the notices of bird-evpn (which ships its source in source/ beside it), ws-tools and bpf-cc (the course's own MIT programs) do not. CI (source_release.py check --release, its own job) fails while a file is not on the release or has another SHA-256. The release is not yet published. The merge of the pull request that adds it publishes it: pages.yml's job release runs shared's reusable workflow course-source-release.yml, which fetches every file again, requires the pinned size and SHA-256, publishes and downloads each file without signing in, and the deploy waits for it. Until then the site still serves the binaries without that source, and the notices also point to Debian's archive and the upstream commits. Only site/bird-evpn/ ships its source beside it today. Whether this arrangement is enough is a legal question for the owner; this is an automated review, not a legal opinion.",
+      "verdict": "partly",
+      "evidence": "The site serves GPL, LGPL and MPL binaries: the guest in lab.bin.gz (Linux 6.1, BusyBox, bash, iproute2, bind9's libraries and others), keepalived built by the course, the c-tools, bpf-tools and nft-modules bundles, and seabios.bin and vgabios.bin (LGPL-3.0). Their complete source is published: the release source-2026-12-30 (https://github.com/snowch-labs/network-lab/releases/tag/source-2026-12-30), published on 2026-12-30 at 19:53 UTC by the merge of #122 (https://github.com/snowch-labs/network-lab/actions/runs/52824941564, jobs release / fetch and release / publish), holds all 107 files that sources.json pins (540,057,600 bytes: each Debian source package unchanged, including those that Built-Using names, SeaBIOS rel-1.16.2 with v86's build files, v86 without its prebuilt BIOS files, and the course's build scripts). The publish job downloaded every file without signing in, with the pinned size and SHA-256 (commit status source-release/downloaded/source-2026-12-30 on 6bd5795: 'All 107 files of source-2026-12-30 downloaded without signing in'), and source_release.py check --release passed locally on 2026-12-30 ('11 binaries, 107 source files on the release'). Each folder's SOURCE.txt lists those files with their addresses, and the notices link the release. Every deploy waits for the release job and the source job, so a new binary cannot go online before its source is on a release. Not met: before that release, the site served these binaries with only pointers to Debian's archive and the upstream projects, which was a binary-only interval in the policy's sense; and no independent licensing review has yet confirmed that a release of this repository, linked from each notice, is enough (LCR-3). This is an automated review, not a legal opinion.",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LCR-3": {
@@ -1210,12 +1209,12 @@
     },
     "LCR-4": {
       "verdict": "partly",
-      "evidence": "Provenance, notices and licences are kept beside each binary (CDG-40), and the manual set follows the checklist. sources.json records each served binary's parts, licences and sources, and how each source was checked. The source is not yet distributed with the binaries (LCR-2).",
+      "evidence": "Provenance, notices and licences are kept beside each binary (CDG-40), and the manual set follows the checklist. sources.json records each served binary's parts, licences and sources, and how each source was checked, and served-files.json every served file's licence and origin (LC-27). The source is on the release source-2026-12-30 (LCR-2). No licence review of the guest is recorded (LC-3), and the independent licensing review has not happened (LCR-3).",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LCR-5": {
       "verdict": "partly",
-      "evidence": "Notices, licence texts and copyright files are in the served files beside each binary, and the source block opens without the guest. sources.json matches each served binary by SHA-256 to its exact sources: Debian's files checked against Debian's signed InRelease, Sources and each .dsc; SeaBIOS rel-1.16.2 and v86's build files at b8a39b11; the course's build scripts at the commit that built the site. Not yet checked: a byte-for-byte rebuild of the BIOS files (a rebuild with Debian 12's gcc gave other bytes), and the files on the release, which is not yet published (LCR-2).",
+      "evidence": "Notices, licence texts and copyright files are in the served files beside each binary, and the source block opens without the guest. sources.json matches each served binary by SHA-256 to its exact sources: Debian's files checked against Debian's signed InRelease, Sources and each .dsc; SeaBIOS rel-1.16.2 and v86's build files at b8a39b11; the course's build scripts at the commit that built the site. The files on the release source-2026-12-30 (https://github.com/snowch-labs/network-lab/releases/tag/source-2026-12-30) were downloaded without signing in and matched by size and SHA-256 when it was published (commit status source-release/downloaded/source-2026-12-30 on 6bd5795), and source_release.py check --release matched the release's listing locally on 2026-12-30. served-files.json gives every served file its licence and origin, and shared's licence check (LC-27) checks it against the built site. Not yet checked: a byte-for-byte rebuild of the BIOS files (a rebuild with Debian 12's gcc gave other bytes).",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LCR-6": {
@@ -1274,6 +1273,10 @@
     "LCR-18": {
       "verdict": "needs-person",
       "evidence": "Reaching earlier recipients needs the owner's approval; no report is known."
+    },
+    "LC-27": {
+      "verdict": "meets",
+      "evidence": ".github/workflows/pages.yml, job licence: calls snowch-labs/course-and-lab-shared/.github/workflows/course-licence-check.yml at a5c4d26ee105d5709aac52c100dde83e6c2b6988, a commit on shared's main (the check job's \"shared commits are on shared's main\" step covers this pin), with artifact: site, the site that the check job built, and sources: sources.json. pages.yml runs on every pull_request (types opened, synchronize, reopened, ready_for_review; no branch or path filter) and every push to main (no path filter). The licence job has no if and no continue-on-error, and the job it needs (check) has no if. tested needs licence and its if requires needs.licence.result == 'success'; deploy needs tested and requires needs.tested.result == 'success', and no if in the workflows uses ${{ }} (tests/ci_test.py fails one; callers.py at a5c4d26 does too, since shared #157). tested verifies the same artifact (build.py verify) and uploads it for the deploy, so the check reads the bytes that are deployed; the weekly schedule deploys nothing, and a 'Run workflow' run deploys only through tested. served-files.json lists every served file with its SPDX licence and origin, the manual set through manuals/checksums.json, and each binary with its SHA-256, parts and release: sources (tests/source_test.py fails if they differ from sources.json). Every page links the reporting route. Run locally on 2026-12-30: check.py --site .work/web/network-lab --sources sources.json --conformance CONFORMANCE.json --shared-git .work/shared --workflows .github/workflows --base-path /network-lab/ gave '942 served files match the inventory', and callers.py on .github/workflows passed with no note. Shared's registry (platform/licence-check/courses.json) still lists the course as pending (issue 127) until a shared pull request marks it adopted after this merges."
     }
   }
 }

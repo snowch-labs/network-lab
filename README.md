@@ -92,6 +92,16 @@ The site is made the way C Foundry's is:
   and `fetch` gets and checks the source files again. A new machine or bundle needs a new release of its source
   (a new tag in `sources.json`; never replace the files of a published one), then `fetch`, `notices` and `build.py seal`.
   `.github/workflows/source.yml` downloads every file each week without signing in.
+- `served-files.json` lists every file the site serves, by path or pattern, with its SPDX licence and origin, in the
+  form of shared's licence check (`platform/licence-check/README.md` there). Each binary has its SHA-256 and its parts,
+  with their sources on the release (`release:NAME` of `sources.json`) or beside it on the site (`site:PATH`); the manual
+  set is covered by its `checksums.json`. CI's job `licence` runs shared's reusable workflow `course-licence-check.yml`
+  on the site that the check job built: it fails when a served file is not listed, a copyleft part has no pinned source,
+  a page does not link a notice and the reporting route, the manual set fails shared's check, `CONFORMANCE.json` does
+  not validate, or this workflow stops calling the check as shared's rule LC-27 asks. `tested`, and so the deploy, wait
+  for it. A new file needs an entry, and a new binary its entry in both inventories (`tests/source_test.py` fails if their
+  SHA-256 or parts differ). Every page's "Source and licences" footer links shared's "Report a concern"
+  (`tests/site_test.py`). `shell_import.py` moves the check's pin with the shared pin.
 - `merge_main.py` merges the newest main into a branch and makes the generated files again.
 - [`docs/writing-a-chapter.md`](docs/writing-a-chapter.md): how a chapter is written, checked and put online.
 
@@ -104,7 +114,7 @@ build downloads nothing; `networks.mjs` installs the shared compiler's two packa
 set -eu
 mkdir -p .work
 git clone --no-checkout https://github.com/snowch-labs/course-and-lab-shared.git .work/shared
-git -C .work/shared checkout --detach 95f1fe5cc1d555c819022eb6d519143845708e0e
+git -C .work/shared checkout --detach a5c4d26ee105d5709aac52c100dde83e6c2b6988
 python3 -B build.py preflight
 python3 -B tests/site_test.py
 python3 -B tests/ci_test.py
@@ -113,10 +123,13 @@ python3 -B tests/manual_set_test.py
 python3 -B .work/shared/conformance/validate.py CONFORMANCE.json --rules .work/shared/conformance/rules.json
 node networks.mjs --check
 python3 -B manual_set.py check
+python3 -B source_release.py check
 python3 -B build.py
 node .work/shared/platform/shell/scripts/course-style.mjs --own network-lab.css .work/web/network-lab
 sha256sum --check pages.sha256
 python3 -B build.py verify
+python3 -B .work/shared/platform/licence-check/check.py --site .work/web/network-lab --sources sources.json \
+  --conformance CONFORMANCE.json --workflows .github/workflows --base-path /network-lab/
 npm ci --prefix .work/shared/templates/minimal-lab/tests --ignore-scripts --no-audit --no-fund
 export NODE_PATH="$PWD/.work/shared/templates/minimal-lab/tests/node_modules"
 export CHROMIUM=/usr/bin/chromium

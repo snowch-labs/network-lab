@@ -1,0 +1,1578 @@
+{
+  "schema": 1,
+  "notices": [
+    "LICENSE.txt",
+    "lessons/machine/NOTICE.txt",
+    "manuals/NOTICE.md",
+    "bird-evpn/NOTICE.txt",
+    "bpf-cc/NOTICE.txt",
+    "bpf-tools/NOTICE.txt",
+    "c-tools/NOTICE.txt",
+    "nft-modules/NOTICE.txt",
+    "ws-tools/NOTICE.txt"
+  ],
+  "manual_sets": {
+    "manuals": "manuals/checksums.json"
+  },
+  "files": {
+    "LICENSE.txt": {
+      "licence": "MIT",
+      "origin": "licence-text",
+      "note": "The course's licence, the same bytes as LICENSE (build.py preflight)"
+    },
+    "index.html": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "contents.py",
+        "plan.json",
+        "site/index.html"
+      ],
+      "note": "The home page: contents.py writes its contents from plan.json and the chapter pages, build.py seal its ?v= marks"
+    },
+    "course.json": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "contents.py",
+        "plan.json"
+      ],
+      "note": "Written by contents.py: how many chapters are ready and planned"
+    },
+    "course-files.json": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "build.py"
+      ],
+      "note": "Written by build.py seal: every file of the built site with its size and SHA-256"
+    },
+    "*.mjs": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The course's own modules at the top of the site"
+    },
+    "network-lab.css": {
+      "licence": "MIT",
+      "origin": "course"
+    },
+    "theme.js": {
+      "licence": "MIT",
+      "origin": "course"
+    },
+    "sw.js": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "Names the course and loads the shared shell's course-worker.js"
+    },
+    "icon.svg": {
+      "licence": "MIT",
+      "origin": "course"
+    },
+    "how-it-works/index.html": {
+      "licence": "MIT",
+      "origin": "course"
+    },
+    "chapters/*/index.html": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "contents.py",
+        "docs/chapters/",
+        "site/chapters/"
+      ],
+      "note": "A chapter page: written by hand, with its lesson rows written by contents.py from docs/chapters/FOLDER.md and its ?v= marks by build.py seal"
+    },
+    "lessons/*/index.html": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "A lesson page, written for the course; build.py seal writes its ?v= marks"
+    },
+    "lessons/*/lesson.mjs": {
+      "licence": "MIT",
+      "origin": "course"
+    },
+    "projects/": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The optional projects' pages and steps, written for the course"
+    },
+    "practice/": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The practice pages and their faults, written for the course"
+    },
+    "networks/*.tar.gz": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "networks.mjs",
+        "scenarios/"
+      ],
+      "note": "The course's own networks: networks.mjs compiles each from scenarios/, and CI checks that they match (node networks.mjs --check). Each holds text files only (source_release.py check)"
+    },
+    "manuals/index.html": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "contents.py",
+        "manuals/index.json",
+        "site/manuals/index.html"
+      ],
+      "note": "The page of the manual set: written for the course, with the plain list of pages written by contents.py from manuals/index.json"
+    },
+    "shell/": {
+      "licence": "MIT",
+      "origin": "upstream",
+      "upstream": {
+        "name": "course-and-lab-shared app shell",
+        "revision": "a5c4d26ee105d5709aac52c100dde83e6c2b6988",
+        "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/a5c4d26ee105d5709aac52c100dde83e6c2b6988/platform/shell/src"
+      },
+      "note": "Copied byte for byte by shell_import.py; shell.sha256 pins each file"
+    },
+    "shell/header-controls.mjs": {
+      "licence": "MIT AND Apache-2.0",
+      "origin": "upstream",
+      "upstream": {
+        "name": "course-and-lab-shared app shell",
+        "revision": "a5c4d26ee105d5709aac52c100dde83e6c2b6988",
+        "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/a5c4d26ee105d5709aac52c100dde83e6c2b6988/platform/shell/src"
+      },
+      "sha256": "2f0e10abf2bdc22aa09919ab6886c4de3383957d7574c4d13b82efc5ddb4cf44",
+      "note": "The shared header, with the path data of Material Symbols Rounded icons (Apache-2.0, (c) Google)"
+    },
+    "shell/LICENSE.txt": {
+      "licence": "MIT",
+      "origin": "licence-text",
+      "note": "Shared's licence, which covers the shell"
+    },
+    "shell/header-controls.LICENSE.txt": {
+      "licence": "Apache-2.0",
+      "origin": "licence-text",
+      "note": "The licence of the Material Symbols icons in header-controls.mjs"
+    },
+    "shell/README.txt": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "shell_import.py"
+      ],
+      "note": "Written by shell_import.py: where the shell comes from, and the icons' notice"
+    },
+    "lessons/machine/lab.bin.gz": {
+      "origin": "upstream",
+      "sha256": "ea177b884d2ba74af56887be99249ff7a70aacca6b9400b04a128bbfa652e117",
+      "upstream": {
+        "name": "Debian 12 packages, and keepalived built by the course",
+        "url": "https://deb.debian.org/debian/"
+      },
+      "notice": "lessons/machine/NOTICE.txt",
+      "parts": [
+        {
+          "name": "bash 5.2.15-2+b13",
+          "licence": "BSD-4-clause-UC AND (BSD-4-clause-UC and MIT-like) AND GFDL-NIV-1.3 AND GPL-2+ AND GPL-3+ AND (GPL-3+ with Bison exception) AND Latex2e AND MIT-like AND permissive",
+          "source": [
+            "release:debian:bash 5.2.15-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "bind9-dnsutils 1:9.18.49-1~deb12u3",
+          "licence": "BSD-2-clause AND BSD-3-clause AND CC0-1.0 AND ISC AND (ISC or MPL-2.0) AND MPL-2.0 AND (MPL-2.0 and BSD-3-clause) AND (MPL-2.0 and CC0-1.0) AND (MPL-2.0 and ISC) AND (MPL-2.0 and ISC and BSD-2-clause and BSD-3-clause) AND (MPL-2.0 and public-domain)",
+          "source": [
+            "release:debian:bind9 1:9.18.49-1~deb12u3"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "bind9-libs 1:9.18.49-1~deb12u3",
+          "licence": "BSD-2-clause AND BSD-3-clause AND CC0-1.0 AND ISC AND (ISC or MPL-2.0) AND MPL-2.0 AND (MPL-2.0 and BSD-3-clause) AND (MPL-2.0 and CC0-1.0) AND (MPL-2.0 and ISC) AND (MPL-2.0 and ISC and BSD-2-clause and BSD-3-clause) AND (MPL-2.0 and public-domain)",
+          "source": [
+            "release:debian:bind9 1:9.18.49-1~deb12u3"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "bird2 2.0.12-7",
+          "licence": "GPL-2 AND GPL-2+ AND LGPL-2+ AND public-domain",
+          "source": [
+            "release:debian:bird2 2.0.12-7"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "busybox-static 1:1.35.0-4+deb12u1+b1",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:busybox 1:1.35.0-4+deb12u1",
+            "release:debian:glibc 2.36-9+deb12u14"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "coreutils 9.1-1",
+          "licence": "BSD-4-clause-UC AND FSFULLR AND GFDL-NIV-1.3 AND GPL-3+ AND (GPL-3+ and BSD-4-clause-UC) AND (GPL-3+ and ISC) AND ISC",
+          "source": [
+            "release:debian:coreutils 9.1-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "curl 7.88.1-10+deb12u15",
+          "licence": "BSD-3-Clause AND BSD-3-clause AND BSD-4-Clause-UC AND FSFULLR AND (GPL-2+ with Autoconf-data exception) AND (GPL-2+ with Libtool exception) AND (GPL-3+ with Autoconf-data exception) AND ISC AND OLDAP-2.8 AND X11 AND curl",
+          "source": [
+            "release:debian:curl 7.88.1-10+deb12u15"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "dash 0.5.12-2",
+          "licence": "BSD-3-Clause AND BSD-3-clause AND GPL-2+ AND public-domain",
+          "source": [
+            "release:debian:dash 0.5.12-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "debianutils 5.7-0.5~deb12u1",
+          "licence": "GPL-2+ AND SMAIL-GPL AND public-domain",
+          "source": [
+            "release:debian:debianutils 5.7-0.5~deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "dnsmasq-base 2.90-4~deb12u2",
+          "licence": "GPL-2 AND (GPL-2 or GPL-3) AND GPL-3",
+          "source": [
+            "release:debian:dnsmasq 2.90-4~deb12u2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "ethtool 1:6.1-1",
+          "licence": "GPL-2",
+          "source": [
+            "release:debian:ethtool 1:6.1-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "hostname 3.23+nmu1",
+          "licence": "GPL-2",
+          "source": [
+            "release:debian:hostname 3.23+nmu1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "iperf3 3.12-1+deb12u2",
+          "licence": "BSD-2-clause AND BSD-3-clause AND BSD-3-clause-iperf AND BSD-3-clause-iperf+MIT/X11+BSD-3-clause AND FSF-permissive1 AND FSF-permissive2 AND GPL-2 AND GPL-2+ AND GPL-3+ AND MIT AND MIT/X11 AND NCSA AND permissive AND public-domain-1 AND public-domain-2",
+          "source": [
+            "release:debian:iperf3 3.12-1+deb12u2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "iproute2 6.1.0-3",
+          "licence": "GPL-2",
+          "source": [
+            "release:debian:iproute2 6.1.0-3"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "iputils-ping 3:20221126-1+deb12u1",
+          "licence": "BSD-3-clause AND GPL-2+ AND public-domain",
+          "source": [
+            "release:debian:iputils 3:20221126-1+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "isc-dhcp-client 4.4.3-P1-2",
+          "licence": "GPL-2 AND MPL-2.0",
+          "source": [
+            "release:debian:isc-dhcp 4.4.3-P1-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "keepalived 1:2.2.7-1+b2",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:keepalived 1:2.2.7-1",
+            "release:network-lab build scripts"
+          ],
+          "note": "built by spike/v86/guest/build-min.sh from the .dsc whose SHA-256 the script pins, with the options in packages.txt"
+        },
+        {
+          "name": "kmod 30+20221128-1",
+          "licence": "GPL-2+ AND LGPL-2.1+",
+          "source": [
+            "release:debian:kmod 30+20221128-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libaudit1 1:3.0.9-1",
+          "licence": "GPL-2 AND LGPL-2.1",
+          "source": [
+            "release:debian:audit 1:3.0.9-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libblkid1 2.38.1-5+deb12u4",
+          "licence": "BSD-3-clause AND BSD-4-clause AND BSLA AND GPL-2 AND GPL-2+ AND GPL-3+ AND LGPL AND LGPL-2+ AND LGPL-2.1+ AND LGPL-3+ AND MIT AND public-domain",
+          "source": [
+            "release:debian:util-linux 2.38.1-5+deb12u4"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libbpf1 1:1.1.2-0+deb12u1",
+          "licence": "BSD-2-Clause AND (GPL-2 with Linux-syscall-note exception) AND GPL-2+ AND GPL-2.0 AND LGPL-2.1 AND (LGPL-2.1 or BSD-2-Clause)",
+          "source": [
+            "release:debian:libbpf 1.1.2-0+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libbrotli1 1.0.9-2+deb12u1",
+          "licence": "MIT",
+          "source": [
+            "release:debian:brotli 1.0.9-2+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libbsd0 0.11.7-2",
+          "licence": "BSD-2-clause AND BSD-2-clause-NetBSD AND BSD-2-clause-author AND BSD-2-clause-verbatim AND BSD-3-clause AND BSD-3-clause-John-Birrell AND BSD-3-clause-Regents AND (BSD-3-clause-Regents and BSD-2-clause-NetBSD) AND BSD-3-clause-author AND BSD-4-clause-Niels-Provos AND Beerware AND Expat AND ISC AND ISC-Original AND libutil-David-Nugent AND public-domain",
+          "source": [
+            "release:debian:libbsd 0.11.7-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libc6 2.36-9+deb12u15",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:glibc 2.36-9+deb12u15"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libcap-ng0 0.8.3-1+b3",
+          "licence": "GPL-2+ AND GPL-3 AND LGPL-2.1+",
+          "source": [
+            "release:debian:libcap-ng 0.8.3-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libcap2 1:2.66-4+deb12u3+b1",
+          "licence": "BSD-3-clause AND (BSD-3-clause or GPL-2) AND (BSD-3-clause or GPL-2+) AND GPL-2 AND GPL-2+",
+          "source": [
+            "release:debian:libcap2 1:2.66-4+deb12u3"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libcom-err2 1.47.0-2+b2",
+          "licence": "Apache-2 AND BSD-3-Clause AND (GPL or MIT-US-export) AND GPL-2 AND (GPL-2+ with Texinfo exception) AND ISC AND Kazlib AND LGPL-2 AND Latex2e",
+          "source": [
+            "release:debian:e2fsprogs 1.47.0-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libcrypt1 1:4.4.33-2",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:libxcrypt 1:4.4.33-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libcurl4 7.88.1-10+deb12u15",
+          "licence": "BSD-3-Clause AND BSD-3-clause AND BSD-4-Clause-UC AND FSFULLR AND (GPL-2+ with Autoconf-data exception) AND (GPL-2+ with Libtool exception) AND (GPL-3+ with Autoconf-data exception) AND ISC AND OLDAP-2.8 AND X11 AND curl",
+          "source": [
+            "release:debian:curl 7.88.1-10+deb12u15"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libdbus-1-3 1.14.10-1~deb12u2",
+          "licence": "AFL-2.1 AND BSD-3-clause AND (BSD-3-clause and BSD-3-clause-generic) AND BSD-3-clause-generic AND Expat AND FSF-unlimited-permission AND GPL-2+ AND (GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish) AND (GPL-2+ with Autoconf exception) AND LGPL-2.1+ AND Tcl-BSDish AND autoconf-archive-permissive AND g10-permissive",
+          "source": [
+            "release:debian:dbus 1.14.10-1~deb12u2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libedit2 3.1-20221030-2",
+          "licence": "BSD-3-clause",
+          "source": [
+            "release:debian:libedit 3.1-20221030-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libelf1 0.188-2.1",
+          "licence": "BSD-2-clause AND GFDL-NIV-1.3 AND GPL-3+ AND (GPL-3+ with Bison exception) AND LGPL-2.1+ AND (LGPL-3+ or GPL-2+)",
+          "source": [
+            "release:debian:elfutils 0.188-2.1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libevent-2.1-7 2.1.12-stable-8+deb12u1",
+          "licence": "BSD-2-clause AND BSD-3-clause AND BSL AND Expat AND FSFUL AND FSFULLR AND FSFULLR-No-Warranty AND GPL-2+ AND GPL-3+ AND ISC AND curl",
+          "source": [
+            "release:debian:libevent 2.1.12-stable-8+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libexpat1 2.5.0-1+deb12u6",
+          "licence": "MIT",
+          "source": [
+            "release:debian:expat 2.5.0-1+deb12u6"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libffi8 3.4.4-1",
+          "licence": "Expat AND GPL AND GPL-2+ AND GPL-3+ AND (MPL-1.1 or GPL-2+ or LGPL-2.1+) AND X11 AND public-domain",
+          "source": [
+            "release:debian:libffi 3.4.4-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libfstrm0 0.6.1-1",
+          "licence": "Gray-Watson AND MIT",
+          "source": [
+            "release:debian:fstrm 0.6.1-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libgcc-s1 12.2.0-14+deb12u1",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:gcc-12 12.2.0-14+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libgcrypt20 1.10.1-3+deb12u1",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:libgcrypt20 1.10.1-3+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libgmp10 2:6.2.1+dfsg1-1.1",
+          "licence": "GPL-2+ AND (GPL-2+ or LGPL-3+) AND GPL-3+ AND (GPL-3+ with Bison exception) AND LGPL-3+",
+          "source": [
+            "release:debian:gmp 2:6.2.1+dfsg1-1.1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libgnutls30 3.7.9-2+deb12u7",
+          "licence": "Apache-2.0 AND BSD-3-Clause AND (CC0 license) AND Expat AND GPLv3+ AND LGPLv2.1+ AND LGPLv3+_or_GPLv2+ AND (The main library is licensed under GNU Lesser)",
+          "source": [
+            "release:debian:gnutls28 3.7.9-2+deb12u7"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libgpg-error0 1.46-1",
+          "licence": "BSD-3-clause AND GPL-3+ AND LGPL-2.1+ AND (LGPL-2.1+ or BSD-3-clause) AND g10-permissive",
+          "source": [
+            "release:debian:libgpg-error 1.46-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libgssapi-krb5-2 1.20.1-2+deb12u5",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:krb5 1.20.1-2+deb12u5"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libhogweed6 3.8.1-2",
+          "licence": "Expat AND GAP AND GPL-2 AND GPL-2+ AND GPL-3+ AND (GPL-3+ with Autoconf exception) AND LGPL-2+ AND LGPL-3+ AND (LGPL-3+ or GPL-2+) AND public-domain",
+          "source": [
+            "release:debian:nettle 3.8.1-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libicu72 72.1-3+deb12u1",
+          "licence": "GPL-3 AND MIT",
+          "source": [
+            "release:debian:icu 72.1-3+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libidn2-0 2.3.3-1+b1",
+          "licence": "GPL-2+ AND GPL-3+ AND LGPL-3+ AND (LGPL-3+ or GPL-2+) AND Unicode",
+          "source": [
+            "release:debian:libidn2 2.3.3-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libiperf0 3.12-1+deb12u2",
+          "licence": "BSD-2-clause AND BSD-3-clause AND BSD-3-clause-iperf AND BSD-3-clause-iperf+MIT/X11+BSD-3-clause AND FSF-permissive1 AND FSF-permissive2 AND GPL-2 AND GPL-2+ AND GPL-3+ AND MIT AND MIT/X11 AND NCSA AND permissive AND public-domain-1 AND public-domain-2",
+          "source": [
+            "release:debian:iperf3 3.12-1+deb12u2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libjansson4 2.14-2",
+          "licence": "Expat",
+          "source": [
+            "release:debian:jansson 2.14-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libjemalloc2 5.3.0-1",
+          "licence": "BSD-2-Clause AND BSD-2-Clause-Chemeris AND BSD-3-Clause AND BSD-3-Clause-Google AND BSD-3-Clause-Hiroshima-University AND Expat",
+          "source": [
+            "release:debian:jemalloc 5.3.0-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libjson-c5 0.16-2",
+          "licence": "Expat",
+          "source": [
+            "release:debian:json-c 0.16-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libk5crypto3 1.20.1-2+deb12u5",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:krb5 1.20.1-2+deb12u5"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libkeyutils1 1.6.3-2",
+          "licence": "GPL-2+ AND LGPL-2+",
+          "source": [
+            "release:debian:keyutils 1.6.3-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libkrb5-3 1.20.1-2+deb12u5",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:krb5 1.20.1-2+deb12u5"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libkrb5support0 1.20.1-2+deb12u5",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:krb5 1.20.1-2+deb12u5"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libldap-2.5-0 2.5.13+dfsg-5",
+          "licence": "BSD-3-clause AND BSD-3-clause-California AND BSD-3-clause-variant AND BSD-4-clause-California AND Beerware AND Expat AND Expat-ISC AND Expat-UNM AND F5 AND FSF-unlimited AND (FSF-unlimited and GPL-2+ with Autoconf exception) AND (FSF-unlimited and GPL-2+ with Libtool exception) AND (FSF-unlimited and OpenLDAP-2.8) AND GPL-2+ AND (GPL-2+ with Autoconf exception) AND (GPL-2+ with Libtool exception) AND (GPL-2+ with Libtool exception and GPL-3+ with Libtool exception and GPL-3+) AND GPL-3+ AND (GPL-3+ with Autoconf exception) AND (GPL-3+ with Libtool exception) AND JCG AND MIT-XC AND NeoSoft-permissive AND OpenLDAP-2.8 AND (OpenLDAP-2.8 and BSD-3-clause) AND (OpenLDAP-2.8 and BSD-3-clause-variant) AND (OpenLDAP-2.8 and BSD-4-clause-California) AND (OpenLDAP-2.8 and Beerware) AND (OpenLDAP-2.8 and Expat) AND (OpenLDAP-2.8 and Expat-ISC) AND (OpenLDAP-2.8 and Expat-UNM) AND (OpenLDAP-2.8 and FSF-unlimited and GPL-2+ with Libtool exception) AND (OpenLDAP-2.8 and JCG and UMich) AND (OpenLDAP-2.8 and UMich) AND (OpenLDAP-2.8 and UMich and F5) AND UMich AND public-domain",
+          "source": [
+            "release:debian:openldap 2.5.13+dfsg-5"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "liblmdb0 0.9.24-1",
+          "licence": "OpenLDAP-2.8",
+          "source": [
+            "release:debian:lmdb 0.9.24-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "liblz4-1 1.9.4-1",
+          "licence": "BSD-2-clause AND GPL-2+ AND (GPL-2+ or BSD-2-clause)",
+          "source": [
+            "release:debian:lz4 1.9.4-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "liblzma5 5.4.1-1+deb12u2",
+          "licence": "Autoconf AND GPL-2 AND GPL-2+ AND LGPL-2.1+ AND PD AND PD-debian AND config-h AND noderivs AND none AND permissive-fsf AND permissive-nowarranty AND probably-PD",
+          "source": [
+            "release:debian:xz-utils 5.4.1-1+deb12u2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libmaxminddb0 1.7.1-1",
+          "licence": "Apache-2.0 AND (BSD-2-clause and BSD-3-clause and BSD-4-clause) AND CC-BY-SA-3.0 AND GPL-2+",
+          "source": [
+            "release:debian:libmaxminddb 1.7.1-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libmd0 1.0.4-2",
+          "licence": "BSD-2-clause AND BSD-2-clause-NetBSD AND BSD-3-clause AND BSD-3-clause-Aaron-D-Gifford AND Beerware AND ISC AND public-domain-md4 AND public-domain-md5 AND public-domain-sha1",
+          "source": [
+            "release:debian:libmd 1.0.4-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libmnl0 1.0.4-3",
+          "licence": "GPL-2+ AND LGPL-2.1",
+          "source": [
+            "release:debian:libmnl 1.0.4-3"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libmount1 2.38.1-5+deb12u4",
+          "licence": "BSD-3-clause AND BSD-4-clause AND BSLA AND GPL-2 AND GPL-2+ AND GPL-3+ AND LGPL AND LGPL-2+ AND LGPL-2.1+ AND LGPL-3+ AND MIT AND public-domain",
+          "source": [
+            "release:debian:util-linux 2.38.1-5+deb12u4"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libnetfilter-conntrack3 1.0.9-3",
+          "licence": "GPL-2+",
+          "source": [
+            "release:debian:libnetfilter-conntrack 1.0.9-3"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libnettle8 3.8.1-2",
+          "licence": "Expat AND GAP AND GPL-2 AND GPL-2+ AND GPL-3+ AND (GPL-3+ with Autoconf exception) AND LGPL-2+ AND LGPL-3+ AND (LGPL-3+ or GPL-2+) AND public-domain",
+          "source": [
+            "release:debian:nettle 3.8.1-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libnfnetlink0 1.0.2-2",
+          "licence": "GPL-2.0+",
+          "source": [
+            "release:debian:libnfnetlink 1.0.2-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libnftables1 1.0.6-2+deb12u2",
+          "licence": "CC-BY-SA-4.0 AND GPL-2 AND GPL-2+",
+          "source": [
+            "release:debian:nftables 1.0.6-2+deb12u2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libnftnl11 1.2.4-2",
+          "licence": "GPL-2 AND GPL-2+",
+          "source": [
+            "release:debian:libnftnl 1.2.4-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libnghttp2-14 1.52.0-1+deb12u3",
+          "licence": "BSD-2-clause AND Expat AND (GPL-3+ with autoconf exception) AND MIT AND all-permissive",
+          "source": [
+            "release:debian:nghttp2 1.52.0-1+deb12u3"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libnsl2 1.3.0-2",
+          "licence": "BSD-3-clause AND GPL-2+-autoconf-exception AND GPL-2+-libtool-exception AND GPL-3+-autoconf-exception AND LGPL-2.1 AND LGPL-2.1+ AND MIT AND permissive-autoconf-m4 AND permissive-autoconf-m4-no-warranty AND permissive-configure AND permissive-fsf AND permissive-makefile-in",
+          "source": [
+            "release:debian:libnsl 1.3.0-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libp11-kit0 0.24.1-2",
+          "licence": "Apache-2.0 AND BSD-3-Clause AND ISC AND ISC+IBM AND LGPL-2.1+ AND permissive-like-automake-output AND same-as-rest-of-p11kit",
+          "source": [
+            "release:debian:p11-kit 0.24.1-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libpam0g 1.5.2-6+deb12u3",
+          "licence": "(BSD-3-clause or GPL) AND BSD-tcp_wrappers AND Beerware AND GPL-2 AND GPL-2+ AND GPL-3 AND (GPL-3+ with Bison exception) AND LGPL-2+ AND public-domain",
+          "source": [
+            "release:debian:pam 1.5.2-6+deb12u3"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libpcap0.8 1.10.3-1",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:libpcap 1.10.3-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libpcre2-8-0 10.42-1+deb12u2",
+          "licence": "BSD-2-clause AND BSD-3-clause AND (BSD-3-clause-Cambridge with BINARY LIBRARY-LIKE PACKAGES exception) AND X11 AND public-domain",
+          "source": [
+            "release:debian:pcre2 10.42-1+deb12u2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libproc2-0 2:4.0.2-3",
+          "licence": "GPL-2.0+ AND LGPL-2.0+ AND LGPL-2.1+",
+          "source": [
+            "release:debian:procps 2:4.0.2-3"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libprotobuf-c1 1.4.1-1+b1",
+          "licence": "BSD-2-Clause AND BSD-3-Clause AND permissive",
+          "source": [
+            "release:debian:protobuf-c 1.4.1-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libpsl5 0.21.2-1",
+          "licence": "Chromium AND MIT AND gnulib",
+          "source": [
+            "release:debian:libpsl 0.21.2-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libpython3.11 3.11.2-6+deb12u9",
+          "licence": "(* Permission to use this software in any way is granted without) AND (By obtaining, using, and/or copying this software and/or its) AND (Permission  is  hereby granted,  free  of charge,  to  any person) AND (Permission is hereby granted, free of charge, to any person obtaining) AND (Permission to use, copy, modify, and distribute this software and) AND (Permission to use, copy, modify, and distribute this software and its) AND (Permission to use, copy, modify, and distribute this software for any) AND (Redistribution and use in source and binary forms, with or without) AND (This software is provided 'as-is', without any express or implied) AND (This software is provided as-is, without express or implied)",
+          "source": [
+            "release:debian:python3.11 3.11.2-6+deb12u9"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libreadline8 8.2-1.3",
+          "licence": "GFDL-NIV-1.3+ AND GPL-2+ AND GPL-3 AND GPL-3+ AND ISC-no-attribution",
+          "source": [
+            "release:debian:readline 8.2-1.3"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "librtmp1 2.4+20151223.gitfa8646d.1-2+b2",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:rtmpdump 2.4+20151223.gitfa8646d.1-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libsasl2-2 2.1.28+dfsg-10+deb12u1",
+          "licence": "BSD-2-clause AND (BSD-2-clause and MIT-CMU) AND BSD-2.2-clause AND BSD-3-clause AND BSD-3-clause-JANET AND (BSD-3-clause-JANET and BSD-4-clause) AND BSD-3-clause-PADL AND (BSD-3-clause-PADL and MIT-OpenVision) AND BSD-4-clause AND (BSD-4-clause and BSD-4-clause-KTH) AND (BSD-4-clause and IBM-as-is) AND (BSD-4-clause and MIT-Export) AND BSD-4-clause-KTH AND BSD-4-clause-UC AND FSFULLR AND (FSFULLR and MIT-CMU) AND GPL-3 AND GPL-3+ AND IBM-as-is AND MIT-CMU AND MIT-Export AND MIT-OpenVision AND OpenLDAP AND OpenSSL AND (OpenSSL and SSLeay) AND RSA-MD AND SSLeay",
+          "source": [
+            "release:debian:cyrus-sasl2 2.1.28+dfsg-10+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libsctp1 1.0.19+dfsg-2",
+          "licence": "BSD-3-clause AND GPL-2.0+ AND LGPL-2.1+",
+          "source": [
+            "release:debian:lksctp-tools 1.0.19+dfsg-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libselinux1 3.4-1+b6",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:libselinux 3.4-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libssh-gcrypt-4 0.10.6-0+deb12u3",
+          "licence": "BSD-2-clause AND BSD-3-clause AND LGPL-2.1 AND LGPL-2.1+~OpenSSL AND (LGPL-2.1+~OpenSSL or BSD-2-clause or BSD-3-clause) AND public-domain",
+          "source": [
+            "release:debian:libssh 0.10.6-0+deb12u3"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libssh2-1 1.10.0-3+deb12u1",
+          "licence": "BSD3",
+          "source": [
+            "release:debian:libssh2 1.10.0-3+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libssl3 3.0.22-1~deb12u2",
+          "licence": "Apache-2.0 AND Artistic AND (Artistic or GPL-1+) AND GPL-1+",
+          "source": [
+            "release:debian:openssl 3.0.22-1~deb12u2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libstdc++6 12.2.0-14+deb12u1",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:gcc-12 12.2.0-14+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libsystemd0 252.39-1~deb12u2",
+          "licence": "CC0-1.0 AND Expat AND (GPL-2 with Linux-syscall-note exception) AND GPL-2+ AND LGPL-2.1+ AND public-domain",
+          "source": [
+            "release:debian:systemd 252.39-1~deb12u2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libtasn1-6 4.19.0-2+deb12u1",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:libtasn1-6 4.19.0-2+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libtinfo6 6.4-4",
+          "licence": "BSD-3-clause AND MIT/X11 AND X11",
+          "source": [
+            "release:debian:ncurses 6.4-4"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libtirpc3 1.3.3+ds-1",
+          "licence": "BSD-2-Clause AND BSD-3-Clause AND BSD-4-Clause AND GPL-2 AND LGPL-2.1+ AND PERMISSIVE AND __AUTO_PERMISSIVE__",
+          "source": [
+            "release:debian:libtirpc 1.3.3+ds-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libunistring2 1.0-2",
+          "licence": "FreeSoftware AND GFDL-1.2+ AND GPL-2+ AND (GPL-2+ with distribution exception) AND GPL-3+ AND (GPL-3+ or GFDL-1.2+) AND LGPL-3+ AND (LGPL-3+ or GPL-2+) AND MIT",
+          "source": [
+            "release:debian:libunistring 1.0-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libuv1 1.44.2-1+deb12u1",
+          "licence": "Apache-2.0 AND BSD-2-clause AND BSD-3-clause AND CC-BY-4.0 AND Expat AND (GPL3+ with autoconf exception) AND ISC",
+          "source": [
+            "release:debian:libuv1 1.44.2-1+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libwrap0 7.6.q-32",
+          "licence": "BSD-3-clause AND SSH AND TCP-wrappers",
+          "source": [
+            "release:debian:tcp-wrappers 7.6.q-32"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libxml2 2.9.14+dfsg-1.3~deb12u6",
+          "licence": "ISC AND MIT-1",
+          "source": [
+            "release:debian:libxml2 2.9.14+dfsg-1.3~deb12u6"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libxtables12 1.8.9-2",
+          "licence": "Artistic AND GPL-2 AND GPL-2+ AND custom",
+          "source": [
+            "release:debian:iptables 1.8.9-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libzstd1 1.5.4+dfsg2-5+deb12u1",
+          "licence": "BSD-3-clause AND (BSD-3-clause or GPL-2) AND Expat AND GPL-2 AND zlib",
+          "source": [
+            "release:debian:libzstd 1.5.4+dfsg2-5+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "linux-image-6.1.0-59-686 6.1.195-1",
+          "licence": "BSD-2-clause AND CRYPTOGAMS AND GPL-2 AND (GPL-2 or BSD-2-clause) AND GPL-2+-or-X11 AND LGPL-2.1 AND (LGPL-2.1 or BSD-2-clause) AND Unicode-data AND Xen-interface",
+          "source": [
+            "release:debian:linux 6.1.195-1",
+            "release:debian:linux-signed-i386 6.1.195+1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "mount 2.38.1-5+deb12u4",
+          "licence": "BSD-3-clause AND BSD-4-clause AND BSLA AND GPL-2 AND GPL-2+ AND GPL-3+ AND LGPL AND LGPL-2+ AND LGPL-2.1+ AND LGPL-3+ AND MIT AND public-domain",
+          "source": [
+            "release:debian:util-linux 2.38.1-5+deb12u4"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "netcat-openbsd 1.219-1",
+          "licence": "BSD-2-Clause AND BSD-3-Clause",
+          "source": [
+            "release:debian:netcat-openbsd 1.219-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "nftables 1.0.6-2+deb12u2",
+          "licence": "CC-BY-SA-4.0 AND GPL-2 AND GPL-2+",
+          "source": [
+            "release:debian:nftables 1.0.6-2+deb12u2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "nginx 1.22.1-9+deb12u12",
+          "licence": "BSD-2-clause AND Expat AND GPL-2+ AND public-domain",
+          "source": [
+            "release:debian:nginx 1.22.1-9+deb12u12"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "openssh-client 1:9.2p1-2+deb12u10",
+          "licence": "BSD-2-clause AND BSD-3-clause AND Expat-with-advertising-restriction AND Mazieres-BSD-style AND OpenSSH AND Powell-BSD-style AND public-domain",
+          "source": [
+            "release:debian:openssh 1:9.2p1-2+deb12u10"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "openssh-server 1:9.2p1-2+deb12u10",
+          "licence": "BSD-2-clause AND BSD-3-clause AND Expat-with-advertising-restriction AND Mazieres-BSD-style AND OpenSSH AND Powell-BSD-style AND public-domain",
+          "source": [
+            "release:debian:openssh 1:9.2p1-2+deb12u10"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "openssl 3.0.22-1~deb12u2",
+          "licence": "Apache-2.0 AND Artistic AND (Artistic or GPL-1+) AND GPL-1+",
+          "source": [
+            "release:debian:openssl 3.0.22-1~deb12u2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "procps 2:4.0.2-3",
+          "licence": "GPL-2.0+ AND LGPL-2.0+ AND LGPL-2.1+",
+          "source": [
+            "release:debian:procps 2:4.0.2-3"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "socat 1.7.4.4-2",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:socat 1.7.4.4-2"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "tcpdump 4.99.3-1",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:tcpdump 4.99.3-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "tini 0.19.0-1+b3",
+          "licence": "Expat",
+          "source": [
+            "release:debian:tini 0.19.0-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "tinyproxy-bin 1.11.1-2.1+deb12u1",
+          "licence": "GPL-2+",
+          "source": [
+            "release:debian:tinyproxy 1.11.1-2.1+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "traceroute 1:2.1.2-1",
+          "licence": "GPL-2+ AND LGPL-2.1+",
+          "source": [
+            "release:debian:traceroute 1:2.1.2-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "unbound 1.17.1-2+deb12u4",
+          "licence": "BSD-2-VUT AND BSD-3-ADG AND BSD-3-CZ.NIC AND BSD-3-Farsight AND BSD-3-NLnetLabs AND BSD-3-NLnetLabs-Mekking AND BSD-3-Regents-DEC AND BSD-3-Todd-Miller AND BSD-3-VUT AND BSD-3-Viagénie AND BSD-3-WIDE AND GPL-2 AND GPL-3 AND (GPL-3+ with Bison exception) AND ISC AND public-domain",
+          "source": [
+            "release:debian:unbound 1.17.1-2+deb12u4"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "util-linux 2.38.1-5+deb12u4",
+          "licence": "BSD-3-clause AND BSD-4-clause AND BSLA AND GPL-2 AND GPL-2+ AND GPL-3+ AND LGPL AND LGPL-2+ AND LGPL-2.1+ AND LGPL-3+ AND MIT AND public-domain",
+          "source": [
+            "release:debian:util-linux 2.38.1-5+deb12u4"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "wireguard-tools 1.0.20210914-1+b1",
+          "licence": "GPL-2 AND (GPL-2 or MIT) AND ISC AND LGPL-2.1+ AND MIT",
+          "source": [
+            "release:debian:wireguard 1.0.20210914-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "zlib1g 1:1.2.13.dfsg-1+deb12u1",
+          "licence": "Zlib",
+          "source": [
+            "release:debian:zlib 1:1.2.13.dfsg-1+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "SeaBIOS and its VGA BIOS, as the saved state holds them in the machine's memory",
+          "licence": "LGPL-3.0-only",
+          "source": [
+            "release:seabios rel-1.16.2"
+          ],
+          "note": "the saved state was made with seabios.bin and vgabios.bin of this folder (spike/v86/bench/coursesnap.mjs)"
+        },
+        {
+          "name": "the guest's own files (init, settings)",
+          "licence": "MIT",
+          "source": [
+            "release:network-lab build scripts"
+          ],
+          "note": "the course's own files at the commit that built the site"
+        }
+      ],
+      "note": "The saved state of the emulated machine: Linux and Debian 12 programs (spike/v86/guest/packages.txt). sources.json lists each part and its source"
+    },
+    "lessons/machine/libv86.js": {
+      "origin": "upstream",
+      "sha256": "a3176cd61abc27475ea8dd047ef9996316599bb2a9506e3f7d76fae4bee3616b",
+      "upstream": {
+        "name": "v86",
+        "version": "0.5.530",
+        "revision": "02983caf881d0f6b45552d112bf71487185ec33f",
+        "url": "https://github.com/copy/v86"
+      },
+      "notice": "lessons/machine/NOTICE.txt",
+      "parts": [
+        {
+          "name": "v86 0.5.530 (build/libv86.js)",
+          "licence": "BSD-2-Clause",
+          "source": [
+            "release:v86 0.5.530"
+          ],
+          "note": "The same SHA-256 as build/libv86.js in the npm package v86@0.5.530."
+        },
+        {
+          "name": "v86's floppy disk controller (src/floppy.js), with parts ported from QEMU's hw/block/fdc.c",
+          "licence": "BSD-2-Clause AND MIT",
+          "source": [
+            "release:v86 0.5.530"
+          ],
+          "note": "src/floppy.js at 02983caf says it is under both BSD and MIT (LICENSE and LICENSE.MIT of v86); libv86.js holds the controller (devices.fdc). Its notice is in LICENSE-v86.txt"
+        }
+      ]
+    },
+    "lessons/machine/v86.wasm": {
+      "origin": "upstream",
+      "sha256": "ce4f791fba7b428ea4b1c695f0ea064d97a8c2eb4e15ecc41cfd07ac510f5a16",
+      "upstream": {
+        "name": "v86",
+        "version": "0.5.530",
+        "revision": "02983caf881d0f6b45552d112bf71487185ec33f",
+        "url": "https://github.com/copy/v86"
+      },
+      "notice": "lessons/machine/NOTICE.txt",
+      "parts": [
+        {
+          "name": "v86 0.5.530 (build/v86.wasm): v86's own Rust and C code",
+          "licence": "BSD-2-Clause",
+          "source": [
+            "release:v86 0.5.530"
+          ],
+          "note": "The same SHA-256 as build/v86.wasm in the npm package v86@0.5.530."
+        },
+        {
+          "name": "zstd 1.4.5's decompressor (lib/zstd/zstddeclib.c of v86)",
+          "licence": "BSD-3-Clause OR GPL-2.0-only",
+          "source": [
+            "release:v86 0.5.530"
+          ],
+          "note": "the file's header at 02983caf (ZSTD_VERSION 1.4.5); v86.wasm exports its zstd_* functions. The course uses it under BSD-3-Clause; its notice is in LICENSE-v86.txt"
+        },
+        {
+          "name": "Berkeley SoftFloat Release 3e (lib/softfloat/softfloat.c of v86)",
+          "licence": "BSD-3-Clause",
+          "source": [
+            "release:v86 0.5.530"
+          ],
+          "note": "the file's headers at 02983caf; v86.wasm has its f80 functions. Its notice is in LICENSE-v86.txt"
+        },
+        {
+          "name": "Rust's standard library of rustc 1.101.0 (commit 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25): core, alloc, std and panic_abort",
+          "licence": "MIT OR Apache-2.0",
+          "note": "v86.wasm names these paths under /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/; the licence is that of each crate's Cargo.toml at that commit. Permissive: its notice is in LICENSE-v86.txt"
+        },
+        {
+          "name": "compiler_builtins of rustc 1.101.0, with its libm (from musl)",
+          "licence": "MIT AND Apache-2.0 WITH LLVM-exception AND (MIT OR Apache-2.0)",
+          "note": "v86.wasm names library/compiler-builtins/ and its libm under /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/; the licence is that of its Cargo.toml and LICENSE.txt at that commit. Permissive: its notices are in LICENSE-v86.txt"
+        },
+        {
+          "name": "the crates dlmalloc 0.2.14 and hashbrown 0.17.1, which Rust's standard library uses",
+          "licence": "MIT OR Apache-2.0",
+          "note": "v86.wasm names /cargo/registry/.../dlmalloc-0.2.14 and hashbrown-0.17.1; the licence is that of their Cargo.toml in the crates of crates.io (SHA-256 ad5208a1... and ed5909b6..., as crates.io lists them). Permissive: their notices are in LICENSE-v86.txt"
+        }
+      ]
+    },
+    "lessons/machine/seabios.bin": {
+      "origin": "upstream",
+      "sha256": "73e3f359102e3a9982c35fce98eb7cd08f18303ac7f1ba6ebfbe6cdc1c244d98",
+      "upstream": {
+        "name": "SeaBIOS",
+        "version": "rel-1.16.2",
+        "revision": "ea1b7a0733906b8425d948ae94fba63c32b1d425",
+        "url": "https://github.com/coreboot/seabios"
+      },
+      "notice": "lessons/machine/NOTICE.txt",
+      "parts": [
+        {
+          "name": "SeaBIOS rel-1.16.2 (out/bios.bin)",
+          "licence": "LGPL-3.0-only",
+          "source": [
+            "release:seabios rel-1.16.2"
+          ],
+          "note": "The file has the version string rel-1.16.2-0-gea1b7a0 (that tag, with no change on top). Its SHA-256 is that of bios/seabios.bin at v86's commits b8a39b11dd2076870699e6cac053556271b9bfab and 02983caf881d0f6b45552d112bf71487185ec33f. Later commits up to 02983caf881d0f6b45552d112bf71487185ec33f changed bios/seabios.config without building the file again (v86's later commit 511fc784, not in 0.5.530, built it again), so its configuration is the one at b8a39b11dd2076870699e6cac053556271b9bfab."
+        }
+      ]
+    },
+    "lessons/machine/vgabios.bin": {
+      "origin": "upstream",
+      "sha256": "a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b437607880",
+      "upstream": {
+        "name": "SeaBIOS VGA BIOS",
+        "version": "rel-1.16.2",
+        "revision": "ea1b7a0733906b8425d948ae94fba63c32b1d425",
+        "url": "https://github.com/coreboot/seabios"
+      },
+      "notice": "lessons/machine/NOTICE.txt",
+      "parts": [
+        {
+          "name": "SeaBIOS rel-1.16.2's VGA BIOS (out/vgabios.bin)",
+          "licence": "LGPL-3.0-only",
+          "source": [
+            "release:seabios rel-1.16.2"
+          ],
+          "note": "The file has no version string. Its SHA-256 is that of bios/vgabios.bin at v86's commits b8a39b11dd2076870699e6cac053556271b9bfab and 02983caf881d0f6b45552d112bf71487185ec33f, whose script builds it in the same run as seabios.bin."
+        }
+      ]
+    },
+    "lessons/machine/LICENSE-v86.txt": {
+      "licence": "BSD-2-Clause AND MIT AND BSD-3-Clause AND Apache-2.0",
+      "origin": "licence-text",
+      "note": "v86's licence, and the notices of the code under other licences in libv86.js and v86.wasm"
+    },
+    "lessons/machine/LICENCES-guest.txt": {
+      "licence": "LicenseRef-Debian-copyright-files",
+      "origin": "licence-text",
+      "note": "Debian's copyright files of the packages in the emulated machine (written by spike/v86/guest/build-min.sh), unchanged, with the licence texts they name. Each gives the terms of its own package; the file is shipped as those licences ask"
+    },
+    "lessons/machine/NOTICE.txt": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The notice of the machine's files, with the reporting routes"
+    },
+    "lessons/machine/SOURCE.txt": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "source_release.py",
+        "sources.json"
+      ],
+      "note": "Written by source_release.py notices: each source file of the release, with its size, SHA-256 and address"
+    },
+    "lessons/machine/files.sha256": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "spike/v86/bench/coursesnap.mjs"
+      ],
+      "note": "The SHA-256 of each file of the machine and of each network; coursesnap.mjs prints the command that writes it"
+    },
+    "lessons/machine/machine.mjs": {
+      "licence": "MIT",
+      "origin": "course"
+    },
+    "c-tools/c-tools.tar.gz": {
+      "origin": "upstream",
+      "sha256": "7bbce38a17895a00363ff97076b73f0db67d1f5b01918483ae795cfecda1668d",
+      "upstream": {
+        "name": "Debian 12 packages",
+        "url": "https://deb.debian.org/debian/"
+      },
+      "notice": "c-tools/NOTICE.txt",
+      "parts": [
+        {
+          "name": "libc6 2.36-9+deb12u15",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:glibc 2.36-9+deb12u15"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "libc6-dev 2.36-9+deb12u15",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:glibc 2.36-9+deb12u15"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "linux-libc-dev 6.1.195-1",
+          "licence": "BSD-2-clause AND CRYPTOGAMS AND GPL-2 AND (GPL-2 or BSD-2-clause) AND GPL-2+-or-X11 AND LGPL-2.1 AND (LGPL-2.1 or BSD-2-clause) AND Unicode-data AND Xen-interface",
+          "source": [
+            "release:debian:linux 6.1.195-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "strace 6.1-0.1",
+          "licence": "not machine-readable: see the copyright file",
+          "source": [
+            "release:debian:strace 6.1-0.1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "tcc 0.9.27+git20200814.62c30a4a-1",
+          "licence": "BSD-3-clause AND DECUS AND Expat AND FSFAP AND GPL-2+ AND LGPL-2+ AND LGPL-2.1+ AND MIT AND public-domain",
+          "source": [
+            "release:debian:tcc 0.9.27+git20200814.62c30a4a-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        }
+      ]
+    },
+    "c-tools/LICENCES.txt": {
+      "licence": "LicenseRef-Debian-copyright-files",
+      "origin": "licence-text",
+      "note": "Debian's copyright files of the packages in c-tools.tar.gz, unchanged, with the licence texts they name. Each gives the terms of its own package; the file is shipped as those licences ask"
+    },
+    "c-tools/NOTICE.txt": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The notice of the bundle beside it, with the reporting routes"
+    },
+    "c-tools/SOURCE.txt": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "source_release.py",
+        "sources.json"
+      ],
+      "note": "Written by source_release.py notices: each source file of the release, with its size, SHA-256 and address"
+    },
+    "bpf-tools/bpf-tools.tar.gz": {
+      "origin": "upstream",
+      "sha256": "553c837524c78068b82a1e15899bd3b3551bb3e0e8361c2c6819d3e3c66b943e",
+      "upstream": {
+        "name": "Debian 12 packages, and the course's BPF programs",
+        "url": "https://deb.debian.org/debian/"
+      },
+      "notice": "bpf-tools/NOTICE.txt",
+      "parts": [
+        {
+          "name": "bpftool 7.1.0+6.1.195-1",
+          "licence": "BSD-2-clause AND CRYPTOGAMS AND GPL-2 AND (GPL-2 or BSD-2-clause) AND GPL-2+-or-X11 AND LGPL-2.1 AND (LGPL-2.1 or BSD-2-clause) AND Unicode-data AND Xen-interface",
+          "source": [
+            "release:debian:linux 6.1.195-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "clang-14 1:14.0.6-12",
+          "licence": "Apache-2.0 WITH LLVM-exception",
+          "note": "the compiler of the BPF programs; no file of it is in the bundle, and its licence does not ask for its source, so the release does not have it. build-bpf-tools.sh: clang only compiles srv/*.c"
+        },
+        {
+          "name": "libbpf-dev 1:1.1.2-0+deb12u1",
+          "licence": "BSD-2-Clause AND (GPL-2 with Linux-syscall-note exception) AND GPL-2+ AND GPL-2.0 AND LGPL-2.1 AND (LGPL-2.1 or BSD-2-Clause)",
+          "source": [
+            "release:debian:libbpf 1.1.2-0+deb12u1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "linux-libc-dev 6.1.195-1",
+          "licence": "BSD-2-clause AND CRYPTOGAMS AND GPL-2 AND (GPL-2 or BSD-2-clause) AND GPL-2+-or-X11 AND LGPL-2.1 AND (LGPL-2.1 or BSD-2-clause) AND Unicode-data AND Xen-interface",
+          "source": [
+            "release:debian:linux 6.1.195-1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        },
+        {
+          "name": "the BPF programs in srv/",
+          "licence": "MIT OR GPL-2.0",
+          "source": [
+            "release:network-lab build scripts"
+          ],
+          "note": "tests/site_test.py: each object and its source match spike/v86/guest/bpf/programs.sha256"
+        }
+      ]
+    },
+    "bpf-tools/LICENCES.txt": {
+      "licence": "LicenseRef-Debian-copyright-files",
+      "origin": "licence-text",
+      "note": "Debian's copyright files of bpftool, unchanged, with the licence texts they name. Each gives the terms of its own package; the file is shipped as those licences ask"
+    },
+    "bpf-tools/NOTICE.txt": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The notice of the bundle beside it, with the reporting routes"
+    },
+    "bpf-tools/SOURCE.txt": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "source_release.py",
+        "sources.json"
+      ],
+      "note": "Written by source_release.py notices: each source file of the release, with its size, SHA-256 and address"
+    },
+    "nft-modules/nft-modules.tar.gz": {
+      "origin": "upstream",
+      "sha256": "102ceb33369f67271cf273c7a6901c38f7c130ad4883ea1f8082d0e7cbcdbf46",
+      "upstream": {
+        "name": "Debian 12 linux-image-6.1.0-59-686",
+        "url": "https://deb.debian.org/debian/"
+      },
+      "notice": "nft-modules/NOTICE.txt",
+      "parts": [
+        {
+          "name": "linux-image-6.1.0-59-686 6.1.195-1",
+          "licence": "BSD-2-clause AND CRYPTOGAMS AND GPL-2 AND (GPL-2 or BSD-2-clause) AND GPL-2+-or-X11 AND LGPL-2.1 AND (LGPL-2.1 or BSD-2-clause) AND Unicode-data AND Xen-interface",
+          "source": [
+            "release:debian:linux 6.1.195-1",
+            "release:debian:linux-signed-i386 6.1.195+1"
+          ],
+          "note": "the binary package and its version are in Debian's signed Packages index"
+        }
+      ]
+    },
+    "nft-modules/LICENCES.txt": {
+      "licence": "LicenseRef-Debian-copyright-files",
+      "origin": "licence-text",
+      "note": "Debian's copyright files of linux-image-6.1.0-59-686, unchanged, with the licence texts they name. Each gives the terms of its own package; the file is shipped as those licences ask"
+    },
+    "nft-modules/NOTICE.txt": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The notice of the bundle beside it, with the reporting routes"
+    },
+    "nft-modules/SOURCE.txt": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "source_release.py",
+        "sources.json"
+      ],
+      "note": "Written by source_release.py notices: each source file of the release, with its size, SHA-256 and address"
+    },
+    "ws-tools/ws-tools.tar.gz": {
+      "origin": "generated",
+      "sha256": "518970c32a82c03291660a8ed42d49e541bf6a4762c7867f1ab94de58842051e",
+      "inputs": [
+        "spike/v86/guest/build-ws-tools.sh",
+        "spike/v86/guest/ws/"
+      ],
+      "parts": [
+        {
+          "name": "lab-ws and lab-live, the course's own",
+          "licence": "MIT",
+          "source": [
+            "release:network-lab build scripts"
+          ],
+          "note": "tests/site_test.py: the programs and their sources match spike/v86/guest/ws/programs.sha256"
+        }
+      ],
+      "note": "lab-ws and lab-live, the course's own, built by spike/v86/guest/build-ws-tools.sh"
+    },
+    "ws-tools/LICENCES.txt": {
+      "licence": "MIT",
+      "origin": "licence-text",
+      "note": "The MIT licence of lab-ws and lab-live"
+    },
+    "ws-tools/NOTICE.txt": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The notice of the bundle beside it, with the reporting routes"
+    },
+    "ws-tools/SOURCE.txt": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "source_release.py",
+        "sources.json"
+      ],
+      "note": "Written by source_release.py notices: each source file of the release, with its size, SHA-256 and address"
+    },
+    "bpf-cc/bpf-cc.tar.gz": {
+      "origin": "generated",
+      "sha256": "808ceabb94b7e8b43627909e07ebfb99f98a0e73ee2bf1a163ce229ed2900a53",
+      "inputs": [
+        "spike/v86/guest/build-bpf-cc.sh",
+        "spike/v86/guest/bpf-cc/"
+      ],
+      "parts": [
+        {
+          "name": "bpf-cc, clock and old-device, the course's own",
+          "licence": "MIT",
+          "source": [
+            "release:network-lab build scripts"
+          ],
+          "note": "tests/site_test.py: the programs and their sources match spike/v86/guest/bpf-cc/build.sha256"
+        }
+      ],
+      "note": "bpf-cc, clock and old-device, the course's own, built by spike/v86/guest/build-bpf-cc.sh"
+    },
+    "bpf-cc/LICENSE.txt": {
+      "licence": "MIT",
+      "origin": "licence-text",
+      "note": "A copy of the course's licence (tests/site_test.py)"
+    },
+    "bpf-cc/NOTICE.txt": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The notice of the bundle beside it, with the reporting routes"
+    },
+    "bpf-cc/SOURCE.txt": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "source_release.py",
+        "sources.json"
+      ],
+      "note": "Written by source_release.py notices: each source file of the release, with its size, SHA-256 and address"
+    },
+    "bird-evpn/bird-evpn.tar.gz": {
+      "origin": "upstream",
+      "sha256": "00c59ae406289916f5067567f3e311f136f2de275081a66e00821bd30156d926",
+      "upstream": {
+        "name": "BIRD 2.20.1, Debian source package bird2 2.20.1-1",
+        "url": "https://deb.debian.org/debian/pool/main/b/bird2/"
+      },
+      "notice": "bird-evpn/NOTICE.txt",
+      "parts": [
+        {
+          "name": "bird and birdcl, BIRD 2.20.1-1, built by the course",
+          "licence": "GPL-2.0-only AND GPL-2.0-or-later",
+          "source": [
+            "site:bird-evpn/source/bird2_2.20.1-1.dsc",
+            "site:bird-evpn/source/bird2_2.20.1-1.debian.tar.xz",
+            "site:bird-evpn/source/bird2_2.20.1.orig.tar.xz",
+            "site:bird-evpn/source/build-bird-evpn.sh",
+            "release:debian:bird2 2.20.1-1",
+            "release:network-lab build scripts"
+          ],
+          "note": "built by spike/v86/guest/build-bird-evpn.sh from the three files whose SHA-256 it pins (site/bird-evpn/NOTICE.txt)"
+        }
+      ],
+      "note": "bird and birdcl with EVPN, built by the course with spike/v86/guest/build-bird-evpn.sh"
+    },
+    "bird-evpn/source/bird2_2.20.1-1.dsc": {
+      "licence": "GPL-2.0-or-later",
+      "origin": "source",
+      "sha256": "80c67e430b8776b8293d5f143865303e6b7f42dc8b14c7993dc26c4eb6526fb2",
+      "note": "A file of Debian's source package bird2 2.20.1-1, unchanged (sources.json: debian:bird2 2.20.1-1)"
+    },
+    "bird-evpn/source/bird2_2.20.1-1.debian.tar.xz": {
+      "licence": "GPL-2.0-or-later",
+      "origin": "source",
+      "sha256": "00c52f19875ae09bd3252f7580086ebe0a589d5df5c2e55f19e20c3c3a4b5537",
+      "note": "A file of Debian's source package bird2 2.20.1-1, unchanged (sources.json: debian:bird2 2.20.1-1)"
+    },
+    "bird-evpn/source/bird2_2.20.1.orig.tar.xz": {
+      "licence": "GPL-2.0-or-later",
+      "origin": "source",
+      "sha256": "067a5e34cac3f87e8c9c01896c9ee88cc3d93c63dc0d7b90e660667626449d5c",
+      "note": "A file of Debian's source package bird2 2.20.1-1, unchanged (sources.json: debian:bird2 2.20.1-1)"
+    },
+    "bird-evpn/source/build-bird-evpn.sh": {
+      "licence": "MIT",
+      "origin": "source",
+      "sha256": "23c5bcb709fe5094b6f6a45124dc1ecab1b54e4eda796b1978444ab4e3b9b91b",
+      "note": "The course's script that built bird-evpn.tar.gz from the three files beside it"
+    },
+    "bird-evpn/LICENCES.txt": {
+      "licence": "LicenseRef-Debian-copyright-files",
+      "origin": "licence-text",
+      "note": "Debian's copyright files of the source package bird2 2.20.1-1, unchanged, with the licence texts they name. Each gives the terms of its own package; the file is shipped as those licences ask"
+    },
+    "bird-evpn/NOTICE.txt": {
+      "licence": "MIT",
+      "origin": "course",
+      "note": "The notice of the bundle beside it, with the reporting routes"
+    },
+    "bird-evpn/SOURCE.txt": {
+      "licence": "MIT",
+      "origin": "generated",
+      "inputs": [
+        "source_release.py",
+        "sources.json"
+      ],
+      "note": "Written by source_release.py notices: each source file of the release, with its size, SHA-256 and address"
+    }
+  }
+}

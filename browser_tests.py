@@ -27,8 +27,8 @@ KEYED = ('pages.sha256', 'plan.json', 'tests', 'browser_tests.py', WORKFLOW)
 # Lists and pins that are made from other files. build.py preflight, contents.py --check and networks.mjs --check
 # refuse one that does not fit its sources, so a change of one says nothing by itself.
 MADE = {'course.sha256', 'pages.sha256', 'site/course.json', 'site/course-files.json'}
-# Files that are not in the site and that no browser test reads. tests/site_test.py, tests/ci_test.py, tests/conformance_test.py and the check of CONFORMANCE.json run in every check.
-APART = re.compile(r'(docs|spike|prototype)/|(README\.md|LICENSE|\.gitignore|merge_main\.py|CONFORMANCE\.json|tests/(site|ci|conformance)_test\.py)$')
+# Files that are not in the site and that no browser test reads. tests/site_test.py, tests/ci_test.py, tests/conformance_test.py, the check of CONFORMANCE.json and the licence check (served-files.json) run on every run.
+APART = re.compile(r'(docs|spike|prototype)/|(README\.md|LICENSE|\.gitignore|merge_main\.py|CONFORMANCE\.json|served-files\.json|tests/(site|ci|conformance)_test\.py)$')
 # The home page's list, which changes with every new chapter: its name among the changed paths, and the test that reads it with plan.json.
 LIST, HOME = 'site/index.html <main>', 'lesson'
 # Shared's header check (tests/header-browser.cjs) runs on one page of each kind whenever a page changes.
