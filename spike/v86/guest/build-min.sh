@@ -84,13 +84,18 @@ echo /bin/busybox /lib/ld-linux.so.2 /boot/vmlinuz-* | tr ' ' '\n' >> /tmp/guest
   echo "# Built at $(date -u +%Y%m%dT%H%M%SZ)${DEBIAN_SNAPSHOT:+, from snapshot.debian.org at $DEBIAN_SNAPSHOT}. To repeat the build, run it with"
   echo "# DEBIAN_SNAPSHOT set to a snapshot.debian.org time that has all the archive dates above, such as the"
   echo "# build time. Each source package is at https://snapshot.debian.org/package/SOURCE/VERSION/"
+  echo "# The kernel's image is from Debian's linux-signed-i386, which holds only its signatures and packaging. Its source"
+  echo "# is the package linux that the image names in Built-Using, so its line names that."
   echo "# keepalived is not Debian's binary: build-min.sh built it from Debian's source of this version, with"
   echo "$KEEPALIVED_WITHOUT" | fold -s -w 110 | sed 's/^/#   /; s/ *$//'
 } > /out/packages.txt
 sort -u /tmp/guest-files | while read f; do
   for g in "$f" "$(readlink -f "$f")" "${f#/usr}" "/usr$f"; do dpkg -S "$g" 2>/dev/null && break; done
 done | cut -d: -f1 | tr ', ' '\n\n' | grep -v '^$' | sort -u | {
-  xargs dpkg-query -W -f='${Package} ${Version} ${source:Package} ${source:Version}\n'
+  # Debian's linux-signed-* source packages hold only the signatures and the packaging of the kernel's image. Its source
+  # is the package linux that the image names in Built-Using, so the line names that.
+  xargs dpkg-query -W -f='${Package} ${Version} ${source:Package} ${source:Version} ${Built-Using}\n' |
+    sed -E 's/^([^ ]+ [^ ]+) linux-signed-[^ ]+ [^ ]+ linux \(= ([^)]+)\).*$/\1 linux \2/; s/^([^ ]+ [^ ]+ [^ ]+ [^ ]+) .*$/\1/'
   echo "keepalived $KEEPALIVED_BIN keepalived $KEEPALIVED"
 } | sort >> /out/packages.txt
 # The copyright file of each of these packages, as Debian ships it, and the licence texts that they name. The machine
