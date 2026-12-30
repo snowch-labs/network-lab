@@ -34,6 +34,16 @@ CASES = [
     (['site/lessons/7-1/index.html'], set(ALL)),
 ]
 fail = [f'{paths}: {got}, not {want}' for paths, want in CASES if (got := set(ci.select(paths, ALL, FOLDERS, USES)[0])) != want]
+# The reusable workflow of shared is pinned by full commit, once, and the check job checks every such pin against
+# shared's main (as for .work/shared), so a pin that is not on shared's main fails once a pull request is ready.
+import re
+workflow = (ROOT / '.github/workflows/pages.yml').read_text()
+pins = re.findall(r'uses: snowch-labs/course-and-lab-shared/\.github/workflows/course-source-release\.yml@(\S+)', workflow)
+if len(pins) != 1 or not re.fullmatch('[0-9a-f]{40}', pins[0]):
+    fail.append(f'pages.yml: the reusable workflow must be pinned once by full commit, not {pins}')
+step = workflow.split("name: Check that the shared commits are on shared's main", 1)[-1].split('- name:', 1)[0]
+if 'course-and-lab-shared/\\.github/workflows/' not in step or 'compare/main...$rev' not in step:
+    fail.append("pages.yml: the check that shared's commits are on its main does not cover the reusable workflow's pin")
 # The header check runs whenever a page changes, and not when nothing that a browser sees has changed.
 for paths, want in ((['site/lessons/5-4/index.html'], {'chapter5', 'lesson', 'networks', 'chapter1', 'header'}), (['plan.json'], {'lesson', 'header'}),
                     (['README.md'], set()), (['scenarios/not-used-yet/scenario.yaml'], {'networks'})):

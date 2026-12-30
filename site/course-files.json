@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "5df186f68d497799bd4e30db6cec7172fc8a14c814564e7f88d928326d650f26",
+ "id": "7955b2074a8a9269913e57c131a964fddf6ba6cf57c3fb4312e8dbe1b5625a0f",
  "runtime": null,
- "bytes": 59284077,
+ "bytes": 59351184,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -21,8 +21,13 @@
   },
   {
    "path": "bird-evpn/NOTICE.txt",
-   "bytes": 2401,
-   "sha256": "fefd875be7017af861acdd143decda74cd24dfc5f21b19a0ebbd15472c61d413"
+   "bytes": 3088,
+   "sha256": "bf54c8ee948e17126442a5aeffc3970d76ae291196d81825a8cc66e667bf28ab"
+  },
+  {
+   "path": "bird-evpn/SOURCE.txt",
+   "bytes": 2047,
+   "sha256": "e4e31b37a838b66fbcd4929a005cfee4dd2f985dbb0b971354cf30caa583e136"
   },
   {
    "path": "bird-evpn/bird-evpn.tar.gz",
@@ -56,8 +61,13 @@
   },
   {
    "path": "bpf-cc/NOTICE.txt",
-   "bytes": 591,
-   "sha256": "875eccb7bd537da739ab634d291e8202d9c6fd6b68d1a6e87a1d9c820ee333b8"
+   "bytes": 1278,
+   "sha256": "52ec9e95d3524e43bb0ac1c3e94b2a6db77c8238abfbac21afee187abceb618b"
+  },
+  {
+   "path": "bpf-cc/SOURCE.txt",
+   "bytes": 1689,
+   "sha256": "4eb568bfeb2568d0c9a2d53f32f0cbeeea7a617f89c319fd1cea57893ebc4792"
   },
   {
    "path": "bpf-cc/bpf-cc.tar.gz",
@@ -71,8 +81,13 @@
   },
   {
    "path": "bpf-tools/NOTICE.txt",
-   "bytes": 1105,
-   "sha256": "9b7166ba72e62534a059e47bee01ec50fa275fae4005a3302032acd5736208eb"
+   "bytes": 2238,
+   "sha256": "101d42bc379f9e36b4b73a0bce14e5102a4aa41035c1eef7771d771b18cc89c9"
+  },
+  {
+   "path": "bpf-tools/SOURCE.txt",
+   "bytes": 2372,
+   "sha256": "c9f69debeafab3b408d38467bd1504f2cf8e5de24457ee8facac28dd9914e4a2"
   },
   {
    "path": "bpf-tools/bpf-tools.tar.gz",
@@ -86,8 +101,13 @@
   },
   {
    "path": "c-tools/NOTICE.txt",
-   "bytes": 1364,
-   "sha256": "c422f7982aca399add36b47a4a2a0c3a39ec213a3e82647ea23f416d1a91a888"
+   "bytes": 2289,
+   "sha256": "6d5a723f4a0b44b1396d29c827ad86a5e62238742988a84240bdec9b88317eb7"
+  },
+  {
+   "path": "c-tools/SOURCE.txt",
+   "bytes": 2645,
+   "sha256": "a741499d374f38cb579927622f1a86b820efbc47bf4bdd5f3fefd77c46618f8b"
   },
   {
    "path": "c-tools/c-tools.tar.gz",
@@ -1851,13 +1871,18 @@
   },
   {
    "path": "lessons/machine/LICENSE-v86.txt",
-   "bytes": 1306,
-   "sha256": "3f61ba65e3215b09ef264ba8d777d73c19644309fbb705967634eb5147e500a0"
+   "bytes": 9164,
+   "sha256": "ba5e7ab00166da1e01594d5f0d58fab67526cd50e6b7f90381e955219c8662fe"
   },
   {
    "path": "lessons/machine/NOTICE.txt",
-   "bytes": 4083,
-   "sha256": "4b24d859b96da1829962315335568c687cbbfe8b4d6413ee1d427ff372a0be4f"
+   "bytes": 6063,
+   "sha256": "5404d8bb1215b9929c01c0e80a34395f917318034ceeae955d1d3100324bec13"
+  },
+  {
+   "path": "lessons/machine/SOURCE.txt",
+   "bytes": 39828,
+   "sha256": "968927b5b4d9aef5c1e6107a3ba5466e1e2397f3923216ee52b2e10c5dfe422d"
   },
   {
    "path": "lessons/machine/files.sha256",
@@ -4306,8 +4331,13 @@
   },
   {
    "path": "nft-modules/NOTICE.txt",
-   "bytes": 796,
-   "sha256": "1bfbc6659f1d8dcbcfe269af90769c139a52b392fe0a1b13fff8e2e1b58348e8"
+   "bytes": 1721,
+   "sha256": "f970c089ae9f278fcfb5d291067fa0434a9d90b0d9e1481bbd3308a149dfb7be"
+  },
+  {
+   "path": "nft-modules/SOURCE.txt",
+   "bytes": 1953,
+   "sha256": "b2567c18382ea5961e82d0d0923c8c2235e22f75eb6b72b1f28071461d3a27e4"
   },
   {
    "path": "nft-modules/nft-modules.tar.gz",
@@ -4661,8 +4691,13 @@
   },
   {
    "path": "ws-tools/NOTICE.txt",
-   "bytes": 677,
-   "sha256": "5f828ad49e015a281e5065c6828b17f1a15807a76e8524eb72854710edd21ea3"
+   "bytes": 1364,
+   "sha256": "e04adba02754c78650d1a9c2f67ad674bb0faa341f0b71da6d3d4eda69fbae8b"
+  },
+  {
+   "path": "ws-tools/SOURCE.txt",
+   "bytes": 1691,
+   "sha256": "f4193f51b7c8a17ab19e87c304c856365b07f9fb803d5dab9caabcfec5167ae8"
   },
   {
    "path": "ws-tools/ws-tools.tar.gz",

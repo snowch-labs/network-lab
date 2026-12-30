@@ -32,6 +32,18 @@ done
   echo
   echo "To fetch the source of the package, open https://snapshot.debian.org/package/SOURCE/VERSION/ with its source package"
   echo "and source version. The same source is at https://sources.debian.org/"
+  echo
+  echo "The source of each package above, unchanged, is also on this course's release source-2026-12-30, each file with its size"
+  echo "and SHA-256 in SOURCE.txt in this folder: https://github.com/snowch-labs/network-lab/releases/tag/source-2026-12-30"
+  echo
+  echo 'To report a missing source or a licence problem:'
+  echo '  - Report a concern or missing source, in private, by the route that shared'"'"'s licence policy gives:'
+  echo '    https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md'
+  echo '  - or, also in private, with GitHub'"'"'s form "Report a vulnerability" on this repository'"'"'s Security tab. Only'
+  echo '    you and the course'"'"'s maintainers can read the report, and it needs a GitHub account:'
+  echo '    https://github.com/snowch-labs/network-lab/security/advisories/new'
+  echo '  - for a problem that is not sensitive, such as a broken link, open an issue (issues are public):'
+  echo '    https://github.com/snowch-labs/network-lab/issues/new'
 } > /site/NOTICE.txt
 {
   echo "The copyright file of the Debian package ${PACKAGE%=*}, and the licence text that it names."

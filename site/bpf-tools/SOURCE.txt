@@ -1,0 +1,27 @@
+The source of the programs in this folder
+
+Written by source_release.py from sources.json in https://github.com/snowch-labs/network-lab
+Every file below is on the release source-2026-12-30 of that repository:
+  https://github.com/snowch-labs/network-lab/releases/tag/source-2026-12-30
+Each line: the file's SHA-256, its size in bytes and its address. sources.json says, for each part of each
+binary, its licence, which source is its own and how that source was verified.
+
+bpf-tools.tar.gz (SHA-256 553c837524c78068b82a1e15899bd3b3551bb3e0e8361c2c6819d3e3c66b943e)
+
+  debian:libbpf 1.1.2-0+deb12u1: Debian's source package libbpf 1.1.2-0+deb12u1, unchanged: its files in the folder libbpf_1.1.2-0_deb12u1/ of the tar
+    0bcbdc04ac804efa53467ae39e93f8ea4c17cf2971730397d7896b5905de59f0     2355200  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/debian-source_libbpf_1.1.2-0_deb12u1.tar
+
+  debian:linux 6.1.195-1: Debian's source package linux 6.1.195-1, unchanged: its files in the folder linux_6.1.195-1/ of the tar
+    38c1619909159cb28642626fb00d0933cf83877c660638294c349219a76f7fb0   141219840  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/debian-source_linux_6.1.195-1.tar
+
+  network-lab build scripts: The course's build scripts and its own sources (spike/v86/guest/, spike/v86/run386.sh and spike/README.md) at commit 6bd57952c9b5cb690c8016a781958c7e26932ab5 of network-lab, which built the binaries that the site serves
+    fd1009b7a7c9f8cc91986252df3871483cc202c311f7c50923a6f0b5726c7c17      215040  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/network-lab-6bd5795-build.tar
+
+To report a missing source or a licence problem:
+  - Report a concern or missing source, in private, by the route that shared's licence policy gives:
+    https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md
+  - or, also in private, with GitHub's form "Report a vulnerability" on this repository's Security tab. Only
+    you and the course's maintainers can read the report, and it needs a GitHub account:
+    https://github.com/snowch-labs/network-lab/security/advisories/new
+  - for a problem that is not sensitive, such as a broken link, open an issue (issues are public):
+    https://github.com/snowch-labs/network-lab/issues/new

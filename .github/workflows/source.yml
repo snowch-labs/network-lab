@@ -1,0 +1,20 @@
+name: Source of the served binaries
+# Every week, and by hand: download each source file of sources.json from the release without signing in,
+# and check its size and SHA-256 (shared's policy: verify anonymous retrieval and hashes weekly while served).
+# The check job of pages.yml checks the release's listing on every change; this downloads the files themselves.
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Download every source file without signing in, and check it
+        run: python3 -B source_release.py check --download "$RUNNER_TEMP/source"

@@ -3,10 +3,22 @@ Third-party software in the lessons of the course
 Every lesson runs the files of this folder: the v86 emulator, its BIOS files and one saved
 state of the emulated machine.
 
+The complete source of every program in these files whose licence asks for it, and of v86, whose licence
+does not, is on this course's release source-2026-12-30:
+https://github.com/snowch-labs/network-lab/releases/tag/source-2026-12-30
+SOURCE.txt in this folder lists each source file with its size, SHA-256 and address:
+https://snowch-labs.github.io/network-lab/lessons/machine/SOURCE.txt
+sources.json in https://github.com/snowch-labs/network-lab says which file is the source of which part,
+and how each was checked against Debian's signed archive or the upstream project's commit.
+
 libv86.js and v86.wasm
   The v86 emulator, version 0.5.530, by the v86 contributors: the two files of the npm package v86 0.5.530,
   unchanged. That version was built from commit 02983caf881d0f6b45552d112bf71487185ec33f of v86
   (git describe: 0.5-530-g02983caf). BSD-2-Clause licence: see LICENSE-v86.txt.
+  The two files also hold code under other licences, whose notices are in LICENSE-v86.txt too: in libv86.js,
+  the floppy disk controller, with parts ported from QEMU (MIT); in v86.wasm, zstd's decompressor (BSD-3-Clause,
+  or GNU GPL version 2), Berkeley SoftFloat (BSD-3-Clause), and Rust's standard library with the crates it uses
+  (MIT, or Apache-2.0).
   Source: https://github.com/copy/v86/tree/02983caf881d0f6b45552d112bf71487185ec33f
 
 seabios.bin and vgabios.bin
@@ -14,8 +26,9 @@ seabios.bin and vgabios.bin
   GNU LGPL version 3. The two files are the same at v86's commit 02983caf above and at commit
   b8a39b11dd2076870699e6cac053556271b9bfab, which put them there. That commit's bios/fetch-and-build-seabios.sh
   built both from SeaBIOS's tag rel-1.16.2, commit ea1b7a0733906b8425d948ae94fba63c32b1d425 (seabios.bin names it:
-  rel-1.16.2-0-gea1b7a0), with that commit's bios/seabios.config. Later commits of v86 changed bios/seabios.config
-  without building the two files again, so their configuration is the one at b8a39b11.
+  rel-1.16.2-0-gea1b7a0), with that commit's bios/seabios.config. Later commits of v86 up to 02983caf changed
+  bios/seabios.config without building the two files again, so their configuration is the one at b8a39b11.
+  (A later commit of v86, 511fc784, not in version 0.5.530, built them again; the files here are not those.)
   SeaBIOS's source at that tag: https://www.seabios.org/ (git.seabios.org, tag rel-1.16.2), also at
   https://github.com/coreboot/seabios/tree/ea1b7a0733906b8425d948ae94fba63c32b1d425
   The configuration and the build script: https://github.com/copy/v86/tree/b8a39b11dd2076870699e6cac053556271b9bfab/bios
@@ -35,7 +48,9 @@ lab.bin.gz
   source package and source version, are listed in
   https://github.com/snowch-labs/network-lab/blob/main/spike/v86/guest/packages.txt
   That list was written by the same build as the guest in this saved state, and gives the date
-  of each Debian archive that the build used.
+  of each Debian archive that the build used. Its kernel line was corrected by hand on 30 December 2026
+  to name the kernel's source package, linux 6.1.195-1, in the place of linux-signed-i386 6.1.195+1; the
+  guest is unchanged.
   The copyright file of each of these packages, and the licence texts that they name, are in
   LICENCES-guest.txt in this folder:
   https://snowch-labs.github.io/network-lab/lessons/machine/LICENCES-guest.txt
@@ -45,9 +60,18 @@ lab.bin.gz
   Debian's unchanged source package keepalived 1:2.2.7-1, without its parts for load balancing, SNMP, systemd,
   iptables and nftables. The options are in packages.txt. Its source is at
   https://snapshot.debian.org/package/keepalived/1:2.2.7-1/
-  To fetch the source of a package, open https://snapshot.debian.org/package/SOURCE/VERSION/
+  Each source package is on the release above. To fetch it from Debian too, open https://snapshot.debian.org/package/SOURCE/VERSION/
   with the source package and source version from the list, for example
   https://snapshot.debian.org/package/iproute2/6.1.0-3/ ; the same sources are also at
   https://sources.debian.org/
 
 The course's own files are under the MIT licence: https://github.com/snowch-labs/network-lab
+
+To report a missing source or a licence problem:
+  - Report a concern or missing source, in private, by the route that shared's licence policy gives:
+    https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md
+  - or, also in private, with GitHub's form "Report a vulnerability" on this repository's Security tab. Only
+    you and the course's maintainers can read the report, and it needs a GitHub account:
+    https://github.com/snowch-labs/network-lab/security/advisories/new
+  - for a problem that is not sensitive, such as a broken link, open an issue (issues are public):
+    https://github.com/snowch-labs/network-lab/issues/new
