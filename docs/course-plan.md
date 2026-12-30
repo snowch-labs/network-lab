@@ -758,7 +758,7 @@ Nothing in the machine of the lessons makes BPF code. The programs are this cour
 
 Project (optional): **Count unwanted traffic, then drop it.** Planned, as `site/projects/count-and-drop`. It uses what chapters 30 and 31 taught.
 
-Practice (optional): **Find the fault, with eBPF.** Planned, as `site/practice/find-the-fault-ebpf`. The same idea, with the course's own BPF programs as the tools.
+Practice (optional): **Find the fault, with eBPF.** **Online**, from [practice/find-the-fault-ebpf.md](practice/find-the-fault-ebpf.md). The gate of a small museum counts what comes in and drops what a robot sends, with the programs of chapters 30 and 31. One of 7 faults breaks it, in one of these programs or in something older, and the learner finds out where a packet was seen last. The learner writes no C.
 
 ### 30. Watching the network with eBPF
 
