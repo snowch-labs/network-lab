@@ -74,6 +74,8 @@ The site is made the way C Foundry's is:
   pull request that changes only some chapters runs the tests of those and of one other chapter, and everything shared runs all of them.
   Main deploys a site that a green run has tested with the same tests without testing it again. The run's summary says what was chosen, and
   why. "Run workflow" on the Actions page runs every test.
+- `tests/header-browser.cjs` runs shared's header check (`platform/shell/tests/header-controls.cjs`) unchanged on one page of each kind.
+  `browser_tests.py` runs it whenever a page changes.
 - `merge_main.py` merges the newest main into a branch and makes the generated files again.
 - [`docs/writing-a-chapter.md`](docs/writing-a-chapter.md): how a chapter is written, checked and put online.
 
@@ -90,6 +92,8 @@ git -C .work/shared checkout --detach 8cc21ff42826025f422fc99a33fa9431ec3cc59e
 python3 -B build.py preflight
 python3 -B tests/site_test.py
 python3 -B tests/ci_test.py
+python3 -B tests/conformance_test.py
+python3 -B .work/shared/conformance/validate.py CONFORMANCE.json --rules .work/shared/conformance/rules.json
 node networks.mjs --check
 python3 -B manual_set.py check
 python3 -B build.py
@@ -104,6 +108,20 @@ for t in tests/*-browser.cjs; do node "$t" .work/web; done   # every chapter and
 
 Adjust CHROMIUM for the installed browser. `node tests/serve.cjs .work/web` serves the built site at
 <http://127.0.0.1:8157/network-lab/>, as GitHub Pages does.
+
+### The answers to the shared rules
+
+[`CONFORMANCE.json`](CONFORMANCE.json) answers every rule of shared's
+[`conformance/rules.json`](https://github.com/snowch-labs/course-and-lab-shared/blob/main/conformance/README.md)
+that applies to Network Lab, at the shared commit that the course pins, with evidence. An answer "partly" or
+"does-not-meet" links its issue. The check job runs shared's `validate.py` of that commit on it, and
+`tests/conformance_test.py` fails when the pin or the profile changes and the answers do not.
+
+`shell_import.py` moves the pin but does not change the answers, so that test fails until someone has read the rules again:
+
+1. List what changed: `git -C .work/shared diff OLD NEW -- conformance/rules.json`.
+2. Answer the new rules and the changed ones again. An answer "partly" or "does-not-meet" needs an issue.
+3. Write the new commit as `shared_revision`, and run the two checks of "Verify locally".
 
 ## The engine
 

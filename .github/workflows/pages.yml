@@ -39,6 +39,11 @@ jobs:
           python3 -B build.py preflight
           python3 -B tests/site_test.py
           python3 -B tests/ci_test.py
+          python3 -B tests/conformance_test.py
+      # Every shared rule that applies to the course has an answer, and an answer "partly" or
+      # "does-not-meet" has an issue. The rules and the validator are those of the pinned commit.
+      - name: Check the answers to the shared rules
+        run: python3 -B .work/shared/conformance/validate.py CONFORMANCE.json --rules .work/shared/conformance/rules.json
       # The manual pages the course ships, with shared's platform/manuals/check.py at the pinned
       # commit: each ends with its notice, and its licence text, its unmodified source and its line
       # in NOTICE.md and LICENCES.md are there, and every file is the one checksums.json lists.

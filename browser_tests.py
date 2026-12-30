@@ -27,10 +27,12 @@ KEYED = ('pages.sha256', 'plan.json', 'tests', 'browser_tests.py', WORKFLOW)
 # Lists and pins that are made from other files. build.py preflight, contents.py --check and networks.mjs --check
 # refuse one that does not fit its sources, so a change of one says nothing by itself.
 MADE = {'course.sha256', 'pages.sha256', 'site/course.json', 'site/course-files.json'}
-# Files that are not in the site and that no browser test reads. tests/site_test.py and tests/ci_test.py run in every check.
-APART = re.compile(r'(docs|spike|prototype)/|(README\.md|LICENSE|\.gitignore|merge_main\.py|tests/(site|ci)_test\.py)$')
+# Files that are not in the site and that no browser test reads. tests/site_test.py, tests/ci_test.py, tests/conformance_test.py and the check of CONFORMANCE.json run in every check.
+APART = re.compile(r'(docs|spike|prototype)/|(README\.md|LICENSE|\.gitignore|merge_main\.py|CONFORMANCE\.json|tests/(site|ci|conformance)_test\.py)$')
 # The home page's list, which changes with every new chapter: its name among the changed paths, and the test that reads it with plan.json.
 LIST, HOME = 'site/index.html <main>', 'lesson'
+# Shared's header check (tests/header-browser.cjs) runs on one page of each kind whenever a page changes.
+HEADER = 'header'
 # Tests beside tests/chapterN-browser.cjs that open a chapter's pages.
 MORE = {1: ['offline'], 2: ['offline'], 5: ['lesson', 'networks']}
 # The tests of the practice pages, which share tests/practice.cjs.
@@ -45,7 +47,7 @@ MINUTES = {'chapter1': 6, 'chapter2': 4, 'chapter3': 4, 'chapter4': 7, 'chapter5
            'three-servers': 9, 'find-the-fault': 7, 'find-the-fault-programs': 10,
            # Not measured yet.
            'find-the-fault-one-network': 10, 'find-the-fault-routing': 14, 'find-the-fault-inside-linux': 10, 'find-the-fault-data-centre': 14,
-           'find-the-fault-ebpf': 10, 'small-data-centre': 9, 'count-and-drop': 8}
+           'find-the-fault-ebpf': 10, 'small-data-centre': 9, 'count-and-drop': 8, 'header': 2}
 USUAL, LONG, JOBS = 7, 12, 10
 
 
@@ -114,6 +116,8 @@ def select(changed, tests, folders, uses, pick=0):
         if not found and (isinstance(subject, int) or any(Path('site', kind, subject).is_dir() for kind in ('projects', 'practice'))):
             return tests, f'every test: {subject} has no test of its own'
         wanted |= set(found)
+    if HEADER in tests and (subjects or home):
+        wanted.add(HEADER)
     others = subjects and [name for name in tests if re.fullmatch(r'chapter\d+', name) and name not in wanted]
     if others:
         wanted.add(others[pick % len(others)])

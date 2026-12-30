@@ -1,0 +1,1279 @@
+{
+  "schema": 1,
+  "shared_revision": "8cc21ff42826025f422fc99a33fa9431ec3cc59e",
+  "profile": {
+    "managed-environment": true,
+    "browser-guest": true,
+    "snapshot": true,
+    "multi-document": true,
+    "offline-copy": true,
+    "tool-references": true,
+    "teaches-tool": true,
+    "terminal": true,
+    "typed-input": false,
+    "migration": false,
+    "pinned-runtime": false,
+    "release-pipeline": false,
+    "rc4-guest": false,
+    "several-files": true,
+    "part-projects": true,
+    "write-it-yourself": false,
+    "ships-references": true
+  },
+  "answers": {
+    "HC-1": {
+      "verdict": "meets",
+      "evidence": "site/index.html:19 and every page: the home link '>_ Network Lab' (data-home). Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320 to 1440 px, both themes."
+    },
+    "HC-2": {
+      "verdict": "meets",
+      "evidence": "site/index.html:19: <small class=\"header-subtitle\">Networking on real Linux in your browser</small>. site/network-lab.css:3 hides it only below 40rem, so it shows at 1120 px and wider."
+    },
+    "HC-3": {
+      "verdict": "does-not-meet",
+      "evidence": "No Code runner control. site/app.mjs:7: 'Network Lab has no code runner of the shell: each lesson starts its own routers in the page (lab.mjs)'. The hosts' state is a line above the steps ([data-machine], site/lessons/1-2/index.html).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-4": {
+      "verdict": "meets",
+      "evidence": "Manuals is the shell's control (site/app.mjs mountCourseManuals). tests/lesson-browser.cjs: 'the header has the Manuals control', 'Manuals stands before Settings', 'the control is at least 44 px'. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
+    },
+    "HC-5": {
+      "verdict": "meets",
+      "evidence": "One Settings control (site/app.mjs mountSettings, id app-status-open), decorated by shell/header-controls.mjs, with the offline copy's state from shell/course-offline.mjs. No Offline, App status or Theme control. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
+    },
+    "HC-6": {
+      "verdict": "meets",
+      "evidence": "Theme group from shared shell/header-controls.mjs in the Settings dialog. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): Settings with its theme choices, and the theme persists across a reload."
+    },
+    "HC-7": {
+      "verdict": "meets",
+      "evidence": "Order is Manuals, Settings (no Code runner or Calculator). tests/lesson-browser.cjs: 'Manuals stands before Settings'."
+    },
+    "HC-8": {
+      "verdict": "meets",
+      "evidence": "Header has only Manuals and Settings (site/app.mjs). No Code runner, Calculator or download control is shown, and the course has no shell runner (HC-3)."
+    },
+    "HC-9": {
+      "verdict": "meets",
+      "evidence": "The course has a complete offline copy (site/course-files.json, runtime null), saved by one button in Settings (site/app.mjs mountCourseOffline). tests/offline-browser.cjs: 'Settings saves the course ... and checks every file', 'every page of the course opens without a connection'."
+    },
+    "HC-10": {
+      "verdict": "meets",
+      "evidence": "Lesson pages have the place line (p#lesson-place: chapter link and 'Lesson 2 of 4') below the header and a pager nav (site/lessons/1-2/index.html). Chapter pages have p.place."
+    },
+    "HC-11": {
+      "verdict": "meets",
+      "evidence": "Output, the run verdict, the terminal and Check feedback are inside the lesson's steps ([data-output], [data-verdict], [data-fix-feedback] in site/lessons/1-2/index.html). The header has no lesson state."
+    },
+    "HC-12": {
+      "verdict": "meets",
+      "evidence": "Shell header-controls.mjs with its bundled Material Symbols (site/shell/header-controls.LICENSE.txt). Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (icons)."
+    },
+    "HC-13": {
+      "verdict": "meets",
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): labels and icon-only widths. The Source and licences link is beside Run, not in the header (site/lessons/1-2/index.html, data-source-link)."
+    },
+    "HC-14": {
+      "verdict": "meets",
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (48 px targets). tests/lesson-browser.cjs: 'the control is at least 44 px'."
+    },
+    "HC-15": {
+      "verdict": "meets",
+      "evidence": "Names come from shell/header-controls.mjs and shell/course-offline.mjs. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (names and labels)."
+    },
+    "HC-16": {
+      "verdict": "does-not-meet",
+      "evidence": "No Code runner control, so no runner badge (HC-3).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-17": {
+      "verdict": "does-not-meet",
+      "evidence": "No runner badge with a busy glyph (HC-3). The hosts' state line ([data-machine]) has a meter, not the shared glyph.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-18": {
+      "verdict": "partly",
+      "evidence": "The rule is in the section on the runner's status badge. The course has no badge (HC-16). The hosts' state is shown instead in its own line above the steps ([data-machine] role=status, site/lessons/1-2/index.html:30). It is the only status line on the page, so it is not a second one in the literal sense. But it is a status line outside the header, which the badge is meant to replace, so the answer is partly until #115 decides on the runner.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-19": {
+      "verdict": "meets",
+      "evidence": "The Settings badge comes from shared shell/course-offline.mjs, which reports the copy only after checking every file's size and SHA-256 against site/course-files.json. tests/offline-browser.cjs: 'Settings says that the course is saved, without a connection'."
+    },
+    "HC-20": {
+      "verdict": "does-not-meet",
+      "evidence": "No runner, so no ready or neutral state to return to (HC-3). A failed command leaves the hosts running (site/lab.mjs typed()).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-21": {
+      "verdict": "partly",
+      "evidence": "role=status regions announce the hosts' state ([data-machine]), the run verdict, Check feedback and the terminal's wait line (site/lab.mjs:308). They are visible status elements, not one visually hidden status region, and no screen reader check was made.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-22": {
+      "verdict": "meets",
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320, 390, 820 and 1440 px, keyboard order, panels inside the viewport."
+    },
+    "HC-23": {
+      "verdict": "meets",
+      "evidence": "site/network-lab.css styles the network pictures, terminals and feedback for both themes. tests/lesson-browser.cjs and tests/chapter1-browser.cjs run at 390 and 1200 px in light and dark and save screenshots."
+    },
+    "HC-24": {
+      "verdict": "does-not-meet",
+      "evidence": "No runner panel (HC-3).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-25": {
+      "verdict": "does-not-meet",
+      "evidence": "No runner panel (HC-3). The hosts start when the page has loaded (site/lessons/1-2/index.html: 'The hosts start when the page has loaded').",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-26": {
+      "verdict": "does-not-meet",
+      "evidence": "No runner panel (HC-3).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-27": {
+      "verdict": "does-not-meet",
+      "evidence": "No first-start introduction. The hosts start on page load without one.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-28": {
+      "verdict": "partly",
+      "evidence": "When the machine's files cannot be loaded, the status line says 'Could not start the hosts: ... Reload the page to try again.' (site/lab.mjs:84). There is no recovery dialog.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-29": {
+      "verdict": "meets",
+      "evidence": "Settings opens one modal (site/app.mjs mountSettings) with the theme, the course's reset and the offline copy with one primary action. Opening it only reads the cache (offlineState). Manuals stays in the header and Source and licences beside Run."
+    },
+    "HC-30": {
+      "verdict": "meets",
+      "evidence": "Manuals is the shell's panel (site/shell/manuals.mjs) with the course's entries (data-lesson-manuals). tests/site_test.py checks that every entry names a page and part that the set has. tests/lesson-browser.cjs: 'the panel lists the 6 pages the lesson uses', the entry note and package line."
+    },
+    "HC-42": {
+      "verdict": "meets",
+      "evidence": "Since #103 (48e72ae) the panel uses the shared manual reader (site/shell/manuals.mjs, manual-reader.mjs, set up by site/manuals.mjs). tests/lesson-browser.cjs: 'the entry opens ip-route(8) at via', 'the licence notice is visible at the end of the page', 'the notice is the last part of the page', and offline 'the reader opens traceroute(1) ... with its notice'. The set is in site/course-files.json, so the saved copy has it."
+    },
+    "HC-43": {
+      "verdict": "meets",
+      "evidence": "The guest has no man. site/lab.mjs:15-18 sends 'man PAGE' to the Manuals panel and never to the guest. tests/lesson-browser.cjs: 'man sysctl opens sysctl(8) in the reader, and the terminal says so', 'man nosuchpage and a pipe each print a clear line'."
+    },
+    "HC-31": {
+      "verdict": "needs-person",
+      "evidence": "Keyboard and focus are tested for the header, Settings and Manuals (Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader); tests/lesson-browser.cjs focus checks). The steps, terminal forms and Check have not been checked against the table by a person with a keyboard."
+    },
+    "HC-32": {
+      "verdict": "needs-person",
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) covers both themes at 320 to 1440 px. 200% zoom and reduced motion were not checked."
+    },
+    "HC-33": {
+      "verdict": "meets",
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): theme persists across a reload. site/theme.js applies the stored choice before the page draws."
+    },
+    "HC-34": {
+      "verdict": "meets",
+      "evidence": "tests/header-browser.cjs runs shared's platform/shell/tests/header-controls.cjs at the pinned commit, unchanged, on nine pages of every kind, with the shared locked harness (playwright-core) and a small expect() for the matchers it uses, as C Foundry's tests/header-check.cjs does. browser_tests.py runs it whenever a page changes (tests/ci_test.py). Locally on 2026-12-30: PASS for all nine pages; with a page that has no header it fails."
+    },
+    "HC-35": {
+      "verdict": "partly",
+      "evidence": "Each lesson has the link beside its main Run button as static HTML (scan of all 124 lessons: data-source-link next to data-run). The 31 chapter tasks, 11 projects and 7 practice pages start the guest on load and have no link near their controls; their only way in is the footer block.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-36": {
+      "verdict": "partly",
+      "evidence": "One block per page at the end, in the footer: <details class=\"source-details\"> closed by default, summary visible, opens without scripts; site/app.mjs reveal() opens it from the link and from #source-and-licences. It is not opened for printing (no beforeprint handler or print style for it).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-37": {
+      "verdict": "does-not-meet",
+      "evidence": "No first-start introduction (HC-27).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-38": {
+      "verdict": "not-applicable",
+      "evidence": "No modal or full-screen view can start or use the guest: the terminal and Run are in the page."
+    },
+    "HC-39": {
+      "verdict": "partly",
+      "evidence": "Both warnings are static text at the start of the block's content, once per page ('Use trusted code only. Keep secrets out of the guest.', site/index.html and every page). Pages start the guest on load with no first-start introduction and no start control, so the warnings are not in plain sight before the first command.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-40": {
+      "verdict": "does-not-meet",
+      "evidence": "No first-start introduction (HC-27). The hosts' status line says downloading, starting and running (site/lab.mjs boot()).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "HC-41": {
+      "verdict": "not-applicable",
+      "evidence": "The course has no compiler choice. Chapter 26 uses one compiler, tcc, in the guest (site/c-tools/NOTICE.txt)."
+    },
+    "SE-1": {
+      "verdict": "does-not-meet",
+      "evidence": "The guest runs on v86, 32-bit (i386), not v64 (site/lessons/machine/NOTICE.txt; README.md 'The engine'). docs/course-plan.md 'The engine: an exception to the v64 rule' records the owner's approval of 2026-12-27 for phone use. That is not the guide's exception for another processor (CDG-87), and shared's guidance has no rule for it.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "SE-2": {
+      "verdict": "meets",
+      "evidence": "There is one snapshot, lab.bin.gz, pinned with the emulator and BIOS files by site/lessons/machine/files.sha256; build.py check_machines() fails when they differ. tests/site_test.py fails when the saved state's network or package list does not match its build. A new machine replaces the state, so no older state can be restored."
+    },
+    "SE-3": {
+      "verdict": "partly",
+      "evidence": "Each lesson page starts its own machine (site/lesson-form.mjs mountMachine). That is allowed only under SE-31, whose phone timings are not recorded (SE-31).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "SE-4": {
+      "verdict": "meets",
+      "evidence": "A command runs in the page's machine. Leaving the page ends the page and its machine, so the command stops."
+    },
+    "SE-5": {
+      "verdict": "partly",
+      "evidence": "The machine runs one command at a time (site/lab.mjs:213-215). A second command waits instead of being rejected, and a Check ends a learner's command that has run for 5 s (PATIENCE, site/lab.mjs:21, interrupt()).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-6": {
+      "verdict": "meets",
+      "evidence": "Each command is framed by \\x1eS<id> and \\x1eE<id> markers (site/lab.mjs header and shell()), so output of an earlier command is never read as a later one's. A page has one machine and never starts a second."
+    },
+    "SE-7": {
+      "verdict": "meets",
+      "evidence": "The machine holds no work. Guesses, steps and done marks are in localStorage under network-lab:lesson:<id> (site/progress.mjs). Reset network rebuilds the network without touching the record."
+    },
+    "SE-8": {
+      "verdict": "partly",
+      "evidence": "Every lesson page starts a fresh machine from the saved state (docs/course-plan.md 'What the runtime has to provide'; spike/README.md phone results). The choice is recorded, but not with the SE-29 or SE-31 timings.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "SE-9": {
+      "verdict": "does-not-meet",
+      "evidence": "No runner lifecycle states or actions. The terminal has Stop for a command (site/lab.mjs:381); there is no Stop startup or Free memory.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-10": {
+      "verdict": "does-not-meet",
+      "evidence": "No header badge (HC-16).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-11": {
+      "verdict": "meets",
+      "evidence": "The hosts start on page load, so Run never needs a start of its own; a Run before they are ready waits for them (site/lab.mjs waiting/settle)."
+    },
+    "SE-12": {
+      "verdict": "does-not-meet",
+      "evidence": "No header Start (HC-3).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-13": {
+      "verdict": "partly",
+      "evidence": "A Run or Check during start-up waits for the machine (site/lab.mjs settle()), and a failed start shows its reason in the page's status line (site/lab.mjs:84). There is no Stop that cancels a start.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-14": {
+      "verdict": "meets",
+      "evidence": "site/how-it-works/index.html 'Where your work is kept': 'It does not keep the networks: when you open a lesson again, its network starts from the beginning.' Each fix step has Reset network (site/lessons/1-2/index.html)."
+    },
+    "SE-15": {
+      "verdict": "partly",
+      "evidence": "A command's error leaves the hosts running, a command past 60 s is stopped and says so (site/lab.mjs:425), and a failed start says to reload (site/lab.mjs:84). A crash of the emulator is not detected, and the table's states are not followed because there is no runner.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-16": {
+      "verdict": "meets",
+      "evidence": "site/lab.mjs:425: a stopped command ends with '(stopped after 60 seconds)'. site/how-it-works/index.html: 'The page stops a command that still runs after 60 seconds.'"
+    },
+    "SE-17": {
+      "verdict": "does-not-meet",
+      "evidence": "No idle release: the machine runs until the page closes.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-18": {
+      "verdict": "does-not-meet",
+      "evidence": "No Free memory action.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-20": {
+      "verdict": "does-not-meet",
+      "evidence": "Memory is not reported.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-21": {
+      "verdict": "does-not-meet",
+      "evidence": "The wall time of a run is not reported.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-22": {
+      "verdict": "meets",
+      "evidence": "No CPU percentage anywhere in site/."
+    },
+    "SE-23": {
+      "verdict": "does-not-meet",
+      "evidence": "No first-start introduction (HC-27).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-24": {
+      "verdict": "partly",
+      "evidence": "A load failure says 'Could not start the hosts: ... Reload the page to try again.' (site/lab.mjs:84). Work is in localStorage, so a reload keeps it, and nothing runs by itself. There is no recovery dialog (HC-28).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-25": {
+      "verdict": "meets",
+      "evidence": "site/progress.mjs keeps {done, step, guess, ran} per lesson; output is shown only after a run on this visit (site/lesson-form.mjs header). tests/lesson-browser.cjs: 'after a reload the fix step is open', 'after a reload the guess keeps its mark', 'after a reload the result still says Fixed'."
+    },
+    "SE-26": {
+      "verdict": "does-not-meet",
+      "evidence": "The course does not use the shared runner, so it supplies none of these to it (site/app.mjs:7).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-27": {
+      "verdict": "does-not-meet",
+      "evidence": "The runner verification items have not been run: the course has no shared runner.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-28": {
+      "verdict": "partly",
+      "evidence": "On a lesson page every command and Check uses the page's one machine (site/lesson-form.mjs mountMachine). That counts only under SE-31, which is not shown (SE-31).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "SE-29": {
+      "verdict": "partly",
+      "evidence": "spike/README.md has single runs on a Galaxy S22 Ultra: 4.7 s instant start (4.0 s download, 0.7 s restore) and 7 s to a ready six-router lab (docs/course-plan.md). They are not medians of 5 under the stated network, and the build of a lesson's example network adds about 7 s (#29).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "SE-30": {
+      "verdict": "partly",
+      "evidence": "A command has a 60 s limit, named in its message (site/lab.mjs:179, :425) and on the how-it-works page, not beside the run control. There is no separate start-up limit with a message.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-31": {
+      "verdict": "does-not-meet",
+      "evidence": "Each lesson page starts a fresh machine. The phone timings that SE-31 asks for (ready within 2 s and first result within 3 s of Run, median of 5, files already downloaded, per runtime version) are not recorded. The S22 Ultra runs in spike/README.md are single runs of an earlier guest. Code, results and progress are kept (site/progress.mjs) and no lesson needs an earlier lesson's machine.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "SE-32": {
+      "verdict": "partly",
+      "evidence": "A lesson starts its hosts quietly when the page has loaded, without an introduction, with one status line ([data-machine]). It does so on every page with hosts, also under Save-Data, and the line's height is not fixed.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "SE-33": {
+      "verdict": "does-not-meet",
+      "evidence": "Verification items 11 to 15 have not been run.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "OU-1": {
+      "verdict": "meets",
+      "evidence": "A course of small pages with the shared course-copy.mjs and course-worker.js (site/app.mjs; site/sw.js). It pins no runtime (site/course-files.json 'runtime': null), so no lesson waits for one. Shared's tests/course-copy.test.mjs covers the updates; tests/offline-browser.cjs covers reading."
+    },
+    "OU-2": {
+      "verdict": "meets",
+      "evidence": "site/course-files.json lists every file of the built site with size and SHA-256, the machine and manual set included; CI runs course-files.mjs --no-runtime --check. tests/offline-browser.cjs: 'Settings saves the course ... and checks every file', then every page opens and lesson 1.1 runs commands with every connection ended."
+    },
+    "OU-3": {
+      "verdict": "meets",
+      "evidence": "build.py course_files() writes site/course-files.json (schema 1, runtime null); build.py preflight refuses a stale one, and CI runs site/shell/course-files.mjs .work/web/network-lab --no-runtime --check. The site keeps no older versions."
+    },
+    "OU-4": {
+      "verdict": "meets",
+      "evidence": "site/sw.js is the shared course-worker.js. tests/offline-browser.cjs: without a saved copy a lesson read before opens again and a lesson never opened says it is not on this device; with the copy, every page opens as a new load from it."
+    },
+    "OU-5": {
+      "verdict": "partly",
+      "evidence": "One button in Settings saves lessons, machine and manuals (site/app.mjs mountCourseOffline). Remove does not stop the machine first: site/app.mjs says the machine read its files at start, but a page still loads networks/*.tar.gz and program bundles later (site/lab.mjs load()).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/119"
+    },
+    "OU-6": {
+      "verdict": "meets",
+      "evidence": "Remove deletes the course's caches only; the question says 'Your progress is kept' (site/app.mjs). Work is in localStorage under network-lab:lesson: (site/progress.mjs), which the shared course-offline.mjs does not touch."
+    },
+    "OU-7": {
+      "verdict": "partly",
+      "evidence": "tests/offline-browser.cjs ends every connection with the server (items 1 and 2: save, refuse the host, reload and run; open a lesson never visited). Items 3 (interrupted save), 5 to 9 (a changed release, a busy tab, Remove keeping work, a stale response, an old tab) are not tested here.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/119"
+    },
+    "OU-8": {
+      "verdict": "meets",
+      "evidence": "A complete copy, from Settings (OU-2)."
+    },
+    "OU-9": {
+      "verdict": "does-not-meet",
+      "evidence": "No Export work or Import work (grep of site/ finds neither).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/119"
+    },
+    "OU-10": {
+      "verdict": "partly",
+      "evidence": "The panel says 'Clearing this site's data in the browser removes the saved course and your work in it.' (shared course-offline.mjs:35). It does not say that every course on snowch-labs.github.io loses its copies and work, and the course has no export.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/119"
+    },
+    "OU-11": {
+      "verdict": "meets",
+      "evidence": "Saving is the shared course-offline.mjs and course-copy.mjs at 8cc21ff, which check decoded bytes against course-files.json and retry with back-off; shared's tests/course-copy.test.mjs covers them."
+    },
+    "OU-20": {
+      "verdict": "meets",
+      "evidence": "site/manuals.mjs keeps a lesson's pages in the background. tests/lesson-browser.cjs: 'offline, the reader opens traceroute(1), a page lesson 5.4 names, at -q, with its notice' and 'the worker keeps the page that was read'."
+    },
+    "CDG-1": {
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Each lesson runs one command on a network of two to six hosts. docs/course-plan.md gives each chapter its new commands and a 'Relies on' line, and every chapter document has one (grep of docs/chapters/*.md). This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (concepts in prerequisite order across the course) needs a person to read the whole course."
+    },
+    "CDG-2": {
+      "verdict": "meets",
+      "evidence": "The home page lists every part and chapter in order (site/index.html), chapter pages list their lessons as plain links (site/chapters/*/index.html), nothing is locked, and each lesson has previous and next links (nav.pager)."
+    },
+    "CDG-3": {
+      "verdict": "meets",
+      "evidence": "site/steps.mjs and site/lesson-form.mjs: the answer is in <template data-feedback> and shows only after the run or the skip. tests/chapter1-browser.cjs: 'the verdict says the guess was not right', 'step 1 has a cross'."
+    },
+    "CDG-4": {
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Words and tools come where the command needs them (1.2 explains ttl and ICMP in place and names the chapter that teaches them fully); docs/course-plan.md lists new commands per chapter. This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (teaching at the point of need in every lesson) needs a person to read the whole course."
+    },
+    "CDG-5": {
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Timings appear where they are the lesson (ping's time in 1.2, chapter 25's delays), with the line on why they vary. This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (no timings or traces shown only because the platform has them) needs a person to read the whole course."
+    },
+    "CDG-6": {
+      "verdict": "not-applicable",
+      "evidence": "The course was written new, not moved from an earlier course, so nothing was relocated."
+    },
+    "CDG-7": {
+      "verdict": "meets",
+      "evidence": "Each of the 124 lessons has exactly one takeaway line (p.takeaway, 'Remember:'), one question and one fix step (script over site/lessons/*/index.html). docs/course-plan.md gives each lesson one idea in its 'The idea' column."
+    },
+    "CDG-8": {
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Each opens with the problem (1.2: how ping asks for a reply; 13.2: what seq says about the second order; 22.4: which interfaces a file of commands made). This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (each lesson opening with its question) needs a person to read the whole course."
+    },
+    "CDG-170": {
+      "verdict": "partly",
+      "evidence": "A scan of the 124 lesson bodies (outside hints, Try it and feedback) found 28 references back to an earlier chapter or lesson in 16 lessons. Most explain in place and only add a pointer, but some send the learner back: 22.1 'with a command from chapter 1', 22.2 'what you gave the hosts in chapter 1', 13.2 '(12.3)'.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
+    },
+    "CDG-9": {
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. New words are bold or explained where the task needs them (1.2: packet, header, router; 13.2: sequence number). This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (vocabulary brought in when the task needs it) needs a person to read the whole course."
+    },
+    "CDG-10": {
+      "verdict": "meets",
+      "evidence": "Structure scan of all 124 lessons: each has at most one prediction (data-predict), one Run, a 'What happened' step and one checked fix step (data-step=\"fix\")."
+    },
+    "CDG-11": {
+      "verdict": "partly",
+      "evidence": "Structure scan: 94 of 124 lessons have one or two paragraphs before the guess; 30 have three to five, up to 199 words (22.4), for example 10.1, 12.2, 20.2, 24.4, 30.1.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
+    },
+    "CDG-12": {
+      "verdict": "needs-person",
+      "evidence": "A person must judge whether a lesson is much longer than its neighbours. The structure scan found the longest intros in chapters 22, 24 and 30."
+    },
+    "CDG-13": {
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. 1.2 names the surprise of the 'From' line and '+1 errors' under 'Watch for'; 13.2 says that ack does not mean the program read the text. This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (each lesson naming the surprises its wording invites) needs a person to read the whole course."
+    },
+    "CDG-14": {
+      "verdict": "not-applicable",
+      "evidence": "The course was not simplified from an earlier lab; there is nothing to classify or map."
+    },
+    "CDG-15": {
+      "verdict": "partly",
+      "evidence": "Commands have no starter blocks. The C programs of chapter 26 and the count-and-drop project open without a purpose comment (site/lessons/26-1/index.html: the file starts with #include).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
+    },
+    "CDG-16": {
+      "verdict": "meets",
+      "evidence": "Commands print their output whole in the terminal or Output; a stopped command says so (site/lab.mjs:425). tests/chapter1-browser.cjs: 'after a reload no earlier output shows'. The guest's exit status is used for Check, not shown as a code; for a terminal course the printed error is the visible result."
+    },
+    "CDG-17": {
+      "verdict": "meets",
+      "evidence": "Each lesson has one Run in step 2 and one Check in step 4 (structure scan)."
+    },
+    "CDG-18": {
+      "verdict": "meets",
+      "evidence": "Steps in fix sections are numbered lists (ol.step-how, site/lessons/1-2/index.html)."
+    },
+    "CDG-19": {
+      "verdict": "meets",
+      "evidence": "No settings change what an example shows. The only settings are theme, reset and the offline copy (site/app.mjs)."
+    },
+    "CDG-20": {
+      "verdict": "needs-person",
+      "evidence": "docs/writing-a-chapter.md:58 gives the course's wording rules (short plain English, inline code rules). Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (the clear wording rules in every lesson) needs a person to read the whole course."
+    },
+    "CDG-21": {
+      "verdict": "meets",
+      "evidence": "Each fix step is checked in a real guest by its chapter's browser test (tests/chapter*-browser.cjs run every lesson's fix), and Try it commands run in the same terminal."
+    },
+    "CDG-22": {
+      "verdict": "partly",
+      "evidence": "tests/site_test.py:64-77 fails on inline code with a space or operator in lessons, projects and practice pages. Lesson 5.4's feedback and hints are exempt, and 'at most two per sentence' is not checked; #30 tracks both.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/30"
+    },
+    "CDG-23": {
+      "verdict": "partly",
+      "evidence": "Command blocks (pre.code-block) in Try it and the fix steps have no run or copy control, and no script handles a tap on them. Some commands have a chip under the terminal that runs them (.term-chips, site/lab.mjs:377-380). No page has a copy control.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
+    },
+    "CDG-24": {
+      "verdict": "meets",
+      "evidence": "Output and code blocks scroll sideways inside their box; tests/lesson-browser.cjs and chapter tests check 'no page-wide horizontal scrolling' at 390 px."
+    },
+    "CDG-25": {
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. Each command's name and purpose stand beside it (1.2: ping and -c; 22.4: each line of the file has a note). This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (explanations anchored to visible source in every lesson) needs a person to read the whole course."
+    },
+    "CDG-163": {
+      "verdict": "meets",
+      "evidence": "Programs are one command, except chapter 26's short C programs, whose lessons point to the lines that matter in 'What happened'."
+    },
+    "CDG-164": {
+      "verdict": "meets",
+      "evidence": "Every lesson has a network picture (svg.net-picture), because the idea is where hosts are and what leads where. docs/chapters/*.md record the reason for each."
+    },
+    "CDG-165": {
+      "verdict": "meets",
+      "evidence": "Each chapter document has a 'Picture:' line for each lesson and the task (grep of docs/chapters/*.md: 3 to 10 per chapter)."
+    },
+    "CDG-171": {
+      "verdict": "meets",
+      "evidence": "site/steps.mjs and site/lesson-form.mjs show one step at a time with its own text; without scripts every step is open in order (site/steps.mjs header). The network picture moves with the open step (mountPicture), and beforeprint (site/steps.mjs:101) puts it back in step 1. A printed page shows every step through course-parts.css @media print."
+    },
+    "CDG-173": {
+      "verdict": "meets",
+      "evidence": "Step 1 shows the network picture before the question (figure.net-figure in data-slot=read)."
+    },
+    "CDG-172": {
+      "verdict": "does-not-meet",
+      "evidence": "No chapter page or last lesson has a feedback link or a star question (grep of site/ for 'feedback form', 'issues/new', 'star').",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/119"
+    },
+    "CDG-26": {
+      "verdict": "meets",
+      "evidence": "Every lesson and project has an SVG network picture; site/how-it-works/index.html has a diagram of Linux, hosts and switch."
+    },
+    "CDG-27": {
+      "verdict": "meets",
+      "evidence": "The only interactive views are the steps and the terminal, inside the lesson card."
+    },
+    "CDG-28": {
+      "verdict": "not-applicable",
+      "evidence": "Lessons run commands, not editable example programs. Chapter 26 shows its C programs whole in the file fields."
+    },
+    "CDG-29": {
+      "verdict": "meets",
+      "evidence": "Step 1 holds the picture with the command and the question, step 2 Run and Output (site/lessons/1-2/index.html)."
+    },
+    "CDG-30": {
+      "verdict": "meets",
+      "evidence": "One Run labelled Run in step 2; output of an earlier visit is not shown (tests/chapter1-browser.cjs: 'after a reload no earlier output shows')."
+    },
+    "CDG-31": {
+      "verdict": "meets",
+      "evidence": "Try it lists are small named experiments that change one thing (site/lessons/1-2/index.html: ping without -c, then one option found in the manual)."
+    },
+    "CDG-32": {
+      "verdict": "meets",
+      "evidence": "A failed run, the guess verdict ([data-verdict]) and Check feedback ([data-fix-feedback]) are separate; site/lesson-form.mjs:261 says when a run does not show what the question asks."
+    },
+    "CDG-33": {
+      "verdict": "partly",
+      "evidence": "Guesses, steps, done marks and fix-step file fields are kept (site/progress.mjs; tests/lesson-browser.cjs reload checks). There is no export of work (OU-9), and Start this lesson again asks first.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/119"
+    },
+    "CDG-34": {
+      "verdict": "meets",
+      "evidence": "Nothing outside the browser is needed. The last task says that the tools can be used on a machine of one's own; it is not required."
+    },
+    "CDG-35": {
+      "verdict": "meets",
+      "evidence": "Real Debian 12 programs in a real Linux kernel (site/lessons/machine/NOTICE.txt). No simulated commands."
+    },
+    "CDG-36": {
+      "verdict": "partly",
+      "evidence": "The status line above the steps says the hosts run in this tab; site/how-it-works/index.html says what is real and different, and the 60 s limit. Limits are not shown where results appear.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "CDG-37": {
+      "verdict": "partly",
+      "evidence": "The machine starts on each lesson page, which is allowed only under SE-31 (not shown).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "CDG-38": {
+      "verdict": "does-not-meet",
+      "evidence": "v86, 32-bit, not v64 (SE-1). The owner's exception for this course (docs/course-plan.md 'The engine') is not the guide's exception for another processor.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "CDG-39": {
+      "verdict": "partly",
+      "evidence": "site/lessons/machine/files.sha256 pins the image and emulator, README.md the shared revision, spike/v86/guest/packages.txt the packages, and lab.mjs the machine configuration (128 MiB). Browser checks are in CI. The record is not in one place, and the exception (CDG-38) has no shared record.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "CDG-40": {
+      "verdict": "partly",
+      "evidence": "Notices and licences ship beside every binary (site/lessons/machine/NOTICE.txt, LICENCES-guest.txt; NOTICE.txt and LICENCES.txt in site/c-tools, bpf-tools, bpf-cc, ws-tools, nft-modules, bird-evpn), and the manual set is checked in CI. The course has no provenance inventory with digests and no licence review record for the guest (LC-1, LC-3).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "CDG-41": {
+      "verdict": "meets",
+      "evidence": "Real ip, ping, tcpdump, nft, BIRD and others from Debian 12 (site/lessons/machine/NOTICE.txt)."
+    },
+    "CDG-42": {
+      "verdict": "meets",
+      "evidence": "site/how-it-works/index.html 'What is real' and 'What is different'; lessons say where the lab differs (docs/course-plan.md)."
+    },
+    "CDG-43": {
+      "verdict": "meets",
+      "evidence": "Each lesson's Manuals entries name the page and the version checked. tests/lesson-browser.cjs: 'an entry says which package its page is from' ('Checked against Debian 12, iproute2 ...')."
+    },
+    "CDG-44": {
+      "verdict": "meets",
+      "evidence": "Every chapter task has a part whose answer is in a manual page (all 31 tasks name a manual; the task's question part, site/lesson-form.mjs askQuestion). Lesson 1.2's Try it asks for a ping option that is only in the manual."
+    },
+    "CDG-45": {
+      "verdict": "meets",
+      "evidence": "docs/course-plan.md: chapter 2 introduces man (2.1); the Manuals panel works from the first lesson."
+    },
+    "CDG-166": {
+      "verdict": "does-not-meet",
+      "evidence": "The home page does not say that a goal of the course is using the manuals without it (site/index.html main has no mention of manuals). The last task says it (site/lessons/31-task).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/119"
+    },
+    "CDG-46": {
+      "verdict": "meets",
+      "evidence": "man NAME in the terminal opens the page (HC-43); --help runs the real program in the guest."
+    },
+    "CDG-167": {
+      "verdict": "meets",
+      "evidence": "The Manuals entries of the first chapters are short notes in plain words, each opening the page at its part (data-lesson-manuals in site/lessons/1-2/index.html). tests/site_test.py checks each entry's page and part."
+    },
+    "CDG-168": {
+      "verdict": "meets",
+      "evidence": "Every chapter task, from chapter 1, has a manual question (31 tasks). The chapter 31 task asks for ip-link's option for replacing an XDP program ('overridden'), which no lesson teaches."
+    },
+    "CDG-169": {
+      "verdict": "meets",
+      "evidence": "Tasks name the page ('man ip-link') and the set ships with the course and opens offline (tests/offline-browser.cjs: 'the manual reader opens ping(8)')."
+    },
+    "CDG-47": {
+      "verdict": "meets",
+      "evidence": "manual_set.py check runs shared's platform/manuals/check.py in CI (pages.yml 'Check the manual set'); the manuals job rebuilds and reconverts the set."
+    },
+    "CDG-48": {
+      "verdict": "meets",
+      "evidence": "Each lesson ends with the done bar and the next lesson's link (div.lesson-done, site/lessons/1-2/index.html)."
+    },
+    "CDG-49": {
+      "verdict": "meets",
+      "evidence": "Only the hosts' status line stays above the steps; no other status or controls."
+    },
+    "CDG-50": {
+      "verdict": "meets",
+      "evidence": "Manuals and Settings are in the header (site/app.mjs). Run, terminal and Check are lesson controls in the steps."
+    },
+    "CDG-51": {
+      "verdict": "meets",
+      "evidence": "Settings is a dialog; Source and licences is a closed block in the footer."
+    },
+    "CDG-52": {
+      "verdict": "meets",
+      "evidence": "tests/*-browser.cjs: 'no page-wide horizontal scrolling' at 390 px. Shared header check: keyboard and names. Terminal tabs are at least 44 px (tests/lesson-browser.cjs)."
+    },
+    "CDG-53": {
+      "verdict": "partly",
+      "evidence": "Browser tests run 390 and 1200 px in both themes and save screenshots. Tablet width, reflow and zoom are not checked.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/118"
+    },
+    "CDG-54": {
+      "verdict": "meets",
+      "evidence": "Lessons use the shared lesson-form markup and course-parts.css; tests/site_test.py and the course-style check (shared course-style.mjs --own network-lab.css) pass."
+    },
+    "CDG-55": {
+      "verdict": "not-applicable",
+      "evidence": "The course has no audio or video."
+    },
+    "CDG-56": {
+      "verdict": "meets",
+      "evidence": "docs/writing-a-chapter.md:58 asks for the humanisation review; chapter and project pull requests record it (for example #70, #85; docs/projects/slow-download.md:508 records the manual fallback)."
+    },
+    "CDG-57": {
+      "verdict": "does-not-meet",
+      "evidence": "No learning review worksheet has been filled in for the course (no record in docs/ or a pull request).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/118"
+    },
+    "CDG-58": {
+      "verdict": "partly",
+      "evidence": "Browser tests save full-page screenshots at 390 and 1200 px in both themes. No record shows that a person inspected them, and tablet width is not covered.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/118"
+    },
+    "CDG-59": {
+      "verdict": "meets",
+      "evidence": "README.md and docs/course-plan.md name the one phone measured (Galaxy S22 Ultra) and say what was not tested (spike/README.md 'Not yet tested'). No learner or assistive-technology result is claimed."
+    },
+    "CDG-189": {
+      "verdict": "meets",
+      "evidence": "Facts are kept by checks in CI: build.py preflight, tests/site_test.py, networks.mjs --check, manual_set.py check, contents from plan.json, and now the validator of this file."
+    },
+    "CDG-190": {
+      "verdict": "partly",
+      "evidence": "contents.py writes the home page, chapter lists and site/course.json from plan.json and the chapter documents. The lines under lesson titles on chapter pages are still written by hand (#12).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/12"
+    },
+    "CDG-191": {
+      "verdict": "meets",
+      "evidence": "Licence texts, copyright files and notices are published beside each binary (site/lessons/machine/LICENCES-guest.txt and the bundles' LICENCES.txt), and the manual set's sources are committed."
+    },
+    "CDG-192": {
+      "verdict": "meets",
+      "evidence": "Follow-ups are open issues (for example #109, #104, #100, #91 for what pages leave out)."
+    },
+    "CDG-193": {
+      "verdict": "meets",
+      "evidence": "docs/course-plan.md 'Decisions for the owner' asks yes or no questions with their dates; issue #102 records the owner's approval of this review."
+    },
+    "CDG-194": {
+      "verdict": "meets",
+      "evidence": "Hints are chosen by the scenario's checks of the network, not by a command's exit (site/lesson-form.mjs runChecks and hint(ok, wrong)); each hint names the failed check's condition."
+    },
+    "CDG-195": {
+      "verdict": "not-applicable",
+      "evidence": "No check refuses a program by its text: Check tests the network state in the guest (lab-check)."
+    },
+    "CDG-196": {
+      "verdict": "not-applicable",
+      "evidence": "The course keeps no break reports."
+    },
+    "CDG-197": {
+      "verdict": "needs-person",
+      "evidence": "Whether each takeaway holds for the whole course is a reading of all 124 lessons, which this review did not do."
+    },
+    "CDG-198": {
+      "verdict": "meets",
+      "evidence": "The verdict, Output and Check feedback come from the same command's framed output and status (site/lab.mjs shell()); tests/chapter1-browser.cjs checks them together."
+    },
+    "CDG-199": {
+      "verdict": "not-applicable",
+      "evidence": "The course keeps no break reports."
+    },
+    "CDG-200": {
+      "verdict": "meets",
+      "evidence": "docs/writing-a-chapter.md has the chapter written from its plan in docs/course-plan.md; departures are recorded there with the owner's dates (for example the approvals of 2026-12-28 for the small-office steps)."
+    },
+    "CDG-201": {
+      "verdict": "needs-person",
+      "evidence": "Whether authors went through 'Checks and hints that stay true' before each independent review is a matter of the review records, which a person must confirm."
+    },
+    "CDG-202": {
+      "verdict": "needs-person",
+      "evidence": "Whether each change waited for the independent reviewer's approval after fixes is a matter of the review records, which a person must confirm."
+    },
+    "CDG-60": {
+      "verdict": "does-not-meet",
+      "evidence": "The repository has no review instructions that link to the shared standard (no AGENTS.md or review section in README.md or docs/).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/118"
+    },
+    "CDG-61": {
+      "verdict": "meets",
+      "evidence": "Settings saves the whole course, its machine and the manual set (site/app.mjs; site/course-files.json). tests/offline-browser.cjs."
+    },
+    "CDG-62": {
+      "verdict": "meets",
+      "evidence": "One lesson per page (structure scan: one <article> per lesson page)."
+    },
+    "CDG-63": {
+      "verdict": "meets",
+      "evidence": "Each lesson is site/lessons/<id>/index.html. tests/offline-browser.cjs opens every page of the course as a new load without a connection."
+    },
+    "CDG-64": {
+      "verdict": "meets",
+      "evidence": "Chapter pages list lessons with one-line objectives and done marks (site/chapters/first-network/index.html span.objective, data-state). tests/lesson-browser.cjs: 'the chapter page marks 5.4 done'."
+    },
+    "CDG-65": {
+      "verdict": "meets",
+      "evidence": "p#lesson-place 'Lesson 2 of 4' with the chapter link, and nav.pager with previous and next (structure scan: every lesson). The last lesson leads to the chapter task."
+    },
+    "CDG-66": {
+      "verdict": "partly",
+      "evidence": "Work and progress are kept across pages (site/progress.mjs). Each lesson page starts a fresh machine, which is allowed only under SE-31 (not shown).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "CDG-67": {
+      "verdict": "needs-person",
+      "evidence": "A lesson change loads a new page whose h1 names the lesson. Whether a screen reader announces it as the rule asks needs a person."
+    },
+    "CDG-68": {
+      "verdict": "partly",
+      "evidence": "The home page says what it teaches (h1 and lead) and what the learner needs (ul.home-facts: nothing to install, no sign-up, works on a phone, works offline once saved). It does not say who the course is for.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/119"
+    },
+    "CDG-176": {
+      "verdict": "meets",
+      "evidence": "site/index.html:23 'How can I run a whole network in a browser tab?' leads to site/how-it-works/index.html: what happens to a command, what is real and different, v86 named, 'The makers of v86, Linux and Debian have no part in this course', the 60 s limit and 'Where your work is kept'. tests/site_test.py checks the link."
+    },
+    "CDG-69": {
+      "verdict": "meets",
+      "evidence": "site/index.html section.home-next with Start; tests/lesson-browser.cjs: 'the card goes on with lesson 1.1, the first that is not done'."
+    },
+    "CDG-70": {
+      "verdict": "partly",
+      "evidence": "The home page lists every chapter, project and practice page with a summary per part and done states (site/index.html). It does not list each chapter's lessons and task as links: those are on the chapter pages.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/119"
+    },
+    "CDG-71": {
+      "verdict": "meets",
+      "evidence": "site/index.html: 'Your progress is kept in this browser.'"
+    },
+    "CDG-73": {
+      "verdict": "meets",
+      "evidence": "The home page has no images (site/index.html)."
+    },
+    "CDG-74": {
+      "verdict": "meets",
+      "evidence": "Shared header check (tests/header-browser.cjs in CI, HC-34): one-row header from 320 px. tests/lesson-browser.cjs:60: 'the whole list fits the screen' at 390 px."
+    },
+    "CDG-75": {
+      "verdict": "meets",
+      "evidence": "site/progress.mjs: a lesson is done when its fix step passes, a task when its check passes, under network-lab:lesson:<id>. tests/lesson-browser.cjs checks the mark on the lesson, chapter and home pages."
+    },
+    "CDG-76": {
+      "verdict": "meets",
+      "evidence": "Structure scan: at most one prediction per lesson. docs/chapters/*.md give the beginner's mistake behind each wrong choice."
+    },
+    "CDG-77": {
+      "verdict": "meets",
+      "evidence": "Structure scan: every prediction has two to four radio choices; output choices are code.choice-output (site/lessons/1-2/index.html)."
+    },
+    "CDG-78": {
+      "verdict": "meets",
+      "evidence": "docs/chapters/first-network.md gives each wrong choice its mistake (for example 1.1 A: 'One network, so one address.'); other chapter documents do the same."
+    },
+    "CDG-79": {
+      "verdict": "needs-person",
+      "evidence": "Read for this review: lessons 1.2, 13.2, 22.4 and the 31.x task in full, docs/course-plan.md and docs/chapters/first-network.md. The question names the line or field (1.2: 'After its first line ... How does each of them begin?'; 13.2: 'What stands after seq in the packet with the tea?'). This is a sample of 4 of the 124 lessons, with no fault found in it. Whether the rule holds for every lesson (each question asking only the part in doubt) needs a person to read the whole course."
+    },
+    "CDG-80": {
+      "verdict": "meets",
+      "evidence": "The button reads 'Skip the guess, and run it' until a choice is made (site/lessons/1-2/index.html); tests/chapter1-browser.cjs: 'with a guess the button says Run it'."
+    },
+    "CDG-81": {
+      "verdict": "meets",
+      "evidence": "The command and picture stand in step 1 before the question (site/lessons/1-2/index.html). The course uses one column at every width (site/steps.mjs header), so there is no side-by-side view."
+    },
+    "CDG-82": {
+      "verdict": "meets",
+      "evidence": "tests/chapter1-browser.cjs: the verdict in step 2 below Output, 'C is marked as the answer', 'A is marked as the guess', Try again beside 'Next: what happened'; step 3 holds the explanation."
+    },
+    "CDG-174": {
+      "verdict": "meets",
+      "evidence": "tests/lesson-browser.cjs: 'C is marked as the answer', 'A is marked as the guess', 'step 1 has a cross', and 'after a reload the guess keeps its mark'. Feedback templates say 'Your guess was right/not right' in words."
+    },
+    "CDG-83": {
+      "verdict": "meets",
+      "evidence": "site/lesson-form.mjs: the output is not kept; tests/chapter1-browser.cjs: 'after a reload no earlier output shows'."
+    },
+    "CDG-84": {
+      "verdict": "meets",
+      "evidence": "Every lesson has step 4 'Fix the network and check it' (structure scan). tests/chapter1-browser.cjs: 'two wrong checks do not offer the answer', 'the third wrong check offers the answer'."
+    },
+    "CDG-177": {
+      "verdict": "meets",
+      "evidence": "The text above the steps (div.intro) is about the example; the fix step has its own goal (p[data-fix-goal])."
+    },
+    "CDG-178": {
+      "verdict": "not-applicable",
+      "evidence": "No lesson steps through a program."
+    },
+    "CDG-175": {
+      "verdict": "meets",
+      "evidence": "[data-fix-feedback] says 'Fixed.' or 'Not fixed yet'; tests/lesson-browser.cjs: 'after a reload the result still says Fixed'."
+    },
+    "CDG-179": {
+      "verdict": "meets",
+      "evidence": "In step 4 the result stands after the terminal and Check ([data-fix-feedback] after div.controls, site/lessons/1-2/index.html). No build step exists."
+    },
+    "CDG-85": {
+      "verdict": "meets",
+      "evidence": "tests/lesson-browser.cjs: 'step 4 has a tick', 'the lesson says it is done', and the done mark on the chapter and home pages."
+    },
+    "CDG-86": {
+      "verdict": "meets",
+      "evidence": "Choices are radio inputs in a fieldset labelled by the question; step titles are h2 with a button (site/steps.mjs); feedback is role=status; terminal tabs at least 44 px (tests/lesson-browser.cjs)."
+    },
+    "CDG-87": {
+      "verdict": "not-applicable",
+      "evidence": "Network Lab does not teach another processor, so this exception does not cover it. Its own use of v86 is answered in CDG-38 and SE-1."
+    },
+    "CDG-88": {
+      "verdict": "meets",
+      "evidence": "Four steps in site/steps.mjs: one open, the others rows with their result. Without scripts all are open in order, and when printed site/shell/course-parts.css (@media print) opens every step body."
+    },
+    "CDG-89": {
+      "verdict": "meets",
+      "evidence": "One primary button per step (site/lessons/1-2/index.html: data-go-run, data-run, data-go-fix, data-check). tests/lesson-browser.cjs: 'the way on is the main button'."
+    },
+    "CDG-90": {
+      "verdict": "meets",
+      "evidence": "site/steps.mjs: 'Nothing opens or closes by itself, nothing is locked'. Step 3 opened early says 'Run the command first, in step 2' with a button to it."
+    },
+    "CDG-91": {
+      "verdict": "partly",
+      "evidence": "Same scan as CDG-11: 30 of 124 lessons have three to five paragraphs before the choices.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
+    },
+    "CDG-92": {
+      "verdict": "does-not-meet",
+      "evidence": "No test tries a lesson's example commands against its fix step (#20).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/20"
+    },
+    "CDG-93": {
+      "verdict": "not-applicable",
+      "evidence": "Commands are not built; the C programs of chapter 26 are compiled by the learner in the terminal, which shows tcc's errors with their lines."
+    },
+    "CDG-180": {
+      "verdict": "meets",
+      "evidence": "Each of Parts 1 to 7 ends with one optional project row (site/index.html, data-project); docs/projects/*.md give four or five checked steps, hints, and the answer after three wrong tries (site/project.mjs, TRIES)."
+    },
+    "CDG-182": {
+      "verdict": "meets",
+      "evidence": "Projects and practice pages say Optional on their rows, do not count (tests/lesson-browser.cjs: 'done projects and practice pages change nothing in the counts') and the pager leads past them."
+    },
+    "CDG-183": {
+      "verdict": "does-not-meet",
+      "evidence": "No test finds commands used before their first lesson. Chapter tasks link 'Where to look' to the lessons that teach each part (site/lessons/31-task).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
+    },
+    "CDG-184": {
+      "verdict": "meets",
+      "evidence": "Hints are chosen by the network's checks, which look at the whole state, not by matching printed output (site/lesson-form.mjs hint(ok, wrong))."
+    },
+    "CDG-185": {
+      "verdict": "partly",
+      "evidence": "The three programs of the count-and-drop project (count.c, drop.c, list.c) each include packet.h, a short header with the kernel's includes and the licence line, which the scenario writes onto the server (scenarios/count-and-drop/scenario.yaml:114; site/projects/count-and-drop/index.html:49, 122, 175). Splitting the program is not the project's idea, no lesson brings in a second file, and the learner edits only the .c file.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
+    },
+    "CDG-186": {
+      "verdict": "meets",
+      "evidence": "The only programs of several files are count-and-drop's: two files, the learner's .c file and packet.h, which has 10 lines. No third file is used."
+    },
+    "CDG-187": {
+      "verdict": "does-not-meet",
+      "evidence": "The page shows only the .c file in its field (site/file-field.mjs). packet.h has no tab, and the page says nothing about how many files make the program, except in the closed note 'What is bpf-cc?' (site/projects/count-and-drop/index.html:101).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
+    },
+    "CDG-188": {
+      "verdict": "partly",
+      "evidence": "bpf-cc names the file and the line in its errors (spike/v86/guest/bpf-cc/bpf-cc.c:34-36, fail_at prints FILE:LINE: error). The page cannot open packet.h; only the terminal can (cat /srv/packet.h).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/120"
+    },
+    "CDG-94": {
+      "verdict": "meets",
+      "evidence": "Every lesson and task has 'Start this lesson again' or 'Start this task again' (data-start-again; structure scan: all 155 pages)."
+    },
+    "CDG-95": {
+      "verdict": "partly",
+      "evidence": "site/lesson-form.mjs:131-136 clears only the lesson's record (progress.mjs clear(id)), then reloads the page, which starts a fresh machine. That follows from a machine per page (SE-31).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "CDG-96": {
+      "verdict": "meets",
+      "evidence": "Try again in step 2 (site/lesson-form.mjs:384-393) clears the guess, its mark and the output, and opens step 1; record.done is kept. The fix step can be checked again at any time."
+    },
+    "LR-1": {
+      "verdict": "does-not-meet",
+      "evidence": "No learning review worksheet with the four sentences.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/118"
+    },
+    "LR-2": {
+      "verdict": "does-not-meet",
+      "evidence": "No recorded beginner walk from fresh state from four perspectives.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/118"
+    },
+    "LR-3": {
+      "verdict": "does-not-meet",
+      "evidence": "No scores recorded.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/118"
+    },
+    "LR-4": {
+      "verdict": "does-not-meet",
+      "evidence": "No decision rows recorded.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/118"
+    },
+    "LR-5": {
+      "verdict": "needs-person",
+      "evidence": "Validation with real learners, with delayed recall, needs people. None is recorded."
+    },
+    "LR-6": {
+      "verdict": "does-not-meet",
+      "evidence": "No learning review report exists to start with it.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/118"
+    },
+    "LA-1": {
+      "verdict": "does-not-meet",
+      "evidence": "No acceptance review record names commit, shared revision, profile, browsers and reviewer. This file records the shared revision and profile only.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/118"
+    },
+    "LA-2": {
+      "verdict": "meets",
+      "evidence": "The check job of .github/workflows/pages.yml (preflight, site and CI tests, manual set, networks, build, course style, inventory) and the browser jobs must pass before the tested job and deploy."
+    },
+    "LA-3": {
+      "verdict": "partly",
+      "evidence": "tests/*-browser.cjs run every chapter, project and practice page in a real browser with the real hosts, and tests/offline-browser.cjs the offline path. A failed start, a failed network load and a stopped emulator are not tested.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "LA-4": {
+      "verdict": "meets",
+      "evidence": "Same as CDG-56: chapter pull requests record the humanisation review."
+    },
+    "LA-5": {
+      "verdict": "does-not-meet",
+      "evidence": "No teaching review against the learning review worksheet is recorded (LR-1 to LR-4).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/118"
+    },
+    "LA-6": {
+      "verdict": "needs-person",
+      "evidence": "Learner validation needs real learners; none is recorded."
+    },
+    "LA-7": {
+      "verdict": "needs-person",
+      "evidence": "Keyboard, screen reader, zoom and contrast need a person with assistive technology. The shared header check passed (HC-34); nothing else is recorded."
+    },
+    "LA-8": {
+      "verdict": "partly",
+      "evidence": "Licence notices ship beside each binary and the manual set is checked in CI; the source links are in the footer block. There is no recorded licence review of the guest, the guest's GPL binaries point to Debian's archive for source, no reporting route is linked, and no rollback or maintenance owner is written down.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LA-9": {
+      "verdict": "needs-person",
+      "evidence": "Whether missing evidence is kept pending and a person reviews before the course is declared ready is the owner's step. This file marks what is missing."
+    },
+    "LA-10": {
+      "verdict": "meets",
+      "evidence": "This file answers every applicable rule at the pinned shared revision 8cc21ff. The check job runs that revision's conformance/validate.py on it, and tests/conformance_test.py fails when the shared pin or the profile changes without new answers."
+    },
+    "RP-1": {
+      "verdict": "does-not-meet",
+      "evidence": "v86 32-bit, not v64 (SE-1).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "RP-2": {
+      "verdict": "not-applicable",
+      "evidence": "The course runs no C programs in a Linux C profile; chapter 26's C is compiled in the terminal by tcc. Its terminal course path (restore from snapshot, a network built, a reset) is covered by the browser tests (PLT-3)."
+    },
+    "RP-3": {
+      "verdict": "partly",
+      "evidence": "spike/README.md records download, restore and a ready lab separately for one phone (S22 Ultra) as single runs. Lessons have not been measured since the guest grew.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "RP-4": {
+      "verdict": "partly",
+      "evidence": "The course uses the shared header controls, Manuals, offline design and lesson form, but not the shared runner lifecycle (HC-3).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/115"
+    },
+    "RP-5": {
+      "verdict": "meets",
+      "evidence": "The full offline control saves and checks every file (OU-2); a partial save is not reported as complete."
+    },
+    "PLT-2": {
+      "verdict": "partly",
+      "evidence": "The image and emulator are pinned (site/lessons/machine/files.sha256; spike/v86/guest/packages.txt), and the shared revision in build.py REV. It is not a v64 revision, and the course's exception is not the guide's exception for another processor (SE-1).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/116"
+    },
+    "PLT-3": {
+      "verdict": "meets",
+      "evidence": "Every browser test restores the machine from the saved state, builds networks, uses Reset network and completes the lessons of its chapter (tests/chapter*-browser.cjs; tests/lesson-browser.cjs). The guest has no cold boot in the course: it always restores."
+    },
+    "PLT-4": {
+      "verdict": "meets",
+      "evidence": "tests/site_test.py fails when the network in the saved state or the package list differs from its build (site_test.py:101-104, :228-229), so a changed machine needs a new state; files.sha256 pins it."
+    },
+    "CAL-1": {
+      "verdict": "meets",
+      "evidence": "shell_import.py moves the course to another shared commit and writes every pin; README.md 'The answers to the shared rules' says how to answer the changed rules, and tests/conformance_test.py fails until they are answered."
+    },
+    "LC-1": {
+      "verdict": "partly",
+      "evidence": "The parts are recorded across several files: site/lessons/machine/NOTICE.txt and files.sha256 (v86 0.5.530, SeaBIOS rel-1.16.2, the guest), spike/v86/guest/packages.txt (every Debian package with source version), the bundles' NOTICE.txt files, manuals/packages.lock and checksums.json, shell.sha256 and course.sha256. There is no single inventory with origin, revision, digest and licence for every input, the SeaBIOS files have no pinned source revision, and the kernel's source package is recorded as linux-signed-i386 instead of linux (LCR-2).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LC-2": {
+      "verdict": "partly",
+      "evidence": "build.py verify compares the built site with course.sha256 and pages.sha256 in CI. No pull request records a person's licence reading of the served tree for the guest and bundles.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LC-3": {
+      "verdict": "partly",
+      "evidence": "The manual set's pull requests record a licence review (#101, 'Licensing'; shared review history of 2026-12-27 and 2026-12-29). No pull request records one for the guest or the program bundles.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LC-4": {
+      "verdict": "meets",
+      "evidence": "Each entry of manuals/pages.json has licence.spdx, read_from and evidence lines from the page's own source (for example ip(8): debian/copyright 'Files: *' and COPYING); shared check.py stops without them. CI runs manual_set.py check (shared platform/manuals/check.py at 8cc21ff) in the check job of .github/workflows/pages.yml on every pull request, and the manuals job rebuilds the set with check.py --reconvert when the set or its tool changes and on main. Run locally on 2026-12-30: 'check.py: 57 pages OK in manuals'."
+    },
+    "LC-5": {
+      "verdict": "meets",
+      "evidence": "CI runs manual_set.py check (shared platform/manuals/check.py at 8cc21ff) in the check job of .github/workflows/pages.yml on every pull request, and the manuals job rebuilds the set with check.py --reconvert when the set or its tool changes and on main. Run locally on 2026-12-30: 'check.py: 57 pages OK in manuals'. tests/lesson-browser.cjs: 'the notice is the last part of the page'."
+    },
+    "LC-6": {
+      "verdict": "meets",
+      "evidence": "CI runs manual_set.py check (shared platform/manuals/check.py at 8cc21ff) in the check job of .github/workflows/pages.yml on every pull request, and the manuals job rebuilds the set with check.py --reconvert when the set or its tool changes and on main. Run locally on 2026-12-30: 'check.py: 57 pages OK in manuals'."
+    },
+    "LC-7": {
+      "verdict": "meets",
+      "evidence": "manuals/source/ holds the unmodified sources (94 files) and each page links to its source; CI runs manual_set.py check (shared platform/manuals/check.py at 8cc21ff) in the check job of .github/workflows/pages.yml on every pull request, and the manuals job rebuilds the set with check.py --reconvert when the set or its tool changes and on main. Run locally on 2026-12-30: 'check.py: 57 pages OK in manuals'."
+    },
+    "LC-8": {
+      "verdict": "meets",
+      "evidence": "manuals/licences/ (40 files with debian/), manuals/LICENCES.md and manuals/NOTICE.md ship with the set; CI runs manual_set.py check (shared platform/manuals/check.py at 8cc21ff) in the check job of .github/workflows/pages.yml on every pull request, and the manuals job rebuilds the set with check.py --reconvert when the set or its tool changes and on main. Run locally on 2026-12-30: 'check.py: 57 pages OK in manuals'."
+    },
+    "LC-9": {
+      "verdict": "meets",
+      "evidence": "No page had an unclear licence; manuals/pages.json has no left_out list (#101). Every entry has licence evidence."
+    },
+    "LC-10": {
+      "verdict": "meets",
+      "evidence": "CI runs manual_set.py check (shared platform/manuals/check.py at 8cc21ff) in the check job of .github/workflows/pages.yml on every pull request, and the manuals job rebuilds the set with check.py --reconvert when the set or its tool changes and on main. Run locally on 2026-12-30: 'check.py: 57 pages OK in manuals'; the check job fails on a page without notice, licence text, source or list entry."
+    },
+    "LC-11": {
+      "verdict": "meets",
+      "evidence": "No page is under GFDL-*. Of the 56 entries of manuals/pages.json 'pages': GPL-2.0-only 20, Linux-man-pages-1-para 10, GPL-2.0-or-later 9, Apache-2.0 4, BSD-3-Clause 3 and others; the kernel document ip-sysctl ('kernel' in pages.json) is GPL-2.0-only too, so 57 pages in all. The shared tool refuses a GFDL page without gfdl_approved (#101)."
+    },
+    "LC-12": {
+      "verdict": "not-applicable",
+      "evidence": "It is about shared's rule register (rules.json), not a course."
+    },
+    "LC-13": {
+      "verdict": "not-applicable",
+      "evidence": "No page from Python's documentation (manuals/pages.json)."
+    },
+    "LC-14": {
+      "verdict": "meets",
+      "evidence": "manual_set.py builds and checks the set with shared's platform/manuals at the pinned commit (shared.sha256 pins build.sh, stage.sh, render.py, check.py); CI runs manual_set.py check (shared platform/manuals/check.py at 8cc21ff) in the check job of .github/workflows/pages.yml on every pull request, and the manuals job rebuilds the set with check.py --reconvert when the set or its tool changes and on main. Run locally on 2026-12-30: 'check.py: 57 pages OK in manuals'."
+    },
+    "LC-15": {
+      "verdict": "meets",
+      "evidence": "The guest is built from Debian's archive by spike/v86/guest/build-min.sh, with every package and source version in packages.txt; the one non-Debian file (an empty libicudata) is named in site/lessons/machine/NOTICE.txt. The WireGuard keys are made from a line of text, so no secret is in the repository (docs/course-plan.md)."
+    },
+    "LC-17": {
+      "verdict": "meets",
+      "evidence": "The only source archive the course ships, site/bird-evpn/source/, is Debian's source package bird2 2.20.1-1 whole, with its SHA-256 in site/bird-evpn/NOTICE.txt; nothing was taken out."
+    },
+    "LC-18": {
+      "verdict": "not-applicable",
+      "evidence": "The course has no release candidates: main deploys the tested site (README.md). The independent review for distribution is LCR-3 and LCR-12."
+    },
+    "LC-19": {
+      "verdict": "meets",
+      "evidence": "The ten section 7 man-pages pages keep their VERBATIM_ONE_PARA header with the dated change note (manuals/pages.json: Linux-man-pages-1-para, 10 pages); CI runs manual_set.py check (shared platform/manuals/check.py at 8cc21ff) in the check job of .github/workflows/pages.yml on every pull request, and the manuals job rebuilds the set with check.py --reconvert when the set or its tool changes and on main. Run locally on 2026-12-30: 'check.py: 57 pages OK in manuals'."
+    },
+    "LC-20": {
+      "verdict": "not-applicable",
+      "evidence": "No GNU manual is shipped (LC-11)."
+    },
+    "LC-21": {
+      "verdict": "not-applicable",
+      "evidence": "No RFC is shipped (manuals/pages.json)."
+    },
+    "LC-22": {
+      "verdict": "meets",
+      "evidence": "BIRD, nftables and the other projects' pages have licence evidence from the project's own files in manuals/pages.json (for example nft(8): CC-BY-SA-4.0)."
+    },
+    "LC-23": {
+      "verdict": "not-applicable",
+      "evidence": "No vendor manual is linked or shipped."
+    },
+    "LC-24": {
+      "verdict": "meets",
+      "evidence": "The course uses shared's manual reader since #103 (site/shell/manuals.mjs and manual-reader.mjs at 8cc21ff), reviewed in shared (review history, 2026-12-28 'The shell's manual reader'). tests/lesson-browser.cjs: the notice is shown whole at the end of each page."
+    },
+    "LC-25": {
+      "verdict": "partly",
+      "evidence": "The manual set's tool and inventory changes were reviewed in shared (review history of 2026-12-28 and 2026-12-29). No independent review is recorded for course.sha256, files.sha256 or the guest's package list when they change.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LC-26": {
+      "verdict": "not-applicable",
+      "evidence": "No reference page has a drawn diagram or citations (the 57 pages are man pages and ip-sysctl.rst)."
+    },
+    "LCR-1": {
+      "verdict": "does-not-meet",
+      "evidence": "No page links a private reporting route for missing source or a licence concern (grep of site/ for 'report'). C Foundry links shared's page with the private address.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LCR-2": {
+      "verdict": "does-not-meet",
+      "evidence": "The site serves GPL and LGPL binaries without their source: the guest in lab.bin.gz (Linux 6.1 under GPL-2.0, BusyBox, bash, iproute2 and others), keepalived built by the course, the c-tools and nft-modules bundles, and seabios.bin and vgabios.bin (LGPL-3.0). For source, the notices point to snapshot.debian.org and sources.debian.org (site/lessons/machine/NOTICE.txt; site/c-tools/NOTICE.txt), and for the BIOS files to seabios.org and the v86 repository's master branch, which is not pinned. Two pointers mislead: the kernel's and the nft modules' notices name the source package linux-signed-i386 6.1.195+1 (spike/v86/guest/packages.txt:109; site/nft-modules/NOTICE.txt:9). Debian's linux-signed-i386_6.1.195+1.tar.xz (SHA-256 a1d8fe4b..., fetched from deb.debian.org on 2026-12-30) holds 50 packaging and signing files and no kernel source; the kernel's source is linux 6.1.195-1, which its .dsc names in Build-Depends. bpf-tools counts too: bpftool is offered under GPL-2.0 or BSD-2-Clause, but the binary also has the kernel's BPF disassembler built in (its strings match kernel/bpf/disasm.c, under the GPL-2 'Files: *' stanza of its copyright file). Shared's policy asks for complete corresponding source with each binary and never a binary-only interval. Only site/bird-evpn/ ships its source. Whether this is enough is a legal question for the owner; this is an automated review, not a legal opinion.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LCR-3": {
+      "verdict": "does-not-meet",
+      "evidence": "No independent licensing review is recorded for the course's distribution of the guest and bundles. The course deploys on every merge to main.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LCR-4": {
+      "verdict": "partly",
+      "evidence": "Provenance, notices and licences are kept beside each binary (CDG-40), and the manual set follows the checklist. Source for the GPL binaries is not distributed with them (LCR-2).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LCR-5": {
+      "verdict": "partly",
+      "evidence": "Notices, licence texts and copyright files are in the served files beside each binary, and the source block opens without the guest. Binaries are matched to Debian versions (packages.txt), not to sources that the course serves, except BIRD 2.20.1 (site/bird-evpn/source/). The kernel's and the nft modules' notices name linux-signed-i386, which does not hold the kernel's source (LCR-2), and the BIOS files' source link is not pinned.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LCR-6": {
+      "verdict": "partly",
+      "evidence": "No check is bypassed: the checks in pages.yml have no continue-on-error, and pins change only through build.py seal from their sources (README.md). But the rule also asks for an independent review of changed inputs and pins, and none is recorded for course.sha256, files.sha256 or the guest's package list (LC-25).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LCR-7": {
+      "verdict": "not-applicable",
+      "evidence": "The course retires no versions: it hosts only the current site and keeps no releases (OU-3)."
+    },
+    "LCR-8": {
+      "verdict": "not-applicable",
+      "evidence": "The rc.1 and rc.2 corrections belong to shared's runtime releases; the course does not serve them."
+    },
+    "LCR-9": {
+      "verdict": "does-not-meet",
+      "evidence": "No independent licensing reviewer has been assigned for the course's distribution (LCR-3).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LCR-10": {
+      "verdict": "does-not-meet",
+      "evidence": "No such review has been made (LCR-3).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LCR-11": {
+      "verdict": "does-not-meet",
+      "evidence": "No such review is recorded (LCR-3).",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LCR-12": {
+      "verdict": "partly",
+      "evidence": "Full CI passes before every deploy (the tested and deploy jobs need it), and the manuals job checks the set's reproducibility. There is no current independent licensing pass.",
+      "issue": "https://github.com/snowch-labs/network-lab/issues/117"
+    },
+    "LCR-13": {
+      "verdict": "needs-person",
+      "evidence": "The response to a report is the owner's (the policy names the owner as maintainer). No report has been received that this review knows of."
+    },
+    "LCR-14": {
+      "verdict": "needs-person",
+      "evidence": "Evidence of a report is kept privately outside Git by the owner; this review cannot see it."
+    },
+    "LCR-15": {
+      "verdict": "needs-person",
+      "evidence": "Scope is established for a report by the owner; no report is known."
+    },
+    "LCR-16": {
+      "verdict": "needs-person",
+      "evidence": "Containment is the owner's decision; this review raises LCR-2 for the owner in the linked issue and stops nothing."
+    },
+    "LCR-17": {
+      "verdict": "needs-person",
+      "evidence": "Correction after a report is the owner's step; no report is known."
+    },
+    "LCR-18": {
+      "verdict": "needs-person",
+      "evidence": "Reaching earlier recipients needs the owner's approval; no report is known."
+    }
+  }
+}
