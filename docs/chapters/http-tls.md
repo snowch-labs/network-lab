@@ -1564,7 +1564,7 @@ Text before the choices:
 
 > The page of a football match shows the score. When somebody scores, the page should show it at once.
 >
-> web can do that with a **WebSocket**, a connection for messages. Its address begins with *ws://*, as that of a page begins with *http://*. The small program `lab-ws` belongs to this course, and opens one. With `-v` it also shows what the two programs say to each other, with the signs of curl: `>` for what the pc sends, and `<` for what web sends. With *-c 3* it ends after three messages.
+> web can do that with a **WebSocket**, a connection for messages. Its address begins with *ws://*, as that of a page begins with *http://*. The small program `lab-ws` belongs to this course, and opens one. With `-v` it also shows what the two programs say to each other, with the signs of curl: `>` for what the pc sends, and `<` for what web sends. The number after `-c` says how many messages it waits for.
 
 The command, on pc:
 
@@ -1900,7 +1900,7 @@ lab-ws: the connection was cut after 10 s, without a goodbye
 >    lab-ws -v ws://www.match.test/live
 >    ```
 >
-> 2. On the pc, send a ping every 4 seconds with *-p 4*. This takes half a minute. Does the second half begin?
+> 2. On the pc, send a ping every 4 seconds: that is the number after `-p`. This takes half a minute. Does the second half begin?
 >
 >    ```sh
 >    lab-ws -v -p 4 -c 2 wss://www.match.test/live
