@@ -90,6 +90,12 @@ for folder in sorted(path for path in SITE.glob("lessons/*") if path.is_dir() an
         for part in ('<script src="../machine/libv86.js', 'href="../../lessons/machine/NOTICE.txt"', 'href="../../lessons/machine/LICENSE-v86.txt"'):
             if part not in text:
                 fail.append(f"{page.relative_to(ROOT)} has no {part}")
+# Every page links the private route for reporting a licence concern or missing source (shared's LCR-1),
+# beside the machine's notice. The shared licence check (served-files.json) requires it too.
+REPORT = 'href="https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern">Report a licence concern</a>'
+for page in sorted(SITE.rglob("*.html")):
+    if REPORT not in page.read_text():
+        fail.append(f"{page.relative_to(ROOT)} has no link to report a licence concern")
 for path in sorted(SITE.rglob("*")):
     if path.is_file() and path.name in MACHINE_FILES - {"NOTICE.txt", "files.sha256"} and SITE / "lessons" not in path.parents:
         fail.append(f"{path.relative_to(ROOT)} is a copy of a machine file outside lessons/")
