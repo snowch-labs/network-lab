@@ -82,8 +82,8 @@ The site is made the way C Foundry's is:
   checked against Debian's signed archive, SeaBIOS and v86 at their commits, and the course's build scripts.
   `python3 -B source_release.py check` fails when a served binary (in `site/` or the manual set) is not listed, a part
   under a copyleft licence (the GPL family, MPL, EPL, CDDL and the like) has no source, or a notice beside the binaries
-  lacks the reporting routes (private: "Report a vulnerability" on the Security tab; public: an issue). With
-  `--release`, as CI's job `source` runs it, it also fails when a file is not on the release or has another SHA-256.
+  lacks the reporting routes (private: shared's "Report a concern" and "Report a vulnerability" on the Security tab;
+  public: an issue). With `--release`, as CI's job `source` runs it, it also fails when a file is not on the release or has another SHA-256.
   `tests/source_test.py` shows each failure. `source_release.py notices` writes the `SOURCE.txt` beside the binaries,
   and `fetch` gets and checks the source files again. A new machine or bundle needs a new release of its source
   (a new tag; never replace the files of a published one), then `fetch`, `notices` and `build.py seal`.

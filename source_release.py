@@ -61,10 +61,13 @@ TEXT_ARCHIVES = ('networks/*.tar.gz',)
 # How to report a missing source or a licence problem: written into each SOURCE.txt and the release notes,
 # and each NOTICE.txt beside a served binary must have it too (the bundles' build scripts write it).
 REPORT = '''To report a missing source or a licence problem:
-  - in private: GitHub's form "Report a vulnerability" on this repository's Security tab. Only you and the
-    course's maintainers can read the report, and it needs a GitHub account:
+  - Report a concern or missing source, in private, by the route that shared's licence policy gives:
+    https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md
+  - or, also in private, with GitHub's form "Report a vulnerability" on this repository's Security tab. Only
+    you and the course's maintainers can read the report, and it needs a GitHub account:
     https://github.com/snowch-labs/network-lab/security/advisories/new
-  - in public: open an issue at https://github.com/snowch-labs/network-lab/issues/new
+  - for a problem that is not sensitive, such as a broken link, open an issue (issues are public):
+    https://github.com/snowch-labs/network-lab/issues/new
 '''
 NOTICE = 'NOTICE.txt'
 # A copyright file that is not machine-readable: its part needs its source, as a copyleft one does.

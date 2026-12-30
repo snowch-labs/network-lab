@@ -1194,8 +1194,8 @@
       "evidence": "No reference page has a drawn diagram or citations (the 57 pages are man pages and ip-sysctl.rst)."
     },
     "LCR-1": {
-      "verdict": "partly",
-      "evidence": "Every notice beside a served binary (lessons/machine, c-tools, bpf-tools, nft-modules, bird-evpn, ws-tools and bpf-cc NOTICE.txt), every SOURCE.txt and the source release's notes give two routes to report a missing source or a licence problem: in private, GitHub's private vulnerability reporting of this repository (\"Report a vulnerability\" on the Security tab, https://github.com/snowch-labs/network-lab/security/advisories/new, which the owner enabled on 2026-12-30; the API reports it enabled), and in public, an issue. No personal address is shown. source_release.py check fails if a notice loses the routes. Not met in full: that the route is monitored is the owner's to confirm, and shared's policy still names a personal email address as its private route, not this one (a separate change to shared).",
+      "verdict": "meets",
+      "evidence": "Every notice beside a served binary (the NOTICE.txt of lessons/machine, c-tools, bpf-tools, nft-modules, bird-evpn, ws-tools and bpf-cc), every SOURCE.txt and the source release's notes link \"Report a concern or missing source\": shared's policy, docs/licence-compliance-and-remediation.md, whose section \"Report a concern\" lists the private route. They also give this repository's private vulnerability reporting (\"Report a vulnerability\" on the Security tab, enabled on 2026-12-30) as a second private route, and an issue for problems that are not sensitive. Network Lab's files link the policy and do not repeat its address. source_release.py check fails if a notice loses these routes. Monitored: the owner confirmed on 2026-12-30 that they keep that inbox and filter it. Reachable from the distribution: the notices are served beside the binaries, and every lesson page links the machine's notice.",
       "issue": "https://github.com/snowch-labs/network-lab/issues/117"
     },
     "LCR-2": {

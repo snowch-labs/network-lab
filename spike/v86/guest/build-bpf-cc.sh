@@ -31,9 +31,12 @@ gcc -Os -s -Wall -Werror -o $R/usr/bin/old-device /src/bpf-cc/old-device.c
   echo "Built by spike/v86/guest/build-bpf-cc.sh, with $(gcc --version | head -n 1), from Debian $(cat /etc/debian_version) (i386)."
   echo
   echo 'To report a missing source or a licence problem:'
-  echo '  - in private: GitHub'"'"'s form "Report a vulnerability" on this repository'"'"'s Security tab. Only you and the'
-  echo '    course'"'"'s maintainers can read the report, and it needs a GitHub account:'
+  echo '  - Report a concern or missing source, in private, by the route that shared'"'"'s licence policy gives:'
+  echo '    https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md'
+  echo '  - or, also in private, with GitHub'"'"'s form "Report a vulnerability" on this repository'"'"'s Security tab. Only'
+  echo '    you and the course'"'"'s maintainers can read the report, and it needs a GitHub account:'
   echo '    https://github.com/snowch-labs/network-lab/security/advisories/new'
-  echo '  - in public: open an issue at https://github.com/snowch-labs/network-lab/issues/new'
+  echo '  - for a problem that is not sensitive, such as a broken link, open an issue (issues are public):'
+  echo '    https://github.com/snowch-labs/network-lab/issues/new'
 } > /site/NOTICE.txt
 ls -la /site $R/usr/bin

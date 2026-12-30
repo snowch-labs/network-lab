@@ -23,7 +23,10 @@ clang-14 only compiled the programs in srv/. No file of it is in the bundle, and
 exception) does not ask for its source, so the release does not have it.
 
 To report a missing source or a licence problem:
-  - in private: GitHub's form "Report a vulnerability" on this repository's Security tab. Only you and the
-    course's maintainers can read the report, and it needs a GitHub account:
+  - Report a concern or missing source, in private, by the route that shared's licence policy gives:
+    https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md
+  - or, also in private, with GitHub's form "Report a vulnerability" on this repository's Security tab. Only
+    you and the course's maintainers can read the report, and it needs a GitHub account:
     https://github.com/snowch-labs/network-lab/security/advisories/new
-  - in public: open an issue at https://github.com/snowch-labs/network-lab/issues/new
+  - for a problem that is not sensitive, such as a broken link, open an issue (issues are public):
+    https://github.com/snowch-labs/network-lab/issues/new
