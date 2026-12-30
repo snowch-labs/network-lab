@@ -111,6 +111,14 @@ with tarfile.open(SITE / "bpf-tools/bpf-tools.tar.gz") as archive:
 written = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sources.glob("*.c")}
 if packed != pinned or written != {name: digest for name, digest in pinned.items() if name.endswith(".c")} or {name[:-2] for name in pinned if name.endswith(".o")} != {name[:-2] for name in written}:
     fail.append("site/bpf-tools/ was not built from spike/v86/guest/bpf/: run build-bpf-tools.sh")
+pinned = {name: sha for sha, name in (line.split() for line in (ROOT / "spike/v86/guest/bpf-cc/build.sha256").read_text().splitlines())}
+with tarfile.open(SITE / "bpf-cc/bpf-cc.tar.gz") as archive:
+    made = {pathlib.PurePath(item.name).name: archive.extractfile(item).read() for item in archive}
+made |= {name: (ROOT / "spike/v86/guest/bpf-cc" / name).read_bytes() for name in ("bpf-cc.c", "headers.h", "clock.c", "old-device.c")}
+if {name: hashlib.sha256(data).hexdigest() for name, data in made.items()} != pinned:
+    fail.append("site/bpf-cc/ was not built from spike/v86/guest/bpf-cc/: run build-bpf-cc.sh")
+if not (SITE / "bpf-cc/NOTICE.txt").exists() or (SITE / "bpf-cc/LICENSE.txt").read_bytes() != (SITE / "LICENSE.txt").read_bytes():
+    fail.append("site/bpf-cc/ needs its NOTICE.txt, and a copy of the site's LICENSE.txt")
 # The two modules of nftables fit the kernel of the machine only: their notice names the same package as packages.txt.
 kernel = re.search(r"^linux-image-.*$", (ROOT / "spike/v86/guest/packages.txt").read_text(), re.M)[0]
 if f"  {kernel}\n" not in (SITE / "nft-modules/NOTICE.txt").read_text():

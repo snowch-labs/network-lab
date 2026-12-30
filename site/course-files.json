@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "8e003713418dd8f3305988670a6464c74732ed8f9f5ee39378d23af7ae77365b",
+ "id": "117d4a070a4dd34aafe6ecfed27081eb2200298397f770a114630f232f44a4e6",
  "runtime": null,
- "bytes": 58994259,
+ "bytes": 59084980,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -48,6 +48,21 @@
    "path": "bird-evpn/source/build-bird-evpn.sh",
    "bytes": 6537,
    "sha256": "23c5bcb709fe5094b6f6a45124dc1ecab1b54e4eda796b1978444ab4e3b9b91b"
+  },
+  {
+   "path": "bpf-cc/LICENSE.txt",
+   "bytes": 1068,
+   "sha256": "24700d5c103e920b70d5bf742bbc8df53cb9cb519b5fb6c41807ab7387370e63"
+  },
+  {
+   "path": "bpf-cc/NOTICE.txt",
+   "bytes": 591,
+   "sha256": "875eccb7bd537da739ab634d291e8202d9c6fd6b68d1a6e87a1d9c820ee333b8"
+  },
+  {
+   "path": "bpf-cc/bpf-cc.tar.gz",
+   "bytes": 28019,
+   "sha256": "808ceabb94b7e8b43627909e07ebfb99f98a0e73ee2bf1a163ce229ed2900a53"
   },
   {
    "path": "bpf-tools/LICENCES.txt",
@@ -266,8 +281,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 32781,
-   "sha256": "7fb4ce58d5e7f59ef08c39a721f2e876fb297afd12c24d204f28b4f22f263513"
+   "bytes": 32869,
+   "sha256": "a240165f2a6c52aebd5c8bdc3620acbd0758845cf30e7b44528abb841a030298"
   },
   {
    "path": "lab.mjs",
@@ -3045,6 +3060,11 @@
    "sha256": "68c2bb3c0304cf7641559e4463b0f9225fe642b268cb24406cc932c1be161bee"
   },
   {
+   "path": "networks/count-and-drop.tar.gz",
+   "bytes": 14520,
+   "sha256": "5cd9fd9f7fe091caf80b9b23ac90e67640ea8392fdc24d8d52363259cb1f6b50"
+  },
+  {
    "path": "networks/delay-small-window.tar.gz",
    "bytes": 7204,
    "sha256": "bb2a8f7a25c78330715e0a2e58d2b6061b8eb4176bacc4c1336d20c6b412e583"
@@ -4398,6 +4418,16 @@
    "path": "projects/container-network/project-steps.mjs",
    "bytes": 19716,
    "sha256": "6c2fb15c56de29eebce6e778a2b5f29514807b38cbaf12c45c4805db64dd48ff"
+  },
+  {
+   "path": "projects/count-and-drop/index.html",
+   "bytes": 30220,
+   "sha256": "b5747b30eb13ac0bb083d8525df9b252ba79bffa5381a0725ea904467dbad030"
+  },
+  {
+   "path": "projects/count-and-drop/project-steps.mjs",
+   "bytes": 16215,
+   "sha256": "b2d54dbcf1c97f4e47400b77477f9fcf643f1b1a7492a63527e7e56b553a97cc"
   },
   {
    "path": "projects/home-router/index.html",
