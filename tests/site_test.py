@@ -49,6 +49,11 @@ for page in SITE.rglob("*.html"):
     for part in ('class="site-header"', 'id="source-and-licences"', 'shell/course-parts.css', '<link rel="icon" type="image/svg+xml"'):
         if part not in text:
             fail.append(f"{page.relative_to(ROOT)} has no {part}")
+    # app.mjs mounts the shell's Manuals panel on every page that loads it, and the panel and reader need their styles.
+    if re.search(r'<script type="module" src="[./]*app\.mjs', text):
+        for style in ("code-runner.css", "manuals.css", "manual-reader.css"):
+            if not re.search(rf'<link rel="stylesheet" href="[./]*shell/{re.escape(style)}', text):
+                fail.append(f"{page.relative_to(ROOT)} loads app.mjs, which mounts the Manuals panel, but does not link shell/{style}")
 # The lessons keep the machine's protocol: framed commands, on HOST, lab-up, lab-check with a scale
 # of 2, and lesson 5.4 checks the four things that its scenario was checked with in the guest.
 lab = "".join((SITE / name).read_text() for name in ("lab.mjs", "lesson-form.mjs", "lessons/5-4/lesson.mjs"))

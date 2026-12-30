@@ -20,8 +20,8 @@
 import { mountManuals } from './shell/manuals.mjs';
 import { loadManualSet, mountManualPage } from './shell/manual-reader.mjs';
 
-export const ROOT = new URL('./', import.meta.url);
-export const SET = new URL('manuals/', ROOT);
+const ROOT = new URL('./', import.meta.url);
+const SET = new URL('manuals/', ROOT);
 const NAME = 'Network Lab';
 // The course's caches: the saved copy and the files kept from visits (shell/course-copy.mjs).
 const PREFIX = `network-lab:${ROOT.pathname}:`;
