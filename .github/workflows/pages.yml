@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: 0806a3f4668777bc4b1b03f15798f84dad270838
+          ref: a5c4d26ee105d5709aac52c100dde83e6c2b6988
           path: .work/shared
           persist-credentials: false
       - name: Verify inputs, the shell copies and the home page
@@ -127,7 +127,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: 0806a3f4668777bc4b1b03f15798f84dad270838
+          ref: a5c4d26ee105d5709aac52c100dde83e6c2b6988
           path: .work/shared
           persist-credentials: false
       # manual_set.py rebuild-needed: a pull request compares with the commit it merges into, a push
@@ -208,7 +208,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: 0806a3f4668777bc4b1b03f15798f84dad270838
+          ref: a5c4d26ee105d5709aac52c100dde83e6c2b6988
           path: .work/shared
           persist-credentials: false
       - name: Install the shared project's locked browser harness
@@ -243,7 +243,7 @@ jobs:
     needs: check
     permissions:
       contents: read
-    uses: snowch-labs/course-and-lab-shared/.github/workflows/course-licence-check.yml@0806a3f4668777bc4b1b03f15798f84dad270838
+    uses: snowch-labs/course-and-lab-shared/.github/workflows/course-licence-check.yml@a5c4d26ee105d5709aac52c100dde83e6c2b6988
     with:
       artifact: site
       site: web/network-lab
@@ -265,7 +265,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: snowch-labs/course-and-lab-shared
-          ref: 0806a3f4668777bc4b1b03f15798f84dad270838
+          ref: a5c4d26ee105d5709aac52c100dde83e6c2b6988
           path: .work/shared
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

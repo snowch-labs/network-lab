@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "shared_revision": "0806a3f4668777bc4b1b03f15798f84dad270838",
+  "shared_revision": "a5c4d26ee105d5709aac52c100dde83e6c2b6988",
   "profile": {
     "managed-environment": true,
     "browser-guest": true,
@@ -23,7 +23,7 @@
   "answers": {
     "HC-1": {
       "verdict": "meets",
-      "evidence": "site/index.html:19 and every page: the home link '>_ Network Lab' (data-home). Shared header check (platform/shell/tests/header-controls.cjs at 0806a3f), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320 to 1440 px, both themes."
+      "evidence": "site/index.html:19 and every page: the home link '>_ Network Lab' (data-home). Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320 to 1440 px, both themes."
     },
     "HC-2": {
       "verdict": "meets",
@@ -36,15 +36,15 @@
     },
     "HC-4": {
       "verdict": "meets",
-      "evidence": "Manuals is the shell's control (site/app.mjs mountCourseManuals). tests/lesson-browser.cjs: 'the header has the Manuals control', 'Manuals stands before Settings', 'the control is at least 44 px'. Shared header check (platform/shell/tests/header-controls.cjs at 0806a3f), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
+      "evidence": "Manuals is the shell's control (site/app.mjs mountCourseManuals). tests/lesson-browser.cjs: 'the header has the Manuals control', 'Manuals stands before Settings', 'the control is at least 44 px'. Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
     },
     "HC-5": {
       "verdict": "meets",
-      "evidence": "One Settings control (site/app.mjs mountSettings, id app-status-open), decorated by shell/header-controls.mjs, with the offline copy's state from shell/course-offline.mjs. No Offline, App status or Theme control. Shared header check (platform/shell/tests/header-controls.cjs at 0806a3f), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
+      "evidence": "One Settings control (site/app.mjs mountSettings, id app-status-open), decorated by shell/header-controls.mjs, with the offline copy's state from shell/course-offline.mjs. No Offline, App status or Theme control. Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
     },
     "HC-6": {
       "verdict": "meets",
-      "evidence": "Theme group from shared shell/header-controls.mjs in the Settings dialog. Shared header check (platform/shell/tests/header-controls.cjs at 0806a3f), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): Settings with its theme choices, and the theme persists across a reload."
+      "evidence": "Theme group from shared shell/header-controls.mjs in the Settings dialog. Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): Settings with its theme choices, and the theme persists across a reload."
     },
     "HC-7": {
       "verdict": "meets",
@@ -68,19 +68,19 @@
     },
     "HC-12": {
       "verdict": "meets",
-      "evidence": "Shell header-controls.mjs with its bundled Material Symbols (site/shell/header-controls.LICENSE.txt). Shared header check (platform/shell/tests/header-controls.cjs at 0806a3f), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (icons)."
+      "evidence": "Shell header-controls.mjs with its bundled Material Symbols (site/shell/header-controls.LICENSE.txt). Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (icons)."
     },
     "HC-13": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 0806a3f), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): labels and icon-only widths. The Source and licences link is beside Run, not in the header (site/lessons/1-2/index.html, data-source-link)."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): labels and icon-only widths. The Source and licences link is beside Run, not in the header (site/lessons/1-2/index.html, data-source-link)."
     },
     "HC-14": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 0806a3f), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (48 px targets). tests/lesson-browser.cjs: 'the control is at least 44 px'."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (48 px targets). tests/lesson-browser.cjs: 'the control is at least 44 px'."
     },
     "HC-15": {
       "verdict": "meets",
-      "evidence": "Names come from shell/header-controls.mjs and shell/course-offline.mjs. Shared header check (platform/shell/tests/header-controls.cjs at 0806a3f), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (names and labels)."
+      "evidence": "Names come from shell/header-controls.mjs and shell/course-offline.mjs. Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (names and labels)."
     },
     "HC-16": {
       "verdict": "does-not-meet",
@@ -113,7 +113,7 @@
     },
     "HC-22": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 0806a3f), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320, 390, 820 and 1440 px, keyboard order, panels inside the viewport."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320, 390, 820 and 1440 px, keyboard order, panels inside the viewport."
     },
     "HC-23": {
       "verdict": "meets",
@@ -162,15 +162,15 @@
     },
     "HC-31": {
       "verdict": "needs-person",
-      "evidence": "Keyboard and focus are tested for the header, Settings and Manuals (Shared header check (platform/shell/tests/header-controls.cjs at 0806a3f), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader); tests/lesson-browser.cjs focus checks). The steps, terminal forms and Check have not been checked against the table by a person with a keyboard."
+      "evidence": "Keyboard and focus are tested for the header, Settings and Manuals (Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader); tests/lesson-browser.cjs focus checks). The steps, terminal forms and Check have not been checked against the table by a person with a keyboard."
     },
     "HC-32": {
       "verdict": "needs-person",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 0806a3f), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) covers both themes at 320 to 1440 px. 200% zoom and reduced motion were not checked."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) covers both themes at 320 to 1440 px. 200% zoom and reduced motion were not checked."
     },
     "HC-33": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 0806a3f), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): theme persists across a reload. site/theme.js applies the stored choice before the page draws."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at a5c4d26), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): theme persists across a reload. site/theme.js applies the stored choice before the page draws."
     },
     "HC-34": {
       "verdict": "meets",
@@ -406,7 +406,7 @@
     },
     "OU-11": {
       "verdict": "meets",
-      "evidence": "Saving is the shared course-offline.mjs and course-copy.mjs at 0806a3f, which check decoded bytes against course-files.json and retry with back-off; shared's tests/course-copy.test.mjs covers them."
+      "evidence": "Saving is the shared course-offline.mjs and course-copy.mjs at a5c4d26, which check decoded bytes against course-files.json and retry with back-off; shared's tests/course-copy.test.mjs covers them."
     },
     "OU-20": {
       "verdict": "meets",
@@ -1047,7 +1047,7 @@
     },
     "LA-10": {
       "verdict": "meets",
-      "evidence": "This file answers every applicable rule at the pinned shared revision 0806a3f. The check job runs that revision's conformance/validate.py on it, and tests/conformance_test.py fails when the shared pin or the profile changes without new answers."
+      "evidence": "This file answers every applicable rule at the pinned shared revision a5c4d26. The check job runs that revision's conformance/validate.py on it, and tests/conformance_test.py fails when the shared pin or the profile changes without new answers."
     },
     "RP-1": {
       "verdict": "does-not-meet",
@@ -1182,7 +1182,7 @@
     },
     "LC-24": {
       "verdict": "meets",
-      "evidence": "The course uses shared's manual reader since #103 (site/shell/manuals.mjs and manual-reader.mjs at 0806a3f), reviewed in shared (review history, 2026-12-28 'The shell's manual reader'); shared #145 (e50fed6) changed manuals.mjs only so that an entry with a page may leave out its documentation link. tests/lesson-browser.cjs: the notice is shown whole at the end of each page."
+      "evidence": "The course uses shared's manual reader since #103 (site/shell/manuals.mjs and manual-reader.mjs at a5c4d26), reviewed in shared (review history, 2026-12-28 'The shell's manual reader'); shared #145 (e50fed6) changed manuals.mjs only so that an entry with a page may leave out its documentation link. tests/lesson-browser.cjs: the notice is shown whole at the end of each page."
     },
     "LC-25": {
       "verdict": "partly",
@@ -1276,7 +1276,7 @@
     },
     "LC-27": {
       "verdict": "meets",
-      "evidence": ".github/workflows/pages.yml, job licence: calls snowch-labs/course-and-lab-shared/.github/workflows/course-licence-check.yml at 0806a3f4668777bc4b1b03f15798f84dad270838, a commit on shared's main (the check job's \"shared commits are on shared's main\" step covers this pin), with artifact: site, the site that the check job built, and sources: sources.json. pages.yml runs on every pull_request (types opened, synchronize, reopened, ready_for_review; no branch or path filter) and every push to main (no path filter). The licence job has no if and no continue-on-error, and the job it needs (check) has no if. tested needs licence and its if requires needs.licence.result == 'success'; deploy needs tested and requires needs.tested.result == 'success', and no if in the workflows uses ${{ }} (tests/ci_test.py fails one, shared issue 156). tested verifies the same artifact (build.py verify) and uploads it for the deploy, so the check reads the bytes that are deployed; the weekly schedule deploys nothing, and a 'Run workflow' run deploys only through tested. served-files.json lists every served file with its SPDX licence and origin, the manual set through manuals/checksums.json, and each binary with its SHA-256, parts and release: sources (tests/source_test.py fails if they differ from sources.json). Every page links the reporting route. Run locally on 2026-12-30: check.py --site .work/web/network-lab --sources sources.json --conformance CONFORMANCE.json --shared-git .work/shared --workflows .github/workflows --base-path /network-lab/ gave '942 served files match the inventory', and callers.py on .github/workflows passed with no note. Shared's registry (platform/licence-check/courses.json) still lists the course as pending (issue 127) until a shared pull request marks it adopted after this merges."
+      "evidence": ".github/workflows/pages.yml, job licence: calls snowch-labs/course-and-lab-shared/.github/workflows/course-licence-check.yml at a5c4d26ee105d5709aac52c100dde83e6c2b6988, a commit on shared's main (the check job's \"shared commits are on shared's main\" step covers this pin), with artifact: site, the site that the check job built, and sources: sources.json. pages.yml runs on every pull_request (types opened, synchronize, reopened, ready_for_review; no branch or path filter) and every push to main (no path filter). The licence job has no if and no continue-on-error, and the job it needs (check) has no if. tested needs licence and its if requires needs.licence.result == 'success'; deploy needs tested and requires needs.tested.result == 'success', and no if in the workflows uses ${{ }} (tests/ci_test.py fails one; callers.py at a5c4d26 does too, since shared #157). tested verifies the same artifact (build.py verify) and uploads it for the deploy, so the check reads the bytes that are deployed; the weekly schedule deploys nothing, and a 'Run workflow' run deploys only through tested. served-files.json lists every served file with its SPDX licence and origin, the manual set through manuals/checksums.json, and each binary with its SHA-256, parts and release: sources (tests/source_test.py fails if they differ from sources.json). Every page links the reporting route. Run locally on 2026-12-30: check.py --site .work/web/network-lab --sources sources.json --conformance CONFORMANCE.json --shared-git .work/shared --workflows .github/workflows --base-path /network-lab/ gave '942 served files match the inventory', and callers.py on .github/workflows passed with no note. Shared's registry (platform/licence-check/courses.json) still lists the course as pending (issue 127) until a shared pull request marks it adopted after this merges."
     }
   }
 }
