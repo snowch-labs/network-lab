@@ -49,7 +49,7 @@ const RIGHT3 = "if (n) {\n    *n += 1;\n    return XDP_DROP;\n  }", REFUSED = /B
 const add = (port, more = "") => [`on server bpftool map update name closed key ${port} 0 0 0 value 0 0 0 0${more}`, /^$/];
 
 // The first files as the scenario has them, because done-N changes them. list.c and rules.sh come with begin-3 and begin-4, and edit keeps them.
-// Neither they nor their answers are on the server before.
+// Neither of them is on the server before, and no file there names a port.
 export const before = [[`lab-up ${S}`, `LAB-UP ${S}`], ["on server 'mkdir /run/first && cp /srv/*.c /run/first/'", /^$/]];
 export const sections = {
   "1 count": [

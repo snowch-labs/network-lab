@@ -551,7 +551,7 @@ node bench/first-network.mjs --steps ./count-and-drop-steps.mjs "2 drop"
   Accepted: the look at the end in one condition or in two, `bpf_ntohs(…) == 161`, *xdpgeneric*, and `ip -force`.
 - **Step 3** The verifier says *map_value_or_null* without the question for a place, and *scalar* with the question turned round. Refused: an empty map, one port of two, the file as it is, no count, no braces, the condition turned round, port 162 or 123 in the map, both ports in the program. Accepted: `if (n)`, `n > 0`, `n != NULL`, `!n` with `XDP_PASS`, and `__sync_fetch_and_add`.
 - **Step 4** Refused: the script as it is, `any`, `exist`, a mistyped word, the word on a line of its own without a sign before it, a list with one port. Accepted: *noexist* after the value or before it, and a script that looks first whether the entry is there.
-- **The build** of step 4 from nothing took 15 s beside three other guests, and gives the same results of the checks as going there step by step.
+- **The build** of step 4 from nothing took 18 s beside other guests, and gives the same results of the checks as going there step by step.
 - **The clock** answered 500 of 500 questions, five at a time, in four guests side by side.
 - **bpf-cc and clang** The reviewer ran 2900 random programs and about 450 short ones through both compilers, and compared what they do with the same packets. About 65 more went to the verifier of a newer kernel (6.18). The random ones showed no difference. The faults that the
   short ones showed were mended. What stays: C that bpf-cc refuses with a message, such as `switch`, a comma or `static`, and the place that is worked out twice (decision 13). Clang 14 also takes the three files of the page, as they are and completed.
