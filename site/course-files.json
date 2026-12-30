@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "id": "61253301cef5e86369c75e1c75011aa874e7a31a734658ee5f4b0c0b96809f3a",
+ "id": "3433a6b5020a5b64a72e049e4eeab136c2c3e46bcb3eb632a1df06953dc1b8a8",
  "runtime": null,
- "bytes": 59332552,
+ "bytes": 59346730,
  "files": [
   {
    "path": "LICENSE.txt",
@@ -21,13 +21,13 @@
   },
   {
    "path": "bird-evpn/NOTICE.txt",
-   "bytes": 2401,
-   "sha256": "fefd875be7017af861acdd143decda74cd24dfc5f21b19a0ebbd15472c61d413"
+   "bytes": 2792,
+   "sha256": "3396aaf96af9b7e4b4fd0703f8bdfba18047f87978ac06fad14c56f48bdde5f2"
   },
   {
    "path": "bird-evpn/SOURCE.txt",
-   "bytes": 1450,
-   "sha256": "b95f04203d7fc47b5f8bcd4c1d0c8fb535dab0b416230d8b123478864273d10c"
+   "bytes": 1751,
+   "sha256": "f556132c268887068420aaa0199408c647f255cf4356653729671f5b80bf9fd6"
   },
   {
    "path": "bird-evpn/bird-evpn.tar.gz",
@@ -61,13 +61,13 @@
   },
   {
    "path": "bpf-cc/NOTICE.txt",
-   "bytes": 591,
-   "sha256": "875eccb7bd537da739ab634d291e8202d9c6fd6b68d1a6e87a1d9c820ee333b8"
+   "bytes": 982,
+   "sha256": "16089af3c6d3e94302fa83b7dd4bbe4e1c2be2675ab2765f919f2c69d158a584"
   },
   {
    "path": "bpf-cc/SOURCE.txt",
-   "bytes": 1092,
-   "sha256": "cb9a69f529f7d03f510d24ace93478381e2eebb674965f250fdae324bd286ad8"
+   "bytes": 1393,
+   "sha256": "6fc6ace85dbf3a4a26a5f9c56a9f702eda278c04cfb4e9978408d2954d239a0a"
   },
   {
    "path": "bpf-cc/bpf-cc.tar.gz",
@@ -81,13 +81,13 @@
   },
   {
    "path": "bpf-tools/NOTICE.txt",
-   "bytes": 1343,
-   "sha256": "fb8f40fe3fe2ead7b54012b39f06f510c064e9a3dbda75c53fd28f364ba31764"
+   "bytes": 1942,
+   "sha256": "2ed535e2a7a35889dc87097cdfa00ff777bc4f4ec8060a27d9475c485db23ed3"
   },
   {
    "path": "bpf-tools/SOURCE.txt",
-   "bytes": 1775,
-   "sha256": "4291efd23a85e69045d4e4ea4a78e613750616579d2bd3654772b2c579bf0e7a"
+   "bytes": 2076,
+   "sha256": "6c4676acf3bfc9bb8a6244974b1c1fef19697f25fc91a18b54da53f752661cd7"
   },
   {
    "path": "bpf-tools/bpf-tools.tar.gz",
@@ -101,13 +101,13 @@
   },
   {
    "path": "c-tools/NOTICE.txt",
-   "bytes": 1602,
-   "sha256": "5f1e2161e098fea48f57bab6cb03a3c68b114c7169c5e202a5b8bce94fb191b0"
+   "bytes": 1993,
+   "sha256": "3776103c38d14def7d62deabc6043a1e372a7d3091df1da13da925ce30321d21"
   },
   {
    "path": "c-tools/SOURCE.txt",
-   "bytes": 2048,
-   "sha256": "10c87b579306fcb02434276abdc28f48cbc229437d75709d905930d57115b0b7"
+   "bytes": 2349,
+   "sha256": "1a8f851f11453c24555b95a6b03bb322157c143d3a6f3057ba10f6e8e0393bb6"
   },
   {
    "path": "c-tools/c-tools.tar.gz",
@@ -1871,18 +1871,18 @@
   },
   {
    "path": "lessons/machine/LICENSE-v86.txt",
-   "bytes": 1306,
-   "sha256": "3f61ba65e3215b09ef264ba8d777d73c19644309fbb705967634eb5147e500a0"
+   "bytes": 9164,
+   "sha256": "ba5e7ab00166da1e01594d5f0d58fab67526cd50e6b7f90381e955219c8662fe"
   },
   {
    "path": "lessons/machine/NOTICE.txt",
-   "bytes": 4672,
-   "sha256": "f5b585810eb5e6f40154c7f369491bf757493e0cd00a85b440bf3c0e1f5ea39f"
+   "bytes": 5767,
+   "sha256": "cd49803e5ca7e9475ffb856c3905bec95368415b679f5c76f8b4a43524397aaf"
   },
   {
    "path": "lessons/machine/SOURCE.txt",
-   "bytes": 38667,
-   "sha256": "3492067e53a17fdcbb85fd1b1195375488342822a8e969a0c5547d806538a5f4"
+   "bytes": 39532,
+   "sha256": "17793b569d052f1ad2d67f377b4dddb1c24f6eeacb43524e8c162b3df8db5664"
   },
   {
    "path": "lessons/machine/files.sha256",
@@ -4331,13 +4331,13 @@
   },
   {
    "path": "nft-modules/NOTICE.txt",
-   "bytes": 1034,
-   "sha256": "4283037d43be3b607e45f655add0876ca4c6a2ebe6a0fa7c1f2f0ba0a0500651"
+   "bytes": 1425,
+   "sha256": "c68bf7563b0a1dd9300493218c4707ff5d9d0672f5350bc4571ccce591b31186"
   },
   {
    "path": "nft-modules/SOURCE.txt",
-   "bytes": 1356,
-   "sha256": "cc470ea7f0c9b5aaaa73d76fd8c7f761793b8323b5ba8d07c0865e79fae945e0"
+   "bytes": 1657,
+   "sha256": "f4e967df58f23f39baa2ea55bcab601baf13fd752852208b837537c6018df3ef"
   },
   {
    "path": "nft-modules/nft-modules.tar.gz",
@@ -4691,13 +4691,13 @@
   },
   {
    "path": "ws-tools/NOTICE.txt",
-   "bytes": 677,
-   "sha256": "5f828ad49e015a281e5065c6828b17f1a15807a76e8524eb72854710edd21ea3"
+   "bytes": 1068,
+   "sha256": "23b210dfa999c2205e21e024636de5e8307feb62abf211ca30b838dad8c14e6e"
   },
   {
    "path": "ws-tools/SOURCE.txt",
-   "bytes": 1094,
-   "sha256": "b3ccbcb8463b3e15075efdfda4a04acb4b617d73c4accb7b4e61093be9a0df98"
+   "bytes": 1395,
+   "sha256": "df682b25d440160bfd7394908982407b07043a62be4572fad452972fd80d8b30"
   },
   {
    "path": "ws-tools/ws-tools.tar.gz",

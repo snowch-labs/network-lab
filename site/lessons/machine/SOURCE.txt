@@ -317,8 +317,8 @@ lab.bin.gz (SHA-256 ea177b884d2ba74af56887be99249ff7a70aacca6b9400b04a128bbfa652
 
 libv86.js (SHA-256 a3176cd61abc27475ea8dd047ef9996316599bb2a9506e3f7d76fae4bee3616b)
 
-  v86 0.5.530: v86 at commit 02983caf881d0f6b45552d112bf71487185ec33f, from which its npm package 0.5.530 was built (git describe: 0.5-530-g02983caf)
-    e253f4a54ce05f4d2ac08382c5474d2fa5cd68d28be504665d63a38c47c5679f     7331840  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/v86-02983ca.tar
+  v86 0.5.530: v86 at commit 02983caf881d0f6b45552d112bf71487185ec33f, from which its npm package 0.5.530 was built (git describe: 0.5-530-g02983caf), without the six prebuilt BIOS files bios/*.bin: bochs-bios.bin and bochs-vgabios.bin (the Bochs BIOS and VGABios, which the course does not serve) and SeaBIOS builds (the source of the two that the course serves is seabios rel-1.16.2). Every other file of the commit is in the tar
+    a42fd8a6e7f6d506a0b3433d8e934d4c93947682d9bef7298f2a65f040fa08e2     6758400  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/v86-02983ca.tar
 
 seabios.bin (SHA-256 73e3f359102e3a9982c35fce98eb7cd08f18303ac7f1ba6ebfbe6cdc1c244d98)
 
@@ -328,8 +328,8 @@ seabios.bin (SHA-256 73e3f359102e3a9982c35fce98eb7cd08f18303ac7f1ba6ebfbe6cdc1c2
 
 v86.wasm (SHA-256 ce4f791fba7b428ea4b1c695f0ea064d97a8c2eb4e15ecc41cfd07ac510f5a16)
 
-  v86 0.5.530: v86 at commit 02983caf881d0f6b45552d112bf71487185ec33f, from which its npm package 0.5.530 was built (git describe: 0.5-530-g02983caf)
-    e253f4a54ce05f4d2ac08382c5474d2fa5cd68d28be504665d63a38c47c5679f     7331840  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/v86-02983ca.tar
+  v86 0.5.530: v86 at commit 02983caf881d0f6b45552d112bf71487185ec33f, from which its npm package 0.5.530 was built (git describe: 0.5-530-g02983caf), without the six prebuilt BIOS files bios/*.bin: bochs-bios.bin and bochs-vgabios.bin (the Bochs BIOS and VGABios, which the course does not serve) and SeaBIOS builds (the source of the two that the course serves is seabios rel-1.16.2). Every other file of the commit is in the tar
+    a42fd8a6e7f6d506a0b3433d8e934d4c93947682d9bef7298f2a65f040fa08e2     6758400  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/v86-02983ca.tar
 
 vgabios.bin (SHA-256 a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b437607880)
 
@@ -337,4 +337,8 @@ vgabios.bin (SHA-256 a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b4376
     b673e28fa55e7250a92b286e59fde674599d2ab43090b0b3c689284f432961b2     2938880  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/seabios-rel-1.16.2.tar
     64d98fcd798ff99b4f0e51424d7cb1e6b9cd67a72f5655a1c568041fe136f240       20480  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/v86-b8a39b1-bios-build.tar
 
-To report a missing source or a licence problem, see the course's notice in this folder.
+To report a missing source or a licence problem:
+  - in private: GitHub's form "Report a vulnerability" on this repository's Security tab. Only you and the
+    course's maintainers can read the report, and it needs a GitHub account:
+    https://github.com/snowch-labs/network-lab/security/advisories/new
+  - in public: open an issue at https://github.com/snowch-labs/network-lab/issues/new

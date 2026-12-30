@@ -80,8 +80,10 @@ The site is made the way C Foundry's is:
   SHA-256 and its parts: each part's licence, its source and how that source was checked. The source files are on this
   repository's release `source-2026-12-30`, each pinned by size and SHA-256: Debian's source packages, unchanged and
   checked against Debian's signed archive, SeaBIOS and v86 at their commits, and the course's build scripts.
-  `python3 -B source_release.py check` fails when a served binary is not listed, or a part under a GPL-family licence
-  has no source; with `--release`, as CI runs it, also when a file is not on the release or has another SHA-256.
+  `python3 -B source_release.py check` fails when a served binary (in `site/` or the manual set) is not listed, a part
+  under a copyleft licence (the GPL family, MPL, EPL, CDDL and the like) has no source, or a notice beside the binaries
+  lacks the reporting routes (private: "Report a vulnerability" on the Security tab; public: an issue). With
+  `--release`, as CI's job `source` runs it, it also fails when a file is not on the release or has another SHA-256.
   `tests/source_test.py` shows each failure. `source_release.py notices` writes the `SOURCE.txt` beside the binaries,
   and `fetch` gets and checks the source files again. A new machine or bundle needs a new release of its source
   (a new tag; never replace the files of a published one), then `fetch`, `notices` and `build.py seal`.

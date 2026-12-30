@@ -20,4 +20,8 @@ c-tools.tar.gz (SHA-256 7bbce38a17895a00363ff97076b73f0db67d1f5b01918483ae795cfe
   debian:tcc 0.9.27+git20200814.62c30a4a-1: Debian's source package tcc 0.9.27+git20200814.62c30a4a-1, unchanged: its files in the folder tcc_0.9.27_git20200814.62c30a4a-1/ of the tar
     7596a4f3a6f3cb1c3374a88da998d3c80d59a3078511c371981b825f4bd8ed55      737280  https://github.com/snowch-labs/network-lab/releases/download/source-2026-12-30/debian-source_tcc_0.9.27_git20200814.62c30a4a-1.tar
 
-To report a missing source or a licence problem, see the course's notice in this folder.
+To report a missing source or a licence problem:
+  - in private: GitHub's form "Report a vulnerability" on this repository's Security tab. Only you and the
+    course's maintainers can read the report, and it needs a GitHub account:
+    https://github.com/snowch-labs/network-lab/security/advisories/new
+  - in public: open an issue at https://github.com/snowch-labs/network-lab/issues/new

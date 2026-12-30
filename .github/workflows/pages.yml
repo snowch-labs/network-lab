@@ -44,16 +44,13 @@ jobs:
       # "does-not-meet" has an issue. The rules and the validator are those of the pinned commit.
       - name: Check the answers to the shared rules
         run: python3 -B .work/shared/conformance/validate.py CONFORMANCE.json --rules .work/shared/conformance/rules.json
-      # Every binary that the site serves is in sources.json, with its SHA-256, and every part under a GPL-family
-      # licence has its source: files on this repository's release, each pinned by size and SHA-256, which the
-      # API's listing of the release must match. tests/source_test.py shows that a missing entry, a missing file and
-      # a wrong hash each fail. The weekly workflow source.yml downloads every file without signing in.
-      - name: Check that every served binary has its source
-        env:
-          GH_TOKEN: ${{ github.token }}
+      # Every binary that the site serves is in sources.json, with its SHA-256, and every part under a copyleft
+      # licence has its source, pinned by size and SHA-256. tests/source_test.py shows that a missing entry, a
+      # missing file and a wrong hash each fail. The job "source" below checks the release itself.
+      - name: Check that every served binary has its source in sources.json
         run: |
           python3 -B tests/source_test.py
-          python3 -B source_release.py check --release
+          python3 -B source_release.py check
       # The manual pages the course ships, with shared's platform/manuals/check.py at the pinned
       # commit: each ends with its notice, and its licence text, its unmodified source and its line
       # in NOTICE.md and LICENCES.md are there, and every file is the one checksums.json lists.
@@ -137,6 +134,21 @@ jobs:
         run: |
           python3 -B build.py preflight
           python3 -B manual_set.py verify
+  # The source files of sources.json are on this repository's release, with the sizes and SHA-256 that the API's
+  # listing gives. It is a job of its own, so that the other checks still give their result while the release is
+  # missing; "tested", and so the deploy, wait for it. The weekly workflow source.yml downloads every file
+  # without signing in.
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check that every source file is on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B source_release.py check --release
   # The chapters, projects and practice pages that browser_tests.py chose, in a real browser, at phone and desktop widths, light and dark: guess, run, terminal
   # tabs, Stop, Check with its hints, the fix, the done mark. A job runs a few
   # tests/NAME-browser.cjs one after the other. The jobs run side by side on the same built site. A new test needs no change here.
@@ -183,9 +195,9 @@ jobs:
   # One result for all of them, and the tested bytes for the deploy.
   # A run whose site was tested before, or that changes nothing a browser test sees, has no browser job.
   tested:
-    needs: [check, browser, manuals]
+    needs: [check, browser, manuals, source]
     if: >-
-      !cancelled() && needs.check.result == 'success' && needs.manuals.result == 'success' &&
+      !cancelled() && needs.check.result == 'success' && needs.manuals.result == 'success' && needs.source.result == 'success' &&
       (needs.browser.result == 'success' || needs.browser.result == 'skipped' && needs.check.outputs.jobs == '[]')
     runs-on: ubuntu-24.04
     timeout-minutes: 10

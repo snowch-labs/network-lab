@@ -31,6 +31,12 @@ done
   dpkg-query -W -f='  ${Package} ${Version} ${source:Package} ${source:Version}\n' gcc-12 libc6-dev libssl-dev
   echo
   echo "They use the C library and OpenSSL of the machine: see lessons/machine/NOTICE.txt."
+  echo
+  echo 'To report a missing source or a licence problem:'
+  echo '  - in private: GitHub'"'"'s form "Report a vulnerability" on this repository'"'"'s Security tab. Only you and the'
+  echo '    course'"'"'s maintainers can read the report, and it needs a GitHub account:'
+  echo '    https://github.com/snowch-labs/network-lab/security/advisories/new'
+  echo '  - in public: open an issue at https://github.com/snowch-labs/network-lab/issues/new'
 } > /site/NOTICE.txt
 cp /src/ws/LICENCE.txt /site/LICENCES.txt
 ls -la /site $R/bin

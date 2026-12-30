@@ -49,6 +49,12 @@ grep -q . /tmp/packages && [ "$(wc -l < /tmp/list)" -gt 100 ]
   echo
   echo "The source of each package above, unchanged, is also on this course's release source-2026-12-30, each file with its size"
   echo "and SHA-256 in SOURCE.txt in this folder: https://github.com/snowch-labs/network-lab/releases/tag/source-2026-12-30"
+  echo
+  echo 'To report a missing source or a licence problem:'
+  echo '  - in private: GitHub'"'"'s form "Report a vulnerability" on this repository'"'"'s Security tab. Only you and the'
+  echo '    course'"'"'s maintainers can read the report, and it needs a GitHub account:'
+  echo '    https://github.com/snowch-labs/network-lab/security/advisories/new'
+  echo '  - in public: open an issue at https://github.com/snowch-labs/network-lab/issues/new'
 } > /site/NOTICE.txt
 {
   echo "The copyright files of the Debian packages in c-tools.tar.gz, and the licence texts that they name."

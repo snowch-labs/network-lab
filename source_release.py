@@ -8,14 +8,19 @@
     python3 -B source_release.py publish D           # the owner: put the files of D on the release, then check it
 
 A binary is a served file that is not UTF-8 text, or has a suffix of a binary or an archive, or is
-compiled (COMPILED). sources.json lists each one with its SHA-256 and its parts: a part's licence,
-its source and how that source was verified. A part under a licence of the GPL family (GPL, LGPL,
-AGPL), or whose licence the copyright file does not name, needs its source. The source files are
+compiled (COMPILED); the site's files (site/) and the manual set (manuals/, as build.py serves it) are
+both scanned. sources.json lists each one with its SHA-256 and its parts: a part's licence, its source
+and how that source was verified. A part under a copyleft licence (COPYLEFT: the GPL family, MPL, EPL,
+CDDL, EUPL and others that ask for source), or whose licence the copyright file does not name, needs
+its source. The source files are
 assets of one GitHub release of this repository, each pinned by size and SHA-256 in sources.json.
 The check fails on:
   - a served binary that sources.json does not list, or whose SHA-256 differs;
   - a Debian package in the guest's package list or in a bundle's notice that has no part;
-  - a part of the GPL family with no source, or a source with a file that sources.json does not pin;
+  - a copyleft part with no source, or a source with a file that sources.json does not pin;
+  - a file that no_source_needed exempts but that is not what the exemption says: a network archive
+    (TEXT_ARCHIVES) with a member that is not text, or a source file whose SHA-256 sources.json does not pin;
+  - a NOTICE.txt beside the binaries without the reporting routes (REPORT);
   - with --release, a pinned file that is not on the release, or has another size or SHA-256;
   - a SOURCE.txt beside the binaries that is not the one that `notices` writes.
 
@@ -38,6 +43,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / 'site'
+MANUALS = ROOT / 'manuals'
 INVENTORY = ROOT / 'sources.json'
 REPO = 'snowch-labs/network-lab'
 GUEST = ROOT / 'spike/v86/guest/packages.txt'
@@ -46,7 +52,21 @@ BUNDLE_NOTICES = {'c-tools/c-tools.tar.gz': 'c-tools/NOTICE.txt', 'bpf-tools/bpf
                   'nft-modules/nft-modules.tar.gz': 'nft-modules/NOTICE.txt'}
 BINARY_SUFFIXES = ('.gz', '.xz', '.bz2', '.zst', '.tar', '.zip', '.bin', '.img', '.wasm', '.o', '.ko', '.so', '.a')
 COMPILED = ('lessons/machine/libv86.js',)
-COPYLEFT = re.compile(r'\b(A|L)?GPL|\bGNU\b')
+# Licences that ask for the source of the binaries they cover: the GPL family, and the file-based ones
+# (MPL, EPL and its predecessor CPL, CDDL, EUPL, OSL). A licence that offers one of them as a choice counts too,
+# which errs on the side of shipping source. Matched in SPDX ids, DEP-5 short names and plain names.
+COPYLEFT = re.compile(r'\b(A|L)?GPL|\bGNU\b|\bMPL\b|Mozilla|\bEPL\b|Eclipse|\bCPL\b|\bCDDL\b|\bEUPL\b|\bOSL\b', re.I)
+# The networks' archives are exempt only while every member is a text file (no compiled program in them).
+TEXT_ARCHIVES = ('networks/*.tar.gz',)
+# How to report a missing source or a licence problem: written into each SOURCE.txt and the release notes,
+# and each NOTICE.txt beside a served binary must have it too (the bundles' build scripts write it).
+REPORT = '''To report a missing source or a licence problem:
+  - in private: GitHub's form "Report a vulnerability" on this repository's Security tab. Only you and the
+    course's maintainers can read the report, and it needs a GitHub account:
+    https://github.com/snowch-labs/network-lab/security/advisories/new
+  - in public: open an issue at https://github.com/snowch-labs/network-lab/issues/new
+'''
+NOTICE = 'NOTICE.txt'
 # A copyright file that is not machine-readable: its part needs its source, as a copyleft one does.
 UNREAD = 'not machine-readable: see the copyright file'
 LISTING = 'SOURCE.txt'
@@ -64,12 +84,20 @@ def sha256(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def served_binaries(site=SITE):
+def served_files(site=SITE, manuals=MANUALS):
+    """{name on the site: file} of every file the site serves: site/, and the manual set as build.py copies it."""
+    from build import MANUAL_SET
+    found = {path.relative_to(site).as_posix(): path for path in sorted(site.rglob('*')) if path.is_file()}
+    for part in MANUAL_SET:
+        source = manuals / part
+        for path in [source] if source.is_file() else sorted(p for p in source.rglob('*') if p.is_file()):
+            found['manuals/' + path.relative_to(manuals).as_posix()] = path
+    return found
+
+
+def served_binaries(site=SITE, manuals=MANUALS):
     found = []
-    for path in sorted(site.rglob('*')):
-        if not path.is_file():
-            continue
-        name = path.relative_to(site).as_posix()
+    for name, path in sorted(served_files(site, manuals).items()):
         binary = name.endswith(BINARY_SUFFIXES) or name in COMPILED
         if not binary:
             try:
@@ -95,18 +123,55 @@ def copyleft(licence):
     return bool(COPYLEFT.search(licence)) or licence == UNREAD
 
 
-def check(inventory, site=SITE, release=None):
+def text_archive_problems(path):
+    """The members of a .tar.gz that are not plain text files (or folders)."""
+    import tarfile
+    bad = []
+    with tarfile.open(path, 'r:gz') as archive:
+        for member in archive:
+            if member.isdir():
+                continue
+            if not member.isfile():
+                bad.append(f'{member.name} (not a file)')
+                continue
+            data = archive.extractfile(member).read()
+            try:
+                data.decode('utf-8')
+            except UnicodeDecodeError:
+                bad.append(member.name)
+                continue
+            if member.name.endswith(BINARY_SUFFIXES) or b'\0' in data:
+                bad.append(member.name)
+    return bad
+
+
+def check(inventory, site=SITE, release=None, manuals=MANUALS):
     errors, err = fail_list()
     assets, sources, served = inventory['assets'], inventory['sources'], inventory['served']
     others = inventory.get('no_source_needed', {})
-    for name in served_binaries(site):
+    files = served_files(site, manuals)
+    source_files = {}
+    for source in sources.values():
+        for file_name, digest in source.get('files', {}).items():
+            source_files.setdefault(file_name, set()).add(digest)
+    for name in served_binaries(site, manuals):
         globs = [g for g in others if fnmatch.fnmatchcase(name, g)]
         if name in served and globs:
             err(f'{name}: listed both in served and in no_source_needed ({globs[0]})')
         elif name not in served and not globs:
             err(f'{name}: a served binary that sources.json does not list')
+        elif globs and any(fnmatch.fnmatchcase(name, g) for g in TEXT_ARCHIVES):
+            for member in text_archive_problems(files[name]):
+                err(f'{name}: exempt as a text-only archive, but {member} is not a text file')
+        elif globs and globs[0] not in TEXT_ARCHIVES:
+            # Any other exemption is a source file itself: one of a pinned source's files, byte for byte.
+            if sha256(files[name]) not in source_files.get(name.rsplit('/', 1)[-1], ()):
+                err(f'{name}: exempt as a source file, but no source in sources.json pins its SHA-256')
+    for glob in others:
+        if glob not in TEXT_ARCHIVES and any(c in glob for c in '*?['):
+            err(f'no_source_needed: {glob} is a pattern; name each source file')
     for name, entry in sorted(served.items()):
-        path = site / name
+        path = files.get(name, site / name)
         if not path.is_file():
             err(f'{name}: listed in sources.json, but the site does not serve it')
             continue
@@ -159,6 +224,10 @@ def check(inventory, site=SITE, release=None):
         path = site / folder / LISTING
         if not path.is_file() or path.read_text() != text:
             err(f'{folder}/{LISTING} is not the one that sources.json gives: run python3 -B source_release.py notices')
+    for folder in sorted({name.rsplit('/', 1)[0] for name in served}):
+        path = site / folder / NOTICE
+        if not path.is_file() or REPORT not in path.read_text():
+            err(f'{folder}/{NOTICE} does not give the reporting routes (source_release.py REPORT)')
     return errors
 
 
@@ -191,7 +260,7 @@ def listings(inventory):
                 for asset in source['assets']:
                     pin = inventory['assets'].get(asset, {'sha256': 'not pinned', 'size': 0})
                     lines.append(f'    {pin["sha256"]}  {pin["size"]:>10}  {download_url(inventory, asset)}')
-        lines += ['', 'To report a missing source or a licence problem, see the course\'s notice in this folder.', '']
+        lines += ['', *REPORT.splitlines(), '']
         out[folder] = '\n'.join(lines)
     return out
 
@@ -402,6 +471,17 @@ def fetch(out, keyring):
         return record
 
     guest_licences = copyright_sections(SITE / 'lessons/machine/LICENCES-guest.txt')
+    # Debian's copyright file belongs to the source package, so a bundle's package whose LICENCES.txt has no section
+    # of its own takes the section of another binary of the same source, from any LICENCES file the site serves.
+    rows = debian_rows(GUEST.read_text())
+    texts = [(guest_licences, rows)]
+    for binary, notice in BUNDLE_NOTICES.items():
+        texts.append((copyright_sections(SITE / binary.rsplit('/', 1)[0] / 'LICENCES.txt'), debian_rows((SITE / notice).read_text())))
+    by_source = {}
+    for sections, listed in texts:
+        for package, _version, source, _source_version in listed:
+            if package in sections:
+                by_source.setdefault(source, sections[package])
     course = plan['course']
     parts = []
     for package, version, source, source_version in debian_rows(GUEST.read_text()):
@@ -423,11 +503,11 @@ def fetch(out, keyring):
         for package, version, source, source_version in debian_rows((SITE / notice).read_text()):
             if package.startswith('clang-'):
                 parts.append({'name': f'{package} {version}', 'licence': 'Apache-2.0 WITH LLVM-exception',
-                              'build_tool': True, 'note': 'the compiler of the BPF programs; no file of it is in the bundle',
+                              'build_tool': True, 'note': 'the compiler of the BPF programs; no file of it is in the bundle, '
+                              'and its licence does not ask for its source, so the release does not have it',
                               'source': [], 'verified': 'build-bpf-tools.sh: clang only compiles srv/*.c'})
                 continue
-            licence = copyright_licences(sections.get(package, '')) if package in sections else \
-                copyright_licences(sections.get(next((k for k in sections if k.startswith('linux-image-')), ''), ''))
+            licence = copyright_licences(sections[package] if package in sections else by_source.get(source, ''))
             extra = [('linux-signed-i386', '6.1.195+1')] if package.startswith('linux-image-') else ()
             parts.append(part(package, version, source, source_version, licence, extra))
         if binary.startswith('bpf-tools/'):
@@ -457,7 +537,9 @@ def fetch(out, keyring):
     print(f"{len(assets)} files, {sum(a['size'] for a in assets.values())} bytes, {len(sources)} sources, {len(inventory['served'])} binaries")
 
 
-RELEASE_NOTES = '''The source of the GPL and LGPL programs that https://snowch-labs.github.io/network-lab/ serves, and of the rest of them.
+RELEASE_NOTES = '''The source of the programs that https://snowch-labs.github.io/network-lab/ serves: every Debian package in them,
+SeaBIOS, v86 and the course's own build scripts. That covers every part whose licence asks for its source (GPL, LGPL,
+MPL and the like). The few parts that sources.json lists with no file here are under licences that do not ask for it.
 
 Each file is pinned by its SHA-256 and size in sources.json in this repository, which says, for each binary the site
 serves, each part's licence, which of these files is its source, and how that source was verified. A SOURCE.txt beside
@@ -465,9 +547,9 @@ the binaries on the site lists the same files. Each debian-source_*.tar holds on
 folder: unpack it and run dpkg-source -x on its .dsc, which checks its files.
 
 The files of this release are never replaced or deleted (shared's licence compliance policy).
-To report a missing source or a licence problem, see the notice beside the binary on the site.
 This is engineering towards the shared licensing policy, not a legal opinion.
-'''
+
+''' + REPORT
 
 
 def publish(inventory, folder):
