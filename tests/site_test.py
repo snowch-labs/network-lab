@@ -119,6 +119,14 @@ if {name: hashlib.sha256(data).hexdigest() for name, data in made.items()} != pi
     fail.append("site/bpf-cc/ was not built from spike/v86/guest/bpf-cc/: run build-bpf-cc.sh")
 if not (SITE / "bpf-cc/NOTICE.txt").exists() or (SITE / "bpf-cc/LICENSE.txt").read_bytes() != (SITE / "LICENSE.txt").read_bytes():
     fail.append("site/bpf-cc/ needs its NOTICE.txt, and a copy of the site's LICENSE.txt")
+# lab-ws and lab-live are compiled beforehand too: the list has the digests of their sources and of the programs in the archive.
+sources = ROOT / "spike/v86/guest/ws"
+pinned = {name: digest for digest, name in (row.split() for row in (sources / "programs.sha256").read_text().splitlines() if not row.startswith("#"))}
+with tarfile.open(SITE / "ws-tools/ws-tools.tar.gz") as archive:
+    packed = {member.name.removeprefix("bin/"): hashlib.sha256(archive.extractfile(member).read()).hexdigest() for member in archive}
+written = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sources.glob("*.[ch]")}
+if {**written, **packed} != pinned or not packed:
+    fail.append("site/ws-tools/ was not built from spike/v86/guest/ws/: run build-ws-tools.sh")
 # The two modules of nftables fit the kernel of the machine only: their notice names the same package as packages.txt.
 kernel = re.search(r"^linux-image-.*$", (ROOT / "spike/v86/guest/packages.txt").read_text(), re.M)[0]
 if f"  {kernel}\n" not in (SITE / "nft-modules/NOTICE.txt").read_text():

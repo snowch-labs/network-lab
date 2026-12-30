@@ -6,14 +6,14 @@
 // example's terminal, then on the network to fix some of these and a Check that still fails, a wrong answer
 // with its own hint, the fix, a Check that passes, and a reload that keeps it all. The task also has its
 // word. Then the manual pages that the chapter names, and the home and chapter pages. Screenshots
-// go to $SHOTS (default .work/shots). Needs what lesson-browser.cjs needs.
+// go to $SHOTS (default .work/shots). SLOW=3 slows the browser's processor to a third. Needs what lesson-browser.cjs needs.
 const {chromium} = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 const {serve} = require('./serve.cjs');
 
 const [root = '.work/web', ...wanted] = process.argv.slice(2);
-const SHOTS = process.env.SHOTS || '.work/shots', PORT = 8176, BASE = `http://127.0.0.1:${PORT}/network-lab/`, MINUTE = 60_000;
+const SHOTS = process.env.SHOTS || '.work/shots', PORT = +(process.env.PORT || 8176), SLOW = +(process.env.SLOW || 1), BASE = `http://127.0.0.1:${PORT}/network-lab/`, MINUTE = 60_000;
 // Steps in a terminal: [host, command, what its output must show].
 // The old workers of nginx can answer for a moment after a reload, so reload waits a second.
 const NONE = /# [^\n]*\n$/, esc = text => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
@@ -61,6 +61,16 @@ const LESSONS = {
     look: [has('visitor', 'curl -v http://203.0.113.7:8080', '< Location: http://10.7.1.80/tickets/'), has('web', `cat ${CONF}/museum.conf`, 'return 301 http://10.7.1.80/tickets/;')],
     untouched: /In which network is this address/, wrong: [sed('web', '10.7.1.80', '203.0.113.7', `${CONF}/museum.conf`), reload('web')], wrongHint: /The address is right now, and the port is not/,
     fix: [sed('web', '203.0.113.7', '203.0.113.7:8080', `${CONF}/museum.conf`), reload('web'), last('visitor', 'curl -L http://203.0.113.7:8080', 'Tickets for the museum: 6 euros.')]},
+  '16-8': {id: 'http-tls-8', wrongGuess: 'A', right: 'B', run: /> Upgrade: websocket\n[^]*< HTTP\/1\.1 101 Switching Protocols\n[^]*\n +\d+ s  Kick-off\. 0:0\n +\d+ s  Goal! 1:0\n +\d+ s  Goal! 1:1\n\* 3 messages: lab-ws says goodbye\n$/, again: true,
+    tryIt: [last('pc', 'curl http://www.match.test', 'Aberdeen against Dundee. The score is at /live.'), has('pc', 'curl -v http://www.match.test/live', '< HTTP/1.1 426 Upgrade Required'), ['pc', 'lab-ws -v -s Hello -c 4 ws://www.match.test/live', /\n +\d+ s  A visitor says: Hello\n\* 4 messages/], last('web', 'cat /srv/site/live.txt', 'A visitor says: Hello')],
+    look: [last('visitor', 'curl http://www.ferry.test', 'Ferries to the islands. The next ones are at /live.'), has('visitor', 'lab-ws -v ws://www.ferry.test/live', 'lab-ws: no WebSocket. The answer is not 101, but 426 Upgrade Required'), ['web', 'cat /srv/site/request.txt', /\nGET \/live HTTP\/1\.0\nHost: www\.ferry\.test\nConnection: close\n(?![^]*Upgrade:)/], has('proxy', `cat ${CONF}/proxy.conf`, '#proxy_set_header Upgrade $http_upgrade;')],
+    untouched: /Is this line in the request that arrived on web/, wrong: [sed('proxy', '#proxy_set', 'proxy_set', `${CONF}/proxy.conf`), reload('proxy')], wrongHint: /still asks web in version 1\.0 of HTTP/,
+    fix: [sed('proxy', '#proxy_http', 'proxy_http', `${CONF}/proxy.conf`), reload('proxy'), ['visitor', 'lab-ws -c 2 ws://www.ferry.test/live', /\n +\d+ s  09:10 to Skye, on time\n +\d+ s  09:25 to Mull, 5 minutes late\n$/]]},
+  '16-9': {id: 'http-tls-9', wrongGuess: 'A', right: 'B', run: /^pc# [^\n]*\n +\d+ s  Half-time\. 1:1\nlab-ws: the connection was cut after \d+ s, without a goodbye\n$/, again: true,
+    tryIt: [last('pc', 'curl http://www.match.test', 'Aberdeen against Dundee. The score is at /live.'), last('pc', 'curl https://www.match.test', 'Aberdeen against Dundee. The score is at /live.'), last('pc', 'lab-ws -v ws://www.match.test/live', 'lab-ws: the proxy opens no tunnel to port 80: 403 Access violation'), ['pc', 'lab-ws -v -p 4 -c 2 wss://www.match.test/live', /< pong, after \d+ s\n[^]*The second half begins\./]],
+    look: [['pc', 'lab-ws wss://www.auction.test/live', /\n +\d+ s  The old clock\. Who bids 40\?\nlab-ws: the connection was cut after \d+ s, without a goodbye\n$/], has('gate', 'cat /etc/tinyproxy/tinyproxy.conf', 'Timeout 10'), has('proxy', `cat ${CONF}/proxy.conf`, 'proxy_read_timeout 10s;'), last('web', 'cat /etc/live/live.conf', 'ping=0')],
+    untouched: /What is the limit of each\? And which of the two can you change/, wrong: [sed('proxy', '10s', '1h', `${CONF}/proxy.conf`), reload('proxy')], wrongHint: /there is a second proxy on the way, gate/,
+    fix: [sed('web', 'ping=0', 'ping=3', '/etc/live/live.conf'), ['pc', 'lab-ws -c 2 wss://www.auction.test/live', /\n +\d+ s  The old clock\. Who bids 40\?\n +\d+ s  40 from the lady in red\.\n$/]]},
   '16-task': {id: 'http-tls-task', task: true, look: [['pc', 'curl https://www.club.test', REFUSED('www.club.test', 443)], has('web', 'nginx', 'cannot load certificate "/etc/nginx/tls/www.crt"')], untouched: /A CA begins with its key/,
     wrong: [quiet('pc', 'openssl ecparam -name prime256v1 -genkey -noout -out /ca/ca.key'), quiet('pc', 'openssl req -x509 -key /ca/ca.key -subj /CN=Club-CA -days 365 -out /ca/ca.crt'), request('web', 'www', ['www.club.test'], '/stick/www.csr')], wrongHint: /The request is on the stick/,
     fix: [signs('pc', '/stick/www.csr', '/stick/www.crt'), quiet('web', 'cp /stick/www.crt /etc/nginx/tls/www.crt'), quiet('web', 'nginx'), has('pc', 'curl https://www.club.test', 'unable to get local issuer certificate'), quiet('pc', 'cat /ca/ca.crt >> /etc/ssl/certs/ca-certificates.crt'), last('pc', 'curl https://www.club.test', 'Welcome to the chess club.')],
@@ -71,6 +81,7 @@ const runs = wanted.filter(name => /^\d+-(light|dark)$/.test(name));
 
 async function lesson(context, name, label, log) {
   const L = LESSONS[name], page = await context.newPage(), errors = [];
+  if (SLOW > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: SLOW});
   const check = (condition, message) => { if (!condition) throw new Error(`${name}: ${message}`); log.push(`  ok ${name} ${message}`); };
   page.on('pageerror', error => errors.push(String(error)));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -209,6 +220,25 @@ async function manual(browser, log) {
   await context.close();
 }
 
+// A learner who finished the chapter before it had 16.8 and 16.9 keeps every mark, and the course goes on with 16.8.
+async function finishedBefore(browser, log) {
+  const context = await browser.newContext(), page = await context.newPage();
+  await page.goto(BASE);
+  await page.evaluate(() => {
+    for (const chapter of JSON.parse(document.querySelector('[data-course]').textContent)) {
+      for (const {id} of chapter.lessons) if (!['http-tls-8', 'http-tls-9'].includes(id)) localStorage.setItem(`network-lab:lesson:${id}`, JSON.stringify({done: true}));
+    }
+  });
+  await page.reload();
+  const next = await page.locator('[data-next-title]').textContent(), state = await page.locator('[data-chapter="http-tls"] [data-state]').textContent();
+  if (next !== 'Lesson 16.8 A connection that stays open' || state !== '8 of 10 done') throw new Error(`for a learner who had finished, the home page says "${state}", and goes on with "${next}"`);
+  await page.goto(BASE + 'chapters/http-tls/');
+  const open = await page.locator('.lessons li:not(.is-done) .n').allTextContents();
+  if (open.join(' ') !== '16.8 16.9') throw new Error(`for a learner who had finished, the chapter page has these to do: ${open.join(' ')}`);
+  log.push('  ok a learner who had finished keeps every mark, and has 16.8 and 16.9 to do');
+  await context.close();
+}
+
 // After the chapters before it the course goes on with 16.1.
 async function onward(browser, log) {
   const context = await browser.newContext(), page = await context.newPage();
@@ -232,7 +262,7 @@ async function onward(browser, log) {
   for (const label of runs.length ? runs : ['390-light', '1200-dark']) {
     const [width, theme] = label.split('-'), log = [label];
     const context = await browser.newContext({viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme});
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(browser, log), () => onward(browser, log)])];
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(browser, log), () => onward(browser, log), () => finishedBefore(browser, log)])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });
@@ -245,7 +275,7 @@ async function onward(browser, log) {
       await page.goto(BASE + 'chapters/http-tls/');
       const done = await page.locator('.lessons li.is-done').count();
       await page.screenshot({path: path.join(SHOTS, `${label}-chapter16.png`), fullPage: true});
-      if (done !== 8) { failed++; log.push(`  FAILED the chapter page shows ${done} of 8 done`); } else log.push('  ok the chapter page shows all eight done');
+      if (done !== 10) { failed++; log.push(`  FAILED the chapter page shows ${done} of 10 done`); } else log.push('  ok the chapter page shows all ten done');
     }
     await context.close();
     console.log(log.join('\n'));

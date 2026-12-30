@@ -439,14 +439,15 @@ Tried in the guest: with `netem loss`, CUBIC and BBR differ clearly in some runs
 ### 16. HTTP and TLS
 
 New commands: `curl`, `curl -v` and `curl -H LINE` (16.1), `tcpdump -A`, the filter word `greater`, `nginx -s reload`, and in hints `nginx -t` and `nginx` (16.2), `curl -k`, `openssl s_client -connect NAME:443`, `openssl x509 -noout -subject -issuer -in FILE` and `ls` (16.3), `openssl req -new`, `openssl x509 -req`, `openssl x509 -dates` and `date`
-(16.4), a line with `noproxy` in `/root/.curlrc`, and `echo LINE >> FILE` (16.6), `curl -L` (16.7), `openssl ecparam -genkey`, `openssl req -x509` and `cp` (task). New words: HTTP, request, response, header line, status (16.1), layer, OSI model, layer 2 and layer 3 switch (16.2), certificate, TLS, HTTPS, key, certificate authority, chain,
-self-signed (16.3), proxy, reverse proxy, layer 7 load balancer (16.5), forward proxy (16.6), redirect (16.7). The option `-checkend` is the answer of the task's manual question. **Online**, from [chapters/http-tls.md](chapters/http-tls.md).
+(16.4), a line with `noproxy` in `/root/.curlrc`, and `echo LINE >> FILE` (16.6), `curl -L` (16.7), `lab-ws` (16.8, 16.9), `openssl ecparam -genkey`, `openssl req -x509` and `cp` (task). New words: HTTP, request, response, header line, status (16.1), layer, OSI model, layer 2 and layer 3 switch (16.2), certificate, TLS, HTTPS, key, certificate authority, chain,
+self-signed (16.3), proxy, reverse proxy, layer 7 load balancer (16.5), forward proxy (16.6), redirect (16.7), WebSocket, protocol (16.8), tunnel (16.9). The option `-checkend` is the answer of the task's manual question. **Online**, from [chapters/http-tls.md](chapters/http-tls.md).
 
-Relies on: the envelope and tcpdump (2.2), `ip neigh` (2.3), the default gateway (5.2), `cat`, `sed -i` and `pkill` (8.2), a name server and `echo LINE > FILE` (8.3), address translation (9.1), a port forward (9.3), ports and `ss -ltn` (12.1, 12.2), filter words (12.4), and a TCP connection (13.1). Nothing of chapters 14 and 15.
+Relies on: the envelope and tcpdump (2.2), `ip neigh` (2.3), the default gateway (5.2), `cat`, `sed -i` and `pkill` (8.2), a name server and `echo LINE > FILE` (8.3), address translation (9.1), a port forward (9.3), ports and `ss -ltn` (12.1, 12.2), filter words (12.4), a TCP connection (13.1), and keepalive (13.5). Nothing of chapters 14 and 15.
 
 Tried in the guest: nginx is the web server, the server for HTTPS, the redirect and the reverse proxy; tinyproxy is the forward proxy, because nginx takes no `CONNECT`. Each takes about 1 MB. nginx tries the next server by itself, so the labs set `proxy_next_upstream off` and `max_fails=0`. An RSA key takes 24 seconds, so every key is an elliptic-curve
 one (0.3 to 0.6 seconds). `lab-cert` in the guest makes the keys and certificates when a network is built, so no key stands in the repository. The guest's clock goes on from the time when the machine was saved, so these certificates are good on any day, and one that ended on 1 April 2025 has always expired. curl reads `/root/.curlrc`
 at each command. The table of 16.7, "Where you meet this again", is in the chapter's document, with what was checked for each service.
+nginx cannot be a WebSocket server, and curl 7.88 can only make the first request. So 16.8 and 16.9 bring a small client and server of the course's own, `lab-ws` and `lab-live` (12 KB, `site/ws-tools/`, built from `spike/v86/guest/ws/` by `build-ws-tools.sh`), which only their pages load.
 
 | Lesson | The idea | Fix step |
 |---|---|---|
@@ -457,6 +458,8 @@ at each command. The table of 16.7, "Where you meet this again", is in the chapt
 | 16.5 A proxy in front of the server | A reverse proxy makes a connection of its own to the server. So the server sees the proxy's address, and the proxy can share the work between servers | Every second request fails with 502: find the server behind the proxy that does not listen |
 | 16.6 A proxy on the client's side | A forward proxy makes the requests for a client that has no way out. Only programs that know about it can use it, so ping still fails | The client sends requests for its own network's server to the proxy too: name the exception |
 | 16.7 The visitor is sent on | A port forward changes the address on the packets, and not the one inside the message | A redirect names an address that works only inside: give out the router's outside address and the forwarded port |
+| 16.8 A connection that stays open | A WebSocket begins as one web request, and after status 101 both sides can speak at any time | Behind a reverse proxy the page loads, and the live messages never start: turn on the lines that pass on the request to switch |
+| 16.9 The live page goes quiet | A proxy on the way ends a connection that is silent for too long. In a tunnel it sees only that bytes move. Through a forward proxy that opens tunnels to port 443 only, *wss://* works as pages do, and *ws://* does not | Two proxies end the silent connection, and one belongs to somebody else: a longer limit does not help, and a ping does |
 | Task | Serve a page over HTTPS with your own certificate authority: its key, its certificate, a request, a signature, and the list of the pc. Then find in the manual the option that tells whether a certificate ends soon | |
 
 ---

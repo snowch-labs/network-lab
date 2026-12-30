@@ -1,0 +1,11 @@
+The software in ws-tools.tar.gz: lab-ws and lab-live, a small WebSocket client and server. They belong to this course, and are
+made for its labs only. The pages of the lessons 16.8 and 16.9 put them into the emulated machine.
+
+Their sources: spike/v86/guest/ws/ in https://github.com/snowch-labs/network-lab, under the MIT licence in LICENCES.txt.
+Built by spike/v86/guest/build-ws-tools.sh with the C compiler of Debian 12.15 (i386):
+
+  gcc-12 12.2.0-14+deb12u1 gcc-12 12.2.0-14+deb12u1
+  libc6-dev 2.36-9+deb12u15 glibc 2.36-9+deb12u15
+  libssl-dev 3.0.22-1~deb12u2 openssl 3.0.22-1~deb12u2
+
+They use the C library and OpenSSL of the machine: see lessons/machine/NOTICE.txt.
