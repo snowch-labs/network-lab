@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "shared_revision": "8fe7ae3a5de5fe221379eaf883f0e06ba544c554",
+  "shared_revision": "95f1fe5cc1d555c819022eb6d519143845708e0e",
   "profile": {
     "managed-environment": true,
     "browser-guest": true,
@@ -23,7 +23,7 @@
   "answers": {
     "HC-1": {
       "verdict": "meets",
-      "evidence": "site/index.html:19 and every page: the home link '>_ Network Lab' (data-home). Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320 to 1440 px, both themes."
+      "evidence": "site/index.html:19 and every page: the home link '>_ Network Lab' (data-home). Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320 to 1440 px, both themes."
     },
     "HC-2": {
       "verdict": "meets",
@@ -36,15 +36,15 @@
     },
     "HC-4": {
       "verdict": "meets",
-      "evidence": "Manuals is the shell's control (site/app.mjs mountCourseManuals). tests/lesson-browser.cjs: 'the header has the Manuals control', 'Manuals stands before Settings', 'the control is at least 44 px'. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
+      "evidence": "Manuals is the shell's control (site/app.mjs mountCourseManuals). tests/lesson-browser.cjs: 'the header has the Manuals control', 'Manuals stands before Settings', 'the control is at least 44 px'. Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
     },
     "HC-5": {
       "verdict": "meets",
-      "evidence": "One Settings control (site/app.mjs mountSettings, id app-status-open), decorated by shell/header-controls.mjs, with the offline copy's state from shell/course-offline.mjs. No Offline, App status or Theme control. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
+      "evidence": "One Settings control (site/app.mjs mountSettings, id app-status-open), decorated by shell/header-controls.mjs, with the offline copy's state from shell/course-offline.mjs. No Offline, App status or Theme control. Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader)."
     },
     "HC-6": {
       "verdict": "meets",
-      "evidence": "Theme group from shared shell/header-controls.mjs in the Settings dialog. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): Settings with its theme choices, and the theme persists across a reload."
+      "evidence": "Theme group from shared shell/header-controls.mjs in the Settings dialog. Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): Settings with its theme choices, and the theme persists across a reload."
     },
     "HC-7": {
       "verdict": "meets",
@@ -68,19 +68,19 @@
     },
     "HC-12": {
       "verdict": "meets",
-      "evidence": "Shell header-controls.mjs with its bundled Material Symbols (site/shell/header-controls.LICENSE.txt). Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (icons)."
+      "evidence": "Shell header-controls.mjs with its bundled Material Symbols (site/shell/header-controls.LICENSE.txt). Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (icons)."
     },
     "HC-13": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): labels and icon-only widths. The Source and licences link is beside Run, not in the header (site/lessons/1-2/index.html, data-source-link)."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): labels and icon-only widths. The Source and licences link is beside Run, not in the header (site/lessons/1-2/index.html, data-source-link)."
     },
     "HC-14": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (48 px targets). tests/lesson-browser.cjs: 'the control is at least 44 px'."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (48 px targets). tests/lesson-browser.cjs: 'the control is at least 44 px'."
     },
     "HC-15": {
       "verdict": "meets",
-      "evidence": "Names come from shell/header-controls.mjs and shell/course-offline.mjs. Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (names and labels)."
+      "evidence": "Names come from shell/header-controls.mjs and shell/course-offline.mjs. Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) (names and labels)."
     },
     "HC-16": {
       "verdict": "does-not-meet",
@@ -113,7 +113,7 @@
     },
     "HC-22": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320, 390, 820 and 1440 px, keyboard order, panels inside the viewport."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): one-row header at 320, 390, 820 and 1440 px, keyboard order, panels inside the viewport."
     },
     "HC-23": {
       "verdict": "meets",
@@ -154,7 +154,7 @@
     },
     "HC-42": {
       "verdict": "meets",
-      "evidence": "Since #103 (48e72ae) the panel uses the shared manual reader (site/shell/manuals.mjs, manual-reader.mjs, set up by site/manuals.mjs). tests/lesson-browser.cjs: 'the entry opens ip-route(8) at via', 'the licence notice is visible at the end of the page', 'the notice is the last part of the page', and offline 'the reader opens traceroute(1) ... with its notice'. The set is in site/course-files.json, so the saved copy has it."
+      "evidence": "Since #103 (48e72ae) the panel uses the shared manual reader (site/shell/manuals.mjs, manual-reader.mjs, set up by site/manuals.mjs). Each entry is a page of the shipped set (site/manuals.mjs entries(): command 'man NAME' and page, with an anchor where the lesson names a part) and has no link to the official documentation; the rule as reworded at shared 95f1fe5 (#145) allows an entry with a shipped page to leave it out. Before that rewording the rule said the entry keeps its official link, which these entries did not have. tests/lesson-browser.cjs: 'the entry opens ip-route(8) at via', 'the licence notice is visible at the end of the page', 'the notice is the last part of the page', and offline 'the reader opens traceroute(1) ... with its notice'. The set is in site/course-files.json, so the saved copy has it."
     },
     "HC-43": {
       "verdict": "meets",
@@ -162,15 +162,15 @@
     },
     "HC-31": {
       "verdict": "needs-person",
-      "evidence": "Keyboard and focus are tested for the header, Settings and Manuals (Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader); tests/lesson-browser.cjs focus checks). The steps, terminal forms and Check have not been checked against the table by a person with a keyboard."
+      "evidence": "Keyboard and focus are tested for the header, Settings and Manuals (Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader); tests/lesson-browser.cjs focus checks). The steps, terminal forms and Check have not been checked against the table by a person with a keyboard."
     },
     "HC-32": {
       "verdict": "needs-person",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) covers both themes at 320 to 1440 px. 200% zoom and reduced motion were not checked."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader) covers both themes at 320 to 1440 px. 200% zoom and reduced motion were not checked."
     },
     "HC-33": {
       "verdict": "meets",
-      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 8cc21ff), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): theme persists across a reload. site/theme.js applies the stored choice before the page draws."
+      "evidence": "Shared header check (platform/shell/tests/header-controls.cjs at 95f1fe5), run unchanged by tests/header-browser.cjs in CI's browser jobs on nine pages, one of each kind (home, lessons 1.1 and 26.1, the 5 task, a chapter page, a project, a practice page, how-it-works and the manual reader): theme persists across a reload. site/theme.js applies the stored choice before the page draws."
     },
     "HC-34": {
       "verdict": "meets",
@@ -406,7 +406,7 @@
     },
     "OU-11": {
       "verdict": "meets",
-      "evidence": "Saving is the shared course-offline.mjs and course-copy.mjs at 8cc21ff, which check decoded bytes against course-files.json and retry with back-off; shared's tests/course-copy.test.mjs covers them."
+      "evidence": "Saving is the shared course-offline.mjs and course-copy.mjs at 95f1fe5, which check decoded bytes against course-files.json and retry with back-off; shared's tests/course-copy.test.mjs covers them."
     },
     "OU-20": {
       "verdict": "meets",
@@ -643,7 +643,7 @@
     },
     "CDG-167": {
       "verdict": "meets",
-      "evidence": "The Manuals entries of the first chapters are short notes in plain words, each opening the page at its part (data-lesson-manuals in site/lessons/1-2/index.html). tests/site_test.py checks each entry's page and part."
+      "evidence": "The Manuals entries of the first chapters are short notes in plain words, each opening its shipped page at its part (data-lesson-manuals in site/lessons/1-2/index.html; site/manuals.mjs). They give no link to the official manual, which the rule as reworded at shared 95f1fe5 (#145) allows for an entry that opens its shipped page. tests/site_test.py checks each entry's page and part."
     },
     "CDG-168": {
       "verdict": "meets",
@@ -1047,7 +1047,7 @@
     },
     "LA-10": {
       "verdict": "meets",
-      "evidence": "This file answers every applicable rule at the pinned shared revision 8cc21ff. The check job runs that revision's conformance/validate.py on it, and tests/conformance_test.py fails when the shared pin or the profile changes without new answers."
+      "evidence": "This file answers every applicable rule at the pinned shared revision 95f1fe5. The check job runs that revision's conformance/validate.py on it, and tests/conformance_test.py fails when the shared pin or the profile changes without new answers."
     },
     "RP-1": {
       "verdict": "does-not-meet",
@@ -1182,7 +1182,7 @@
     },
     "LC-24": {
       "verdict": "meets",
-      "evidence": "The course uses shared's manual reader since #103 (site/shell/manuals.mjs and manual-reader.mjs at 8cc21ff), reviewed in shared (review history, 2026-12-28 'The shell's manual reader'). tests/lesson-browser.cjs: the notice is shown whole at the end of each page."
+      "evidence": "The course uses shared's manual reader since #103 (site/shell/manuals.mjs and manual-reader.mjs at 95f1fe5), reviewed in shared (review history, 2026-12-28 'The shell's manual reader'); shared #145 (e50fed6) changed manuals.mjs only so that an entry with a page may leave out its documentation link. tests/lesson-browser.cjs: the notice is shown whole at the end of each page."
     },
     "LC-25": {
       "verdict": "partly",

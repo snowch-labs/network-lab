@@ -88,7 +88,7 @@ build downloads nothing; `networks.mjs` installs the shared compiler's two packa
 set -eu
 mkdir -p .work
 git clone --no-checkout https://github.com/snowch-labs/course-and-lab-shared.git .work/shared
-git -C .work/shared checkout --detach 8fe7ae3a5de5fe221379eaf883f0e06ba544c554
+git -C .work/shared checkout --detach 95f1fe5cc1d555c819022eb6d519143845708e0e
 python3 -B build.py preflight
 python3 -B tests/site_test.py
 python3 -B tests/ci_test.py
