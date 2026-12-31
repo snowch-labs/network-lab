@@ -9,7 +9,8 @@
     "bpf-tools/NOTICE.txt",
     "c-tools/NOTICE.txt",
     "nft-modules/NOTICE.txt",
-    "ws-tools/NOTICE.txt"
+    "ws-tools/NOTICE.txt",
+    "shell/README.txt"
   ],
   "manual_sets": {
     "manuals": "manuals/checksums.json"
@@ -126,8 +127,8 @@
       "origin": "upstream",
       "upstream": {
         "name": "course-and-lab-shared app shell",
-        "revision": "a5c4d26ee105d5709aac52c100dde83e6c2b6988",
-        "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/a5c4d26ee105d5709aac52c100dde83e6c2b6988/platform/shell/src"
+        "revision": "f5872ec01cd70eba0784598d1ecb4143b902467d",
+        "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/f5872ec01cd70eba0784598d1ecb4143b902467d/platform/shell/src"
       },
       "note": "Copied byte for byte by shell_import.py; shell.sha256 pins each file"
     },
@@ -136,8 +137,8 @@
       "origin": "upstream",
       "upstream": {
         "name": "course-and-lab-shared app shell",
-        "revision": "a5c4d26ee105d5709aac52c100dde83e6c2b6988",
-        "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/a5c4d26ee105d5709aac52c100dde83e6c2b6988/platform/shell/src"
+        "revision": "f5872ec01cd70eba0784598d1ecb4143b902467d",
+        "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/f5872ec01cd70eba0784598d1ecb4143b902467d/platform/shell/src"
       },
       "sha256": "2f0e10abf2bdc22aa09919ab6886c4de3383957d7574c4d13b82efc5ddb4cf44",
       "note": "The shared header, with the path data of Material Symbols Rounded icons (Apache-2.0, (c) Google)"
@@ -154,10 +155,7 @@
     },
     "shell/README.txt": {
       "licence": "MIT",
-      "origin": "generated",
-      "inputs": [
-        "shell_import.py"
-      ],
+      "origin": "licence-text",
       "note": "Written by shell_import.py: where the shell comes from, and the icons' notice"
     },
     "lessons/machine/lab.bin.gz": {
@@ -1224,13 +1222,13 @@
       "note": "v86's licence (BSD-2-Clause), and the notices of the code under other licences in libv86.js and v86.wasm: the floppy controller (MIT), zstd and Berkeley SoftFloat (BSD-3-Clause), and Rust's standard library and the crates it uses, which the course takes under MIT"
     },
     "lessons/machine/LICENCES-guest.txt": {
-      "licence": "LicenseRef-Debian-copyright-files",
+      "licence": "LicenseRef-Debian-copyright-files AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT AND Zlib",
       "origin": "licence-text",
       "note": "Debian's copyright files of the packages in the emulated machine (written by spike/v86/guest/build-min.sh), unchanged, with the licence texts they name. Each gives the terms of its own package; the file is shipped as those licences ask"
     },
     "lessons/machine/NOTICE.txt": {
       "licence": "MIT",
-      "origin": "course",
+      "origin": "licence-text",
       "note": "The notice of the machine's files, with the reporting routes"
     },
     "lessons/machine/SOURCE.txt": {
@@ -1306,13 +1304,13 @@
       ]
     },
     "c-tools/LICENCES.txt": {
-      "licence": "LicenseRef-Debian-copyright-files",
+      "licence": "LicenseRef-Debian-copyright-files AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT AND Zlib",
       "origin": "licence-text",
       "note": "Debian's copyright files of the packages in c-tools.tar.gz, unchanged, with the licence texts they name. Each gives the terms of its own package; the file is shipped as those licences ask"
     },
     "c-tools/NOTICE.txt": {
       "licence": "MIT",
-      "origin": "course",
+      "origin": "licence-text",
       "note": "The notice of the bundle beside it, with the reporting routes"
     },
     "c-tools/SOURCE.txt": {
@@ -1373,13 +1371,13 @@
       ]
     },
     "bpf-tools/LICENCES.txt": {
-      "licence": "LicenseRef-Debian-copyright-files",
+      "licence": "LicenseRef-Debian-copyright-files AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT AND Zlib",
       "origin": "licence-text",
       "note": "Debian's copyright files of bpftool, unchanged, with the licence texts they name. Each gives the terms of its own package; the file is shipped as those licences ask"
     },
     "bpf-tools/NOTICE.txt": {
       "licence": "MIT",
-      "origin": "course",
+      "origin": "licence-text",
       "note": "The notice of the bundle beside it, with the reporting routes"
     },
     "bpf-tools/SOURCE.txt": {
@@ -1412,13 +1410,13 @@
       ]
     },
     "nft-modules/LICENCES.txt": {
-      "licence": "LicenseRef-Debian-copyright-files",
+      "licence": "LicenseRef-Debian-copyright-files AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT AND Zlib",
       "origin": "licence-text",
       "note": "Debian's copyright files of linux-image-6.1.0-59-686, unchanged, with the licence texts they name. Each gives the terms of its own package; the file is shipped as those licences ask"
     },
     "nft-modules/NOTICE.txt": {
       "licence": "MIT",
-      "origin": "course",
+      "origin": "licence-text",
       "note": "The notice of the bundle beside it, with the reporting routes"
     },
     "nft-modules/SOURCE.txt": {
@@ -1472,7 +1470,7 @@
     },
     "ws-tools/NOTICE.txt": {
       "licence": "MIT",
-      "origin": "course",
+      "origin": "licence-text",
       "note": "The notice of the bundle beside it, with the reporting routes"
     },
     "ws-tools/SOURCE.txt": {
@@ -1526,7 +1524,7 @@
     },
     "bpf-cc/NOTICE.txt": {
       "licence": "MIT",
-      "origin": "course",
+      "origin": "licence-text",
       "note": "The notice of the bundle beside it, with the reporting routes"
     },
     "bpf-cc/SOURCE.txt": {
@@ -1588,13 +1586,13 @@
       "note": "The course's script that built bird-evpn.tar.gz from the three files beside it"
     },
     "bird-evpn/LICENCES.txt": {
-      "licence": "LicenseRef-Debian-copyright-files",
+      "licence": "LicenseRef-Debian-copyright-files AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT AND Zlib",
       "origin": "licence-text",
       "note": "Debian's copyright files of the source package bird2 2.20.1-1, unchanged, with the licence texts they name. Each gives the terms of its own package; the file is shipped as those licences ask"
     },
     "bird-evpn/NOTICE.txt": {
       "licence": "MIT",
-      "origin": "course",
+      "origin": "licence-text",
       "note": "The notice of the bundle beside it, with the reporting routes"
     },
     "bird-evpn/SOURCE.txt": {
@@ -1606,5 +1604,19 @@
       ],
       "note": "Written by source_release.py notices: each source file of the release, with its size, SHA-256 and address"
     }
+  },
+  "others_text": {
+    "lessons/30-2/index.html": [
+      {
+        "text": "The program may be used under the GPL, a free licence.",
+        "reason": "The lesson explains the gpl flag that bpftool prints for a program"
+      }
+    ],
+    "lessons/8-1/index.html": [
+      {
+        "text": "Internet Systems Consortium DHCP Client 4.4.3-P1 Copyright 2004-2022 Internet Systems Consortium. All rights reserved.",
+        "reason": "The banner that dhclient prints, shown as the output of one run"
+      }
+    ]
   }
 }
