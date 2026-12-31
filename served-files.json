@@ -1222,7 +1222,7 @@
       "note": "v86's licence (BSD-2-Clause), and the notices of the code under other licences in libv86.js and v86.wasm: the floppy controller (MIT), zstd and Berkeley SoftFloat (BSD-3-Clause), and Rust's standard library and the crates it uses, which the course takes under MIT"
     },
     "lessons/machine/LICENCES-guest.txt": {
-      "licence": "LicenseRef-Debian-copyright-files AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT AND Zlib",
+      "licence": "LicenseRef-Debian-copyright-files AND GPL-2.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT AND Zlib",
       "origin": "licence-text",
       "note": "Debian's copyright files of the packages in the emulated machine (written by spike/v86/guest/build-min.sh), unchanged, with the licence texts they name. Each gives the terms of its own package; the file is shipped as those licences ask"
     },
@@ -1304,7 +1304,7 @@
       ]
     },
     "c-tools/LICENCES.txt": {
-      "licence": "LicenseRef-Debian-copyright-files AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT",
+      "licence": "LicenseRef-Debian-copyright-files AND GPL-2.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND MIT",
       "origin": "licence-text",
       "note": "Debian's copyright files of the packages in c-tools.tar.gz, unchanged, with the licence texts they name. Each gives the terms of its own package; the file is shipped as those licences ask"
     },
