@@ -59,6 +59,27 @@ something about the work itself, add it here in the same pull request.
 - Text is short, plain English. Inline code is one name, without spaces or operators, and starts no sentence. Do the shared humanisation
   review by hand when its skill is missing, and say so in the pull request.
 
+## What happened shows only live output (CDG-203)
+
+The shared design guide says that recorded output is an anti-pattern, also when it is marked as recorded. So step 3 shows no
+output kept from an earlier run. Chapter 1 is the pilot (#132); the owner decides on the form before other chapters change.
+
+- **The step-2 command's output** is the learner's own. Leave the `pre class="output"` empty, give it an attribute such as
+  `data-your-run`, and list it in `example.explain` in `lesson.mjs` with the patterns of the lines that the text explains:
+  `look` picks out a line, `mark` marks a word, and `pick` keeps only a part, such as eth0's lines in 1.4. The block shows the run only
+  when every pattern is in it. Write "your output from step 2", never "one run".
+- **Another command's output** is decided block by block, and the owner approves the list in the chapter's PR: a **chip** (an
+  `explain` entry with `host` and `command`, which runs only when tapped), **words** only, or **drop**. Nothing runs without a tap.
+- **Name fields, not numbers** that change from run to run: "the time on the first reply", not "10.9 ms". Where the text compares
+  numbers, fill them from the run with `example.fill`, as 1.2 does for its times.
+- **Make the command show what the text explains.** If the text says the first ping waits for ARP, forget the neighbour first
+  (`also.before`, 1.2). Where the event still happens only often, say "often", and say what the learner sees when it did not.
+- **The chapter test requires it:** every output block in What happened is live, the explained lines are in the live output and
+  picked out, the filled numbers are those of the run, a chip runs only when tapped, and after a reload no earlier output shows.
+  See `explained()` in `tests/chapter1-browser.cjs`.
+- Files and rule lists shown as configuration are not output: show them as `code-block`, say whose they are ("r1's rules are:"),
+  and never "this command prints".
+
 ## The guest and the machine
 
 - **Most chapters need no new machine.** The networks are not in it. Copy nothing and build nothing: the steps file runs on the site's own machine, with the
