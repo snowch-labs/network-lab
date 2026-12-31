@@ -335,7 +335,8 @@ export function mountLesson({id, name, machine, right, example, fix, noun = 'hos
   }
 
   // What happened: the learner's own output, never one kept from an earlier run.
-  const explained = (example.explain ?? []).map(block => ({...block, box: $(block.into)}));
+  // A wide block keeps its long lines whole only when it has output, so that its note before a run wraps.
+  const explained = (example.explain ?? []).map(block => ({...block, box: $(block.into), wide: $(block.into).classList.contains('has-output')}));
   const fills = Object.entries(example.fill ?? {}).map(([selector, from]) => ({box: $(selector), from}));
   // A line that the text explains is picked out, and the words that it reads are marked.
   function picked(text, {look = [], mark = []}) {
@@ -350,17 +351,22 @@ export function mountLesson({id, name, machine, right, example, fix, noun = 'hos
     const lines = text.split('\n');
     return look.every(pattern => lines.some(line => pattern.test(line))) && mark.every(pattern => pattern.test(text));
   };
-  function waiting(box, words) {
+  function waiting({box}, words) {
+    box.classList.remove('has-output');
     box.textContent = '';
     box.dataset.empty = words;
+  }
+  function fill({box, wide}, html) {
+    box.classList.toggle('has-output', wide);
+    box.innerHTML = html;
   }
   // printed: what the example printed in a run on this visit that shows the answer, or null.
   function explain(printed) {
     for (const block of explained) {
       if (block.command) continue;
       const text = printed == null ? null : block.pick ? block.pick(printed) : printed;
-      if (text && shows(text, block)) block.box.innerHTML = picked(text, block);
-      else waiting(block.box, printed == null ? 'Run the command in step 2 to see your output here.'
+      if (text && shows(text, block)) fill(block, picked(text, block));
+      else waiting(block, printed == null ? 'Run the command in step 2 to see your output here.'
         : 'This run does not show every line that the text explains. Run the command again in step 2.');
     }
     for (const {box, from} of fills) {
@@ -382,7 +388,7 @@ export function mountLesson({id, name, machine, right, example, fix, noun = 'hos
     button.setAttribute('aria-label', `Run ${block.command} on ${block.host}`);
     button.addEventListener('click', async () => {
       block.box.hidden = false;
-      if (!lab.booted) return waiting(block.box, lab.notReady());
+      if (!lab.booted) return waiting(block, lab.notReady());
       button.disabled = true;
       block.box.innerHTML = line;
       lab.interrupt();

@@ -51,7 +51,6 @@
 .code-form{white-space:pre-wrap;overflow-wrap:anywhere}
 .out-look{display:block;width:max-content;min-width:100%;padding:0 .4rem;margin:0 -.4rem;border-left:4px solid var(--accent);background:var(--good-bg);font-weight:700}
 .output:not(.has-output) .out-look{width:auto}
-.output.has-output:empty{white-space:pre-wrap}
 .out-mark{background:var(--good-bg);color:inherit;font-weight:700;outline:2px solid var(--accent)}
 .flag-list dt{font-weight:700;margin-top:.5rem}
 .flag-list dd{margin:0 0 0 1rem}
