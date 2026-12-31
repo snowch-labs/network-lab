@@ -91,6 +91,15 @@ DEBIAN = 'https://deb.debian.org'
 SUITES = (('debian', 'bookworm'), ('debian', 'bookworm-updates'), ('debian-security', 'bookworm-security'))
 
 
+# Packages of the guest's list that the course builds itself from Debian's source (build-min.sh). The list names
+# Debian's own build of that source, but the part is the source version that the course built.
+BUILT_HERE = {'keepalived'}
+
+
+def built_here(package, source_version):
+    return f'{package} {source_version}, built by the course'
+
+
 def fail_list():
     errors = []
     return errors, errors.append
@@ -213,7 +222,7 @@ def check(inventory, site=SITE, release=None, manuals=MANUALS, pending_ok=False,
     for binary, rows in wanted.items():
         parts = {part['name']: part for part in served.get(binary, {}).get('parts', [])}
         for package, version, source, source_version in rows:
-            part = parts.get(f'{package} {version}')
+            part = parts.get(built_here(package, source_version) if package in BUILT_HERE else f'{package} {version}')
             if part is None:
                 err(f'{binary}: {package} {version} has no part in sources.json')
             elif f'debian:{source} {source_version}' not in part.get('source', []) and not part.get('build_tool'):
@@ -570,10 +579,12 @@ def fetch(out, keyring, check_only=False):
     course = plan['course']
     parts = []
     for package, version, source, source_version in debian_rows(GUEST.read_text()):
-        if package == 'keepalived':
-            parts.append({'name': f'{package} {version}', 'licence': copyright_licences(guest_licences[package]),
+        if package in BUILT_HERE:
+            parts.append({'name': built_here(package, source_version), 'licence': copyright_licences(guest_licences[package]),
                           'source': [debian_source(source, source_version), 'network-lab build scripts'],
-                          'verified': 'built by spike/v86/guest/build-min.sh from the .dsc whose SHA-256 the script pins, with the options in packages.txt'})
+                          'verified': f"built by spike/v86/guest/build-min.sh from Debian's source {source} {source_version}, the .dsc "
+                                      "whose SHA-256 the script pins, with the options in packages.txt; packages.txt names Debian's own "
+                                      f"build of that source, {version}, which the course does not ship"})
             continue
         extra = [('linux-signed-i386', '6.1.195+1')] if package.startswith('linux-image-') else ()
         parts.append(part(package, version, source, source_version, copyright_licences(guest_licences[package]), extra))
