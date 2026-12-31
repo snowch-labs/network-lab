@@ -13,6 +13,8 @@ mountLesson({
     network: EXAMPLE, hosts: ['pc-a', 'pc-b'], host: 'pc-a', command: 'ip addr', wide: true,
     ran: /inet 127\.0\.0\.1\/8[^]*inet 10\.0\.1\.10\/24/,
     chips: ['ip addr', 'ip addr show dev eth0', 'man ip-address'],
+    // What happened picks out the four lines that it explains: each interface's first line, and its address.
+    explain: [{into: '[data-your-run]', look: [/^1: lo: /, /^ +inet 127\.0\.0\.1\/8 /, /^2: eth0@/, /^ +inet 10\.0\.1\.10\/24 /]}],
   },
   fix: {
     network: ['first-no-address', 'the network to fix', 'printer-no-address'], hosts: ['laptop', 'printer'],

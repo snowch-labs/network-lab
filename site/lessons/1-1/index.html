@@ -7,17 +7,17 @@
 <title>1.1 A host and its addresses · Chapter 1 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=ecb2e19ecbaa">
-<link rel="stylesheet" href="../../shell/app-status.css?v=ecb2e19ecbaa">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=ecb2e19ecbaa">
-<link rel="stylesheet" href="../../shell/code-runner.css?v=ecb2e19ecbaa">
-<link rel="stylesheet" href="../../shell/manuals.css?v=ecb2e19ecbaa">
-<link rel="stylesheet" href="../../shell/manual-reader.css?v=ecb2e19ecbaa">
-<link rel="stylesheet" href="../../network-lab.css?v=ecb2e19ecbaa">
-<script src="../../theme.js?v=ecb2e19ecbaa"></script>
-<script src="../machine/libv86.js?v=ecb2e19ecbaa"></script>
-<script type="module" src="lesson.mjs?v=ecb2e19ecbaa"></script>
-<script type="module" src="../../app.mjs?v=ecb2e19ecbaa"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=5528a4b3964d">
+<link rel="stylesheet" href="../../shell/app-status.css?v=5528a4b3964d">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=5528a4b3964d">
+<link rel="stylesheet" href="../../shell/code-runner.css?v=5528a4b3964d">
+<link rel="stylesheet" href="../../shell/manuals.css?v=5528a4b3964d">
+<link rel="stylesheet" href="../../shell/manual-reader.css?v=5528a4b3964d">
+<link rel="stylesheet" href="../../network-lab.css?v=5528a4b3964d">
+<script src="../../theme.js?v=5528a4b3964d"></script>
+<script src="../machine/libv86.js?v=5528a4b3964d"></script>
+<script type="module" src="lesson.mjs?v=5528a4b3964d"></script>
+<script type="module" src="../../app.mjs?v=5528a4b3964d"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/first-network/">Chapter 1: Your first network</a> <span>Lesson 1 of 4</span></p>
@@ -76,15 +76,8 @@
 <div class="step-body">
 <div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
-<p>This is the output of one run. There is a lot here. Read only the four marked lines for now.</p>
-<pre class="output has-output output-fixed" tabindex="0" aria-label="The output of ip addr on pc-a"><span class="out-look">1: lo: &lt;LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000</span>    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
-<span class="out-look">    inet 127.0.0.1/8 scope host lo</span>       valid_lft forever preferred_lft forever
-    inet6 ::1/128 scope host 
-       valid_lft forever preferred_lft forever
-<span class="out-look">2: eth0@if3: &lt;BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000</span>    link/ether 86:fc:cc:cb:78:9b brd ff:ff:ff:ff:ff:ff link-netnsid 0
-<span class="out-look">    inet 10.0.1.10/24 scope global eth0</span>       valid_lft forever preferred_lft forever
-    inet6 fe80::84fc:ccff:fecb:789b/64 scope link 
-       valid_lft forever preferred_lft forever</pre>
+<p>This is your output from step 2. There is a lot here. Read only the four marked lines for now.</p>
+<pre class="output has-output output-fixed" data-your-run tabindex="0" aria-label="Your output of ip addr on pc-a"></pre>
 <p>An <strong>interface</strong> is a place where a host sends and receives. pc-a has two, and each begins with a number and a name:</p>
 <ul>
 <li><code>lo</code>, short for <em>loopback</em>, is the host itself. Every host has it, with the same address, <code>127.0.0.1</code>.</li>
@@ -93,8 +86,8 @@
 <p>The line that starts with <code>inet</code> holds the interface's address.</p>
 <h3>What is the /24?</h3>
 <p>It says how much of the address names the network. Chapter 3 teaches it. Until then, write it as the lesson gives it.</p>
-<h3>What is @if3?</h3>
-<p>It says where the lab's cable goes, and the number can differ. Your own computer usually shows a plain name, and it may be another one, such as <code>enp3s0</code> for a cable or <code>wlan0</code> for Wi-Fi.</p>
+<h3>What comes after the @?</h3>
+<p>The part after <code>eth0@</code> says where the lab's cable goes. Its number can differ from run to run. Your own computer usually shows a plain name, and it may be another one, such as <code>enp3s0</code> for a cable or <code>wlan0</code> for Wi-Fi.</p>
 <h3>The rest can wait</h3>
 <p>Some of the words between <code>&lt;</code> and <code>&gt;</code> say whether the interface works, and lesson 1.4 reads them. The line <code>link/ether</code> is the hardware address (chapter 2), and <code>inet6</code> is a newer kind of address (chapter 11). You can do this chapter without the other words.</p>
 <details class="step-more"><summary>What do all the other words mean?</summary>
