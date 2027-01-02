@@ -341,8 +341,16 @@ export function mountLesson({id, name, machine, right, example, fix, noun = 'hos
   // A line that the text explains is picked out, and the words that it reads are marked.
   function picked(text, {look = [], mark = []}) {
     const lines = text.replace(/\s+$/, '').split('\n').map(line => {
-      let html = esc(line);
-      for (const pattern of mark) html = html.replace(new RegExp(pattern.source, 'g'), words => `<mark class="out-mark">${words}</mark>`);
+      // The marks are found in the line as printed, with each pattern's own flags, and a mark never starts inside another.
+      const found = mark.flatMap(pattern => [...line.matchAll(new RegExp(pattern.source, pattern.flags.replace('g', '') + 'g'))])
+        .filter(match => match[0]).sort((one, two) => one.index - two.index);
+      let html = '', at = 0;
+      for (const match of found) {
+        if (match.index < at) continue;
+        html += esc(line.slice(at, match.index)) + `<mark class="out-mark">${esc(match[0])}</mark>`;
+        at = match.index + match[0].length;
+      }
+      html += esc(line.slice(at));
       return look.some(pattern => pattern.test(line)) ? `<span class="out-look">${html}</span>` : html + '\n';
     });
     return lines.join('').replace(/\n$/, '');

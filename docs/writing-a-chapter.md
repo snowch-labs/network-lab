@@ -75,8 +75,11 @@ output kept from an earlier run. Chapter 1 is the pilot (#132); the owner decide
 - **Make the command show what the text explains.** If the text says the first ping waits for ARP, forget the neighbour first
   (`also.before`, 1.2). Where the event still happens only often, say "often", and say what the learner sees when it did not.
 - **The chapter test requires it:** every output block in What happened is live, the explained lines are in the live output and
-  picked out, the filled numbers are those of the run, a chip runs only when tapped, and after a reload no earlier output shows.
-  See `explained()` in `tests/chapter1-browser.cjs`.
+  picked out, the filled numbers are those of the run, and after a reload no earlier output shows. For a chip, it records every line
+  that the page sends to the guest, and fails if the chip's command was sent before the tap, in view or not, or not exactly once
+  after it. See `explained()` in `tests/chapter1-browser.cjs`.
+- `mark` patterns are matched on the output as printed, with their own flags (`/i` works, and so do `<` and `&`). Where two
+  marks overlap in a line, the one that starts first wins.
 - Files and rule lists shown as configuration are not output: show them as `code-block`, say whose they are ("r1's rules are:"),
   and never "this command prints".
 

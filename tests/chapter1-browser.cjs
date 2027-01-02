@@ -51,6 +51,15 @@ async function lesson(context, name, label, log) {
   const check = (condition, message) => { if (!condition) throw new Error(`${name}: ${message}`); log.push(`  ok ${name} ${message}`); };
   page.on('pageerror', error => errors.push(String(error)));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  // Everything that the page sends to the guest's shell, so that explained() can see which commands ran, whatever the way.
+  await page.addInitScript(() => {
+    window.sentToGuest = [];
+    Object.defineProperty(window, 'V86', {configurable: true, get: () => undefined, set(V86) {
+      const send = V86.prototype.serial0_send;
+      V86.prototype.serial0_send = function (text) { window.sentToGuest.push(String(text)); return send.call(this, text); };
+      Object.defineProperty(window, 'V86', {value: V86, writable: true, configurable: true});
+    }});
+  });
   const text = selector => page.locator(selector).first().textContent();
   const shot = part => page.screenshot({path: path.join(SHOTS, `${label}-${name}-${part}.png`), fullPage: true});
   const fits = async part => check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${part}: no sideways scroll of the page`);
@@ -165,13 +174,20 @@ async function explained(page, L, check) {
   }
   if (E.chip) {
     const [selector, want] = E.chip;
-    check(await page.locator(selector).isHidden(), 'the chip has not run before it is tapped');
+    // The command itself, as a line or as the base64 that lab.mjs's onHost() sends.
+    const command = await page.locator(`.explain-chip:has(+ ${selector}) button`).textContent();
+    const sent = () => page.evaluate(command => {
+      const coded = btoa(unescape(encodeURIComponent(command)));
+      return window.sentToGuest.filter(text => text.includes(command) || text.includes(coded)).length;
+    }, command);
+    check(await page.locator(selector).isHidden() && (await sent()) === 0, 'the chip\'s command has not run, in view or out of it, before it is tapped');
     await page.click(`.explain-chip:has(+ ${selector}) button`);
     // The chip is on again when the command has ended.
     await page.waitForFunction(selector => {
       const box = document.querySelector(selector);
       return /packet loss/.test(box.textContent) && !box.previousElementSibling.querySelector('button').disabled;
     }, selector, {timeout: 2 * 60_000});
+    check((await sent()) === 1, 'the tap runs the chip\'s command once');
     const looks = await page.locator(`${selector} .out-look`).allTextContents();
     check(looks.some(line => want.test(line)), `the chip's live output has the line that the text explains, picked out: ${want}`);
   }
