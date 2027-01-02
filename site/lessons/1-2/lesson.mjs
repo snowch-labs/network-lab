@@ -4,6 +4,16 @@ import { EXAMPLE, machine } from '../machine/machine.mjs';
 
 const block = command => `<pre class="code-block">${command}</pre>`;
 
+// The times of the learner's own run, in words. The first is the longest only most of the time.
+function firstTime(text) {
+  const times = [...text.matchAll(/icmp_seq=\d+ ttl=\d+ time=([\d.]+) ms/g)].map(found => found[1]);
+  if (times.length < 2) return null;
+  const [first, ...rest] = times, others = rest.length > 1 ? `${rest.slice(0, -1).join(', ')} and ${rest.at(-1)}` : rest[0];
+  return Number(first) > Math.max(...rest.map(Number))
+    ? `In your run the first took ${first} ms, and the others ${others} ms.`
+    : `In your run the first took ${first} ms, and the others ${others} ms, so this time it was not the longest. The machine here is slow, and its times vary.`;
+}
+
 mountLesson({
   id: 'first-network-2',
   name: 'Lesson 1.2',
@@ -13,6 +23,14 @@ mountLesson({
     network: EXAMPLE, hosts: ['pc-a', 'pc-b'], host: 'pc-a', command: 'ping -c 3 10.0.1.20',
     ran: /64 bytes from 10\.0\.1\.20: icmp_seq=/,
     chips: ['ping 10.0.1.20', 'ping -c 1 10.0.1.99', 'man ping'],
+    // pc-a forgets pc-b's hardware address first, so that the first reply waits for it, as What happened says.
+    also: {before: "on pc-a 'ip neigh flush all' >/dev/null 2>&1"},
+    // What happened picks out the line to read first, and runs the ping that gets no reply only when the learner taps it.
+    explain: [
+      {into: '[data-your-run]', look: [/^3 packets transmitted, 3 received, 0% packet loss/]},
+      {into: '[data-no-reply]', host: 'pc-a', command: 'ping -c 1 10.0.1.99', look: [/^From 10\.0\.1\.10 icmp_seq=1 Destination Host Unreachable/]},
+    ],
+    fill: {'[data-first-time]': firstTime},
   },
   fix: {
     network: ['first-wrong-address', 'the network to fix', 'camera-wrong-address'], hosts: ['laptop', 'printer', 'camera'],

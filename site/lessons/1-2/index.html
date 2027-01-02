@@ -7,17 +7,17 @@
 <title>1.2 Ask for a reply with ping · Chapter 1 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=4623f11164c1">
-<link rel="stylesheet" href="../../shell/app-status.css?v=4623f11164c1">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=4623f11164c1">
-<link rel="stylesheet" href="../../shell/code-runner.css?v=4623f11164c1">
-<link rel="stylesheet" href="../../shell/manuals.css?v=4623f11164c1">
-<link rel="stylesheet" href="../../shell/manual-reader.css?v=4623f11164c1">
-<link rel="stylesheet" href="../../network-lab.css?v=4623f11164c1">
-<script src="../../theme.js?v=4623f11164c1"></script>
-<script src="../machine/libv86.js?v=4623f11164c1"></script>
-<script type="module" src="lesson.mjs?v=4623f11164c1"></script>
-<script type="module" src="../../app.mjs?v=4623f11164c1"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=a395a2737b35">
+<link rel="stylesheet" href="../../shell/app-status.css?v=a395a2737b35">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=a395a2737b35">
+<link rel="stylesheet" href="../../shell/code-runner.css?v=a395a2737b35">
+<link rel="stylesheet" href="../../shell/manuals.css?v=a395a2737b35">
+<link rel="stylesheet" href="../../shell/manual-reader.css?v=a395a2737b35">
+<link rel="stylesheet" href="../../network-lab.css?v=a395a2737b35">
+<script src="../../theme.js?v=a395a2737b35"></script>
+<script src="../machine/libv86.js?v=a395a2737b35"></script>
+<script type="module" src="lesson.mjs?v=a395a2737b35"></script>
+<script type="module" src="../../app.mjs?v=a395a2737b35"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/first-network/">Chapter 1: Your first network</a> <span>Lesson 2 of 4</span></p>
@@ -76,15 +76,8 @@
 <div class="lesson-explain" data-explain>
 <section class="output-guide" aria-labelledby="read-output">
 <h3 id="read-output">How to read this output</h3>
-<p>This is the output of one run. Your times will be different, because ping measures them as it runs.</p>
-<pre class="output output-fixed">PING 10.0.1.20 (10.0.1.20) 56(84) bytes of data.
-64 bytes from 10.0.1.20: icmp_seq=1 ttl=64 time=10.9 ms
-64 bytes from 10.0.1.20: icmp_seq=2 ttl=64 time=0.751 ms
-64 bytes from 10.0.1.20: icmp_seq=3 ttl=64 time=0.601 ms
-
---- 10.0.1.20 ping statistics ---
-3 packets transmitted, 3 received, 0% packet loss, time 2016ms
-rtt min/avg/max/mdev = 0.601/4.084/10.900/4.820 ms</pre>
+<p>This is your output from step 2. The times are your own: ping measures them as it runs.</p>
+<pre class="output output-fixed" data-your-run tabindex="0" aria-label="Your output of ping on pc-a"></pre>
 <p><strong>The first line</strong> says what ping is about to do.</p>
 <dl>
 <dt>The address, twice</dt><dd>What you typed, and then its address. They differ when you type a name.</dd>
@@ -95,7 +88,7 @@ rtt min/avg/max/mdev = 0.601/4.084/10.900/4.820 ms</pre>
 <dt>64 bytes from 10.0.1.20</dt><dd>Who replied. The 64 bytes are the 56 bytes of data and ping's own header of 8.</dd>
 <dt><code>icmp_seq</code></dt><dd>The number of the request that this reply answers. If a number is missing, that request got no reply.</dd>
 <dt><code>ttl</code></dt><dd>A limit on how many routers a packet may pass. A <em>router</em> passes packets from one network to the next (chapter 5). Each router takes one off, and a packet that gets to 0 is dropped. Linux starts at 64. This reply still has 64, so it passed no router.</dd>
-<dt><code>time</code></dt><dd>How long the round trip took, there and back, in thousandths of a second (ms). The first one is often the longest, because pc-a first has to find pc-b on the network (chapter 2).</dd>
+<dt><code>time</code></dt><dd>How long the round trip took, there and back, in thousandths of a second (ms). The first one is often the longest, because pc-a first has to find pc-b on the network (chapter 2). <span data-first-time hidden></span></dd>
 </dl>
 <p><strong>The last lines</strong> add it up.</p>
 <dl>
@@ -105,14 +98,10 @@ rtt min/avg/max/mdev = 0.601/4.084/10.900/4.820 ms</pre>
 </section>
 <p>Ping's request is called an <strong>echo request</strong> and the reply an <strong>echo reply</strong>. Both belong to ICMP, the messages that hosts and routers use to check on the network (chapter 7).</p>
 <h3>When no reply comes</h3>
-<p>Then the lines that begin with <em>64 bytes from</em> are missing. Here pc-a pings an address that no host has:</p>
-<pre class="output output-fixed">PING 10.0.1.99 (10.0.1.99) 56(84) bytes of data.
-From 10.0.1.10 icmp_seq=1 Destination Host Unreachable
-
---- 10.0.1.99 ping statistics ---
-1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 17ms</pre>
+<p>Then the lines that begin with <em>64 bytes from</em> are missing. This command pings an address that no host has. Tap it to run it on pc-a:</p>
+<pre class="output output-fixed" data-no-reply tabindex="0" aria-label="Your output of ping -c 1 10.0.1.99 on pc-a"></pre>
 <h3>Watch for</h3>
-<p>The line that begins with <em>From</em> is not a reply. The address in it, <code>10.0.1.10</code>, is pc-a's own: pc-a itself is saying that nobody at <code>10.0.1.99</code> answered. The last line agrees: 0 received. Its <em>+1 errors</em> counts the line that begins with <em>From</em>.</p>
+<p>After you tap it, look at the line that begins with <em>From</em>. It is not a reply. The address in it, <code>10.0.1.10</code>, is pc-a's own: pc-a itself is saying that nobody at <code>10.0.1.99</code> answered. The last line agrees: 0 received. Its <em>+1 errors</em> counts the line that begins with <em>From</em>.</p>
 <p class="takeaway"><strong>Remember:</strong> one line for each reply that comes back, and the statistics line counts them.</p>
 </div>
 <details class="lesson-try" open>

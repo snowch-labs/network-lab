@@ -22,6 +22,16 @@
 //             after the command, in one piece with it; before may stand alone. When shows(text) is true for what after
 //             printed, the element into (a selector) shows it, and the element label, which says
 //             "one run" for the output that the page came with, says "your run"
+//   explain   (optional) [{into, pick, look, mark, host, command}]: the output blocks of What happened (into, a selector).
+//             What happened shows no output kept from an earlier run (CDG-203 of the shared design guide). A block without
+//             command shows the learner's own output of the example, from the run on this visit that showed the answer:
+//             pick(text) (optional) gives the part that it shows. look and mark (optional) are the patterns of what the text
+//             explains: a line that a pattern of look matches is picked out, and the words that a pattern of mark matches are
+//             marked. The block shows the run only when every pattern is in it. A block with host and command is a chip: a
+//             button that runs the command on that host of the example's network when the learner taps it, never before.
+//             Until there is a run, a block says how to get one
+//   fill      (optional) {selector: text => html or null}: sentences of What happened that give the numbers of the
+//             learner's own run, from what the example printed. Each stays hidden until a run gives it html
 // A task may also take:
 //   question  a one-word answer that the page checks, as a second part of the task (see askQuestion).
 //             The task is done when both parts are.
@@ -37,6 +47,29 @@ const $ = selector => article.querySelector(selector);
 const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // Wrong checks before the answer is offered.
 export const TRIES = 3;
+
+// What happened: a line that the text explains is picked out (look), and the words that it reads are marked (mark).
+// The marks are found in each line as printed, with each pattern's own flags, and escaped after. Of two marks that
+// overlap, the one that starts first is shown, and at the same start the one whose pattern comes first. The other one is
+// not shown, and the page reports it as an error, so that a chapter test (which fails on script errors) finds it.
+export function picked(text, {look = [], mark = []}, report = message => console.error(message)) {
+  const lines = text.replace(/\s+$/, '').split('\n').map(line => {
+    const found = mark.flatMap(pattern => [...line.matchAll(new RegExp(pattern.source, pattern.flags.replace('g', '') + 'g'))]
+      .map(match => ({match, pattern}))).filter(({match}) => match[0]).sort((one, two) => one.match.index - two.match.index);
+    let html = '', at = 0;
+    for (const {match, pattern} of found) {
+      if (match.index < at) {
+        report(`lesson-form: the mark ${pattern} overlaps an earlier one, and is not shown: "${match[0]}" in "${line}"`);
+        continue;
+      }
+      html += esc(line.slice(at, match.index)) + `<mark class="out-mark">${esc(match[0])}</mark>`;
+      at = match.index + match[0].length;
+    }
+    html += esc(line.slice(at));
+    return look.some(pattern => pattern.test(line)) ? `<span class="out-look">${html}</span>` : html + '\n';
+  });
+  return lines.join('').replace(/\n$/, '');
+}
 
 // The hosts' state, above the steps.
 export function mountMachine({base, engine, bytes, start, tools}, changed, noun) {
@@ -308,6 +341,7 @@ export function mountLesson({id, name, machine, right, example, fix, noun = 'hos
     const [printed, seen = ''] = result.text.split('\x1eA\n');
     output.innerHTML = prompt + esc(printed);
     other = !example.ran.test(printed);
+    explain(other ? '' : printed);
     if (also?.after && !other && also.shows(seen)) {
       $(also.into).textContent = seen.trimEnd();
       $(also.label).textContent = 'your run';
@@ -322,6 +356,62 @@ export function mountLesson({id, name, machine, right, example, fix, noun = 'hos
     show();
     if (stayed) reveal(outputTitle, afterRun, {smooth: true});
   }
+
+  // What happened: the learner's own output, never one kept from an earlier run.
+  // A wide block keeps its long lines whole only when it has output, so that its note before a run wraps.
+  const explained = (example.explain ?? []).map(block => ({...block, box: $(block.into), wide: $(block.into).classList.contains('has-output')}));
+  const fills = Object.entries(example.fill ?? {}).map(([selector, from]) => ({box: $(selector), from}));
+  const shows = (text, {look = [], mark = []}) => {
+    const lines = text.split('\n');
+    return look.every(pattern => lines.some(line => pattern.test(line))) && mark.every(pattern => pattern.test(text));
+  };
+  function waiting({box}, words) {
+    box.classList.remove('has-output');
+    box.textContent = '';
+    box.dataset.empty = words;
+  }
+  function fill({box, wide}, html) {
+    box.classList.toggle('has-output', wide);
+    box.innerHTML = html;
+  }
+  // printed: what the example printed in a run on this visit that shows the answer, or null.
+  function explain(printed) {
+    for (const block of explained) {
+      if (block.command) continue;
+      const text = printed == null ? null : block.pick ? block.pick(printed) : printed;
+      if (text && shows(text, block)) fill(block, picked(text, block));
+      else waiting(block, printed == null ? 'Run the command in step 2 to see your output here.'
+        : 'This run does not show every line that the text explains. Run the command again in step 2.');
+    }
+    for (const {box, from} of fills) {
+      const html = printed == null ? null : from(printed);
+      box.hidden = html == null;
+      box.innerHTML = html ?? '';
+    }
+  }
+  // A chip: the command runs only when the learner taps it, on the example's network.
+  for (const block of explained) {
+    block.box.dataset.live = block.command ? 'chip' : 'your-run';
+    if (!block.command) continue;
+    const chip = document.createElement('p');
+    chip.className = 'explain-chip';
+    chip.innerHTML = `<button type="button">${esc(block.command)}</button>`;
+    block.box.before(chip);
+    block.box.hidden = true;
+    const button = chip.querySelector('button'), line = `<span class="term-cmd">${block.host}# ${esc(block.command)}</span>\n`;
+    button.setAttribute('aria-label', `Run ${block.command} on ${block.host}`);
+    button.addEventListener('click', async () => {
+      block.box.hidden = false;
+      if (!lab.booted) return waiting(block, lab.notReady());
+      button.disabled = true;
+      block.box.innerHTML = line;
+      lab.interrupt();
+      const result = await lab.typed(example.network, block.host, block.command, text => { block.box.innerHTML = line + esc(text); });
+      block.box.innerHTML = result ? line + picked(result.text, block) : 'The network could not be built. Reload the page to try again.';
+      button.disabled = false;
+    });
+  }
+  explain(null);
 
   // The choices after the run: the answer, and the learner's own guess, in words.
   function markChoices() {
@@ -387,6 +477,7 @@ export function mountLesson({id, name, machine, right, example, fix, noun = 'hos
     ranHere = false;
     for (const input of choices) input.checked = false;
     output.textContent = '';
+    explain(null);
     save();
     show();
     steps.open('read', {focus: true});

@@ -5,7 +5,9 @@
 // For each lesson: a wrong guess and its marks, the run, the explanation, a command in the
 // example's terminal, a first Check that fails with the hint for a network that nobody has
 // touched, a wrong answer with its own hint (and in 1.1 the answer after three), the fix, a Check that passes, and a reload that
-// keeps it all. Then a tab chosen too early, a forgotten ping and a failed download, and the home and chapter pages show the chapter as done.
+// keeps it all. What happened shows only live output (CDG-203): the learner's own run, with the lines that the text
+// explains in it and picked out, the numbers that it compares from that run, and a chip that runs another command when tapped.
+// After a reload it shows no output until the next run. Then a tab chosen too early, a forgotten ping and a failed download, and the home and chapter pages show the chapter as done.
 // Screenshots go to $SHOTS (default .work/shots). Needs what lesson-browser.cjs needs.
 const {chromium} = require('playwright');
 const fs = require('node:fs');
@@ -17,10 +19,13 @@ const SHOTS = process.env.SHOTS || '.work/shots', PORT = 8158, BASE = `http://12
 // Steps in a terminal: [host, command, what its output must show].
 const LESSONS = {
   '1-1': {id: 'first-network-1', wrongGuess: 'A', right: 'B', run: /127\.0\.0\.1\/8[^]*10\.0\.1\.10\/24/,
+    explained: {looks: [/^1: lo: /, /^ +inet 127\.0\.0\.1\/8 /, /^2: eth0@/, /^ +inet 10\.0\.1\.10\/24 /]},
     tryIt: ['pc-b', 'ip addr', /10\.0\.1\.20\/24/], untouched: /run this and look under eth0/,
     wrong: [['printer', 'ip addr add 10.0.2.20 dev eth0']], wrongHint: /but without \/24/,
     fix: [['printer', 'ip addr add 10.0.2.20/24 dev eth0'], ['printer', 'ip addr', /10\.0\.2\.20\/24/]]},
   '1-2': {id: 'first-network-2', wrongGuess: 'C', right: 'B', run: /64 bytes from 10\.0\.1\.20: icmp_seq=3[^]*3 received/,
+    explained: {looks: [/^3 packets transmitted, 3 received, 0% packet loss/], fill: '[data-first-time]',
+      chip: ['[data-no-reply]', /^From 10\.0\.1\.10 icmp_seq=1 Destination Host Unreachable$/]},
     tryIt: ['pc-a', 'ping -c 1 10.0.1.99', /From 10\.0\.1\.10 icmp_seq=1 Destination Host Unreachable/], stop: ['pc-a', 'ping 10.0.1.20'],
     untouched: /Which one prints no line that begins with 64 bytes from/,
     wrong: [['printer', 'ip addr add 10.0.3.30/24 dev eth0']], wrongHint: /A host that was right has a different address/, reset: true,
@@ -30,6 +35,7 @@ const LESSONS = {
     wrong: [['server', 'ip link set eth0 down']], wrongHint: /The laptop reached the server before/, reset: true,
     fix: [['server', 'ip addr', /lo: <LOOPBACK>/], ['server', 'ip link set lo up'], ['server', 'ping -c 1 127.0.0.1', /1 received/]]},
   '1-4': {id: 'first-network-4', wrongGuess: 'B', right: 'C', run: /NO-CARRIER[^]*10\.0\.1\.10\/24/,
+    explained: {looks: [], marks: ['NO-CARRIER'], first: /^2: eth0@if\d+: <NO-CARRIER,BROADCAST,MULTICAST,UP> [^]* inet 10\.0\.1\.10\/24 /},
     tryIt: ['pc-b', 'ip link', /BROADCAST,MULTICAST,UP,LOWER_UP/], untouched: /At which end does eth0 have no UP/,
     wrong: [['laptop', 'ip link set eth0 down']], wrongHint: /The laptop's eth0 is off now/,
     fix: [['laptop', 'ip link set eth0 up'], ['printer', 'ip link set eth0 up'], ['laptop', 'ping -c 1 10.0.5.20', /1 received/]]},
@@ -45,6 +51,15 @@ async function lesson(context, name, label, log) {
   const check = (condition, message) => { if (!condition) throw new Error(`${name}: ${message}`); log.push(`  ok ${name} ${message}`); };
   page.on('pageerror', error => errors.push(String(error)));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  // Everything that the page sends to the guest's shell, so that explained() can see which commands ran, whatever the way.
+  await page.addInitScript(() => {
+    window.sentToGuest = [];
+    Object.defineProperty(window, 'V86', {configurable: true, get: () => undefined, set(V86) {
+      const send = V86.prototype.serial0_send;
+      V86.prototype.serial0_send = function (text) { window.sentToGuest.push(String(text)); return send.call(this, text); };
+      Object.defineProperty(window, 'V86', {value: V86, writable: true, configurable: true});
+    }});
+  });
   const text = selector => page.locator(selector).first().textContent();
   const shot = part => page.screenshot({path: path.join(SHOTS, `${label}-${name}-${part}.png`), fullPage: true});
   const fits = async part => check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${part}: no sideways scroll of the page`);
@@ -93,6 +108,7 @@ async function lesson(context, name, label, log) {
     await fits('step 2');
     await page.click('[data-go-why]');
     check(await page.locator('[data-explain] .takeaway').isVisible(), 'step 3 explains what happened');
+    await explained(page, L, check);
     await run('#term-example', L.tryIt);
     if (L.stop) check(/packets transmitted/.test(await run('#term-example', L.stop, true)), 'Stop ends ping, which then prints its statistics');
     await shot('3-why');
@@ -125,7 +141,93 @@ async function lesson(context, name, label, log) {
   await page.waitForSelector('[data-donebar]:not([hidden])');
   check(/^Fixed\./.test(await text('[data-fix-feedback]')), 'after a reload the result still says Fixed');
   if (!L.task) check((await text('[data-output]')) === '', 'after a reload no earlier output shows');
+  if (!L.task) check(await page.evaluate(() => [...document.querySelectorAll('[data-explain] pre.output[data-live=your-run]')].every(box =>
+    box.textContent === '' && /^Run the command in step 2/.test(box.dataset.empty))), 'after a reload What happened says to run the command, and shows no earlier output');
   check(!errors.length, 'no script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await page.close();
+}
+
+// What happened (CDG-203): every output block in it is live. A block of the example shows the learner's own run, line for
+// line as Run it printed it, with every line that the text explains in it and picked out (looks), and the words that it reads
+// marked (marks). A sentence that compares numbers takes them from the same run. A chip runs its command only when tapped.
+async function explained(page, L, check) {
+  const E = L.explained ?? {looks: []};
+  const blocks = await page.evaluate(() => [...document.querySelectorAll('[data-explain] pre.output')].map(box => ({
+    live: box.dataset.live ?? null, hidden: box.hidden, text: box.innerText.replace(/\n+$/, ''),
+    looks: [...box.querySelectorAll('.out-look')].map(line => line.textContent), marks: [...box.querySelectorAll('.out-mark')].map(word => word.textContent)})));
+  check(blocks.every(block => block.live), `What happened has no output kept from an earlier run (${blocks.length} live blocks)`);
+  const run = (await page.locator('[data-output]').first().textContent()).split('\n').slice(1).join('\n');
+  for (const block of blocks.filter(block => block.live === 'your-run')) {
+    // Line for line: a picked-out line is a block of its own on the page, and ends no line of text.
+    const ran = run.split('\n').map(line => line.trimEnd());
+    check(block.text !== '' && block.text.split('\n').every(line => ran.includes(line.trimEnd())), 'What happened shows the output of the learner\'s own run');
+    const lines = block.text.split('\n');
+    for (const look of E.looks) check(lines.some(line => look.test(line)) && block.looks.some(line => look.test(line)),
+      `the line that the text explains is in the live output, and picked out: ${look}`);
+    for (const mark of E.marks ?? []) check(block.marks.includes(mark), `the word ${mark} is in the live output, and marked`);
+    if (E.first) check(E.first.test(block.text), 'the block shows the lines that the text speaks of');
+  }
+  if (E.fill) {
+    const said = await page.locator(E.fill).textContent(), times = [...run.matchAll(/time=([\d.]+) ms/g)].map(found => found[1]);
+    check(await page.locator(E.fill).isVisible() && times.length === 3 && times.every(time => said.includes(time + ' ms') || said.includes(time + ',') || said.includes(time + ' and')),
+      `the times in the text are those of the run: ${said}`);
+  }
+  if (E.chip) {
+    const [selector, want] = E.chip;
+    // The command itself, as a line or as the base64 that lab.mjs's onHost() sends.
+    const command = await page.locator(`.explain-chip:has(+ ${selector}) button`).textContent();
+    const sent = () => page.evaluate(command => {
+      const coded = btoa(unescape(encodeURIComponent(command)));
+      return window.sentToGuest.filter(text => text.includes(command) || text.includes(coded)).length;
+    }, command);
+    check(await page.locator(selector).isHidden() && (await sent()) === 0, 'the chip\'s command has not run, in view or out of it, before it is tapped');
+    await page.click(`.explain-chip:has(+ ${selector}) button`);
+    // The chip is on again when the command has ended.
+    await page.waitForFunction(selector => {
+      const box = document.querySelector(selector);
+      return /packet loss/.test(box.textContent) && !box.previousElementSibling.querySelector('button').disabled;
+    }, selector, {timeout: 2 * 60_000});
+    check((await sent()) === 1, 'the tap runs the chip\'s command once');
+    const looks = await page.locator(`${selector} .out-look`).allTextContents();
+    check(looks.some(line => want.test(line)), `the chip's live output has the line that the text explains, picked out: ${want}`);
+  }
+}
+
+// How lesson-form.mjs marks words in What happened, with the page's own module: a pattern's flags count, the output is
+// escaped after the marks are found, and of two overlapping marks the first is shown and the other is reported as a
+// script error, so that a chapter test finds it. Chapter 1 has none of these cases; later chapters will.
+async function marking(context, log) {
+  const page = await context.newPage(), errors = [];
+  const say = (condition, message) => { if (!condition) throw new Error('marks: ' + message); log.push('  ok marks: ' + message); };
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto(BASE + 'lessons/1-1/');
+  const results = await page.evaluate(async () => {
+    const {picked} = await import(new URL('../../lesson-form.mjs', location.href));
+    const run = (text, mark) => { const reports = []; return {html: picked(text, {mark}, message => reports.push(message)), reports}; };
+    const overlapped = picked('NO-CARRIER', {mark: [/CARRIER/, /NO-CARRIER/]});
+    return {
+      flags: run('state UP and up', [/up/i]),
+      escaped: run('2: eth0: <NO-CARRIER> a&b', [/<NO-CARRIER>/, /&/]),
+      global: run('a b a', [/a/g]),
+      later: run('NO-CARRIER', [/CARRIER/, /NO-CARRIER/]),
+      same: run('abc', [/ab/, /abc/]),
+      inside: run('mark class', [/class/, /mark/, /k c/]),
+      overlapped,
+    };
+  });
+  const marks = html => [...html.matchAll(/<mark class="out-mark">(.*?)<\/mark>/g)].map(found => found[1]);
+  say(JSON.stringify(marks(results.flags.html)) === '["UP","up"]', 'a pattern\'s flags count: /up/i marks UP and up');
+  say(JSON.stringify(marks(results.escaped.html)) === '["&lt;NO-CARRIER>","&amp;"]' && !/<NO-/.test(results.escaped.html),
+    'a pattern with < or & marks the output as printed, and the page gets it escaped');
+  say(marks(results.global.html).length === 2, 'a pattern with the g flag marks every match');
+  say(JSON.stringify(marks(results.later.html)) === '["NO-CARRIER"]' && results.later.reports.length === 1 && /\/CARRIER\//.test(results.later.reports[0]),
+    'of two overlapping marks the one that starts first is shown, and the other is reported');
+  say(JSON.stringify(marks(results.same.html)) === '["ab"]' && results.same.reports.length === 1 && /\/abc\//.test(results.same.reports[0]),
+    'at the same start the first pattern wins, and the other is reported');
+  say(JSON.stringify(marks(results.inside.html)) === '["mark","class"]' && results.inside.reports.length === 1 && (results.inside.html.match(/<mark/g) ?? []).length === 2,
+    'no mark goes inside another, or inside the markup of one');
+  say(marks(results.overlapped).length === 1 && errors.some(text => /overlaps an earlier one, and is not shown: "CARRIER"/.test(text)),
+    'a mark that is not shown is a script error on the page, which a chapter test fails on');
   await page.close();
 }
 
@@ -459,7 +561,7 @@ async function tabs(browser, options, log) {
     const [width, theme] = label.split('-'), log = [label];
     const options = {viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme};
     const context = await browser.newContext(options);
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log), () => clearing(browser, options, log), () => tabs(browser, options, log), ...(theme === 'light' ? [() => layout(browser, log)] : [])])];
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), () => marking(context, log), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log), () => clearing(browser, options, log), () => tabs(browser, options, log), ...(theme === 'light' ? [() => layout(browser, log)] : [])])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });

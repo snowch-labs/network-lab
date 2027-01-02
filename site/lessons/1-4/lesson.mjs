@@ -13,6 +13,8 @@ mountLesson({
     network: EXAMPLE_CABLE_OUT, hosts: ['pc-a', 'pc-b'], host: 'pc-a', command: 'ip addr', wide: true,
     ran: /NO-CARRIER[^]*inet 10\.0\.1\.10\/24/,
     chips: ['ip link', 'ip addr', 'ping -c 1 10.0.1.20', 'man ip-link'],
+    // What happened shows eth0's first lines, up to its address, and marks the word that it explains.
+    explain: [{into: '[data-your-run]', pick: text => text.match(/^2: eth0@.*\n(?:.*\n)*? +inet 10\.0\.1\.10\/24 .*$/m)?.[0], mark: [/NO-CARRIER/]}],
   },
   fix: {
     network: ['first-link-off', 'the network to fix', 'printer-eth0-off'], hosts: ['laptop', 'printer'],

@@ -81,7 +81,9 @@ Feedback after the run:
 
 ### What happened
 
-Output (verified). The page marks lines 1, 3, 7 and 9:
+Output (verified in the guest; a record for authors, not lesson content). The page shows the learner's own output from step 2 and picks out
+each interface's first line and its address, lines 1, 3, 7 and 9 here. Before a run on this visit it says "Run the command in step 2 to
+see your output here."
 
 ```text
 1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
@@ -113,7 +115,7 @@ Output (verified). The page marks lines 1, 3, 7 and 9:
 > **What is the /24?** It says how much of the address names the network. Chapter 3 teaches it. Until
 > then, write it as the lesson gives it.
 >
-> **What is @if3?** It says where the lab's cable goes, and the number can differ. Your own computer
+> **What comes after the @?** The part after `eth0@` says where the lab's cable goes. Its number can differ from run to run. Your own computer
 > usually shows a plain name, and it may be another one, such as `enp3s0` for a cable or `wlan0` for
 > Wi-Fi.
 >
@@ -274,7 +276,10 @@ Feedback after the run:
 
 ### What happened
 
-Output (verified):
+Output (verified in the guest; a record for authors, not lesson content). The page shows the learner's own output from step 2,
+picks out the statistics line, and fills a sentence with the times of that run. Before the run, pc-a forgets pc-b's hardware address
+(`ip neigh flush all`), so that the first reply waits for it, as the text says. On the emulator the first reply was the longest in
+13 of 16 runs; when it is not, the sentence says so.
 
 ```text
 PING 10.0.1.20 (10.0.1.20) 56(84) bytes of data.
@@ -287,7 +292,7 @@ PING 10.0.1.20 (10.0.1.20) 56(84) bytes of data.
 rtt min/avg/max/mdev = 0.601/4.084/10.900/4.820 ms
 ```
 
-> Your times will be different, because ping measures them as it runs.
+> The times are your own: ping measures them as it runs.
 >
 > **The first line** says what ping is about to do.
 >
@@ -318,8 +323,9 @@ rtt min/avg/max/mdev = 0.601/4.084/10.900/4.820 ms
 > Ping's request is called an **echo request** and the reply an **echo reply**. Both belong to ICMP,
 > the messages that hosts and routers use to check on the network (chapter 7).
 >
-> **When no reply comes,** the lines that begin with `64 bytes from` are missing. Here pc-a pings an
-> address that no host has:
+> **When no reply comes,** the lines that begin with `64 bytes from` are missing. This command pings an
+> address that no host has. The page shows it as a chip: it runs on pc-a, and only when the learner taps it.
+> The output below was verified in the guest:
 
 ```text
 PING 10.0.1.99 (10.0.1.99) 56(84) bytes of data.
@@ -641,7 +647,8 @@ Feedback after the run:
 
 ### What happened
 
-Output for `eth0` (verified). The page marks `NO-CARRIER`:
+Output for `eth0` (verified in the guest; a record for authors). The page shows these lines from the learner's own output, up to
+the address, and marks `NO-CARRIER`:
 
 ```text
 2: eth0@if3: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc noqueue state LOWERLAYERDOWN group default qlen 1000

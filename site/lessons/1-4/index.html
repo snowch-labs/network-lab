@@ -7,17 +7,17 @@
 <title>1.4 A link that is down · Chapter 1 · Network Lab</title>
 <meta name="network-lab-base" content="../../">
 <link rel="icon" type="image/svg+xml" href="../../icon.svg">
-<link rel="stylesheet" href="../../shell/course-parts.css?v=78636a7298ef">
-<link rel="stylesheet" href="../../shell/app-status.css?v=78636a7298ef">
-<link rel="stylesheet" href="../../shell/course-offline.css?v=78636a7298ef">
-<link rel="stylesheet" href="../../shell/code-runner.css?v=78636a7298ef">
-<link rel="stylesheet" href="../../shell/manuals.css?v=78636a7298ef">
-<link rel="stylesheet" href="../../shell/manual-reader.css?v=78636a7298ef">
-<link rel="stylesheet" href="../../network-lab.css?v=78636a7298ef">
-<script src="../../theme.js?v=78636a7298ef"></script>
-<script src="../machine/libv86.js?v=78636a7298ef"></script>
-<script type="module" src="lesson.mjs?v=78636a7298ef"></script>
-<script type="module" src="../../app.mjs?v=78636a7298ef"></script>
+<link rel="stylesheet" href="../../shell/course-parts.css?v=fb3d8b027bbe">
+<link rel="stylesheet" href="../../shell/app-status.css?v=fb3d8b027bbe">
+<link rel="stylesheet" href="../../shell/course-offline.css?v=fb3d8b027bbe">
+<link rel="stylesheet" href="../../shell/code-runner.css?v=fb3d8b027bbe">
+<link rel="stylesheet" href="../../shell/manuals.css?v=fb3d8b027bbe">
+<link rel="stylesheet" href="../../shell/manual-reader.css?v=fb3d8b027bbe">
+<link rel="stylesheet" href="../../network-lab.css?v=fb3d8b027bbe">
+<script src="../../theme.js?v=fb3d8b027bbe"></script>
+<script src="../machine/libv86.js?v=fb3d8b027bbe"></script>
+<script type="module" src="lesson.mjs?v=fb3d8b027bbe"></script>
+<script type="module" src="../../app.mjs?v=fb3d8b027bbe"></script>
 <header class="site-header"><a class="brand" href="../../" data-home><span aria-hidden="true">&gt;_</span> Network Lab</a><small class="header-subtitle" data-subtitle>Networking on real Linux in your browser</small><div class="header-actions"></div></header>
 <main>
 <p class="place" id="lesson-place"><a href="../../chapters/first-network/">Chapter 1: Your first network</a> <span>Lesson 4 of 4</span></p>
@@ -75,10 +75,8 @@
 <div class="step-body">
 <div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
-<p>These are the first lines for <code>eth0</code>, from one run:</p>
-<pre class="output has-output output-fixed" tabindex="0" aria-label="The lines for eth0 on pc-a, with NO-CARRIER marked">2: eth0@if3: &lt;<mark class="out-mark">NO-CARRIER</mark>,BROADCAST,MULTICAST,UP> mtu 1500 qdisc noqueue state LOWERLAYERDOWN group default qlen 1000
-    link/ether e2:e8:48:fc:2c:93 brd ff:ff:ff:ff:ff:ff link-netnsid 0
-    inet 10.0.1.10/24 scope global eth0</pre>
+<p>These are the first lines for <code>eth0</code> in your output from step 2:</p>
+<pre class="output has-output output-fixed" data-your-run tabindex="0" aria-label="Your lines for eth0 on pc-a, with NO-CARRIER marked"></pre>
 <p>The address is there, but nothing that pc-a sends gets out. An address does not show that a link works. The words between <code>&lt;</code> and <code>&gt;</code> do:</p>
 <dl class="flag-list">
 <dt><code>UP</code> and <code>LOWER_UP</code></dt><dd>The interface is on, and gets a signal through its cable.</dd>
