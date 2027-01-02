@@ -193,6 +193,44 @@ async function explained(page, L, check) {
   }
 }
 
+// How lesson-form.mjs marks words in What happened, with the page's own module: a pattern's flags count, the output is
+// escaped after the marks are found, and of two overlapping marks the first is shown and the other is reported as a
+// script error, so that a chapter test finds it. Chapter 1 has none of these cases; later chapters will.
+async function marking(context, log) {
+  const page = await context.newPage(), errors = [];
+  const say = (condition, message) => { if (!condition) throw new Error('marks: ' + message); log.push('  ok marks: ' + message); };
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto(BASE + 'lessons/1-1/');
+  const results = await page.evaluate(async () => {
+    const {picked} = await import(new URL('../../lesson-form.mjs', location.href));
+    const run = (text, mark) => { const reports = []; return {html: picked(text, {mark}, message => reports.push(message)), reports}; };
+    const overlapped = picked('NO-CARRIER', {mark: [/CARRIER/, /NO-CARRIER/]});
+    return {
+      flags: run('state UP and up', [/up/i]),
+      escaped: run('2: eth0: <NO-CARRIER> a&b', [/<NO-CARRIER>/, /&/]),
+      global: run('a b a', [/a/g]),
+      later: run('NO-CARRIER', [/CARRIER/, /NO-CARRIER/]),
+      same: run('abc', [/ab/, /abc/]),
+      inside: run('mark class', [/class/, /mark/, /k c/]),
+      overlapped,
+    };
+  });
+  const marks = html => [...html.matchAll(/<mark class="out-mark">(.*?)<\/mark>/g)].map(found => found[1]);
+  say(JSON.stringify(marks(results.flags.html)) === '["UP","up"]', 'a pattern\'s flags count: /up/i marks UP and up');
+  say(JSON.stringify(marks(results.escaped.html)) === '["&lt;NO-CARRIER>","&amp;"]' && !/<NO-/.test(results.escaped.html),
+    'a pattern with < or & marks the output as printed, and the page gets it escaped');
+  say(marks(results.global.html).length === 2, 'a pattern with the g flag marks every match');
+  say(JSON.stringify(marks(results.later.html)) === '["NO-CARRIER"]' && results.later.reports.length === 1 && /\/CARRIER\//.test(results.later.reports[0]),
+    'of two overlapping marks the one that starts first is shown, and the other is reported');
+  say(JSON.stringify(marks(results.same.html)) === '["ab"]' && results.same.reports.length === 1 && /\/abc\//.test(results.same.reports[0]),
+    'at the same start the first pattern wins, and the other is reported');
+  say(JSON.stringify(marks(results.inside.html)) === '["mark","class"]' && results.inside.reports.length === 1 && (results.inside.html.match(/<mark/g) ?? []).length === 2,
+    'no mark goes inside another, or inside the markup of one');
+  say(marks(results.overlapped).length === 1 && errors.some(text => /overlaps an earlier one, and is not shown: "CARRIER"/.test(text)),
+    'a mark that is not shown is a script error on the page, which a chapter test fails on');
+  await page.close();
+}
+
 async function manual(context, log) {
   const page = await context.newPage();
   await page.goto(BASE + 'lessons/1-1/');
@@ -523,7 +561,7 @@ async function tabs(browser, options, log) {
     const [width, theme] = label.split('-'), log = [label];
     const options = {viewport: {width: +width, height: +width < 600 ? 844 : 900}, colorScheme: theme};
     const context = await browser.newContext(options);
-    const jobs = [...only.map(name => () => lesson(context, name, label, log)), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log), () => clearing(browser, options, log), () => tabs(browser, options, log), ...(theme === 'light' ? [() => layout(browser, log)] : [])])];
+    const jobs = [...only.map(name => () => lesson(context, name, label, log)), () => marking(context, log), ...(names.length ? [] : [() => manual(context, log), () => trouble(browser, options, log), () => clearing(browser, options, log), () => tabs(browser, options, log), ...(theme === 'light' ? [() => layout(browser, log)] : [])])];
     // Each page is a whole machine: two at a time.
     await Promise.all([0, 1].map(async () => {
       for (let job; (job = jobs.shift());) await job().catch(error => { failed++; log.push('  FAILED ' + error.message); });

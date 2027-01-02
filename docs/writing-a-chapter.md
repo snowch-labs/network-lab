@@ -79,7 +79,9 @@ output kept from an earlier run. Chapter 1 is the pilot (#132); the owner decide
   that the page sends to the guest, and fails if the chip's command was sent before the tap, in view or not, or not exactly once
   after it. See `explained()` in `tests/chapter1-browser.cjs`.
 - `mark` patterns are matched on the output as printed, with their own flags (`/i` works, and so do `<` and `&`). Where two
-  marks overlap in a line, the one that starts first wins.
+  marks overlap in a line, the one that starts first is shown, and at the same start the one listed first. The other one is not
+  shown, and the page reports it as a script error, so the chapter test fails: change the patterns so that they do not overlap.
+  `marking()` in `tests/chapter1-browser.cjs` tests these rules.
 - Files and rule lists shown as configuration are not output: show them as `code-block`, say whose they are ("r1's rules are:"),
   and never "this command prints".
 

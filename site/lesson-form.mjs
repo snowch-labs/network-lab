@@ -48,6 +48,29 @@ const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // Wrong checks before the answer is offered.
 export const TRIES = 3;
 
+// What happened: a line that the text explains is picked out (look), and the words that it reads are marked (mark).
+// The marks are found in each line as printed, with each pattern's own flags, and escaped after. Of two marks that
+// overlap, the one that starts first is shown, and at the same start the one whose pattern comes first. The other one is
+// not shown, and the page reports it as an error, so that a chapter test (which fails on script errors) finds it.
+export function picked(text, {look = [], mark = []}, report = message => console.error(message)) {
+  const lines = text.replace(/\s+$/, '').split('\n').map(line => {
+    const found = mark.flatMap(pattern => [...line.matchAll(new RegExp(pattern.source, pattern.flags.replace('g', '') + 'g'))]
+      .map(match => ({match, pattern}))).filter(({match}) => match[0]).sort((one, two) => one.match.index - two.match.index);
+    let html = '', at = 0;
+    for (const {match, pattern} of found) {
+      if (match.index < at) {
+        report(`lesson-form: the mark ${pattern} overlaps an earlier one, and is not shown: "${match[0]}" in "${line}"`);
+        continue;
+      }
+      html += esc(line.slice(at, match.index)) + `<mark class="out-mark">${esc(match[0])}</mark>`;
+      at = match.index + match[0].length;
+    }
+    html += esc(line.slice(at));
+    return look.some(pattern => pattern.test(line)) ? `<span class="out-look">${html}</span>` : html + '\n';
+  });
+  return lines.join('').replace(/\n$/, '');
+}
+
 // The hosts' state, above the steps.
 export function mountMachine({base, engine, bytes, start, tools}, changed, noun) {
   const machine = $('[data-machine]'), text = $('[data-machine-text]'), meter = $('[data-machine-meter]');
@@ -338,23 +361,6 @@ export function mountLesson({id, name, machine, right, example, fix, noun = 'hos
   // A wide block keeps its long lines whole only when it has output, so that its note before a run wraps.
   const explained = (example.explain ?? []).map(block => ({...block, box: $(block.into), wide: $(block.into).classList.contains('has-output')}));
   const fills = Object.entries(example.fill ?? {}).map(([selector, from]) => ({box: $(selector), from}));
-  // A line that the text explains is picked out, and the words that it reads are marked.
-  function picked(text, {look = [], mark = []}) {
-    const lines = text.replace(/\s+$/, '').split('\n').map(line => {
-      // The marks are found in the line as printed, with each pattern's own flags, and a mark never starts inside another.
-      const found = mark.flatMap(pattern => [...line.matchAll(new RegExp(pattern.source, pattern.flags.replace('g', '') + 'g'))])
-        .filter(match => match[0]).sort((one, two) => one.index - two.index);
-      let html = '', at = 0;
-      for (const match of found) {
-        if (match.index < at) continue;
-        html += esc(line.slice(at, match.index)) + `<mark class="out-mark">${esc(match[0])}</mark>`;
-        at = match.index + match[0].length;
-      }
-      html += esc(line.slice(at));
-      return look.some(pattern => pattern.test(line)) ? `<span class="out-look">${html}</span>` : html + '\n';
-    });
-    return lines.join('').replace(/\n$/, '');
-  }
   const shows = (text, {look = [], mark = []}) => {
     const lines = text.split('\n');
     return look.every(pattern => lines.some(line => pattern.test(line))) && mark.every(pattern => pattern.test(text));
